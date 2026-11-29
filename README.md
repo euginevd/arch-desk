@@ -1,6 +1,6 @@
 # ask-desk
 
-A live "Ask a desk" chat for [arcvault.com.au](https://arcvault.com.au). Visitors ask a cloud or AI security question and an agent answers. It is a working demo and a portfolio piece, built in the open.
+A live "Ask a desk" chat for [arcvault.com.au](https://arcvault.com.au). Visitors ask a cloud or AI security question and an agent answers. It is a working demo and a portfolio piece.
 
 **Status:** M1, simple ask-desk. One agent, answering from the ArcVault site's content only.
 
