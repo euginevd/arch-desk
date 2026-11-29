@@ -12,7 +12,7 @@ export const reportSchema = z.object({
       before: z.number().min(0).max(100),
       after: z.number().min(0).max(100).describe('Projected score once the top items are done'),
     })
-    .optional(),
+    .describe('Always include: the page draws it as the score ring'),
   items: z
     .array(
       z.object({
