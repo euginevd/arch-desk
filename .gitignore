@@ -3,3 +3,4 @@ node_modules/
 .dev.vars
 dist/
 public/widget.js
+public/desk.js

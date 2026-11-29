@@ -1,8 +1,8 @@
 # ask-desk
 
-A live "Ask a desk" chat for [arcvault.com.au](https://arcvault.com.au). Visitors ask a cloud or AI security question and an agent answers. It is a working demo and a portfolio piece.
+A live agent desk for [arcvault.com.au](https://arcvault.com.au). Visitors pick a desk and watch an agent work: it calls tools over demo data, shows every step, and builds a ranked report with fixes. It is a working demo and a portfolio piece.
 
-**Status:** M1, simple ask-desk. One agent, answering from the ArcVault site's content only.
+**Status:** desk page live with three desks (cloud, arch, partner) running real tool calls over demo data.
 
 ## Stack
 
@@ -14,19 +14,31 @@ A live "Ask a desk" chat for [arcvault.com.au](https://arcvault.com.au). Visitor
 
 ```
 src/
-  index.ts            Worker entry and routing
+  index.ts            Worker entry: visitor limit, /agents/* routing, static files
   env.ts              Bindings and secrets
-  agents/             One file per agent, plus its profile (model, prompt)
-  knowledge/          Site content the agent answers from        (Issue 3)
-  guardrails/         Rate limit, input checks                   (Issue 5)
-  desks/              Per-desk jobs: cloud, arch, partner        (M2)
-  tools/              MCP tools over demo data                   (M3)
-widget/src/          Embeddable "Ask a desk" launcher and panel, built to public/widget.js
-evals/                Fixed test questions, re-run after changes (Issue 7)
-public/               Local test page for wrangler dev
+  agents/             The agent (chat-agent.ts) and its profile (model, prompt, limits)
+  desks/              One file per desk (cloud, arch, partner): instructions + tools
+    data/             Demo data the desk tools read (no real accounts or customers)
+    report.ts         publish_report: the structured report every desk ends with
+  guardrails/         Rate limit and per-session turn cap
+widget/src/
+  shared/             Connection, tokens, icons, markdown used by both scripts
+  launcher/           "Ask a desk" pill and panel, built to public/widget.js
+  desk/               The full desk page <ask-desk-page>, built to public/desk.js
+evals/                Fixed test questions, re-run after changes (later)
+public/               Test pages: index.html (launcher), desk.html (desk page)
 ```
 
-Folders marked with an issue or milestone are created when that work lands.
+## Embed
+
+```html
+<!-- desk page -->
+<script src="https://ask-desk.arcvault-site.workers.dev/desk.js" defer></script>
+<ask-desk-page desk="cloud"></ask-desk-page>
+
+<!-- launcher pill and panel -->
+<script src="https://ask-desk.arcvault-site.workers.dev/widget.js" defer data-expand-url="/desk"></script>
+```
 
 ## Run locally
 
@@ -38,7 +50,7 @@ npm run dev                      # wrangler dev, test page at http://localhost:8
 
 ## Deploy
 
-Deploys run through Cloudflare Workers Builds on every push to `main`. Set the key once with `npx wrangler secret put ANTHROPIC_API_KEY`.
+Deploys run through Cloudflare Workers Builds on every push to `main`. Set the secrets once: `npx wrangler secret put ANTHROPIC_API_KEY` and, if the key is not scoped to a workspace, `ANTHROPIC_WORKSPACE_ID`.
 
 ## Guardrails
 

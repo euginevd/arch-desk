@@ -7,9 +7,9 @@
 // The script mounts an <ask-desk> element whose Shadow DOM holds the UI, and talks
 // to the agent on the host the script was loaded from. Any element on the page with
 // [data-ask-desk-open] also opens the panel; window.AskDesk.open() / .close() work too.
-import { DeskConnection, type Turn } from './connection';
-import { deskMark, icons } from './icons';
-import { renderMarkdown } from './markdown';
+import { DeskConnection, type Turn } from '../shared/connection';
+import { deskMark, icons } from '../shared/icons';
+import { renderMarkdown } from '../shared/markdown';
 import { styles } from './styles';
 
 const DEFAULT_STARTERS = [

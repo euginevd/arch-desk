@@ -4,7 +4,7 @@
   "description": "Ask a desk: a live cloud and AI security chat agent for arcvault.com.au",
   "scripts": {
     "dev": "wrangler dev",
-    "build:widget": "esbuild widget/src/index.ts --bundle --minify --format=iife --target=es2022 --outfile=public/widget.js",
+    "build:widget": "esbuild --bundle --minify --format=iife --target=es2022 widget/src/launcher/index.ts --outfile=public/widget.js && esbuild --bundle --minify --format=iife --target=es2022 widget/src/desk/index.ts --outfile=public/desk.js",
     "typecheck": "tsc && tsc -p widget",
     "types": "wrangler types"
   },
@@ -14,7 +14,8 @@
     "@ai-sdk/anthropic": "^4.0.111",
     "@cloudflare/ai-chat": "^0.12.3",
     "agents": "^0.34.1",
-    "ai": "^7.0.184"
+    "ai": "^7.0.184",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261129.1",
