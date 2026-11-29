@@ -90,7 +90,7 @@ class AskDeskPage extends HTMLElement {
               ${d.fields.map((f) => this.fieldHtml(f)).join('')}
               <div class="run-row">
                 <button class="run" type="submit" data-run>${uiIcons.play}<span>${d.runLabel}</span></button>
-                <span class="run-note" data-note>Takes about 20 to 40 seconds. Watch the agent on the right.</span>
+                <span class="run-note" data-note>Takes about 20 to 40 seconds. Every step shows in the agent trace.</span>
               </div>
             </form>
             <div class="progress" data-progress>
