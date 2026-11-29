@@ -1,0 +1,24 @@
+{
+  "name": "ask-desk",
+  "version": "1.0.0",
+  "description": "Ask a desk: a live cloud and AI security chat agent for arcvault.com.au",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc",
+    "types": "wrangler types"
+  },
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.111",
+    "@cloudflare/ai-chat": "^0.12.3",
+    "agents": "^0.34.1",
+    "ai": "^7.0.184"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.169.0"
+  },
+  "private": true
+}
