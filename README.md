@@ -21,7 +21,7 @@ src/
   guardrails/         Rate limit, input checks                   (Issue 5)
   desks/              Per-desk jobs: cloud, arch, partner        (M2)
   tools/              MCP tools over demo data                   (M3)
-widget/               Embeddable "Ask a desk" launcher and panel (Issue 4)
+widget/src/          Embeddable "Ask a desk" launcher and panel, built to public/widget.js
 evals/                Fixed test questions, re-run after changes (Issue 7)
 public/               Local test page for wrangler dev
 ```

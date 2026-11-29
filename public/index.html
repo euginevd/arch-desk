@@ -1,8 +1,23 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>ask-desk · local test page</title></head>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ask-desk · local test page</title>
+  <link rel="icon" href="data:," />
+  <style>
+    body { margin: 0; font: 16px/1.6 system-ui, sans-serif; background: #F6F0E4; color: #14110D; }
+    main { max-width: 680px; margin: 0 auto; padding: 64px 16px 400px; }
+    button { font: inherit; padding: 8px 14px; border-radius: 999px; border: 1px solid #BFB5A2; background: transparent; cursor: pointer; }
+  </style>
+</head>
 <body>
-  <h1>ask-desk local test page</h1>
-  <p>The widget script loads here once Issue 4 lands.</p>
+  <main>
+    <h1>ask-desk local test page</h1>
+    <p>The "Ask a desk" pill sits bottom right. This page stands in for the ArcVault site.</p>
+    <p><button type="button" data-ask-desk-open>Open from a page button</button></p>
+    <p>Checks: Escape closes and focus returns to the pill; the send button turns into Stop while answering; reduced motion turns off the morph and pulse.</p>
+  </main>
+  <script src="/widget.js" defer data-expand-url="#desk"></script>
 </body>
 </html>

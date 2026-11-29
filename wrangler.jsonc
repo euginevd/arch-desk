@@ -4,6 +4,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-28",
   "compatibility_flags": ["nodejs_compat"],
+  // Bundles the widget into public/widget.js before every dev run and deploy.
+  "build": { "command": "npm run build:widget", "watch_dir": "widget/src" },
   "assets": { "directory": "./public" },
   "observability": { "enabled": true },
   // No public URL until guardrails land (Issue 5); the site embed comes in Issue 6.
