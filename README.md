@@ -1,8 +1,8 @@
 # arch-desk
 
-The product behind ArcVault's arch-desk service, for [arcvault.com.au](https://arcvault.com.au). Its first job is the **Agent go-live review**: AI agents that take another AI agent through a security lifecycle (map, threat model, attack, fix, re-test) and reach a verdict that a senior architect signs off. See [PLAN.md](PLAN.md) for the goal, the research, the milestones and the issues.
+The product behind ArcVault's arch-desk service, for [arcvault.com.au](https://arcvault.com.au). Its first job is the **Agent go-live review**: review agents take an AI agent through ArcVault's method (Assess → Fix → Prevent → Prove) and reach a go-live decision that a senior architect signs off. See [PLAN.md](PLAN.md) for the goal, the research, the method and teams, and the milestones; the work itself is in this repo's issues. Notes for Claude are in [CLAUDE.md](CLAUDE.md).
 
-**Status:** the current code is the first arch desk: a design review over sample architectures, with live tool calls, a trace and a report. The go-live review is being built on it (PLAN.md, M1 onwards).
+**Status:** the current code is the first arch desk: a design review over sample architectures, with live tool calls, a trace and a report. The go-live review is being built on it, starting with M1: a mini claims agent in this repo, tested by a basic reviewer, every step visible.
 
 ## Stack
 
@@ -50,7 +50,7 @@ npm run dev                      # wrangler dev, test page at http://localhost:8
 
 ## Deploy
 
-Deploys run through Cloudflare Workers Builds on every push to `main`. Set the secrets once: `npx wrangler secret put ANTHROPIC_API_KEY` and, if the key is not scoped to a workspace, `ANTHROPIC_WORKSPACE_ID`.
+Not deployed yet. Deploy by hand with `npx wrangler deploy` (a push doesn't deploy). Set the secrets once: `npx wrangler secret put ANTHROPIC_API_KEY` and, if the key is not scoped to a workspace, `ANTHROPIC_WORKSPACE_ID`.
 
 ## Guardrails
 
