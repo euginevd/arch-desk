@@ -1,8 +1,8 @@
-# ask-desk
+# arch-desk
 
-A live agent desk for [arcvault.com.au](https://arcvault.com.au). Visitors pick a desk and watch an agent work: it calls tools over demo data, shows every step, and builds a ranked report with fixes. It is a working demo and a portfolio piece.
+The product behind ArcVault's arch-desk service, for [arcvault.com.au](https://arcvault.com.au). Its first job is the **Agent go-live review**: AI agents that take another AI agent through a security lifecycle (map, threat model, attack, fix, re-test) and reach a verdict that a senior architect signs off. See [PLAN.md](PLAN.md) for the goal, the research, the milestones and the issues.
 
-**Status:** desk page live with three desks (cloud, arch, partner) running real tool calls over demo data.
+**Status:** the current code is the first arch desk: a design review over sample architectures, with live tool calls, a trace and a report. The go-live review is being built on it (PLAN.md, M1 onwards).
 
 ## Stack
 
@@ -17,14 +17,14 @@ src/
   index.ts            Worker entry: visitor limit, /agents/* routing, static files
   env.ts              Bindings and secrets
   agents/             The agent (chat-agent.ts) and its profile (model, prompt, limits)
-  desks/              One file per desk (cloud, arch, partner): instructions + tools
+  desks/              The arch desk: instructions + tools
     data/             Demo data the desk tools read (no real accounts or customers)
     report.ts         publish_report: the structured report every desk ends with
   guardrails/         Rate limit and per-session turn cap
 widget/src/
   shared/             Connection, tokens, icons, markdown used by both scripts
-  launcher/           "Ask a desk" pill and panel, built to public/widget.js
-  desk/               The full desk page <ask-desk-page>, built to public/desk.js
+  launcher/           "Ask ArcVault" pill and panel, built to public/widget.js
+  desk/               The full desk page <arch-desk-page>, built to public/desk.js
 evals/                Fixed test questions, re-run after changes (later)
 public/               Test pages: index.html (launcher), desk.html (desk page)
 ```
@@ -33,11 +33,11 @@ public/               Test pages: index.html (launcher), desk.html (desk page)
 
 ```html
 <!-- desk page -->
-<script src="https://ask-desk.arcvault-site.workers.dev/desk.js" defer></script>
-<ask-desk-page desk="cloud"></ask-desk-page>
+<script src="https://arch-desk.arcvault-site.workers.dev/desk.js" defer></script>
+<arch-desk-page></arch-desk-page>
 
 <!-- launcher pill and panel -->
-<script src="https://ask-desk.arcvault-site.workers.dev/widget.js" defer data-expand-url="/desk"></script>
+<script src="https://arch-desk.arcvault-site.workers.dev/widget.js" defer data-expand-url="/desk"></script>
 ```
 
 ## Run locally

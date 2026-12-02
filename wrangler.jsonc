@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "ask-desk",
+  "name": "arch-desk",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-28",
   "compatibility_flags": ["nodejs_compat"],
@@ -8,7 +8,7 @@
   "build": { "command": "npm run build:widget", "watch_dir": ["src", "widget/src"] },
   "assets": { "directory": "./public", "binding": "ASSETS" },
   "observability": { "enabled": true },
-  // Public at ask-desk.<subdomain>.workers.dev; the light guardrails below cover the demo.
+  // Public at arch-desk.<subdomain>.workers.dev; the light guardrails below cover the demo.
   "workers_dev": true,
   "preview_urls": false,
   "durable_objects": {

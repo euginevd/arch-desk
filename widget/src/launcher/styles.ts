@@ -1,6 +1,6 @@
 // Widget styles, scoped inside the Shadow DOM so they can't clash with the host page.
 // Colours follow the ArcVault site tokens; a host page can override any --ad-* variable
-// on the <ask-desk> element.
+// on the <arch-desk> element.
 
 export const styles = /* css */ `
 :host {

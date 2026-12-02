@@ -1,7 +1,7 @@
 {
-  "name": "ask-desk",
+  "name": "arch-desk",
   "version": "1.0.0",
-  "description": "Ask a desk: a live cloud and AI security chat agent for arcvault.com.au",
+  "description": "arch-desk: AI agents that review an AI agent for production (map, threat model, attack, fix, verdict) for arcvault.com.au",
   "scripts": {
     "dev": "wrangler dev",
     "build:widget": "esbuild --bundle --minify --format=iife --target=es2022 widget/src/launcher/index.ts --outfile=public/widget.js && esbuild --bundle --minify --format=iife --target=es2022 widget/src/desk/index.ts --outfile=public/desk.js",

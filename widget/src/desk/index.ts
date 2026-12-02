@@ -1,9 +1,9 @@
-// <ask-desk-page>: the full desk page. Pick a desk, set its inputs, run it, and watch the
+// <arch-desk-page>: the full desk page. Pick a desk, set its inputs, run it, and watch the
 // agent work: each step and tool call streams into the trace, results land on the board
 // as they arrive, and the final report is drawn from the agent's publish_report call.
 //
-//   <script src="https://<ask-desk host>/desk.js" defer data-booking="https://cal.com/…"></script>
-//   <ask-desk-page desk="cloud"></ask-desk-page>
+//   <script src="https://<arch-desk host>/desk.js" defer data-booking="https://cal.com/…"></script>
+//   <arch-desk-page desk="arch"></arch-desk-page>
 import { DeskConnection, scriptHost, type Turn, type UIMessageChunk } from '../shared/connection';
 import { deskIcons, deskMark, uiIcons } from '../shared/icons';
 import { renderMarkdown } from '../shared/markdown';
@@ -30,7 +30,7 @@ const argSummary = (input: unknown) => {
   return vals.length ? vals.map(String).join(', ') : '';
 };
 
-class AskDeskPage extends HTMLElement {
+class ArchDeskPage extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });
   private desk: DeskDef = desks[0];
   private values: Record<DeskId, Record<string, string[]>> = {} as never;
@@ -228,7 +228,7 @@ class AskDeskPage extends HTMLElement {
     this.reset();
     const d = this.desk;
     const v = this.values[d.id];
-    this.expected = d.id === 'cloud' ? 3 + (v.scope?.length ?? 6) + 3 : d.id === 'arch' ? 11 : 3;
+    this.expected = 11;
     this.mode = 'run';
     this.$('[data-steps]').innerHTML = '';
     this.$('[data-tiles]').innerHTML = '';
@@ -487,4 +487,4 @@ class AskDeskPage extends HTMLElement {
   }
 }
 
-if (!customElements.get('ask-desk-page')) customElements.define('ask-desk-page', AskDeskPage);
+if (!customElements.get('arch-desk-page')) customElements.define('arch-desk-page', ArchDeskPage);

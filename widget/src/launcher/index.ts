@@ -1,12 +1,12 @@
-// "Ask a desk" launcher and panel, as one embeddable script.
+// "Ask ArcVault" launcher and panel, as one embeddable script.
 //
-//   <script src="https://<ask-desk host>/widget.js" defer
+//   <script src="https://<arch-desk host>/widget.js" defer
 //           data-expand-url="/desk"              (optional: shows the Expand icon)
 //           data-starters="Question one|Question two|Question three"></script>
 //
-// The script mounts an <ask-desk> element whose Shadow DOM holds the UI, and talks
+// The script mounts an <arch-desk> element whose Shadow DOM holds the UI, and talks
 // to the agent on the host the script was loaded from. Any element on the page with
-// [data-ask-desk-open] also opens the panel; window.AskDesk.open() / .close() work too.
+// [data-arch-desk-open] also opens the panel; window.ArchDesk.open() / .close() work too.
 import { DeskConnection, type Turn } from '../shared/connection';
 import { deskMark, icons } from '../shared/icons';
 import { renderMarkdown } from '../shared/markdown';
@@ -18,7 +18,7 @@ const DEFAULT_STARTERS = [
   'How does an AI Security Review work?',
 ];
 const GREETING = "Hi, I'm the ArcVault desk. Ask about cloud or AI security, or how ArcVault works.";
-const STORE = 'ask-desk';
+const STORE = 'arch-desk';
 
 type State = 'idle' | 'thinking' | 'streaming';
 type Config = { host: string; expandUrl: string | null; starters: string[] };
@@ -36,7 +36,7 @@ function readConfig(): Config {
   };
 }
 
-class AskDesk extends HTMLElement {
+class ArchDesk extends HTMLElement {
   private cfg!: Config;
   private conn: DeskConnection | null = null;
   private sessionId = uid();
@@ -59,7 +59,7 @@ class AskDesk extends HTMLElement {
         <header class="bar">
           <span class="avatar">${deskMark('head-mark')}</span>
           <span class="head">
-            <span class="name" id="ad-title">Ask a desk <span class="badge">Demo</span></span>
+            <span class="name" id="ad-title">Ask ArcVault <span class="badge">Demo</span></span>
             <span class="status" data-status>Answers from the ArcVault site</span>
           </span>
           ${cfg.expandUrl ? `<a class="ibtn" href="${cfg.expandUrl}" aria-label="Expand to the full desk page" title="Expand">${icons.expand}</a>` : ''}
@@ -76,7 +76,7 @@ class AskDesk extends HTMLElement {
         </form>
       </section>
       <button class="launch" type="button" data-launch aria-haspopup="dialog" aria-expanded="false">
-        ${deskMark('launch-mark')}<span class="label">Ask a desk</span>
+        ${deskMark('launch-mark')}<span class="label">Ask ArcVault</span>
       </button>`;
 
     this.$ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
@@ -286,9 +286,9 @@ class AskDesk extends HTMLElement {
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.hasAttribute('data-open')) this.close();
     });
-    // [data-ask-desk-open] anywhere on the host page opens the panel
+    // [data-arch-desk-open] anywhere on the host page opens the panel
     document.addEventListener('click', (e) => {
-      const t = (e.target as HTMLElement).closest<HTMLElement>('[data-ask-desk-open]');
+      const t = (e.target as HTMLElement).closest<HTMLElement>('[data-arch-desk-open]');
       if (!t) return;
       e.preventDefault();
       this.open(t);
@@ -296,16 +296,16 @@ class AskDesk extends HTMLElement {
   }
 }
 
-declare global { interface Window { AskDesk?: { open(): void; close(): void } } }
+declare global { interface Window { ArchDesk?: { open(): void; close(): void } } }
 
-if (!customElements.get('ask-desk')) {
-  customElements.define('ask-desk', AskDesk);
+if (!customElements.get('arch-desk')) {
+  customElements.define('arch-desk', ArchDesk);
   const cfg = readConfig(); // must run while document.currentScript is set
   const mount = () => {
-    const el = document.createElement('ask-desk') as AskDesk;
+    const el = document.createElement('arch-desk') as ArchDesk;
     document.body.appendChild(el);
     el.init(cfg);
-    window.AskDesk = { open: () => el.open(), close: () => el.close() };
+    window.ArchDesk = { open: () => el.open(), close: () => el.close() };
   };
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount, { once: true });
 }

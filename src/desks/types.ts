@@ -2,7 +2,7 @@ import type { ToolSet } from 'ai';
 
 /** A desk: one job the agent does on the desk page, with its own tools over demo data. */
 export interface Desk {
-  id: 'cloud' | 'arch' | 'partner';
+  id: 'arch';
   /** Instructions added to the shared agent profile for this desk. */
   instructions: string;
   tools: ToolSet;

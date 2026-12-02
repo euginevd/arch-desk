@@ -50,6 +50,6 @@ export class DeskConnection {
   close() { this.client.close(); }
 }
 
-/** The ask-desk host, taken from the script tag that loaded this bundle. */
+/** The arch-desk host, taken from the script tag that loaded this bundle. */
 export const scriptHost = (script: HTMLScriptElement | null) =>
   (script?.src ? new URL(script.src) : new URL(location.href)).host;

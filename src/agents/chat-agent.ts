@@ -1,5 +1,5 @@
 // The agent: one Durable Object per conversation, streaming answers from Claude.
-// A request may name a desk (cloud, arch, partner); the desk adds its instructions
+// A request may name a desk (today only arch); the desk adds its instructions
 // and tools, and the agent works through them step by step.
 import { AIChatAgent, type OnChatMessageOptions } from '@cloudflare/ai-chat';
 import { createAnthropic } from '@ai-sdk/anthropic';
