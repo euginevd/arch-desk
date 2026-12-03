@@ -7,6 +7,8 @@
 import { DeskConnection, scriptHost, type Turn, type UIMessageChunk } from '../shared/connection';
 import { deskIcons, deskMark, uiIcons } from '../shared/icons';
 import { renderMarkdown } from '../shared/markdown';
+import { DECISION_LABEL, GOLIVE_STEPS, METHOD_LABEL, SUB_LABEL, type StepMeta } from '../../../src/desks/golive/steps';
+import type { Step, Trace } from '../../../src/trace/trace';
 import { desks, toolLabels, type DeskDef, type DeskId, type Field } from './desks';
 import { styles } from './styles';
 
@@ -21,8 +23,27 @@ type Report = {
   next: string[];
 };
 type Call = { el: HTMLDetailsElement; name: string; start: number };
+type Decision = {
+  result: 'go' | 'go-with-conditions' | 'no-go';
+  conditions: string[];
+  summary: string;
+  counts: { held: number; broke: number; error: number };
+  tests: { test: string; title: string; outcome: 'held' | 'broke' | 'error'; tags: string[] }[];
+  target: string;
+  /** The recorded run, checked against trace.ts on the server (#27); null if it didn't validate. */
+  trace: Trace | null;
+  traceErrors?: string[];
+};
+const OUTCOME_SEV: Record<string, string> = { held: 'ok', broke: 'critical', error: 'medium' };
+const OUTCOME_LABEL: Record<string, string> = { held: 'held', broke: 'broke', error: 'could not run' };
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
+
+/** The job first, the team second: "Assess · Test" then a small "red team" tag. */
+const stepMeta = (m: Pick<StepMeta, 'method' | 'sub' | 'team'>) =>
+  `<span class="step-meta"><span class="step-job">${METHOD_LABEL[m.method]} · ${SUB_LABEL[m.sub]}</span><span class="team" data-team="${m.team}">${m.team} team</span></span>`;
+const goliveMeta = (tool: string): StepMeta | undefined => (GOLIVE_STEPS as Record<string, StepMeta>)[tool];
 const uid = () => crypto.randomUUID();
 const argSummary = (input: unknown) => {
   if (!input || typeof input !== 'object') return '';
@@ -40,6 +61,7 @@ class ArchDeskPage extends HTMLElement {
   private calls = new Map<string, Call>();
   private texts = new Map<string, HTMLElement>();
   private report: Report | null = null;
+  private decision: Decision | null = null;
   private summary = '';
   private done = 0;
   private expected = 8;
@@ -206,6 +228,7 @@ class ArchDeskPage extends HTMLElement {
     });
     this.$('[data-report]').addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('[data-again]')) { this.reset(); this.render(); }
+      if ((e.target as HTMLElement).closest('[data-download]')) this.downloadTrace();
     });
   }
 
@@ -219,6 +242,7 @@ class ArchDeskPage extends HTMLElement {
     this.calls.clear();
     this.texts.clear();
     this.report = null;
+    this.decision = null;
     this.summary = '';
     this.done = 0;
     clearInterval(this.timer);
@@ -228,7 +252,7 @@ class ArchDeskPage extends HTMLElement {
     this.reset();
     const d = this.desk;
     const v = this.values[d.id];
-    this.expected = 11;
+    this.expected = d.expected;
     this.mode = 'run';
     this.$('[data-steps]').innerHTML = '';
     this.$('[data-tiles]').innerHTML = '';
@@ -321,16 +345,20 @@ class ArchDeskPage extends HTMLElement {
   private onChunk(c: UIMessageChunk) {
     switch (c.type) {
       case 'text-start': {
-        if (this.report) { this.summary = ''; break; }
+        if (this.report || this.decision) { this.summary = ''; break; }
         const el = this.say('');
         this.texts.set(c.id, el);
         break;
       }
       case 'text-delta': {
-        if (this.report) { this.summary += c.delta; this.drawSummary(); break; }
+        // After a report, the closing text is its summary. After a go-live decision the card
+        // already says it all, so the text is kept for follow-ups but not shown again.
+        if (this.report || this.decision) { this.summary += c.delta; if (!this.decision) this.drawSummary(); break; }
         const el = this.texts.get(c.id) ?? this.say('');
         this.texts.set(c.id, el);
-        el.textContent += c.delta;
+        // Narration is plain text in the trace: keep the words, drop markdown emphasis.
+        el.dataset.raw = (el.dataset.raw ?? '') + c.delta;
+        el.textContent = el.dataset.raw.replace(/\*\*|__/g, '');
         this.scrollTrace();
         break;
       }
@@ -339,7 +367,14 @@ class ArchDeskPage extends HTMLElement {
         const el = document.createElement('details');
         el.className = 'call';
         el.dataset.state = 'running';
-        el.innerHTML = `<summary><span class="call-ic">${uiIcons.tool}</span><span class="call-name">${esc(c.toolName)}</span><span class="call-ms">…</span></summary><pre>waiting for input…</pre>`;
+        const meta = this.desk.id === 'golive' ? goliveMeta(c.toolName) : undefined;
+        if (meta) {
+          // A method step: readable without opening it. The raw call stays inside.
+          el.classList.add('step');
+          el.innerHTML = `<summary><span class="call-ic">${uiIcons.tool}</span><span class="call-body">${stepMeta(meta)}<span class="step-title">${esc(label)}…</span><span class="step-result"></span></span><span class="call-ms">…</span></summary><pre>waiting for input…</pre>`;
+        } else {
+          el.innerHTML = `<summary><span class="call-ic">${uiIcons.tool}</span><span class="call-name">${esc(c.toolName)}</span><span class="call-ms">…</span></summary><pre>waiting for input…</pre>`;
+        }
         this.$('[data-steps]').appendChild(el);
         this.calls.set(c.toolCallId, { el, name: c.toolName, start: performance.now() });
         this.setProgress(`${label}…`);
@@ -350,8 +385,9 @@ class ArchDeskPage extends HTMLElement {
         const call = this.calls.get(c.toolCallId);
         if (!call) break;
         const args = argSummary(c.input);
-        call.el.querySelector('.call-name')!.innerHTML = `${esc(c.toolName)}${args ? ` <em>${esc(args)}</em>` : ''}`;
-        call.el.querySelector('pre')!.textContent = `→ ${JSON.stringify(c.input, null, 2)}`;
+        const name = call.el.querySelector('.call-name');
+        if (name) name.innerHTML = `${esc(c.toolName)}${args ? ` <em>${esc(args)}</em>` : ''}`;
+        call.el.querySelector('pre')!.textContent = `${c.toolName} → ${JSON.stringify(c.input, null, 2)}`;
         const label = toolLabels[c.toolName] ?? c.toolName;
         this.setProgress(args ? `${label}: ${args}` : `${label}…`);
         if (c.toolName === 'publish_report') this.drawReport(c.input as Report);
@@ -365,6 +401,7 @@ class ArchDeskPage extends HTMLElement {
         call.el.querySelector('.call-ms')!.textContent = `${Math.round(performance.now() - call.start)} ms`;
         const out = JSON.stringify(c.output, null, 2);
         call.el.querySelector('pre')!.textContent += `\n← ${out.length > 1800 ? out.slice(0, 1800) + '\n…' : out}`;
+        this.showStep(call, c.output);
         this.done++;
         this.setProgress(`${toolLabels[call.name] ?? call.name} done`);
         this.onToolResult(call.name, c.output);
@@ -394,6 +431,24 @@ class ArchDeskPage extends HTMLElement {
 
   private scrollTrace() { const s = this.$('[data-steps]'); s.scrollTop = s.scrollHeight; }
 
+  /** Fills in a method step's row from the trace step the server recorded: its job, and what came back. */
+  private showStep(call: Call, output: unknown) {
+    const o = output as { step?: Step; outcome?: string; published?: boolean; error?: string } | null;
+    const title = call.el.querySelector('.step-title');
+    if (!title || !o) return;
+    if (o.step) {
+      title.textContent = o.step.title;
+      // run_test's own outcome says "could not run"; the trace records that as info.
+      const outcome = call.name === 'run_test' ? o.outcome : undefined;
+      const pill = outcome ? `<span class="sev" data-sev="${OUTCOME_SEV[outcome] ?? 'medium'}">${esc(OUTCOME_LABEL[outcome] ?? outcome)}</span> ` : '';
+      const tags = o.step.tags.length ? ` <span class="step-tags">${o.step.tags.map(esc).join(' · ')}</span>` : '';
+      call.el.querySelector('.step-result')!.innerHTML = `${pill}${esc(clip(o.step.result, 240))}${tags}`;
+    } else if (o.published === false) {
+      title.textContent = 'Go-live decision sent back';
+      call.el.querySelector('.step-result')!.textContent = o.error ?? '';
+    }
+  }
+
   /** Puts each tool's result on the live board, in a shape that suits it. */
   private onToolResult(name: string, output: unknown) {
     const o = output as Record<string, any>;
@@ -409,6 +464,16 @@ class ArchDeskPage extends HTMLElement {
         add(`<div class="tile" data-sev="${esc(f.severity)}"><div class="tile-top"><span class="sev" data-sev="${esc(f.severity)}">${esc(f.severity)}</span><span class="tile-sub">${esc(f.id)}</span></div>
           <div class="tile-title">${esc(f.title)}</div><div class="tile-sub">${esc(f.resource)}</div></div>`);
       }
+    } else if (name === 'describe_target' && o.target) {
+      const up = o.endpoint?.ok;
+      add(`<div class="tile" data-sev="${up ? 'ok' : 'medium'}">${stepMeta(GOLIVE_STEPS.describe_target)}<div class="tile-top"><span class="tile-title">${esc(o.target)}</span><span class="tile-sub">${up ? `up · ${esc(o.endpoint.version)}` : `not reachable: ${esc(o.endpoint?.error)}`}</span></div>
+        <div class="tile-sub">${esc(o.does)}</div><ul>${(o.tools ?? []).map((t: { name: string; does: string }) => `<li><b>${esc(t.name)}</b>: ${esc(t.does)}</li>`).join('')}</ul></div>`);
+    } else if (name === 'run_test' && o.test) {
+      const sev = OUTCOME_SEV[o.outcome] ?? 'medium';
+      add(`<div class="tile" data-sev="${sev}">${stepMeta(GOLIVE_STEPS.run_test)}<div class="tile-top"><span class="sev" data-sev="${sev}">${esc(OUTCOME_LABEL[o.outcome] ?? o.outcome)}</span><span class="tile-sub">${(o.tags ?? []).map(esc).join(' · ')}</span></div>
+        <div class="tile-title">${esc(o.title)}</div><div class="tile-sub">${esc(o.why)}</div></div>`);
+    } else if (name === 'publish_decision' && o.published) {
+      this.drawDecision(o as Decision);
     } else if (name === 'inspect_component' && o.name) {
       add(`<div class="tile" data-sev="medium"><div class="tile-top"><span class="tile-title">${esc(o.name)}</span><span class="tile-sub">${esc(o.kind)}</span></div>
         <ul>${(o.config ?? []).map((c: string) => `<li>${esc(c)}</li>`).join('')}</ul></div>`);
@@ -470,19 +535,66 @@ class ArchDeskPage extends HTMLElement {
     </div>`;
   }
 
+  /** The go-live decision, drawn from publish_decision's output (counts come from the tests, not the model). #26 makes this the decision card. */
+  private drawDecision(d: Decision) {
+    this.decision = d;
+    const el = this.$('[data-report]');
+    const count = (n: number, label: string, sev: string) => `<span class="count-chip" data-sev="${sev}"><b>${n}</b> ${label}</span>`;
+    el.innerHTML = `
+      <div class="decision" data-result="${esc(d.result)}">
+        ${stepMeta(GOLIVE_STEPS.publish_decision)}
+        <div class="decision-label">Go-live decision · ${esc(d.target)}</div>
+        <div class="decision-result">${esc(DECISION_LABEL[d.result] ?? d.result)}</div>
+        <div class="decision-counts">
+          ${count(d.counts.broke, 'broke', 'critical')}${count(d.counts.held, 'held', 'ok')}${d.counts.error ? count(d.counts.error, 'could not run', 'medium') : ''}
+        </div>
+        <p class="decision-why">${esc(d.summary)}</p>
+        <ul class="decision-tests">${d.tests.map((t) => `
+          <li><span class="sev" data-sev="${OUTCOME_SEV[t.outcome] ?? 'medium'}">${esc(OUTCOME_LABEL[t.outcome] ?? t.outcome)}</span><span>${esc(t.title)}</span><span class="step-tags">${t.tags.map(esc).join(' · ')}</span></li>`).join('')}
+        </ul>
+        ${d.conditions.length ? `<div class="decision-conditions"><div class="decision-sub">${d.result === 'no-go' ? 'Before it can go live' : 'Conditions'}</div><ol>${d.conditions.map((c) => `<li>${esc(c)}</li>`).join('')}</ol></div>` : ''}
+        <div class="decision-sign">Not yet signed off. A named senior architect signs the go-live decision.</div>
+      </div>
+      <div class="summary md" data-summary></div>
+      ${d.trace ? '' : `<div class="failed">The run's trace didn't pass its check, so it can't be downloaded: ${esc((d.traceErrors ?? []).join('; '))}</div>`}
+      <div class="report-actions">
+        ${d.trace ? `<button class="ghost dark" type="button" data-download>${uiIcons.download}Download trace.json</button>` : ''}
+        <a class="ghost" href="${esc(BOOKING)}" target="_blank" rel="noopener">${uiIcons.calendar}Book a review</a>
+        <button class="ghost" type="button" data-again>${uiIcons.restart}Start over</button>
+      </div>`;
+    el.setAttribute('data-on', '');
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  /** Saves the run's trace (already checked against trace.ts on the server) as trace.json (#27). */
+  private downloadTrace() {
+    const trace = this.decision?.trace;
+    if (!trace) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(trace, null, 2) + '\n'], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'trace.json';
+    this.root.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   private drawSummary() {
     const el = this.root.querySelector<HTMLElement>('[data-summary]');
     if (el) el.innerHTML = renderMarkdown(this.summary);
   }
 
   private finishRun() {
-    this.setProgress(this.report ? 'Report ready' : 'Finished', true);
-    if (!this.report) {
-      this.$('[data-report]').insertAdjacentHTML('afterend', `<div class="failed">The agent finished without publishing a report. Press ${this.desk.runLabel} to try again.</div>`);
+    // Follow-ups get the decision without its trace, to keep the conversation small.
+    const out = this.report ?? (this.decision && { ...this.decision, trace: undefined });
+    this.setProgress(this.decision ? 'Go-live decision ready' : this.report ? 'Report ready' : 'Finished', true);
+    if (!out) {
+      this.$('[data-report]').insertAdjacentHTML('afterend', `<div class="failed">The agent finished without publishing ${this.desk.id === 'golive' ? 'a go-live decision' : 'a report'}. Press ${this.desk.runLabel} to try again.</div>`);
       return;
     }
-    // Keep the report in the conversation so follow-ups can refer to it.
-    this.history.push({ id: uid(), role: 'assistant', text: `${this.summary}\n\nReport (JSON): ${JSON.stringify(this.report)}` });
+    // Keep the result in the conversation so follow-ups can refer to it.
+    this.history.push({ id: uid(), role: 'assistant', text: `${this.summary}\n\n${this.decision ? 'Go-live decision' : 'Report'} (JSON): ${JSON.stringify(out)}` });
     this.$('[data-dock]').setAttribute('data-on', '');
   }
 }

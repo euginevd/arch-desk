@@ -26,7 +26,7 @@ export class ChatAgent extends AIChatAgent<Env> {
       model: anthropic(MODEL),
       system: desk ? `${SYSTEM_PROMPT}\n\n${desk.instructions}` : SYSTEM_PROMPT,
       messages: await convertToModelMessages(this.messages),
-      tools: desk?.tools,
+      tools: desk?.tools(options?.body ?? {}),
       stopWhen: desk ? isStepCount(desk.maxSteps) : undefined,
       maxOutputTokens: desk ? DESK_MAX_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS,
       abortSignal: options?.abortSignal,

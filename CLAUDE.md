@@ -11,7 +11,7 @@ arch-desk is the product behind ArcVault's arch-desk service (arcvault.com.au, a
 - All pending work is GitHub issues in numbered milestones on `euginevd/arch-desk` (`gh issue list -R euginevd/arch-desk`). No TODO.md.
 - **Start at M1, "First run you can watch":** #24 target (health-assist v0, run locally from its own repo) → #1 trace.ts → #25 go-live desk v0 → #26 watch it → #27 record it → #28 test it. M1 needs no AWS and no GitHub App. Targets live in their own repos: `euginevd/health-assist` (first) and `euginevd/bank-assist` (second); their AGENTS.md and PLAN.md describe the review endpoint and their deliberate gaps.
 - Each issue has a "Done when" line. That line is its test: don't call an issue done until it passes.
-- Site work lives in `c:\Users\hodlm\arcvault-site` (milestone 10 on `euginevd/arcvault-site`): #58 health or bank as the real target (only M4 waits on it), #59 the honeycomb hero drawn from a trace. The hero mockup is `arcvault-site/src/pages/lab/approve.astro` (dev only, not in git).
+- Site work lives in `c:\Users\hodlm\arcvault-site` (milestone 10 on `euginevd/arcvault-site`): #58 decided health (health-assist) as the real target, bank-assist second; #59 the honeycomb hero drawn from a trace. The hero mockup is `arcvault-site/src/pages/lab/approve.astro` (dev only, not in git).
 
 ## Words to use
 

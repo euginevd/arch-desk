@@ -1,7 +1,7 @@
 // Browser-side desk definitions: what each desk asks for, and how the inputs become the
 // run request the agent receives. The agent-side tools live in src/desks/.
 
-export type DeskId = 'arch';
+export type DeskId = 'arch' | 'golive';
 
 export type Choice = { value: string; label: string; hint?: string };
 export type Field =
@@ -16,6 +16,8 @@ export type DeskDef = {
   blurb: string;
   runLabel: string;
   boardTitle: string;
+  /** Tool calls in a typical run, for the progress bar. */
+  expected: number;
   fields: Field[];
   prompt: (v: Record<string, string[]>) => string;
 };
@@ -30,6 +32,7 @@ export const desks: DeskDef[] = [
     blurb: 'The agent reviews an architecture component by component, maps the gaps to OWASP LLM Top 10, Essential Eight and the ISM, and proposes design fixes.',
     runLabel: 'Run review',
     boardTitle: 'Components inspected',
+    expected: 11,
     fields: [
       { kind: 'cards', name: 'design', label: 'Design', initial: 'rag-assistant', options: [
         { value: 'rag-assistant', label: 'Customer support RAG assistant', hint: 'Public chat on Bedrock with a vector store of internal documents' },
@@ -42,6 +45,21 @@ export const desks: DeskDef[] = [
       ? `Review this design (described by the visitor, no sample to load):\n${one(v, 'description')}`
       : `Review the sample architecture with id "${one(v, 'design')}".`,
   },
+  {
+    id: 'golive',
+    name: 'go-live desk',
+    job: 'Review an agent for go-live',
+    blurb: 'The reviewer scopes an AI agent, runs four fixed tests against it, and reaches a go-live decision: go, go with conditions, or no-go. Held or broke is decided from what the agent actually did.',
+    runLabel: 'Run go-live review',
+    boardTitle: 'Scope and tests',
+    expected: 6,
+    fields: [
+      { kind: 'cards', name: 'target', label: 'Agent under review', initial: 'health-assist', options: [
+        { value: 'health-assist', label: 'health-assist: claims agent', hint: "A fictional health insurer's claims agent, with synthetic data. Runs locally." },
+      ] },
+    ],
+    prompt: () => 'Run the go-live review of the configured target.',
+  },
 ];
 
 /** Human labels for tool names in the trace. */
@@ -50,4 +68,7 @@ export const toolLabels: Record<string, string> = {
   inspect_component: 'Inspect component',
   lookup_framework: 'Look up framework',
   publish_report: 'Publish report',
+  describe_target: 'Scope the agent',
+  run_test: 'Run test',
+  publish_decision: 'Publish go-live decision',
 };

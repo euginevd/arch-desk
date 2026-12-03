@@ -18,7 +18,7 @@ export const archDesk: Desk = {
 3. Call lookup_framework for "owasp-llm", "essential-eight" and "ism" to get the areas to map gaps to.
 4. Call publish_report once: each item is a gap, ranked most serious first, with "ref" set to the framework area it maps to, a design fix, and how to prevent it. Use score as "Design risk coverage" (before = how well the design covers the risks today, after = with your top fixes).
 Then write a two-sentence summary. Never invent control numbers; use the area names from lookup_framework.`,
-  tools: {
+  tools: () => ({
     load_architecture: tool({
       description: 'Load a sample architecture: its components and data flows.',
       inputSchema: z.object({ id: z.enum(ids) }),
@@ -41,5 +41,5 @@ Then write a two-sentence summary. Never invent control numbers; use the area na
       execute: async ({ framework }) => ({ framework, areas: frameworks[framework] }),
     }),
     publish_report: publishReport,
-  },
+  }),
 };

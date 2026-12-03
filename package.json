@@ -6,7 +6,13 @@
     "dev": "wrangler dev",
     "build:widget": "esbuild --bundle --minify --format=iife --target=es2022 widget/src/launcher/index.ts --outfile=public/widget.js && esbuild --bundle --minify --format=iife --target=es2022 widget/src/desk/index.ts --outfile=public/desk.js",
     "typecheck": "tsc && tsc -p widget",
-    "types": "wrangler types"
+    "check:trace": "node scripts/check-trace.ts",
+    "types": "wrangler types",
+    "stub": "node scripts/stub-target.ts",
+    "check:golive": "node scripts/check-golive.ts",
+    "review": "node scripts/run-review.ts",
+    "test:review": "node scripts/test-review.ts",
+    "check:judges": "node scripts/check-judges.ts"
   },
   "license": "MIT",
   "type": "module",

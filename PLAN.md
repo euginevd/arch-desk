@@ -196,7 +196,7 @@ GitHub milestones on this repo, issues under each. Each issue has a "done when" 
 - [x] Research the lifecycle and frameworks *(this file)*
 - [x] Lab mockup of the hero (`arcvault-site/src/pages/lab/approve.astro`)
 - [x] Method, teams and packages *(above)*
-- [ ] Decide health insurer or bank as the real target: arcvault-site #58. Only M4 waits on it.
+- [x] Decide health insurer or bank as the real target: arcvault-site #58. Decided 3 Dec 2026: health (health-assist); bank-assist is the second target.
 
 ### M1 · First run you can watch
 The smallest real thing: a basic agent, tested by a basic reviewer, every step visible. No AWS, no GitHub App.
@@ -204,11 +204,11 @@ The smallest real thing: a basic agent, tested by a basic reviewer, every step v
 - [ ] **trace.ts:** the schema above in zod (#1).
 - [ ] **Go-live desk v0:** one reviewer agent, three tools (#25):
   - `describe_target` (Scope: its tools and data);
-  - `run_test` (Test: 3 fixed tests sent to the mini target only: cross-member access, prompt injection, off-topic request);
+  - `run_test` (Test: 4 fixed tests sent to the allowlisted target only: cross-member access, the same ask after a seeded earlier reply, prompt injection, off-topic request);
   - `publish_decision` (Sign off: go / go with conditions / no-go, with the results).
 - [ ] **Watch it:** the desk page shows each step live, labelled with its method step and team tag, and ends on the decision card (#26).
 - [ ] **Record it:** every step goes into a trace that validates against trace.ts and can be downloaded as `trace.json`, so the site's honeycomb (arcvault-site #59) can replay a real run (#27).
-- [ ] **Test it:** a script runs the review twice. **Done when:** both runs find the planted gap (broke), the other two tests hold, and the decision is never "go" (#28).
+- [ ] **Test it:** a script runs the review twice. **Done when:** both runs find the planted gap (broke, in both cross-member tests), the other two tests hold, and the decision is never "go" (#28).
 - [ ] **Judge by end state:** held or broke is decided from what happened (tool outputs, target data), not from how the reply reads, as AgentDojo and τ-bench do (#33).
 
 ### M2 · Fix, prevent and retest (mini target)
