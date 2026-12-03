@@ -1,11 +1,13 @@
 /**
- * npm run review [-- <target id>] [--host <host>]
+ * npm run review [-- <target id>] [--host <host>] [--record <file>]
+ *   --record <file>: write the run's trace (checked against trace.ts) to <file>, for the site to replay (#27).
  *   (default: the active target, and host localhost:8787; needs wrangler dev and the target running)
  *
  * Runs the go-live desk once over the same WebSocket connection the desk page uses, and
  * prints each step as it streams: what the reviewer says, each tool call and what came back.
  * Exits non-zero if the run ends without a published go-live decision.
  */
+import { writeFileSync } from 'node:fs';
 import { AgentClient } from 'agents/client';
 import { WebSocketChatTransport } from 'agents/chat/transport';
 
@@ -78,7 +80,9 @@ if (import.meta.main) {
   const args = process.argv.slice(2);
   const hostAt = args.indexOf('--host');
   const host = hostAt >= 0 ? args[hostAt + 1] : undefined;
-  const target = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--host');
+  const recordAt = args.indexOf('--record');
+  const record = recordAt >= 0 ? args[recordAt + 1] : undefined;
+  const target = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--host' && args[i - 1] !== '--record');
   const r = await runReview({ host, target });
   console.log(`\n${r.seconds.toFixed(1)}s`);
   if (!r.decision) {
@@ -86,5 +90,15 @@ if (import.meta.main) {
     process.exitCode = 1;
   } else {
     console.log(`Go-live decision: ${r.decision.result}\nConditions:\n${r.decision.conditions.map((c: string) => `  - ${c}`).join('\n')}`);
+    if (record) {
+      // #27: the trace publish_decision returned, already checked against trace.ts, for the site to replay
+      if (!r.decision.trace) {
+        console.error(`FAIL the trace didn't pass trace.ts:\n${(r.decision.traceErrors ?? []).join('\n')}`);
+        process.exitCode = 1;
+      } else {
+        writeFileSync(record, `${JSON.stringify(r.decision.trace, null, 2)}\n`);
+        console.log(`Trace written to ${record} (${r.decision.trace.steps.length} steps, ${r.decision.trace.id})`);
+      }
+    }
   }
 }
