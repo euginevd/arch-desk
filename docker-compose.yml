@@ -1,7 +1,23 @@
 # Local stack. Start it with: docker compose up --build
 # Ports are bound to 127.0.0.1, so nothing is reachable from the network.
-# Settings come from .env (copy .env.example). The database joins in a later step.
+# Settings come from .env (copy .env.example).
 services:
+  # The database. The API migrates it on start, and seeds the demo data when SEED_DEMO is on.
+  postgres:
+    image: postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set it in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set it in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
   # The API: sign-in, sessions and the routes behind both sides of the web app.
   api:
     build:
@@ -10,11 +26,15 @@ services:
     environment:
       ENVIRONMENT: ${ENVIRONMENT:?set it in .env}
       LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
+      SEED_DEMO: ${SEED_DEMO:-false}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       SESSION_KEY_APP: ${SESSION_KEY_APP:?set it in .env}
       SESSION_KEY_DESK: ${SESSION_KEY_DESK:?set it in .env}
       WEB_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
       # Plain http on localhost: the browser won't keep a Secure cookie there in every browser.
       COOKIE_SECURE: "false"
+    depends_on:
+      postgres: { condition: service_healthy }
     ports:
       - "127.0.0.1:8000:8000"
 
@@ -37,3 +57,6 @@ services:
       dockerfile: apps/home/Dockerfile
     ports:
       - "127.0.0.1:5172:8080"
+
+volumes:
+  postgres-data:

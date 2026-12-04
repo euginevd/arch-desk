@@ -1,20 +1,19 @@
 import type { Audience } from "./audiences.js";
-
-// The demo organisations and accounts for local sign-in. Synthetic people at fictional
-// organisations; the database replaces these lists when it lands.
-export type OrgRole = "customer_admin" | "customer_member";
-
 import type { Feature } from "./catalogue.js";
+
+// People, organisations and the demo accounts. The people and organisations live in the
+// database (see seed.ts for the demo ones); this file holds their shapes and the demo sign-in list.
+export type OrgRole = "customer_admin" | "customer_member";
 
 export interface Org {
   id: string;
   name: string;
-  /** What the organisation starts with. The architect switches these on and off in the desk. */
   features: readonly Feature[];
 }
 
 export interface Membership {
   orgId: string;
+  orgName: string;
   role: OrgRole;
 }
 
@@ -31,63 +30,15 @@ export interface Person {
 export interface TestAccount {
   key: string;
   label: string;
-  person: Person;
-}
-
-export const ORGS: readonly Org[] = [
-  { id: "health-assist", name: "Health Assist (sample)", features: ["ai-security-review"] },
-  {
-    id: "bank-assist",
-    name: "Bank Assist (sample)",
-    features: ["ai-security-review", "trust-page"],
-  },
-];
-
-export function findOrg(id: string): Org | undefined {
-  return ORGS.find((org) => org.id === id);
+  personId: string;
 }
 
 const ACCOUNTS: Record<Audience["id"], readonly TestAccount[]> = {
   app: [
-    {
-      key: "customer-admin",
-      label: "Customer admin",
-      person: {
-        id: "p-priya",
-        name: "Priya Natarajan",
-        email: "priya@health-assist.example",
-        architect: false,
-        memberships: [
-          { orgId: "health-assist", role: "customer_admin" },
-          { orgId: "bank-assist", role: "customer_member" },
-        ],
-      },
-    },
-    {
-      key: "customer-member",
-      label: "Customer member",
-      person: {
-        id: "p-tom",
-        name: "Tom Walsh",
-        email: "tom@health-assist.example",
-        architect: false,
-        memberships: [{ orgId: "health-assist", role: "customer_member" }],
-      },
-    },
+    { key: "customer-admin", label: "Customer admin", personId: "p-priya" },
+    { key: "customer-member", label: "Customer member", personId: "p-tom" },
   ],
-  desk: [
-    {
-      key: "architect",
-      label: "Architect",
-      person: {
-        id: "p-alex",
-        name: "Alex Reid",
-        email: "alex@arcvault.example",
-        architect: true,
-        memberships: [],
-      },
-    },
-  ],
+  desk: [{ key: "architect", label: "Architect", personId: "p-alex" }],
 };
 
 export function testAccounts(audience: Audience): readonly TestAccount[] {

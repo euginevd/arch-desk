@@ -14,6 +14,9 @@ const EnvSchema = z
   .object({
     ENVIRONMENT: z.enum(["local", "aws"]),
     PORT: z.coerce.number().int().positive().default(8000),
+    DATABASE_URL: z.string().startsWith("postgres", "DATABASE_URL must be a postgres:// address"),
+    // Adds the demo organisations and people if they aren't there. Local only.
+    SEED_DEMO: flag,
     // The demo accounts. Local only: the API refuses to start with them anywhere else.
     LOCAL_SIGN_IN: flag,
     // One key per audience, so a customer's session can never be read as the architect's.
@@ -38,6 +41,10 @@ const EnvSchema = z
   .refine((env) => !env.LOCAL_SIGN_IN || env.ENVIRONMENT === "local", {
     message: "LOCAL_SIGN_IN=true is only allowed when ENVIRONMENT=local",
     path: ["LOCAL_SIGN_IN"],
+  })
+  .refine((env) => !env.SEED_DEMO || env.ENVIRONMENT === "local", {
+    message: "SEED_DEMO=true is only allowed when ENVIRONMENT=local",
+    path: ["SEED_DEMO"],
   })
   .refine((env) => env.SESSION_KEY_APP !== env.SESSION_KEY_DESK, {
     message: "SESSION_KEY_APP and SESSION_KEY_DESK must be different",

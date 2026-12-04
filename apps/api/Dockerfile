@@ -12,6 +12,7 @@ WORKDIR /api
 COPY --from=build /api/package.json ./
 COPY --from=build /api/node_modules ./node_modules
 COPY --from=build /api/dist ./dist
+COPY --from=build /api/migrations ./migrations
 USER node
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s CMD ["node", "-e", "fetch('http://127.0.0.1:8000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
