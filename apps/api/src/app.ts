@@ -4,7 +4,7 @@ import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { z } from "zod";
-import { type Person, testAccounts } from "./accounts.js";
+import { findOrg, type Person, testAccounts } from "./accounts.js";
 import { type Audience, AUDIENCES } from "./audiences.js";
 import type { Config } from "./config.js";
 import { readSession, signSession } from "./session.js";
@@ -15,25 +15,39 @@ interface Env {
 
 const TestSignInSchema = z.object({ account: z.string().min(1).max(64) });
 
-/** What the web app gets about the signed-in person. */
+/** What the web app gets about the signed-in person, and the organisations they can open. */
 function me(person: Person) {
-  return { name: person.name, email: person.email, role: person.role, org: person.org };
+  return {
+    name: person.name,
+    email: person.email,
+    architect: person.architect,
+    memberships: person.memberships.flatMap(({ orgId, role }) => {
+      const org = findOrg(orgId);
+      return org ? [{ org: { id: org.id, name: org.name }, role }] : [];
+    }),
+  };
 }
 
 /**
- * The one gate in front of every signed-in route: a valid session for this audience, and a role
- * this audience allows. The web app hiding things is never the control.
+ * The one gate in front of every signed-in route: a valid session for this audience, held by
+ * someone this audience admits. The web app hiding things is never the control.
  */
 export function gate(audience: Audience, config: Config): MiddlewareHandler<Env> {
   return async (c, next) => {
     const person = await readSession(getCookie(c, audience.cookie), audience, config);
     if (!person) return c.json({ error: "Sign in to continue." }, 401);
-    if (!audience.roles.includes(person.role)) {
+    if (!audience.admits(person)) {
       return c.json({ error: "Your account can't open this." }, 403);
     }
     c.set("person", person);
     await next();
   };
+}
+
+/** The organisation a demo account is shown under on the sign-in page. */
+function firstOrgName(person: Person): string | null {
+  const first = person.memberships[0];
+  return first ? (findOrg(first.orgId)?.name ?? null) : null;
 }
 
 function audienceRoutes(audience: Audience, config: Config): Hono<Env> {
@@ -61,7 +75,7 @@ function audienceRoutes(audience: Audience, config: Config): Hono<Env> {
           key,
           label,
           name: person.name,
-          org: person.org?.name ?? null,
+          org: firstOrgName(person),
         })),
       ),
     );
@@ -84,6 +98,23 @@ function audienceRoutes(audience: Audience, config: Config): Hono<Env> {
 
   routes.use("/*", gate(audience, config));
   routes.get("/me", (c) => c.json(me(c.get("person"))));
+
+  // One organisation's switched-on features, for a member of it. Anyone else gets the same
+  // answer whether the organisation exists or not, so ids can't be probed.
+  if (audience.id === "app") {
+    routes.get("/orgs/:org", (c) => {
+      const person = c.get("person");
+      const membership = person.memberships.find((each) => each.orgId === c.req.param("org"));
+      const org = membership && findOrg(membership.orgId);
+      if (!membership || !org)
+        return c.json({ error: "You're not a member of that organisation." }, 403);
+      return c.json({
+        org: { id: org.id, name: org.name },
+        role: membership.role,
+        features: org.features,
+      });
+    });
+  }
 
   return routes;
 }

@@ -12,8 +12,10 @@ const ClaimsSchema = z.object({
   sub: z.string(),
   name: z.string(),
   email: z.string(),
-  role: z.enum(["architect", "customer_admin", "customer_member"]),
-  org: z.object({ id: z.string(), name: z.string() }).nullable(),
+  architect: z.boolean(),
+  memberships: z.array(
+    z.object({ orgId: z.string(), role: z.enum(["customer_admin", "customer_member"]) }),
+  ),
 });
 
 const encoder = new TextEncoder();
@@ -23,7 +25,12 @@ export async function signSession(
   audience: Audience,
   config: Config,
 ): Promise<string> {
-  return new SignJWT({ name: person.name, email: person.email, role: person.role, org: person.org })
+  return new SignJWT({
+    name: person.name,
+    email: person.email,
+    architect: person.architect,
+    memberships: person.memberships,
+  })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer(ISSUER)
     .setAudience(audience.id)
@@ -51,8 +58,8 @@ export async function readSession(
       id: claims.sub,
       name: claims.name,
       email: claims.email,
-      role: claims.role,
-      org: claims.org,
+      architect: claims.architect,
+      memberships: claims.memberships,
     };
   } catch {
     return null;

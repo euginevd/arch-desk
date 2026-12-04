@@ -1,19 +1,31 @@
-import type { Audience, Role } from "./audiences.js";
+import type { Audience } from "./audiences.js";
 
-// The demo accounts for local sign-in. Synthetic people at a fictional organisation; the
-// database replaces this list when it lands.
+// The demo organisations and accounts for local sign-in. Synthetic people at fictional
+// organisations; the database replaces these lists when it lands.
+export type OrgRole = "customer_admin" | "customer_member";
+
+/** A module or page a customer has switched on. The nav and the API both read these. */
+export type Feature = "ai-security-review" | "essential-eight" | "trust-page";
+
 export interface Org {
   id: string;
   name: string;
+  features: readonly Feature[];
+}
+
+export interface Membership {
+  orgId: string;
+  role: OrgRole;
 }
 
 export interface Person {
   id: string;
   name: string;
   email: string;
-  role: Role;
-  /** The organisation a customer belongs to. The architect sees every customer, so has none. */
-  org: Org | null;
+  /** True only for ArcVault's architect, who works across every customer from the desk. */
+  architect: boolean;
+  /** The organisations a customer belongs to, with a role in each. */
+  memberships: readonly Membership[];
 }
 
 export interface TestAccount {
@@ -22,7 +34,18 @@ export interface TestAccount {
   person: Person;
 }
 
-export const DEMO_ORG: Org = { id: "health-assist", name: "Health Assist (sample)" };
+export const ORGS: readonly Org[] = [
+  { id: "health-assist", name: "Health Assist (sample)", features: ["ai-security-review"] },
+  {
+    id: "bank-assist",
+    name: "Bank Assist (sample)",
+    features: ["ai-security-review", "trust-page"],
+  },
+];
+
+export function findOrg(id: string): Org | undefined {
+  return ORGS.find((org) => org.id === id);
+}
 
 const ACCOUNTS: Record<Audience["id"], readonly TestAccount[]> = {
   app: [
@@ -33,8 +56,11 @@ const ACCOUNTS: Record<Audience["id"], readonly TestAccount[]> = {
         id: "p-priya",
         name: "Priya Natarajan",
         email: "priya@health-assist.example",
-        role: "customer_admin",
-        org: DEMO_ORG,
+        architect: false,
+        memberships: [
+          { orgId: "health-assist", role: "customer_admin" },
+          { orgId: "bank-assist", role: "customer_member" },
+        ],
       },
     },
     {
@@ -44,8 +70,8 @@ const ACCOUNTS: Record<Audience["id"], readonly TestAccount[]> = {
         id: "p-tom",
         name: "Tom Walsh",
         email: "tom@health-assist.example",
-        role: "customer_member",
-        org: DEMO_ORG,
+        architect: false,
+        memberships: [{ orgId: "health-assist", role: "customer_member" }],
       },
     },
   ],
@@ -57,8 +83,8 @@ const ACCOUNTS: Record<Audience["id"], readonly TestAccount[]> = {
         id: "p-alex",
         name: "Alex Reid",
         email: "alex@arcvault.example",
-        role: "architect",
-        org: null,
+        architect: true,
+        memberships: [],
       },
     },
   ],

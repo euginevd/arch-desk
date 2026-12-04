@@ -2,7 +2,8 @@ import { ErrorBoundary } from "@arcvault/web-core/ErrorBoundary";
 import { guarded } from "@arcvault/web-core/guarded";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createApi, isUnauthorised, type Me } from "./api";
-import { HomeShell } from "./pages/HomeShell";
+import { Console } from "./console/Console";
+import { DeskShell } from "./pages/DeskShell";
 import { SignInPage } from "./pages/SignInPage";
 import { sideFor } from "./sides";
 
@@ -62,7 +63,11 @@ export function App({ pathname = window.location.pathname }: AppProps) {
   return (
     <ErrorBoundary wayBack={wayBack}>
       {state.status === "signed-in" ? (
-        <HomeShell api={api} me={state.me} onSignedOut={signedOut} />
+        side === "desk" ? (
+          <DeskShell api={api} me={state.me} onSignedOut={signedOut} />
+        ) : (
+          <Console api={api} me={state.me} onSignedOut={signedOut} />
+        )
       ) : (
         <SignInPage
           api={api}

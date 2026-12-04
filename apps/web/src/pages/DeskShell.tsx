@@ -3,20 +3,17 @@ import { LogOut } from "lucide-react";
 import { useState } from "react";
 import type { Api, Me } from "../api";
 import { TopBar } from "../components/TopBar";
-import { ROLE_LABELS } from "../sides";
 
-interface HomeShellProps {
+interface DeskShellProps {
   api: Api;
   me: Me;
   onSignedOut: () => void;
 }
 
-// The signed-in landing for now: who you are and where you are. The customer dashboard and the
-// architect desk build on this in the next steps.
-export function HomeShell({ api, me, onSignedOut }: HomeShellProps) {
+// The architect desk's landing for now: who you are. Customers, runs and sign-off build on this.
+export function DeskShell({ api, me, onSignedOut }: DeskShellProps) {
   const heading = useFocusHeading();
   const [leaving, setLeaving] = useState(false);
-  const desk = api.side === "desk";
   const firstName = me.name.split(" ")[0] ?? me.name;
 
   async function signOut() {
@@ -37,10 +34,7 @@ export function HomeShell({ api, me, onSignedOut }: HomeShellProps) {
         <div className="topbar-user">
           <span className="who">
             <span className="who-name">{me.name}</span>
-            <span className="who-role">
-              {ROLE_LABELS[me.role]}
-              {me.org ? ` · ${me.org.name}` : ""}
-            </span>
+            <span className="who-role">Architect</span>
           </span>
           <button
             type="button"
@@ -54,14 +48,13 @@ export function HomeShell({ api, me, onSignedOut }: HomeShellProps) {
         </div>
       </TopBar>
       <main className="shell-main" id="main">
-        <p className="eyebrow">{desk ? "Architect desk" : (me.org?.name ?? "Customer console")}</p>
+        <p className="eyebrow">Architect desk</p>
         <h1 ref={heading} tabIndex={-1}>
           Welcome, {firstName}
         </h1>
         <p className="shell-lede">
-          {desk
-            ? "You're signed in to the architect desk. Customers, runs waiting for sign-off and module flags come next."
-            : "You're signed in to your organisation. Your dashboard, with reviews, actions and evidence, comes next."}
+          You&apos;re signed in to the architect desk. Customers, runs waiting for sign-off and
+          module flags come next.
         </p>
       </main>
     </div>

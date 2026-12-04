@@ -7,25 +7,39 @@ import { App } from "./App";
 interface Person {
   name: string;
   email: string;
-  role: string;
-  org: { id: string; name: string } | null;
+  architect: boolean;
+  memberships: { org: { id: string; name: string }; role: string }[];
 }
 
-const ORG = { id: "health-assist", name: "Health Assist (sample)" };
+const HEALTH = { id: "health-assist", name: "Health Assist (sample)" };
+const BANK = { id: "bank-assist", name: "Bank Assist (sample)" };
+const FEATURES: Record<string, string[]> = {
+  "health-assist": ["ai-security-review"],
+  "bank-assist": ["ai-security-review", "trust-page"],
+};
+const ORG = HEALTH;
 const PEOPLE: Record<string, Person> = {
   "customer-admin": {
     name: "Priya Natarajan",
     email: "priya@health-assist.example",
-    role: "customer_admin",
-    org: ORG,
+    architect: false,
+    memberships: [
+      { org: HEALTH, role: "customer_admin" },
+      { org: BANK, role: "customer_member" },
+    ],
   },
   "customer-member": {
     name: "Tom Walsh",
     email: "tom@health-assist.example",
-    role: "customer_member",
-    org: ORG,
+    architect: false,
+    memberships: [{ org: HEALTH, role: "customer_member" }],
   },
-  architect: { name: "Alex Reid", email: "alex@arcvault.example", role: "architect", org: null },
+  architect: {
+    name: "Alex Reid",
+    email: "alex@arcvault.example",
+    architect: true,
+    memberships: [],
+  },
 };
 
 const ACCOUNTS = {
@@ -55,7 +69,15 @@ beforeEach(() => {
     "fetch",
     vi.fn((input: string, init?: RequestInit) => {
       if (down) return Promise.reject(new TypeError("offline"));
-      const [, , side = "", route = ""] = input.split("/");
+      const [, , side = "", route = "", orgId = ""] = input.split("/");
+      if (route === "orgs") {
+        const membership = sessions[side]?.memberships.find((each) => each.org.id === orgId);
+        return Promise.resolve(
+          membership
+            ? json({ ...membership, features: FEATURES[orgId] })
+            : json({ error: "You're not a member of that organisation." }, 403),
+        );
+      }
       if (route === "me") {
         const person = sessions[side];
         return Promise.resolve(
@@ -106,7 +128,7 @@ describe("customer sign-in", () => {
     render(<App pathname="/app" />);
     await user.click(await screen.findByRole("button", { name: "Try it as customer admin" }));
     expect(await screen.findByRole("heading", { name: "Welcome, Priya" })).toHaveFocus();
-    expect(screen.getByText("Customer admin · Health Assist (sample)")).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Console" })).toBeInTheDocument();
     expect(document.title).toBe("Customer console · ArcVault desk");
 
     await user.click(screen.getByRole("button", { name: "Sign out" }));
@@ -165,7 +187,7 @@ describe("architect sign-in", () => {
     render(<App pathname="/desk/customers" />);
     await user.click(await screen.findByRole("button", { name: "Try it as architect" }));
     expect(await screen.findByRole("heading", { name: "Welcome, Alex" })).toBeInTheDocument();
-    expect(screen.getByText("Architect desk")).toBeInTheDocument();
+    expect(screen.getAllByText("Architect desk").length).toBeGreaterThan(0);
     expect(document.title).toBe("Architect desk · ArcVault desk");
   });
 

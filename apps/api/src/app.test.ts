@@ -44,8 +44,11 @@ describe("demo sign-in", () => {
     const response = await post("/api/app/test-sign-in", { account: "customer-admin" });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
-      role: "customer_admin",
-      org: { id: "health-assist" },
+      architect: false,
+      memberships: [
+        { org: { id: "health-assist" }, role: "customer_admin" },
+        { org: { id: "bank-assist" }, role: "customer_member" },
+      ],
     });
     const cookie = response.headers.get("set-cookie") ?? "";
     expect(cookie).toMatch(/^av_app_session=/);
@@ -89,8 +92,11 @@ describe("the gate", () => {
     const deskCookie = await signIn("/api/desk", "architect");
     const member = await app.request("/api/app/me", { headers: { Cookie: appCookie } });
     const architect = await app.request("/api/desk/me", { headers: { Cookie: deskCookie } });
-    expect(await member.json()).toMatchObject({ name: "Tom Walsh", role: "customer_member" });
-    expect(await architect.json()).toMatchObject({ name: "Alex Reid", role: "architect" });
+    expect(await member.json()).toMatchObject({
+      name: "Tom Walsh",
+      memberships: [{ org: { id: "health-assist" }, role: "customer_member" }],
+    });
+    expect(await architect.json()).toMatchObject({ name: "Alex Reid", architect: true });
   });
 
   it("refuses no session, a forged one and an expired one", async () => {
@@ -100,7 +106,7 @@ describe("the gate", () => {
     });
     expect(forged.status).toBe(401);
     const expired = await signSession(
-      { id: "x", name: "X", email: "x@x.example", role: "architect", org: null },
+      { id: "x", name: "X", email: "x@x.example", architect: true, memberships: [] },
       { ...DESK, ttl: -10 },
       config,
     );
@@ -119,14 +125,14 @@ describe("the gate", () => {
     expect(response.status).toBe(401);
   });
 
-  it("refuses a desk-signed token whose role isn't allowed there", async () => {
+  it("refuses a desk-signed token for someone who isn't the architect", async () => {
     const token = await signSession(
       {
         id: "p-x",
         name: "X",
         email: "x@x.example",
-        role: "customer_admin",
-        org: { id: "o", name: "O" },
+        architect: false,
+        memberships: [{ orgId: "health-assist", role: "customer_admin" }],
       },
       DESK,
       config,
@@ -143,8 +149,8 @@ describe("the gate", () => {
         id: "p-x",
         name: "X",
         email: "x@x.example",
-        role: "customer_admin",
-        org: { id: "o", name: "O" },
+        architect: false,
+        memberships: [{ orgId: "health-assist", role: "customer_admin" }],
       },
       { ...APP, key: DESK.key },
       config,
@@ -159,6 +165,46 @@ describe("the gate", () => {
     const response = await post("/api/desk/sign-out");
     expect(response.status).toBe(204);
     expect(response.headers.get("set-cookie")).toMatch(/av_desk_session=;.*Max-Age=0/);
+  });
+});
+
+describe("organisations", () => {
+  it("gives a member their organisation's role and features", async () => {
+    const cookie = await signIn("/api/app", "customer-admin");
+    const health = await app.request("/api/app/orgs/health-assist", {
+      headers: { Cookie: cookie },
+    });
+    expect(await health.json()).toEqual({
+      org: { id: "health-assist", name: "Health Assist (sample)" },
+      role: "customer_admin",
+      features: ["ai-security-review"],
+    });
+    const bank = await app.request("/api/app/orgs/bank-assist", { headers: { Cookie: cookie } });
+    expect(await bank.json()).toMatchObject({
+      role: "customer_member",
+      features: ["ai-security-review", "trust-page"],
+    });
+  });
+
+  it("refuses an organisation the person isn't in, the same way whether it exists or not", async () => {
+    const cookie = await signIn("/api/app", "customer-member");
+    const other = await app.request("/api/app/orgs/bank-assist", { headers: { Cookie: cookie } });
+    const missing = await app.request("/api/app/orgs/nowhere", { headers: { Cookie: cookie } });
+    expect(other.status).toBe(403);
+    expect(missing.status).toBe(403);
+    expect(await other.json()).toEqual(await missing.json());
+  });
+
+  it("needs a session", async () => {
+    expect((await app.request("/api/app/orgs/health-assist")).status).toBe(401);
+  });
+
+  it("isn't a desk route", async () => {
+    const cookie = await signIn("/api/desk", "architect");
+    const response = await app.request("/api/desk/orgs/health-assist", {
+      headers: { Cookie: cookie },
+    });
+    expect(response.status).toBe(404);
   });
 });
 
