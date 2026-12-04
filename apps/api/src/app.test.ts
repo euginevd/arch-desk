@@ -3,6 +3,7 @@ import { createApp } from "./app.js";
 import { APP, DESK } from "./audiences.js";
 import { loadConfig } from "./config.js";
 import { signSession } from "./session.js";
+import { createStore } from "./store.js";
 
 const ORIGIN = "http://localhost:5173";
 const BASE = {
@@ -205,6 +206,114 @@ describe("organisations", () => {
       headers: { Cookie: cookie },
     });
     expect(response.status).toBe(404);
+  });
+});
+
+describe("module switches in the desk", () => {
+  function put(path: string, body: unknown, cookie: string) {
+    return app.request(path, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Origin: ORIGIN, Cookie: cookie },
+      body: JSON.stringify(body),
+    });
+  }
+
+  it("lists every customer and its modules for the architect", async () => {
+    const fresh = createApp(config);
+    const response = await fresh.request("/api/desk/customers", {
+      headers: { Cookie: await signIn("/api/desk", "architect") },
+    });
+    expect(await response.json()).toEqual({
+      features: ["ai-security-review", "essential-eight", "trust-page"],
+      customers: [
+        { id: "health-assist", name: "Health Assist (sample)", features: ["ai-security-review"] },
+        {
+          id: "bank-assist",
+          name: "Bank Assist (sample)",
+          features: ["ai-security-review", "trust-page"],
+        },
+      ],
+    });
+  });
+
+  it("turns a module off for a customer, logs who and why, and the console sees it", async () => {
+    const store = createStore(() => new Date("2026-12-05T01:00:00Z"));
+    const fresh = createApp(config, store);
+    const desk = await signIn("/api/desk", "architect");
+    const response = await fresh.request(
+      "/api/desk/customers/health-assist/features/ai-security-review",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Origin: ORIGIN, Cookie: desk },
+        body: JSON.stringify({ on: false, reason: "Paused while the contract is renewed" }),
+      },
+    );
+    expect(response.status).toBe(200);
+    expect(store.changes()).toEqual([
+      {
+        at: "2026-12-05T01:00:00.000Z",
+        by: "Alex Reid",
+        orgId: "health-assist",
+        feature: "ai-security-review",
+        on: false,
+        reason: "Paused while the contract is renewed",
+      },
+    ]);
+
+    const customer = await signIn("/api/app", "customer-member");
+    const org = await fresh.request("/api/app/orgs/health-assist", {
+      headers: { Cookie: customer },
+    });
+    expect(await org.json()).toMatchObject({ features: [] });
+
+    const log = await fresh.request("/api/desk/changes", { headers: { Cookie: desk } });
+    expect(await log.json()).toHaveLength(1);
+  });
+
+  it("needs a reason, a real customer and a real module", async () => {
+    const desk = await signIn("/api/desk", "architect");
+    const path = "/api/desk/customers/health-assist/features/trust-page";
+    expect((await put(path, { on: true }, desk)).status).toBe(400);
+    const short = await put(path, { on: true, reason: " x " }, desk);
+    expect(short.status).toBe(400);
+    expect(await short.json()).toEqual({ error: "Say why, in a few words." });
+    expect(
+      (
+        await put(
+          "/api/desk/customers/nowhere/features/trust-page",
+          { on: true, reason: "test it" },
+          desk,
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await put(
+          "/api/desk/customers/health-assist/features/payroll",
+          { on: true, reason: "test it" },
+          desk,
+        )
+      ).status,
+    ).toBe(404);
+  });
+
+  it("is the architect's only: no session or a customer's session can't switch anything", async () => {
+    const path = "/api/desk/customers/health-assist/features/trust-page";
+    expect((await put(path, { on: true, reason: "sneaky" }, "")).status).toBe(401);
+    const customer = await signIn("/api/app", "customer-admin");
+    const token = customer.split("=")[1] ?? "";
+    expect(
+      (await put(path, { on: true, reason: "sneaky" }, `av_desk_session=${token}`)).status,
+    ).toBe(401);
+    expect(
+      (
+        await app.request("/api/app/customers/health-assist/features/trust-page", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Origin: ORIGIN, Cookie: customer },
+          body: JSON.stringify({ on: true, reason: "sneaky" }),
+        })
+      ).status,
+    ).toBe(404);
   });
 });
 

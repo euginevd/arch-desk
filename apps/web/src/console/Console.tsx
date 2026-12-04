@@ -2,8 +2,11 @@ import { useFocusHeading } from "@arcvault/web-core/useFocusHeading";
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ApiError, type Api, type Me, type Org } from "../api";
-import { href, PAGES, type PageDef, useHashRoute, visiblePages } from "./routes";
-import { Sidebar } from "./Sidebar";
+import { Sidebar } from "../components/Sidebar";
+import { ROLE_LABELS } from "../sides";
+import { ICONS } from "./icons";
+import { OrgSwitcher } from "./OrgSwitcher";
+import { GROUPS, href, PAGES, type PageDef, useHashRoute, visiblePages } from "./routes";
 
 interface ConsoleProps {
   api: Api;
@@ -111,11 +114,22 @@ export function Console({ api, me, onSignedOut }: ConsoleProps) {
         Skip to content
       </a>
       <Sidebar
-        me={me}
-        org={org}
-        orgId={orgId}
-        pages={pages}
+        home={href(orgId)}
+        label="Console"
+        top={<OrgSwitcher me={me} orgId={orgId} />}
+        groups={GROUPS.map((group) => ({
+          title: group,
+          items: pages
+            .filter((each) => each.group === group)
+            .map((each) => ({
+              id: each.id,
+              label: each.label,
+              href: href(orgId, each.id),
+              icon: ICONS[each.id],
+            })),
+        }))}
         current={route.page}
+        user={{ name: me.name, role: org ? ROLE_LABELS[org.role] : "" }}
         leaving={leaving}
         onSignOut={() => void signOut()}
       />

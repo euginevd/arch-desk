@@ -36,6 +36,22 @@ export const TestAccountSchema = z.object({
 });
 export type TestAccount = z.infer<typeof TestAccountSchema>;
 
+export const CustomersSchema = z.object({
+  features: z.array(z.string()),
+  customers: z.array(z.object({ id: z.string(), name: z.string(), features: z.array(z.string()) })),
+});
+export type Customers = z.infer<typeof CustomersSchema>;
+
+export const FlagChangeSchema = z.object({
+  at: z.string(),
+  by: z.string(),
+  orgId: z.string(),
+  feature: z.string(),
+  on: z.boolean(),
+  reason: z.string(),
+});
+export type FlagChange = z.infer<typeof FlagChangeSchema>;
+
 const ErrorSchema = z.object({ error: z.string() });
 
 export class ApiError extends Error {
@@ -52,7 +68,7 @@ export const isUnauthorised = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 401;
 
 interface Request {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PUT";
   body?: string;
   headers?: Record<string, string>;
 }
@@ -97,6 +113,27 @@ export function createApi(side: Side) {
     },
     async org(id: string): Promise<Org> {
       return OrgSchema.parse(await call(`${prefix}/orgs/${encodeURIComponent(id)}`));
+    },
+    async customers(): Promise<Customers> {
+      return CustomersSchema.parse(await call(`${prefix}/customers`));
+    },
+    async setFeature(
+      org: string,
+      feature: string,
+      on: boolean,
+      reason: string,
+    ): Promise<FlagChange> {
+      const path = `${prefix}/customers/${encodeURIComponent(org)}/features/${encodeURIComponent(feature)}`;
+      return FlagChangeSchema.parse(
+        await call(path, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ on, reason }),
+        }),
+      );
+    },
+    async changes(): Promise<FlagChange[]> {
+      return z.array(FlagChangeSchema).parse(await call(`${prefix}/changes`));
     },
     async testAccounts(): Promise<TestAccount[]> {
       return z.array(TestAccountSchema).parse(await call(`${prefix}/test-accounts`));

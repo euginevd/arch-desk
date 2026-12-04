@@ -62,6 +62,7 @@ function json(body: unknown, status = 200) {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/");
   sessions = { app: null, desk: null };
   down = false;
   refuseSignIn = false;

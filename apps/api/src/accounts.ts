@@ -5,11 +5,13 @@ import type { Audience } from "./audiences.js";
 export type OrgRole = "customer_admin" | "customer_member";
 
 /** A module or page a customer has switched on. The nav and the API both read these. */
-export type Feature = "ai-security-review" | "essential-eight" | "trust-page";
+export const FEATURES = ["ai-security-review", "essential-eight", "trust-page"] as const;
+export type Feature = (typeof FEATURES)[number];
 
 export interface Org {
   id: string;
   name: string;
+  /** What the organisation starts with. The architect switches these on and off in the desk. */
   features: readonly Feature[];
 }
 

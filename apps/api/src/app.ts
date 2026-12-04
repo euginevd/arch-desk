@@ -4,16 +4,22 @@ import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { z } from "zod";
-import { findOrg, type Person, testAccounts } from "./accounts.js";
+import { FEATURES, findOrg, ORGS, type Person, testAccounts } from "./accounts.js";
 import { type Audience, AUDIENCES } from "./audiences.js";
 import type { Config } from "./config.js";
 import { readSession, signSession } from "./session.js";
+import { createStore, type Store } from "./store.js";
 
 interface Env {
   Variables: { person: Person };
 }
 
 const TestSignInSchema = z.object({ account: z.string().min(1).max(64) });
+
+const FlagChangeSchema = z.object({
+  on: z.boolean(),
+  reason: z.string().trim().min(3, "Say why, in a few words.").max(300),
+});
 
 /** What the web app gets about the signed-in person, and the organisations they can open. */
 function me(person: Person) {
@@ -50,7 +56,7 @@ function firstOrgName(person: Person): string | null {
   return first ? (findOrg(first.orgId)?.name ?? null) : null;
 }
 
-function audienceRoutes(audience: Audience, config: Config): Hono<Env> {
+function audienceRoutes(audience: Audience, config: Config, store: Store): Hono<Env> {
   const routes = new Hono<Env>();
 
   const startSession = async (person: Person) => {
@@ -111,15 +117,52 @@ function audienceRoutes(audience: Audience, config: Config): Hono<Env> {
       return c.json({
         org: { id: org.id, name: org.name },
         role: membership.role,
-        features: org.features,
+        features: store.features(org.id) ?? [],
       });
     });
+  }
+
+  // The architect's view of every customer, and the module switches. Every change needs a
+  // reason and is logged with who made it.
+  if (audience.id === "desk") {
+    routes.get("/customers", (c) =>
+      c.json({
+        features: FEATURES,
+        customers: ORGS.map((org) => ({
+          id: org.id,
+          name: org.name,
+          features: store.features(org.id) ?? [],
+        })),
+      }),
+    );
+
+    routes.put("/customers/:org/features/:feature", async (c) => {
+      const org = findOrg(c.req.param("org"));
+      if (!org) return c.json({ error: "No such customer." }, 404);
+      const feature = FEATURES.find((each) => each === c.req.param("feature"));
+      if (!feature) return c.json({ error: "No such module." }, 404);
+      const body = FlagChangeSchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) {
+        return c.json({ error: body.error.issues[0]?.message ?? "Say why, in a few words." }, 400);
+      }
+      const change = store.setFeature({
+        orgId: org.id,
+        feature,
+        on: body.data.on,
+        reason: body.data.reason,
+        by: c.get("person").name,
+      });
+      console.log("Module switch", JSON.stringify(change));
+      return c.json(change);
+    });
+
+    routes.get("/changes", (c) => c.json(store.changes()));
   }
 
   return routes;
 }
 
-export function createApp(config: Config): Hono<Env> {
+export function createApp(config: Config, store: Store = createStore()): Hono<Env> {
   const app = new Hono<Env>();
   app.use("*", secureHeaders());
   // A state-changing request must come from the web app's own origin.
@@ -131,7 +174,8 @@ export function createApp(config: Config): Hono<Env> {
   });
 
   app.get("/api/health", (c) => c.json({ ok: true }));
-  for (const audience of AUDIENCES) app.route(audience.prefix, audienceRoutes(audience, config));
+  for (const audience of AUDIENCES)
+    app.route(audience.prefix, audienceRoutes(audience, config, store));
   app.notFound((c) => c.json({ error: "Not found." }, 404));
   app.onError((error, c) => {
     // A refusal the middleware raised (such as a cross-site post) keeps its own status.
