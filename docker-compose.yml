@@ -1,6 +1,35 @@
 # Local stack. Start it with: docker compose up --build
-# For now it holds the project page; the app, API and database join as they're built.
+# Ports are bound to 127.0.0.1, so nothing is reachable from the network.
+# Settings come from .env (copy .env.example). The database joins in a later step.
 services:
+  # The API: sign-in, sessions and the routes behind both sides of the web app.
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:?set it in .env}
+      LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
+      SESSION_KEY_APP: ${SESSION_KEY_APP:?set it in .env}
+      SESSION_KEY_DESK: ${SESSION_KEY_DESK:?set it in .env}
+      WEB_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      # Plain http on localhost: the browser won't keep a Secure cookie there in every browser.
+      COOKIE_SECURE: "false"
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  # The web app: the customer console at /app and the architect desk at /desk.
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
+    depends_on:
+      api: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:5173:8080"
+
   # The project page: what ArcVault desk is, the method, the modules and the two sign-in links.
   home:
     build:

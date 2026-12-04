@@ -1,0 +1,692 @@
+/* ArcVault desk web app. The site's calm light theme (arcvault.com.au) with the desk's tokens:
+   cool off-white page, green-tinted ink, teal used sparingly, near-black actions, Geist and
+   Newsreader. The same tokens as apps/home. No inline styles: the CSP refuses them. */
+
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/Geist-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/Geist-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/Geist-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/Geist-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/GeistMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: url("/fonts/Newsreader-Display-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --page: #f6f7f5;
+  --side: #eef1ef;
+  --card: #ffffff;
+  --line: #e1e6e3;
+  --line-2: #ebeeec;
+  --edge: #c9d1cd;
+  --ink: #111716;
+  --ink-2: #3a4341;
+  --ink-3: #5c6663;
+  --teal: #0b6b74;
+  --teal-tint: #e3f0f0;
+  --teal-edge: #cfe3e3;
+  --sage-tint: #eaf4ee;
+  --action: #111716;
+  --action-2: #1d2524;
+  --action-hover: #2a3130;
+  --ok: #1d6b43;
+  --bad: #a32b22;
+  --bad-tint: #fbe9e6;
+  --wash-teal: #bfe3e3;
+  --wash-sage: #d3ead9;
+  --wash-slate: #cfdcdc;
+
+  --font-sans: "Geist", system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --radius: 14px;
+  --nav-h: 72px;
+  --pad-x: clamp(20px, 3.8vw, 64px);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 15px/1.55 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--edge);
+}
+a:hover {
+  text-decoration-color: var(--ink-2);
+}
+:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul {
+  margin: 0;
+}
+ol,
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -48px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--action);
+  color: #fff;
+  z-index: 10;
+}
+.skip:focus {
+  top: 12px;
+}
+
+.eyebrow {
+  font: 400 11.5px/1.4 var(--font-mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* ---------- Top bar ---------- */
+
+.topbar {
+  position: relative;
+  z-index: 2;
+  height: var(--nav-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 var(--pad-x);
+  border-bottom: 1px solid var(--line);
+  background: rgb(246 247 245 / 80%);
+  backdrop-filter: blur(12px);
+}
+
+.topbar-brand {
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+}
+.logo-mark {
+  display: block;
+}
+.logo-word {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.logo-word b {
+  font-weight: 700;
+}
+.logo-word span {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.topbar-host {
+  font: 400 12px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.who {
+  display: grid;
+  text-align: right;
+  line-height: 1.3;
+}
+.who-name {
+  font-weight: 500;
+  font-size: 14px;
+}
+.who-role {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+/* ---------- Buttons ---------- */
+
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: 500 15px/1 var(--font-sans);
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.2s var(--ease),
+    box-shadow 0.3s,
+    background-color 0.2s,
+    border-color 0.2s;
+}
+.button.wide {
+  width: 100%;
+}
+.button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.button:not(:disabled):active {
+  transform: translateY(1px) scale(0.992);
+}
+
+/* Primary, one per view: near-black glass with a faint teal hairline along the bottom. */
+.button.primary {
+  border-color: var(--action);
+  background: radial-gradient(
+    120% 140% at 50% -40%,
+    #3a4442 0%,
+    var(--action-2) 45%,
+    var(--action) 100%
+  );
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    inset 0 -2px 4px rgb(0 0 0 / 35%),
+    0 1px 2px rgb(17 23 22 / 25%),
+    0 12px 26px -14px rgb(17 23 22 / 55%);
+}
+.button.primary::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #2bc6c6, transparent);
+  opacity: 0.55;
+  transition: opacity 0.3s;
+}
+.button.primary:not(:disabled):hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    inset 0 -2px 4px rgb(0 0 0 / 35%),
+    0 16px 32px -14px rgb(17 23 22 / 60%),
+    0 10px 30px -18px rgb(11 107 116 / 55%);
+}
+.button.primary:not(:disabled):hover::after {
+  opacity: 1;
+}
+.button.primary:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 5px var(--teal);
+}
+
+.button.secondary {
+  border-color: var(--edge);
+  background: var(--card);
+  color: var(--ink);
+}
+.button.secondary:not(:disabled):hover {
+  border-color: var(--ink-3);
+}
+
+.button.ghost {
+  min-height: 38px;
+  padding: 0 14px;
+  border-color: var(--edge);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 14px;
+  box-shadow: 0 1px 2px rgb(17 23 22 / 6%);
+}
+.button.ghost:not(:disabled):hover {
+  border-color: var(--ink-3);
+}
+
+/* ---------- Sign-in ---------- */
+
+.signin {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+}
+
+.page-glow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+}
+.b1 {
+  width: 46vw;
+  height: 46vw;
+  left: 14vw;
+  top: 4vh;
+  background: var(--wash-teal);
+  opacity: 0.55;
+  animation: drift-1 30s ease-in-out infinite;
+}
+.b1.desk {
+  background: var(--wash-slate);
+  opacity: 0.7;
+}
+.b2 {
+  width: 34vw;
+  height: 34vw;
+  right: 6vw;
+  bottom: -8vh;
+  background: var(--wash-sage);
+  opacity: 0.5;
+  animation: drift-2 34s ease-in-out infinite;
+}
+@keyframes drift-1 {
+  50% {
+    transform: translate(3vw, 2vh) scale(1.04);
+  }
+}
+@keyframes drift-2 {
+  50% {
+    transform: translate(-2vw, -3vh) scale(0.97);
+  }
+}
+
+main.signin-main {
+  position: relative;
+  min-height: calc(100svh - var(--nav-h));
+  display: grid;
+  place-items: center;
+  padding: 72px var(--pad-x) 56px;
+}
+
+.back {
+  position: absolute;
+  top: 28px;
+  left: var(--pad-x);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14.5px;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.back:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--edge);
+}
+
+.signin-card {
+  width: min(100%, 456px);
+  padding: 36px 36px 32px;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 70% at 100% 0%, rgb(227 240 240 / 70%) 0%, rgb(227 240 240 / 0%) 60%),
+    rgb(255 255 255 / 82%);
+  backdrop-filter: blur(22px) saturate(140%);
+  box-shadow:
+    0 0 0 1px var(--line),
+    inset 0 1px 0 #fff,
+    0 40px 80px -40px rgb(17 48 63 / 28%);
+  animation: rise 0.6s var(--ease) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.signin-card h1 {
+  margin-top: 14px;
+  font: 400 34px/1.08 var(--font-serif);
+  letter-spacing: -0.02em;
+}
+.signin-lede {
+  margin-top: 12px;
+  color: var(--ink-2);
+  font-size: 15.5px;
+}
+
+.checking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+  color: var(--ink-3);
+  font-size: 14px;
+}
+.spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.signin-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+}
+.signin-form label {
+  font-weight: 500;
+  font-size: 14px;
+}
+.signin-form input {
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+.signin-form input::placeholder {
+  color: var(--ink-3);
+}
+.signin-form input:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+.signin-form input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+.signin-form .button {
+  margin-top: 4px;
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 20px 0 14px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.or ~ .button + .button {
+  margin-top: 10px;
+}
+
+.signin-card > .button.primary {
+  margin-top: 24px;
+}
+
+.assure {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--teal-tint);
+  color: var(--teal);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.assure svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.field-error,
+.field-note {
+  margin-top: 14px;
+  font-size: 14px;
+}
+.field-error {
+  color: var(--bad);
+}
+.field-note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--side);
+  color: var(--ink-2);
+}
+
+.demo {
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px dashed var(--edge);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 60%);
+}
+.demo-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.demo-tag {
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--side);
+  font: 400 10.5px/1.6 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.demo ul {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.demo li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.demo li > span {
+  display: grid;
+  line-height: 1.35;
+}
+.demo-name {
+  font-weight: 500;
+  font-size: 14.5px;
+}
+.demo-sub {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.fine {
+  margin-top: 20px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-3);
+}
+
+/* ---------- Signed-in shell ---------- */
+
+.shell {
+  min-height: 100svh;
+}
+main.shell-main {
+  min-height: calc(100svh - var(--nav-h));
+  padding: 56px var(--pad-x);
+}
+.shell-main h1 {
+  margin-top: 10px;
+  font: 400 40px/1.1 var(--font-serif);
+  letter-spacing: -0.02em;
+}
+.shell-main h1:focus {
+  outline: none;
+}
+.shell-lede {
+  max-width: 60ch;
+  margin-top: 12px;
+  color: var(--ink-2);
+  font-size: 16px;
+}
+
+.panel {
+  max-width: 640px;
+  margin: 64px auto;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.panel h1 {
+  font: 400 28px/1.2 var(--font-serif);
+}
+.panel p {
+  margin-top: 8px;
+  color: var(--ink-2);
+}
+
+/* ---------- Smaller screens ---------- */
+
+/* Shorter windows (laptops): trim the card's spacing, not its content, so it still fits. */
+@media (max-height: 960px) and (min-width: 641px) {
+  main.signin-main {
+    padding: 60px var(--pad-x) 20px;
+  }
+  .back {
+    top: 20px;
+  }
+  .signin-card {
+    padding: 28px 32px 24px;
+  }
+  .signin-card h1 {
+    margin-top: 10px;
+  }
+  .signin-lede {
+    margin-top: 8px;
+  }
+  .signin-form {
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .or {
+    margin: 14px 0 10px;
+  }
+  .or ~ .button + .button {
+    margin-top: 8px;
+  }
+  .signin-card > .button.primary {
+    margin-top: 18px;
+  }
+  .demo {
+    margin-top: 14px;
+    padding: 10px 14px;
+  }
+  .demo ul {
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .fine {
+    margin-top: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar-host {
+    display: none;
+  }
+  .who {
+    display: none;
+  }
+  main.signin-main {
+    padding-top: 64px;
+  }
+  .signin-card {
+    padding: 28px 22px 24px;
+  }
+  .signin-card h1 {
+    font-size: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .b1,
+  .b2,
+  .signin-card,
+  .spin {
+    animation: none;
+  }
+  .button {
+    transition: none;
+  }
+}
