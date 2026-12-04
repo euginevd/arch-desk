@@ -42,6 +42,15 @@ export const CustomersSchema = z.object({
 });
 export type Customers = z.infer<typeof CustomersSchema>;
 
+export const ModuleSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: z.enum(["module", "feature"]),
+  package: z.object({ id: z.string(), name: z.string() }).nullable(),
+  siteModules: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+export type DeskModule = z.infer<typeof ModuleSchema>;
+
 export const FlagChangeSchema = z.object({
   at: z.string(),
   by: z.string(),
@@ -51,6 +60,46 @@ export const FlagChangeSchema = z.object({
   reason: z.string(),
 });
 export type FlagChange = z.infer<typeof FlagChangeSchema>;
+
+const ChangeLineSchema = z.object({ version: z.string(), date: z.string(), note: z.string() });
+
+export const MethodSchema = z.object({
+  version: z.string(),
+  changelog: z.array(ChangeLineSchema),
+  tests: z.object({ version: z.string(), count: z.number() }),
+  cards: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      version: z.string(),
+      changelog: z.array(ChangeLineSchema),
+      job: z.string(),
+      steps: z.array(z.string()),
+      teams: z.array(z.string()),
+      tools: z.array(z.string()),
+      output: z.string(),
+      limits: z.object({ maxSteps: z.number(), maxOutputTokens: z.number() }),
+      evals: z
+        .object({
+          model: z.string(),
+          ranAt: z.string(),
+          passed: z.number(),
+          total: z.number(),
+          cases: z.array(
+            z.object({
+              id: z.string(),
+              title: z.string(),
+              passed: z.boolean(),
+              problems: z.array(z.string()),
+            }),
+          ),
+        })
+        .nullable(),
+    }),
+  ),
+});
+export type Method = z.infer<typeof MethodSchema>;
+export type AgentCard = Method["cards"][number];
 
 const ErrorSchema = z.object({ error: z.string() });
 
@@ -114,6 +163,9 @@ export function createApi(side: Side) {
     async org(id: string): Promise<Org> {
       return OrgSchema.parse(await call(`${prefix}/orgs/${encodeURIComponent(id)}`));
     },
+    async modules(): Promise<DeskModule[]> {
+      return z.array(ModuleSchema).parse(await call(`${prefix}/modules`));
+    },
     async customers(): Promise<Customers> {
       return CustomersSchema.parse(await call(`${prefix}/customers`));
     },
@@ -131,6 +183,9 @@ export function createApi(side: Side) {
           body: JSON.stringify({ on, reason }),
         }),
       );
+    },
+    async method(): Promise<Method> {
+      return MethodSchema.parse(await call(`${prefix}/method`));
     },
     async changes(): Promise<FlagChange[]> {
       return z.array(FlagChangeSchema).parse(await call(`${prefix}/changes`));

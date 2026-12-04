@@ -1,0 +1,19 @@
+{
+  "method": {
+    "version": "0.1.0",
+    "parts": {
+      "reviewer": "1.0.0",
+      "tests": "1.0.0"
+    }
+  },
+  "cards": {
+    "reviewer": {
+      "version": "1.0.0",
+      "fingerprint": "abfda723c1a2285a"
+    }
+  },
+  "tests": {
+    "version": "1.0.0",
+    "fingerprint": "eb29284d43cb4749"
+  }
+}

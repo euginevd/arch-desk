@@ -3,18 +3,30 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
+import { streamSSE } from "hono/streaming";
+import { METHOD, methodView } from "@arcvault/review";
 import { z } from "zod";
-import { FEATURES, findOrg, ORGS, type Person, testAccounts } from "./accounts.js";
+import { type Person, testAccounts } from "./accounts.js";
 import { type Audience, AUDIENCES } from "./audiences.js";
+import { catalogueView, FEATURES } from "./catalogue.js";
 import type { Config } from "./config.js";
+import type { Db } from "./db.js";
+import { repo, type Repo } from "./repo.js";
+import { AlreadyRunning, reviews, type Reviews } from "./reviews.js";
+import type { Runner } from "./runner.js";
 import { readSession, signSession } from "./session.js";
-import { createStore, type Store } from "./store.js";
 
 interface Env {
   Variables: { person: Person };
 }
 
 const TestSignInSchema = z.object({ account: z.string().min(1).max(64) });
+
+const StartReviewSchema = z.object({ system: z.string().min(1).max(100) });
+
+/** How often the event stream looks for new events, and how long one connection stays open. */
+const STREAM_POLL_MS = 500;
+const STREAM_MAX_MS = 10 * 60_000;
 
 const FlagChangeSchema = z.object({
   on: z.boolean(),
@@ -27,20 +39,22 @@ function me(person: Person) {
     name: person.name,
     email: person.email,
     architect: person.architect,
-    memberships: person.memberships.flatMap(({ orgId, role }) => {
-      const org = findOrg(orgId);
-      return org ? [{ org: { id: org.id, name: org.name }, role }] : [];
-    }),
+    memberships: person.memberships.map(({ orgId, orgName, role }) => ({
+      org: { id: orgId, name: orgName },
+      role,
+    })),
   };
 }
 
 /**
- * The one gate in front of every signed-in route: a valid session for this audience, held by
- * someone this audience admits. The web app hiding things is never the control.
+ * The one gate in front of every signed-in route: a valid session for this audience, naming a
+ * person who still exists and whom this audience admits. The web app hiding things is never
+ * the control.
  */
-export function gate(audience: Audience, config: Config): MiddlewareHandler<Env> {
+export function gate(audience: Audience, config: Config, data: Repo): MiddlewareHandler<Env> {
   return async (c, next) => {
-    const person = await readSession(getCookie(c, audience.cookie), audience, config);
+    const personId = await readSession(getCookie(c, audience.cookie), audience, config);
+    const person = personId ? await data.person(personId) : null;
     if (!person) return c.json({ error: "Sign in to continue." }, 401);
     if (!audience.admits(person)) {
       return c.json({ error: "Your account can't open this." }, 403);
@@ -50,50 +64,47 @@ export function gate(audience: Audience, config: Config): MiddlewareHandler<Env>
   };
 }
 
-/** The organisation a demo account is shown under on the sign-in page. */
-function firstOrgName(person: Person): string | null {
-  const first = person.memberships[0];
-  return first ? (findOrg(first.orgId)?.name ?? null) : null;
+interface Deps {
+  data: Repo;
+  reviewData: Reviews;
+  /** null when the API has no model key: reviews can't start. */
+  runner: Runner | null;
 }
 
-function audienceRoutes(audience: Audience, config: Config, store: Store): Hono<Env> {
+function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<Env> {
+  const { data, reviewData, runner } = deps;
   const routes = new Hono<Env>();
 
-  const startSession = async (person: Person) => {
-    const token = await signSession(person, audience, config);
-    return {
-      token,
-      options: {
-        httpOnly: true,
-        secure: config.COOKIE_SECURE,
-        sameSite: "Strict" as const,
-        path: audience.prefix,
-        maxAge: audience.ttl,
-      },
-    };
+  const cookieOptions = {
+    httpOnly: true,
+    secure: config.COOKIE_SECURE,
+    sameSite: "Strict" as const,
+    path: audience.prefix,
+    maxAge: audience.ttl,
   };
 
   // Demo accounts: only registered when local sign-in is on, which config allows only locally.
   if (config.LOCAL_SIGN_IN) {
-    routes.get("/test-accounts", (c) =>
-      c.json(
-        testAccounts(audience).map(({ key, label, person }) => ({
-          key,
-          label,
-          name: person.name,
-          org: firstOrgName(person),
-        })),
-      ),
-    );
+    routes.get("/test-accounts", async (c) => {
+      const list = await Promise.all(
+        testAccounts(audience).map(async ({ key, label, personId }) => {
+          const person = await data.person(personId);
+          return person
+            ? [{ key, label, name: person.name, org: person.memberships[0]?.orgName ?? null }]
+            : [];
+        }),
+      );
+      return c.json(list.flat());
+    });
 
     routes.post("/test-sign-in", async (c) => {
       const body = TestSignInSchema.safeParse(await c.req.json().catch(() => null));
       if (!body.success) return c.json({ error: "Pick a demo account." }, 400);
       const account = testAccounts(audience).find((each) => each.key === body.data.account);
-      if (!account) return c.json({ error: "That demo account doesn't exist." }, 404);
-      const { token, options } = await startSession(account.person);
-      setCookie(c, audience.cookie, token, options);
-      return c.json(me(account.person));
+      const person = account ? await data.person(account.personId) : null;
+      if (!person) return c.json({ error: "That demo account doesn't exist." }, 404);
+      setCookie(c, audience.cookie, await signSession(person.id, audience, config), cookieOptions);
+      return c.json(me(person));
     });
   }
 
@@ -102,22 +113,22 @@ function audienceRoutes(audience: Audience, config: Config, store: Store): Hono<
     return c.body(null, 204);
   });
 
-  routes.use("/*", gate(audience, config));
+  routes.use("/*", gate(audience, config, data));
   routes.get("/me", (c) => c.json(me(c.get("person"))));
+  // What can be switched on, and the site package each module belongs to.
+  routes.get("/modules", (c) => c.json(catalogueView()));
 
   // One organisation's switched-on features, for a member of it. Anyone else gets the same
   // answer whether the organisation exists or not, so ids can't be probed.
   if (audience.id === "app") {
-    routes.get("/orgs/:org", (c) => {
+    routes.get("/orgs/:org", async (c) => {
       const person = c.get("person");
       const membership = person.memberships.find((each) => each.orgId === c.req.param("org"));
-      const org = membership && findOrg(membership.orgId);
-      if (!membership || !org)
-        return c.json({ error: "You're not a member of that organisation." }, 403);
+      if (!membership) return c.json({ error: "You're not a member of that organisation." }, 403);
       return c.json({
-        org: { id: org.id, name: org.name },
+        org: { id: membership.orgId, name: membership.orgName },
         role: membership.role,
-        features: store.features(org.id) ?? [],
+        features: await data.features(membership.orgId),
       });
     });
   }
@@ -125,19 +136,15 @@ function audienceRoutes(audience: Audience, config: Config, store: Store): Hono<
   // The architect's view of every customer, and the module switches. Every change needs a
   // reason and is logged with who made it.
   if (audience.id === "desk") {
-    routes.get("/customers", (c) =>
+    routes.get("/customers", async (c) =>
       c.json({
         features: FEATURES,
-        customers: ORGS.map((org) => ({
-          id: org.id,
-          name: org.name,
-          features: store.features(org.id) ?? [],
-        })),
+        customers: (await data.orgs()).map(({ id, name, features }) => ({ id, name, features })),
       }),
     );
 
     routes.put("/customers/:org/features/:feature", async (c) => {
-      const org = findOrg(c.req.param("org"));
+      const org = await data.org(c.req.param("org"));
       if (!org) return c.json({ error: "No such customer." }, 404);
       const feature = FEATURES.find((each) => each === c.req.param("feature"));
       if (!feature) return c.json({ error: "No such module." }, 404);
@@ -145,24 +152,118 @@ function audienceRoutes(audience: Audience, config: Config, store: Store): Hono<
       if (!body.success) {
         return c.json({ error: body.error.issues[0]?.message ?? "Say why, in a few words." }, 400);
       }
-      const change = store.setFeature({
+      const change = await data.setFeature({
         orgId: org.id,
         feature,
         on: body.data.on,
         reason: body.data.reason,
-        by: c.get("person").name,
+        byId: c.get("person").id,
       });
-      console.log("Module switch", JSON.stringify(change));
       return c.json(change);
     });
 
-    routes.get("/changes", (c) => c.json(store.changes()));
+    routes.get("/changes", async (c) => c.json(await data.changes()));
+
+    // Reviews: queued here, run by the job runner, watched as a stream of saved events.
+    // The versioned method: each agent card, its version and changelog, and its eval result.
+    routes.get("/method", (c) => c.json(methodView()));
+
+    routes.get("/systems", async (c) => c.json(await reviewData.systems()));
+
+    routes.get("/reviews", async (c) => c.json(await reviewData.list()));
+
+    routes.post("/reviews", async (c) => {
+      const body = StartReviewSchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) return c.json({ error: "Pick a system to review." }, 400);
+      const system = await reviewData.system(body.data.system);
+      if (!system) return c.json({ error: "No such system." }, 404);
+      if (!runner) {
+        return c.json({ error: "Reviews can't run yet: the API has no model key." }, 503);
+      }
+      if (!system.reviewTarget) {
+        return c.json({ error: "This system has no review target set up yet." }, 409);
+      }
+      try {
+        const review = await reviewData.queue({
+          system,
+          target: system.reviewTarget,
+          model: config.REVIEW_MODEL,
+          methodVersion: METHOD.version,
+          byId: c.get("person").id,
+        });
+        runner.nudge();
+        return c.json(review, 202);
+      } catch (error) {
+        if (error instanceof AlreadyRunning) {
+          return c.json({ error: "A review of this system is already queued or running." }, 409);
+        }
+        throw error;
+      }
+    });
+
+    routes.get("/reviews/:id", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      return c.json({ review, events: await reviewData.events(review.id) });
+    });
+
+    routes.get("/reviews/:id/trace", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      const trace = review ? await reviewData.trace(review.id) : null;
+      if (!trace) return c.json({ error: "This review has no trace yet." }, 404);
+      return c.json(trace);
+    });
+
+    routes.post("/reviews/:id/stop", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      if (review.status !== "queued" && review.status !== "running") {
+        return c.json({ error: "This review isn't running." }, 409);
+      }
+      await reviewData.requestStop(review, c.get("person").id);
+      return c.json({ stopping: true }, 202);
+    });
+
+    // Server-sent events: each saved event once, in order, then the stream ends when the review
+    // has. A reconnect sends Last-Event-ID and carries on from there.
+    routes.get("/reviews/:id/events", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      const from = Number(c.req.header("Last-Event-ID") ?? c.req.query("after") ?? 0);
+      let seq = Number.isInteger(from) && from > 0 ? from : 0;
+      c.header("X-Accel-Buffering", "no");
+      return streamSSE(c, async (stream) => {
+        const until = Date.now() + STREAM_MAX_MS;
+        while (!stream.aborted && Date.now() < until) {
+          const current = await reviewData.review(review.id);
+          const events = await reviewData.events(review.id, seq);
+          for (const event of events) {
+            await stream.writeSSE({
+              id: String(event.seq),
+              event: event.kind,
+              data: JSON.stringify({ at: event.at, agent: event.agent, ...(event.data as object) }),
+            });
+            seq = event.seq;
+          }
+          const ended = current && current.status !== "queued" && current.status !== "running";
+          if (ended) {
+            await stream.writeSSE({
+              event: "end",
+              data: JSON.stringify({ status: current.status }),
+            });
+            return;
+          }
+          await stream.sleep(STREAM_POLL_MS);
+        }
+      });
+    });
   }
 
   return routes;
 }
 
-export function createApp(config: Config, store: Store = createStore()): Hono<Env> {
+export function createApp(config: Config, db: Db, runner: Runner | null = null): Hono<Env> {
+  const deps: Deps = { data: repo(db), reviewData: reviews(db), runner };
   const app = new Hono<Env>();
   app.use("*", secureHeaders());
   // A state-changing request must come from the web app's own origin.
@@ -173,9 +274,17 @@ export function createApp(config: Config, store: Store = createStore()): Hono<En
     c.header("Cache-Control", "no-store");
   });
 
-  app.get("/api/health", (c) => c.json({ ok: true }));
-  for (const audience of AUDIENCES)
-    app.route(audience.prefix, audienceRoutes(audience, config, store));
+  app.get("/api/health", async (c) => {
+    try {
+      await db.query("SELECT 1");
+      return c.json({ ok: true });
+    } catch {
+      return c.json({ ok: false, error: "The database isn't answering." }, 503);
+    }
+  });
+  for (const audience of AUDIENCES) {
+    app.route(audience.prefix, audienceRoutes(audience, config, deps));
+  }
   app.notFound((c) => c.json({ error: "Not found." }, 404));
   app.onError((error, c) => {
     // A refusal the middleware raised (such as a cross-site post) keeps its own status.

@@ -3,7 +3,9 @@ import { createApp } from "./app.js";
 import { APP, DESK } from "./audiences.js";
 import { loadConfig } from "./config.js";
 import { signSession } from "./session.js";
-import { createStore } from "./store.js";
+import { migrate } from "./db.js";
+import { seedDemo } from "./seed.js";
+import { testDb } from "./testing.js";
 
 const ORIGIN = "http://localhost:5173";
 const BASE = {
@@ -11,10 +13,12 @@ const BASE = {
   SESSION_KEY_APP: "a".repeat(64),
   SESSION_KEY_DESK: "d".repeat(64),
   COOKIE_SECURE: "false",
+  DATABASE_URL: "postgres://not-used-in-tests",
 };
 
 const config = loadConfig({ ...BASE, LOCAL_SIGN_IN: "true" });
-const app = createApp(config);
+const db = await testDb();
+const app = createApp(config, db);
 
 function post(path: string, body?: unknown, headers: Record<string, string> = {}) {
   return app.request(path, {
@@ -76,7 +80,7 @@ describe("demo sign-in", () => {
   });
 
   it("doesn't exist when local sign-in is off", async () => {
-    const off = createApp(loadConfig({ ...BASE, LOCAL_SIGN_IN: "false" }));
+    const off = createApp(loadConfig({ ...BASE, LOCAL_SIGN_IN: "false" }), db);
     const response = await off.request("/api/desk/test-sign-in", {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: ORIGIN },
@@ -106,11 +110,7 @@ describe("the gate", () => {
       headers: { Cookie: "av_desk_session=eyJhbGciOiJub25lIn0.e30." },
     });
     expect(forged.status).toBe(401);
-    const expired = await signSession(
-      { id: "x", name: "X", email: "x@x.example", architect: true, memberships: [] },
-      { ...DESK, ttl: -10 },
-      config,
-    );
+    const expired = await signSession("p-alex", { ...DESK, ttl: -10 }, config);
     const late = await app.request("/api/desk/me", {
       headers: { Cookie: `av_desk_session=${expired}` },
     });
@@ -127,17 +127,7 @@ describe("the gate", () => {
   });
 
   it("refuses a desk-signed token for someone who isn't the architect", async () => {
-    const token = await signSession(
-      {
-        id: "p-x",
-        name: "X",
-        email: "x@x.example",
-        architect: false,
-        memberships: [{ orgId: "health-assist", role: "customer_admin" }],
-      },
-      DESK,
-      config,
-    );
+    const token = await signSession("p-priya", DESK, config);
     const response = await app.request("/api/desk/me", {
       headers: { Cookie: `av_desk_session=${token}` },
     });
@@ -145,17 +135,7 @@ describe("the gate", () => {
   });
 
   it("refuses a token for the app signed with the desk's key", async () => {
-    const token = await signSession(
-      {
-        id: "p-x",
-        name: "X",
-        email: "x@x.example",
-        architect: false,
-        memberships: [{ orgId: "health-assist", role: "customer_admin" }],
-      },
-      { ...APP, key: DESK.key },
-      config,
-    );
+    const token = await signSession("p-priya", { ...APP, key: DESK.key }, config);
     const response = await app.request("/api/app/me", {
       headers: { Cookie: `av_app_session=${token}` },
     });
@@ -219,26 +199,26 @@ describe("module switches in the desk", () => {
   }
 
   it("lists every customer and its modules for the architect", async () => {
-    const fresh = createApp(config);
+    const fresh = createApp(config, await testDb());
     const response = await fresh.request("/api/desk/customers", {
       headers: { Cookie: await signIn("/api/desk", "architect") },
     });
     expect(await response.json()).toEqual({
       features: ["ai-security-review", "essential-eight", "trust-page"],
       customers: [
-        { id: "health-assist", name: "Health Assist (sample)", features: ["ai-security-review"] },
         {
           id: "bank-assist",
           name: "Bank Assist (sample)",
           features: ["ai-security-review", "trust-page"],
         },
+        { id: "health-assist", name: "Health Assist (sample)", features: ["ai-security-review"] },
       ],
     });
   });
 
   it("turns a module off for a customer, logs who and why, and the console sees it", async () => {
-    const store = createStore(() => new Date("2026-12-05T01:00:00Z"));
-    const fresh = createApp(config, store);
+    const own = await testDb();
+    const fresh = createApp(config, own);
     const desk = await signIn("/api/desk", "architect");
     const response = await fresh.request(
       "/api/desk/customers/health-assist/features/ai-security-review",
@@ -249,16 +229,13 @@ describe("module switches in the desk", () => {
       },
     );
     expect(response.status).toBe(200);
-    expect(store.changes()).toEqual([
-      {
-        at: "2026-12-05T01:00:00.000Z",
-        by: "Alex Reid",
-        orgId: "health-assist",
-        feature: "ai-security-review",
-        on: false,
-        reason: "Paused while the contract is renewed",
-      },
-    ]);
+    expect(await response.json()).toMatchObject({
+      by: "Alex Reid",
+      orgId: "health-assist",
+      feature: "ai-security-review",
+      on: false,
+      reason: "Paused while the contract is renewed",
+    });
 
     const customer = await signIn("/api/app", "customer-member");
     const org = await fresh.request("/api/app/orgs/health-assist", {
@@ -268,6 +245,15 @@ describe("module switches in the desk", () => {
 
     const log = await fresh.request("/api/desk/changes", { headers: { Cookie: desk } });
     expect(await log.json()).toHaveLength(1);
+
+    // A restart: a new API over the same database, migrated and seeded again, keeps the change.
+    expect(await migrate(own)).toEqual([]);
+    await seedDemo(own);
+    const restarted = createApp(config, own);
+    const again = await restarted.request("/api/app/orgs/health-assist", {
+      headers: { Cookie: customer },
+    });
+    expect(await again.json()).toMatchObject({ features: [] });
   });
 
   it("needs a reason, a real customer and a real module", async () => {
@@ -314,6 +300,44 @@ describe("module switches in the desk", () => {
         })
       ).status,
     ).toBe(404);
+  });
+});
+
+describe("the database", () => {
+  it("refuses to change or remove an audit log entry", async () => {
+    const own = await testDb();
+    await own.query(
+      "INSERT INTO audit_log (actor_id, action, detail) VALUES ('p-alex', 'test', '{}')",
+    );
+    await expect(own.query("UPDATE audit_log SET action = 'changed'")).rejects.toThrow(
+      /append only/,
+    );
+    await expect(own.query("DELETE FROM audit_log")).rejects.toThrow(/append only/);
+  });
+
+  it("signs out a session whose person no longer exists", async () => {
+    const own = await testDb();
+    const fresh = createApp(config, own);
+    const token = await signSession("p-tom", APP, config);
+    await own.query("DELETE FROM people WHERE id = 'p-tom'");
+    const response = await fresh.request("/api/app/me", {
+      headers: { Cookie: `av_app_session=${token}` },
+    });
+    expect(response.status).toBe(401);
+  });
+
+  it("holds health-assist as an AI system under review", async () => {
+    const { rows } = await db.query<{ id: string; org_id: string }>(
+      "SELECT id, org_id FROM ai_systems",
+    );
+    expect(rows).toEqual([{ id: "health-assist-ivy", org_id: "health-assist" }]);
+  });
+
+  it("says the API is unhealthy when the database won't answer", async () => {
+    const own = await testDb();
+    const fresh = createApp(config, own);
+    await own.close();
+    expect((await fresh.request("/api/health")).status).toBe(503);
   });
 });
 

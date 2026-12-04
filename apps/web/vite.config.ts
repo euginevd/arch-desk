@@ -9,7 +9,7 @@ export default defineConfig({
   optimizeDeps: { exclude: ["@arcvault/web-core"] },
   server: {
     port: 5173,
-    proxy: { "/api": "http://127.0.0.1:8000" },
+    proxy: { "/api": "http://127.0.0.1:8100" },
   },
   test: {
     environment: "jsdom",

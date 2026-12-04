@@ -1,7 +1,7 @@
 import { useFocusHeading } from "@arcvault/web-core/useFocusHeading";
 import { LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type SubmitEvent } from "react";
-import { ApiError, type Api, type Customers, type FlagChange } from "../api";
+import { ApiError, type Api, type Customers, type DeskModule, type FlagChange } from "../api";
 import { featureLabel } from "../sides";
 
 interface Pending {
@@ -27,6 +27,7 @@ export function CustomersPage({ api }: { api: Api }) {
   const ids = useId();
   const [data, setData] = useState<Customers | null>(null);
   const [changes, setChanges] = useState<FlagChange[]>([]);
+  const [modules, setModules] = useState<DeskModule[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [reason, setReason] = useState("");
@@ -45,11 +46,12 @@ export function CustomersPage({ api }: { api: Api }) {
 
   useEffect(() => {
     let live = true;
-    Promise.all([api.customers(), api.changes()]).then(
-      ([customers, log]) => {
+    Promise.all([api.customers(), api.changes(), api.modules()]).then(
+      ([customers, log, catalogue]) => {
         if (!live) return;
         setData(customers);
         setChanges(log);
+        setModules(catalogue);
       },
       (caught: unknown) => {
         if (live) setLoadError(problem(caught));
@@ -69,6 +71,7 @@ export function CustomersPage({ api }: { api: Api }) {
     if (refocus) lastSwitch.current?.focus();
   }, [refocus]);
 
+  const label = (feature: string) => featureLabel(feature, modules);
   const names = new Map(data?.customers.map((each) => [each.id, each.name]));
 
   function ask(next: Pending, button: HTMLButtonElement) {
@@ -97,7 +100,7 @@ export function CustomersPage({ api }: { api: Api }) {
       await api.setFeature(pending.orgId, pending.feature, pending.on, reason.trim());
       await load();
       setDone(
-        `${featureLabel(pending.feature)} is now ${pending.on ? "on" : "off"} for ${pending.orgName}.`,
+        `${label(pending.feature)} is now ${pending.on ? "on" : "off"} for ${pending.orgName}.`,
       );
       setPending(null);
       setRefocus((count) => count + 1);
@@ -140,11 +143,22 @@ export function CustomersPage({ api }: { api: Api }) {
             <thead>
               <tr>
                 <th scope="col">Customer</th>
-                {data.features.map((feature) => (
-                  <th key={feature} scope="col">
-                    {featureLabel(feature)}
-                  </th>
-                ))}
+                {data.features.map((feature) => {
+                  const module = modules.find((each) => each.id === feature);
+                  return (
+                    <th key={feature} scope="col">
+                      {label(feature)}
+                      {module?.package && (
+                        <span
+                          className="th-tag"
+                          title={`${module.package.id} ${module.package.name}`}
+                        >
+                          {[module.package.id, ...module.siteModules.map((m) => m.id)].join(" · ")}
+                        </span>
+                      )}
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
@@ -153,7 +167,7 @@ export function CustomersPage({ api }: { api: Api }) {
                   <th scope="row">{customer.name}</th>
                   {data.features.map((feature) => {
                     const on = customer.features.includes(feature);
-                    const label = `${featureLabel(feature)} for ${customer.name}`;
+                    const switchLabel = `${label(feature)} for ${customer.name}`;
                     return (
                       <td key={feature}>
                         <button
@@ -161,7 +175,7 @@ export function CustomersPage({ api }: { api: Api }) {
                           role="switch"
                           className="switch"
                           aria-checked={on}
-                          aria-label={label}
+                          aria-label={switchLabel}
                           disabled={saving}
                           onClick={(event) => {
                             ask(
@@ -194,7 +208,7 @@ export function CustomersPage({ api }: { api: Api }) {
       {pending && (
         <form className="confirm" onSubmit={(event) => void confirm(event)} noValidate>
           <h2 id={`${ids}-confirm`}>
-            Turn {featureLabel(pending.feature)} {pending.on ? "on" : "off"} for {pending.orgName}?
+            Turn {label(pending.feature)} {pending.on ? "on" : "off"} for {pending.orgName}?
           </h2>
           <label htmlFor={`${ids}-reason`}>Why? This goes in the log.</label>
           <textarea
@@ -237,8 +251,8 @@ export function CustomersPage({ api }: { api: Api }) {
               {changes.map((change) => (
                 <li key={`${change.at}-${change.orgId}-${change.feature}`}>
                   <span className="log-what">
-                    {change.by} turned {featureLabel(change.feature)}{" "}
-                    <b>{change.on ? "on" : "off"}</b> for {names.get(change.orgId) ?? change.orgId}
+                    {change.by} turned {label(change.feature)} <b>{change.on ? "on" : "off"}</b> for{" "}
+                    {names.get(change.orgId) ?? change.orgId}
                   </span>
                   <span className="log-why">{change.reason}</span>
                   <time className="log-when" dateTime={change.at}>

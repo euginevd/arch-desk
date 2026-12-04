@@ -1,33 +1,19 @@
 {
   "name": "arch-desk",
-  "version": "1.0.0",
-  "description": "arch-desk: AI agents that review an AI agent for production (map, threat model, attack, fix, verdict) for arcvault.com.au",
-  "scripts": {
-    "dev": "wrangler dev",
-    "build:widget": "esbuild --bundle --minify --format=iife --target=es2022 widget/src/launcher/index.ts --outfile=public/widget.js && esbuild --bundle --minify --format=iife --target=es2022 widget/src/desk/index.ts --outfile=public/desk.js",
-    "typecheck": "tsc && tsc -p widget",
-    "check:trace": "node scripts/check-trace.ts",
-    "types": "wrangler types",
-    "stub": "node scripts/stub-target.ts",
-    "check:golive": "node scripts/check-golive.ts",
-    "review": "node scripts/run-review.ts",
-    "test:review": "node scripts/test-review.ts",
-    "check:judges": "node scripts/check-judges.ts"
-  },
-  "license": "MIT",
+  "private": true,
+  "description": "ArcVault desk: the API, the web app, the project page and the review engine. Each part has its own package; these scripts run across them.",
   "type": "module",
-  "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.111",
-    "@cloudflare/ai-chat": "^0.12.3",
-    "agents": "^0.34.1",
-    "ai": "^7.0.184",
-    "zod": "^4.6.7"
+  "engines": {
+    "node": ">=22.18"
   },
-  "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261129.1",
-    "esbuild": "^0.28.2",
-    "typescript": "^7.0.2",
-    "wrangler": "^4.169.0"
+  "scripts": {
+    "install:all": "npm ci --prefix packages/review && npm run build --prefix packages/review && npm ci --prefix apps/api && npm ci --prefix apps/web",
+    "typecheck": "npm run typecheck --prefix packages/review && npm run build --prefix packages/review && npm run typecheck --prefix apps/api && npm run typecheck --prefix apps/web",
+    "lint": "npm run lint --prefix packages/review && npm run lint --prefix apps/api && npm run lint --prefix apps/web",
+    "test": "npm test --prefix packages/review && npm test --prefix apps/api && npm test --prefix apps/web",
+    "stub": "npm run stub --prefix packages/review",
+    "review": "node scripts/review.ts",
+    "test:review": "node scripts/test-review.ts"
   },
-  "private": true
+  "license": "MIT"
 }

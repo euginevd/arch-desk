@@ -2,6 +2,7 @@ import { useFocusHeading } from "@arcvault/web-core/useFocusHeading";
 import { useState } from "react";
 import type { Api, Me } from "../api";
 import { Sidebar } from "../components/Sidebar";
+import { AgentsPage } from "./AgentsPage";
 import { CustomersPage } from "./CustomersPage";
 import { DESK_PAGES, type DeskPage, deskHref, useDeskPage } from "./routes";
 
@@ -91,6 +92,8 @@ export function Desk({ api, me, onSignedOut }: DeskProps) {
           <Missing />
         ) : page.id === "customers" ? (
           <CustomersPage api={api} />
+        ) : page.id === "agents" ? (
+          <AgentsPage api={api} />
         ) : (
           <EmptyPage key={page.id} page={page} me={me} />
         )}

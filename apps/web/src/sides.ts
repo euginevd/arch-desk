@@ -40,11 +40,7 @@ export const LOCAL_SIGN_IN = import.meta.env.DEV || import.meta.env.VITE_LOCAL_S
 
 export const PROJECT_URL = import.meta.env.VITE_PROJECT_URL ?? "http://localhost:5172/";
 
-/** The modules a customer can have switched on, in the words the desk and console use. */
-export const FEATURE_LABELS: Record<string, string> = {
-  "ai-security-review": "AI security review",
-  "essential-eight": "Essential Eight",
-  "trust-page": "Trust page",
-};
-
-export const featureLabel = (feature: string): string => FEATURE_LABELS[feature] ?? feature;
+/** A module's name from the API's catalogue, or its id if the catalogue doesn't have it. */
+export function featureLabel(feature: string, modules: readonly { id: string; name: string }[]) {
+  return modules.find((each) => each.id === feature)?.name ?? feature;
+}

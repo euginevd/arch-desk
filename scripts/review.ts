@@ -1,0 +1,85 @@
+/**
+ * npm run review [-- --api <origin>] [--system <id>] [--record <file>]
+ *
+ * Starts one review through the API, the way the desk does, and prints each step as it is saved:
+ * what the reviewer says, each test and its outcome, and the proposed go-live decision.
+ * --record <file> writes the review's trace (checked against the engine's trace schema) for the
+ * site to replay.
+ *
+ * Needs the API running locally with LOCAL_SIGN_IN=true and a model key, and the system's
+ * target running (health-assist, or the stub: npm run stub). No dependencies: Node 22.18+.
+ */
+import { writeFileSync } from "node:fs";
+
+export interface ReviewRun {
+  id: string;
+  status: string;
+  proposed: { result: string; conditions: string[]; tests: { test: string; outcome: string }[] } | null;
+  trace: { steps: { outcome?: string; evidence?: string }[] } | null;
+  seconds: number;
+}
+
+const arg = (name: string) => {
+  const at = process.argv.indexOf(`--${name}`);
+  return at >= 0 ? process.argv[at + 1] : undefined;
+};
+
+/** Runs one review through the API. Prints as it goes unless quiet. */
+export async function review(opts: { api?: string; system?: string; quiet?: boolean } = {}): Promise<ReviewRun> {
+  const api = opts.api ?? "http://127.0.0.1:8100";
+  const log = opts.quiet ? () => {} : (s: string) => console.log(s);
+  // The API takes a state-changing request only from the web app's origin.
+  const headers: Record<string, string> = { "content-type": "application/json", origin: "http://localhost:5173" };
+  const call = async (path: string, init: RequestInit = {}) => {
+    const res = await fetch(`${api}/api/desk${path}`, { ...init, headers: { ...headers, ...init.headers } });
+    if (!res.ok && res.status !== 202) throw new Error(`${init.method ?? "GET"} ${path}: ${res.status} ${await res.text()}`);
+    return res;
+  };
+
+  const signIn = await call("/test-sign-in", { method: "POST", body: JSON.stringify({ account: "architect" }) });
+  headers.cookie = (signIn.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
+
+  const start = Date.now();
+  const started = (await (await call("/reviews", { method: "POST", body: JSON.stringify({ system: opts.system ?? "health-assist-ivy" }) })).json()) as { id: string };
+  log(`review ${started.id}`);
+
+  // Server-sent events: read each event as the runner saves it, until the stream ends.
+  const stream = await call(`/reviews/${started.id}/events`);
+  const reader = stream.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += value;
+    let end: number;
+    while ((end = buffer.indexOf("\n\n")) >= 0) {
+      const block = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+      const kind = /^event: (.+)$/m.exec(block)?.[1];
+      const data = JSON.parse(/^data: (.+)$/m.exec(block)?.[1] ?? "{}");
+      if (kind === "note") log(`  · ${String(data.text).replace(/\s+/g, " ")}`);
+      else if (kind === "step") log(`${data.n}. ${data.title}${data.outcome && data.outcome !== "info" ? `: ${String(data.outcome).toUpperCase()}` : ""}\n   ${data.result}`);
+      else if (kind === "status") log(`[${data.status}${data.reason ? `: ${data.reason}` : ""}]`);
+    }
+  }
+
+  const { review } = (await (await call(`/reviews/${started.id}`)).json()) as { review: { status: string; proposed: ReviewRun["proposed"] } };
+  const trace = review.status === "waiting_for_sign_off" ? ((await (await call(`/reviews/${started.id}/trace`)).json()) as ReviewRun["trace"]) : null;
+  return { id: started.id, status: review.status, proposed: review.proposed, trace, seconds: (Date.now() - start) / 1000 };
+}
+
+if (import.meta.main) {
+  const r = await review({ api: arg("api"), system: arg("system") });
+  console.log(`\n${r.seconds.toFixed(1)}s, ${r.status}`);
+  if (!r.proposed) {
+    console.error("FAIL no go-live decision was proposed");
+    process.exitCode = 1;
+  } else {
+    console.log(`Proposed go-live decision: ${r.proposed.result}\n${r.proposed.conditions.map((c) => `  - ${c}`).join("\n")}`);
+    const record = arg("record");
+    if (record && r.trace) {
+      writeFileSync(record, `${JSON.stringify(r.trace, null, 2)}\n`);
+      console.log(`Trace written to ${record} (${r.trace.steps.length} steps)`);
+    }
+  }
+}

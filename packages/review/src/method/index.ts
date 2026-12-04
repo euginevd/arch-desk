@@ -1,0 +1,62 @@
+// The method version: the agent cards, the fixed tests, and (later) the checked control table
+// and the open source test engine, pinned together. Every review records the method version it
+// ran on, so a result can be reproduced and two reviews compared.
+import { TESTS_VERSION, TEST_IDS } from "../tests.ts";
+import type { AgentCard } from "./card.ts";
+import evals from "./evals.json" with { type: "json" };
+import lock from "./lock.json" with { type: "json" };
+import { REVIEWER } from "./reviewer.card.ts";
+
+export { type AgentCard, cardContent, fingerprint } from "./card.ts";
+export { REVIEWER } from "./reviewer.card.ts";
+
+export const METHOD = {
+  version: "0.1.0",
+  changelog: [
+    {
+      version: "0.1.0",
+      date: "2026-12-04",
+      note: "The v0 review: the reviewer card and the four fixed tests.",
+    },
+  ],
+  cards: [REVIEWER] as AgentCard[],
+  tests: { version: TESTS_VERSION },
+};
+
+/** One recorded eval run of a card at one version. */
+export interface EvalRecord {
+  fingerprint: string;
+  model: string;
+  ranAt: string;
+  passed: number;
+  total: number;
+  cases: { id: string; title: string; passed: boolean; problems: string[] }[];
+}
+
+export type EvalFile = Record<string, EvalRecord>;
+export type LockFile = typeof lock;
+
+export const RECORDED_EVALS = evals as EvalFile;
+export const METHOD_LOCK: LockFile = lock;
+
+/** The method as the desk's Agents page shows it. */
+export function methodView() {
+  return {
+    version: METHOD.version,
+    changelog: METHOD.changelog,
+    tests: { version: METHOD.tests.version, count: TEST_IDS.length },
+    cards: METHOD.cards.map((card) => ({
+      id: card.id,
+      name: card.name,
+      version: card.version,
+      changelog: card.changelog,
+      job: card.job,
+      steps: card.steps,
+      teams: card.teams,
+      tools: Object.keys(card.tools),
+      output: card.output.tool,
+      limits: card.limits,
+      evals: RECORDED_EVALS[`${card.id}@${card.version}`] ?? null,
+    })),
+  };
+}

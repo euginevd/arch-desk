@@ -57,6 +57,8 @@ function fakeApi(orgs: Record<string, Org> = ORGS): Api {
     customers: vi.fn(),
     setFeature: vi.fn(),
     changes: vi.fn(),
+    method: vi.fn(),
+    modules: vi.fn(),
   };
 }
 
