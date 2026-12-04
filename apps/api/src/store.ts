@@ -1,4 +1,5 @@
-import { type Feature, FEATURES, ORGS } from "./accounts.js";
+import { ORGS } from "./accounts.js";
+import { type Feature, FEATURES } from "./catalogue.js";
 
 // Which modules each customer has switched on, and a log of every change: who, when and why.
 // Held in memory until the database lands, so a restart goes back to the seeded values.

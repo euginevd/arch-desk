@@ -52,6 +52,34 @@ function fakeApi(): Api {
         : Promise.resolve(structuredClone(data)),
     ),
     changes: vi.fn(() => Promise.resolve([...log])),
+    modules: vi.fn(() =>
+      Promise.resolve([
+        {
+          id: "ai-security-review",
+          name: "AI security review",
+          kind: "module" as const,
+          package: { id: "01", name: "Cloud and AI security assessment" },
+          siteModules: [
+            { id: "1A", name: "AI red teaming" },
+            { id: "3A", name: "Threat modelling" },
+          ],
+        },
+        {
+          id: "essential-eight",
+          name: "Essential Eight assessment",
+          kind: "module" as const,
+          package: { id: "04", name: "IRAP preparation" },
+          siteModules: [{ id: "4A", name: "Essential Eight assessment" }],
+        },
+        {
+          id: "trust-page",
+          name: "Trust page",
+          kind: "feature" as const,
+          package: null,
+          siteModules: [],
+        },
+      ]),
+    ),
     setFeature,
   };
 }
@@ -124,9 +152,12 @@ describe("customers and module switches", () => {
     });
     expect(trust).toBeChecked();
     expect(
-      screen.getByRole("switch", { name: "Essential Eight for Health Assist (sample)" }),
+      screen.getByRole("switch", { name: "Essential Eight assessment for Health Assist (sample)" }),
     ).not.toBeChecked();
     expect(screen.getByText("No changes yet.")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /AI security review/ })).toHaveTextContent(
+      "01 · 1A · 3A",
+    );
   });
 
   it("asks why, then switches the module and logs it", async () => {
@@ -172,7 +203,7 @@ describe("customers and module switches", () => {
     window.history.replaceState(null, "", "/desk#/customers");
     render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
     const switchButton = await screen.findByRole("switch", {
-      name: "Essential Eight for Health Assist (sample)",
+      name: "Essential Eight assessment for Health Assist (sample)",
     });
     await user.click(switchButton);
     await user.click(screen.getByRole("button", { name: "Cancel" }));
@@ -187,7 +218,9 @@ describe("customers and module switches", () => {
     window.history.replaceState(null, "", "/desk#/customers");
     render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
     await user.click(
-      await screen.findByRole("switch", { name: "Essential Eight for Health Assist (sample)" }),
+      await screen.findByRole("switch", {
+        name: "Essential Eight assessment for Health Assist (sample)",
+      }),
     );
     await user.type(screen.getByLabelText("Why? This goes in the log."), "Starting E8");
     await user.click(screen.getByRole("button", { name: "Turn on" }));

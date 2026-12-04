@@ -42,6 +42,15 @@ export const CustomersSchema = z.object({
 });
 export type Customers = z.infer<typeof CustomersSchema>;
 
+export const ModuleSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: z.enum(["module", "feature"]),
+  package: z.object({ id: z.string(), name: z.string() }).nullable(),
+  siteModules: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+export type DeskModule = z.infer<typeof ModuleSchema>;
+
 export const FlagChangeSchema = z.object({
   at: z.string(),
   by: z.string(),
@@ -113,6 +122,9 @@ export function createApi(side: Side) {
     },
     async org(id: string): Promise<Org> {
       return OrgSchema.parse(await call(`${prefix}/orgs/${encodeURIComponent(id)}`));
+    },
+    async modules(): Promise<DeskModule[]> {
+      return z.array(ModuleSchema).parse(await call(`${prefix}/modules`));
     },
     async customers(): Promise<Customers> {
       return CustomersSchema.parse(await call(`${prefix}/customers`));

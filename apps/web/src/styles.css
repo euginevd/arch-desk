@@ -903,6 +903,12 @@ main.console-main {
   color: var(--ink-3);
   background: rgb(238 241 239 / 50%);
 }
+.th-tag {
+  display: block;
+  margin-top: 2px;
+  color: var(--teal);
+  letter-spacing: 0.05em;
+}
 .table tbody tr:last-child > * {
   border-bottom: 0;
 }

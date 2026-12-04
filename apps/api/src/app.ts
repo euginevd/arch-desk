@@ -4,7 +4,8 @@ import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { z } from "zod";
-import { FEATURES, findOrg, ORGS, type Person, testAccounts } from "./accounts.js";
+import { findOrg, ORGS, type Person, testAccounts } from "./accounts.js";
+import { catalogueView, FEATURES } from "./catalogue.js";
 import { type Audience, AUDIENCES } from "./audiences.js";
 import type { Config } from "./config.js";
 import { readSession, signSession } from "./session.js";
@@ -104,6 +105,8 @@ function audienceRoutes(audience: Audience, config: Config, store: Store): Hono<
 
   routes.use("/*", gate(audience, config));
   routes.get("/me", (c) => c.json(me(c.get("person"))));
+  // What can be switched on, and the site package each module belongs to.
+  routes.get("/modules", (c) => c.json(catalogueView()));
 
   // One organisation's switched-on features, for a member of it. Anyone else gets the same
   // answer whether the organisation exists or not, so ids can't be probed.

@@ -4,9 +4,7 @@ import type { Audience } from "./audiences.js";
 // organisations; the database replaces these lists when it lands.
 export type OrgRole = "customer_admin" | "customer_member";
 
-/** A module or page a customer has switched on. The nav and the API both read these. */
-export const FEATURES = ["ai-security-review", "essential-eight", "trust-page"] as const;
-export type Feature = (typeof FEATURES)[number];
+import type { Feature } from "./catalogue.js";
 
 export interface Org {
   id: string;
