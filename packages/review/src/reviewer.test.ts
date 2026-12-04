@@ -56,7 +56,11 @@ describe("runReview", () => {
 
   it("hands over each note before the step it explains, and every step in order", async () => {
     const { events, outcome } = await review();
-    expect(events[0]).toEqual({ kind: "note", text: "First I scope the agent." });
+    expect(events[0]).toEqual({
+      kind: "note",
+      text: "First I scope the agent.",
+      agent: { id: "reviewer", version: "1.0.0" },
+    });
     expect(events[1]).toMatchObject({ kind: "step", step: { n: 1, sub: "scope" } });
     const steps = events.flatMap((e) => (e.kind === "step" ? [e.step] : []));
     expect(steps.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6]);

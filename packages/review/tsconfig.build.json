@@ -2,5 +2,5 @@
   "extends": "./tsconfig.json",
   "compilerOptions": { "rootDir": "src", "declaration": true },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts", "src/check-target.ts"]
+  "exclude": ["src/**/*.test.ts", "src/check-target.ts", "src/method/lock.ts", "src/method/eval.ts"]
 }

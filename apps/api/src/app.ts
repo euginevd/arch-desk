@@ -4,6 +4,7 @@ import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { streamSSE } from "hono/streaming";
+import { METHOD, methodView } from "@arcvault/review";
 import { z } from "zod";
 import { type Person, testAccounts } from "./accounts.js";
 import { type Audience, AUDIENCES } from "./audiences.js";
@@ -22,9 +23,6 @@ interface Env {
 const TestSignInSchema = z.object({ account: z.string().min(1).max(64) });
 
 const StartReviewSchema = z.object({ system: z.string().min(1).max(100) });
-
-/** The method version a review runs on. #58 replaces this with the versioned agent cards. */
-const METHOD_VERSION = "v0";
 
 /** How often the event stream looks for new events, and how long one connection stays open. */
 const STREAM_POLL_MS = 500;
@@ -167,6 +165,9 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
     routes.get("/changes", async (c) => c.json(await data.changes()));
 
     // Reviews: queued here, run by the job runner, watched as a stream of saved events.
+    // The versioned method: each agent card, its version and changelog, and its eval result.
+    routes.get("/method", (c) => c.json(methodView()));
+
     routes.get("/systems", async (c) => c.json(await reviewData.systems()));
 
     routes.get("/reviews", async (c) => c.json(await reviewData.list()));
@@ -187,7 +188,7 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
           system,
           target: system.reviewTarget,
           model: config.REVIEW_MODEL,
-          methodVersion: METHOD_VERSION,
+          methodVersion: METHOD.version,
           byId: c.get("person").id,
         });
         runner.nudge();
@@ -240,7 +241,7 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
             await stream.writeSSE({
               id: String(event.seq),
               event: event.kind,
-              data: JSON.stringify({ at: event.at, ...(event.data as object) }),
+              data: JSON.stringify({ at: event.at, agent: event.agent, ...(event.data as object) }),
             });
             seq = event.seq;
           }

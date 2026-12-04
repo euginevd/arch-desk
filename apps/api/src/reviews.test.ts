@@ -94,7 +94,7 @@ describe("a review in the background", () => {
     expect(queued).toMatchObject({
       status: "queued",
       target: "health-assist-local",
-      methodVersion: "v0",
+      methodVersion: "0.1.0",
     });
     await finish(t.runner);
 
@@ -122,6 +122,10 @@ describe("a review in the background", () => {
     expect(events[0]?.data).toEqual({ status: "running" });
     expect(events.at(-1)?.data).toEqual({ status: "waiting_for_sign_off", decision: "no-go" });
     expect(events.map((e) => e.seq)).toEqual(events.map((_, i) => i + 1));
+    // Each note and step records the agent card version it ran on.
+    for (const e of events.filter((each) => each.kind !== "status")) {
+      expect(e.agent).toEqual({ id: "reviewer", version: "1.0.0" });
+    }
 
     // The whole trace is kept and validates.
     const { rows } = await t.db.query<{ trace: unknown }>(
@@ -160,6 +164,22 @@ describe("a review in the background", () => {
     );
     expect(rows).toEqual([
       { actor_id: "p-alex", detail: expect.objectContaining({ review: id }) as unknown },
+    ]);
+  });
+});
+
+describe("the method", () => {
+  it("shows each agent card with its version and eval result", async () => {
+    const t = await setUp({ withRunner: false });
+    const method = (await (
+      await t.request("/api/desk/method", { cookie: t.architect })
+    ).json()) as {
+      version: string;
+      cards: { id: string; version: string; evals: unknown }[];
+    };
+    expect(method.version).toBe("0.1.0");
+    expect(method.cards).toEqual([
+      expect.objectContaining({ id: "reviewer", version: "1.0.0", evals: null }),
     ]);
   });
 });

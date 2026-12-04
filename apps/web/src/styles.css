@@ -1041,6 +1041,88 @@ main.console-main {
   font-size: 14px;
 }
 
+/* ---------- Architect desk: agents ---------- */
+
+.method-line {
+  margin-top: 22px;
+  font: 400 12px/1.4 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.method-line b {
+  font-weight: 500;
+  color: var(--teal);
+}
+.agent-card {
+  max-width: 920px;
+  margin-top: 14px;
+  padding: 22px 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.agent-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.agent-head h2 {
+  font: 400 24px/1.2 var(--font-serif);
+  letter-spacing: -0.01em;
+}
+.agent-version {
+  padding: 2px 9px;
+  border: 1px solid var(--teal-edge);
+  border-radius: 99px;
+  background: var(--teal-tint);
+  color: var(--teal);
+  font: 500 12.5px/1.5 var(--font-mono);
+}
+.agent-job {
+  margin-top: 6px;
+  color: var(--ink-2);
+}
+.agent-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 24px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-2);
+}
+.agent-facts dt {
+  font: 400 11.5px/1.4 var(--font-mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.agent-facts dd {
+  margin: 3px 0 0;
+  font-size: 14.5px;
+}
+.agent-evals {
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--sage-tint);
+  font-size: 14.5px;
+}
+.agent-evals.pending {
+  background: rgb(238 241 239 / 70%);
+  color: var(--ink-2);
+}
+.agent-evals ul {
+  margin-top: 6px;
+  list-style: none;
+}
+.agent-evals li {
+  font-size: 14px;
+}
+.agent-evals li.fail {
+  color: var(--bad);
+}
+
 /* ---------- Smaller screens ---------- */
 
 /* Shorter windows (laptops): trim the card's spacing, not its content, so it still fits. */

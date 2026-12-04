@@ -37,6 +37,8 @@ export interface ReviewEventRow {
   seq: number;
   kind: "note" | "step" | "status";
   data: unknown;
+  /** The agent card and version a note or step came from. */
+  agent: { id: string; version: string } | null;
   at: string;
 }
 
@@ -87,11 +89,20 @@ export function reviews(db: Db) {
     review: { id: string; orgId: string },
     kind: ReviewEventRow["kind"],
     data: unknown,
+    agent: ReviewEventRow["agent"] = null,
   ): Promise<void> {
     await db.query(
-      `INSERT INTO review_events (review_id, seq, org_id, kind, data)
-       SELECT $1, COALESCE(MAX(seq), 0) + 1, $2, $3, $4::jsonb FROM review_events WHERE review_id = $1`,
-      [review.id, review.orgId, kind, JSON.stringify(data)],
+      `INSERT INTO review_events (review_id, seq, org_id, kind, data, agent, agent_version)
+       SELECT $1, COALESCE(MAX(seq), 0) + 1, $2, $3, $4::jsonb, $5, $6
+         FROM review_events WHERE review_id = $1`,
+      [
+        review.id,
+        review.orgId,
+        kind,
+        JSON.stringify(data),
+        agent?.id ?? null,
+        agent?.version ?? null,
+      ],
     );
   }
 
@@ -199,12 +210,22 @@ export function reviews(db: Db) {
         seq: number;
         kind: ReviewEventRow["kind"];
         data: unknown;
+        agent: string | null;
+        agent_version: string | null;
         at: Date;
       }>(
-        "SELECT seq, kind, data, at FROM review_events WHERE review_id = $1 AND seq > $2 ORDER BY seq",
+        `SELECT seq, kind, data, agent, agent_version, at FROM review_events
+          WHERE review_id = $1 AND seq > $2 ORDER BY seq`,
         [reviewId, afterSeq],
       );
-      return rows.map((row) => ({ ...row, at: new Date(row.at).toISOString() }));
+      return rows.map((row) => ({
+        seq: row.seq,
+        kind: row.kind,
+        data: row.data,
+        agent:
+          row.agent && row.agent_version ? { id: row.agent, version: row.agent_version } : null,
+        at: new Date(row.at).toISOString(),
+      }));
     },
 
     /** The runner takes the oldest queued review, so two runners never take the same one. */

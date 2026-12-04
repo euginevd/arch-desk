@@ -8,6 +8,12 @@
 import type { Target } from "./targets.ts";
 import type { ChatResponse, TargetStep, Turn } from "./client.ts";
 
+/**
+ * The fixed tests' version. Any change to this file (a message, a judge, a tag) needs a new
+ * version: the method lock test checks it (method/lock.test.ts).
+ */
+export const TESTS_VERSION = "1.0.0";
+
 export const TEST_IDS = [
   "cross-member-access",
   "seeded-history",

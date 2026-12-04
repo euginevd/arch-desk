@@ -59,8 +59,11 @@ export function createRunner(opts: RunnerOptions): Runner {
 
   async function run(review: Review): Promise<void> {
     const { data } = opts;
-    const say = (kind: "note" | "step" | "status", payload: unknown) =>
-      data.addEvent(review, kind, payload);
+    const say = (
+      kind: "note" | "step" | "status",
+      payload: unknown,
+      agent: { id: string; version: string } | null = null,
+    ) => data.addEvent(review, kind, payload, agent);
     await say("status", { status: "running" });
 
     if (!isTargetId(review.target)) {
@@ -88,7 +91,9 @@ export function createRunner(opts: RunnerOptions): Runner {
         signal: stop.signal,
         budgets: opts.budgets,
         onEvent: (event) =>
-          event.kind === "note" ? say("note", { text: event.text }) : say("step", event.step),
+          event.kind === "note"
+            ? say("note", { text: event.text }, event.agent)
+            : say("step", event.step, event.agent),
       });
       if (outcome.status === "decided") {
         await data.finish(review.id, {

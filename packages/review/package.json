@@ -24,7 +24,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "stub": "node src/stub.ts",
-    "check:target": "node src/check-target.ts"
+    "check:target": "node src/check-target.ts",
+    "eval": "node src/method/eval.ts",
+    "method:lock": "node src/method/lock.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.115",

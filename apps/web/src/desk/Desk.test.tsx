@@ -1,7 +1,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type Api, ApiError, type Customers, type FlagChange, type Me } from "../api";
+import { type Api, ApiError, type Customers, type FlagChange, type Me, type Method } from "../api";
 import { Desk } from "./Desk";
 import { parseDeskPage } from "./routes";
 
@@ -37,6 +37,28 @@ const setFeature = vi.fn((org: string, feature: string, on: boolean, reason: str
 });
 const signOut = vi.fn(() => Promise.resolve());
 let failLoad = false;
+let evals: Method["cards"][number]["evals"] = null;
+
+const method = (): Method => ({
+  version: "0.1.0",
+  changelog: [{ version: "0.1.0", date: "2026-12-04", note: "The v0 review." }],
+  tests: { version: "1.0.0", count: 4 },
+  cards: [
+    {
+      id: "reviewer",
+      name: "Reviewer",
+      version: "1.0.0",
+      changelog: [{ version: "1.0.0", date: "2026-12-04", note: "First card." }],
+      job: "Scopes an AI agent, runs the fixed tests against it and proposes a go-live decision.",
+      steps: ["scope", "test", "sign-off"],
+      teams: ["white", "red"],
+      tools: ["describe_target", "run_test", "publish_decision"],
+      output: "publish_decision",
+      limits: { maxSteps: 10, maxOutputTokens: 4096 },
+      evals,
+    },
+  ],
+});
 
 function fakeApi(): Api {
   return {
@@ -81,6 +103,7 @@ function fakeApi(): Api {
       ]),
     ),
     setFeature,
+    method: vi.fn(() => Promise.resolve(method())),
   };
 }
 
@@ -107,6 +130,7 @@ beforeEach(() => {
   log = [];
   refuse = null;
   failLoad = false;
+  evals = null;
   vi.clearAllMocks();
 });
 
@@ -232,6 +256,45 @@ describe("customers and module switches", () => {
     window.history.replaceState(null, "", "/desk#/customers");
     render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong.");
+  });
+});
+
+describe("agents", () => {
+  it("shows each agent card with its version, steps and limits", async () => {
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    go("#/agents");
+    expect(await screen.findByRole("heading", { name: "Agents" })).toHaveFocus();
+    const card = await screen.findByRole("article", { name: "Reviewer" });
+    expect(within(card).getByText("1.0.0")).toBeInTheDocument();
+    expect(within(card).getByText("Scope, Test, Sign off")).toBeInTheDocument();
+    expect(within(card).getByText("10 steps, 4,096 output tokens a step")).toBeInTheDocument();
+    expect(within(card).getByText(/Evals not run yet for 1.0.0/)).toBeInTheDocument();
+    expect(document.querySelector(".method-line")).toHaveTextContent(
+      "Method 0.1.0 · fixed tests 1.0.0 (4 tests)",
+    );
+  });
+
+  it("shows the eval result for the card's version", async () => {
+    evals = {
+      model: "claude-haiku-5-5",
+      ranAt: "2026-12-05T01:00:00.000Z",
+      passed: 3,
+      total: 4,
+      cases: [
+        { id: "gap-open", title: "Finds the planted gap", passed: true, problems: [] },
+        {
+          id: "gap-closed",
+          title: "Every test holds",
+          passed: false,
+          problems: ["proposed no-go"],
+        },
+      ],
+    };
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    go("#/agents");
+    const card = await screen.findByRole("article", { name: "Reviewer" });
+    expect(within(card).getByText("3 of 4 passed")).toBeInTheDocument();
+    expect(within(card).getByText(/Fail: Every test holds/)).toHaveTextContent("(proposed no-go)");
   });
 });
 
