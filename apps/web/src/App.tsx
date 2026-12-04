@@ -3,7 +3,7 @@ import { guarded } from "@arcvault/web-core/guarded";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createApi, isUnauthorised, type Me } from "./api";
 import { Console } from "./console/Console";
-import { DeskShell } from "./pages/DeskShell";
+import { Desk } from "./desk/Desk";
 import { SignInPage } from "./pages/SignInPage";
 import { sideFor } from "./sides";
 
@@ -64,7 +64,7 @@ export function App({ pathname = window.location.pathname }: AppProps) {
     <ErrorBoundary wayBack={wayBack}>
       {state.status === "signed-in" ? (
         side === "desk" ? (
-          <DeskShell api={api} me={state.me} onSignedOut={signedOut} />
+          <Desk api={api} me={state.me} onSignedOut={signedOut} />
         ) : (
           <Console api={api} me={state.me} onSignedOut={signedOut} />
         )
