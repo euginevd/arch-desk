@@ -1,0 +1,143 @@
+import { useFocusHeading } from "@arcvault/web-core/useFocusHeading";
+import { LoaderCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ApiError, type Api, type Me, type Org } from "../api";
+import { href, PAGES, type PageDef, useHashRoute, visiblePages } from "./routes";
+import { Sidebar } from "./Sidebar";
+
+interface ConsoleProps {
+  api: Api;
+  me: Me;
+  onSignedOut: () => void;
+}
+
+type OrgState =
+  | { status: "ready"; orgId: string; org: Org }
+  | { status: "failed"; orgId: string; message: string };
+
+function Page({ page, org, me }: { page: PageDef; org: Org; me: Me }) {
+  const heading = useFocusHeading();
+  const first = me.name.split(" ")[0] ?? me.name;
+  return (
+    <>
+      <header className="page-head">
+        <p className="eyebrow">{org.org.name}</p>
+        <h1 ref={heading} tabIndex={-1}>
+          {page.id === "home" ? `Welcome, ${first}` : page.label}
+        </h1>
+        {page.id === "home" && (
+          <p className="page-lede">
+            Your organisation&apos;s reviews, actions and evidence, and the architect&apos;s
+            sign-off on each decision.
+          </p>
+        )}
+      </header>
+      <section className="empty" aria-label="Coming soon">
+        <p className="eyebrow">Coming soon</p>
+        <p className="empty-text">{page.about}</p>
+      </section>
+    </>
+  );
+}
+
+function Missing({ org }: { org: Org }) {
+  const heading = useFocusHeading();
+  return (
+    <header className="page-head">
+      <p className="eyebrow">{org.org.name}</p>
+      <h1 ref={heading} tabIndex={-1}>
+        This page isn&apos;t switched on
+      </h1>
+      <p className="page-lede">
+        It isn&apos;t part of {org.org.name}&apos;s plan, or your role can&apos;t open it.{" "}
+        <a href={href(org.org.id)}>Go to Home</a>.
+      </p>
+    </header>
+  );
+}
+
+export function Console({ api, me, onSignedOut }: ConsoleProps) {
+  const route = useHashRoute();
+  const fallback = me.memberships[0]?.org.id ?? "";
+  const known = me.memberships.some((each) => each.org.id === route.org);
+  const orgId = known && route.org ? route.org : fallback;
+  const [loaded, setLoaded] = useState<OrgState | null>(null);
+  // Until the switched-to organisation answers, the console shows it as loading.
+  const state = loaded?.orgId === orgId ? loaded : null;
+  const [leaving, setLeaving] = useState(false);
+
+  // An address for an organisation you aren't in opens your first one instead.
+  useEffect(() => {
+    if (!known) window.history.replaceState(null, "", href(fallback));
+  }, [known, fallback]);
+
+  useEffect(() => {
+    let live = true;
+    api.org(orgId).then(
+      (org) => {
+        if (live) setLoaded({ status: "ready", orgId, org });
+      },
+      (error: unknown) => {
+        if (!live) return;
+        setLoaded({
+          status: "failed",
+          orgId,
+          message: error instanceof ApiError ? error.message : "Something went wrong.",
+        });
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, orgId]);
+
+  async function signOut() {
+    setLeaving(true);
+    try {
+      await api.signOut();
+    } finally {
+      onSignedOut();
+    }
+  }
+
+  const org = state?.status === "ready" ? state.org : null;
+  const pages = org ? visiblePages(org.features, org.role === "customer_admin") : [];
+  const page = pages.find((each) => each.id === route.page);
+  const exists = PAGES.some((each) => each.id === route.page);
+
+  return (
+    <div className="console">
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <Sidebar
+        me={me}
+        org={org}
+        orgId={orgId}
+        pages={pages}
+        current={route.page}
+        leaving={leaving}
+        onSignOut={() => void signOut()}
+      />
+      <main className="console-main" id="main">
+        {!state && (
+          <p role="status" className="checking">
+            <LoaderCircle className="spin" size={16} strokeWidth={1.75} aria-hidden="true" />
+            Opening your organisation…
+          </p>
+        )}
+        {state?.status === "failed" && (
+          <p role="alert" className="field-error">
+            {state.message}
+          </p>
+        )}
+        {org &&
+          (page ? (
+            <Page key={`${org.org.id}/${page.id}`} page={page} org={org} me={me} />
+          ) : (
+            <Missing key={`${org.org.id}/${route.page}/${String(exists)}`} org={org} />
+          ))}
+      </main>
+    </div>
+  );
+}

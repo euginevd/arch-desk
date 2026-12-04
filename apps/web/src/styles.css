@@ -616,6 +616,265 @@ main.shell-main {
   color: var(--ink-2);
 }
 
+/* ---------- Customer console ---------- */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.console {
+  display: grid;
+  grid-template-columns: 276px minmax(0, 1fr);
+  min-height: 100svh;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 14px 14px;
+  border-right: 1px solid var(--line);
+  background: var(--side);
+}
+
+.sidebar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  text-decoration: none;
+  border-radius: 8px;
+}
+.sidebar-brand .logo-word {
+  font-size: 18px;
+}
+
+.org-switch-wrap {
+  position: relative;
+}
+.org-switch {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  box-shadow: 0 1px 2px rgb(17 23 22 / 5%);
+}
+button.org-switch {
+  cursor: pointer;
+}
+button.org-switch:hover {
+  border-color: var(--edge);
+}
+.org-switch svg {
+  flex: none;
+  color: var(--ink-3);
+}
+.org-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.org-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--teal-tint);
+  color: var(--teal);
+  font: 600 11.5px/1 var(--font-sans);
+  letter-spacing: 0.02em;
+}
+
+.org-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 18px 40px -20px rgb(17 48 63 / 35%);
+}
+.org-menu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 14px;
+}
+.org-menu a:hover {
+  background: var(--side);
+}
+.org-menu-text {
+  flex: 1;
+  display: grid;
+  line-height: 1.3;
+}
+.org-menu-role {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.org-tick {
+  color: var(--teal);
+}
+
+.sidebar-nav {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  overflow-y: auto;
+}
+.nav-group-title {
+  padding: 0 10px 6px;
+  font: 400 11px/1.4 var(--font-mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.nav-group ul {
+  display: grid;
+  gap: 2px;
+}
+.nav-group a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  text-decoration: none;
+}
+.nav-group a svg {
+  color: var(--ink-3);
+}
+.nav-group a:hover {
+  background: rgb(255 255 255 / 70%);
+  color: var(--ink);
+}
+.nav-group a[aria-current="page"] {
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1px 2px rgb(17 23 22 / 6%);
+}
+.nav-group a[aria-current="page"] svg {
+  color: var(--teal);
+}
+
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 8px 4px;
+  border-top: 1px solid var(--line);
+}
+.sidebar-user .who {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.sidebar-user .who-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font: 500 12px/1 var(--font-sans);
+}
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.icon-button:hover {
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--ink);
+}
+.icon-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+main.console-main {
+  min-width: 0;
+  min-height: 100svh;
+  padding: 44px clamp(24px, 3.4vw, 56px) 60px;
+}
+.page-head h1 {
+  margin-top: 8px;
+  font: 400 36px/1.1 var(--font-serif);
+  letter-spacing: -0.02em;
+}
+.page-head h1:focus {
+  outline: none;
+}
+.page-lede {
+  max-width: 64ch;
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 15.5px;
+}
+
+.empty {
+  max-width: 720px;
+  margin-top: 28px;
+  padding: 24px 26px;
+  border: 1px dashed var(--edge);
+  border-radius: var(--radius);
+  background: rgb(255 255 255 / 55%);
+}
+.empty-text {
+  margin-top: 6px;
+  color: var(--ink-2);
+}
+
 /* ---------- Smaller screens ---------- */
 
 /* Shorter windows (laptops): trim the card's spacing, not its content, so it still fits. */
@@ -658,6 +917,19 @@ main.shell-main {
   }
   .fine {
     margin-top: 14px;
+  }
+}
+
+@media (max-width: 900px) {
+  .console {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    position: static;
+    height: auto;
+  }
+  .sidebar-nav {
+    overflow: visible;
   }
 }
 

@@ -7,16 +7,26 @@ import { z } from "zod";
 
 export type Side = "app" | "desk";
 
-export const RoleSchema = z.enum(["architect", "customer_admin", "customer_member"]);
-export type Role = z.infer<typeof RoleSchema>;
+export const OrgRoleSchema = z.enum(["customer_admin", "customer_member"]);
+export type OrgRole = z.infer<typeof OrgRoleSchema>;
+
+const OrgRefSchema = z.object({ id: z.string(), name: z.string() });
 
 export const MeSchema = z.object({
   name: z.string(),
   email: z.string(),
-  role: RoleSchema,
-  org: z.object({ id: z.string(), name: z.string() }).nullable(),
+  architect: z.boolean(),
+  memberships: z.array(z.object({ org: OrgRefSchema, role: OrgRoleSchema })),
 });
 export type Me = z.infer<typeof MeSchema>;
+
+// Features the API doesn't know yet are dropped, not fatal: the nav just doesn't show them.
+export const OrgSchema = z.object({
+  org: OrgRefSchema,
+  role: OrgRoleSchema,
+  features: z.array(z.string()),
+});
+export type Org = z.infer<typeof OrgSchema>;
 
 export const TestAccountSchema = z.object({
   key: z.string(),
@@ -84,6 +94,9 @@ export function createApi(side: Side) {
     side,
     async me(): Promise<Me> {
       return MeSchema.parse(await call(`${prefix}/me`));
+    },
+    async org(id: string): Promise<Org> {
+      return OrgSchema.parse(await call(`${prefix}/orgs/${encodeURIComponent(id)}`));
     },
     async testAccounts(): Promise<TestAccount[]> {
       return z.array(TestAccountSchema).parse(await call(`${prefix}/test-accounts`));

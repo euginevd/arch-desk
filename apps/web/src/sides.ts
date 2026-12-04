@@ -1,4 +1,4 @@
-import type { Role, Side } from "./api";
+import type { OrgRole, Side } from "./api";
 
 // What each side's sign-in page says. The customer console signs in through the customer
 // identity service; the architect signs in with ArcVault's own Entra ID tenant.
@@ -24,8 +24,7 @@ export const SIDES: Record<Side, SideCopy> = {
   },
 };
 
-export const ROLE_LABELS: Record<Role, string> = {
-  architect: "Architect",
+export const ROLE_LABELS: Record<OrgRole, string> = {
   customer_admin: "Customer admin",
   customer_member: "Customer member",
 };

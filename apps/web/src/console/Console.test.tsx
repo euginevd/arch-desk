@@ -1,0 +1,205 @@
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Api, Me, Org } from "../api";
+import { ApiError } from "../api";
+import { Console } from "./Console";
+import { parseRoute, visiblePages } from "./routes";
+
+const HEALTH = { id: "health-assist", name: "Health Assist (sample)" };
+const BANK = { id: "bank-assist", name: "Bank Assist (sample)" };
+
+const PRIYA: Me = {
+  name: "Priya Natarajan",
+  email: "priya@health-assist.example",
+  architect: false,
+  memberships: [
+    { org: HEALTH, role: "customer_admin" },
+    { org: BANK, role: "customer_member" },
+  ],
+};
+
+const TOM: Me = {
+  name: "Tom Walsh",
+  email: "tom@health-assist.example",
+  architect: false,
+  memberships: [{ org: HEALTH, role: "customer_member" }],
+};
+
+const TOM_ORGS: Record<string, Org> = {
+  "health-assist": { org: HEALTH, role: "customer_member", features: ["ai-security-review"] },
+};
+
+const ORGS: Record<string, Org> = {
+  "health-assist": { org: HEALTH, role: "customer_admin", features: ["ai-security-review"] },
+  "bank-assist": {
+    org: BANK,
+    role: "customer_member",
+    features: ["ai-security-review", "trust-page"],
+  },
+};
+
+const signOut = vi.fn(() => Promise.resolve());
+const openOrg = vi.fn();
+
+function fakeApi(orgs: Record<string, Org> = ORGS): Api {
+  openOrg.mockImplementation((id: string) => {
+    const org = orgs[id];
+    return org ? Promise.resolve(org) : Promise.reject(new ApiError(403, "Not a member."));
+  });
+  return {
+    side: "app",
+    me: vi.fn(),
+    testAccounts: vi.fn(),
+    testSignIn: vi.fn(),
+    signOut,
+    org: openOrg,
+  };
+}
+
+function go(hash: string) {
+  act(() => {
+    window.location.hash = hash;
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+}
+
+const navLinks = () =>
+  within(screen.getByRole("navigation", { name: "Console" }))
+    .getAllByRole("link")
+    .map((link) => link.textContent);
+
+beforeEach(() => {
+  window.history.replaceState(null, "", "/app");
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("the console", () => {
+  it("opens the first organisation's Home with its nav", async () => {
+    render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    expect(await screen.findByRole("heading", { name: "Welcome, Priya" })).toHaveFocus();
+    expect(window.location.hash).toBe("#/health-assist/home");
+    expect(navLinks()).toEqual([
+      "Home",
+      "AI security reviews",
+      "Actions",
+      "Evidence",
+      "Reports",
+      "Risk register",
+      "Integrations",
+      "People",
+    ]);
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByText("Customer admin")).toBeInTheDocument();
+  });
+
+  it("changes the nav per organisation's flags and the person's role there", async () => {
+    const user = userEvent.setup();
+    render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    await screen.findByRole("heading", { name: "Welcome, Priya" });
+
+    await user.click(screen.getByRole("button", { name: /Organisation: Health Assist/ }));
+    await user.click(screen.getByRole("link", { name: /Bank Assist \(sample\)/ }));
+    go("#/bank-assist/home");
+
+    expect(await screen.findByText("Bank Assist (sample)", { selector: ".eyebrow" })).toBeVisible();
+    // Trust page is switched on for Bank Assist, but Priya is only a member there: admins only.
+    expect(navLinks()).not.toContain("Trust page");
+    expect(navLinks()).not.toContain("People");
+    expect(screen.getByText("Customer member")).toBeInTheDocument();
+  });
+
+  it("closes the organisation menu on Escape", async () => {
+    const user = userEvent.setup();
+    render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    await screen.findByRole("heading", { name: "Welcome, Priya" });
+    const button = screen.getByRole("button", { name: /Organisation: Health Assist/ });
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    await user.keyboard("{Escape}");
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).toHaveFocus();
+  });
+
+  it("shows an admin the trust page where it's switched on", async () => {
+    const orgs = {
+      ...ORGS,
+      "health-assist": { org: HEALTH, role: "customer_admin" as const, features: ["trust-page"] },
+    };
+    render(<Console api={fakeApi(orgs)} me={PRIYA} onSignedOut={vi.fn()} />);
+    await screen.findByRole("heading", { name: "Welcome, Priya" });
+    expect(navLinks()).toContain("Trust page");
+    expect(navLinks()).not.toContain("AI security reviews");
+  });
+
+  it("shows a page's empty state until it's built", async () => {
+    render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    await screen.findByRole("heading", { name: "Welcome, Priya" });
+    go("#/health-assist/reviews");
+    expect(await screen.findByRole("heading", { name: "AI security reviews" })).toHaveFocus();
+    expect(screen.getByText(/go-live decision/)).toBeInTheDocument();
+  });
+
+  it("says when a page isn't switched on, or the role can't open it", async () => {
+    window.history.replaceState(null, "", "/app#/health-assist/people");
+    render(<Console api={fakeApi(TOM_ORGS)} me={TOM} onSignedOut={vi.fn()} />);
+    expect(
+      await screen.findByRole("heading", { name: "This page isn't switched on" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to Home" })).toHaveAttribute(
+      "href",
+      "#/health-assist/home",
+    );
+  });
+
+  it("shows a single organisation without a menu", async () => {
+    render(<Console api={fakeApi()} me={TOM} onSignedOut={vi.fn()} />);
+    await screen.findByRole("heading", { name: "Welcome, Tom" });
+    expect(screen.queryByRole("button", { name: /Organisation:/ })).not.toBeInTheDocument();
+  });
+
+  it("opens your first organisation when the address names one you aren't in", async () => {
+    window.history.replaceState(null, "", "/app#/someone-else/home");
+    const api = fakeApi();
+    render(<Console api={api} me={TOM} onSignedOut={vi.fn()} />);
+    await screen.findByRole("heading", { name: "Welcome, Tom" });
+    expect(openOrg).not.toHaveBeenCalledWith("someone-else");
+    expect(window.location.hash).toBe("#/health-assist/home");
+  });
+
+  it("shows the API's reason when the organisation won't open", async () => {
+    render(<Console api={fakeApi({})} me={TOM} onSignedOut={vi.fn()} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not a member.");
+  });
+
+  it("signs out", async () => {
+    const user = userEvent.setup();
+    const onSignedOut = vi.fn();
+    const api = fakeApi();
+    render(<Console api={api} me={TOM} onSignedOut={onSignedOut} />);
+    await screen.findByRole("heading", { name: "Welcome, Tom" });
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(signOut).toHaveBeenCalled();
+    expect(onSignedOut).toHaveBeenCalled();
+  });
+});
+
+describe("routes", () => {
+  it("reads the organisation and page from the hash", () => {
+    expect(parseRoute("")).toEqual({ org: null, page: "home" });
+    expect(parseRoute("#/bank-assist")).toEqual({ org: "bank-assist", page: "home" });
+    expect(parseRoute("#/bank-assist/risk")).toEqual({ org: "bank-assist", page: "risk" });
+  });
+
+  it("hides flagged pages unless switched on, and admin pages from members", () => {
+    const ids = (features: string[], admin: boolean) =>
+      visiblePages(features, admin).map((page) => page.id);
+    expect(ids([], false)).not.toContain("reviews");
+    expect(ids(["essential-eight"], false)).toContain("essential-eight");
+    expect(ids(["trust-page"], false)).not.toContain("trust");
+    expect(ids(["trust-page"], true)).toContain("trust");
+  });
+});
