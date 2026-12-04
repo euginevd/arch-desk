@@ -4,3 +4,8 @@ node_modules/
 dist/
 public/widget.js
 public/desk.js
+.env
+.env.*
+!.env.example
+coverage/
+*.tsbuildinfo
