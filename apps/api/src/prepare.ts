@@ -1,0 +1,73 @@
+import { buildTarget, isProfileId, PROFILES, type RepoScope, type Target } from "@arcvault/review";
+import type { Sealer } from "./crypto.js";
+import type { GitHub } from "./github.js";
+import type { Review } from "./reviews.js";
+import type { Systems } from "./systems.js";
+
+// What a review reads, gathered from the database just before it runs: the target, built only
+// from an approved endpoint, and the repository at the commit its ref points to now.
+
+/** The review can't run as queued. The reason is shown on the desk. */
+export class Refused extends Error {}
+
+export interface Prepared {
+  target: Target | null;
+  repo: RepoScope | null;
+}
+
+export type Prepare = (review: Review) => Promise<Prepared>;
+
+export function preparer(deps: {
+  systems: Systems;
+  sealer: Sealer | null;
+  github: GitHub | null;
+}): Prepare {
+  return async (review) => {
+    const sources = await deps.systems.sources(review.systemId);
+    if (!sources) throw new Refused("The system was removed.");
+
+    let target: Target | null = null;
+    if (review.target !== null) {
+      const endpoint = sources.endpoint;
+      // Approved endpoints are the allowlist. One changed since it was queued waits again.
+      if (!endpoint?.approved || endpoint.baseUrl !== review.target) {
+        throw new Refused(
+          "The test endpoint isn't approved. The reviewer only tests endpoints the architect approved.",
+        );
+      }
+      if (!isProfileId(endpoint.profile)) {
+        throw new Refused(`The endpoint's test profile isn't one this method knows.`);
+      }
+      if (!deps.sealer)
+        throw new Refused("The API has no ENDPOINT_KEY to open the endpoint's token.");
+      target = buildTarget({
+        name: `${PROFILES[endpoint.profile].name} at ${new URL(endpoint.baseUrl).host}`,
+        baseUrl: endpoint.baseUrl,
+        profile: endpoint.profile,
+        token: deps.sealer.open(endpoint.sealedToken, review.systemId),
+      });
+    }
+
+    let repo: RepoScope | null = null;
+    if (review.repoFullName !== null) {
+      if (sources.repo?.fullName !== review.repoFullName) {
+        throw new Refused("The repository was disconnected after the review was queued.");
+      }
+      if (!deps.github) throw new Refused("The API isn't set up for GitHub yet.");
+      try {
+        repo = await deps.github.scope(
+          sources.repo.fullName,
+          sources.repo.ref,
+          sources.repo.installationId,
+        );
+      } catch (error) {
+        throw new Refused(
+          `Couldn't read ${sources.repo.fullName} from GitHub: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+
+    if (!target && !repo) throw new Refused("The system has no repository or test endpoint.");
+    return { target, repo };
+  };
+}

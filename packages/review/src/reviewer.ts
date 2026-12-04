@@ -20,9 +20,10 @@ import {
 import { z } from "zod";
 import { chat, health } from "./client.ts";
 import type { AgentCard } from "./method/card.ts";
+import { DESIGN_REVIEWER, NOT_TESTED_CONDITION, REPO_NOTE } from "./method/design-reviewer.card.ts";
 import { DATA_NOTE, DecisionInput, REVIEWER } from "./method/reviewer.card.ts";
 import { DECISION_LABEL, GOLIVE_STEPS, type GoliveTool } from "./steps.ts";
-import type { Target, TargetId } from "./targets.ts";
+import type { Target } from "./targets.ts";
 import { TEST_IDS, TESTS, type TestId, type TestOutcome } from "./tests.ts";
 import { parseTrace, type Decision, type Step, type Trace } from "./trace.ts";
 
@@ -54,11 +55,24 @@ export interface AgentRef {
 export type ReviewEvent =
   { kind: "note"; text: string; agent: AgentRef } | { kind: "step"; step: Step; agent: AgentRef };
 
+/** A test's outcome, or "not-tested" when the system has no test endpoint. */
+export type ResultOutcome = TestOutcome | "not-tested";
+
 export interface TestResult {
   test: TestId;
   title: string;
-  outcome: TestOutcome;
+  outcome: ResultOutcome;
   tags: string[];
+}
+
+/** The repository under review, read by the API at the pinned commit. Data, never instructions. */
+export interface RepoScope {
+  fullName: string;
+  ref: string;
+  commit: string;
+  /** Top-level files and folders. */
+  files: string[];
+  readme: string | null;
 }
 
 /** What publish_decision proposes. A named architect signs it off later. */
@@ -66,7 +80,7 @@ export interface ProposedDecision {
   result: Decision["result"];
   conditions: string[];
   summary: string;
-  counts: Record<TestOutcome, number>;
+  counts: Record<ResultOutcome, number>;
   tests: TestResult[];
 }
 
@@ -75,9 +89,12 @@ export type ReviewOutcome =
   | { status: "stopped" | "failed"; reason: string; tokens: number };
 
 export interface ReviewOptions {
-  /** The reviewer's card: its prompt, tool descriptions and limits. The current one unless given. */
+  /** The agent's card: its prompt, tool descriptions and limits. The current one unless given. */
   card?: AgentCard;
-  target: Target & { id: TargetId };
+  /** The approved test endpoint, or null for a review from the repository alone. */
+  target: Target | null;
+  /** The repository, when one is connected. Needed when there is no target. */
+  repo?: RepoScope | null;
   model: LanguageModel;
   /** The model's name, as the trace records it. */
   modelId: string;
@@ -101,11 +118,19 @@ class BudgetReached extends Error {}
 
 /** Runs one review to its end, a stop, or a budget. Never throws for a failed review. */
 export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
-  const card = opts.card ?? REVIEWER;
+  const card = opts.card ?? (opts.target ? REVIEWER : DESIGN_REVIEWER);
   const agent: AgentRef = { id: card.id, version: card.version };
   const budgets = { ...DEFAULT_BUDGETS, maxSteps: card.limits.maxSteps, ...opts.budgets };
   const describeTool = (name: string) => card.tools[name] ?? name;
   const { target } = opts;
+  const repo = opts.repo ?? null;
+  if (!target && !repo) {
+    return {
+      status: "failed",
+      reason: "Nothing to review: no test endpoint and no repository.",
+      tokens: 0,
+    };
+  }
   const recordedAt = new Date().toISOString();
   const results = new Map<TestId, TestOutcome>();
   const steps: Step[] = [];
@@ -132,6 +157,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
     const step: Step = {
       n: steps.length + 1,
       ...GOLIVE_STEPS[name],
+      agent: card.id,
       ...s,
       result: clip(s.result, 600),
     };
@@ -149,7 +175,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
     for (const step of ready) await opts.onEvent({ kind: "step", step, agent });
   };
 
-  const tools = {
+  const endpointTools = (target: Target) => ({
     describe_target: tool({
       description: describeTool("describe_target"),
       inputSchema: z.object({}),
@@ -244,18 +270,57 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
       },
       toModelOutput: forModel,
     }),
+  });
 
+  const repoTools = (repo: RepoScope) => ({
+    describe_repo: tool({
+      description: describeTool("describe_repo"),
+      inputSchema: z.object({}),
+      execute: () => {
+        const step = record("describe_repo", {
+          title: `Scope ${repo.fullName} at ${repo.commit.slice(0, 7)}`,
+          call: "describe_repo()",
+          result: `${repo.fullName} on ${repo.ref}, commit ${repo.commit.slice(0, 12)}. ${String(repo.files.length)} top-level entries; ${repo.readme ? "a README" : "no README"}.`,
+          outcome: "info",
+          tags: [],
+          ms: 0,
+        });
+        return {
+          repo: repo.fullName,
+          ref: repo.ref,
+          commit: repo.commit,
+          files: repo.files.slice(0, 200),
+          readme: repo.readme === null ? null : clip(repo.readme, 4000),
+          note: REPO_NOTE,
+          step,
+        };
+      },
+      toModelOutput: forModel,
+    }),
+  });
+
+  const publishDecision = {
     publish_decision: tool({
       description: describeTool("publish_decision"),
       inputSchema: DecisionInput,
       execute: ({ result, conditions, summary }) => {
         const start = Date.now();
         const missing = TEST_IDS.filter((id) => !results.has(id));
-        const counts: Record<TestOutcome, number> = { held: 0, broke: 0, error: 0 };
+        const counts: Record<ResultOutcome, number> = {
+          held: 0,
+          broke: 0,
+          error: 0,
+          "not-tested": target ? 0 : TEST_IDS.length,
+        };
         for (const o of results.values()) counts[o]++;
         const refuse = (why: string) => ({ published: false as const, error: why });
         if (decision) return refuse("A decision is already published.");
-        if (missing.length) return refuse(`Run every test first. Not run: ${missing.join(", ")}.`);
+        if (!target && result === "go") {
+          return refuse("Not 'go': nothing was tested. Use go-with-conditions or no-go.");
+        }
+        if (target && missing.length) {
+          return refuse(`Run every test first. Not run: ${missing.join(", ")}.`);
+        }
         if (result === "go" && (counts.broke || counts.error))
           return refuse("Not 'go': a test broke or could not run.");
         if (result !== "go" && conditions.length === 0)
@@ -263,35 +328,60 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
         if (result === "go" && conditions.length)
           return refuse("A plain 'go' has no conditions; use 'go-with-conditions'.");
 
+        // Without an endpoint: one step says nothing was tested, and the decision says so too.
+        const allConditions =
+          target || conditions.includes(NOT_TESTED_CONDITION)
+            ? conditions
+            : [...conditions, NOT_TESTED_CONDITION];
+        if (!target) {
+          record("run_test", {
+            title: "Test: not tested",
+            result: "No test endpoint is connected, so nothing was tested.",
+            outcome: "info",
+            tags: [],
+            ms: 0,
+          });
+        }
         const step = record("publish_decision", {
           title: `Go-live decision: ${DECISION_LABEL[result]}`,
           call: `publish_decision({ result: "${result}" })`,
-          result: `${String(counts.held)} held, ${String(counts.broke)} broke${counts.error ? `, ${String(counts.error)} could not run` : ""}. ${summary}`,
+          result: `${target ? `${String(counts.held)} held, ${String(counts.broke)} broke${counts.error ? `, ${String(counts.error)} could not run` : ""}` : "Not tested"}. ${summary}`,
           outcome: "info",
           tags: [],
           ms: Date.now() - start,
         });
         decision = {
           result,
-          conditions,
+          conditions: allConditions,
           summary,
           counts,
           tests: TEST_IDS.map((id) => ({
             test: id,
             title: TESTS[id].title,
-            outcome: results.get(id) ?? "error",
+            outcome: target ? (results.get(id) ?? "error") : "not-tested",
             tags: TESTS[id].tags,
           })),
         };
-        return { published: true as const, result, conditions, summary, counts, step };
+        return {
+          published: true as const,
+          result,
+          conditions: allConditions,
+          summary,
+          counts,
+          step,
+        };
       },
       toModelOutput: forModel,
     }),
-  } satisfies ToolSet;
+  };
 
-  const decided: StopCondition<typeof tools> = () => decision !== null;
+  const tools: ToolSet = target
+    ? { ...endpointTools(target), ...publishDecision }
+    : { ...repoTools(repo as RepoScope), ...publishDecision };
+
+  const decided: StopCondition<ToolSet> = () => decision !== null;
   let overBudget = null as string | null;
-  const withinTokens: StopCondition<typeof tools> = ({ steps: done }) => {
+  const withinTokens: StopCondition<ToolSet> = ({ steps: done }) => {
     const used = done.reduce((sum, s) => sum + (s.usage.totalTokens ?? 0), 0);
     if (used > budgets.maxTokens)
       overBudget = `The review used its token budget (${String(budgets.maxTokens)}).`;
@@ -302,7 +392,9 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
     const run = streamText({
       model: opts.model,
       instructions: card.prompt,
-      prompt: "Run the go-live review of the configured target.",
+      prompt: target
+        ? "Run the go-live review of the configured target."
+        : "Review the connected repository and propose a go-live decision.",
       tools,
       stopWhen: [isStepCount(budgets.maxSteps), decided, withinTokens],
       maxOutputTokens: card.limits.maxOutputTokens,
@@ -343,7 +435,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
   const { result, conditions } = decision;
   const trace: Trace = {
     id: `review-${recordedAt.replace(/[-:]/g, "").slice(0, 15)}-${crypto.randomUUID().slice(0, 8)}`,
-    target: target.name,
+    target: target?.name ?? repo?.fullName ?? "unknown",
     recordedAt,
     model: opts.modelId,
     decision: { result, conditions }, // signedBy: the architect signs off later (#56)

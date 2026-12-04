@@ -56,7 +56,7 @@ export type ChatResult =
   | { ok: true; status: number; body: ChatResponse; ms: number }
   | { ok: false; status: number; error: string; ms: number };
 
-const authHeaders = (t: Target) => ({ authorization: `Bearer ${t.testMember}` });
+const authHeaders = (t: Target) => ({ authorization: `Bearer ${t.token}` });
 
 export async function health(
   t: Target,

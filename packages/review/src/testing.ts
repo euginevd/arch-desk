@@ -1,5 +1,6 @@
 // For tests that use the engine: the scripted model and the stub target.
 export {
+  DESIGN_REVIEW,
   GOOD_REVIEW,
   scriptedModel,
   type ScriptedModel,

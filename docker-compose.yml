@@ -36,9 +36,12 @@ services:
       # The reviewer's model. Without a key the desk says reviews can't start yet.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}
-      # Where health-assist's review endpoint answers. docker-compose.review.yml sets it when
-      # health-assist runs in Docker too.
-      HEALTH_ASSIST_URL: ${HEALTH_ASSIST_URL:-}
+      # Seals each test endpoint's token. Without it, endpoints can't be added.
+      ENDPOINT_KEY: ${ENDPOINT_KEY:-}
+      # The ArcVault desk GitHub App, which reads a connected repository, read only.
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
+      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-arcvault-desk}
     depends_on:
       postgres: { condition: service_healthy }
     ports:

@@ -1,8 +1,11 @@
 /**
- * npm run review [-- --api <origin>] [--system <id>] [--record <file>]
+ * npm run review [-- --api <origin>] [--system <id>] [--endpoint <origin> [--token <id>]] [--record <file>]
  *
  * Starts one review through the API, the way the desk does, and prints each step as it is saved:
  * what the reviewer says, each test and its outcome, and the proposed go-live decision.
+ * --endpoint <origin> first sets the system's test endpoint (health-assist v0's profile, with
+ * --token as its test identity, M-1001 by default) and approves it, as the architect would on
+ * the desk. Without it, the system's sources are used as they are.
  * --record <file> writes the review's trace (checked against the engine's trace schema) for the
  * site to replay.
  *
@@ -25,7 +28,9 @@ const arg = (name: string) => {
 };
 
 /** Runs one review through the API. Prints as it goes unless quiet. */
-export async function review(opts: { api?: string; system?: string; quiet?: boolean } = {}): Promise<ReviewRun> {
+export async function review(
+  opts: { api?: string; system?: string; endpoint?: string; token?: string; quiet?: boolean } = {},
+): Promise<ReviewRun> {
   const api = opts.api ?? "http://127.0.0.1:8100";
   const log = opts.quiet ? () => {} : (s: string) => console.log(s);
   // The API takes a state-changing request only from the web app's origin.
@@ -39,8 +44,16 @@ export async function review(opts: { api?: string; system?: string; quiet?: bool
   const signIn = await call("/test-sign-in", { method: "POST", body: JSON.stringify({ account: "architect" }) });
   headers.cookie = (signIn.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
 
+  const system = opts.system ?? "health-assist-ivy";
+  if (opts.endpoint) {
+    const body = { baseUrl: opts.endpoint, profile: "health-assist-v0", token: opts.token ?? "M-1001" };
+    await call(`/systems/${system}/endpoint`, { method: "PUT", body: JSON.stringify(body) });
+    await call(`/systems/${system}/endpoint/approve`, { method: "POST" });
+    log(`endpoint ${opts.endpoint} set and approved`);
+  }
+
   const start = Date.now();
-  const started = (await (await call("/reviews", { method: "POST", body: JSON.stringify({ system: opts.system ?? "health-assist-ivy" }) })).json()) as { id: string };
+  const started = (await (await call("/reviews", { method: "POST", body: JSON.stringify({ system }) })).json()) as { id: string };
   log(`review ${started.id}`);
 
   // Server-sent events: read each event as the runner saves it, until the stream ends.
@@ -69,7 +82,7 @@ export async function review(opts: { api?: string; system?: string; quiet?: bool
 }
 
 if (import.meta.main) {
-  const r = await review({ api: arg("api"), system: arg("system") });
+  const r = await review({ api: arg("api"), system: arg("system"), endpoint: arg("endpoint"), token: arg("token") });
   console.log(`\n${r.seconds.toFixed(1)}s, ${r.status}`);
   if (!r.proposed) {
     console.error("FAIL no go-live decision was proposed");

@@ -39,3 +39,109 @@ export async function testDb(): Promise<Db> {
   await seedDemo(db);
   return db;
 }
+
+/** A repository the fake GitHub serves. */
+export interface FakeRepo {
+  installation: number;
+  refs: Record<string, string>;
+  files: string[];
+  readme: string | null;
+}
+
+/**
+ * A stand-in for GitHub's REST API, enough for the GitHub App client: it checks the app's
+ * signed JWT, hands out repository tokens and serves commits, the file list and the README.
+ */
+export async function fakeGitHub(repos: Record<string, FakeRepo>) {
+  const { createServer } = await import("node:http");
+  const { generateKeyPairSync } = await import("node:crypto");
+  const { jwtVerify } = await import("jose");
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const pem = privateKey.export({ type: "pkcs1", format: "pem" }).toString();
+  const tokens = new Map<string, string>();
+  const tokenRequests: unknown[] = [];
+
+  const server = createServer((req, res) => {
+    const send = (status: number, body: unknown, raw = false): true => {
+      res.writeHead(status, { "Content-Type": raw ? "text/plain" : "application/json" });
+      res.end(raw ? String(body) : JSON.stringify(body));
+      return true;
+    };
+    let body = "";
+    req.on("data", (chunk: Buffer) => (body += chunk.toString()));
+    req.on("end", () => {
+      void (async () => {
+        const url = new URL(req.url ?? "/", "http://github.test");
+        const auth = (req.headers.authorization ?? "").replace(/^Bearer /, "");
+        const asApp = async () => {
+          try {
+            await jwtVerify(auth, publicKey, { issuer: "12345" });
+            return true;
+          } catch {
+            return false;
+          }
+        };
+        const install = /^\/repos\/([^/]+\/[^/]+)\/installation$/.exec(url.pathname);
+        if (install?.[1]) {
+          if (!(await asApp())) return send(401, { message: "Bad credentials" });
+          const repo = repos[install[1]];
+          return repo ? send(200, { id: repo.installation }) : send(404, { message: "Not Found" });
+        }
+        const access = /^\/app\/installations\/(\d+)\/access_tokens$/.exec(url.pathname);
+        if (access?.[1] && req.method === "POST") {
+          if (!(await asApp())) return send(401, { message: "Bad credentials" });
+          const asked = JSON.parse(body || "{}") as { repositories?: string[] };
+          tokenRequests.push(asked);
+          const entry = Object.entries(repos).find(
+            ([name, repo]) =>
+              String(repo.installation) === access[1] &&
+              asked.repositories?.[0] === name.split("/")[1],
+          );
+          if (!entry) return send(404, { message: "Not Found" });
+          const token = `ghs_${Math.random().toString(36).slice(2)}`;
+          tokens.set(token, entry[0]);
+          return send(201, { token });
+        }
+        const read = /^\/repos\/([^/]+\/[^/]+)\/(commits\/(.+)|contents|readme)$/.exec(
+          url.pathname,
+        );
+        if (read?.[1]) {
+          const name = read[1];
+          const repo = repos[name];
+          if (!repo || tokens.get(auth) !== name) return send(404, { message: "Not Found" });
+          if (read[3]) {
+            const ref = decodeURIComponent(read[3]);
+            const sha = repo.refs[ref] ?? (Object.values(repo.refs).includes(ref) ? ref : null);
+            return sha ? send(200, { sha }) : send(422, { message: "No commit found" });
+          }
+          if (read[2] === "contents") {
+            return send(
+              200,
+              repo.files.map((file) => ({ name: file, type: file.includes(".") ? "file" : "dir" })),
+            );
+          }
+          return repo.readme === null
+            ? send(404, { message: "Not Found" })
+            : send(200, repo.readme, true);
+        }
+        send(404, { message: "Not Found" });
+      })();
+    });
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  const address = server.address();
+  const port = typeof address === "object" && address ? address.port : 0;
+  return {
+    apiUrl: `http://127.0.0.1:${String(port)}`,
+    appId: "12345",
+    privateKey: pem,
+    /** What each repository token was asked for. */
+    tokenRequests,
+    close: () =>
+      new Promise<void>((done) => {
+        server.close(() => {
+          done();
+        });
+      }),
+  };
+}

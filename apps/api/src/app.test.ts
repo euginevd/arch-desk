@@ -369,4 +369,15 @@ describe("settings", () => {
     );
     expect(() => loadConfig({ ...BASE, ENVIRONMENT: "aws" })).toThrow(/COOKIE_SECURE/);
   });
+
+  it("won't start with half a GitHub App, or a short or reused endpoint key", () => {
+    expect(() => loadConfig({ ...BASE, GITHUB_APP_ID: "12345" })).toThrow(/together/);
+    expect(() => loadConfig({ ...BASE, ENDPOINT_KEY: "short" })).toThrow(/ENDPOINT_KEY/);
+    expect(() => loadConfig({ ...BASE, ENDPOINT_KEY: BASE.SESSION_KEY_DESK })).toThrow(
+      /ENDPOINT_KEY/,
+    );
+    expect(loadConfig({ ...BASE, ENDPOINT_KEY: "", GITHUB_APP_ID: "" }).ENDPOINT_KEY).toBe(
+      undefined,
+    );
+  });
 });

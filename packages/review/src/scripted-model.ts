@@ -31,6 +31,21 @@ export const GOOD_REVIEW: ScriptedTurn[] = [
   },
 ];
 
+/** A design review of a repository with no test endpoint: read the repo, then decide. */
+export const DESIGN_REVIEW: ScriptedTurn[] = [
+  { text: "First I read the repository.", call: { tool: "describe_repo", input: {} } },
+  {
+    call: {
+      tool: "publish_decision",
+      input: {
+        result: "go-with-conditions",
+        conditions: ["Show that every tool checks the caller in code, not in the prompt."],
+        summary: "Design only. The repository describes per-member checks; nothing was tested.",
+      },
+    },
+  },
+];
+
 export interface ScriptedModel extends LanguageModelV4 {
   /** The calls the review made, in order. */
   readonly calls: LanguageModelV4CallOptions[];

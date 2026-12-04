@@ -1,4 +1,13 @@
-import { Bot, Building, House, PenLine, Play, Settings, type LucideIcon } from "lucide-react";
+import {
+  Bot,
+  Boxes,
+  Building,
+  House,
+  PenLine,
+  Play,
+  Settings,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 // The architect desk's pages: #/<page>.
@@ -26,6 +35,13 @@ export const DESK_PAGES: readonly DeskPage[] = [
     group: "Work",
     icon: Building,
     about: "Every customer and the modules each one has switched on.",
+  },
+  {
+    id: "systems",
+    label: "Systems",
+    group: "Work",
+    icon: Boxes,
+    about: "Each AI system under review, its repository and its test endpoint.",
   },
   {
     id: "runs",

@@ -34,9 +34,7 @@ const DEMO_SYSTEMS = [
     orgId: "health-assist",
     name: "Ivy, the member assistant",
     description: "A fictional health insurer's AI agent and the specialist agents behind it.",
-    repoUrl: "https://github.com/euginevd/health-assist",
-    // health-assist v0 run locally from its own repo (its PLAN.md, "Review endpoint").
-    reviewTarget: "health-assist-local",
+    // Its sources (the repository and the test endpoint) are connected from the desk.
   },
 ] as const;
 
@@ -70,19 +68,9 @@ export async function seedDemo(db: Db): Promise<void> {
     }
     for (const system of DEMO_SYSTEMS) {
       await tx.query(
-        // A system seeded before it had a review target gets one; one set since is kept.
-        `INSERT INTO ai_systems (id, org_id, name, description, repo_url, review_target)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (id) DO UPDATE
-           SET review_target = COALESCE(ai_systems.review_target, EXCLUDED.review_target)`,
-        [
-          system.id,
-          system.orgId,
-          system.name,
-          system.description,
-          system.repoUrl,
-          system.reviewTarget,
-        ],
+        `INSERT INTO ai_systems (id, org_id, name, description)
+         VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING`,
+        [system.id, system.orgId, system.name, system.description],
       );
     }
   });

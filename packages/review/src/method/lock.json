@@ -1,8 +1,9 @@
 {
   "method": {
-    "version": "0.1.0",
+    "version": "0.2.0",
     "parts": {
       "reviewer": "1.0.0",
+      "design-reviewer": "1.0.0",
       "tests": "1.0.0"
     }
   },
@@ -10,6 +11,10 @@
     "reviewer": {
       "version": "1.0.0",
       "fingerprint": "abfda723c1a2285a"
+    },
+    "design-reviewer": {
+      "version": "1.0.0",
+      "fingerprint": "00c6763b1545316e"
     }
   },
   "tests": {

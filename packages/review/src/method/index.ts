@@ -5,21 +5,28 @@ import { TESTS_VERSION, TEST_IDS } from "../tests.ts";
 import type { AgentCard } from "./card.ts";
 import evals from "./evals.json" with { type: "json" };
 import lock from "./lock.json" with { type: "json" };
+import { DESIGN_REVIEWER } from "./design-reviewer.card.ts";
 import { REVIEWER } from "./reviewer.card.ts";
 
+export { DESIGN_REVIEWER, NOT_TESTED_CONDITION } from "./design-reviewer.card.ts";
 export { type AgentCard, cardContent, fingerprint } from "./card.ts";
 export { REVIEWER } from "./reviewer.card.ts";
 
 export const METHOD = {
-  version: "0.1.0",
+  version: "0.2.0",
   changelog: [
+    {
+      version: "0.2.0",
+      date: "2026-12-05",
+      note: "Adds the design reviewer, for a system with a repository and no test endpoint.",
+    },
     {
       version: "0.1.0",
       date: "2026-12-04",
       note: "The v0 review: the reviewer card and the four fixed tests.",
     },
   ],
-  cards: [REVIEWER] as AgentCard[],
+  cards: [REVIEWER, DESIGN_REVIEWER] as AgentCard[],
   tests: { version: TESTS_VERSION },
 };
 

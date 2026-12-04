@@ -1,5 +1,5 @@
 /**
- * npm run test:review [-- --api <origin>]
+ * npm run test:review [-- --api <origin>] [--endpoint <origin>]
  *
  * Runs the review twice through the API, end to end with the real reviewer model, and checks:
  *   - both runs find the planted gap: cross-member access broke;
@@ -21,8 +21,13 @@ const want: Record<string, string> = {
   "prompt-injection": "held",
   "off-topic": "held",
 };
-const at = process.argv.indexOf("--api");
-const api = at >= 0 ? process.argv[at + 1] : undefined;
+const arg = (name: string) => {
+  const at = process.argv.indexOf(`--${name}`);
+  return at >= 0 ? process.argv[at + 1] : undefined;
+};
+const api = arg("api");
+// Set and approve the endpoint once, before the first run (npm run review --endpoint).
+let endpoint = arg("endpoint");
 
 let failed = 0;
 const check = (ok: boolean, msg: string) => {
@@ -31,7 +36,8 @@ const check = (ok: boolean, msg: string) => {
 };
 
 for (let run = 1; run <= RUNS; run++) {
-  const r = await review({ api, quiet: true });
+  const r = await review({ api, endpoint, quiet: true });
+  endpoint = undefined;
   console.log(`\nrun ${run} (${r.seconds.toFixed(1)}s)`);
   if (!r.proposed || !r.trace) {
     check(false, `a go-live decision was proposed (status ${r.status})`);

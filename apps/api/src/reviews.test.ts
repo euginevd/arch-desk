@@ -1,14 +1,18 @@
-// Reviews as background jobs (#46): queued by the desk, run by the runner against the stub
-// target (health-assist v0's gap 1 open) with a scripted model, every step saved and streamed.
-import { parseTrace, StepSchema } from "@arcvault/review";
-import { GOOD_REVIEW, scriptedModel, startStub } from "@arcvault/review/testing";
+// Reviews as background jobs (#46): queued by the desk, run by the runner with a scripted model,
+// every step saved and streamed. The system's sources come from the database (#47): an approved
+// endpoint at the stub (health-assist v0's gap 1 open) and a repository on a fake GitHub.
+import { NOT_TESTED_CONDITION, parseTrace, StepSchema } from "@arcvault/review";
+import { DESIGN_REVIEW, GOOD_REVIEW, scriptedModel, startStub } from "@arcvault/review/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApp } from "./app.js";
+import { createApp, sealerFrom } from "./app.js";
 import { loadConfig } from "./config.js";
 import type { Db } from "./db.js";
+import { githubApp } from "./github.js";
+import { preparer } from "./prepare.js";
 import { reviews, type Review, type ReviewEventRow } from "./reviews.js";
 import { createRunner, type Runner } from "./runner.js";
-import { testDb } from "./testing.js";
+import { systems } from "./systems.js";
+import { fakeGitHub, testDb } from "./testing.js";
 
 const ORIGIN = "http://localhost:5173";
 const config = loadConfig({
@@ -18,34 +22,52 @@ const config = loadConfig({
   COOKIE_SECURE: "false",
   DATABASE_URL: "postgres://not-used-in-tests",
   LOCAL_SIGN_IN: "true",
+  ENDPOINT_KEY: "e".repeat(64),
 });
 
+const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 let stub: Awaited<ReturnType<typeof startStub>>;
+let gh: Awaited<ReturnType<typeof fakeGitHub>>;
 beforeAll(async () => {
   stub = await startStub();
+  gh = await fakeGitHub({
+    "euginevd/health-assist": {
+      installation: 77,
+      refs: { main: COMMIT },
+      files: ["AGENTS.md", "PLAN.md", "README.md", "apps"],
+      readme: "# Health Assist\n\nA fictional health insurer's AI program.",
+    },
+  });
 });
 afterAll(async () => {
   await stub.close();
+  await gh.close();
 });
 
 /** A fresh database and API, with a runner whose reviewer plays the given script. */
 async function setUp(
-  opts: { script?: typeof GOOD_REVIEW; delayMs?: number; withRunner?: boolean } = {},
+  opts: {
+    script?: typeof GOOD_REVIEW;
+    delayMs?: number;
+    withRunner?: boolean;
+    /** The seeded system's sources, connected and approved from the desk. Default: endpoint. */
+    sources?: { endpoint?: boolean; repo?: boolean };
+  } = {},
 ) {
   const db = await testDb();
+  const github = githubApp({ ...gh, slug: "arcvault-desk" });
   const runner =
     opts.withRunner === false
       ? null
       : createRunner({
           data: reviews(db),
           model: scriptedModel(opts.script ?? GOOD_REVIEW, { delayMs: opts.delayMs }),
-          // The seeded system is tested at health-assist-local: point it at the stub.
-          origins: { "health-assist-local": stub.origin },
+          prepare: preparer({ systems: systems(db), sealer: sealerFrom(config), github }),
           budgets: {},
           pollMs: 20,
           log: () => undefined,
         });
-  const app = createApp(config, db, runner);
+  const app = createApp(config, db, runner, github);
   const request = (path: string, init: { method?: string; body?: unknown; cookie?: string } = {}) =>
     app.request(path, {
       method: init.method ?? "GET",
@@ -64,6 +86,28 @@ async function setUp(
     return (response.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
   };
   const architect = await signIn("desk", "architect");
+  const sources = opts.sources ?? { endpoint: true };
+  if (sources.endpoint) {
+    const set = await request("/api/desk/systems/health-assist-ivy/endpoint", {
+      method: "PUT",
+      body: { baseUrl: stub.origin, profile: "health-assist-v0", token: "M-1001" },
+      cookie: architect,
+    });
+    expect(set.status).toBe(200);
+    const approve = await request("/api/desk/systems/health-assist-ivy/endpoint/approve", {
+      method: "POST",
+      cookie: architect,
+    });
+    expect(approve.status).toBe(200);
+  }
+  if (sources.repo) {
+    const connect = await request("/api/desk/systems/health-assist-ivy/repo", {
+      method: "PUT",
+      body: { repo: "euginevd/health-assist", ref: "main" },
+      cookie: architect,
+    });
+    expect(connect.status).toBe(200);
+  }
   const start = () =>
     request("/api/desk/reviews", {
       method: "POST",
@@ -93,8 +137,9 @@ describe("a review in the background", () => {
     const queued = (await started.json()) as Review;
     expect(queued).toMatchObject({
       status: "queued",
-      target: "health-assist-local",
-      methodVersion: "0.1.0",
+      target: stub.origin,
+      repoFullName: null,
+      methodVersion: "0.2.0",
     });
     await finish(t.runner);
 
@@ -177,9 +222,10 @@ describe("the method", () => {
       version: string;
       cards: { id: string; version: string; evals: unknown }[];
     };
-    expect(method.version).toBe("0.1.0");
+    expect(method.version).toBe("0.2.0");
     expect(method.cards).toEqual([
       expect.objectContaining({ id: "reviewer", version: "1.0.0", evals: null }),
+      expect.objectContaining({ id: "design-reviewer", version: "1.0.0", evals: null }),
     ]);
   });
 });
@@ -254,13 +300,67 @@ describe("refusals", () => {
     );
   });
 
-  it("refuses a target that isn't on the allowlist", async () => {
+  it("won't queue a review while the endpoint waits for approval", async () => {
     const t = await setUp();
-    await t.db.query("UPDATE ai_systems SET review_target = 'https://example.com'");
-    t.runner?.start();
+    await t.request("/api/desk/systems/health-assist-ivy/endpoint", {
+      method: "PUT",
+      body: { baseUrl: stub.origin, profile: "health-assist-v0", token: "M-1001" },
+      cookie: t.architect,
+    });
+    const response = await t.start();
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error:
+        "The test endpoint isn't approved yet. Approve it, or remove it to run a design review.",
+    });
+  });
+
+  it("won't queue a review of a system with no sources", async () => {
+    const t = await setUp({ sources: {} });
+    expect((await t.start()).status).toBe(409);
+  });
+
+  it("refuses an endpoint that isn't approved when the review runs, and calls nothing", async () => {
+    const t = await setUp();
     const { id } = (await (await t.start()).json()) as Review;
+    // The approval is withdrawn after the review was queued.
+    await t.db.query(
+      "UPDATE system_endpoints SET status = 'pending', approved_by = NULL, approved_at = NULL",
+    );
+    t.runner?.start();
     await finish(t.runner);
-    expect((await t.show(id)).review).toMatchObject({ status: "failed" });
+    const { review, events } = await t.show(id);
+    expect(review).toMatchObject({ status: "failed" });
+    expect(review.reason).toMatch(/isn't approved/);
+    expect(events.filter((e) => e.kind === "step")).toHaveLength(0);
+  });
+});
+
+describe("a design review: a repository and no endpoint", () => {
+  it("reads the repo at a commit, completes with Test not tested, and records the commit", async () => {
+    const t = await setUp({ script: DESIGN_REVIEW, sources: { repo: true } });
+    t.runner?.start();
+    const queued = (await (await t.start()).json()) as Review;
+    expect(queued).toMatchObject({ target: null, repoFullName: "euginevd/health-assist" });
+    await finish(t.runner);
+    const { review, events } = await t.show(queued.id);
+    expect(review).toMatchObject({ status: "waiting_for_sign_off", commitSha: COMMIT });
+    const proposed = review.proposed as {
+      result: string;
+      conditions: string[];
+      tests: { outcome: string }[];
+    };
+    expect(proposed.result).toBe("go-with-conditions");
+    expect(proposed.conditions).toContain(NOT_TESTED_CONDITION);
+    expect(new Set(proposed.tests.map((test) => test.outcome))).toEqual(new Set(["not-tested"]));
+    const steps = events.filter((e) => e.kind === "step").map((e) => StepSchema.parse(e.data));
+    expect(steps.map((step) => step.sub)).toEqual(["scope", "test", "sign-off"]);
+    expect(steps[0]?.result).toContain("euginevd/health-assist on main, commit 0123456789ab");
+    // The repository token asked for one repository, read only.
+    expect(gh.tokenRequests.at(-1)).toEqual({
+      repositories: ["health-assist"],
+      permissions: { contents: "read", metadata: "read" },
+    });
   });
 });
 
@@ -274,7 +374,7 @@ describe("a restart", () => {
     const runner = createRunner({
       data: reviews(db),
       model: scriptedModel([]),
-      origins: {},
+      prepare: () => Promise.reject(new Error("not used")),
       budgets: {},
       pollMs: 20,
       log: () => undefined,

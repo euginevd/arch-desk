@@ -19,7 +19,7 @@ apps/
   web/        The customer console (/app) and the architect desk (/desk)
   home/       The project page
 packages/
-  review/     The review engine: fixed tests and their judges, allowlisted targets, the trace, the reviewer
+  review/     The review engine: fixed tests and their judges, test profiles, the trace, the reviewers
   web-core/   Code the web shells share
 scripts/      Start a review through the API from the command line, and the end-to-end check
 ```
@@ -31,11 +31,17 @@ cp .env.example .env              # fill in the keys and a database password
 docker compose up --build         # web app on http://localhost:5173, project page on :5172
 ```
 
-To run a review, add `ANTHROPIC_API_KEY` to `.env` and start the target. With health-assist from its own repo in Docker too, add `-f docker-compose.yml -f docker-compose.review.yml` to the command. Without health-assist, `npm run stub` stands in at the same endpoint on 127.0.0.1:8790: run the API outside Docker (`npm run dev` in `apps/api`) with `HEALTH_ASSIST_URL=http://127.0.0.1:8790`. Then:
+To run a review, add `ANTHROPIC_API_KEY` and `ENDPOINT_KEY` to `.env`. A review reads the system's sources, which you connect on the desk's Systems page:
+
+- **A GitHub repository**, read through the ArcVault desk GitHub App installed on that one repository. Set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY` to connect one.
+- **A test endpoint**, optional: the system's review route and a test identity token, sealed with `ENDPOINT_KEY` and never shown again. The architect approves it before it can be tested. Without one, the review is a design review and Test shows "Not tested".
+
+For health-assist from its own repo in Docker too, add `-f docker-compose.yml -f docker-compose.review.yml` to the command and add its endpoint as `http://health-assist-api-1:8000` (token: its test member, `M-1001`). Without health-assist, `npm run stub` stands in at the same endpoint on 127.0.0.1:8790; run the API outside Docker (`npm run dev` in `apps/api`). The scripts can set and approve the endpoint for you:
 
 ```sh
+npm run review -- --endpoint http://127.0.0.1:8790   # set and approve the endpoint, then one review
 npm run review                    # one review, printed step by step as it is saved
-npm run test:review               # two reviews, checking the planted gap is found each time
+npm run test:review -- --endpoint http://127.0.0.1:8790   # two reviews, checking the gap is found
 ```
 
 ## Checks
@@ -44,4 +50,4 @@ npm run test:review               # two reviews, checking the planted gap is fou
 
 ## Guardrails
 
-Demo data only. The reviewer calls only the review routes of an allowlisted target, never a URL the model picks, and treats everything the target returns as data. Each review has a step cap, a token budget, a time limit and a stop button.
+Demo data only. The reviewer calls only the review routes of an endpoint the architect approved, never a URL the model picks, and treats everything the target returns as data. Each review has a step cap, a token budget, a time limit and a stop button.
