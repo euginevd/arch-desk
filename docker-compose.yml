@@ -33,10 +33,16 @@ services:
       WEB_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
       # Plain http on localhost: the browser won't keep a Secure cookie there in every browser.
       COOKIE_SECURE: "false"
+      # The reviewer's model. Without a key the desk says reviews can't start yet.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}
+      # Where health-assist's review endpoint answers. docker-compose.review.yml sets it when
+      # health-assist runs in Docker too.
+      HEALTH_ASSIST_URL: ${HEALTH_ASSIST_URL:-}
     depends_on:
       postgres: { condition: service_healthy }
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8100:8100"
 
   # The web app: the customer console at /app and the architect desk at /desk.
   web:

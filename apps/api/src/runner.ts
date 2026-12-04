@@ -1,0 +1,169 @@
+import {
+  type Budgets,
+  isTargetId,
+  type LanguageModel,
+  runReview,
+  target,
+  type TargetId,
+} from "@arcvault/review";
+import type { Review, Reviews } from "./reviews.js";
+
+// The job runner: takes queued reviews from the database one at a time and runs each outside
+// the request that queued it. Each note and trace step is saved as it happens, so the desk can
+// stream it, and the stop button is checked while the review runs.
+
+export interface RunnerOptions {
+  data: Reviews;
+  model: LanguageModel;
+  /** Where each allowlisted target runs, when not at its default origin. */
+  origins: Partial<Record<TargetId, string>>;
+  budgets: Partial<Budgets>;
+  /** How often to look for queued work and for the stop button, in milliseconds. */
+  pollMs?: number;
+  log?: (message: string) => void;
+}
+
+export interface Runner {
+  start(): void;
+  /** Look for queued work now, rather than at the next poll. */
+  nudge(): void;
+  /** Finishes the review in hand, then stops taking work. */
+  close(): Promise<void>;
+  /** Resolves once nothing is queued or running. For tests. */
+  idle(): Promise<void>;
+}
+
+export function createRunner(opts: RunnerOptions): Runner {
+  const pollMs = opts.pollMs ?? 1000;
+  const log =
+    opts.log ??
+    ((message: string) => {
+      console.log(message);
+    });
+  const state = { running: false };
+  const live = () => state.running;
+  let loop: Promise<void> | null = null;
+  let wake: (() => void) | null = null;
+  let idleWaiters: (() => void)[] = [];
+
+  const sleep = () =>
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(done, pollMs);
+      function done() {
+        clearTimeout(timer);
+        wake = null;
+        resolve();
+      }
+      wake = done;
+    });
+
+  async function run(review: Review): Promise<void> {
+    const { data } = opts;
+    const say = (kind: "note" | "step" | "status", payload: unknown) =>
+      data.addEvent(review, kind, payload);
+    await say("status", { status: "running" });
+
+    if (!isTargetId(review.target)) {
+      const reason = `The system's review target isn't on the allowlist: ${review.target ?? "none"}.`;
+      await data.finish(review.id, { status: "failed", reason, tokens: 0 });
+      await say("status", { status: "failed", reason });
+      return;
+    }
+
+    const stop = new AbortController();
+    const watch = setInterval(() => {
+      void data.stopRequested(review.id).then(
+        (asked) => {
+          if (asked) stop.abort();
+        },
+        () => undefined,
+      );
+    }, pollMs);
+
+    try {
+      const outcome = await runReview({
+        target: target(review.target, opts.origins),
+        model: opts.model,
+        modelId: review.model ?? "unknown",
+        signal: stop.signal,
+        budgets: opts.budgets,
+        onEvent: (event) =>
+          event.kind === "note" ? say("note", { text: event.text }) : say("step", event.step),
+      });
+      if (outcome.status === "decided") {
+        await data.finish(review.id, {
+          status: "waiting_for_sign_off",
+          tokens: outcome.tokens,
+          proposed: outcome.decision,
+          trace: outcome.trace,
+        });
+        await say("status", { status: "waiting_for_sign_off", decision: outcome.decision.result });
+      } else {
+        await data.finish(review.id, {
+          status: outcome.status,
+          reason: outcome.reason,
+          tokens: outcome.tokens,
+        });
+        await say("status", { status: outcome.status, reason: outcome.reason });
+      }
+    } catch (error) {
+      // A database error mid-review: record what we can.
+      const reason = "The review hit an error in the API.";
+      log(`Review ${review.id} failed: ${error instanceof Error ? error.message : String(error)}`);
+      await data.finish(review.id, { status: "failed", reason, tokens: 0 }).catch(() => undefined);
+      await say("status", { status: "failed", reason }).catch(() => undefined);
+    } finally {
+      clearInterval(watch);
+    }
+  }
+
+  async function work(): Promise<void> {
+    while (live()) {
+      let review: Review | null = null;
+      try {
+        review = await opts.data.claimNext();
+      } catch (error) {
+        log(
+          `The runner couldn't read the queue: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+      if (review) {
+        await run(review);
+        continue;
+      }
+      const waiters = idleWaiters;
+      idleWaiters = [];
+      for (const resolve of waiters) resolve();
+      if (live()) await sleep();
+    }
+  }
+
+  return {
+    start() {
+      if (state.running) return;
+      state.running = true;
+      loop = opts.data.recover().then(
+        (failed) => {
+          if (failed > 0)
+            log(`${String(failed)} review(s) left running at the last stop marked failed`);
+          return work();
+        },
+        () => work(),
+      );
+    },
+    nudge() {
+      wake?.();
+    },
+    async close() {
+      state.running = false;
+      wake?.();
+      await loop;
+    },
+    idle() {
+      return new Promise((resolve) => {
+        idleWaiters.push(resolve);
+        wake?.();
+      });
+    },
+  };
+}

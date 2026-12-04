@@ -1,9 +1,5 @@
 node_modules/
-.wrangler/
-.dev.vars
 dist/
-public/widget.js
-public/desk.js
 .env
 .env.*
 !.env.example

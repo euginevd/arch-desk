@@ -17,6 +17,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@arcvault/review": "file:../../packages/review",
     "@hono/node-server": "2.1.11",
     "hono": "4.13.23",
     "jose": "6.2.19",

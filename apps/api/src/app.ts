@@ -3,6 +3,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
+import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { type Person, testAccounts } from "./accounts.js";
 import { type Audience, AUDIENCES } from "./audiences.js";
@@ -10,6 +11,8 @@ import { catalogueView, FEATURES } from "./catalogue.js";
 import type { Config } from "./config.js";
 import type { Db } from "./db.js";
 import { repo, type Repo } from "./repo.js";
+import { AlreadyRunning, reviews, type Reviews } from "./reviews.js";
+import type { Runner } from "./runner.js";
 import { readSession, signSession } from "./session.js";
 
 interface Env {
@@ -17,6 +20,15 @@ interface Env {
 }
 
 const TestSignInSchema = z.object({ account: z.string().min(1).max(64) });
+
+const StartReviewSchema = z.object({ system: z.string().min(1).max(100) });
+
+/** The method version a review runs on. #58 replaces this with the versioned agent cards. */
+const METHOD_VERSION = "v0";
+
+/** How often the event stream looks for new events, and how long one connection stays open. */
+const STREAM_POLL_MS = 500;
+const STREAM_MAX_MS = 10 * 60_000;
 
 const FlagChangeSchema = z.object({
   on: z.boolean(),
@@ -54,7 +66,15 @@ export function gate(audience: Audience, config: Config, data: Repo): Middleware
   };
 }
 
-function audienceRoutes(audience: Audience, config: Config, data: Repo): Hono<Env> {
+interface Deps {
+  data: Repo;
+  reviewData: Reviews;
+  /** null when the API has no model key: reviews can't start. */
+  runner: Runner | null;
+}
+
+function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<Env> {
+  const { data, reviewData, runner } = deps;
   const routes = new Hono<Env>();
 
   const cookieOptions = {
@@ -145,13 +165,104 @@ function audienceRoutes(audience: Audience, config: Config, data: Repo): Hono<En
     });
 
     routes.get("/changes", async (c) => c.json(await data.changes()));
+
+    // Reviews: queued here, run by the job runner, watched as a stream of saved events.
+    routes.get("/systems", async (c) => c.json(await reviewData.systems()));
+
+    routes.get("/reviews", async (c) => c.json(await reviewData.list()));
+
+    routes.post("/reviews", async (c) => {
+      const body = StartReviewSchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) return c.json({ error: "Pick a system to review." }, 400);
+      const system = await reviewData.system(body.data.system);
+      if (!system) return c.json({ error: "No such system." }, 404);
+      if (!runner) {
+        return c.json({ error: "Reviews can't run yet: the API has no model key." }, 503);
+      }
+      if (!system.reviewTarget) {
+        return c.json({ error: "This system has no review target set up yet." }, 409);
+      }
+      try {
+        const review = await reviewData.queue({
+          system,
+          target: system.reviewTarget,
+          model: config.REVIEW_MODEL,
+          methodVersion: METHOD_VERSION,
+          byId: c.get("person").id,
+        });
+        runner.nudge();
+        return c.json(review, 202);
+      } catch (error) {
+        if (error instanceof AlreadyRunning) {
+          return c.json({ error: "A review of this system is already queued or running." }, 409);
+        }
+        throw error;
+      }
+    });
+
+    routes.get("/reviews/:id", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      return c.json({ review, events: await reviewData.events(review.id) });
+    });
+
+    routes.get("/reviews/:id/trace", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      const trace = review ? await reviewData.trace(review.id) : null;
+      if (!trace) return c.json({ error: "This review has no trace yet." }, 404);
+      return c.json(trace);
+    });
+
+    routes.post("/reviews/:id/stop", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      if (review.status !== "queued" && review.status !== "running") {
+        return c.json({ error: "This review isn't running." }, 409);
+      }
+      await reviewData.requestStop(review, c.get("person").id);
+      return c.json({ stopping: true }, 202);
+    });
+
+    // Server-sent events: each saved event once, in order, then the stream ends when the review
+    // has. A reconnect sends Last-Event-ID and carries on from there.
+    routes.get("/reviews/:id/events", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      const from = Number(c.req.header("Last-Event-ID") ?? c.req.query("after") ?? 0);
+      let seq = Number.isInteger(from) && from > 0 ? from : 0;
+      c.header("X-Accel-Buffering", "no");
+      return streamSSE(c, async (stream) => {
+        const until = Date.now() + STREAM_MAX_MS;
+        while (!stream.aborted && Date.now() < until) {
+          const current = await reviewData.review(review.id);
+          const events = await reviewData.events(review.id, seq);
+          for (const event of events) {
+            await stream.writeSSE({
+              id: String(event.seq),
+              event: event.kind,
+              data: JSON.stringify({ at: event.at, ...(event.data as object) }),
+            });
+            seq = event.seq;
+          }
+          const ended = current && current.status !== "queued" && current.status !== "running";
+          if (ended) {
+            await stream.writeSSE({
+              event: "end",
+              data: JSON.stringify({ status: current.status }),
+            });
+            return;
+          }
+          await stream.sleep(STREAM_POLL_MS);
+        }
+      });
+    });
   }
 
   return routes;
 }
 
-export function createApp(config: Config, db: Db): Hono<Env> {
-  const data = repo(db);
+export function createApp(config: Config, db: Db, runner: Runner | null = null): Hono<Env> {
+  const deps: Deps = { data: repo(db), reviewData: reviews(db), runner };
   const app = new Hono<Env>();
   app.use("*", secureHeaders());
   // A state-changing request must come from the web app's own origin.
@@ -171,7 +282,7 @@ export function createApp(config: Config, db: Db): Hono<Env> {
     }
   });
   for (const audience of AUDIENCES) {
-    app.route(audience.prefix, audienceRoutes(audience, config, data));
+    app.route(audience.prefix, audienceRoutes(audience, config, deps));
   }
   app.notFound((c) => c.json({ error: "Not found." }, 404));
   app.onError((error, c) => {

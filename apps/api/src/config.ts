@@ -1,3 +1,4 @@
+import { checkOrigin, DEFAULT_BUDGETS, REVIEW_MODEL } from "@arcvault/review";
 import { z } from "zod";
 
 // Everything the API reads from its environment, checked once at start. A bad value stops the
@@ -7,13 +8,19 @@ const flag = z
   .default("false")
   .transform((value) => value === "true");
 
+// An empty value (as docker compose passes an unset variable) counts as not set.
+const optional = z
+  .string()
+  .optional()
+  .transform((value) => value || undefined);
+
 const key = (name: string) =>
   z.string().min(32, `${name} must be at least 32 characters. Make one with: openssl rand -hex 32`);
 
 const EnvSchema = z
   .object({
     ENVIRONMENT: z.enum(["local", "aws"]),
-    PORT: z.coerce.number().int().positive().default(8000),
+    PORT: z.coerce.number().int().positive().default(8100),
     DATABASE_URL: z.string().startsWith("postgres", "DATABASE_URL must be a postgres:// address"),
     // Adds the demo organisations and people if they aren't there. Local only.
     SEED_DEMO: flag,
@@ -32,6 +39,24 @@ const EnvSchema = z
           .map((origin) => origin.trim())
           .filter(Boolean),
       ),
+    // The reviewer's model. Without a key the desk can't start a review, and says so.
+    ANTHROPIC_API_KEY: optional,
+    // Only when the key is scoped to a workspace.
+    ANTHROPIC_WORKSPACE_ID: optional,
+    REVIEW_MODEL: z.string().min(1).default(REVIEW_MODEL),
+    // Input plus output tokens one review may use before it is stopped.
+    REVIEW_MAX_TOKENS: z.coerce.number().int().positive().default(DEFAULT_BUDGETS.maxTokens),
+    // Where health-assist's review endpoint answers, when not at http://127.0.0.1:8000. A bare
+    // origin: the review routes on it are the only URLs the reviewer may call.
+    HEALTH_ASSIST_URL: optional.refine((value) => {
+      if (value === undefined) return true;
+      try {
+        checkOrigin(value);
+        return true;
+      } catch {
+        return false;
+      }
+    }, "HEALTH_ASSIST_URL must be a bare http(s) origin, such as http://127.0.0.1:8000"),
     // Session cookies are Secure everywhere but plain-http localhost.
     COOKIE_SECURE: z
       .enum(["true", "false"])
