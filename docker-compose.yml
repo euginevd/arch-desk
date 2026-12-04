@@ -1,0 +1,10 @@
+# Local stack. Start it with: docker compose up --build
+# For now it holds the project page; the app, API and database join as they're built.
+services:
+  # The project page: what ArcVault desk is, the method, the modules and the two sign-in links.
+  home:
+    build:
+      context: .
+      dockerfile: apps/home/Dockerfile
+    ports:
+      - "127.0.0.1:5172:8080"
