@@ -21,7 +21,9 @@ import { z } from "zod";
 import { chat, health } from "./client.ts";
 import type { AgentCard } from "./method/card.ts";
 import { DESIGN_REVIEWER, NOT_TESTED_CONDITION, REPO_NOTE } from "./method/design-reviewer.card.ts";
+import { MAPPER, MAPPER_NOTE, MAX_READS } from "./method/mapper.card.ts";
 import { DATA_NOTE, DecisionInput, REVIEWER } from "./method/reviewer.card.ts";
+import { parseMap, SystemMapSchema, type SystemMap } from "./system-map.ts";
 import { DECISION_LABEL, GOLIVE_STEPS, type GoliveTool } from "./steps.ts";
 import type { Target } from "./targets.ts";
 import { TEST_IDS, TESTS, type TestId, type TestOutcome } from "./tests.ts";
@@ -73,6 +75,26 @@ export interface RepoScope {
   /** Top-level files and folders. */
   files: string[];
   readme: string | null;
+  /** Reads the repository at the commit, read only. With it, the mapper maps the system first. */
+  reader?: RepoReader;
+}
+
+/** The repository at one commit, read only. Paths are relative to its root. */
+export interface RepoReader {
+  list(path: string): Promise<{ name: string; type: "file" | "dir" }[]>;
+  read(path: string): Promise<string>;
+}
+
+/** A path inside the repository: relative, no "..", no leading slash. */
+export function repoPath(value: string): string {
+  const path = value
+    .trim()
+    .replace(/^\.?\/+/, "")
+    .replace(/\/+$/, "");
+  if (path.split("/").some((part) => part === ".." || part === ".")) {
+    throw new Error(`Not a path in the repository: ${value}`);
+  }
+  return path;
 }
 
 /** What publish_decision proposes. A named architect signs it off later. */
@@ -85,7 +107,14 @@ export interface ProposedDecision {
 }
 
 export type ReviewOutcome =
-  | { status: "decided"; decision: ProposedDecision; trace: Trace; tokens: number }
+  | {
+      status: "decided";
+      decision: ProposedDecision;
+      trace: Trace;
+      tokens: number;
+      /** The system map, when the mapper ran and finished it. */
+      map: SystemMap | null;
+    }
   | { status: "stopped" | "failed"; reason: string; tokens: number };
 
 export interface ReviewOptions {
@@ -136,7 +165,10 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
   const steps: Step[] = [];
   let pending: Step[] = [];
   let decision = null as ProposedDecision | null;
+  let map = null as SystemMap | null;
   let tokens = 0;
+  /** The agent whose steps are being recorded: the mapper first, when it runs. */
+  let current: AgentRef = agent;
 
   const abort = new AbortController();
   const onStop = () => {
@@ -157,7 +189,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
     const step: Step = {
       n: steps.length + 1,
       ...GOLIVE_STEPS[name],
-      agent: card.id,
+      agent: current.id,
       ...s,
       result: clip(s.result, 600),
     };
@@ -169,10 +201,11 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
 
   const flush = async (text: string) => {
     const note = text.trim();
-    if (note) await opts.onEvent({ kind: "note", text: clip(note, 1000), agent });
+    const by = current;
+    if (note) await opts.onEvent({ kind: "note", text: clip(note, 1000), agent: by });
     const ready = pending;
     pending = [];
-    for (const step of ready) await opts.onEvent({ kind: "step", step, agent });
+    for (const step of ready) await opts.onEvent({ kind: "step", step, agent: by });
   };
 
   const endpointTools = (target: Target) => ({
@@ -375,50 +408,161 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
     }),
   };
 
+  // The mapper's tools: the repository, read only, at the pinned commit.
+  const reads: string[] = [];
+  const mapperTools = (reader: RepoReader, repo: RepoScope) => ({
+    list_files: tool({
+      description: MAPPER.tools.list_files ?? "list_files",
+      inputSchema: z.object({ path: z.string().max(300).default("") }),
+      execute: async ({ path }) => {
+        const at = repoPath(path);
+        const entries = await reader.list(at);
+        return { path: at || "/", entries: entries.slice(0, 200), note: MAPPER_NOTE };
+      },
+    }),
+    read_file: tool({
+      description: MAPPER.tools.read_file ?? "read_file",
+      inputSchema: z.object({ path: z.string().min(1).max(300) }),
+      execute: async ({ path }) => {
+        if (reads.length >= MAX_READS) {
+          return { error: `You have read ${String(MAX_READS)} files. Publish the map now.` };
+        }
+        const at = repoPath(path);
+        const text = await reader.read(at);
+        reads.push(at);
+        return { path: at, text: clip(text, 12_000), note: MAPPER_NOTE };
+      },
+    }),
+    publish_map: tool({
+      description: MAPPER.tools.publish_map ?? "publish_map",
+      inputSchema: SystemMapSchema,
+      execute: (input): Promise<{ published: boolean; problems?: string[]; step?: Step }> =>
+        Promise.resolve(publishMap(input, repo)),
+      toModelOutput: forModel,
+    }),
+  });
+  const publishMap = (
+    input: unknown,
+    repo: RepoScope,
+  ): { published: boolean; problems?: string[]; step?: Step } => {
+    if (map) return { published: false, problems: ["The map is already published."] };
+    const checked = parseMap(input);
+    if (!checked.ok) return { published: false, problems: checked.errors };
+    map = checked.map;
+    const shown = reads.slice(0, 8).join(", ");
+    record("read_repo", {
+      title: `Scope: read ${repo.fullName}`,
+      call: `read_file × ${String(reads.length)}`,
+      result: `Read ${String(reads.length)} files at commit ${repo.commit.slice(0, 12)}: ${shown}${reads.length > 8 ? ", and more" : ""}.`,
+      outcome: "info",
+      tags: [],
+      ms: Date.now() - mapStart,
+    });
+    const step = record("publish_map", {
+      title: "Scope: map agents, tools and data",
+      call: "publish_map()",
+      result: `${String(map.agents.length)} agents, ${String(map.tools.length)} tools, ${String(map.data.length)} kinds of data, ${String(map.models.length)} models, ${String(map.mcpServers.length)} MCP servers, ${String(map.packages.length)} packages. ${map.summary}`,
+      outcome: "info",
+      tags: [],
+      ms: 0,
+    });
+    return { published: true, step };
+  };
+  let mapStart = Date.now();
+
   const tools: ToolSet = target
     ? { ...endpointTools(target), ...publishDecision }
     : { ...repoTools(repo as RepoScope), ...publishDecision };
 
-  const decided: StopCondition<ToolSet> = () => decision !== null;
   let overBudget = null as string | null;
+  /** Tokens used before the running phase; its own steps are added as they end. */
+  let before = 0;
   const withinTokens: StopCondition<ToolSet> = ({ steps: done }) => {
-    const used = done.reduce((sum, s) => sum + (s.usage.totalTokens ?? 0), 0);
+    const used = before + done.reduce((sum, s) => sum + (s.usage.totalTokens ?? 0), 0);
     if (used > budgets.maxTokens)
       overBudget = `The review used its token budget (${String(budgets.maxTokens)}).`;
     return overBudget !== null;
   };
 
+  /** Runs one agent to its output, a stop or a budget. Returns an outcome only to end the review. */
+  const phase = async (
+    who: AgentCard,
+    prompt: string,
+    phaseTools: ToolSet,
+    done: () => boolean,
+    maxSteps: number,
+  ): Promise<ReviewOutcome | null> => {
+    current = { id: who.id, version: who.version };
+    before = tokens;
+    try {
+      const run = streamText({
+        model: opts.model,
+        instructions: who.prompt,
+        prompt,
+        tools: phaseTools,
+        stopWhen: [isStepCount(maxSteps), () => done(), withinTokens],
+        maxOutputTokens: who.limits.maxOutputTokens,
+        abortSignal: abort.signal,
+        onStepEnd: async (step) => {
+          tokens += step.usage.totalTokens ?? 0;
+          await flush(step.text);
+        },
+      });
+      let failure: unknown = null;
+      for await (const part of run.stream) {
+        if (part.type === "error") failure = part.error;
+      }
+      await flush("");
+      if (abort.signal.aborted) throw new Error("Stopped.");
+      if (failure) throw failure instanceof Error ? failure : new Error("The model call failed.");
+      return null;
+    } catch (caught) {
+      await flush("").catch(() => undefined);
+      const reason = abort.signal.reason as unknown;
+      if (reason instanceof BudgetReached)
+        return { status: "stopped", reason: reason.message, tokens };
+      if (abort.signal.aborted)
+        return { status: "stopped", reason: "Stopped from the desk.", tokens };
+      return { status: "failed", reason: describe(caught), tokens };
+    }
+  };
+
   try {
-    const run = streamText({
-      model: opts.model,
-      instructions: card.prompt,
-      prompt: target
+    // Assess · Scope: the mapper maps the system from its repository first, when it can read it.
+    if (repo?.reader) {
+      mapStart = Date.now();
+      const ended = await phase(
+        MAPPER,
+        "Map the AI system in the connected repository.",
+        mapperTools(repo.reader, repo),
+        () => map !== null,
+        MAPPER.limits.maxSteps,
+      );
+      if (ended) return ended;
+      if (overBudget) return { status: "stopped", reason: overBudget, tokens };
+      if (!map) {
+        current = { id: MAPPER.id, version: MAPPER.version };
+        record("publish_map", {
+          title: "Scope: the map isn't finished",
+          call: "publish_map()",
+          result: `The mapper read ${String(reads.length)} files but didn't hand over a map. The review goes on without one.`,
+          outcome: "info",
+          tags: [],
+          ms: Date.now() - mapStart,
+        });
+        await flush("");
+      }
+    }
+    const ended = await phase(
+      card,
+      target
         ? "Run the go-live review of the configured target."
         : "Review the connected repository and propose a go-live decision.",
       tools,
-      stopWhen: [isStepCount(budgets.maxSteps), decided, withinTokens],
-      maxOutputTokens: card.limits.maxOutputTokens,
-      abortSignal: abort.signal,
-      onStepEnd: async (step) => {
-        tokens += step.usage.totalTokens ?? 0;
-        await flush(step.text);
-      },
-    });
-    let failure: unknown = null;
-    for await (const part of run.stream) {
-      if (part.type === "error") failure = part.error;
-    }
-    await flush("");
-    if (abort.signal.aborted) throw new Error("Stopped.");
-    if (failure) throw failure instanceof Error ? failure : new Error("The model call failed.");
-  } catch (caught) {
-    await flush("").catch(() => undefined);
-    const reason = abort.signal.reason as unknown;
-    if (reason instanceof BudgetReached)
-      return { status: "stopped", reason: reason.message, tokens };
-    if (abort.signal.aborted)
-      return { status: "stopped", reason: "Stopped from the desk.", tokens };
-    return { status: "failed", reason: describe(caught), tokens };
+      () => decision !== null,
+      budgets.maxSteps,
+    );
+    if (ended) return ended;
   } finally {
     clearTimeout(timer);
     opts.signal?.removeEventListener("abort", onStop);
@@ -448,7 +592,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
       reason: `The trace did not pass: ${checked.errors.join("; ")}`,
       tokens,
     };
-  return { status: "decided", decision, trace: checked.trace, tokens };
+  return { status: "decided", decision, trace: checked.trace, tokens, map };
 }
 
 const describe = (caught: unknown) =>

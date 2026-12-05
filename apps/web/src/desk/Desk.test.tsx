@@ -2,7 +2,14 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type Api, ApiError, type Customers, type FlagChange, type Me, type Method } from "../api";
-import { aReview, FakeEventSource, fakeReviews, scopeStep, testStep } from "../test-utils/reviews";
+import {
+  aMap,
+  aReview,
+  FakeEventSource,
+  fakeReviews,
+  scopeStep,
+  testStep,
+} from "../test-utils/reviews";
 import { fakeSystems, ivy } from "../test-utils/systems";
 import { Desk } from "./Desk";
 import { parseDeskPage } from "./routes";
@@ -435,6 +442,74 @@ describe("reviews", () => {
     await user.click(await screen.findByRole("button", { name: "Start again" }));
     expect(window.location.hash).toBe("#/reviews/r-again");
     expect(FakeEventSource.last).toBeNull();
+  });
+});
+
+describe("the system map", () => {
+  const mapped = () => fakeReviews(aReview({ status: "waiting_for_sign_off", systemMap: aMap() }));
+
+  it("shows agents, tools and data with their trust boundaries, and the AI-BOM link", async () => {
+    const user = userEvent.setup();
+    reviews = mapped();
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    const map = await screen.findByRole("region", { name: "System map" });
+    expect(within(map).getByText(/1 agent, 2 tools, 3 kinds of data/)).toBeInTheDocument();
+    expect(within(map).getByRole("link", { name: "AI-BOM" })).toHaveAttribute(
+      "href",
+      "/api/desk/reviews/r-1/aibom",
+    );
+    await user.click(within(map).getByText(/Members talk to Ivy/));
+    expect(within(map).getByText("Claims agent")).toBeVisible();
+    expect(within(map).getByText("my_policy, claim_status")).toBeVisible();
+    expect(within(map).getByText("reads Claims")).toBeVisible();
+    expect(within(map).getAllByText("Member data (api)")).toHaveLength(3);
+  });
+
+  it("takes a correction with a reason and lists it", async () => {
+    const user = userEvent.setup();
+    reviews = mapped();
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    const map = await screen.findByRole("region", { name: "System map" });
+    await user.click(within(map).getByRole("button", { name: "Correct" }));
+    const box = within(map).getByRole("textbox", { name: "The map, as JSON" });
+    const fixed = aMap({ gaps: ["The copilot isn't mapped yet."] });
+    await user.clear(box);
+    await user.click(box);
+    await user.paste(JSON.stringify(fixed));
+    await user.type(
+      within(map).getByRole("textbox", { name: "Why you're changing it" }),
+      "The copilot is out of scope.",
+    );
+    await user.click(within(map).getByRole("button", { name: "Save the map" }));
+    expect(reviews.calls.correctMap).toHaveBeenCalledWith(
+      "r-1",
+      fixed,
+      "The copilot is out of scope.",
+    );
+    expect(await within(map).findByText(/Corrected by Alex Reid/)).toBeInTheDocument();
+  });
+
+  it("says what's wrong when the API refuses a map", async () => {
+    const user = userEvent.setup();
+    reviews = mapped();
+    reviews.calls.correctMap.mockRejectedValueOnce(
+      new ApiError(400, "The map doesn't hold together.", undefined, [
+        "claims-agent calls delete_claim, which isn't in tools",
+      ]),
+    );
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    const map = await screen.findByRole("region", { name: "System map" });
+    await user.click(within(map).getByRole("button", { name: "Correct" }));
+    await user.type(
+      within(map).getByRole("textbox", { name: "Why you're changing it" }),
+      "Testing",
+    );
+    await user.click(within(map).getByRole("button", { name: "Save the map" }));
+    const alert = await within(map).findByRole("alert");
+    expect(alert).toHaveTextContent("delete_claim, which isn't in tools");
   });
 });
 

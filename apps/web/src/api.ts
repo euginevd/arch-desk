@@ -145,6 +145,57 @@ const ProposedSchema = z.object({
 });
 export type Proposed = z.infer<typeof ProposedSchema>;
 
+/** The system map, as the review page shows it (packages/review, system-map.ts). */
+export const SystemMapSchema = z.object({
+  summary: z.string(),
+  agents: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      does: z.string(),
+      actsFor: z.string(),
+      identity: z.string(),
+      models: z.array(z.string()),
+      prompts: z.array(z.string()),
+      tools: z.array(z.string()),
+      source: z.string().optional(),
+    }),
+  ),
+  tools: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      does: z.string(),
+      data: z.array(z.object({ data: z.string(), access: z.string() })),
+      accessCheck: z.string().optional(),
+      source: z.string().optional(),
+    }),
+  ),
+  data: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      classification: z.string(),
+      source: z.string().optional(),
+    }),
+  ),
+  models: z.array(z.object({ id: z.string(), name: z.string(), provider: z.string() })),
+  mcpServers: z.array(z.object({ name: z.string(), url: z.string().optional() })),
+  packages: z.array(
+    z.object({ name: z.string(), version: z.string().optional(), ecosystem: z.string() }),
+  ),
+  boundaries: z.array(z.object({ name: z.string(), contains: z.array(z.string()) })),
+  gaps: z.array(z.string()),
+});
+export type SystemMap = z.infer<typeof SystemMapSchema>;
+
+export const MapEditSchema = z.object({
+  by: z.object({ id: z.string(), name: z.string() }),
+  at: z.string(),
+  reason: z.string(),
+});
+export type MapEdit = z.infer<typeof MapEditSchema>;
+
 export const ReviewSchema = z.object({
   id: z.string(),
   orgId: z.string(),
@@ -160,6 +211,8 @@ export const ReviewSchema = z.object({
   reason: z.string().nullable(),
   tokens: z.number(),
   proposed: ProposedSchema.nullable().catch(null),
+  systemMap: SystemMapSchema.nullable().catch(null),
+  mapUpdatedAt: z.string().nullable(),
   createdAt: z.string(),
   startedAt: z.string().nullable(),
   finishedAt: z.string().nullable(),
@@ -194,7 +247,11 @@ export type ReviewEvent = z.infer<typeof ReviewEventSchema>;
 export const ProfileSchema = z.object({ id: z.string(), name: z.string() });
 export type TestProfile = z.infer<typeof ProfileSchema>;
 
-const ErrorSchema = z.object({ error: z.string(), installUrl: z.string().optional() });
+const ErrorSchema = z.object({
+  error: z.string(),
+  installUrl: z.string().optional(),
+  problems: z.array(z.string()).optional(),
+});
 
 export class ApiError extends Error {
   constructor(
@@ -202,6 +259,8 @@ export class ApiError extends Error {
     message: string,
     /** Where to install the GitHub App, when that's what's missing. */
     readonly installUrl?: string,
+    /** What's wrong with a system map the architect sent. */
+    readonly problems: string[] = [],
   ) {
     super(message);
     this.name = "ApiError";
@@ -239,6 +298,7 @@ async function call(path: string, init: Request = {}): Promise<unknown> {
       parsed.success && parsed.data.installUrl?.startsWith("https://github.com/")
         ? parsed.data.installUrl
         : undefined,
+      parsed.success ? (parsed.data.problems ?? []) : [],
     );
   }
   return body;
@@ -250,6 +310,20 @@ export function reviewEventsUrl(side: Side, org: string | null, id: string, afte
     org === null ? `/api/${side}/reviews` : `/api/${side}/orgs/${encodeURIComponent(org)}/reviews`;
   return `${base}/${encodeURIComponent(id)}/events?after=${String(after)}`;
 }
+
+/** Where a review's AI bill of materials downloads from. A link, not a call: never guarded. */
+export function aibomUrl(side: Side, org: string | null, id: string): string {
+  const base =
+    org === null ? `/api/${side}/reviews` : `/api/${side}/orgs/${encodeURIComponent(org)}/reviews`;
+  return `${base}/${encodeURIComponent(id)}/aibom`;
+}
+
+const ReviewBodySchema = z.object({
+  review: ReviewSchema,
+  events: z.array(ReviewEventSchema),
+  mapEdits: z.array(MapEditSchema).default([]),
+});
+export type ReviewBody = z.infer<typeof ReviewBodySchema>;
 
 export function createApi(side: Side) {
   const prefix = `/api/${side}`;
@@ -338,13 +412,18 @@ export function createApi(side: Side) {
       const query = system ? `?system=${encodeURIComponent(system)}` : "";
       return z.array(ReviewSchema).parse(await call(`${reviewsBase(org)}${query}`));
     },
-    async review(
-      org: string | null,
-      id: string,
-    ): Promise<{ review: Review; events: ReviewEvent[] }> {
-      return z
-        .object({ review: ReviewSchema, events: z.array(ReviewEventSchema) })
-        .parse(await call(`${reviewsBase(org)}/${encodeURIComponent(id)}`));
+    async review(org: string | null, id: string): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(await call(`${reviewsBase(org)}/${encodeURIComponent(id)}`));
+    },
+    /** The architect's correction to a review's system map, with the reason. Desk only. */
+    async correctMap(id: string, map: unknown, reason: string): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(
+        await call(`${prefix}/reviews/${encodeURIComponent(id)}/map`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ map, reason }),
+        }),
+      );
     },
     async startReview(system: string): Promise<Review> {
       return ReviewSchema.parse(await post("/reviews", { system }));

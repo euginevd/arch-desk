@@ -3,12 +3,15 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ApiError,
   type Api,
+  type MapEdit,
   type Review,
+  type ReviewBody,
   type ReviewEvent,
   reviewEventsUrl,
   type Step,
   StepSchema,
 } from "../api";
+import { SystemMapView } from "./SystemMapView";
 
 // One review as it runs: a status line and a timeline of steps grouped by the method (Assess,
 // Fix, Prevent, Prove), filling in live from the saved events. The desk can stop it and start
@@ -102,15 +105,21 @@ interface ReviewViewProps {
 export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps) {
   const [review, setReview] = useState<Review | null>(null);
   const [events, setEvents] = useState<ReviewEvent[]>([]);
+  const [mapEdits, setMapEdits] = useState<MapEdit[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    const loaded = await api.review(org, id);
+  const show = useCallback((loaded: ReviewBody) => {
     setReview(loaded.review);
     setEvents(loaded.events);
+    setMapEdits(loaded.mapEdits);
+  }, []);
+
+  const load = useCallback(async () => {
+    const loaded = await api.review(org, id);
+    show(loaded);
     return loaded;
-  }, [api, org, id]);
+  }, [api, org, id, show]);
 
   // Load the review, then, while it runs, follow its events as they are saved.
   useEffect(() => {
@@ -119,8 +128,7 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
     api.review(org, id).then(
       (loaded) => {
         if (!open) return;
-        setReview(loaded.review);
-        setEvents(loaded.events);
+        show(loaded);
         if (!live(loaded.review.status)) return;
         const after = loaded.events.at(-1)?.seq ?? 0;
         source = new EventSource(reviewEventsUrl(api.side, org, id, after));
@@ -163,7 +171,7 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
       open = false;
       source?.close();
     };
-  }, [api, org, id, load]);
+  }, [api, org, id, load, show]);
 
   async function stop() {
     setBusy(true);
@@ -268,6 +276,18 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
         </span>
         <span>Method {review.methodVersion}</span>
       </p>
+
+      {review.systemMap && (
+        <SystemMapView
+          api={api}
+          org={org}
+          reviewId={review.id}
+          map={review.systemMap}
+          edits={mapEdits}
+          canCorrect={canControl && review.status !== "signed"}
+          onSaved={show}
+        />
+      )}
 
       {proposed && (
         <section className="proposed" aria-label="Proposed go-live decision">

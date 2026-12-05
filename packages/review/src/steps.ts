@@ -20,6 +20,20 @@ export const GOLIVE_STEPS = {
     team: "white",
     agent: "design-reviewer",
   },
+  read_repo: {
+    method: "assess",
+    sub: "scope",
+    stage: "scope",
+    team: "white",
+    agent: "mapper",
+  },
+  publish_map: {
+    method: "assess",
+    sub: "scope",
+    stage: "scope",
+    team: "white",
+    agent: "mapper",
+  },
   run_test: { method: "assess", sub: "test", stage: "test", team: "red", agent: "reviewer" },
   publish_decision: {
     method: "prove",

@@ -3,7 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api, Me, Org } from "../api";
 import { ApiError } from "../api";
-import { aReview, FakeEventSource, fakeReviews, scopeStep, testStep } from "../test-utils/reviews";
+import {
+  aMap,
+  aReview,
+  FakeEventSource,
+  fakeReviews,
+  scopeStep,
+  testStep,
+} from "../test-utils/reviews";
 import { fakeSystems, ivy } from "../test-utils/systems";
 import { Console } from "./Console";
 import { parseRoute, visiblePages } from "./routes";
@@ -253,6 +260,18 @@ describe("AI security reviews", () => {
     expect(screen.queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Start again" })).not.toBeInTheDocument();
     expect(reviews.calls.review).toHaveBeenCalledWith("health-assist", "r-1");
+  });
+
+  it("shows the system map read only, with the AI-BOM to download", async () => {
+    reviews.state.review = { ...reviews.state.review, systemMap: aMap() };
+    window.history.replaceState(null, "", "/app#/health-assist/reviews/r-1");
+    render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    const map = await screen.findByRole("region", { name: "System map" });
+    expect(within(map).getByRole("link", { name: "AI-BOM" })).toHaveAttribute(
+      "href",
+      "/api/app/orgs/health-assist/reviews/r-1/aibom",
+    );
+    expect(within(map).queryByRole("button", { name: "Correct" })).not.toBeInTheDocument();
   });
 
   it("lists the reviews, each linking to its timeline", async () => {

@@ -46,6 +46,8 @@ export interface FakeRepo {
   refs: Record<string, string>;
   files: string[];
   readme: string | null;
+  /** Files below the root, by path, for the mapper to read. */
+  contents?: Record<string, string>;
 }
 
 /**
@@ -102,7 +104,7 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
           tokens.set(token, entry[0]);
           return send(201, { token });
         }
-        const read = /^\/repos\/([^/]+\/[^/]+)\/(commits\/(.+)|contents|readme)$/.exec(
+        const read = /^\/repos\/([^/]+\/[^/]+)\/(commits\/(.+)|contents(?:\/(.+))?|readme)$/.exec(
           url.pathname,
         );
         if (read?.[1]) {
@@ -113,6 +115,27 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
             const ref = decodeURIComponent(read[3]);
             const sha = repo.refs[ref] ?? (Object.values(repo.refs).includes(ref) ? ref : null);
             return sha ? send(200, { sha }) : send(422, { message: "No commit found" });
+          }
+          if (read[4]) {
+            const at = decodeURIComponent(read[4]);
+            const files = repo.contents ?? {};
+            const text = files[at];
+            if (text !== undefined) {
+              return url.searchParams.get("ref") === Object.values(repo.refs)[0]
+                ? send(200, text, true)
+                : send(404, { message: "Not Found" });
+            }
+            const below = Object.keys(files).filter((file) => file.startsWith(`${at}/`));
+            if (!below.length) return send(404, { message: "Not Found" });
+            const names = new Map<string, string>();
+            for (const file of below) {
+              const [name, ...rest] = file.slice(at.length + 1).split("/");
+              if (name) names.set(name, rest.length ? "dir" : "file");
+            }
+            return send(
+              200,
+              [...names].map(([name, type]) => ({ name, type })),
+            );
           }
           if (read[2] === "contents") {
             return send(

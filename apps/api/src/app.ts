@@ -4,7 +4,7 @@ import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { streamSSE } from "hono/streaming";
-import { METHOD, methodView } from "@arcvault/review";
+import { METHOD, methodView, parseMap, toCycloneDx } from "@arcvault/review";
 import { z } from "zod";
 import { type Person, testAccounts } from "./accounts.js";
 import { type Audience, AUDIENCES } from "./audiences.js";
@@ -34,6 +34,7 @@ interface Env {
 const TestSignInSchema = z.object({ account: z.string().min(1).max(64) });
 
 const StartReviewSchema = z.object({ system: z.string().min(1).max(100) });
+const CorrectMapSchema = z.object({ map: z.unknown(), reason: z.string().trim().min(1).max(500) });
 
 const DeskAddSystemSchema = AddSystemSchema.extend({ org: z.string().min(1).max(60) });
 
@@ -133,6 +134,34 @@ function streamEvents(c: Context<Env>, reviewData: Reviews, review: Review) {
       await stream.sleep(STREAM_POLL_MS);
     }
   });
+}
+
+/** The review with its events and the corrections to its map, as both sides read it. */
+async function reviewBody(reviewData: Reviews, review: Review) {
+  return {
+    review,
+    events: await reviewData.events(review.id),
+    mapEdits: await reviewData.mapEdits(review.id),
+  };
+}
+
+/** The AI bill of materials, CycloneDX 1.6, built from the review's map as it stands. */
+function aibom(c: Context<Env>, review: Review) {
+  const checked = review.systemMap ? parseMap(review.systemMap) : null;
+  if (!checked?.ok) return c.json({ error: "This review has no system map yet." }, 404);
+  const bom = toCycloneDx(checked.map, {
+    system: review.systemName ?? review.systemId,
+    repo:
+      review.repoFullName && review.commitSha
+        ? { fullName: review.repoFullName, commit: review.commitSha }
+        : null,
+    timestamp: review.mapUpdatedAt ?? review.finishedAt ?? review.createdAt,
+    serial: review.id,
+    methodVersion: review.methodVersion,
+  });
+  c.header("Content-Type", "application/vnd.cyclonedx+json; version=1.6");
+  c.header("Content-Disposition", `attachment; filename="${review.systemId}-aibom.cdx.json"`);
+  return c.body(JSON.stringify(bom, null, 2));
 }
 
 function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<Env> {
@@ -242,7 +271,13 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
     routes.get("/orgs/:org/reviews/:id", async (c) => {
       const own = await ownReview(c);
       if (own.error) return own.error;
-      return c.json({ review: own.review, events: await reviewData.events(own.review.id) });
+      return c.json(await reviewBody(reviewData, own.review));
+    });
+
+    routes.get("/orgs/:org/reviews/:id/aibom", async (c) => {
+      const own = await ownReview(c);
+      if (own.error) return own.error;
+      return aibom(c, own.review);
     });
 
     routes.get("/orgs/:org/reviews/:id/events", async (c) => {
@@ -438,7 +473,32 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
     routes.get("/reviews/:id", async (c) => {
       const review = await reviewData.review(c.req.param("id"));
       if (!review) return c.json({ error: "No such review." }, 404);
-      return c.json({ review, events: await reviewData.events(review.id) });
+      return c.json(await reviewBody(reviewData, review));
+    });
+
+    routes.get("/reviews/:id/aibom", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      return aibom(c, review);
+    });
+
+    // The architect corrects the mapper's map, saying why. Checked like the mapper's own.
+    routes.put("/reviews/:id/map", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      if (review.status === "signed") {
+        return c.json({ error: "This review is signed off. Its map can't change." }, 409);
+      }
+      if (!review.systemMap) return c.json({ error: "This review has no system map yet." }, 409);
+      const body = CorrectMapSchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) return c.json({ error: "Send the corrected map and a reason." }, 400);
+      const checked = parseMap(body.data.map);
+      if (!checked.ok) {
+        return c.json({ error: "The map doesn't hold together.", problems: checked.errors }, 400);
+      }
+      await reviewData.correctMap(review, checked.map, c.get("person").id, body.data.reason);
+      const saved = await reviewData.review(review.id);
+      return c.json(saved ? await reviewBody(reviewData, saved) : null);
     });
 
     routes.get("/reviews/:id/trace", async (c) => {

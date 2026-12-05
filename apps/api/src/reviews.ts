@@ -24,6 +24,9 @@ export interface Review {
   reason: string | null;
   tokens: number;
   proposed: unknown;
+  /** The system map: the mapper's, as the architect last corrected it. null until there is one. */
+  systemMap: unknown;
+  mapUpdatedAt: string | null;
   /** The system's name, where the read joined it. */
   systemName: string | null;
   createdAt: string;
@@ -54,6 +57,8 @@ interface ReviewRow {
   reason: string | null;
   tokens: number;
   proposed: unknown;
+  system_map: unknown;
+  map_updated_at: Date | null;
   created_at: Date;
   system_name?: string | null;
   started_at: Date | null;
@@ -79,11 +84,20 @@ const toReview = (row: ReviewRow): Review => ({
   reason: row.reason,
   tokens: row.tokens,
   proposed: row.proposed,
+  systemMap: row.system_map ?? null,
+  mapUpdatedAt: iso(row.map_updated_at),
   systemName: row.system_name ?? null,
   createdAt: new Date(row.created_at).toISOString(),
   startedAt: iso(row.started_at),
   finishedAt: iso(row.finished_at),
 });
+
+/** One correction to a review's system map. */
+export interface MapEdit {
+  by: { id: string; name: string };
+  at: string;
+  reason: string;
+}
 
 /** A second review for a system that already has one queued or running. */
 export class AlreadyRunning extends Error {}
@@ -258,6 +272,52 @@ export function reviews(db: Db) {
       ]);
     },
 
+    /** The architect's correction to the map: kept with the map before it, and logged. */
+    async correctMap(review: Review, map: unknown, byId: string, reason: string): Promise<void> {
+      await db.transaction(async (tx) => {
+        const { rows } = await tx.query<{ system_map: unknown }>(
+          "SELECT system_map FROM reviews WHERE id = $1 FOR UPDATE",
+          [review.id],
+        );
+        const before = rows[0]?.system_map ?? null;
+        await tx.query(
+          `UPDATE reviews SET system_map = $2::jsonb, map_updated_at = now(), updated_at = now()
+            WHERE id = $1`,
+          [review.id, JSON.stringify(map)],
+        );
+        await tx.query(
+          `INSERT INTO review_map_edits (review_id, org_id, edited_by, reason, before, after)
+           VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)`,
+          [review.id, review.orgId, byId, reason, JSON.stringify(before), JSON.stringify(map)],
+        );
+        await tx.query(
+          `INSERT INTO audit_log (actor_id, org_id, action, detail)
+           VALUES ($1, $2, 'review.map.correct', $3::jsonb)`,
+          [byId, review.orgId, JSON.stringify({ review: review.id, reason })],
+        );
+      });
+    },
+
+    /** The corrections to a review's map, oldest first. */
+    async mapEdits(reviewId: string): Promise<MapEdit[]> {
+      const { rows } = await db.query<{
+        edited_by: string;
+        name: string;
+        edited_at: Date;
+        reason: string;
+      }>(
+        `SELECT e.edited_by, p.name, e.edited_at, e.reason
+           FROM review_map_edits e JOIN people p ON p.id = e.edited_by
+          WHERE e.review_id = $1 ORDER BY e.edited_at, e.id`,
+        [reviewId],
+      );
+      return rows.map((row) => ({
+        by: { id: row.edited_by, name: row.name },
+        at: new Date(row.edited_at).toISOString(),
+        reason: row.reason,
+      }));
+    },
+
     async stopRequested(id: string): Promise<boolean> {
       const { rows } = await db.query<{ stop_requested: boolean }>(
         "SELECT stop_requested FROM reviews WHERE id = $1",
@@ -274,11 +334,14 @@ export function reviews(db: Db) {
         tokens: number;
         proposed?: unknown;
         trace?: unknown;
+        map?: unknown;
       },
     ): Promise<void> {
       await db.query(
         `UPDATE reviews SET status = $2, reason = $3, tokens = $4, proposed = $5::jsonb,
-                trace = $6::jsonb, finished_at = now(), updated_at = now()
+                trace = $6::jsonb, system_map = $7::jsonb,
+                map_updated_at = CASE WHEN $7::jsonb IS NULL THEN NULL ELSE now() END,
+                finished_at = now(), updated_at = now()
           WHERE id = $1`,
         [
           id,
@@ -287,6 +350,7 @@ export function reviews(db: Db) {
           end.tokens,
           end.proposed === undefined ? null : JSON.stringify(end.proposed),
           end.trace === undefined ? null : JSON.stringify(end.trace),
+          end.map === undefined || end.map === null ? null : JSON.stringify(end.map),
         ],
       );
     },
