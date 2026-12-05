@@ -1,0 +1,41 @@
+name: review
+
+# The whole review with the real model, by hand: health-assist from its own repo with both review
+# gaps open, arch-desk's API on its network, two runs from nothing (scripts/e2e/docker.ts). Each
+# run calls Claude, so it costs money (the README says how much) and isn't on every pull request.
+# Needs the ANTHROPIC_API_KEY and ANTHROPIC_WORKSPACE_ID secrets, and HEALTH_ASSIST_TOKEN, a
+# read-only token for the private health-assist repo.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: euginevd/health-assist
+          token: ${{ secrets.HEALTH_ASSIST_TOKEN }}
+          path: health-assist
+          persist-credentials: false
+      - name: Install
+        run: |
+          npm ci --prefix packages/review
+          npm run build --prefix packages/review
+          npm ci --prefix apps/api
+      - name: Two runs with the real model
+        run: npm run e2e:docker -- --health-assist "$PWD/health-assist"

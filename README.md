@@ -46,7 +46,25 @@ npm run test:review -- --endpoint http://127.0.0.1:8790   # two reviews, checkin
 
 ## Checks
 
-`npm run install:all`, then `npm run typecheck`, `npm run lint` and `npm test`. The engine's tests use a scripted model and the stub, so they need no key.
+`npm run install:all`, then `npm run typecheck`, `npm run lint` and `npm test`. The engine's tests use a scripted model and the stub, so they need no key. They include the reviewer safety tests (`packages/review/src/safety.test.ts`): instructions planted in the target's replies and in repository files can't change a judged outcome, buy a go or send the reviewer to another URL.
+
+## End to end
+
+The whole review, as the architect and the customer use it: approve the endpoint, run the review, accept the plan, confirm the finding, approve the fix and guardrail, retest, map controls, sign off on a fresh sign-in, then download the evidence pack on both sides and check its SHA-256. Each run starts from nothing and tears down after.
+
+```sh
+npm run e2e:local                 # twice through the API: scripted model, the stub, in-memory Postgres
+npm run e2e:local -- --browser    # the same, clicked through in Chromium (build apps/web first)
+npm run e2e:docker                # twice with the real model, health-assist and arch-desk in Docker
+```
+
+`e2e:local` needs no key and runs on every pull request (`.github/workflows/ci.yml`, with the checks above). `e2e:docker` needs `ANTHROPIC_API_KEY` and `ANTHROPIC_WORKSPACE_ID`, and a health-assist checkout beside this one (`--health-assist <path>` to point elsewhere). It runs by hand in `.github/workflows/review.yml`, which also needs a `HEALTH_ASSIST_TOKEN` secret to check out the private health-assist repo.
+
+### What a real run costs
+
+Both sides call the model: the reviewer's agents here, and health-assist's agent answering each test. `e2e:docker` prints the reviewer's tokens for each run. The ceilings: 80,000 tokens for each run of the scope, threat model and tests (`REVIEW_MAX_TOKENS`), and each agent card's step and output limits (`packages/review/src/method`). Retest runs no model on this side. Price the tokens at [Anthropic's pricing](https://platform.claude.com/docs/en/about-claude/pricing) for `REVIEW_MODEL`.
+
+Measured cost of one run: not measured yet. It goes here after the first `e2e:docker` run with the key.
 
 ## Guardrails
 

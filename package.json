@@ -13,7 +13,9 @@
     "test": "npm test --prefix packages/review && npm test --prefix apps/api && npm test --prefix apps/web",
     "stub": "npm run stub --prefix packages/review",
     "review": "node scripts/review.ts",
-    "test:review": "node scripts/test-review.ts"
+    "test:review": "node scripts/test-review.ts",
+    "e2e:local": "cd apps/api && npx tsx ../../scripts/e2e/local.ts",
+    "e2e:docker": "cd apps/api && npx tsx ../../scripts/e2e/docker.ts"
   },
   "license": "MIT"
 }
