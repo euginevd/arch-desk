@@ -3,6 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api, Me, Org } from "../api";
 import { ApiError } from "../api";
+import {
+  aMap,
+  aReview,
+  FakeEventSource,
+  fakeReviews,
+  scopeStep,
+  testStep,
+} from "../test-utils/reviews";
 import { fakeSystems, ivy } from "../test-utils/systems";
 import { Console } from "./Console";
 import { parseRoute, visiblePages } from "./routes";
@@ -42,6 +50,7 @@ const ORGS: Record<string, Org> = {
 
 const signOut = vi.fn(() => Promise.resolve());
 const openOrg = vi.fn();
+let reviews = fakeReviews(aReview());
 let systems = fakeSystems([ivy()], "Priya Natarajan");
 
 function fakeApi(orgs: Record<string, Org> = ORGS): Api {
@@ -62,6 +71,7 @@ function fakeApi(orgs: Record<string, Org> = ORGS): Api {
     method: vi.fn(),
     modules: vi.fn(),
     ...systems.api,
+    ...reviews.calls,
   };
 }
 
@@ -80,6 +90,22 @@ const navLinks = () =>
 beforeEach(() => {
   window.history.replaceState(null, "", "/app");
   systems = fakeSystems([ivy()], "Priya Natarajan");
+  reviews = fakeReviews(
+    aReview({
+      status: "waiting_for_sign_off",
+      proposed: {
+        result: "no-go",
+        conditions: ["Check every claim lookup in code."],
+        summary: "No-go. Another member's claims came back.",
+        tests: [],
+      },
+    }),
+    [
+      { seq: 1, kind: "step", data: scopeStep, agent: null, at: "" },
+      { seq: 2, kind: "step", data: testStep, agent: null, at: "" },
+    ],
+  );
+  vi.stubGlobal("EventSource", FakeEventSource);
 });
 
 afterEach(() => {
@@ -221,6 +247,40 @@ describe("integrations", () => {
     await user.click(screen.getByRole("button", { name: "Save endpoint" }));
     expect(await screen.findByText("Waiting for the architect")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+  });
+});
+
+describe("AI security reviews", () => {
+  it("shows the organisation's review read only", async () => {
+    window.history.replaceState(null, "", "/app#/health-assist/reviews/r-1");
+    render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    expect(await screen.findByText("Scope: health-assist v0")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for the architect's sign-off")).toBeInTheDocument();
+    expect(screen.getByText("No-go")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Start again" })).not.toBeInTheDocument();
+    expect(reviews.calls.review).toHaveBeenCalledWith("health-assist", "r-1");
+  });
+
+  it("shows the system map read only, with the AI-BOM to download", async () => {
+    reviews.state.review = { ...reviews.state.review, systemMap: aMap() };
+    window.history.replaceState(null, "", "/app#/health-assist/reviews/r-1");
+    render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    const map = await screen.findByRole("region", { name: "System map" });
+    expect(within(map).getByRole("link", { name: "AI-BOM" })).toHaveAttribute(
+      "href",
+      "/api/app/orgs/health-assist/reviews/r-1/aibom",
+    );
+    expect(within(map).queryByRole("button", { name: "Correct" })).not.toBeInTheDocument();
+  });
+
+  it("lists the reviews, each linking to its timeline", async () => {
+    window.history.replaceState(null, "", "/app#/health-assist/reviews");
+    render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    expect(await screen.findByRole("link", { name: "Ivy, the member assistant" })).toHaveAttribute(
+      "href",
+      "#/health-assist/reviews/r-1",
+    );
   });
 });
 

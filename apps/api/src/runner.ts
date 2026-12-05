@@ -106,6 +106,7 @@ export function createRunner(opts: RunnerOptions): Runner {
           tokens: outcome.tokens,
           proposed: outcome.decision,
           trace: outcome.trace,
+          map: outcome.map,
         });
         await say("status", { status: "waiting_for_sign_off", decision: outcome.decision.result });
       } else {

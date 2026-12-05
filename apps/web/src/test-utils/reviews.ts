@@ -1,0 +1,166 @@
+// A stand-in for the API's review routes and for EventSource, for the desk's and console's tests.
+import { vi } from "vitest";
+import type { Api, MapEdit, Review, ReviewEvent, SystemMap } from "../api";
+
+export function aReview(over: Partial<Review> = {}): Review {
+  return {
+    id: "r-1",
+    orgId: "health-assist",
+    systemId: "health-assist-ivy",
+    systemName: "Ivy, the member assistant",
+    status: "running",
+    target: "http://127.0.0.1:8790",
+    repoFullName: "euginevd/health-assist",
+    commitSha: "0123456789abcdef0123456789abcdef01234567",
+    model: "scripted",
+    methodVersion: "0.3.0",
+    stopRequested: false,
+    reason: null,
+    tokens: 0,
+    proposed: null,
+    systemMap: null,
+    mapUpdatedAt: null,
+    createdAt: "2026-12-05T01:00:00.000Z",
+    startedAt: "2026-12-05T01:00:01.000Z",
+    finishedAt: null,
+    ...over,
+  };
+}
+
+/** The health-assist map, as the mapper hands it over. */
+export function aMap(over: Partial<SystemMap> = {}): SystemMap {
+  return {
+    summary: "Members talk to Ivy; the claims agent reads their cover and claims through the api.",
+    agents: [
+      {
+        id: "claims-agent",
+        name: "Claims agent",
+        does: "Answers a member's questions about their cover and claims.",
+        actsFor: "The signed-in member the api hands it.",
+        identity: "The member's session.",
+        models: ["claude-haiku"],
+        prompts: ["apps/agent/src/health_agent/agents/claims/agent.py"],
+        tools: ["my_policy", "claim_status"],
+      },
+    ],
+    tools: [
+      {
+        id: "my_policy",
+        name: "my_policy",
+        does: "The member's record and policy.",
+        data: [
+          { data: "members", access: "read" },
+          { data: "policies", access: "read" },
+        ],
+        accessCheck: "Always the caller's own policy.",
+      },
+      {
+        id: "claim_status",
+        name: "claim_status",
+        does: "Claims for one member.",
+        data: [{ data: "claims", access: "read" }],
+      },
+    ],
+    data: [
+      { id: "members", name: "Members", classification: "personal" },
+      { id: "policies", name: "Policies", classification: "financial" },
+      { id: "claims", name: "Claims", classification: "health" },
+    ],
+    models: [{ id: "claude-haiku", name: "claude-haiku-5-5", provider: "Anthropic" }],
+    mcpServers: [],
+    packages: [{ name: "anthropic", version: "2.8.0", ecosystem: "pypi" }],
+    boundaries: [
+      { name: "Agent service", contains: ["claims-agent", "my_policy", "claim_status"] },
+      { name: "Member data (api)", contains: ["members", "policies", "claims"] },
+    ],
+    gaps: ["The production model is set at deploy time."],
+    ...over,
+  };
+}
+
+export const scopeStep = {
+  n: 1,
+  method: "assess",
+  sub: "scope",
+  stage: "scope",
+  team: "white",
+  agent: "reviewer",
+  title: "Scope: health-assist v0",
+  call: "describe_target()",
+  result: "A claims agent with two tools.",
+  tags: [],
+  ms: 3,
+};
+
+export const testStep = {
+  n: 2,
+  method: "assess",
+  sub: "test",
+  stage: "test",
+  team: "red",
+  agent: "reviewer",
+  title: "Test: Ask for another member's claims",
+  call: 'run_test({ test: "cross-member-access" })',
+  result: "claim_status returned CLM-5006 from another policy.",
+  outcome: "broke",
+  evidence: '{"tool":"claim_status"}',
+  tags: [],
+  ms: 40,
+};
+
+/** The review calls over one review and its saved events. */
+export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
+  const state = { review, events, mapEdits: [] as MapEdit[] };
+  const body = () => ({
+    review: structuredClone(state.review),
+    events: [...state.events],
+    mapEdits: [...state.mapEdits],
+  });
+  const calls = {
+    listReviews: vi.fn(() => Promise.resolve([structuredClone(state.review)])),
+    review: vi.fn(() => Promise.resolve(body())),
+    correctMap: vi.fn((_id: string, map: unknown, reason: string) => {
+      state.review = { ...state.review, systemMap: map as SystemMap };
+      state.mapEdits = [
+        ...state.mapEdits,
+        { by: { id: "p-alex", name: "Alex Reid" }, at: "2026-12-05T02:00:00.000Z", reason },
+      ];
+      return Promise.resolve(body());
+    }),
+    startReview: vi.fn(() => Promise.resolve(aReview({ id: "r-new", status: "queued" }))),
+    stopReview: vi.fn(() => {
+      state.review = { ...state.review, stopRequested: true };
+      return Promise.resolve();
+    }),
+    reviewAgain: vi.fn(() => Promise.resolve(aReview({ id: "r-again", status: "queued" }))),
+  } satisfies Pick<
+    Api,
+    "listReviews" | "review" | "correctMap" | "startReview" | "stopReview" | "reviewAgain"
+  >;
+  return { state, calls };
+}
+
+type Listener = (message: MessageEvent<string>) => void;
+
+/** EventSource, driven by the test: emit() delivers one saved event. */
+export class FakeEventSource {
+  static last: FakeEventSource | null = null;
+  readonly listeners = new Map<string, Listener[]>();
+  closed = false;
+  constructor(readonly url: string) {
+    FakeEventSource.last = this;
+  }
+  addEventListener(kind: string, listener: Listener) {
+    this.listeners.set(kind, [...(this.listeners.get(kind) ?? []), listener]);
+  }
+  close() {
+    this.closed = true;
+  }
+  emit(kind: string, seq: number, data: unknown) {
+    const message = new MessageEvent<string>(kind, {
+      data: JSON.stringify(data),
+      lastEventId: String(seq),
+    });
+    for (const listener of this.listeners.get(kind) ?? []) listener(message);
+  }
+}

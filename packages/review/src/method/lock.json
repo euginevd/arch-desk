@@ -1,13 +1,18 @@
 {
   "method": {
-    "version": "0.2.0",
+    "version": "0.3.0",
     "parts": {
+      "mapper": "1.0.0",
       "reviewer": "1.0.0",
       "design-reviewer": "1.0.0",
       "tests": "1.0.0"
     }
   },
   "cards": {
+    "mapper": {
+      "version": "1.0.0",
+      "fingerprint": "9e4859b48bcafa44"
+    },
     "reviewer": {
       "version": "1.0.0",
       "fingerprint": "abfda723c1a2285a"

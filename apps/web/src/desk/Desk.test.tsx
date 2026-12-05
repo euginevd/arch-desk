@@ -2,6 +2,14 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type Api, ApiError, type Customers, type FlagChange, type Me, type Method } from "../api";
+import {
+  aMap,
+  aReview,
+  FakeEventSource,
+  fakeReviews,
+  scopeStep,
+  testStep,
+} from "../test-utils/reviews";
 import { fakeSystems, ivy } from "../test-utils/systems";
 import { Desk } from "./Desk";
 import { parseDeskPage } from "./routes";
@@ -39,6 +47,7 @@ const setFeature = vi.fn((org: string, feature: string, on: boolean, reason: str
 const signOut = vi.fn(() => Promise.resolve());
 let failLoad = false;
 let evals: Method["cards"][number]["evals"] = null;
+let reviews = fakeReviews(aReview());
 let systems = fakeSystems([ivy()], "Alex Reid");
 
 const method = (): Method => ({
@@ -107,6 +116,7 @@ function fakeApi(): Api {
     setFeature,
     method: vi.fn(() => Promise.resolve(method())),
     ...systems.api,
+    ...reviews.calls,
   };
 }
 
@@ -135,6 +145,9 @@ beforeEach(() => {
   failLoad = false;
   evals = null;
   systems = fakeSystems([ivy()], "Alex Reid");
+  reviews = fakeReviews(aReview());
+  FakeEventSource.last = null;
+  vi.stubGlobal("EventSource", FakeEventSource);
   vi.clearAllMocks();
 });
 
@@ -147,7 +160,7 @@ describe("the desk", () => {
       within(nav)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Home", "Customers", "Systems", "Runs", "Sign-off", "Agents", "Settings"]);
+    ).toEqual(["Home", "Customers", "Systems", "Reviews", "Sign-off", "Agents", "Settings"]);
   });
 
   it("shows unbuilt pages as coming soon, and an unknown page as missing", async () => {
@@ -372,6 +385,131 @@ describe("systems", () => {
       name: "Bank agent",
       description: "",
     });
+  });
+});
+
+describe("reviews", () => {
+  it("starts a review of a ready system and opens it", async () => {
+    const user = userEvent.setup();
+    systems = fakeSystems(
+      [{ ...ivy(), repo: { fullName: "euginevd/health-assist", ref: "main", connectedAt: null } }],
+      "Alex Reid",
+    );
+    go("#/reviews");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("button", { name: "Start review" }));
+    expect(reviews.calls.startReview).toHaveBeenCalledWith("health-assist-ivy");
+    expect(window.location.hash).toBe("#/reviews/r-new");
+  });
+
+  it("says when no system is ready to review", async () => {
+    go("#/reviews");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    expect(await screen.findByRole("button", { name: "Start review" })).toBeDisabled();
+    expect(screen.getByText(/No system is ready/)).toBeInTheDocument();
+  });
+
+  it("fills in each step live, grouped by the method, without a reload", async () => {
+    const user = userEvent.setup();
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    expect(await screen.findByText("Running")).toBeInTheDocument();
+    const source = FakeEventSource.last;
+    expect(source?.url).toBe("/api/desk/reviews/r-1/events?after=0");
+    act(() => {
+      source?.emit("note", 1, { text: "First I scope the agent." });
+      source?.emit("step", 2, scopeStep);
+      source?.emit("step", 3, testStep);
+    });
+    const assess = screen.getByRole("heading", { name: "Assess" }).closest("li") as HTMLElement;
+    expect(within(assess).getByText("Scope: health-assist v0")).toBeInTheDocument();
+    expect(within(assess).getByText("Broke")).toBeInTheDocument();
+    expect(within(assess).getByText("red")).toBeInTheDocument();
+    // Each step opens to show the call and what came back.
+    await user.click(within(assess).getByText("Test: Ask for another member's claims"));
+    expect(within(assess).getByText('run_test({ test: "cross-member-access" })')).toBeVisible();
+    expect(screen.getByText("2 steps")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    expect(reviews.calls.stopReview).toHaveBeenCalledWith("r-1");
+  });
+
+  it("starts a stopped review again", async () => {
+    const user = userEvent.setup();
+    reviews = fakeReviews(aReview({ status: "stopped", reason: "Stopped from the desk." }));
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("button", { name: "Start again" }));
+    expect(window.location.hash).toBe("#/reviews/r-again");
+    expect(FakeEventSource.last).toBeNull();
+  });
+});
+
+describe("the system map", () => {
+  const mapped = () => fakeReviews(aReview({ status: "waiting_for_sign_off", systemMap: aMap() }));
+
+  it("shows agents, tools and data with their trust boundaries, and the AI-BOM link", async () => {
+    const user = userEvent.setup();
+    reviews = mapped();
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    const map = await screen.findByRole("region", { name: "System map" });
+    expect(within(map).getByText(/1 agent, 2 tools, 3 kinds of data/)).toBeInTheDocument();
+    expect(within(map).getByRole("link", { name: "AI-BOM" })).toHaveAttribute(
+      "href",
+      "/api/desk/reviews/r-1/aibom",
+    );
+    await user.click(within(map).getByText(/Members talk to Ivy/));
+    expect(within(map).getByText("Claims agent")).toBeVisible();
+    expect(within(map).getByText("my_policy, claim_status")).toBeVisible();
+    expect(within(map).getByText("reads Claims")).toBeVisible();
+    expect(within(map).getAllByText("Member data (api)")).toHaveLength(3);
+  });
+
+  it("takes a correction with a reason and lists it", async () => {
+    const user = userEvent.setup();
+    reviews = mapped();
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    const map = await screen.findByRole("region", { name: "System map" });
+    await user.click(within(map).getByRole("button", { name: "Correct" }));
+    const box = within(map).getByRole("textbox", { name: "The map, as JSON" });
+    const fixed = aMap({ gaps: ["The copilot isn't mapped yet."] });
+    await user.clear(box);
+    await user.click(box);
+    await user.paste(JSON.stringify(fixed));
+    await user.type(
+      within(map).getByRole("textbox", { name: "Why you're changing it" }),
+      "The copilot is out of scope.",
+    );
+    await user.click(within(map).getByRole("button", { name: "Save the map" }));
+    expect(reviews.calls.correctMap).toHaveBeenCalledWith(
+      "r-1",
+      fixed,
+      "The copilot is out of scope.",
+    );
+    expect(await within(map).findByText(/Corrected by Alex Reid/)).toBeInTheDocument();
+  });
+
+  it("says what's wrong when the API refuses a map", async () => {
+    const user = userEvent.setup();
+    reviews = mapped();
+    reviews.calls.correctMap.mockRejectedValueOnce(
+      new ApiError(400, "The map doesn't hold together.", undefined, [
+        "claims-agent calls delete_claim, which isn't in tools",
+      ]),
+    );
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    const map = await screen.findByRole("region", { name: "System map" });
+    await user.click(within(map).getByRole("button", { name: "Correct" }));
+    await user.type(
+      within(map).getByRole("textbox", { name: "Why you're changing it" }),
+      "Testing",
+    );
+    await user.click(within(map).getByRole("button", { name: "Save the map" }));
+    const alert = await within(map).findByRole("alert");
+    expect(alert).toHaveTextContent("delete_claim, which isn't in tools");
   });
 });
 

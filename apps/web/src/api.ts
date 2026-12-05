@@ -127,10 +127,131 @@ export const SystemSchema = z.object({
 });
 export type AiSystem = z.infer<typeof SystemSchema>;
 
+export const ReviewStatusSchema = z.enum([
+  "queued",
+  "running",
+  "waiting_for_sign_off",
+  "signed",
+  "stopped",
+  "failed",
+]);
+export type ReviewStatus = z.infer<typeof ReviewStatusSchema>;
+
+const ProposedSchema = z.object({
+  result: z.enum(["go", "go-with-conditions", "no-go"]),
+  conditions: z.array(z.string()),
+  summary: z.string(),
+  tests: z.array(z.object({ test: z.string(), title: z.string(), outcome: z.string() })),
+});
+export type Proposed = z.infer<typeof ProposedSchema>;
+
+/** The system map, as the review page shows it (packages/review, system-map.ts). */
+export const SystemMapSchema = z.object({
+  summary: z.string(),
+  agents: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      does: z.string(),
+      actsFor: z.string(),
+      identity: z.string(),
+      models: z.array(z.string()),
+      prompts: z.array(z.string()),
+      tools: z.array(z.string()),
+      source: z.string().optional(),
+    }),
+  ),
+  tools: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      does: z.string(),
+      data: z.array(z.object({ data: z.string(), access: z.string() })),
+      accessCheck: z.string().optional(),
+      source: z.string().optional(),
+    }),
+  ),
+  data: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      classification: z.string(),
+      source: z.string().optional(),
+    }),
+  ),
+  models: z.array(z.object({ id: z.string(), name: z.string(), provider: z.string() })),
+  mcpServers: z.array(z.object({ name: z.string(), url: z.string().optional() })),
+  packages: z.array(
+    z.object({ name: z.string(), version: z.string().optional(), ecosystem: z.string() }),
+  ),
+  boundaries: z.array(z.object({ name: z.string(), contains: z.array(z.string()) })),
+  gaps: z.array(z.string()),
+});
+export type SystemMap = z.infer<typeof SystemMapSchema>;
+
+export const MapEditSchema = z.object({
+  by: z.object({ id: z.string(), name: z.string() }),
+  at: z.string(),
+  reason: z.string(),
+});
+export type MapEdit = z.infer<typeof MapEditSchema>;
+
+export const ReviewSchema = z.object({
+  id: z.string(),
+  orgId: z.string(),
+  systemId: z.string(),
+  systemName: z.string().nullable(),
+  status: ReviewStatusSchema,
+  target: z.string().nullable(),
+  repoFullName: z.string().nullable(),
+  commitSha: z.string().nullable(),
+  model: z.string().nullable(),
+  methodVersion: z.string(),
+  stopRequested: z.boolean(),
+  reason: z.string().nullable(),
+  tokens: z.number(),
+  proposed: ProposedSchema.nullable().catch(null),
+  systemMap: SystemMapSchema.nullable().catch(null),
+  mapUpdatedAt: z.string().nullable(),
+  createdAt: z.string(),
+  startedAt: z.string().nullable(),
+  finishedAt: z.string().nullable(),
+});
+export type Review = z.infer<typeof ReviewSchema>;
+
+/** One trace step, as the engine records it (packages/review, trace.ts). */
+export const StepSchema = z.object({
+  n: z.number(),
+  method: z.enum(["assess", "fix", "prevent", "prove"]),
+  sub: z.string(),
+  team: z.string(),
+  agent: z.string(),
+  title: z.string(),
+  call: z.string().optional(),
+  result: z.string(),
+  outcome: z.string().optional(),
+  evidence: z.string().optional(),
+  ms: z.number(),
+});
+export type Step = z.infer<typeof StepSchema>;
+
+export const ReviewEventSchema = z.object({
+  seq: z.number(),
+  kind: z.enum(["note", "step", "status"]),
+  data: z.unknown(),
+  agent: z.object({ id: z.string(), version: z.string() }).nullable(),
+  at: z.string(),
+});
+export type ReviewEvent = z.infer<typeof ReviewEventSchema>;
+
 export const ProfileSchema = z.object({ id: z.string(), name: z.string() });
 export type TestProfile = z.infer<typeof ProfileSchema>;
 
-const ErrorSchema = z.object({ error: z.string(), installUrl: z.string().optional() });
+const ErrorSchema = z.object({
+  error: z.string(),
+  installUrl: z.string().optional(),
+  problems: z.array(z.string()).optional(),
+});
 
 export class ApiError extends Error {
   constructor(
@@ -138,6 +259,8 @@ export class ApiError extends Error {
     message: string,
     /** Where to install the GitHub App, when that's what's missing. */
     readonly installUrl?: string,
+    /** What's wrong with a system map the architect sent. */
+    readonly problems: string[] = [],
   ) {
     super(message);
     this.name = "ApiError";
@@ -175,10 +298,32 @@ async function call(path: string, init: Request = {}): Promise<unknown> {
       parsed.success && parsed.data.installUrl?.startsWith("https://github.com/")
         ? parsed.data.installUrl
         : undefined,
+      parsed.success ? (parsed.data.problems ?? []) : [],
     );
   }
   return body;
 }
+
+/** Where a review's saved events stream from, for an EventSource. Not a call: never guarded. */
+export function reviewEventsUrl(side: Side, org: string | null, id: string, after: number): string {
+  const base =
+    org === null ? `/api/${side}/reviews` : `/api/${side}/orgs/${encodeURIComponent(org)}/reviews`;
+  return `${base}/${encodeURIComponent(id)}/events?after=${String(after)}`;
+}
+
+/** Where a review's AI bill of materials downloads from. A link, not a call: never guarded. */
+export function aibomUrl(side: Side, org: string | null, id: string): string {
+  const base =
+    org === null ? `/api/${side}/reviews` : `/api/${side}/orgs/${encodeURIComponent(org)}/reviews`;
+  return `${base}/${encodeURIComponent(id)}/aibom`;
+}
+
+const ReviewBodySchema = z.object({
+  review: ReviewSchema,
+  events: z.array(ReviewEventSchema),
+  mapEdits: z.array(MapEditSchema).default([]),
+});
+export type ReviewBody = z.infer<typeof ReviewBodySchema>;
 
 export function createApi(side: Side) {
   const prefix = `/api/${side}`;
@@ -191,6 +336,8 @@ export function createApi(side: Side) {
 
   const systemsBase = (org: string | null) =>
     org === null ? `${prefix}/systems` : `${prefix}/orgs/${encodeURIComponent(org)}/systems`;
+  const reviewsBase = (org: string | null) =>
+    org === null ? `${prefix}/reviews` : `${prefix}/orgs/${encodeURIComponent(org)}/reviews`;
   const systemAt = (org: string | null, id: string) =>
     `${systemsBase(org)}/${encodeURIComponent(id)}`;
   const sendSystem = async (method: "POST" | "PUT" | "DELETE", path: string, body?: unknown) =>
@@ -259,6 +406,34 @@ export function createApi(side: Side) {
     removeEndpoint: (org: string | null, id: string) =>
       sendSystem("DELETE", `${systemAt(org, id)}/endpoint`),
     approveEndpoint: (id: string) => sendSystem("POST", `${systemAt(null, id)}/endpoint/approve`),
+    // Reviews. On the desk every customer's (org null); in the console one organisation's, read
+    // only.
+    async listReviews(org: string | null, system?: string): Promise<Review[]> {
+      const query = system ? `?system=${encodeURIComponent(system)}` : "";
+      return z.array(ReviewSchema).parse(await call(`${reviewsBase(org)}${query}`));
+    },
+    async review(org: string | null, id: string): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(await call(`${reviewsBase(org)}/${encodeURIComponent(id)}`));
+    },
+    /** The architect's correction to a review's system map, with the reason. Desk only. */
+    async correctMap(id: string, map: unknown, reason: string): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(
+        await call(`${prefix}/reviews/${encodeURIComponent(id)}/map`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ map, reason }),
+        }),
+      );
+    },
+    async startReview(system: string): Promise<Review> {
+      return ReviewSchema.parse(await post("/reviews", { system }));
+    },
+    async stopReview(id: string): Promise<void> {
+      await post(`/reviews/${encodeURIComponent(id)}/stop`);
+    },
+    async reviewAgain(id: string): Promise<Review> {
+      return ReviewSchema.parse(await post(`/reviews/${encodeURIComponent(id)}/again`));
+    },
     async testAccounts(): Promise<TestAccount[]> {
       return z.array(TestAccountSchema).parse(await call(`${prefix}/test-accounts`));
     },

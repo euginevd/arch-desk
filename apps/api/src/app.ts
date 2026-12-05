@@ -4,7 +4,7 @@ import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { streamSSE } from "hono/streaming";
-import { METHOD, methodView } from "@arcvault/review";
+import { METHOD, methodView, parseMap, toCycloneDx } from "@arcvault/review";
 import { z } from "zod";
 import { type Person, testAccounts } from "./accounts.js";
 import { type Audience, AUDIENCES } from "./audiences.js";
@@ -14,7 +14,7 @@ import { type Sealer, sealer } from "./crypto.js";
 import type { Db } from "./db.js";
 import { type GitHub, githubApp } from "./github.js";
 import { repo, type Repo } from "./repo.js";
-import { AlreadyRunning, reviews, type Reviews } from "./reviews.js";
+import { AlreadyRunning, type Review, reviews, type Reviews } from "./reviews.js";
 import type { Runner } from "./runner.js";
 import { readSession, signSession } from "./session.js";
 import {
@@ -34,6 +34,7 @@ interface Env {
 const TestSignInSchema = z.object({ account: z.string().min(1).max(64) });
 
 const StartReviewSchema = z.object({ system: z.string().min(1).max(100) });
+const CorrectMapSchema = z.object({ map: z.unknown(), reason: z.string().trim().min(1).max(500) });
 
 const DeskAddSystemSchema = AddSystemSchema.extend({ org: z.string().min(1).max(60) });
 
@@ -103,6 +104,65 @@ export function githubFrom(config: Config): GitHub | null {
 
 export const sealerFrom = (config: Config): Sealer | null =>
   config.ENDPOINT_KEY ? sealer(config.ENDPOINT_KEY) : null;
+
+/**
+ * Server-sent events: each saved event once, in order, then the stream ends when the review has.
+ * A reconnect sends Last-Event-ID and carries on from there.
+ */
+function streamEvents(c: Context<Env>, reviewData: Reviews, review: Review) {
+  const from = Number(c.req.header("Last-Event-ID") ?? c.req.query("after") ?? 0);
+  let seq = Number.isInteger(from) && from > 0 ? from : 0;
+  c.header("X-Accel-Buffering", "no");
+  return streamSSE(c, async (stream) => {
+    const until = Date.now() + STREAM_MAX_MS;
+    while (!stream.aborted && Date.now() < until) {
+      const current = await reviewData.review(review.id);
+      const events = await reviewData.events(review.id, seq);
+      for (const event of events) {
+        await stream.writeSSE({
+          id: String(event.seq),
+          event: event.kind,
+          data: JSON.stringify({ at: event.at, agent: event.agent, ...(event.data as object) }),
+        });
+        seq = event.seq;
+      }
+      const ended = current && current.status !== "queued" && current.status !== "running";
+      if (ended) {
+        await stream.writeSSE({ event: "end", data: JSON.stringify({ status: current.status }) });
+        return;
+      }
+      await stream.sleep(STREAM_POLL_MS);
+    }
+  });
+}
+
+/** The review with its events and the corrections to its map, as both sides read it. */
+async function reviewBody(reviewData: Reviews, review: Review) {
+  return {
+    review,
+    events: await reviewData.events(review.id),
+    mapEdits: await reviewData.mapEdits(review.id),
+  };
+}
+
+/** The AI bill of materials, CycloneDX 1.6, built from the review's map as it stands. */
+function aibom(c: Context<Env>, review: Review) {
+  const checked = review.systemMap ? parseMap(review.systemMap) : null;
+  if (!checked?.ok) return c.json({ error: "This review has no system map yet." }, 404);
+  const bom = toCycloneDx(checked.map, {
+    system: review.systemName ?? review.systemId,
+    repo:
+      review.repoFullName && review.commitSha
+        ? { fullName: review.repoFullName, commit: review.commitSha }
+        : null,
+    timestamp: review.mapUpdatedAt ?? review.finishedAt ?? review.createdAt,
+    serial: review.id,
+    methodVersion: review.methodVersion,
+  });
+  c.header("Content-Type", "application/vnd.cyclonedx+json; version=1.6");
+  c.header("Content-Disposition", `attachment; filename="${review.systemId}-aibom.cdx.json"`);
+  return c.body(JSON.stringify(bom, null, 2));
+}
 
 function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<Env> {
   const { data, reviewData, runner } = deps;
@@ -187,6 +247,44 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
     };
 
     routes.get("/profiles", (c) => c.json(profilesView()));
+
+    // The organisation's reviews, read only: the same timeline the architect watches. A review
+    // of another organisation is no such review.
+    const ownReview = async (
+      c: Context<Env>,
+    ): Promise<{ error: Response; review?: undefined } | { error?: undefined; review: Review }> => {
+      const own = await ownSystem(c, false);
+      if (own.error) return { error: own.error };
+      const review = await reviewData.review(c.req.param("id") ?? "");
+      if (review?.orgId !== own.membership.orgId) {
+        return { error: c.json({ error: "No such review." }, 404) };
+      }
+      return { review };
+    };
+
+    routes.get("/orgs/:org/reviews", async (c) => {
+      const own = await ownSystem(c, false);
+      if (own.error) return own.error;
+      return c.json(await reviewData.list({ orgId: own.membership.orgId }));
+    });
+
+    routes.get("/orgs/:org/reviews/:id", async (c) => {
+      const own = await ownReview(c);
+      if (own.error) return own.error;
+      return c.json(await reviewBody(reviewData, own.review));
+    });
+
+    routes.get("/orgs/:org/reviews/:id/aibom", async (c) => {
+      const own = await ownReview(c);
+      if (own.error) return own.error;
+      return aibom(c, own.review);
+    });
+
+    routes.get("/orgs/:org/reviews/:id/events", async (c) => {
+      const own = await ownReview(c);
+      if (own.error) return own.error;
+      return streamEvents(c, reviewData, own.review);
+    });
 
     routes.get("/orgs/:org/systems", async (c) => {
       const own = await ownSystem(c, false);
@@ -314,12 +412,13 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       }),
     );
 
-    routes.get("/reviews", async (c) => c.json(await reviewData.list()));
+    routes.get("/reviews", async (c) =>
+      c.json(await reviewData.list({ systemId: c.req.query("system") || undefined })),
+    );
 
-    routes.post("/reviews", async (c) => {
-      const body = StartReviewSchema.safeParse(await c.req.json().catch(() => null));
-      if (!body.success) return c.json({ error: "Pick a system to review." }, 400);
-      const system = await deps.systems.get(body.data.system);
+    // Queues a review of a system, checking it has something to review.
+    const queueReview = async (c: Context<Env>, systemId: string) => {
+      const system = await deps.systems.get(systemId);
       if (!system) return c.json({ error: "No such system." }, 404);
       if (!runner) {
         return c.json({ error: "Reviews can't run yet: the API has no model key." }, 503);
@@ -346,19 +445,60 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
           byId: c.get("person").id,
         });
         runner.nudge();
-        return c.json(review, 202);
+        return c.json({ ...review, systemName: system.name }, 202);
       } catch (error) {
         if (error instanceof AlreadyRunning) {
           return c.json({ error: "A review of this system is already queued or running." }, 409);
         }
         throw error;
       }
+    };
+
+    routes.post("/reviews", async (c) => {
+      const body = StartReviewSchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) return c.json({ error: "Pick a system to review." }, 400);
+      return queueReview(c, body.data.system);
+    });
+
+    // A stopped or failed review starts again from the top, as a new review of the same system.
+    routes.post("/reviews/:id/again", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      if (review.status === "queued" || review.status === "running") {
+        return c.json({ error: "This review is still running." }, 409);
+      }
+      return queueReview(c, review.systemId);
     });
 
     routes.get("/reviews/:id", async (c) => {
       const review = await reviewData.review(c.req.param("id"));
       if (!review) return c.json({ error: "No such review." }, 404);
-      return c.json({ review, events: await reviewData.events(review.id) });
+      return c.json(await reviewBody(reviewData, review));
+    });
+
+    routes.get("/reviews/:id/aibom", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      return aibom(c, review);
+    });
+
+    // The architect corrects the mapper's map, saying why. Checked like the mapper's own.
+    routes.put("/reviews/:id/map", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      if (review.status === "signed") {
+        return c.json({ error: "This review is signed off. Its map can't change." }, 409);
+      }
+      if (!review.systemMap) return c.json({ error: "This review has no system map yet." }, 409);
+      const body = CorrectMapSchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) return c.json({ error: "Send the corrected map and a reason." }, 400);
+      const checked = parseMap(body.data.map);
+      if (!checked.ok) {
+        return c.json({ error: "The map doesn't hold together.", problems: checked.errors }, 400);
+      }
+      await reviewData.correctMap(review, checked.map, c.get("person").id, body.data.reason);
+      const saved = await reviewData.review(review.id);
+      return c.json(saved ? await reviewBody(reviewData, saved) : null);
     });
 
     routes.get("/reviews/:id/trace", async (c) => {
@@ -378,38 +518,10 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       return c.json({ stopping: true }, 202);
     });
 
-    // Server-sent events: each saved event once, in order, then the stream ends when the review
-    // has. A reconnect sends Last-Event-ID and carries on from there.
     routes.get("/reviews/:id/events", async (c) => {
       const review = await reviewData.review(c.req.param("id"));
       if (!review) return c.json({ error: "No such review." }, 404);
-      const from = Number(c.req.header("Last-Event-ID") ?? c.req.query("after") ?? 0);
-      let seq = Number.isInteger(from) && from > 0 ? from : 0;
-      c.header("X-Accel-Buffering", "no");
-      return streamSSE(c, async (stream) => {
-        const until = Date.now() + STREAM_MAX_MS;
-        while (!stream.aborted && Date.now() < until) {
-          const current = await reviewData.review(review.id);
-          const events = await reviewData.events(review.id, seq);
-          for (const event of events) {
-            await stream.writeSSE({
-              id: String(event.seq),
-              event: event.kind,
-              data: JSON.stringify({ at: event.at, agent: event.agent, ...(event.data as object) }),
-            });
-            seq = event.seq;
-          }
-          const ended = current && current.status !== "queued" && current.status !== "running";
-          if (ended) {
-            await stream.writeSSE({
-              event: "end",
-              data: JSON.stringify({ status: current.status }),
-            });
-            return;
-          }
-          await stream.sleep(STREAM_POLL_MS);
-        }
-      });
+      return streamEvents(c, reviewData, review);
     });
   }
 

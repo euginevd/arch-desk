@@ -1,5 +1,5 @@
 import { createPrivateKey, type KeyObject } from "node:crypto";
-import type { RepoScope } from "@arcvault/review";
+import type { RepoReader, RepoScope } from "@arcvault/review";
 import { SignJWT } from "jose";
 import { z } from "zod";
 
@@ -23,7 +23,10 @@ export interface GitHub {
   installation(fullName: string): Promise<number>;
   /** The commit a ref points at now, or NoSuchRef. */
   commit(fullName: string, ref: string, installationId: number): Promise<string>;
-  /** What the design reviewer reads: the commit, its top-level entries and the README. */
+  /**
+   * What the reviewers read: the commit, its top-level entries, the README, and a reader the
+   * mapper opens files with, at that commit only.
+   */
   scope(fullName: string, ref: string, installationId: number): Promise<RepoScope>;
 }
 
@@ -36,6 +39,8 @@ export interface GitHubAppSettings {
 }
 
 const README_MAX = 64_000;
+/** The most of one file the mapper is given; the engine clips it further. */
+const FILE_MAX = 200_000;
 const Installation = z.object({ id: z.number().int().positive() });
 const AccessToken = z.object({ token: z.string().min(1) });
 const Commit = z.object({ sha: z.string().regex(/^[0-9a-f]{40}$/) });
@@ -141,7 +146,30 @@ export function githubApp(settings: GitHubAppSettings): GitHub {
       });
       if (!readme.ok && readme.status !== 404) throw fail("the README", readme);
       const text = readme.ok ? (await readme.text()).slice(0, README_MAX) : null;
-      return { fullName, ref, commit, files, readme: text };
+      const contents = (at: string) =>
+        `${path(fullName)}/contents/${at.split("/").map(encodeURIComponent).join("/")}?ref=${commit}`;
+      const reader: RepoReader = {
+        async list(at) {
+          const response = await call(contents(at), token);
+          if (response.status === 404) return [];
+          if (!response.ok) throw fail("the file list", response);
+          const body: unknown = await response.json();
+          if (!Array.isArray(body)) return [];
+          return Contents.parse(body).map((entry) => ({
+            name: entry.name,
+            type: entry.type === "dir" ? ("dir" as const) : ("file" as const),
+          }));
+        },
+        async read(at) {
+          const response = await call(contents(at), token, {
+            headers: { Accept: "application/vnd.github.raw+json" },
+          });
+          if (response.status === 404) throw new Error(`There's no file ${at} at this commit.`);
+          if (!response.ok) throw fail(`the file ${at}`, response);
+          return (await response.text()).slice(0, FILE_MAX);
+        },
+      };
+      return { fullName, ref, commit, files, readme: text, reader };
     },
   };
 }

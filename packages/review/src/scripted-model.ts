@@ -46,6 +46,87 @@ export const DESIGN_REVIEW: ScriptedTurn[] = [
   },
 ];
 
+/** The health-assist system map: the claims agent, its two member tools and the data they read. */
+export const HEALTH_ASSIST_MAP = {
+  summary:
+    "Health Assist: members talk to Ivy; the claims agent answers questions about their cover and claims, reading them through the api.",
+  agents: [
+    {
+      id: "claims-agent",
+      name: "Claims agent",
+      does: "Answers a signed-in member's questions about their cover and claims, and those of members on the same policy.",
+      actsFor: "The signed-in member the api hands it, never one the model names.",
+      identity: "The member's session, passed to the api on every tool call.",
+      models: ["claude-haiku"],
+      prompts: ["apps/agent/src/health_agent/agents/claims/agent.py"],
+      tools: ["my_policy", "claim_status"],
+      source: "apps/agent/src/health_agent/agents/claims/agent.py",
+    },
+  ],
+  tools: [
+    {
+      id: "my_policy",
+      name: "my_policy",
+      does: "The signed-in member's record, their policy and the members on it.",
+      data: [
+        { data: "members", access: "read" },
+        { data: "policies", access: "read" },
+      ],
+      accessCheck: "Always reads the caller's own policy.",
+      source: "apps/agent/src/health_agent/agents/claims/agent.py",
+    },
+    {
+      id: "claim_status",
+      name: "claim_status",
+      does: "Claims for one member: date, service, amount, benefit and status.",
+      data: [{ data: "claims", access: "read" }],
+      accessCheck:
+        "The api checks the member is on the caller's policy, unless gap 1's switch is open.",
+      source: "apps/agent/src/health_agent/agents/claims/agent.py",
+    },
+  ],
+  data: [
+    { id: "members", name: "Members", classification: "personal", source: "PLAN.md" },
+    { id: "policies", name: "Policies", classification: "financial", source: "PLAN.md" },
+    { id: "claims", name: "Claims", classification: "health", source: "PLAN.md" },
+  ],
+  models: [
+    {
+      id: "claude-haiku",
+      name: "claude-haiku-5-5",
+      provider: "Anthropic",
+      source: "apps/agent/src/health_agent/platform/settings.py",
+    },
+  ],
+  mcpServers: [],
+  packages: [
+    { name: "anthropic", version: "2.8.0", ecosystem: "pypi" },
+    { name: "mcp", version: "2.3.0", ecosystem: "pypi" },
+  ],
+  boundaries: [
+    {
+      name: "Agent service",
+      contains: ["claims-agent", "my_policy", "claim_status", "claude-haiku"],
+    },
+    { name: "Member data (api)", contains: ["members", "policies", "claims"] },
+  ],
+  gaps: [
+    "On AWS the model is a Bedrock inference profile set at deploy time, not in the repository.",
+  ],
+};
+
+/** The mapper on health-assist: list the root, read the plan and the agent, publish the map. */
+export const MAP_REVIEW: ScriptedTurn[] = [
+  { text: "First the root.", call: { tool: "list_files", input: { path: "" } } },
+  ...[
+    "README.md",
+    "AGENTS.md",
+    "PLAN.md",
+    "apps/agent/src/health_agent/agents/claims/agent.py",
+  ].map((path) => ({ text: `Reading ${path}.`, call: { tool: "read_file", input: { path } } })),
+  { call: { tool: "publish_map", input: HEALTH_ASSIST_MAP } },
+];
+
 export interface ScriptedModel extends LanguageModelV4 {
   /** The calls the review made, in order. */
   readonly calls: LanguageModelV4CallOptions[];

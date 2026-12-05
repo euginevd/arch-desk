@@ -2,6 +2,8 @@
 export {
   DESIGN_REVIEW,
   GOOD_REVIEW,
+  HEALTH_ASSIST_MAP,
+  MAP_REVIEW,
   scriptedModel,
   type ScriptedModel,
   type ScriptedTurn,

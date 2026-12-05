@@ -5,3 +5,6 @@ dist/
 !.env.example
 coverage/
 *.tsbuildinfo
+.dev.vars
+.wrangler/
+*.pem

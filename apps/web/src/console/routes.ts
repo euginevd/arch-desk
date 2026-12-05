@@ -107,12 +107,14 @@ export function visiblePages(features: readonly string[], admin: boolean): PageD
 export interface Route {
   org: string | null;
   page: string;
+  /** #/<org>/<page>/<id>: one item on the page, such as a review. */
+  id?: string;
 }
 
-/** #/<org>/<page>, both optional. */
+/** #/<org>/<page>/<id>, each optional. */
 export function parseRoute(hash: string): Route {
-  const [org = "", page = ""] = hash.replace(/^#\/?/, "").split("/");
-  return { org: org || null, page: page || "home" };
+  const [org = "", page = "", id = ""] = hash.replace(/^#\/?/, "").split("/");
+  return { org: org || null, page: page || "home", ...(id ? { id } : {}) };
 }
 
 export function href(org: string, page: PageId = "home"): string {

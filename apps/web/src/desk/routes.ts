@@ -44,11 +44,11 @@ export const DESK_PAGES: readonly DeskPage[] = [
     about: "Each AI system under review, its repository and its test endpoint.",
   },
   {
-    id: "runs",
-    label: "Runs",
+    id: "reviews",
+    label: "Reviews",
     group: "Work",
     icon: Play,
-    about: "Every review run: which agents ran, what they found and the trace behind it.",
+    about: "Every review: which agents ran, what they found and the trace behind it.",
   },
   {
     id: "sign-off",
@@ -79,11 +79,24 @@ export function parseDeskPage(hash: string): string {
   return hash.replace(/^#\/?/, "").split("/")[0] || "home";
 }
 
+/** The second part of #/<page>/<id>, if any. */
+export function parseDeskId(hash: string): string | null {
+  return hash.replace(/^#\/?/, "").split("/")[1] || null;
+}
+
 export function useDeskPage(): string {
-  const [page, setPage] = useState(() => parseDeskPage(window.location.hash));
+  return useDeskRoute().page;
+}
+
+export function useDeskRoute(): { page: string; id: string | null } {
+  const read = () => ({
+    page: parseDeskPage(window.location.hash),
+    id: parseDeskId(window.location.hash),
+  });
+  const [page, setPage] = useState(read);
   useEffect(() => {
     const onChange = () => {
-      setPage(parseDeskPage(window.location.hash));
+      setPage(read());
     };
     window.addEventListener("hashchange", onChange);
     return () => {
