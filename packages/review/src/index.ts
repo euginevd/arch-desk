@@ -7,4 +7,7 @@ export { TEST_IDS, TESTS, type TestId, type TestOutcome } from "./tests.ts";
 export * from "./model.ts";
 export * from "./system-map.ts";
 export * from "./aibom.ts";
+export * from "./threat-model.ts";
+export * from "./test-catalogue.ts";
+export * from "./references/index.ts";
 export * from "./method/index.ts";

@@ -1,4 +1,11 @@
-import { type Budgets, type LanguageModel, runReview } from "@arcvault/review";
+import {
+  type Budgets,
+  type LanguageModel,
+  parseMap,
+  runReview,
+  type Step,
+  StepSchema,
+} from "@arcvault/review";
 import { type Prepared, type Prepare, Refused } from "./prepare.js";
 import type { Review, Reviews } from "./reviews.js";
 
@@ -88,7 +95,23 @@ export function createRunner(opts: RunnerOptions): Runner {
     }, pollMs);
 
     try {
+      // A test phase carries on from the plan: its steps and the map as the architect left it.
+      const prior =
+        review.phase === "test"
+          ? {
+              steps: (await data.steps(review.id)).flatMap((each): Step[] => {
+                const step = StepSchema.safeParse(each);
+                return step.success ? [step.data] : [];
+              }),
+              map: (() => {
+                const checked = review.systemMap ? parseMap(review.systemMap) : null;
+                return checked?.ok ? checked.map : null;
+              })(),
+            }
+          : undefined;
       const outcome = await runReview({
+        phase: review.phase,
+        prior,
         target: sources.target,
         repo: sources.repo,
         model: opts.model,
@@ -100,10 +123,17 @@ export function createRunner(opts: RunnerOptions): Runner {
             ? say("note", { text: event.text }, event.agent)
             : say("step", event.step, event.agent),
       });
-      if (outcome.status === "decided") {
+      if (outcome.status === "planned") {
+        await data.planned(review, {
+          tokens: outcome.tokens,
+          map: outcome.map,
+          threats: outcome.threats,
+        });
+        await say("status", { status: "waiting_for_plan" });
+      } else if (outcome.status === "decided") {
         await data.finish(review.id, {
           status: "waiting_for_sign_off",
-          tokens: outcome.tokens,
+          tokens: review.tokens + outcome.tokens,
           proposed: outcome.decision,
           trace: outcome.trace,
           map: outcome.map,

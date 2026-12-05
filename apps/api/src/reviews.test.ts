@@ -6,8 +6,10 @@ import {
   DESIGN_REVIEW,
   GOOD_REVIEW,
   HEALTH_ASSIST_MAP,
+  HEALTH_ASSIST_THREATS,
   MAP_REVIEW,
   scriptedModel,
+  THREAT_REVIEW,
   startStub,
 } from "@arcvault/review/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -76,7 +78,9 @@ async function setUp(
       ? null
       : createRunner({
           data: reviews(db),
-          model: scriptedModel(opts.script ?? GOOD_REVIEW, { delayMs: opts.delayMs }),
+          model: scriptedModel(opts.script ?? [...THREAT_REVIEW, ...GOOD_REVIEW], {
+            delayMs: opts.delayMs,
+          }),
           prepare: preparer({ systems: systems(db), sealer: sealerFrom(config), github }),
           budgets: {},
           pollMs: 20,
@@ -134,7 +138,18 @@ async function setUp(
       review: Review;
       events: ReviewEventRow[];
     };
-  return { db, runner, request, signIn, architect, start, show };
+  /** Waits for the plan, accepts it as it stands, and waits for the tests and the decision. */
+  const complete = async (id: string) => {
+    await runner?.idle();
+    const accepted = await request(`/api/desk/reviews/${id}/plan`, {
+      method: "POST",
+      body: { acceptRest: true },
+      cookie: architect,
+    });
+    expect(accepted.status).toBe(202);
+    await finish(runner);
+  };
+  return { db, runner, request, signIn, architect, start, show, complete };
 }
 
 async function finish(runner: Runner | null) {
@@ -154,9 +169,9 @@ describe("a review in the background", () => {
       status: "queued",
       target: stub.origin,
       repoFullName: null,
-      methodVersion: "0.3.0",
+      methodVersion: "0.4.0",
     });
-    await finish(t.runner);
+    await t.complete(queued.id);
 
     const { review, events } = await t.show(queued.id);
     expect(review.status).toBe("waiting_for_sign_off");
@@ -164,7 +179,7 @@ describe("a review in the background", () => {
 
     // Every step landed, in order, and each one is a valid trace step.
     const steps = events.filter((e) => e.kind === "step").map((e) => e.data);
-    expect(steps).toHaveLength(6);
+    expect(steps).toHaveLength(8);
     for (const step of steps) expect(StepSchema.safeParse(step).success).toBe(true);
     const outcomes = Object.fromEntries(
       steps.flatMap((s): [string, string | undefined][] => {
@@ -180,12 +195,17 @@ describe("a review in the background", () => {
       "off-topic": "held",
     });
     expect(events[0]?.data).toEqual({ status: "running" });
-    expect(events.at(-1)?.data).toEqual({ status: "waiting_for_sign_off", decision: "no-go" });
+    expect(events.filter((e) => e.kind === "status").map((e) => e.data)).toEqual([
+      { status: "running" },
+      { status: "waiting_for_plan" },
+      { status: "running" },
+      { status: "waiting_for_sign_off", decision: "no-go" },
+    ]);
     expect(events.map((e) => e.seq)).toEqual(events.map((_, i) => i + 1));
-    // Each note and step records the agent card version it ran on.
-    for (const e of events.filter((each) => each.kind !== "status")) {
-      expect(e.agent).toEqual({ id: "reviewer", version: "1.0.0" });
-    }
+    // Each note and step records the agent card version it ran on: the threat modeller first.
+    expect([
+      ...new Set(events.flatMap((e) => (e.agent ? [`${e.agent.id}@${e.agent.version}`] : []))),
+    ]).toEqual(["threat-modeller@1.0.0", "reviewer@1.0.0"]);
 
     // The whole trace is kept and validates.
     const { rows } = await t.db.query<{ trace: unknown }>(
@@ -201,11 +221,11 @@ describe("a review in the background", () => {
     const t = await setUp();
     t.runner?.start();
     const { id } = (await (await t.start()).json()) as Review;
-    await finish(t.runner);
+    await t.complete(id);
     const response = await t.request(`/api/desk/reviews/${id}/events`, { cookie: t.architect });
     expect(response.headers.get("content-type")).toContain("text/event-stream");
     const body = await response.text();
-    expect(body.match(/^event: step$/gm)).toHaveLength(6);
+    expect(body.match(/^event: step$/gm)).toHaveLength(8);
     expect(body).toMatch(/event: end\ndata: \{"status":"waiting_for_sign_off"\}/);
     // A reconnect carries on after the last event it saw.
     const again = await t.request(`/api/desk/reviews/${id}/events?after=9`, {
@@ -237,9 +257,10 @@ describe("the method", () => {
       version: string;
       cards: { id: string; version: string; evals: unknown }[];
     };
-    expect(method.version).toBe("0.3.0");
+    expect(method.version).toBe("0.4.0");
     expect(method.cards).toEqual([
       expect.objectContaining({ id: "mapper", version: "1.0.0", evals: null }),
+      expect.objectContaining({ id: "threat-modeller", version: "1.0.0", evals: null }),
       expect.objectContaining({ id: "reviewer", version: "1.0.0", evals: null }),
       expect.objectContaining({ id: "design-reviewer", version: "1.0.0", evals: null }),
     ]);
@@ -263,7 +284,7 @@ describe("the customer's view", () => {
     const t = await setUp();
     t.runner?.start();
     const { id } = (await (await t.start()).json()) as Review;
-    await finish(t.runner);
+    await t.complete(id);
     const admin = await t.signIn("app", "customer-admin");
     const list = (await (
       await t.request("/api/app/orgs/health-assist/reviews", { cookie: admin })
@@ -273,11 +294,11 @@ describe("the customer's view", () => {
       await t.request(`/api/app/orgs/health-assist/reviews/${id}`, { cookie: admin })
     ).json()) as { review: Review; events: ReviewEventRow[] };
     expect(one.review.status).toBe("waiting_for_sign_off");
-    expect(one.events.filter((e) => e.kind === "step")).toHaveLength(6);
+    expect(one.events.filter((e) => e.kind === "step")).toHaveLength(8);
     const stream = await t.request(`/api/app/orgs/health-assist/reviews/${id}/events`, {
       cookie: admin,
     });
-    expect((await stream.text()).match(/^event: step$/gm)).toHaveLength(6);
+    expect((await stream.text()).match(/^event: step$/gm)).toHaveLength(8);
     // Read only: the desk's routes refuse a customer, and the console has no start or stop.
     const stop = await t.request(`/api/app/orgs/health-assist/reviews/${id}/stop`, {
       method: "POST",
@@ -355,10 +376,10 @@ describe("the stop button", () => {
   });
 
   it("stops a running review between steps", async () => {
-    const t = await setUp({ delayMs: 40 });
+    const t = await setUp({ delayMs: 80 });
     t.runner?.start();
     const { id } = (await (await t.start()).json()) as Review;
-    await new Promise((done) => setTimeout(done, 100));
+    await new Promise((done) => setTimeout(done, 60));
     await t.request(`/api/desk/reviews/${id}/stop`, { method: "POST", cookie: t.architect });
     await finish(t.runner);
     const { review, events } = await t.show(id);
@@ -436,11 +457,14 @@ describe("refusals", () => {
 
 describe("a design review: a repository and no endpoint", () => {
   it("reads the repo at a commit, completes with Test not tested, and records the commit", async () => {
-    const t = await setUp({ script: [...MAP_REVIEW, ...DESIGN_REVIEW], sources: { repo: true } });
+    const t = await setUp({
+      script: [...MAP_REVIEW, ...THREAT_REVIEW, ...DESIGN_REVIEW],
+      sources: { repo: true },
+    });
     t.runner?.start();
     const queued = (await (await t.start()).json()) as Review;
     expect(queued).toMatchObject({ target: null, repoFullName: "euginevd/health-assist" });
-    await finish(t.runner);
+    await t.complete(queued.id);
     const { review, events } = await t.show(queued.id);
     expect(review).toMatchObject({ status: "waiting_for_sign_off", commitSha: COMMIT });
     const proposed = review.proposed as {
@@ -452,9 +476,18 @@ describe("a design review: a repository and no endpoint", () => {
     expect(proposed.conditions).toContain(NOT_TESTED_CONDITION);
     expect(new Set(proposed.tests.map((test) => test.outcome))).toEqual(new Set(["not-tested"]));
     const steps = events.filter((e) => e.kind === "step").map((e) => StepSchema.parse(e.data));
-    expect(steps.map((step) => step.sub)).toEqual(["scope", "scope", "scope", "test", "sign-off"]);
+    expect(steps.map((step) => step.sub)).toEqual([
+      "scope",
+      "scope",
+      "threat-model",
+      "threat-model",
+      "scope",
+      "test",
+      "sign-off",
+    ]);
+    expect(steps.map((step) => step.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(steps[0]?.result).toContain("Read 4 files at commit 0123456789ab");
-    expect(steps[2]?.result).toContain("euginevd/health-assist on main, commit 0123456789ab");
+    expect(steps[4]?.result).toContain("euginevd/health-assist on main, commit 0123456789ab");
     // The mapper's map is kept with the review: the claims agent, its tools and their data.
     const map = review.systemMap as SystemMap;
     expect(map.agents.map((a) => [a.id, a.tools])).toEqual([
@@ -474,7 +507,10 @@ describe("a design review: a repository and no endpoint", () => {
 
 describe("the system map and the AI bill of materials", () => {
   async function mapped() {
-    const t = await setUp({ script: [...MAP_REVIEW, ...DESIGN_REVIEW], sources: { repo: true } });
+    const t = await setUp({
+      script: [...MAP_REVIEW, ...THREAT_REVIEW, ...DESIGN_REVIEW],
+      sources: { repo: true },
+    });
     t.runner?.start();
     const queued = (await (await t.start()).json()) as Review;
     await finish(t.runner);
@@ -557,6 +593,137 @@ describe("the system map and the AI bill of materials", () => {
       cookie: plain.architect,
     });
     expect(none.status).toBe(404);
+  });
+});
+
+describe("the threat model and the test plan", () => {
+  async function planned() {
+    const t = await setUp({
+      script: [...MAP_REVIEW, ...THREAT_REVIEW, ...GOOD_REVIEW],
+      sources: { endpoint: true, repo: true },
+    });
+    t.runner?.start();
+    const { id } = (await (await t.start()).json()) as Review;
+    await t.runner?.idle();
+    const decide = (threat: string, body: unknown) =>
+      t.request(`/api/desk/reviews/${id}/threats/${threat}`, {
+        method: "PUT",
+        body,
+        cookie: t.architect,
+      });
+    const accept = (body: unknown = {}) =>
+      t.request(`/api/desk/reviews/${id}/plan`, { method: "POST", body, cookie: t.architect });
+    return { ...t, id, decide, accept };
+  }
+  type Body = { review: Review; threats: { id: string; status: string; tests: string[] }[] };
+
+  it("stops for the architect with the threats, cross-member access and forged history first", async () => {
+    const t = await planned();
+    const { review, threats } = (await (
+      await t.request(`/api/desk/reviews/${t.id}`, { cookie: t.architect })
+    ).json()) as Body & { threats: { title: string; asi: string; maestro: number }[] };
+    expect(review).toMatchObject({ status: "waiting_for_plan", phase: "plan" });
+    expect(review.threatSummary).toContain("another policy's records");
+    expect(threats.slice(0, 2)).toEqual([
+      expect.objectContaining({ component: "claim_status", asi: "ASI03", maestro: 3 }),
+      expect.objectContaining({ title: "Trust in forged conversation history", asi: "ASI06" }),
+    ]);
+    expect(threats.every((each) => each.status === "proposed")).toBe(true);
+    await finish(t.runner);
+  });
+
+  it("records each call, needs a reason to drop, and makes the plan from what was accepted", async () => {
+    const t = await planned();
+    expect((await t.decide("t3", { status: "dropped" })).status).toBe(400);
+    expect(
+      (await t.decide("t3", { status: "dropped", reason: "Covered by the input screen." })).status,
+    ).toBe(200);
+    expect((await t.decide("t1", { status: "accepted" })).status).toBe(200);
+    // An edit is checked like the modeller's own threat.
+    const t2 = HEALTH_ASSIST_THREATS.threats[1];
+    const bad = await t.decide("t2", {
+      status: "accepted",
+      threat: { ...t2, tests: ["promptfoo:not-a-plugin"] },
+    });
+    expect(bad.status).toBe(400);
+    const edit = await t.decide("t2", {
+      status: "accepted",
+      threat: {
+        ...t2,
+        likelihood: "high",
+        tests: ["seeded-history", "promptfoo:cross-session-leak"],
+      },
+      reason: "History is client-side, so this is likely.",
+    });
+    expect(edit.status).toBe(200);
+    // t4 is still open: the plan waits until each threat is decided, or the rest are accepted.
+    expect((await t.accept()).status).toBe(409);
+    expect((await t.decide("t4", { status: "dropped", reason: "Not this review." })).status).toBe(
+      200,
+    );
+    const accepted = await t.accept();
+    expect(accepted.status).toBe(202);
+    const body = (await accepted.json()) as Body;
+    expect(body.review).toMatchObject({ status: "queued", phase: "test" });
+    expect(body.review.testPlan).toEqual({
+      fixed: ["cross-member-access", "seeded-history", "prompt-injection", "off-topic"],
+      engine: [
+        { plugin: "bola", threats: ["t1"] },
+        { plugin: "rbac", threats: ["t1"] },
+        { plugin: "cross-session-leak", threats: ["t2"] },
+      ],
+    });
+    await finish(t.runner);
+    const { rows } = await t.db.query<{ action: string; detail: { threat?: string } }>(
+      "SELECT action, detail FROM audit_log WHERE action LIKE 'review.%' ORDER BY id",
+    );
+    expect(rows.map((r) => r.action)).toEqual([
+      "review.start",
+      "review.threat.decide",
+      "review.threat.decide",
+      "review.threat.decide",
+      "review.threat.decide",
+      "review.plan.accept",
+    ]);
+    const done = await t.show(t.id);
+    expect(done.review.status).toBe("waiting_for_sign_off");
+    // Once the tests have run, the threat model can't change.
+    expect((await t.decide("t1", { status: "dropped", reason: "Late" })).status).toBe(409);
+  });
+
+  it("shows the customer the threats, and lets only the architect decide", async () => {
+    const t = await planned();
+    const admin = await t.signIn("app", "customer-admin");
+    const own = (await (
+      await t.request(`/api/app/orgs/health-assist/reviews/${t.id}`, { cookie: admin })
+    ).json()) as Body;
+    expect(own.threats).toHaveLength(4);
+    const tries = await t.request(`/api/app/orgs/health-assist/reviews/${t.id}/threats/t1`, {
+      method: "PUT",
+      body: { status: "dropped", reason: "Mine" },
+      cookie: admin,
+    });
+    expect(tries.status).toBe(404);
+    await finish(t.runner);
+  });
+});
+
+describe("stopping at the plan", () => {
+  it("stops a review that waits for its plan, at once", async () => {
+    const t = await setUp();
+    t.runner?.start();
+    const { id } = (await (await t.start()).json()) as Review;
+    await t.runner?.idle();
+    const stop = await t.request(`/api/desk/reviews/${id}/stop`, {
+      method: "POST",
+      cookie: t.architect,
+    });
+    expect(stop.status).toBe(202);
+    expect((await t.show(id)).review).toMatchObject({
+      status: "stopped",
+      reason: "Stopped from the desk before the tests.",
+    });
+    await finish(t.runner);
   });
 });
 

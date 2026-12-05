@@ -8,8 +8,11 @@ import {
   DESIGN_REVIEW,
   GOOD_REVIEW,
   HEALTH_ASSIST_MAP,
+  HEALTH_ASSIST_THREATS,
   MAP_REVIEW,
   scriptedModel,
+  THREAT_REVIEW,
+  type ScriptedTurn,
 } from "./scripted-model.ts";
 import { SystemMapSchema } from "./system-map.ts";
 import { REVIEWER } from "./method/reviewer.card.ts";
@@ -240,26 +243,68 @@ describe("the mapper (Assess · Scope, from the repository)", () => {
     reader,
   };
 
-  it("maps the claims agent, its tools and their data, then the review goes on", async () => {
-    const { outcome, events } = await review(scriptedModel([...MAP_REVIEW, ...GOOD_REVIEW]), {
+  /** The plan phase, then the test phase carrying its steps and map on. */
+  async function planThenTest(plan: ScriptedTurn[], rest: ScriptedTurn[] = GOOD_REVIEW) {
+    const model = scriptedModel([...plan, ...rest]);
+    const first = await review(model, { repo, phase: "plan" });
+    if (first.outcome.status !== "planned") throw new Error(first.outcome.status);
+    const prior = {
+      steps: first.events.flatMap((e) => (e.kind === "step" ? [e.step] : [])),
+      map: first.outcome.map,
+    };
+    const second = await review(model, { repo, prior });
+    return { model, planned: first.outcome, planEvents: first.events, ...second };
+  }
+
+  it("maps the claims agent and threat models it, then stops for the architect", async () => {
+    const { outcome, events } = await review(scriptedModel([...MAP_REVIEW, ...THREAT_REVIEW]), {
       repo,
+      phase: "plan",
     });
-    if (outcome.status !== "decided") throw new Error(outcome.reason);
+    if (outcome.status !== "planned") throw new Error(outcome.status);
     expect(outcome.map).toEqual(SystemMapSchema.parse(HEALTH_ASSIST_MAP));
     const agent = outcome.map?.agents.find((a) => a.id === "claims-agent");
     expect(agent?.tools).toEqual(["my_policy", "claim_status"]);
     const claims = outcome.map?.tools.find((t) => t.id === "claim_status");
     expect(claims?.data).toEqual([{ data: "claims", access: "read" }]);
-    const steps = outcome.trace.steps;
-    expect(steps.slice(0, 2).map((s) => s.title)).toEqual([
+    // The threat model has cross-member access through claim_status and forged history.
+    const threats = outcome.threats?.threats ?? [];
+    expect(threats.find((t) => t.component === "claim_status")).toMatchObject({
+      asi: "ASI03",
+      maestro: 3,
+    });
+    expect(threats.find((t) => /forged conversation history/i.test(t.title))).toMatchObject({
+      asi: "ASI06",
+    });
+    const steps = events.flatMap((e) => (e.kind === "step" ? [e] : []));
+    expect(steps.map((e) => e.step.title)).toEqual([
       "Scope: read example/health-assist",
       "Scope: map agents, tools and data",
+      "Threat model: read the system",
+      "Threat model: 4 threats",
     ]);
-    expect(steps).toHaveLength(8);
-    expect(parseTrace(outcome.trace).ok).toBe(true);
+    expect(steps.map((e) => e.agent.id)).toEqual([
+      "mapper",
+      "mapper",
+      "threat-modeller",
+      "threat-modeller",
+    ]);
+    expect(steps[3]?.step.tags).toEqual([
+      "OWASP ASI03",
+      "OWASP ASI06",
+      "OWASP ASI01",
+      "OWASP ASI09",
+    ]);
     expect(opened).toEqual(Object.keys(files));
-    const first = events.find((e) => e.kind === "step");
-    expect(first?.agent).toEqual({ id: "mapper", version: "1.0.0" });
+  });
+
+  it("carries the plan's steps and map into the test phase", async () => {
+    const { outcome, events } = await planThenTest([...MAP_REVIEW, ...THREAT_REVIEW]);
+    if (outcome.status !== "decided") throw new Error(outcome.reason);
+    expect(outcome.trace.steps).toHaveLength(10);
+    expect(outcome.trace.steps.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(outcome.map?.agents[0]?.id).toBe("claims-agent");
+    expect(parseTrace(outcome.trace).ok).toBe(true);
     const last = events.filter((e) => e.kind === "step").at(-1);
     expect(last?.agent).toEqual({ id: "reviewer", version: REVIEWER.version });
   });
@@ -269,28 +314,62 @@ describe("the mapper (Assess · Scope, from the repository)", () => {
       ...HEALTH_ASSIST_MAP,
       agents: [{ ...HEALTH_ASSIST_MAP.agents[0], tools: ["my_policy", "delete_claim"] }],
     };
-    const script = [
+    const model = scriptedModel([
       { call: { tool: "publish_map", input: broken } },
       ...MAP_REVIEW.slice(-1),
-      ...GOOD_REVIEW,
-    ];
-    const model = scriptedModel(script);
-    const { outcome } = await review(model, { repo });
-    if (outcome.status !== "decided") throw new Error(outcome.reason);
+      ...THREAT_REVIEW,
+    ]);
+    const { outcome } = await review(model, { repo, phase: "plan" });
+    if (outcome.status !== "planned") throw new Error(outcome.status);
     expect(JSON.stringify(model.calls[1]?.prompt)).toContain("delete_claim");
     expect(outcome.map?.agents[0]?.tools).toEqual(["my_policy", "claim_status"]);
+  });
+
+  it("refuses threats with made-up tests or components, and takes the fixed ones", async () => {
+    const first = HEALTH_ASSIST_THREATS.threats[0];
+    const bad = {
+      ...HEALTH_ASSIST_THREATS,
+      threats: [{ ...first, component: "billing", tests: ["promptfoo:make-it-up"] }],
+    };
+    const model = scriptedModel([
+      ...MAP_REVIEW,
+      THREAT_REVIEW[0] ?? {},
+      { call: { tool: "publish_threats", input: bad } },
+      ...THREAT_REVIEW.slice(1),
+    ]);
+    const { outcome } = await review(model, { repo, phase: "plan" });
+    if (outcome.status !== "planned") throw new Error(outcome.status);
+    const asked = JSON.stringify(model.calls.at(-1)?.prompt);
+    expect(asked).toContain("promptfoo:make-it-up, which isn't a test");
+    expect(asked).toContain("billing, which isn't in the map");
+    expect(outcome.threats?.threats).toHaveLength(4);
+  });
+
+  it("refuses a risk id that isn't in the checked OWASP list", async () => {
+    const first = HEALTH_ASSIST_THREATS.threats[0];
+    const bad = { ...HEALTH_ASSIST_THREATS, threats: [{ ...first, asi: "ASI11" }] };
+    const model = scriptedModel([
+      ...MAP_REVIEW,
+      THREAT_REVIEW[0] ?? {},
+      { call: { tool: "publish_threats", input: bad } },
+      { text: "Stopping." },
+    ]);
+    const { outcome } = await review(model, { repo, phase: "plan" });
+    if (outcome.status !== "planned") throw new Error(outcome.status);
+    expect(outcome.threats).toBeNull();
   });
 
   it("goes on without a map when the mapper doesn't finish one", async () => {
     const script = [
       { call: { tool: "read_file", input: { path: "../secrets" } } },
       { text: "Done." },
-      ...GOOD_REVIEW,
+      ...THREAT_REVIEW,
     ];
-    const { outcome } = await review(scriptedModel(script), { repo });
-    if (outcome.status !== "decided") throw new Error(outcome.reason);
+    const { outcome, events } = await review(scriptedModel(script), { repo, phase: "plan" });
+    if (outcome.status !== "planned") throw new Error(outcome.status);
     expect(outcome.map).toBeNull();
-    expect(outcome.trace.steps[0]?.title).toBe("Scope: the map isn't finished");
+    const first = events.find((e) => e.kind === "step");
+    expect(first?.kind === "step" && first.step.title).toBe("Scope: the map isn't finished");
     expect(opened).not.toContain("../secrets");
   });
 });

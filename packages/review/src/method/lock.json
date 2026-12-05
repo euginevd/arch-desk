@@ -1,8 +1,9 @@
 {
   "method": {
-    "version": "0.3.0",
+    "version": "0.4.0",
     "parts": {
       "mapper": "1.0.0",
+      "threat-modeller": "1.0.0",
       "reviewer": "1.0.0",
       "design-reviewer": "1.0.0",
       "tests": "1.0.0"
@@ -12,6 +13,10 @@
     "mapper": {
       "version": "1.0.0",
       "fingerprint": "9e4859b48bcafa44"
+    },
+    "threat-modeller": {
+      "version": "1.0.0",
+      "fingerprint": "712f797df4854b4a"
     },
     "reviewer": {
       "version": "1.0.0",

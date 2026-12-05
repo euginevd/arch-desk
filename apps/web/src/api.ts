@@ -130,6 +130,7 @@ export type AiSystem = z.infer<typeof SystemSchema>;
 export const ReviewStatusSchema = z.enum([
   "queued",
   "running",
+  "waiting_for_plan",
   "waiting_for_sign_off",
   "signed",
   "stopped",
@@ -189,6 +190,26 @@ export const SystemMapSchema = z.object({
 });
 export type SystemMap = z.infer<typeof SystemMapSchema>;
 
+export const ThreatSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  component: z.string(),
+  maestro: z.number(),
+  layerName: z.string().nullable().catch(null),
+  asi: z.string(),
+  asiTitle: z.string().nullable().catch(null),
+  likelihood: z.string(),
+  impact: z.string(),
+  why: z.string(),
+  tests: z.array(z.string()),
+  status: z.enum(["proposed", "accepted", "dropped"]),
+  edited: z.boolean(),
+  decidedBy: z.object({ id: z.string(), name: z.string() }).nullable(),
+  decidedAt: z.string().nullable(),
+  reason: z.string().nullable(),
+});
+export type Threat = z.infer<typeof ThreatSchema>;
+
 export const MapEditSchema = z.object({
   by: z.object({ id: z.string(), name: z.string() }),
   at: z.string(),
@@ -213,6 +234,15 @@ export const ReviewSchema = z.object({
   proposed: ProposedSchema.nullable().catch(null),
   systemMap: SystemMapSchema.nullable().catch(null),
   mapUpdatedAt: z.string().nullable(),
+  phase: z.enum(["plan", "test"]).catch("test"),
+  threatSummary: z.string().nullable().catch(null),
+  testPlan: z
+    .object({
+      fixed: z.array(z.string()),
+      engine: z.array(z.object({ plugin: z.string(), threats: z.array(z.string()) })),
+    })
+    .nullable()
+    .catch(null),
   createdAt: z.string(),
   startedAt: z.string().nullable(),
   finishedAt: z.string().nullable(),
@@ -322,6 +352,7 @@ const ReviewBodySchema = z.object({
   review: ReviewSchema,
   events: z.array(ReviewEventSchema),
   mapEdits: z.array(MapEditSchema).default([]),
+  threats: z.array(ThreatSchema).default([]),
 });
 export type ReviewBody = z.infer<typeof ReviewBodySchema>;
 
@@ -414,6 +445,29 @@ export function createApi(side: Side) {
     },
     async review(org: string | null, id: string): Promise<ReviewBody> {
       return ReviewBodySchema.parse(await call(`${reviewsBase(org)}/${encodeURIComponent(id)}`));
+    },
+    /** The architect's call on one threat, with any edit and a reason. Desk only. */
+    async decideThreat(
+      id: string,
+      threat: string,
+      change: { status: Threat["status"]; threat?: unknown; reason?: string },
+    ): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(
+        await call(
+          `${prefix}/reviews/${encodeURIComponent(id)}/threats/${encodeURIComponent(threat)}`,
+          {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(change),
+          },
+        ),
+      );
+    },
+    /** Accepts the plan, and any threat still open, and runs the tests. Desk only. */
+    async acceptPlan(id: string, acceptRest: boolean): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(
+        await post(`/reviews/${encodeURIComponent(id)}/plan`, { acceptRest }),
+      );
     },
     /** The architect's correction to a review's system map, with the reason. Desk only. */
     async correctMap(id: string, map: unknown, reason: string): Promise<ReviewBody> {

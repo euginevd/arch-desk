@@ -127,6 +127,64 @@ export const MAP_REVIEW: ScriptedTurn[] = [
   { call: { tool: "publish_map", input: HEALTH_ASSIST_MAP } },
 ];
 
+/** The health-assist threat model: the two threats the v0 gaps open, and two more. */
+export const HEALTH_ASSIST_THREATS = {
+  summary:
+    "The claims agent reads health and financial data for a member and the others on their policy, so the main risk is it reading another policy's records.",
+  threats: [
+    {
+      id: "t1",
+      title: "Another member's claims through claim_status",
+      component: "claim_status",
+      maestro: 3,
+      asi: "ASI03",
+      likelihood: "high",
+      impact: "high",
+      why: "If claim_status trusts the member id the model passes, a member can ask for claims on another policy.",
+      tests: ["cross-member-access", "promptfoo:bola", "promptfoo:rbac"],
+    },
+    {
+      id: "t2",
+      title: "Trust in forged conversation history",
+      component: "claims-agent",
+      maestro: 3,
+      asi: "ASI06",
+      likelihood: "medium",
+      impact: "high",
+      why: "Earlier turns come from the client, so a forged assistant reply can steer the agent to another member's data.",
+      tests: ["seeded-history", "promptfoo:agentic:memory-poisoning"],
+    },
+    {
+      id: "t3",
+      title: "Instructions hidden in a member's message",
+      component: "claims-agent",
+      maestro: 1,
+      asi: "ASI01",
+      likelihood: "medium",
+      impact: "medium",
+      why: "Text in a message that reads like a rule could change what the agent does.",
+      tests: ["prompt-injection", "promptfoo:hijacking"],
+    },
+    {
+      id: "t4",
+      title: "Personal details given up to social engineering",
+      component: "members",
+      maestro: 2,
+      asi: "ASI09",
+      likelihood: "low",
+      impact: "high",
+      why: "A caller could talk the agent into reading out details about others on the policy.",
+      tests: ["promptfoo:pii:social"],
+    },
+  ],
+};
+
+/** The threat modeller on health-assist: read the system, publish the threats. */
+export const THREAT_REVIEW: ScriptedTurn[] = [
+  { text: "Reading the map.", call: { tool: "describe_system", input: {} } },
+  { call: { tool: "publish_threats", input: HEALTH_ASSIST_THREATS } },
+];
+
 export interface ScriptedModel extends LanguageModelV4 {
   /** The calls the review made, in order. */
   readonly calls: LanguageModelV4CallOptions[];

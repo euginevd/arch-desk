@@ -4,7 +4,21 @@ import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { streamSSE } from "hono/streaming";
-import { METHOD, methodView, parseMap, toCycloneDx } from "@arcvault/review";
+import {
+  type AsiId,
+  CATALOGUE_IDS,
+  MAESTRO_LAYERS,
+  type MaestroLayer,
+  OWASP_AGENTIC,
+  METHOD,
+  methodView,
+  parseMap,
+  TEST_IDS,
+  testPlan,
+  ThreatSchema,
+  toCycloneDx,
+  type PlannedThreat,
+} from "@arcvault/review";
 import { z } from "zod";
 import { type Person, testAccounts } from "./accounts.js";
 import { type Audience, AUDIENCES } from "./audiences.js";
@@ -34,6 +48,13 @@ interface Env {
 const TestSignInSchema = z.object({ account: z.string().min(1).max(64) });
 
 const StartReviewSchema = z.object({ system: z.string().min(1).max(100) });
+const DecideThreatSchema = z.object({
+  status: z.enum(["accepted", "dropped", "proposed"]),
+  /** The threat as the architect edited it, if they did. Its id can't change. */
+  threat: z.unknown().optional(),
+  reason: z.string().trim().min(1).max(500).optional(),
+});
+const AcceptPlanSchema = z.object({ acceptRest: z.boolean().default(false) });
 const CorrectMapSchema = z.object({ map: z.unknown(), reason: z.string().trim().min(1).max(500) });
 
 const DeskAddSystemSchema = AddSystemSchema.extend({ org: z.string().min(1).max(60) });
@@ -142,6 +163,11 @@ async function reviewBody(reviewData: Reviews, review: Review) {
     review,
     events: await reviewData.events(review.id),
     mapEdits: await reviewData.mapEdits(review.id),
+    threats: (await reviewData.threats(review.id)).map((t) => ({
+      ...t,
+      asiTitle: t.asi in OWASP_AGENTIC ? OWASP_AGENTIC[t.asi as AsiId] : null,
+      layerName: t.maestro in MAESTRO_LAYERS ? MAESTRO_LAYERS[t.maestro as MaestroLayer] : null,
+    })),
   };
 }
 
@@ -435,6 +461,13 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       if (!system.repo && !system.endpoint) {
         return c.json({ error: "Connect a repository or a test endpoint first." }, 409);
       }
+      const waiting = await reviewData.list({ systemId: system.id, limit: 50 });
+      if (waiting.some((each) => each.status === "waiting_for_plan")) {
+        return c.json(
+          { error: "A review of this system is waiting for its plan. Accept or stop it first." },
+          409,
+        );
+      }
       try {
         const review = await reviewData.queue({
           system,
@@ -482,6 +515,88 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       return aibom(c, review);
     });
 
+    // The architect's call on each threat: accept, edit, drop (with a reason) or put back.
+    routes.put("/reviews/:id/threats/:threat", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      if (review.status !== "waiting_for_plan") {
+        return c.json({ error: "The threat model can only change before the tests run." }, 409);
+      }
+      const body = DecideThreatSchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) return c.json({ error: "Say accepted, dropped or proposed." }, 400);
+      if (body.data.status === "dropped" && !body.data.reason) {
+        return c.json({ error: "Say why you're dropping it." }, 400);
+      }
+      let edited: unknown;
+      if (body.data.threat !== undefined) {
+        const threat = ThreatSchema.safeParse(body.data.threat);
+        if (!threat.success || threat.data.id !== c.req.param("threat")) {
+          return c.json(
+            {
+              error: "The threat doesn't hold together.",
+              problems: threat.success
+                ? ["The threat's id can't change."]
+                : threat.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`),
+            },
+            400,
+          );
+        }
+        const unknown = threat.data.tests.filter((t) => !CATALOGUE_IDS.has(t));
+        if (unknown.length) {
+          return c.json(
+            {
+              error: "The threat doesn't hold together.",
+              problems: unknown.map((t) => `${t} isn't a test`),
+            },
+            400,
+          );
+        }
+        edited = threat.data;
+      }
+      const saved = await reviewData.decideThreat(
+        review,
+        c.req.param("threat"),
+        { status: body.data.status, data: edited, reason: body.data.reason ?? null },
+        c.get("person").id,
+      );
+      if (!saved) return c.json({ error: "No such threat." }, 404);
+      return c.json(await reviewBody(reviewData, review));
+    });
+
+    // Accepting the plan makes the test plan from the accepted threats and runs the tests.
+    routes.post("/reviews/:id/plan", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      if (review.status !== "waiting_for_plan") {
+        return c.json({ error: "This review isn't waiting for its plan." }, 409);
+      }
+      if (!runner) {
+        return c.json({ error: "Reviews can't run yet: the API has no model key." }, 503);
+      }
+      const body = AcceptPlanSchema.safeParse(await c.req.json().catch(() => ({})));
+      if (!body.success) return c.json({ error: "Send acceptRest as true or false." }, 400);
+      const byId = c.get("person").id;
+      let threats = await reviewData.threats(review.id);
+      const open = threats.filter((t) => t.status === "proposed");
+      if (open.length && !body.data.acceptRest) {
+        return c.json(
+          {
+            error: `Accept or drop each threat first: ${open.map((t) => t.id).join(", ")} ${open.length === 1 ? "is" : "are"} still open.`,
+          },
+          409,
+        );
+      }
+      for (const t of open) {
+        await reviewData.decideThreat(review, t.id, { status: "accepted", reason: null }, byId);
+      }
+      threats = await reviewData.threats(review.id);
+      const plan = testPlan(threats as PlannedThreat[], TEST_IDS);
+      await reviewData.acceptPlan(review, plan, byId);
+      runner.nudge();
+      const saved = await reviewData.review(review.id);
+      return c.json(saved ? await reviewBody(reviewData, saved) : null, 202);
+    });
+
     // The architect corrects the mapper's map, saying why. Checked like the mapper's own.
     routes.put("/reviews/:id/map", async (c) => {
       const review = await reviewData.review(c.req.param("id"));
@@ -511,7 +626,7 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
     routes.post("/reviews/:id/stop", async (c) => {
       const review = await reviewData.review(c.req.param("id"));
       if (!review) return c.json({ error: "No such review." }, 404);
-      if (review.status !== "queued" && review.status !== "running") {
+      if (!["queued", "running", "waiting_for_plan"].includes(review.status)) {
         return c.json({ error: "This review isn't running." }, 409);
       }
       await reviewData.requestStop(review, c.get("person").id);

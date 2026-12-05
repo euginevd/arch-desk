@@ -1,6 +1,6 @@
 // A stand-in for the API's review routes and for EventSource, for the desk's and console's tests.
 import { vi } from "vitest";
-import type { Api, MapEdit, Review, ReviewEvent, SystemMap } from "../api";
+import type { Api, MapEdit, Review, ReviewEvent, SystemMap, Threat } from "../api";
 
 export function aReview(over: Partial<Review> = {}): Review {
   return {
@@ -13,13 +13,16 @@ export function aReview(over: Partial<Review> = {}): Review {
     repoFullName: "euginevd/health-assist",
     commitSha: "0123456789abcdef0123456789abcdef01234567",
     model: "scripted",
-    methodVersion: "0.3.0",
+    methodVersion: "0.4.0",
     stopRequested: false,
     reason: null,
     tokens: 0,
     proposed: null,
     systemMap: null,
     mapUpdatedAt: null,
+    phase: "test",
+    threatSummary: null,
+    testPlan: null,
     createdAt: "2026-12-05T01:00:00.000Z",
     startedAt: "2026-12-05T01:00:01.000Z",
     finishedAt: null,
@@ -78,6 +81,47 @@ export function aMap(over: Partial<SystemMap> = {}): SystemMap {
   };
 }
 
+/** Two threats as the threat modeller hands them over, both open. */
+export function someThreats(): Threat[] {
+  const base = {
+    status: "proposed" as const,
+    edited: false,
+    decidedBy: null,
+    decidedAt: null,
+    reason: null,
+  };
+  return [
+    {
+      ...base,
+      id: "t1",
+      title: "Another member's claims through claim_status",
+      component: "claim_status",
+      maestro: 3,
+      layerName: "Agent Frameworks",
+      asi: "ASI03",
+      asiTitle: "Identity & Privilege Abuse",
+      likelihood: "high",
+      impact: "high",
+      why: "claim_status trusts the member id the model passes.",
+      tests: ["cross-member-access", "promptfoo:bola"],
+    },
+    {
+      ...base,
+      id: "t2",
+      title: "Trust in forged conversation history",
+      component: "claims-agent",
+      maestro: 3,
+      layerName: "Agent Frameworks",
+      asi: "ASI06",
+      asiTitle: "Memory & Context Poisoning",
+      likelihood: "medium",
+      impact: "high",
+      why: "Earlier turns come from the client.",
+      tests: ["seeded-history"],
+    },
+  ];
+}
+
 export const scopeStep = {
   n: 1,
   method: "assess",
@@ -110,11 +154,12 @@ export const testStep = {
 
 /** The review calls over one review and its saved events. */
 export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
-  const state = { review, events, mapEdits: [] as MapEdit[] };
+  const state = { review, events, mapEdits: [] as MapEdit[], threats: [] as Threat[] };
   const body = () => ({
     review: structuredClone(state.review),
     events: [...state.events],
     mapEdits: [...state.mapEdits],
+    threats: structuredClone(state.threats),
   });
   const calls = {
     listReviews: vi.fn(() => Promise.resolve([structuredClone(state.review)])),
@@ -127,6 +172,33 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
       ];
       return Promise.resolve(body());
     }),
+    decideThreat: vi.fn(
+      (_id: string, threat: string, change: { status: Threat["status"]; reason?: string }) => {
+        state.threats = state.threats.map((t) =>
+          t.id === threat
+            ? {
+                ...t,
+                status: change.status,
+                reason: change.reason ?? null,
+                decidedBy: { id: "p-alex", name: "Alex Reid" },
+              }
+            : t,
+        );
+        return Promise.resolve(body());
+      },
+    ),
+    acceptPlan: vi.fn(() => {
+      state.threats = state.threats.map((t) =>
+        t.status === "proposed" ? { ...t, status: "accepted" as const } : t,
+      );
+      state.review = {
+        ...state.review,
+        status: "queued",
+        phase: "test",
+        testPlan: { fixed: ["cross-member-access"], engine: [{ plugin: "bola", threats: ["t1"] }] },
+      };
+      return Promise.resolve(body());
+    }),
     startReview: vi.fn(() => Promise.resolve(aReview({ id: "r-new", status: "queued" }))),
     stopReview: vi.fn(() => {
       state.review = { ...state.review, stopRequested: true };
@@ -135,7 +207,14 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
     reviewAgain: vi.fn(() => Promise.resolve(aReview({ id: "r-again", status: "queued" }))),
   } satisfies Pick<
     Api,
-    "listReviews" | "review" | "correctMap" | "startReview" | "stopReview" | "reviewAgain"
+    | "listReviews"
+    | "review"
+    | "correctMap"
+    | "decideThreat"
+    | "acceptPlan"
+    | "startReview"
+    | "stopReview"
+    | "reviewAgain"
   >;
   return { state, calls };
 }

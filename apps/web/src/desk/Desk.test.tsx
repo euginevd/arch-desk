@@ -8,6 +8,7 @@ import {
   FakeEventSource,
   fakeReviews,
   scopeStep,
+  someThreats,
   testStep,
 } from "../test-utils/reviews";
 import { fakeSystems, ivy } from "../test-utils/systems";
@@ -453,6 +454,7 @@ describe("the system map", () => {
     reviews = mapped();
     go("#/reviews/r-1");
     render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "System map" }));
     const map = await screen.findByRole("region", { name: "System map" });
     expect(within(map).getByText(/1 agent, 2 tools, 3 kinds of data/)).toBeInTheDocument();
     expect(within(map).getByRole("link", { name: "AI-BOM" })).toHaveAttribute(
@@ -471,6 +473,7 @@ describe("the system map", () => {
     reviews = mapped();
     go("#/reviews/r-1");
     render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "System map" }));
     const map = await screen.findByRole("region", { name: "System map" });
     await user.click(within(map).getByRole("button", { name: "Correct" }));
     const box = within(map).getByRole("textbox", { name: "The map, as JSON" });
@@ -501,6 +504,7 @@ describe("the system map", () => {
     );
     go("#/reviews/r-1");
     render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "System map" }));
     const map = await screen.findByRole("region", { name: "System map" });
     await user.click(within(map).getByRole("button", { name: "Correct" }));
     await user.type(
@@ -510,6 +514,58 @@ describe("the system map", () => {
     await user.click(within(map).getByRole("button", { name: "Save the map" }));
     const alert = await within(map).findByRole("alert");
     expect(alert).toHaveTextContent("delete_claim, which isn't in tools");
+  });
+});
+
+describe("the threat model", () => {
+  const waiting = () => {
+    const fake = fakeReviews(
+      aReview({
+        status: "waiting_for_plan",
+        phase: "plan",
+        threatSummary: "The main risk is reading another policy's records.",
+      }),
+    );
+    fake.state.threats = someThreats();
+    return fake;
+  };
+
+  it("shows each threat with its checked layer and risk, and the plan button", async () => {
+    reviews = waiting();
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    const model = await screen.findByRole("region", { name: "Threat model" });
+    expect(screen.getByText("Threat model to accept")).toBeInTheDocument();
+    expect(within(model).getByText("2 threats: 0 accepted, 0 dropped, 2 open")).toBeVisible();
+    expect(within(model).getAllByText("3 Agent Frameworks")).toHaveLength(2);
+    expect(within(model).getByText("ASI03 Identity & Privilege Abuse")).toBeVisible();
+    expect(
+      within(model).getByRole("button", { name: "Accept the rest and run the tests" }),
+    ).toBeEnabled();
+  });
+
+  it("drops a threat with a reason, then accepts the plan and follows the tests", async () => {
+    const user = userEvent.setup();
+    reviews = waiting();
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    const model = await screen.findByRole("region", { name: "Threat model" });
+    await user.click(within(model).getByRole("button", { name: "Drop t2" }));
+    await user.type(within(model).getByRole("textbox", { name: "Why drop it" }), "Not this time.");
+    await user.click(within(model).getByRole("button", { name: "Drop" }));
+    expect(reviews.calls.decideThreat).toHaveBeenCalledWith("r-1", "t2", {
+      status: "dropped",
+      reason: "Not this time.",
+    });
+    expect(await within(model).findByText("Not this time.")).toBeVisible();
+    await user.click(
+      within(model).getByRole("button", { name: "Accept the rest and run the tests" }),
+    );
+    expect(reviews.calls.acceptPlan).toHaveBeenCalledWith("r-1", true);
+    expect(
+      await within(model).findByText(/1 fixed tests, and engine tests bola \(t1\)/),
+    ).toBeVisible();
+    expect(screen.getByText("Queued")).toBeInTheDocument();
   });
 });
 
