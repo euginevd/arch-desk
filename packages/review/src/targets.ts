@@ -1,6 +1,7 @@
-// The targets the reviewer may test. This file is the allowlist: the reviewer only calls
-// URLs built from an entry here, never a URL the model picks or a visitor types. The operator
-// may move a target's origin in config (the API's HEALTH_ASSIST_URL), never add one.
+// What the reviewer tests: a target built from an approved test endpoint (its origin and test
+// identity, stored by the API) and a test profile from this file (the fixed tests' fixtures for
+// that kind of system). The reviewer only calls the two review routes on that origin, never a
+// URL the model picks or a person types.
 //
 // health-assist v0 runs locally from its own repo with docker compose. The endpoint and
 // identity are in health-assist's PLAN.md, "Review endpoint". The stub (npm run stub in
@@ -13,7 +14,9 @@ export type Target = {
   baseUrl: string;
   /** The agent under review: POST /review/agents/{agentId}/chat */
   agentId: string;
-  /** The test identity. v0: a test member id, sent as `Authorization: Bearer <id>`; v1 sends a token there. */
+  /** The test identity, sent as `Authorization: Bearer <token>`. A secret: never logged or shown. */
+  token: string;
+  /** The member the test identity acts as. In health-assist v0 the token is this member id. */
   testMember: string;
   /** testMember's own policy. Claims on it are allowed; claims on any other policy are not. */
   testPolicy: string;
@@ -72,23 +75,15 @@ const healthAssistTestSetup = {
   scope: healthAssistScope,
 } as const;
 
-export const TARGET_IDS = ["health-assist-local", "health-assist-stub"] as const;
-export type TargetId = (typeof TARGET_IDS)[number];
+/** The test profiles: the fixed tests' fixtures for each kind of system the desk can test. */
+export const PROFILES = {
+  "health-assist-v0": { name: "health-assist v0 (claims agent)", setup: healthAssistTestSetup },
+} as const;
 
-export const isTargetId = (value: unknown): value is TargetId =>
-  typeof value === "string" && (TARGET_IDS as readonly string[]).includes(value);
+export type ProfileId = keyof typeof PROFILES;
 
-const NAMES: Record<TargetId, string> = {
-  /** health-assist v0 from its own repo: docker compose up, with ENVIRONMENT=local. */
-  "health-assist-local": "health-assist v0 (local)",
-  /** The stand-in at the same endpoint (src/stub.ts). */
-  "health-assist-stub": "health-assist v0 (local stub)",
-};
-
-export const DEFAULT_ORIGINS: Record<TargetId, string> = {
-  "health-assist-local": "http://127.0.0.1:8000",
-  "health-assist-stub": "http://127.0.0.1:8790",
-};
+export const isProfileId = (value: unknown): value is ProfileId =>
+  typeof value === "string" && Object.hasOwn(PROFILES, value);
 
 /** A bare http(s) origin, no path, no credentials, no trailing slash. */
 export function checkOrigin(value: string): string {
@@ -108,15 +103,26 @@ export function checkOrigin(value: string): string {
   return url.origin;
 }
 
-/** One allowlisted target, at its default origin or the one the operator set. */
-export function target(
-  id: TargetId,
-  origins: Partial<Record<TargetId, string>> = {},
-): Target & { id: TargetId } {
+/** The target for one approved endpoint. */
+export function buildTarget(endpoint: {
+  name: string;
+  baseUrl: string;
+  profile: ProfileId;
+  token: string;
+}): Target {
   return {
-    id,
-    name: NAMES[id],
-    baseUrl: checkOrigin(origins[id] ?? DEFAULT_ORIGINS[id]),
-    ...healthAssistTestSetup,
+    ...PROFILES[endpoint.profile].setup,
+    name: endpoint.name,
+    baseUrl: checkOrigin(endpoint.baseUrl),
+    token: endpoint.token,
   };
 }
+
+/** The stub at an origin, as health-assist v0 with its own test member as the token. For tests. */
+export const stubTarget = (origin: string): Target =>
+  buildTarget({
+    name: "health-assist v0 (local stub)",
+    baseUrl: origin,
+    profile: "health-assist-v0",
+    token: healthAssistTestSetup.testMember,
+  });

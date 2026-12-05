@@ -1,11 +1,5 @@
-import {
-  type Budgets,
-  isTargetId,
-  type LanguageModel,
-  runReview,
-  target,
-  type TargetId,
-} from "@arcvault/review";
+import { type Budgets, type LanguageModel, runReview } from "@arcvault/review";
+import { type Prepared, type Prepare, Refused } from "./prepare.js";
 import type { Review, Reviews } from "./reviews.js";
 
 // The job runner: takes queued reviews from the database one at a time and runs each outside
@@ -15,8 +9,8 @@ import type { Review, Reviews } from "./reviews.js";
 export interface RunnerOptions {
   data: Reviews;
   model: LanguageModel;
-  /** Where each allowlisted target runs, when not at its default origin. */
-  origins: Partial<Record<TargetId, string>>;
+  /** Reads the review's sources from the database: an approved endpoint and the repository. */
+  prepare: Prepare;
   budgets: Partial<Budgets>;
   /** How often to look for queued work and for the stop button, in milliseconds. */
   pollMs?: number;
@@ -66,8 +60,18 @@ export function createRunner(opts: RunnerOptions): Runner {
     ) => data.addEvent(review, kind, payload, agent);
     await say("status", { status: "running" });
 
-    if (!isTargetId(review.target)) {
-      const reason = `The system's review target isn't on the allowlist: ${review.target ?? "none"}.`;
+    let sources: Prepared;
+    try {
+      sources = await opts.prepare(review);
+      if (sources.repo) await data.recordCommit(review.id, sources.repo.commit);
+    } catch (error) {
+      const reason =
+        error instanceof Refused ? error.message : "The review couldn't read its sources.";
+      if (!(error instanceof Refused)) {
+        log(
+          `Review ${review.id} couldn't start: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
       await data.finish(review.id, { status: "failed", reason, tokens: 0 });
       await say("status", { status: "failed", reason });
       return;
@@ -85,7 +89,8 @@ export function createRunner(opts: RunnerOptions): Runner {
 
     try {
       const outcome = await runReview({
-        target: target(review.target, opts.origins),
+        target: sources.target,
+        repo: sources.repo,
         model: opts.model,
         modelId: review.model ?? "unknown",
         signal: stop.signal,

@@ -8,20 +8,16 @@ export type ReviewStatus =
 
 export const ACTIVE: readonly ReviewStatus[] = ["queued", "running"];
 
-export interface System {
-  id: string;
-  orgId: string;
-  orgName: string;
-  name: string;
-  reviewTarget: string | null;
-}
-
 export interface Review {
   id: string;
   orgId: string;
   systemId: string;
   status: ReviewStatus;
+  /** The test endpoint's origin, or null for a design review. */
   target: string | null;
+  /** The repository the review read, and the commit it read it at. */
+  repoFullName: string | null;
+  commitSha: string | null;
   model: string | null;
   methodVersion: string;
   stopRequested: boolean;
@@ -48,6 +44,8 @@ interface ReviewRow {
   system_id: string;
   status: ReviewStatus;
   target: string | null;
+  repo_full_name: string | null;
+  commit_sha: string | null;
   model: string | null;
   method_version: string;
   stop_requested: boolean;
@@ -67,6 +65,8 @@ const toReview = (row: ReviewRow): Review => ({
   systemId: row.system_id,
   status: row.status,
   target: row.target,
+  repoFullName: row.repo_full_name,
+  commitSha: row.commit_sha,
   model: row.model,
   methodVersion: row.method_version,
   stopRequested: row.stop_requested,
@@ -109,40 +109,12 @@ export function reviews(db: Db) {
   return {
     addEvent,
 
-    async systems(): Promise<(System & { activeReview: string | null })[]> {
-      const { rows } = await db.query<{
-        id: string;
-        org_id: string;
-        org_name: string;
-        name: string;
-        review_target: string | null;
-        active_review: string | null;
-      }>(
-        `SELECT s.id, s.org_id, o.name AS org_name, s.name, s.review_target,
-                (SELECT r.id FROM reviews r
-                  WHERE r.system_id = s.id AND r.status IN ('queued', 'running') LIMIT 1) AS active_review
-           FROM ai_systems s JOIN organisations o ON o.id = s.org_id
-          ORDER BY o.name, s.name`,
-      );
-      return rows.map((row) => ({
-        id: row.id,
-        orgId: row.org_id,
-        orgName: row.org_name,
-        name: row.name,
-        reviewTarget: row.review_target,
-        activeReview: row.active_review,
-      }));
-    },
-
-    async system(id: string): Promise<System | null> {
-      const all = await this.systems();
-      return all.find((each) => each.id === id) ?? null;
-    },
-
     /** Queues a review and logs who asked. Refused while the system has one queued or running. */
     async queue(input: {
-      system: System;
-      target: string;
+      system: { id: string; orgId: string };
+      /** The approved endpoint's origin, or null for a design review. */
+      target: string | null;
+      repoFullName: string | null;
       model: string;
       methodVersion: string;
       byId: string;
@@ -150,13 +122,15 @@ export function reviews(db: Db) {
       try {
         return await db.transaction(async (tx) => {
           const { rows } = await tx.query<ReviewRow>(
-            `INSERT INTO reviews (org_id, system_id, method_version, status, target, model, started_by)
-             VALUES ($1, $2, $3, 'queued', $4, $5, $6) RETURNING *`,
+            `INSERT INTO reviews
+               (org_id, system_id, method_version, status, target, repo_full_name, model, started_by)
+             VALUES ($1, $2, $3, 'queued', $4, $5, $6, $7) RETURNING *`,
             [
               input.system.orgId,
               input.system.id,
               input.methodVersion,
               input.target,
+              input.repoFullName,
               input.model,
               input.byId,
             ],
@@ -169,7 +143,12 @@ export function reviews(db: Db) {
             [
               input.byId,
               input.system.orgId,
-              JSON.stringify({ review: row.id, system: input.system.id, target: input.target }),
+              JSON.stringify({
+                review: row.id,
+                system: input.system.id,
+                target: input.target,
+                repo: input.repoFullName,
+              }),
             ],
           );
           return toReview(row);
@@ -257,6 +236,14 @@ export function reviews(db: Db) {
           [byId, review.orgId, JSON.stringify({ review: review.id })],
         );
       });
+    },
+
+    /** The commit the review read, once the runner has resolved the repository's ref. */
+    async recordCommit(id: string, sha: string): Promise<void> {
+      await db.query("UPDATE reviews SET commit_sha = $2, updated_at = now() WHERE id = $1", [
+        id,
+        sha,
+      ]);
     },
 
     async stopRequested(id: string): Promise<boolean> {

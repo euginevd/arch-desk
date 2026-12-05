@@ -2,6 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type Api, ApiError, type Customers, type FlagChange, type Me, type Method } from "../api";
+import { fakeSystems, ivy } from "../test-utils/systems";
 import { Desk } from "./Desk";
 import { parseDeskPage } from "./routes";
 
@@ -38,6 +39,7 @@ const setFeature = vi.fn((org: string, feature: string, on: boolean, reason: str
 const signOut = vi.fn(() => Promise.resolve());
 let failLoad = false;
 let evals: Method["cards"][number]["evals"] = null;
+let systems = fakeSystems([ivy()], "Alex Reid");
 
 const method = (): Method => ({
   version: "0.1.0",
@@ -104,6 +106,7 @@ function fakeApi(): Api {
     ),
     setFeature,
     method: vi.fn(() => Promise.resolve(method())),
+    ...systems.api,
   };
 }
 
@@ -131,6 +134,7 @@ beforeEach(() => {
   refuse = null;
   failLoad = false;
   evals = null;
+  systems = fakeSystems([ivy()], "Alex Reid");
   vi.clearAllMocks();
 });
 
@@ -143,7 +147,7 @@ describe("the desk", () => {
       within(nav)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Home", "Customers", "Runs", "Sign-off", "Agents", "Settings"]);
+    ).toEqual(["Home", "Customers", "Systems", "Runs", "Sign-off", "Agents", "Settings"]);
   });
 
   it("shows unbuilt pages as coming soon, and an unknown page as missing", async () => {
@@ -295,6 +299,79 @@ describe("agents", () => {
     const card = await screen.findByRole("article", { name: "Reviewer" });
     expect(within(card).getByText("3 of 4 passed")).toBeInTheDocument();
     expect(within(card).getByText(/Fail: Every test holds/)).toHaveTextContent("(proposed no-go)");
+  });
+});
+
+describe("systems", () => {
+  const card = async () =>
+    within(
+      (await screen.findByRole("heading", { name: "Ivy, the member assistant" })).closest(
+        "article",
+      ) as HTMLElement,
+    );
+
+  it("connects health-assist's repo and endpoint, then approves the endpoint", async () => {
+    const user = userEvent.setup();
+    go("#/systems");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    const ivyCard = await card();
+    expect(ivyCard.getByText("Not connected")).toBeInTheDocument();
+
+    await user.click(ivyCard.getByRole("button", { name: "Connect" }));
+    await user.type(ivyCard.getByLabelText("Repository"), "euginevd/health-assist");
+    await user.click(ivyCard.getByRole("button", { name: "Connect" }));
+    expect(await ivyCard.findByText("euginevd/health-assist")).toBeInTheDocument();
+    expect(systems.calls.connectRepo).toHaveBeenCalledWith(
+      null,
+      "health-assist-ivy",
+      "euginevd/health-assist",
+      "main",
+    );
+
+    await user.click(ivyCard.getByRole("button", { name: "Add" }));
+    const token = ivyCard.getByLabelText("Test identity token");
+    expect(token).toHaveAttribute("type", "password");
+    await user.type(ivyCard.getByLabelText("Origin"), "http://127.0.0.1:8000");
+    await user.type(token, "M-1001");
+    await user.click(ivyCard.getByRole("button", { name: "Save endpoint" }));
+    expect(await ivyCard.findByText("Waiting for the architect")).toBeInTheDocument();
+    expect(ivyCard.queryByDisplayValue("M-1001")).toBeNull();
+
+    await user.click(ivyCard.getByRole("button", { name: "Approve" }));
+    expect(await ivyCard.findByText(/Approved by Alex Reid/)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Reviews can test it now.");
+  });
+
+  it("links to the GitHub App when it isn't installed on the repo", async () => {
+    const user = userEvent.setup();
+    go("#/systems");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    const ivyCard = await card();
+    await user.click(ivyCard.getByRole("button", { name: "Connect" }));
+    await user.type(ivyCard.getByLabelText("Repository"), "acme/not-installed");
+    await user.click(ivyCard.getByRole("button", { name: "Connect" }));
+    expect(await ivyCard.findByRole("alert")).toHaveTextContent(/Install the ArcVault desk/);
+    expect(ivyCard.getByRole("link", { name: "Install the GitHub App" })).toHaveAttribute(
+      "href",
+      "https://github.com/apps/arcvault-desk/installations/new",
+    );
+  });
+
+  it("adds a system for a customer", async () => {
+    const user = userEvent.setup();
+    go("#/systems");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("button", { name: "Add a system" }));
+    const form = screen.getByRole("form", { name: "Add a system" });
+    await user.selectOptions(within(form).getByLabelText("Customer"), "bank-assist");
+    await user.type(within(form).getByLabelText("Name"), "Bank agent");
+    await user.click(within(form).getByRole("button", { name: "Add system" }));
+    expect(await screen.findByRole("heading", { name: "Bank agent" })).toBeInTheDocument();
+    expect(systems.calls.addSystem).toHaveBeenCalledWith(null, {
+      org: "bank-assist",
+      name: "Bank agent",
+      description: "",
+    });
   });
 });
 

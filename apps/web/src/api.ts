@@ -101,12 +101,43 @@ export const MethodSchema = z.object({
 export type Method = z.infer<typeof MethodSchema>;
 export type AgentCard = Method["cards"][number];
 
-const ErrorSchema = z.object({ error: z.string() });
+export const SystemSchema = z.object({
+  id: z.string(),
+  orgId: z.string(),
+  orgName: z.string(),
+  name: z.string(),
+  description: z.string(),
+  repo: z
+    .object({ fullName: z.string(), ref: z.string(), connectedAt: z.string().nullable() })
+    .nullable(),
+  endpoint: z
+    .object({
+      baseUrl: z.string(),
+      profile: z.string(),
+      profileName: z.string().nullable(),
+      hasToken: z.boolean(),
+      status: z.enum(["pending", "approved"]),
+      addedBy: z.string(),
+      addedAt: z.string(),
+      approvedBy: z.string().nullable(),
+      approvedAt: z.string().nullable(),
+    })
+    .nullable(),
+  activeReview: z.string().nullable(),
+});
+export type AiSystem = z.infer<typeof SystemSchema>;
+
+export const ProfileSchema = z.object({ id: z.string(), name: z.string() });
+export type TestProfile = z.infer<typeof ProfileSchema>;
+
+const ErrorSchema = z.object({ error: z.string(), installUrl: z.string().optional() });
 
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Where to install the GitHub App, when that's what's missing. */
+    readonly installUrl?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -117,7 +148,7 @@ export const isUnauthorised = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 401;
 
 interface Request {
-  method?: "GET" | "POST" | "PUT";
+  method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: string;
   headers?: Record<string, string>;
 }
@@ -141,6 +172,9 @@ async function call(path: string, init: Request = {}): Promise<unknown> {
     throw new ApiError(
       response.status,
       parsed.success ? parsed.data.error : "Something went wrong.",
+      parsed.success && parsed.data.installUrl?.startsWith("https://github.com/")
+        ? parsed.data.installUrl
+        : undefined,
     );
   }
   return body;
@@ -154,6 +188,19 @@ export function createApi(side: Side) {
       headers: { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+
+  const systemsBase = (org: string | null) =>
+    org === null ? `${prefix}/systems` : `${prefix}/orgs/${encodeURIComponent(org)}/systems`;
+  const systemAt = (org: string | null, id: string) =>
+    `${systemsBase(org)}/${encodeURIComponent(id)}`;
+  const sendSystem = async (method: "POST" | "PUT" | "DELETE", path: string, body?: unknown) =>
+    SystemSchema.parse(
+      await call(path, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      }),
+    );
 
   return {
     side,
@@ -190,6 +237,28 @@ export function createApi(side: Side) {
     async changes(): Promise<FlagChange[]> {
       return z.array(FlagChangeSchema).parse(await call(`${prefix}/changes`));
     },
+    async profiles(): Promise<TestProfile[]> {
+      return z.array(ProfileSchema).parse(await call(`${prefix}/profiles`));
+    },
+    // AI systems and their sources. On the desk, every customer's (org null); in the console,
+    // one organisation's.
+    async listSystems(org: string | null): Promise<AiSystem[]> {
+      return z.array(SystemSchema).parse(await call(systemsBase(org)));
+    },
+    addSystem: (org: string | null, input: { org?: string; name: string; description: string }) =>
+      sendSystem("POST", systemsBase(org), input),
+    connectRepo: (org: string | null, id: string, repo: string, ref: string) =>
+      sendSystem("PUT", `${systemAt(org, id)}/repo`, { repo, ref }),
+    removeRepo: (org: string | null, id: string) =>
+      sendSystem("DELETE", `${systemAt(org, id)}/repo`),
+    setEndpoint: (
+      org: string | null,
+      id: string,
+      endpoint: { baseUrl: string; profile: string; token: string },
+    ) => sendSystem("PUT", `${systemAt(org, id)}/endpoint`, endpoint),
+    removeEndpoint: (org: string | null, id: string) =>
+      sendSystem("DELETE", `${systemAt(org, id)}/endpoint`),
+    approveEndpoint: (id: string) => sendSystem("POST", `${systemAt(null, id)}/endpoint/approve`),
     async testAccounts(): Promise<TestAccount[]> {
       return z.array(TestAccountSchema).parse(await call(`${prefix}/test-accounts`));
     },

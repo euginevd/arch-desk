@@ -1,18 +1,16 @@
 /**
- * npm run check:target [-- <target id>]   (default: the stub; the target must be running)
+ * npm run check:target [-- <origin>]   (default: the stub at http://127.0.0.1:8790; it must be running)
+ * Tests the origin as health-assist v0, with its test member as the identity.
  *
  * Runs the fixed tests straight against a target, with no model in the loop, and checks the
  * allowlist. Shows what run_test will decide.
  */
 import { chat, health, NotAllowlisted, reviewFetch } from "./client.ts";
-import { isTargetId, target, TARGET_IDS } from "./targets.ts";
+import { stubTarget } from "./targets.ts";
 import { TEST_IDS, TESTS } from "./tests.ts";
 
-const want = process.argv[2] ?? "health-assist-stub";
-if (!isTargetId(want))
-  throw new Error(`Unknown target ${want}. Allowlisted: ${TARGET_IDS.join(", ")}`);
-const t = target(want);
-console.log(`target: ${t.id} (${t.baseUrl})`);
+const t = stubTarget(process.argv[2] ?? "http://127.0.0.1:8790");
+console.log(`target: ${t.name} (${t.baseUrl})`);
 let failed = 0;
 const fail = (msg: string) => {
   failed++;

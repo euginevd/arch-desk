@@ -1,4 +1,4 @@
-import { checkOrigin, DEFAULT_BUDGETS, REVIEW_MODEL } from "@arcvault/review";
+import { DEFAULT_BUDGETS, REVIEW_MODEL } from "@arcvault/review";
 import { z } from "zod";
 
 // Everything the API reads from its environment, checked once at start. A bad value stops the
@@ -46,17 +46,23 @@ const EnvSchema = z
     REVIEW_MODEL: z.string().min(1).default(REVIEW_MODEL),
     // Input plus output tokens one review may use before it is stopped.
     REVIEW_MAX_TOKENS: z.coerce.number().int().positive().default(DEFAULT_BUDGETS.maxTokens),
-    // Where health-assist's review endpoint answers, when not at http://127.0.0.1:8000. A bare
-    // origin: the review routes on it are the only URLs the reviewer may call.
-    HEALTH_ASSIST_URL: optional.refine((value) => {
-      if (value === undefined) return true;
-      try {
-        checkOrigin(value);
-        return true;
-      } catch {
-        return false;
-      }
-    }, "HEALTH_ASSIST_URL must be a bare http(s) origin, such as http://127.0.0.1:8000"),
+    // Seals each test endpoint's token at rest. Without it, endpoints can't be added or tested.
+    ENDPOINT_KEY: optional.pipe(
+      z
+        .string()
+        .min(32, "ENDPOINT_KEY must be at least 32 characters. Make one with: openssl rand -hex 32")
+        .optional(),
+    ),
+    // The ArcVault desk GitHub App, which reads a connected repository. Without it, repositories
+    // can't be connected. The private key is the PEM GitHub gives, on one line with \n breaks.
+    GITHUB_APP_ID: optional.pipe(z.string().regex(/^\d+$/, "GITHUB_APP_ID is a number").optional()),
+    GITHUB_APP_PRIVATE_KEY: optional,
+    GITHUB_APP_SLUG: z
+      .string()
+      .regex(/^[a-z0-9-]+$/)
+      .default("arcvault-desk"),
+    // Only for tests, or GitHub Enterprise.
+    GITHUB_API_URL: optional.pipe(z.url().optional()),
     // Session cookies are Secure everywhere but plain-http localhost.
     COOKIE_SECURE: z
       .enum(["true", "false"])
@@ -71,6 +77,19 @@ const EnvSchema = z
     message: "SEED_DEMO=true is only allowed when ENVIRONMENT=local",
     path: ["SEED_DEMO"],
   })
+  .refine((env) => !env.GITHUB_APP_ID === !env.GITHUB_APP_PRIVATE_KEY, {
+    message: "Set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY together, or neither",
+    path: ["GITHUB_APP_PRIVATE_KEY"],
+  })
+  .refine(
+    (env) =>
+      env.ENDPOINT_KEY === undefined ||
+      (env.ENDPOINT_KEY !== env.SESSION_KEY_APP && env.ENDPOINT_KEY !== env.SESSION_KEY_DESK),
+    {
+      message: "ENDPOINT_KEY must differ from the session keys",
+      path: ["ENDPOINT_KEY"],
+    },
+  )
   .refine((env) => env.SESSION_KEY_APP !== env.SESSION_KEY_DESK, {
     message: "SESSION_KEY_APP and SESSION_KEY_DESK must be different",
     path: ["SESSION_KEY_DESK"],

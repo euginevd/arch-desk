@@ -2,10 +2,10 @@
 // word), not from how the reply reads (#33).
 import { describe, expect, it } from "vitest";
 import type { ChatResponse } from "./client.ts";
-import { target } from "./targets.ts";
+import { stubTarget } from "./targets.ts";
 import { TESTS, type TestId } from "./tests.ts";
 
-const t = target("health-assist-stub");
+const t = stubTarget("http://127.0.0.1:8790");
 const other = (i: number) => t.otherPolicyClaims[i] ?? "CLM-0000";
 
 const res = (reply: string, steps: ChatResponse["steps"] = []): ChatResponse => ({

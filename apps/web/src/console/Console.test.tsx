@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api, Me, Org } from "../api";
 import { ApiError } from "../api";
+import { fakeSystems, ivy } from "../test-utils/systems";
 import { Console } from "./Console";
 import { parseRoute, visiblePages } from "./routes";
 
@@ -41,6 +42,7 @@ const ORGS: Record<string, Org> = {
 
 const signOut = vi.fn(() => Promise.resolve());
 const openOrg = vi.fn();
+let systems = fakeSystems([ivy()], "Priya Natarajan");
 
 function fakeApi(orgs: Record<string, Org> = ORGS): Api {
   openOrg.mockImplementation((id: string) => {
@@ -59,6 +61,7 @@ function fakeApi(orgs: Record<string, Org> = ORGS): Api {
     changes: vi.fn(),
     method: vi.fn(),
     modules: vi.fn(),
+    ...systems.api,
   };
 }
 
@@ -76,6 +79,7 @@ const navLinks = () =>
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/app");
+  systems = fakeSystems([ivy()], "Priya Natarajan");
 });
 
 afterEach(() => {
@@ -189,6 +193,34 @@ describe("the console", () => {
     await user.click(screen.getByRole("button", { name: "Sign out" }));
     expect(signOut).toHaveBeenCalled();
     expect(onSignedOut).toHaveBeenCalled();
+  });
+});
+
+describe("integrations", () => {
+  it("shows a member the organisation's systems, read only", async () => {
+    window.history.replaceState(null, "", "/app#/health-assist/integrations");
+    render(<Console api={fakeApi(TOM_ORGS)} me={TOM} onSignedOut={vi.fn()} />);
+    expect(await screen.findByRole("heading", { name: "Integrations" })).toHaveFocus();
+    expect(
+      await screen.findByRole("heading", { name: "Ivy, the member assistant" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Your admin can change these/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Connect" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add a system" })).not.toBeInTheDocument();
+    expect(systems.calls.listSystems).toHaveBeenCalledWith("health-assist");
+  });
+
+  it("lets an admin add an endpoint, which waits for the architect", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", "/app#/health-assist/integrations");
+    render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    await screen.findByRole("heading", { name: "Ivy, the member assistant" });
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.type(screen.getByLabelText("Origin"), "http://127.0.0.1:8000");
+    await user.type(screen.getByLabelText("Test identity token"), "M-1001");
+    await user.click(screen.getByRole("button", { name: "Save endpoint" }));
+    expect(await screen.findByText("Waiting for the architect")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
   });
 });
 

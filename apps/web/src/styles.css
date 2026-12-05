@@ -1123,6 +1123,155 @@ main.console-main {
   color: var(--bad);
 }
 
+/* ---------- Systems and integrations ---------- */
+
+.systems-add {
+  margin-top: 4px;
+}
+.systems-notice {
+  max-width: 920px;
+  margin: 0 0 12px;
+}
+.system-card {
+  max-width: 920px;
+  margin-top: 14px;
+  padding: 18px 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.system-card .agent-head h2 {
+  font: 400 24px/1.2 var(--font-serif);
+  letter-spacing: -0.01em;
+}
+.sources {
+  margin-top: 14px;
+  border-top: 1px solid var(--line-2);
+}
+.source {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+.sources > :last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.source dl {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 16px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.source dt {
+  font: 400 11.5px/1.4 var(--font-mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.source dd {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+}
+.source-value {
+  font: 400 14.5px/1.4 var(--font-mono);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.source-meta {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.source-ok {
+  color: var(--ok);
+}
+.source-wait {
+  color: #8a5a00;
+  font-weight: 500;
+}
+.source-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.button.ghost.approve {
+  border-color: var(--teal-edge);
+  background: var(--teal-tint);
+  color: var(--teal);
+}
+.button.ghost.approve:not(:disabled):hover {
+  border-color: var(--teal);
+}
+.source-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+  margin: 4px 0 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--teal-edge);
+  border-radius: 12px;
+  background: rgb(227 240 240 / 35%);
+}
+.source-form.add-form {
+  max-width: 920px;
+  margin: 4px 0 6px;
+  background: var(--card);
+}
+.source-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--ink);
+}
+.source-form .wide,
+.source-form .confirm-actions,
+.source-form .field-error {
+  grid-column: 1 / -1;
+}
+.source-form .confirm-actions {
+  margin-top: 2px;
+}
+.source-form input,
+.source-form select {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font: 400 14.5px/1.3 var(--font-sans);
+}
+.source-form input[name="repo"],
+.source-form input[name="ref"],
+.source-form input[name="baseUrl"],
+.source-form input[name="token"] {
+  font-family: var(--font-mono);
+}
+.source-form input:focus-visible,
+.source-form select:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+.source-help {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+.system-card > .field-error {
+  margin-top: 8px;
+}
+
 /* ---------- Smaller screens ---------- */
 
 /* Shorter windows (laptops): trim the card's spacing, not its content, so it still fits. */
@@ -1196,6 +1345,16 @@ main.console-main {
   }
   .signin-card h1 {
     font-size: 30px;
+  }
+  .source,
+  .source dl {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .source-form {
+    grid-template-columns: 1fr;
   }
 }
 

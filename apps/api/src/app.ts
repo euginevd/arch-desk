@@ -1,4 +1,4 @@
-import { Hono, type MiddlewareHandler } from "hono";
+import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
@@ -10,11 +10,22 @@ import { type Person, testAccounts } from "./accounts.js";
 import { type Audience, AUDIENCES } from "./audiences.js";
 import { catalogueView, FEATURES } from "./catalogue.js";
 import type { Config } from "./config.js";
+import { type Sealer, sealer } from "./crypto.js";
 import type { Db } from "./db.js";
+import { type GitHub, githubApp } from "./github.js";
 import { repo, type Repo } from "./repo.js";
 import { AlreadyRunning, reviews, type Reviews } from "./reviews.js";
 import type { Runner } from "./runner.js";
 import { readSession, signSession } from "./session.js";
+import {
+  AddSystemSchema,
+  connectRepo,
+  profilesView,
+  removeEndpoint,
+  removeRepo,
+  setEndpoint,
+} from "./system-routes.js";
+import { type System, systems, type Systems } from "./systems.js";
 
 interface Env {
   Variables: { person: Person };
@@ -23,6 +34,8 @@ interface Env {
 const TestSignInSchema = z.object({ account: z.string().min(1).max(64) });
 
 const StartReviewSchema = z.object({ system: z.string().min(1).max(100) });
+
+const DeskAddSystemSchema = AddSystemSchema.extend({ org: z.string().min(1).max(60) });
 
 /** How often the event stream looks for new events, and how long one connection stays open. */
 const STREAM_POLL_MS = 500;
@@ -67,9 +80,29 @@ export function gate(audience: Audience, config: Config, data: Repo): Middleware
 interface Deps {
   data: Repo;
   reviewData: Reviews;
+  systems: Systems;
+  /** null when the API has no ENDPOINT_KEY: endpoints can't be added. */
+  sealer: Sealer | null;
+  /** null when the API has no GitHub App: repositories can't be connected. */
+  github: GitHub | null;
   /** null when the API has no model key: reviews can't start. */
   runner: Runner | null;
 }
+
+/** The GitHub App from the settings, if they name one. */
+export function githubFrom(config: Config): GitHub | null {
+  return config.GITHUB_APP_ID && config.GITHUB_APP_PRIVATE_KEY
+    ? githubApp({
+        appId: config.GITHUB_APP_ID,
+        privateKey: config.GITHUB_APP_PRIVATE_KEY,
+        slug: config.GITHUB_APP_SLUG,
+        apiUrl: config.GITHUB_API_URL,
+      })
+    : null;
+}
+
+export const sealerFrom = (config: Config): Sealer | null =>
+  config.ENDPOINT_KEY ? sealer(config.ENDPOINT_KEY) : null;
 
 function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<Env> {
   const { data, reviewData, runner } = deps;
@@ -131,6 +164,73 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
         features: await data.features(membership.orgId),
       });
     });
+
+    // Integrations: the organisation's AI systems and their sources. Members read; admins add
+    // systems and connect sources. An endpoint added here waits for the architect's approval.
+    const ownSystem = async (c: Context<Env>, adminOnly: boolean) => {
+      const membership = c
+        .get("person")
+        .memberships.find((each) => each.orgId === c.req.param("org"));
+      if (!membership) {
+        return { error: c.json({ error: "You're not a member of that organisation." }, 403) };
+      }
+      if (adminOnly && membership.role !== "customer_admin") {
+        return { error: c.json({ error: "Only an admin can change integrations." }, 403) };
+      }
+      const id = c.req.param("system");
+      if (id === undefined) return { membership };
+      const system = await deps.systems.get(id);
+      if (system?.orgId !== membership.orgId) {
+        return { error: c.json({ error: "No such system." }, 404) };
+      }
+      return { membership, system };
+    };
+
+    routes.get("/profiles", (c) => c.json(profilesView()));
+
+    routes.get("/orgs/:org/systems", async (c) => {
+      const own = await ownSystem(c, false);
+      if (own.error) return own.error;
+      return c.json(await deps.systems.list(own.membership.orgId));
+    });
+
+    routes.post("/orgs/:org/systems", async (c) => {
+      const own = await ownSystem(c, true);
+      if (own.error) return own.error;
+      const body = AddSystemSchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) {
+        return c.json({ error: body.error.issues[0]?.message ?? "Give the system a name." }, 400);
+      }
+      const system = await deps.systems.add({
+        orgId: own.membership.orgId,
+        ...body.data,
+        byId: c.get("person").id,
+      });
+      return c.json(system, 201);
+    });
+
+    for (const [method, handler] of [
+      ["put", connectRepo],
+      ["delete", removeRepo],
+    ] as const) {
+      routes.on(method.toUpperCase(), "/orgs/:org/systems/:system/repo", async (c) => {
+        const own = await ownSystem(c, true);
+        if (own.error) return own.error;
+        if (!own.system) return c.json({ error: "No such system." }, 404);
+        return handler(c, own.system, c.get("person").id, deps);
+      });
+    }
+    for (const [method, handler] of [
+      ["put", setEndpoint],
+      ["delete", removeEndpoint],
+    ] as const) {
+      routes.on(method.toUpperCase(), "/orgs/:org/systems/:system/endpoint", async (c) => {
+        const own = await ownSystem(c, true);
+        if (own.error) return own.error;
+        if (!own.system) return c.json({ error: "No such system." }, 404);
+        return handler(c, own.system, c.get("person").id, deps);
+      });
+    }
   }
 
   // The architect's view of every customer, and the module switches. Every change needs a
@@ -168,25 +268,79 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
     // The versioned method: each agent card, its version and changelog, and its eval result.
     routes.get("/method", (c) => c.json(methodView()));
 
-    routes.get("/systems", async (c) => c.json(await reviewData.systems()));
+    // AI systems and their sources, for every customer. The architect approves each endpoint
+    // before it can be tested: approved endpoints are the reviewer's allowlist.
+    routes.get("/systems", async (c) => c.json(await deps.systems.list()));
+
+    routes.get("/profiles", (c) => c.json(profilesView()));
+
+    routes.post("/systems", async (c) => {
+      const body = DeskAddSystemSchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) {
+        return c.json({ error: body.error.issues[0]?.message ?? "Give the system a name." }, 400);
+      }
+      const org = await data.org(body.data.org);
+      if (!org) return c.json({ error: "No such customer." }, 404);
+      const system = await deps.systems.add({
+        orgId: org.id,
+        name: body.data.name,
+        description: body.data.description,
+        byId: c.get("person").id,
+      });
+      return c.json(system, 201);
+    });
+
+    const deskSystem =
+      (handler: (c: Context<Env>, system: System, byId: string, deps: Deps) => Promise<Response>) =>
+      async (c: Context<Env>) => {
+        const system = await deps.systems.get(c.req.param("system") ?? "");
+        if (!system) return c.json({ error: "No such system." }, 404);
+        return handler(c, system, c.get("person").id, deps);
+      };
+
+    routes.put("/systems/:system/repo", deskSystem(connectRepo));
+    routes.delete("/systems/:system/repo", deskSystem(removeRepo));
+    routes.put("/systems/:system/endpoint", deskSystem(setEndpoint));
+    routes.delete("/systems/:system/endpoint", deskSystem(removeEndpoint));
+    routes.post(
+      "/systems/:system/endpoint/approve",
+      deskSystem(async (c, system, byId) => {
+        if (!system.endpoint) return c.json({ error: "No endpoint is set." }, 404);
+        if (system.endpoint.status === "approved") {
+          return c.json({ error: "This endpoint is already approved." }, 409);
+        }
+        await deps.systems.approveEndpoint(system, byId);
+        return c.json(await deps.systems.get(system.id));
+      }),
+    );
 
     routes.get("/reviews", async (c) => c.json(await reviewData.list()));
 
     routes.post("/reviews", async (c) => {
       const body = StartReviewSchema.safeParse(await c.req.json().catch(() => null));
       if (!body.success) return c.json({ error: "Pick a system to review." }, 400);
-      const system = await reviewData.system(body.data.system);
+      const system = await deps.systems.get(body.data.system);
       if (!system) return c.json({ error: "No such system." }, 404);
       if (!runner) {
         return c.json({ error: "Reviews can't run yet: the API has no model key." }, 503);
       }
-      if (!system.reviewTarget) {
-        return c.json({ error: "This system has no review target set up yet." }, 409);
+      if (system.endpoint?.status === "pending") {
+        return c.json(
+          {
+            error:
+              "The test endpoint isn't approved yet. Approve it, or remove it to run a design review.",
+          },
+          409,
+        );
+      }
+      if (!system.repo && !system.endpoint) {
+        return c.json({ error: "Connect a repository or a test endpoint first." }, 409);
       }
       try {
         const review = await reviewData.queue({
           system,
-          target: system.reviewTarget,
+          target: system.endpoint?.baseUrl ?? null,
+          repoFullName: system.repo?.fullName ?? null,
           model: config.REVIEW_MODEL,
           methodVersion: METHOD.version,
           byId: c.get("person").id,
@@ -262,8 +416,20 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
   return routes;
 }
 
-export function createApp(config: Config, db: Db, runner: Runner | null = null): Hono<Env> {
-  const deps: Deps = { data: repo(db), reviewData: reviews(db), runner };
+export function createApp(
+  config: Config,
+  db: Db,
+  runner: Runner | null = null,
+  github: GitHub | null = githubFrom(config),
+): Hono<Env> {
+  const deps: Deps = {
+    data: repo(db),
+    reviewData: reviews(db),
+    systems: systems(db),
+    sealer: sealerFrom(config),
+    github,
+    runner,
+  };
   const app = new Hono<Env>();
   app.use("*", secureHeaders());
   // A state-changing request must come from the web app's own origin.

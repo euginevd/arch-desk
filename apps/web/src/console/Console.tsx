@@ -3,6 +3,7 @@ import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ApiError, type Api, type Me, type Org } from "../api";
 import { Sidebar } from "../components/Sidebar";
+import { Systems } from "../components/Systems";
 import { ROLE_LABELS } from "../sides";
 import { ICONS } from "./icons";
 import { OrgSwitcher } from "./OrgSwitcher";
@@ -17,6 +18,28 @@ interface ConsoleProps {
 type OrgState =
   | { status: "ready"; orgId: string; org: Org }
   | { status: "failed"; orgId: string; message: string };
+
+/** Integrations: the organisation's AI systems and their sources. Admins make changes. */
+function IntegrationsPage({ api, org }: { api: Api; org: Org }) {
+  const heading = useFocusHeading();
+  const admin = org.role === "customer_admin";
+  return (
+    <>
+      <header className="page-head">
+        <p className="eyebrow">{org.org.name}</p>
+        <h1 ref={heading} tabIndex={-1}>
+          Integrations
+        </h1>
+        <p className="page-lede">
+          Your AI systems and what the review agents read: each one&apos;s repository, and a test
+          endpoint the architect approves before it&apos;s tested.
+          {!admin && " Your admin can change these."}
+        </p>
+      </header>
+      <Systems api={api} org={org.org.id} canEdit={admin} canApprove={false} />
+    </>
+  );
+}
 
 function Page({ page, org, me }: { page: PageDef; org: Org; me: Me }) {
   const heading = useFocusHeading();
@@ -146,7 +169,9 @@ export function Console({ api, me, onSignedOut }: ConsoleProps) {
           </p>
         )}
         {org &&
-          (page ? (
+          (page?.id === "integrations" ? (
+            <IntegrationsPage key={org.org.id} api={api} org={org} />
+          ) : page ? (
             <Page key={`${org.org.id}/${page.id}`} page={page} org={org} me={me} />
           ) : (
             <Missing key={`${org.org.id}/${route.page}/${String(exists)}`} org={org} />

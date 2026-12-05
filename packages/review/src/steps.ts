@@ -13,6 +13,13 @@ export const GOLIVE_STEPS = {
     team: "white",
     agent: "reviewer",
   },
+  describe_repo: {
+    method: "assess",
+    sub: "scope",
+    stage: "scope",
+    team: "white",
+    agent: "design-reviewer",
+  },
   run_test: { method: "assess", sub: "test", stage: "test", team: "red", agent: "reviewer" },
   publish_decision: {
     method: "prove",
