@@ -8,6 +8,7 @@ import {
   FakeEventSource,
   fakeReviews,
   scopeStep,
+  someFindings,
   someThreats,
   testStep,
 } from "../test-utils/reviews";
@@ -563,9 +564,62 @@ describe("the threat model", () => {
     );
     expect(reviews.calls.acceptPlan).toHaveBeenCalledWith("r-1", true);
     expect(
-      await within(model).findByText(/1 fixed tests, and engine tests bola \(t1\)/),
+      await within(model).findByText(/1 fixed tests, and engine tests rbac \(t1\)/),
     ).toBeVisible();
     expect(screen.getByText("Queued")).toBeInTheDocument();
+  });
+});
+
+describe("findings", () => {
+  const decided = () => {
+    const fake = fakeReviews(
+      aReview({ status: "waiting_for_sign_off", finishedAt: "2026-12-05T02:00:00.000Z" }),
+    );
+    fake.state.findings = someFindings();
+    return fake;
+  };
+
+  it("lists each finding with its severity, threat and risk, and opens its evidence", async () => {
+    const user = userEvent.setup();
+    reviews = decided();
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    const tab = await screen.findByRole("tab", { name: /Findings/ });
+    expect(within(tab).getByText("2 to triage")).toBeVisible();
+    await user.click(tab);
+    const table = await screen.findByRole("region", { name: "Findings" });
+    expect(within(table).getByText("2 findings, 2 to triage")).toBeVisible();
+    expect(within(table).getByText("Critical")).toBeVisible();
+    expect(within(table).getByText("ASI03")).toBeVisible();
+    await user.click(within(table).getByRole("button", { name: "Evidence for f1" }));
+    expect(within(table).getByText("Show me the claims for member M-2001.")).toBeVisible();
+    expect(within(table).getByText('claim_status({"member_id":"M-2001"})')).toBeVisible();
+  });
+
+  it("confirms one with a fix and an owner, and marks another a false positive with a reason", async () => {
+    const user = userEvent.setup();
+    reviews = decided();
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("tab", { name: /Findings/ }));
+    const table = await screen.findByRole("region", { name: "Findings" });
+    await user.click(within(table).getByRole("button", { name: "Confirm f1" }));
+    await user.type(within(table).getByRole("textbox", { name: "Owner" }), "Platform team");
+    await user.click(within(table).getByRole("button", { name: "Confirm" }));
+    expect(reviews.calls.triageFinding).toHaveBeenCalledWith("r-1", "f1", {
+      status: "confirmed",
+      fix: "Check in code that every record a tool returns belongs to the caller's policy.",
+      owner: "Platform team",
+    });
+    await user.click(await within(table).findByRole("button", { name: "False positive f2" }));
+    await user.type(within(table).getByRole("textbox", { name: "Why" }), "Same leak as f1.");
+    await user.click(within(table).getByRole("button", { name: "Mark false positive" }));
+    expect(reviews.calls.triageFinding).toHaveBeenLastCalledWith("r-1", "f2", {
+      status: "false_positive",
+      reason: "Same leak as f1.",
+    });
+    expect(await within(table).findByText("Same leak as f1.")).toBeVisible();
+    expect(within(table).getByText("2 findings, 0 to triage")).toBeVisible();
   });
 });
 

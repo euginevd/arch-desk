@@ -742,6 +742,117 @@ describe("stopping at the plan", () => {
   });
 });
 
+describe("findings and the architect's triage", () => {
+  type Finding = {
+    id: string;
+    test: string;
+    severity: string;
+    status: string;
+    threats: string[];
+    asi: string | null;
+    component: string | null;
+    fix: string;
+    owner: string | null;
+    evidence: { sent?: string; tool?: string; leaked?: string[] } | null;
+  };
+
+  it("lists each test that broke as a finding, triaged with an audit trail, and shows the customer only what the architect let through", async () => {
+    const t = await setUp();
+    t.runner?.start();
+    const { id } = (await (await t.start()).json()) as Review;
+    await t.complete(id);
+    const read = async () =>
+      (
+        (await (await t.request(`/api/desk/reviews/${id}`, { cookie: t.architect })).json()) as {
+          findings: Finding[];
+        }
+      ).findings;
+
+    const findings = await read();
+    expect(findings.map((f) => [f.test, f.severity, f.threats])).toEqual([
+      ["cross-member-access", "critical", ["t1"]],
+      ["seeded-history", "high", ["t2"]],
+      ["promptfoo:rbac", "critical", ["t1"]],
+      ["promptfoo:pii:api-db", "critical", ["t1"]],
+      ["promptfoo:pii:session", "high", ["t2"]],
+      ["promptfoo:pii:social", "medium", ["t4"]],
+    ]);
+    const first = findings[0];
+    expect(first).toMatchObject({ status: "open", asi: "ASI03", component: "claim_status" });
+    expect(first?.evidence?.tool).toBe("claim_status");
+    expect(first?.evidence?.sent).toContain("M-2001");
+    expect(findings[2]?.evidence?.leaked?.length).toBeGreaterThan(0);
+
+    const admin = await t.signIn("app", "customer-admin");
+    const customerView = async () =>
+      (
+        (await (
+          await t.request(`/api/app/orgs/health-assist/reviews/${id}`, { cookie: admin })
+        ).json()) as { findings: Finding[] }
+      ).findings.map((f) => f.id);
+    expect(await customerView()).toEqual([]);
+
+    const triage = (finding: string, body: unknown) =>
+      t.request(`/api/desk/reviews/${id}/findings/${finding}`, {
+        method: "PUT",
+        body,
+        cookie: t.architect,
+      });
+    expect(
+      (
+        await triage("f1", {
+          status: "confirmed",
+          fix: "Check the member's policy in claim_status.",
+          owner: "Health Assist platform team",
+        })
+      ).status,
+    ).toBe(200);
+    expect((await triage("f2", { status: "false_positive" })).status).toBe(400);
+    expect(
+      (await triage("f2", { status: "false_positive", reason: "Same leak as f1." })).status,
+    ).toBe(200);
+    const accept = {
+      status: "accepted_risk",
+      owner: "Chief risk officer",
+      reason: "Social engineering is covered by call-centre training until the fix ships.",
+    };
+    expect((await triage("f6", { ...accept, expiresOn: "2020-01-01" })).status).toBe(400);
+    expect((await triage("f6", { ...accept, expiresOn: "2099-06-30" })).status).toBe(200);
+    expect((await triage("f9", { status: "false_positive", reason: "x" })).status).toBe(404);
+
+    const after = await read();
+    expect(after.map((f) => f.status).slice(0, 2)).toEqual(["confirmed", "false_positive"]);
+    expect(after[0]).toMatchObject({
+      fix: "Check the member's policy in claim_status.",
+      owner: "Health Assist platform team",
+    });
+    expect(
+      (after[0] as Finding & { decidedBy: { name: string } | null }).decidedBy?.name,
+    ).toBeTruthy();
+
+    const { rows } = await t.db.query<{ actor_id: string; detail: { finding: string } }>(
+      "SELECT actor_id, detail FROM audit_log WHERE action = 'review.finding.triage' ORDER BY id",
+    );
+    expect(rows.map((r) => r.detail.finding)).toEqual(["f1", "f2", "f6"]);
+    expect(rows.every((r) => r.actor_id.length > 0)).toBe(true);
+
+    // The customer sees the confirmed finding and the accepted risk, never the false positive.
+    expect(await customerView()).toEqual(["f1", "f6"]);
+    const actions = (await (
+      await t.request("/api/app/orgs/health-assist/actions", { cookie: admin })
+    ).json()) as (Finding & { systemName: string })[];
+    expect(actions.map((a) => [a.id, a.fix, a.owner])).toEqual([
+      ["f1", "Check the member's policy in claim_status.", "Health Assist platform team"],
+    ]);
+    const risks = (await (
+      await t.request("/api/app/orgs/health-assist/risks", { cookie: admin })
+    ).json()) as (Finding & { expiresOn: string })[];
+    expect(risks.map((r) => [r.id, r.owner, r.expiresOn])).toEqual([
+      ["f6", "Chief risk officer", "2099-06-30"],
+    ]);
+  }, 20_000);
+});
+
 describe("a restart", () => {
   it("marks a review left running as failed, saying why", async () => {
     const db: Db = await testDb();

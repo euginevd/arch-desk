@@ -54,6 +54,21 @@ const DecideThreatSchema = z.object({
   threat: z.unknown().optional(),
   reason: z.string().trim().min(1).max(500).optional(),
 });
+const TriageSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("confirmed"),
+    fix: z.string().trim().min(1).max(1000),
+    owner: z.string().trim().min(1).max(120),
+  }),
+  z.object({ status: z.literal("false_positive"), reason: z.string().trim().min(1).max(500) }),
+  z.object({
+    status: z.literal("accepted_risk"),
+    owner: z.string().trim().min(1).max(120),
+    expiresOn: z.iso.date(),
+    reason: z.string().trim().min(1).max(500),
+  }),
+  z.object({ status: z.literal("open") }),
+]);
 const AcceptPlanSchema = z.object({ acceptRest: z.boolean().default(false) });
 const CorrectMapSchema = z.object({ map: z.unknown(), reason: z.string().trim().min(1).max(500) });
 
@@ -157,9 +172,17 @@ function streamEvents(c: Context<Env>, reviewData: Reviews, review: Review) {
   });
 }
 
-/** The review with its events and the corrections to its map, as both sides read it. */
-async function reviewBody(reviewData: Reviews, review: Review) {
+/** What the customer sees of the findings: confirmed ones and accepted risks, never the rest. */
+const SHOWN_TO_CUSTOMER = new Set(["confirmed", "accepted_risk"]);
+
+/**
+ * The review with its events, the corrections to its map, its threats and its findings. The
+ * customer sees only the findings the architect confirmed or accepted as a risk.
+ */
+async function reviewBody(reviewData: Reviews, review: Review, side: "desk" | "app" = "desk") {
+  const findings = await reviewData.findings(review.id);
   return {
+    findings: side === "desk" ? findings : findings.filter((f) => SHOWN_TO_CUSTOMER.has(f.status)),
     review,
     events: await reviewData.events(review.id),
     mapEdits: await reviewData.mapEdits(review.id),
@@ -297,7 +320,7 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
     routes.get("/orgs/:org/reviews/:id", async (c) => {
       const own = await ownReview(c);
       if (own.error) return own.error;
-      return c.json(await reviewBody(reviewData, own.review));
+      return c.json(await reviewBody(reviewData, own.review, "app"));
     });
 
     routes.get("/orgs/:org/reviews/:id/aibom", async (c) => {
@@ -310,6 +333,20 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       const own = await ownReview(c);
       if (own.error) return own.error;
       return streamEvents(c, reviewData, own.review);
+    });
+
+    // Actions: the confirmed findings, each with its fix and owner. The risk register: the
+    // risks the architect accepted, each with an owner and an expiry.
+    routes.get("/orgs/:org/actions", async (c) => {
+      const own = await ownSystem(c, false);
+      if (own.error) return own.error;
+      return c.json(await reviewData.orgFindings(own.membership.orgId, ["confirmed"]));
+    });
+
+    routes.get("/orgs/:org/risks", async (c) => {
+      const own = await ownSystem(c, false);
+      if (own.error) return own.error;
+      return c.json(await reviewData.orgFindings(own.membership.orgId, ["accepted_risk"]));
     });
 
     routes.get("/orgs/:org/systems", async (c) => {
@@ -595,6 +632,40 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       runner.nudge();
       const saved = await reviewData.review(review.id);
       return c.json(saved ? await reviewBody(reviewData, saved) : null, 202);
+    });
+
+    // The architect's triage of each finding: confirm it with a fix and an owner, mark it a
+    // false positive with a reason, accept the risk with an owner and expiry, or reopen it.
+    routes.put("/reviews/:id/findings/:finding", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      if (review.status !== "waiting_for_sign_off") {
+        return c.json({ error: "Findings are triaged after the tests and before sign-off." }, 409);
+      }
+      const body = TriageSchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) {
+        return c.json(
+          {
+            error:
+              "Confirm with a fix and an owner, give a reason for a false positive, or give an owner, an expiry and a reason to accept the risk.",
+          },
+          400,
+        );
+      }
+      if (body.data.status === "accepted_risk") {
+        const today = new Date().toISOString().slice(0, 10);
+        if (body.data.expiresOn <= today) {
+          return c.json({ error: "An accepted risk needs an expiry after today." }, 400);
+        }
+      }
+      const saved = await reviewData.triageFinding(
+        review,
+        c.req.param("finding"),
+        body.data,
+        c.get("person").id,
+      );
+      if (!saved) return c.json({ error: "No such finding." }, 404);
+      return c.json(await reviewBody(reviewData, review));
     });
 
     // The architect corrects the mapper's map, saying why. Checked like the mapper's own.

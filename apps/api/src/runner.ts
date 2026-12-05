@@ -1,6 +1,7 @@
 import {
   type Budgets,
   type EngineWriter,
+  findingsFrom,
   type LanguageModel,
   modelWriter,
   parseMap,
@@ -149,6 +150,12 @@ export function createRunner(opts: RunnerOptions): Runner {
         });
         await say("status", { status: "waiting_for_plan" });
       } else if (outcome.status === "decided") {
+        // One finding for each test that broke, linked to the accepted threats behind it.
+        const threats = await data.threats(review.id);
+        await data.addFindings(
+          review,
+          findingsFrom(outcome.decision, outcome.trace.steps, threats),
+        );
         await data.finish(review.id, {
           status: "waiting_for_sign_off",
           tokens: review.tokens + outcome.tokens,

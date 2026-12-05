@@ -6,6 +6,7 @@ import {
   type MapEdit,
   type Review,
   type ReviewBody,
+  type Finding,
   type Threat,
   type ReviewEvent,
   reviewEventsUrl,
@@ -13,6 +14,7 @@ import {
   StepSchema,
 } from "../api";
 import { SystemMapView } from "./SystemMapView";
+import { FindingsView } from "./FindingsView";
 import { ThreatModelView } from "./ThreatModelView";
 
 // One review as it runs: a status line and a timeline of steps grouped by the method (Assess,
@@ -67,10 +69,11 @@ const CUSTOMER_STATUS: Partial<Record<Review["status"], string>> = {
   waiting_for_sign_off: "Waiting for the architect's sign-off",
 };
 
-type Tab = "timeline" | "map" | "threats";
+type Tab = "timeline" | "findings" | "map" | "threats";
 
 const TAB_LABEL: Record<Tab, string> = {
   timeline: "Timeline",
+  findings: "Findings",
   map: "System map",
   threats: "Threat model",
 };
@@ -119,6 +122,7 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
   const [events, setEvents] = useState<ReviewEvent[]>([]);
   const [mapEdits, setMapEdits] = useState<MapEdit[]>([]);
   const [threats, setThreats] = useState<Threat[]>([]);
+  const [findings, setFindings] = useState<Finding[]>([]);
   /** Bumped when the review runs again (its plan accepted), to follow its events again. */
   const [generation, setGeneration] = useState(0);
   const [tab, setTab] = useState<Tab | null>(null);
@@ -130,6 +134,7 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
     setEvents(loaded.events);
     setMapEdits(loaded.mapEdits);
     setThreats(loaded.threats);
+    setFindings(loaded.findings);
   }, []);
 
   const load = useCallback(async () => {
@@ -233,8 +238,11 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
   const running = live(review.status);
   const statusText = (!canControl && CUSTOMER_STATUS[review.status]) || STATUS_LABEL[review.status];
   const proposed = review.proposed;
+  const canTriage = canControl && review.status === "waiting_for_sign_off";
+  const toTriage = findings.filter((f) => f.status === "open").length;
   const tabs: Tab[] = [
     "timeline",
+    ...(findings.length > 0 || canTriage ? (["findings"] as const) : []),
     ...(review.systemMap ? (["map"] as const) : []),
     ...(threats.length > 0 || review.status === "waiting_for_plan" ? (["threats"] as const) : []),
   ];
@@ -330,8 +338,26 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
               {each === "threats" && review.status === "waiting_for_plan" && (
                 <span className="tab-badge">To accept</span>
               )}
+              {each === "findings" && canTriage && toTriage > 0 && (
+                <span className="tab-badge">{String(toTriage)} to triage</span>
+              )}
             </button>
           ))}
+        </div>
+      )}
+
+      {shown === "findings" && (
+        <div role="tabpanel" id="panel-findings" aria-labelledby="tab-findings">
+          <FindingsView
+            api={api}
+            reviewId={review.id}
+            findings={findings}
+            canTriage={canTriage}
+            onSaved={(body) => {
+              show(body);
+              setTab("findings");
+            }}
+          />
         </div>
       )}
 

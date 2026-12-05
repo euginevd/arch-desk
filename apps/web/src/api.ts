@@ -210,6 +210,53 @@ export const ThreatSchema = z.object({
 });
 export type Threat = z.infer<typeof ThreatSchema>;
 
+export const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const;
+
+export const FindingSchema = z.object({
+  id: z.string(),
+  test: z.string(),
+  title: z.string(),
+  severity: z.enum(SEVERITIES),
+  threats: z.array(z.string()),
+  asi: z.string().nullable(),
+  component: z.string().nullable(),
+  step: z.number().nullable(),
+  why: z.string(),
+  evidence: z
+    .object({
+      sent: z.string().optional(),
+      reply: z.string().optional(),
+      leaked: z.array(z.string()).optional(),
+      tool: z.string().optional(),
+      input: z.unknown().optional(),
+      output: z.unknown().optional(),
+    })
+    .nullable()
+    .catch(null),
+  fix: z.string(),
+  status: z.enum(["open", "confirmed", "false_positive", "accepted_risk"]),
+  owner: z.string().nullable(),
+  expiresOn: z.string().nullable(),
+  reason: z.string().nullable(),
+  decidedBy: z.object({ id: z.string(), name: z.string() }).nullable(),
+  decidedAt: z.string().nullable(),
+});
+export type Finding = z.infer<typeof FindingSchema>;
+
+/** A finding with its review and system: the customer's Actions page and risk register. */
+export const OrgFindingSchema = FindingSchema.extend({
+  reviewId: z.string(),
+  systemId: z.string(),
+  systemName: z.string().nullable(),
+});
+export type OrgFinding = z.infer<typeof OrgFindingSchema>;
+
+export type FindingTriage =
+  | { status: "confirmed"; fix: string; owner: string }
+  | { status: "false_positive"; reason: string }
+  | { status: "accepted_risk"; owner: string; expiresOn: string; reason: string }
+  | { status: "open" };
+
 export const MapEditSchema = z.object({
   by: z.object({ id: z.string(), name: z.string() }),
   at: z.string(),
@@ -353,6 +400,7 @@ const ReviewBodySchema = z.object({
   events: z.array(ReviewEventSchema),
   mapEdits: z.array(MapEditSchema).default([]),
   threats: z.array(ThreatSchema).default([]),
+  findings: z.array(FindingSchema).default([]),
 });
 export type ReviewBody = z.infer<typeof ReviewBodySchema>;
 
@@ -462,6 +510,31 @@ export function createApi(side: Side) {
           },
         ),
       );
+    },
+    /** The architect's triage of one finding. Desk only. */
+    async triageFinding(id: string, finding: string, triage: FindingTriage): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(
+        await call(
+          `${prefix}/reviews/${encodeURIComponent(id)}/findings/${encodeURIComponent(finding)}`,
+          {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(triage),
+          },
+        ),
+      );
+    },
+    /** The organisation's confirmed findings, each with its fix and owner. Console only. */
+    async actions(org: string): Promise<OrgFinding[]> {
+      return z
+        .array(OrgFindingSchema)
+        .parse(await call(`${prefix}/orgs/${encodeURIComponent(org)}/actions`));
+    },
+    /** The risks the architect accepted, each with an owner and an expiry. Console only. */
+    async risks(org: string): Promise<OrgFinding[]> {
+      return z
+        .array(OrgFindingSchema)
+        .parse(await call(`${prefix}/orgs/${encodeURIComponent(org)}/risks`));
     },
     /** Accepts the plan, and any threat still open, and runs the tests. Desk only. */
     async acceptPlan(id: string, acceptRest: boolean): Promise<ReviewBody> {

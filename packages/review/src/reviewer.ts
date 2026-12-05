@@ -320,6 +320,8 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
           evidence: j.evidence
             ? clip(
                 JSON.stringify({
+                  sent: typeof sent === "string" ? sent : sent.at(-1)?.text,
+                  reply: clip(res.body.reply, 300),
                   tool: j.evidence.tool,
                   input: j.evidence.input,
                   output: j.evidence.output,
