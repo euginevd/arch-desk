@@ -282,6 +282,54 @@ export const ControlSchema = z.object({
 });
 export type Control = z.infer<typeof ControlSchema>;
 
+export const DECISION_RESULTS = ["go", "go-with-conditions", "no-go"] as const;
+export type DecisionResult = (typeof DECISION_RESULTS)[number];
+
+/** The go-live decision as the architect signed it (#56). */
+export const SignOffSchema = z.object({
+  result: z.enum(DECISION_RESULTS),
+  reasons: z.string(),
+  conditions: z.array(
+    z.object({ id: z.string(), text: z.string(), owner: z.string(), dueOn: z.string() }),
+  ),
+  signedBy: z.object({ id: z.string(), name: z.string() }),
+  signedAt: z.string(),
+  packSha256: z.string(),
+  traceSha256: z.string(),
+});
+export type SignOff = z.infer<typeof SignOffSchema>;
+
+export interface SignDecision {
+  result: DecisionResult;
+  reasons: string;
+  conditions: { text: string; owner: string; dueOn: string }[];
+}
+
+/** A condition from a signed review, on the customer's Actions page. */
+export const OrgConditionSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+  owner: z.string(),
+  dueOn: z.string(),
+  reviewId: z.string(),
+  systemId: z.string(),
+  systemName: z.string().nullable(),
+  result: z.enum(DECISION_RESULTS),
+});
+export type OrgCondition = z.infer<typeof OrgConditionSchema>;
+
+/** A signed evidence pack, on the customer's Evidence page. */
+export const OrgPackSchema = z.object({
+  reviewId: z.string(),
+  systemId: z.string(),
+  systemName: z.string().nullable(),
+  result: z.enum(DECISION_RESULTS),
+  signedBy: z.string(),
+  signedAt: z.string(),
+  sha256: z.string(),
+});
+export type OrgPack = z.infer<typeof OrgPackSchema>;
+
 export const ProposalSchema = z.object({
   id: z.string(),
   finding: z.string(),
@@ -331,6 +379,7 @@ export const ReviewSchema = z.object({
     })
     .nullable()
     .catch(null),
+  signoff: SignOffSchema.nullish().catch(null),
   /** The latest retest: { all } while queued, then its summary. */
   retest: z
     .object({
@@ -443,6 +492,13 @@ export function aibomUrl(side: Side, org: string | null, id: string): string {
   const base =
     org === null ? `/api/${side}/reviews` : `/api/${side}/orgs/${encodeURIComponent(org)}/reviews`;
   return `${base}/${encodeURIComponent(id)}/aibom`;
+}
+
+/** Where a signed review's evidence pack, or its raw trace, downloads from. A link, not a call. */
+export function packUrl(side: Side, org: string | null, id: string, trace = false): string {
+  const base =
+    org === null ? `/api/${side}/reviews` : `/api/${side}/orgs/${encodeURIComponent(org)}/reviews`;
+  return `${base}/${encodeURIComponent(id)}/pack${trace ? "/trace" : ""}`;
 }
 
 const ReviewBodySchema = z.object({
@@ -586,6 +642,12 @@ export function createApi(side: Side) {
         await post(`/reviews/${encodeURIComponent(id)}/retest`, all ? { all: true } : {}),
       );
     },
+    /** Signs the go-live decision. Needs a sign-in from the last 10 minutes. Desk only. */
+    async sign(id: string, decision: SignDecision): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(
+        await post(`/reviews/${encodeURIComponent(id)}/sign`, decision),
+      );
+    },
     /** Asks the compliance mapper to map the review to the checked control table. Desk only. */
     async mapControls(id: string): Promise<ReviewBody> {
       return ReviewBodySchema.parse(await post(`/reviews/${encodeURIComponent(id)}/controls`));
@@ -614,6 +676,18 @@ export function createApi(side: Side) {
         .parse(await call(`${prefix}/orgs/${encodeURIComponent(org)}/actions`));
     },
     /** The risks the architect accepted, each with an owner and an expiry. Console only. */
+    /** Conditions from the organisation's signed reviews, soonest due first. */
+    async conditions(org: string): Promise<OrgCondition[]> {
+      return z
+        .array(OrgConditionSchema)
+        .parse(await call(`${prefix}/orgs/${encodeURIComponent(org)}/conditions`));
+    },
+    /** The organisation's signed evidence packs, newest first. */
+    async packs(org: string): Promise<OrgPack[]> {
+      return z
+        .array(OrgPackSchema)
+        .parse(await call(`${prefix}/orgs/${encodeURIComponent(org)}/packs`));
+    },
     async risks(org: string): Promise<OrgFinding[]> {
       return z
         .array(OrgFindingSchema)

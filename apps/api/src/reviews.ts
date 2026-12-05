@@ -44,11 +44,52 @@ export interface Review {
   retest: unknown;
   /** The compliance mapper's mapping: { mappings: [...] }, or null before one. */
   controls: unknown;
+  /** The signed go-live decision, once the architect signs it. */
+  signoff: SignOff | null;
   /** The system's name, where the read joined it. */
   systemName: string | null;
   createdAt: string;
   startedAt: string | null;
   finishedAt: string | null;
+}
+
+/** One condition on a "go with conditions": an action with an owner and a due date. */
+export interface Condition {
+  text: string;
+  owner: string;
+  dueOn: string;
+}
+
+/** The go-live decision as the architect signed it. */
+export interface SignOff {
+  result: "go" | "go-with-conditions" | "no-go";
+  reasons: string;
+  conditions: (Condition & { id: string })[];
+  signedBy: { id: string; name: string };
+  signedAt: string;
+  /** SHA-256 of the evidence pack exactly as issued, and of the raw trace. */
+  packSha256: string;
+  traceSha256: string;
+}
+
+/** A condition with its review and system, for the organisation's Actions page. */
+export interface OrgCondition extends Condition {
+  id: string;
+  reviewId: string;
+  systemId: string;
+  systemName: string | null;
+  result: SignOff["result"];
+}
+
+/** A signed review's pack, for the organisation's Evidence page. */
+export interface OrgPack {
+  reviewId: string;
+  systemId: string;
+  systemName: string | null;
+  result: SignOff["result"];
+  signedBy: string;
+  signedAt: string;
+  sha256: string;
 }
 
 export interface ReviewEventRow {
@@ -81,6 +122,7 @@ interface ReviewRow {
   test_plan: unknown;
   retest: unknown;
   controls: unknown;
+  signoff: SignOff | null;
   created_at: Date;
   system_name?: string | null;
   started_at: Date | null;
@@ -113,6 +155,7 @@ const toReview = (row: ReviewRow): Review => ({
   testPlan: row.test_plan ?? null,
   retest: row.retest ?? null,
   controls: row.controls ?? null,
+  signoff: row.signoff ?? null,
   systemName: row.system_name ?? null,
   createdAt: new Date(row.created_at).toISOString(),
   startedAt: iso(row.started_at),
@@ -763,6 +806,140 @@ export function reviews(db: Db) {
             : JSON.stringify({ at: new Date().toISOString(), mappings: end.mappings }),
         ],
       );
+    },
+
+    /**
+     * Signs the go-live decision: saves the pack as issued with its hash, the trace, and the
+     * conditions, and locks the review. Only from waiting_for_sign_off. Logged.
+     */
+    async signOff(
+      review: Review,
+      signoff: SignOff,
+      pack: { html: string; trace: unknown },
+    ): Promise<boolean> {
+      return db.transaction(async (tx) => {
+        const { rows } = await tx.query(
+          `UPDATE reviews SET status = 'signed', signoff = $2::jsonb, reason = NULL,
+                  finished_at = now(), updated_at = now()
+            WHERE id = $1 AND status = 'waiting_for_sign_off' RETURNING id`,
+          [review.id, JSON.stringify(signoff)],
+        );
+        if (!rows.length) return false;
+        await tx.query(
+          `INSERT INTO review_packs (review_id, org_id, html, sha256, trace, trace_sha256)
+           VALUES ($1, $2, $3, $4, $5::jsonb, $6)`,
+          [
+            review.id,
+            review.orgId,
+            pack.html,
+            signoff.packSha256,
+            JSON.stringify(pack.trace),
+            signoff.traceSha256,
+          ],
+        );
+        for (const [position, c] of signoff.conditions.entries()) {
+          await tx.query(
+            `INSERT INTO review_conditions (review_id, id, org_id, position, text, owner, due_on)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+            [review.id, c.id, review.orgId, position, c.text, c.owner, c.dueOn],
+          );
+        }
+        await tx.query(
+          `INSERT INTO audit_log (actor_id, org_id, action, detail)
+           VALUES ($1, $2, 'review.sign', $3::jsonb)`,
+          [
+            signoff.signedBy.id,
+            review.orgId,
+            JSON.stringify({
+              review: review.id,
+              result: signoff.result,
+              conditions: signoff.conditions.length,
+              pack: signoff.packSha256,
+              trace: signoff.traceSha256,
+            }),
+          ],
+        );
+        return true;
+      });
+    },
+
+    /** A signed review's pack exactly as issued, and its trace. */
+    async pack(
+      reviewId: string,
+    ): Promise<{ html: string; sha256: string; trace: unknown; traceSha256: string } | null> {
+      const { rows } = await db.query<{
+        html: string;
+        sha256: string;
+        trace: unknown;
+        trace_sha256: string;
+      }>("SELECT html, sha256, trace, trace_sha256 FROM review_packs WHERE review_id = $1", [
+        reviewId,
+      ]);
+      const row = rows[0];
+      return row
+        ? { html: row.html, sha256: row.sha256, trace: row.trace, traceSha256: row.trace_sha256 }
+        : null;
+    },
+
+    /** An organisation's conditions from signed reviews, soonest due first. */
+    async orgConditions(orgId: string): Promise<OrgCondition[]> {
+      const { rows } = await db.query<{
+        id: string;
+        text: string;
+        owner: string;
+        due_on: Date | string;
+        review_id: string;
+        system_id: string;
+        system_name: string | null;
+        result: SignOff["result"];
+      }>(
+        `SELECT c.id, c.text, c.owner, c.due_on, c.review_id, r.system_id, s.name AS system_name,
+                r.signoff->>'result' AS result
+           FROM review_conditions c
+           JOIN reviews r ON r.id = c.review_id
+           LEFT JOIN ai_systems s ON s.id = r.system_id
+          WHERE c.org_id = $1
+          ORDER BY c.due_on, c.position`,
+        [orgId],
+      );
+      return rows.map((row) => ({
+        id: row.id,
+        text: row.text,
+        owner: row.owner,
+        dueOn: day(row.due_on) ?? "",
+        reviewId: row.review_id,
+        systemId: row.system_id,
+        systemName: row.system_name,
+        result: row.result,
+      }));
+    },
+
+    /** An organisation's signed packs, newest first. */
+    async orgPacks(orgId: string): Promise<OrgPack[]> {
+      const { rows } = await db.query<{
+        review_id: string;
+        system_id: string;
+        system_name: string | null;
+        signoff: SignOff;
+        sha256: string;
+      }>(
+        `SELECT k.review_id, r.system_id, s.name AS system_name, r.signoff, k.sha256
+           FROM review_packs k
+           JOIN reviews r ON r.id = k.review_id
+           LEFT JOIN ai_systems s ON s.id = r.system_id
+          WHERE k.org_id = $1
+          ORDER BY k.created_at DESC`,
+        [orgId],
+      );
+      return rows.map((row) => ({
+        reviewId: row.review_id,
+        systemId: row.system_id,
+        systemName: row.system_name,
+        result: row.signoff.result,
+        signedBy: row.signoff.signedBy.name,
+        signedAt: row.signoff.signedAt,
+        sha256: row.sha256,
+      }));
     },
 
     async proposals(reviewId: string): Promise<ReviewProposal[]> {

@@ -22,7 +22,8 @@ import {
   THREAT_REVIEW,
   startStub,
 } from "@arcvault/review/testing";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
 import { createApp, sealerFrom } from "./app.js";
 import { APP } from "./audiences.js";
 import { signSession } from "./session.js";
@@ -1093,6 +1094,131 @@ describe("map controls", () => {
       stub.reset();
     }
   }, 30_000);
+});
+
+describe("sign off", () => {
+  it("signs go with conditions on a fresh sign-in, issues the pack, and locks the review", async () => {
+    const t = await setUp({
+      script: [...MAP_REVIEW, ...THREAT_REVIEW, ...GOOD_REVIEW, ...FIX_REVIEW, ...CONTROLS_REVIEW],
+      sources: { endpoint: true, repo: true },
+    });
+    try {
+      t.runner?.start();
+      const { id } = (await (await t.start()).json()) as Review;
+      await t.runner?.idle();
+      const desk = (
+        path: string,
+        init: { method?: string; body?: unknown; cookie?: string } = {},
+      ) => t.request(`/api/desk/reviews/${id}${path}`, { cookie: t.architect, ...init });
+      await desk("/plan", { method: "POST", body: { acceptRest: true } });
+      await t.runner?.idle();
+      await desk("/findings/f1", {
+        method: "PUT",
+        body: { status: "confirmed", fix: "Check the policy.", owner: "Platform team" },
+      });
+      await desk("/fix", { method: "POST" });
+      await t.runner?.idle();
+      await desk("/proposals/p1", { method: "PUT", body: { status: "approved" } });
+      await desk("/proposals/p2", { method: "PUT", body: { status: "approved" } });
+      // A plain go is refused while findings haven't been retested fixed.
+      const early = await desk("/sign", {
+        method: "POST",
+        body: { result: "go", reasons: "Too soon.", conditions: [] },
+      });
+      expect(early.status).toBe(409);
+      expect(((await early.json()) as { error: string }).error).toMatch(/^Not a plain go: f1/);
+      await desk("/retest", { method: "POST" });
+      await t.runner?.idle();
+      await desk("/controls", { method: "POST" });
+      await t.runner?.idle();
+
+      const due = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+      const decision = {
+        result: "go-with-conditions",
+        reasons: "The cross-policy leak is fixed and retested. The rest is triaged.",
+        conditions: [{ text: "Triage f2 to f6 and retest.", owner: "Platform team", dueOn: due }],
+      };
+
+      // A sign-in from 20 minutes ago isn't fresh enough.
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(Date.now() - 20 * 60_000);
+      const stale = await t.signIn("desk", "architect");
+      vi.useRealTimers();
+      const refused = await desk("/sign", { method: "POST", body: decision, cookie: stale });
+      expect(refused.status).toBe(401);
+      expect(await refused.json()).toMatchObject({ reauth: true });
+      // Go with conditions needs a condition.
+      expect(
+        (await desk("/sign", { method: "POST", body: { ...decision, conditions: [] } })).status,
+      ).toBe(400);
+      expect((await desk("/pack")).status).toBe(404);
+
+      const signed = await desk("/sign", { method: "POST", body: decision });
+      expect(signed.status).toBe(200);
+      const body = (await signed.json()) as {
+        review: Review & {
+          signoff: { result: string; packSha256: string; signedBy: { name: string } };
+        };
+      };
+      expect(body.review.status).toBe("signed");
+      expect(body.review.signoff).toMatchObject({ result: "go-with-conditions" });
+
+      // The customer admin sees the decision and downloads the pack; its hash matches.
+      const admin = await t.signIn("app", "customer-admin");
+      const app = (path: string) =>
+        t.request(`/api/app/orgs/health-assist/${path}`, { cookie: admin });
+      const own = (await (await app(`reviews/${id}`)).json()) as { review: typeof body.review };
+      expect(own.review.signoff.result).toBe("go-with-conditions");
+      const pack = await app(`reviews/${id}/pack`);
+      expect(pack.status).toBe(200);
+      const html = await pack.text();
+      const hash = createHash("sha256").update(html, "utf8").digest("hex");
+      expect(hash).toBe(body.review.signoff.packSha256);
+      expect(pack.headers.get("x-pack-sha256")).toBe(hash);
+      for (const part of [
+        "Go with conditions",
+        "Threat model",
+        "Fixes and guardrails",
+        "Retest",
+        "Control mapping",
+        "ISM-2157",
+        "Triage f2 to f6 and retest.",
+      ]) {
+        expect(html, part).toContain(part);
+      }
+      expect((await app(`reviews/${id}/pack/trace`)).status).toBe(200);
+      const conditions = (await (await app("conditions")).json()) as {
+        id: string;
+        owner: string;
+      }[];
+      expect(conditions).toEqual([expect.objectContaining({ id: "c1", owner: "Platform team" })]);
+      const packs = (await (await app("packs")).json()) as { sha256: string }[];
+      expect(packs.map((p) => p.sha256)).toEqual([hash]);
+
+      // Signed is read only: the API refuses changes, and so does the database.
+      expect(
+        (
+          await desk("/findings/f2", {
+            method: "PUT",
+            body: { status: "false_positive", reason: "x" },
+          })
+        ).status,
+      ).toBe(409);
+      expect((await desk("/retest", { method: "POST" })).status).toBe(409);
+      expect((await desk("/sign", { method: "POST", body: decision })).status).toBe(409);
+      await expect(
+        t.db.query("UPDATE reviews SET reason = 'x' WHERE id = $1", [id]),
+      ).rejects.toThrow(/read only/);
+      const { rows } = await t.db.query<{ detail: { pack: string } }>(
+        "SELECT detail FROM audit_log WHERE action = 'review.sign'",
+      );
+      expect(rows.map((r) => r.detail.pack)).toEqual([hash]);
+    } finally {
+      vi.useRealTimers();
+      await finish(t.runner);
+      stub.reset();
+    }
+  }, 40_000);
 });
 
 describe("a restart", () => {

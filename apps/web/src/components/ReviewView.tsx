@@ -18,6 +18,7 @@ import {
 import { SystemMapView } from "./SystemMapView";
 import { ControlsView } from "./ControlsView";
 import { FindingsView } from "./FindingsView";
+import { SignOffView } from "./SignOffView";
 import { FixesView } from "./FixesView";
 import { ThreatModelView } from "./ThreatModelView";
 
@@ -73,13 +74,14 @@ const CUSTOMER_STATUS: Partial<Record<Review["status"], string>> = {
   waiting_for_sign_off: "Waiting for the architect's sign-off",
 };
 
-type Tab = "timeline" | "findings" | "fixes" | "controls" | "map" | "threats";
+type Tab = "timeline" | "findings" | "fixes" | "controls" | "decision" | "map" | "threats";
 
 const TAB_LABEL: Record<Tab, string> = {
   timeline: "Timeline",
   findings: "Findings",
   fixes: "Fixes",
   controls: "Controls",
+  decision: "Decision",
   map: "System map",
   threats: "Threat model",
 };
@@ -263,11 +265,13 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
     (running && review.phase === "controls")
       ? (["controls"] as const)
       : []),
+    ...(review.signoff || canTriage ? (["decision"] as const) : []),
     ...(review.systemMap ? (["map"] as const) : []),
     ...(threats.length > 0 || review.status === "waiting_for_plan" ? (["threats"] as const) : []),
   ];
   // The architect's next job opens first: the threat model while it waits for them.
-  const preferred: Tab = review.status === "waiting_for_plan" ? "threats" : "timeline";
+  const preferred: Tab =
+    review.status === "waiting_for_plan" ? "threats" : review.signoff ? "decision" : "timeline";
   const shown: Tab = tab && tabs.includes(tab) ? tab : preferred;
 
   return (
@@ -415,6 +419,23 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
               show(body);
               setTab("controls");
               if (body.review.status === "queued") setGeneration((n) => n + 1);
+            }}
+          />
+        </div>
+      )}
+
+      {shown === "decision" && (
+        <div role="tabpanel" id="panel-decision" aria-labelledby="tab-decision">
+          <SignOffView
+            api={api}
+            org={org}
+            reviewId={review.id}
+            signoff={review.signoff ?? null}
+            canSign={canTriage}
+            proposed={review.proposed?.result ?? null}
+            onSaved={(body) => {
+              show(body);
+              setTab("decision");
             }}
           />
         </div>

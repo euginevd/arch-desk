@@ -10,6 +10,7 @@ import type {
   Proposal,
   Review,
   ReviewEvent,
+  SignDecision,
   SystemMap,
   Threat,
 } from "../api";
@@ -338,6 +339,50 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
       state.review = { ...state.review, status: "queued", phase: "fix" };
       return Promise.resolve(body());
     }),
+    sign: vi.fn((_id: string, decision: SignDecision) => {
+      state.review = {
+        ...state.review,
+        status: "signed",
+        signoff: {
+          result: decision.result,
+          reasons: decision.reasons,
+          conditions: decision.conditions.map((c, i) => ({ ...c, id: `c${String(i + 1)}` })),
+          signedBy: { id: "p-alex", name: "Alex Reid" },
+          signedAt: "2026-12-05T05:00:00.000Z",
+          packSha256: "a".repeat(64),
+          traceSha256: "b".repeat(64),
+        },
+      };
+      return Promise.resolve(body());
+    }),
+    conditions: vi.fn(() =>
+      Promise.resolve(
+        (state.review.signoff?.conditions ?? []).map((c) => ({
+          ...c,
+          reviewId: state.review.id,
+          systemId: state.review.systemId,
+          systemName: state.review.systemName,
+          result: state.review.signoff?.result ?? ("go" as const),
+        })),
+      ),
+    ),
+    packs: vi.fn(() =>
+      Promise.resolve(
+        state.review.signoff
+          ? [
+              {
+                reviewId: state.review.id,
+                systemId: state.review.systemId,
+                systemName: state.review.systemName,
+                result: state.review.signoff.result,
+                signedBy: state.review.signoff.signedBy.name,
+                signedAt: state.review.signoff.signedAt,
+                sha256: state.review.signoff.packSha256,
+              },
+            ]
+          : [],
+      ),
+    ),
     mapControls: vi.fn(() => {
       state.review = { ...state.review, status: "queued", phase: "controls" };
       return Promise.resolve(body());
@@ -395,6 +440,9 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
     | "draftFixes"
     | "retest"
     | "mapControls"
+    | "sign"
+    | "conditions"
+    | "packs"
     | "decideProposal"
     | "actions"
     | "risks"

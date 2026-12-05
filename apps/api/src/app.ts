@@ -32,10 +32,17 @@ import { type Sealer, sealer } from "./crypto.js";
 import type { Db } from "./db.js";
 import { type GitHub, githubApp } from "./github.js";
 import { repo, type Repo } from "./repo.js";
-import { AlreadyRunning, type Review, reviews, type Reviews } from "./reviews.js";
+import {
+  AlreadyRunning,
+  type Review,
+  type ReviewFinding,
+  reviews,
+  type Reviews,
+} from "./reviews.js";
+import { buildPack, packTrace, sha256 } from "./pack.js";
 import { type Prepare, preparer } from "./prepare.js";
 import type { Runner } from "./runner.js";
-import { readSession, signSession } from "./session.js";
+import { readSessionClaims, signSession } from "./session.js";
 import {
   AddSystemSchema,
   connectRepo,
@@ -47,7 +54,8 @@ import {
 import { type System, systems, type Systems } from "./systems.js";
 
 interface Env {
-  Variables: { person: Person };
+  /** signedInAt: when this session was issued, in Unix seconds. Signing off needs a recent one. */
+  Variables: { person: Person; signedInAt: number };
 }
 
 const TestSignInSchema = z.object({ account: z.string().min(1).max(64) });
@@ -75,6 +83,24 @@ const TriageSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("open") }),
 ]);
 const RetestSchema = z.strictObject({ all: z.boolean().optional() });
+
+const SignSchema = z.strictObject({
+  result: z.enum(["go", "go-with-conditions", "no-go"]),
+  reasons: z.string().trim().min(1).max(2000),
+  conditions: z
+    .array(
+      z.strictObject({
+        text: z.string().trim().min(1).max(500),
+        owner: z.string().trim().min(1).max(120),
+        dueOn: z.iso.date(),
+      }),
+    )
+    .max(20)
+    .default([]),
+});
+
+/** Signing off needs a sign-in from the last ten minutes. */
+export const SIGN_FRESH_SECONDS = 10 * 60;
 
 const DecideProposalSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("approved") }),
@@ -114,13 +140,14 @@ function me(person: Person) {
  */
 export function gate(audience: Audience, config: Config, data: Repo): MiddlewareHandler<Env> {
   return async (c, next) => {
-    const personId = await readSession(getCookie(c, audience.cookie), audience, config);
-    const person = personId ? await data.person(personId) : null;
+    const session = await readSessionClaims(getCookie(c, audience.cookie), audience, config);
+    const person = session ? await data.person(session.personId) : null;
     if (!person) return c.json({ error: "Sign in to continue." }, 401);
     if (!audience.admits(person)) {
       return c.json({ error: "Your account can't open this." }, 403);
     }
     c.set("person", person);
+    c.set("signedInAt", session?.signedInAt ?? 0);
     await next();
   };
 }
@@ -185,6 +212,17 @@ function streamEvents(c: Context<Env>, reviewData: Reviews, review: Review) {
   });
 }
 
+/** A saved finding as the control assessment takes it. */
+const controlFinding = (f: ReviewFinding) => ({
+  id: f.id,
+  test: f.test,
+  title: f.title,
+  status: f.status,
+  owner: f.owner,
+  expiresOn: f.expiresOn,
+  retest: f.retest,
+});
+
 /** What the customer sees of the findings: confirmed ones and accepted risks, never the rest. */
 const SHOWN_TO_CUSTOMER = new Set(["confirmed", "accepted_risk"]);
 
@@ -198,15 +236,7 @@ async function reviewBody(reviewData: Reviews, review: Review, side: "desk" | "a
   const mapping = (review.controls as { mappings?: ControlMapping[] } | null)?.mappings ?? [];
   const controls = assessControls(
     mapping,
-    findings.map((f) => ({
-      id: f.id,
-      test: f.test,
-      title: f.title,
-      status: f.status,
-      owner: f.owner,
-      expiresOn: f.expiresOn,
-      retest: f.retest,
-    })),
+    findings.map(controlFinding),
     proposals,
     review.target !== null && review.proposed !== null,
   );
@@ -244,6 +274,25 @@ function aibom(c: Context<Env>, review: Review) {
   c.header("Content-Type", "application/vnd.cyclonedx+json; version=1.6");
   c.header("Content-Disposition", `attachment; filename="${review.systemId}-aibom.cdx.json"`);
   return c.body(JSON.stringify(bom, null, 2));
+}
+
+/** The pack exactly as issued, as a download. Its hash goes in a header too. */
+async function packDownload(c: Context<Env>, reviewData: Reviews, review: Review) {
+  const pack = await reviewData.pack(review.id);
+  if (!pack) return c.json({ error: "This review isn't signed off yet, so it has no pack." }, 404);
+  c.header("Content-Type", "text/html; charset=utf-8");
+  c.header("Content-Disposition", `attachment; filename="${review.systemId}-evidence-pack.html"`);
+  c.header("X-Pack-SHA256", pack.sha256);
+  return c.body(pack.html);
+}
+
+/** The raw trace issued with the pack. */
+async function traceDownload(c: Context<Env>, reviewData: Reviews, review: Review) {
+  const pack = await reviewData.pack(review.id);
+  if (!pack) return c.json({ error: "This review isn't signed off yet, so it has no pack." }, 404);
+  c.header("Content-Disposition", `attachment; filename="${review.systemId}-trace.json"`);
+  c.header("X-Trace-SHA256", pack.traceSha256);
+  return c.json(pack.trace);
 }
 
 function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<Env> {
@@ -360,6 +409,31 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       const own = await ownReview(c);
       if (own.error) return own.error;
       return aibom(c, own.review);
+    });
+
+    routes.get("/orgs/:org/reviews/:id/pack", async (c) => {
+      const own = await ownReview(c);
+      if (own.error) return own.error;
+      return packDownload(c, reviewData, own.review);
+    });
+
+    routes.get("/orgs/:org/reviews/:id/pack/trace", async (c) => {
+      const own = await ownReview(c);
+      if (own.error) return own.error;
+      return traceDownload(c, reviewData, own.review);
+    });
+
+    // Conditions from signed reviews, for Actions; signed packs, for Evidence.
+    routes.get("/orgs/:org/conditions", async (c) => {
+      const own = await ownSystem(c, false);
+      if (own.error) return own.error;
+      return c.json(await reviewData.orgConditions(own.membership.orgId));
+    });
+
+    routes.get("/orgs/:org/packs", async (c) => {
+      const own = await ownSystem(c, false);
+      if (own.error) return own.error;
+      return c.json(await reviewData.orgPacks(own.membership.orgId));
     });
 
     routes.get("/orgs/:org/reviews/:id/events", async (c) => {
@@ -760,6 +834,120 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       runner.nudge();
       const saved = await reviewData.review(review.id);
       return c.json(saved ? await reviewBody(reviewData, saved) : null, 202);
+    });
+
+    // Sign off: the architect signs the go-live decision with a fresh sign-in. Signing builds
+    // the evidence pack, records its hash and the trace's, turns each condition into an action,
+    // and locks the review.
+    routes.post("/reviews/:id/sign", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      if (review.status !== "waiting_for_sign_off") {
+        return c.json(
+          {
+            error:
+              review.status === "signed"
+                ? "This review is already signed off. Changes need a new review."
+                : "Only a review waiting for sign-off can be signed.",
+          },
+          409,
+        );
+      }
+      const body = SignSchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) {
+        return c.json(
+          { error: body.error.issues[0]?.message ?? "Pick a decision and say why." },
+          400,
+        );
+      }
+      const { result, reasons, conditions } = body.data;
+      if (Date.now() / 1000 - c.get("signedInAt") > SIGN_FRESH_SECONDS) {
+        return c.json(
+          {
+            error: "Sign in again to sign off: it needs a sign-in from the last 10 minutes.",
+            reauth: true,
+          },
+          401,
+        );
+      }
+      if (result === "go" && conditions.length) {
+        return c.json({ error: "A plain go has no conditions. Use go with conditions." }, 400);
+      }
+      if (result === "go-with-conditions" && conditions.length === 0) {
+        return c.json({ error: "Go with conditions needs at least one condition." }, 400);
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      if (conditions.some((x) => x.dueOn <= today)) {
+        return c.json({ error: "Each condition needs a due date after today." }, 400);
+      }
+      const findings = await reviewData.findings(review.id);
+      if (result === "go") {
+        const open = findings.filter(
+          (f) =>
+            f.status !== "false_positive" &&
+            f.status !== "accepted_risk" &&
+            f.retest?.outcome !== "fixed",
+        );
+        if (open.length) {
+          return c.json(
+            {
+              error: `Not a plain go: ${open.map((f) => f.id).join(", ")} still break or haven't been retested fixed.`,
+            },
+            409,
+          );
+        }
+      }
+      const person = c.get("person");
+      const proposals = await reviewData.proposals(review.id);
+      const steps = await reviewData.steps(review.id);
+      const mapping = (review.controls as { mappings?: ControlMapping[] } | null)?.mappings ?? [];
+      const checked = review.systemMap ? parseMap(review.systemMap) : null;
+      const signedAt = new Date().toISOString();
+      const trace = packTrace(review, steps);
+      const unsigned = {
+        result,
+        reasons,
+        conditions: conditions.map((x, i) => ({ ...x, id: `c${String(i + 1)}` })),
+        signedBy: { id: person.id, name: person.name },
+        signedAt,
+        traceSha256: sha256(JSON.stringify(trace)),
+      };
+      const html = buildPack({
+        review,
+        map: checked?.ok ? checked.map : null,
+        threats: await reviewData.threats(review.id),
+        findings,
+        proposals,
+        controls: assessControls(
+          mapping,
+          findings.map(controlFinding),
+          proposals,
+          review.target !== null && review.proposed !== null,
+        ),
+        steps,
+        signoff: unsigned,
+      });
+      const signed = await reviewData.signOff(
+        review,
+        { ...unsigned, packSha256: sha256(html) },
+        { html, trace },
+      );
+      if (!signed)
+        return c.json({ error: "Only a review waiting for sign-off can be signed." }, 409);
+      const saved = await reviewData.review(review.id);
+      return c.json(saved ? await reviewBody(reviewData, saved) : null);
+    });
+
+    routes.get("/reviews/:id/pack", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      return packDownload(c, reviewData, review);
+    });
+
+    routes.get("/reviews/:id/pack/trace", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      return traceDownload(c, reviewData, review);
     });
 
     // Map controls: the compliance mapper maps the findings, fixes and guardrails to the checked

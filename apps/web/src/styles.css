@@ -1928,6 +1928,112 @@ main.console-main {
   background: var(--bad-tint);
   color: var(--bad);
 }
+.signoff-result {
+  padding: 2px 12px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--teal-tint);
+  color: var(--teal);
+}
+.signoff-no-go {
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+.signoff-go-with-conditions {
+  background: #fbf1dc;
+  color: #7a4f00;
+}
+.signoff .map-head .threat-actions {
+  margin: 0 0 0 auto;
+  align-items: center;
+}
+.signoff-reasons {
+  margin: 4px 0 10px;
+  max-width: 72ch;
+  color: var(--ink-2);
+}
+.signoff-hash {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+.signoff-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 880px;
+}
+.signoff-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.signoff-form legend,
+.signoff-form label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.signoff-form > label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.signoff-form textarea,
+.signoff-form input:not([type="radio"]) {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+}
+.signoff-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.signoff-results legend {
+  margin-bottom: 6px;
+}
+.signoff-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  cursor: pointer;
+}
+.signoff-choice.on {
+  border-color: var(--teal);
+  background: var(--teal-tint);
+  color: var(--teal);
+}
+.signoff-proposed {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.signoff-conditions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.signoff-condition {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1.4fr) 160px auto;
+  gap: 10px;
+  align-items: end;
+  width: 100%;
+}
+.signoff-condition label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 .retest {
   margin-left: 10px;
   font-size: 12.5px;

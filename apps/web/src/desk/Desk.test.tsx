@@ -724,6 +724,51 @@ describe("controls", () => {
   });
 });
 
+describe("sign off", () => {
+  it("signs go with conditions, then shows the decision, the pack and its hash", async () => {
+    const user = userEvent.setup();
+    reviews = fakeReviews(aReview({ status: "waiting_for_sign_off" }));
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("tab", { name: "Decision" }));
+    const form = await screen.findByRole("form", { name: "Sign off" });
+    await user.click(within(form).getByRole("radio", { name: /Go with conditions/ }));
+    await user.type(within(form).getByRole("textbox", { name: "Why" }), "Fixed and retested.");
+    await user.type(within(form).getByRole("textbox", { name: "Condition 1" }), "Retest monthly.");
+    await user.type(within(form).getByRole("textbox", { name: "Owner" }), "Platform team");
+    await user.type(within(form).getByLabelText("Due"), "2027-01-31");
+    await user.click(within(form).getByRole("button", { name: "Sign off: Go with conditions" }));
+    expect(reviews.calls.sign).toHaveBeenCalledWith("r-1", {
+      result: "go-with-conditions",
+      reasons: "Fixed and retested.",
+      conditions: [{ text: "Retest monthly.", owner: "Platform team", dueOn: "2027-01-31" }],
+    });
+    const decision = await screen.findByRole("region", { name: "Go-live decision" });
+    expect(within(decision).getByText("Retest monthly.")).toBeVisible();
+    expect(within(decision).getByText("a".repeat(64))).toBeVisible();
+    expect(
+      within(decision).getByRole("link", { name: "Download the evidence pack" }),
+    ).toHaveAttribute("href", "/api/desk/reviews/r-1/pack");
+  });
+
+  it("asks for a fresh sign-in when the session is too old", async () => {
+    const user = userEvent.setup();
+    reviews = fakeReviews(aReview({ status: "waiting_for_sign_off" }));
+    reviews.calls.sign.mockRejectedValueOnce(
+      new ApiError(401, "Sign in again to sign off: it needs a sign-in from the last 10 minutes."),
+    );
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("tab", { name: "Decision" }));
+    const form = await screen.findByRole("form", { name: "Sign off" });
+    await user.click(within(form).getByRole("radio", { name: /No-go/ }));
+    await user.type(within(form).getByRole("textbox", { name: "Why" }), "Not yet.");
+    await user.click(within(form).getByRole("button", { name: "Sign off: No-go" }));
+    expect(await within(form).findByRole("alert")).toHaveTextContent(/Sign in again to sign off/);
+    expect(within(form).getByRole("button", { name: "Sign in again" })).toBeVisible();
+  });
+});
+
 describe("desk routes", () => {
   it("reads the page from the hash", () => {
     expect(parseDeskPage("")).toBe("home");
