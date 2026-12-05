@@ -240,6 +240,16 @@ export const FindingSchema = z.object({
   reason: z.string().nullable(),
   decidedBy: z.object({ id: z.string(), name: z.string() }).nullable(),
   decidedAt: z.string().nullable(),
+  /** The latest retest of the test behind it. */
+  retest: z
+    .object({
+      outcome: z.enum(["fixed", "broke", "held", "error"]),
+      why: z.string(),
+      step: z.number(),
+      at: z.string(),
+    })
+    .nullish()
+    .catch(null),
 });
 export type Finding = z.infer<typeof FindingSchema>;
 
@@ -305,6 +315,15 @@ export const ReviewSchema = z.object({
       engine: z.array(z.object({ plugin: z.string(), threats: z.array(z.string()) })),
     })
     .nullable()
+    .catch(null),
+  /** The latest retest: { all } while queued, then its summary. */
+  retest: z
+    .object({
+      all: z.boolean().optional(),
+      summary: z.string().nullish(),
+      at: z.string().optional(),
+    })
+    .nullish()
     .catch(null),
   createdAt: z.string(),
   startedAt: z.string().nullable(),
@@ -544,6 +563,12 @@ export function createApi(side: Side) {
     /** Asks the fixer for a fix and a guardrail for each confirmed finding. Desk only. */
     async draftFixes(id: string): Promise<ReviewBody> {
       return ReviewBodySchema.parse(await post(`/reviews/${encodeURIComponent(id)}/fix`));
+    },
+    /** Reruns the tests that broke, twice each; with all, the rest of the plan too. Desk only. */
+    async retest(id: string, all = false): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(
+        await post(`/reviews/${encodeURIComponent(id)}/retest`, all ? { all: true } : {}),
+      );
     },
     /** The architect's call on one proposal: approve (applies it) or reject with a reason. */
     async decideProposal(

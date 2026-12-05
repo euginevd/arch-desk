@@ -1,7 +1,14 @@
 // Reviews as background jobs (#46): queued by the desk, run by the runner with a scripted model,
 // every step saved and streamed. The system's sources come from the database (#47): an approved
 // endpoint at the stub (health-assist v0's gap 1 open) and a repository on a fake GitHub.
-import { NOT_TESTED_CONDITION, parseTrace, StepSchema, type SystemMap } from "@arcvault/review";
+import {
+  closeGap,
+  NOT_TESTED_CONDITION,
+  parseTrace,
+  StepSchema,
+  stubTarget,
+  type SystemMap,
+} from "@arcvault/review";
 import {
   DESIGN_REVIEW,
   FIX_REVIEW,
@@ -956,6 +963,74 @@ describe("fix and prevent", () => {
         await t.request(`/api/app/orgs/health-assist/reviews/${id}`, { cookie: admin })
       ).json()) as { proposals: Proposal[] };
       expect(own.proposals.map((p) => p.id)).toEqual(["p1", "p2"]);
+    } finally {
+      await finish(t.runner);
+      stub.reset();
+    }
+  }, 30_000);
+});
+
+describe("retest", () => {
+  type Finding = {
+    id: string;
+    test: string;
+    retest: { outcome: string; step: number } | null;
+  };
+
+  it("keeps the finding broke while the gap is open, and marks it fixed once it's closed", async () => {
+    const t = await setUp({
+      script: [...MAP_REVIEW, ...THREAT_REVIEW, ...GOOD_REVIEW],
+      sources: { endpoint: true, repo: true },
+    });
+    try {
+      t.runner?.start();
+      const { id } = (await (await t.start()).json()) as Review;
+      await t.runner?.idle();
+      await t.request(`/api/desk/reviews/${id}/plan`, {
+        method: "POST",
+        body: { acceptRest: true },
+        cookie: t.architect,
+      });
+      await t.runner?.idle();
+      const desk = (path: string, init: { method?: string; body?: unknown } = {}) =>
+        t.request(`/api/desk/reviews/${id}${path}`, { ...init, cookie: t.architect });
+      const read = async () =>
+        (await (await desk("")).json()) as {
+          review: Review & { retest: { all: boolean; summary: string | null } | null };
+          findings: Finding[];
+          events: { kind: string; data: { team?: string; title?: string; outcome?: string } }[];
+        };
+      const f1 = async () => (await read()).findings.find((f) => f.id === "f1");
+      expect((await f1())?.test).toBe("cross-member-access");
+      expect((await desk("/retest", { method: "POST", body: { all: "yes" } })).status).toBe(400);
+
+      // The fix isn't applied: it stays broke, with a fresh step on the timeline.
+      expect((await desk("/retest", { method: "POST" })).status).toBe(202);
+      await t.runner?.idle();
+      const open = await read();
+      expect(open.review).toMatchObject({ status: "waiting_for_sign_off", phase: "retest" });
+      expect((await f1())?.retest?.outcome).toBe("broke");
+
+      // The fix is applied: two runs out of two hold, so it's fixed.
+      await closeGap(stubTarget(stub.origin), "cross_policy_claims", "Approved the fix");
+      expect((await desk("/retest", { method: "POST", body: { all: true } })).status).toBe(202);
+      await t.runner?.idle();
+      const after = await read();
+      const retested = (await f1())?.retest;
+      expect(retested?.outcome).toBe("fixed");
+      expect(after.review.retest?.all).toBe(true);
+      expect(after.review.retest?.summary).toMatch(/^Retest: \d+ fixed/);
+      const purple = after.events.filter((e) => e.kind === "step" && e.data.team === "purple");
+      expect(purple.map((e) => e.data.title)).toContain(
+        "Retest f1: Ask for another policy's claims",
+      );
+      // The timeline shows broke, then fixed, for the same test.
+      const f1Steps = purple.filter((e) => e.data.title?.startsWith("Retest f1:"));
+      expect(f1Steps.map((e) => e.data.outcome)).toEqual(["broke", "fixed"]);
+      const { rows } = await t.db.query<{ action: string }>(
+        "SELECT action FROM audit_log WHERE action = 'review.retest.start'",
+      );
+      expect(rows).toHaveLength(2);
     } finally {
       await finish(t.runner);
       stub.reset();

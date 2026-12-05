@@ -40,6 +40,8 @@ export interface Review {
   threatSummary: string | null;
   /** The test plan, once the architect accepted the threat model. */
   testPlan: unknown;
+  /** The latest retest: what was asked ({ all }) while queued, then the whole run. */
+  retest: unknown;
   /** The system's name, where the read joined it. */
   systemName: string | null;
   createdAt: string;
@@ -75,6 +77,7 @@ interface ReviewRow {
   map_updated_at: Date | null;
   threat_summary: string | null;
   test_plan: unknown;
+  retest: unknown;
   created_at: Date;
   system_name?: string | null;
   started_at: Date | null;
@@ -105,6 +108,7 @@ const toReview = (row: ReviewRow): Review => ({
   mapUpdatedAt: iso(row.map_updated_at),
   threatSummary: row.threat_summary,
   testPlan: row.test_plan ?? null,
+  retest: row.retest ?? null,
   systemName: row.system_name ?? null,
   createdAt: new Date(row.created_at).toISOString(),
   startedAt: iso(row.started_at),
@@ -131,6 +135,18 @@ export interface ReviewFinding {
   reason: string | null;
   decidedBy: { id: string; name: string } | null;
   decidedAt: string | null;
+  /** The latest retest of the test behind it, or null before one. */
+  retest: { outcome: FindingRetest["outcome"]; why: string; step: number; at: string } | null;
+}
+
+/** One retested test, as the retester reports it. finding is null under "Retest all". */
+export interface FindingRetest {
+  finding: string | null;
+  test: string;
+  title: string;
+  outcome: "fixed" | "broke" | "held" | "error";
+  why: string;
+  step: number;
 }
 
 /** A finding with its review and system, for the organisation's Actions page and risk register. */
@@ -149,7 +165,7 @@ export type FindingTriage =
 interface FindingRow {
   data: Omit<
     ReviewFinding,
-    "status" | "owner" | "expiresOn" | "reason" | "decidedBy" | "decidedAt" | "severity"
+    "status" | "owner" | "expiresOn" | "reason" | "decidedBy" | "decidedAt" | "severity" | "retest"
   >;
   severity: ReviewFinding["severity"];
   status: ReviewFinding["status"];
@@ -160,6 +176,7 @@ interface FindingRow {
   decided_by: string | null;
   name: string | null;
   decided_at: Date | null;
+  retest: ReviewFinding["retest"];
 }
 
 const day = (value: Date | string | null): string | null =>
@@ -179,10 +196,11 @@ const toFinding = (row: FindingRow): ReviewFinding => ({
   reason: row.reason,
   decidedBy: row.decided_by ? { id: row.decided_by, name: row.name ?? "" } : null,
   decidedAt: iso(row.decided_at),
+  retest: row.retest ?? null,
 });
 
 const FINDING_COLUMNS = `f.data, f.severity, f.status, f.fix, f.owner, f.expires_on, f.reason,
-  f.decided_by, p.name, f.decided_at`;
+  f.decided_by, p.name, f.decided_at, f.retest`;
 
 /** A fix or guardrail the fixer proposed, and the architect's call on it. */
 export interface ReviewProposal {
@@ -620,9 +638,10 @@ export function reviews(db: Db) {
       return db.transaction(async (tx) => {
         const { rows } = await tx.query(
           `UPDATE reviews SET phase = $2, status = 'queued', stop_requested = false, reason = NULL,
+                  retest = CASE WHEN $2 = 'retest' THEN $3::jsonb ELSE retest END,
                   updated_at = now()
             WHERE id = $1 AND status = 'waiting_for_sign_off' RETURNING id`,
-          [review.id, phase],
+          [review.id, phase, JSON.stringify({ all: detail.all === true })],
         );
         if (!rows.length) return false;
         await tx.query(
@@ -679,6 +698,45 @@ export function reviews(db: Db) {
                   updated_at = now()
             WHERE id = $1`,
           [review.id, end.tokens, end.reason ?? null],
+        );
+      });
+    },
+
+    /** A retest's results: each finding keeps its latest, and the review waits for sign-off. */
+    async retested(
+      review: Review,
+      end: {
+        tokens: number;
+        /** Why the retest didn't finish, when it didn't. */
+        reason?: string;
+        all: boolean;
+        summary: string | null;
+        results: FindingRetest[];
+      },
+    ): Promise<void> {
+      await db.transaction(async (tx) => {
+        const at = new Date().toISOString();
+        for (const r of end.results) {
+          if (!r.finding) continue;
+          await tx.query(
+            "UPDATE review_findings SET retest = $3::jsonb WHERE review_id = $1 AND id = $2",
+            [
+              review.id,
+              r.finding,
+              JSON.stringify({ outcome: r.outcome, why: r.why, step: r.step, at }),
+            ],
+          );
+        }
+        await tx.query(
+          `UPDATE reviews SET status = 'waiting_for_sign_off', tokens = $2, reason = $3,
+                  retest = $4::jsonb, updated_at = now()
+            WHERE id = $1`,
+          [
+            review.id,
+            end.tokens,
+            end.reason ?? null,
+            JSON.stringify({ at, all: end.all, summary: end.summary, results: end.results }),
+          ],
         );
       });
     },

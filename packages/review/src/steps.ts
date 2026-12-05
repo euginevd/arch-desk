@@ -66,6 +66,7 @@ export const GOLIVE_STEPS = {
     team: "green",
     agent: "architect",
   },
+  retest: { method: "prove", sub: "retest", stage: "test", team: "purple", agent: "retester" },
   publish_decision: {
     method: "prove",
     sub: "sign-off",

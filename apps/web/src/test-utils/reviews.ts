@@ -335,6 +335,15 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
       state.review = { ...state.review, status: "queued", phase: "fix" };
       return Promise.resolve(body());
     }),
+    retest: vi.fn((_id: string, all?: boolean) => {
+      state.review = {
+        ...state.review,
+        status: "queued",
+        phase: "retest",
+        retest: { all: all === true },
+      };
+      return Promise.resolve(body());
+    }),
     decideProposal: vi.fn(
       (
         _id: string,
@@ -377,6 +386,7 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
     | "acceptPlan"
     | "triageFinding"
     | "draftFixes"
+    | "retest"
     | "decideProposal"
     | "actions"
     | "risks"

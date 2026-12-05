@@ -363,9 +363,13 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
             reviewId={review.id}
             findings={findings}
             canTriage={canTriage}
+            canRetest={canTriage && review.target !== null}
+            retesting={running && review.phase === "retest"}
+            retestSummary={review.retest?.summary ?? null}
             onSaved={(body) => {
               show(body);
               setTab("findings");
+              if (body.review.status === "queued") setGeneration((n) => n + 1);
             }}
           />
         </div>

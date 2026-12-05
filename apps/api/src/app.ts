@@ -72,6 +72,8 @@ const TriageSchema = z.discriminatedUnion("status", [
   }),
   z.object({ status: z.literal("open") }),
 ]);
+const RetestSchema = z.strictObject({ all: z.boolean().optional() });
+
 const DecideProposalSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("approved") }),
   z.object({ status: z.literal("rejected"), reason: z.string().trim().min(1).max(500) }),
@@ -705,6 +707,36 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       }
       await reviewData.queuePhase(review, "fix", c.get("person").id, {
         findings: todo.map((f) => f.id),
+      });
+      runner.nudge();
+      const saved = await reviewData.review(review.id);
+      return c.json(saved ? await reviewBody(reviewData, saved) : null, 202);
+    });
+
+    // Retest: rerun the tests behind every finding that isn't a false positive, twice each, on
+    // the same plan and engine version. "Retest all" reruns the rest of the plan as well.
+    routes.post("/reviews/:id/retest", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      if (!runner) return c.json({ error: "Reviews can't run: the API has no model key." }, 503);
+      if (review.status !== "waiting_for_sign_off") {
+        return c.json({ error: "Retest runs after the tests and before sign-off." }, 409);
+      }
+      if (!review.target) {
+        return c.json({ error: "A retest needs the approved test endpoint." }, 409);
+      }
+      const body = RetestSchema.safeParse(await c.req.json().catch(() => ({})));
+      if (!body.success) return c.json({ error: "Send { all: true } or nothing." }, 400);
+      const all = body.data.all ?? false;
+      const findings = (await reviewData.findings(review.id)).filter(
+        (f) => f.status !== "false_positive",
+      );
+      if (findings.length === 0 && !all) {
+        return c.json({ error: "Nothing broke, so there is nothing to retest." }, 409);
+      }
+      await reviewData.queuePhase(review, "retest", c.get("person").id, {
+        all,
+        findings: findings.map((f) => f.id),
       });
       runner.nudge();
       const saved = await reviewData.review(review.id);

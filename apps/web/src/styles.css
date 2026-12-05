@@ -1842,6 +1842,10 @@ main.console-main {
 .findings-table td:first-child {
   width: 84px;
 }
+/* Room for the three triage links on one line, so each row stays two lines tall. */
+.findings-table td:last-child {
+  width: 250px;
+}
 .findings-table .link-button {
   margin-top: 2px;
   white-space: nowrap;
@@ -1884,6 +1888,21 @@ main.console-main {
 .finding-status-accepted_risk {
   background: #fbf1dc;
   color: #7a4f00;
+}
+.retest {
+  margin-left: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.retest-fixed,
+.retest-held {
+  color: var(--ok);
+}
+.retest-broke {
+  color: var(--bad);
+}
+.retest-error {
+  color: var(--ink-3);
 }
 .finding-false_positive td {
   color: var(--ink-3);

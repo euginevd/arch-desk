@@ -661,6 +661,47 @@ describe("fix and prevent", () => {
   });
 });
 
+describe("retest", () => {
+  it("shows each finding's retest, and reruns what broke or the whole plan", async () => {
+    const user = userEvent.setup();
+    const [f1, f2] = someFindings();
+    if (!f1 || !f2) throw new Error("no findings");
+    reviews = fakeReviews(
+      aReview({
+        status: "waiting_for_sign_off",
+        phase: "retest",
+        retest: { all: false, summary: "Retest: 1 fixed, 1 not fixed." },
+      }),
+    );
+    reviews.state.findings = [
+      {
+        ...f1,
+        status: "confirmed",
+        owner: "Platform team",
+        retest: {
+          outcome: "fixed",
+          why: "Held in 2 of 2 runs.",
+          step: 14,
+          at: "2026-12-05T04:00:00.000Z",
+        },
+      },
+      {
+        ...f2,
+        retest: { outcome: "broke", why: "Still broke.", step: 15, at: "2026-12-05T04:00:00.000Z" },
+      },
+    ];
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("tab", { name: /Findings/ }));
+    const findings = await screen.findByRole("region", { name: "Findings" });
+    expect(within(findings).getByText("Fixed on retest")).toHaveClass("retest-fixed");
+    expect(within(findings).getByText("Still broke on retest")).toHaveClass("retest-broke");
+    expect(within(findings).getByText(/Retest: 1 fixed, 1 not fixed\.$/)).toBeVisible();
+    await user.click(within(findings).getByRole("button", { name: "Retest all" }));
+    expect(reviews.calls.retest).toHaveBeenCalledWith("r-1", true);
+  });
+});
+
 describe("desk routes", () => {
   it("reads the page from the hash", () => {
     expect(parseDeskPage("")).toBe("home");
