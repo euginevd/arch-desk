@@ -1,4 +1,5 @@
 // The trace is the contract with the site's replay: good traces pass, broken copies are refused.
+// sample.trace.json is a trimmed copy of the 3 Dec 2026 recorded run (#40), so it has the real shape.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseTrace } from "./trace.ts";

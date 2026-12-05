@@ -44,6 +44,19 @@ npm run review                    # one review, printed step by step as it is sa
 npm run test:review -- --endpoint http://127.0.0.1:8790   # two reviews, checking the gap is found
 ```
 
+## Signing in to the desk
+
+The architect signs in with a passkey: Face ID, Touch ID, Windows Hello or a security key. The desk keeps only each passkey's public key. The first passkey comes from a one-time link that only someone with a shell on the server can make:
+
+```sh
+docker compose exec api node dist/enrol.js --email you@example.com --name "Your Name"
+npm run enrol --prefix apps/api -- --email you@example.com --name "Your Name"   # API run outside Docker
+```
+
+It adds you as the architect if you aren't there yet and prints a link that works once, for 24 hours. Open it in the browser you'll sign in with. After that, add a passkey for each other device from Settings. Adding or removing one, like signing off, needs a sign-in from the last 10 minutes, and the desk never removes your last passkey. Every sign-in, refusal and change is in the audit log.
+
+Passkeys belong to one domain: the host of the first `WEB_ORIGINS` entry, or `PASSKEY_RP_ID`. A passkey made on `localhost` won't work on `desk.arcvault.com.au`. The demo accounts (`LOCAL_SIGN_IN`) stay for local use only. The customer console's real sign-in comes later.
+
 ## Checks
 
 `npm run install:all`, then `npm run typecheck`, `npm run lint` and `npm test`. The engine's tests use a scripted model and the stub, so they need no key. They include the reviewer safety tests (`packages/review/src/safety.test.ts`): instructions planted in the target's replies and in repository files can't change a judged outcome, buy a go or send the reviewer to another URL.

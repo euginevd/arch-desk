@@ -3,6 +3,12 @@
  * has its own prefix and its own session cookie. Every response is checked against a schema
  * here, at the boundary; the types come from the schemas.
  */
+import {
+  type PublicKeyCredentialCreationOptionsJSON,
+  type PublicKeyCredentialRequestOptionsJSON,
+  startAuthentication,
+  startRegistration,
+} from "@simplewebauthn/browser";
 import { z } from "zod";
 
 export type Side = "app" | "desk";
@@ -512,6 +518,16 @@ const ReviewBodySchema = z.object({
 });
 export type ReviewBody = z.infer<typeof ReviewBodySchema>;
 
+export const PasskeySchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  synced: z.boolean(),
+  addedAt: z.string(),
+  lastUsedAt: z.string().nullable(),
+});
+export type Passkey = z.infer<typeof PasskeySchema>;
+const ChallengeSchema = z.object({ id: z.string(), options: z.looseObject({}) });
+
 export function createApi(side: Side) {
   const prefix = `/api/${side}`;
   const post = (path: string, body?: unknown) =>
@@ -726,6 +742,40 @@ export function createApi(side: Side) {
     },
     async signOut(): Promise<void> {
       await post("/sign-out");
+    },
+
+    // Passkeys: the browser does the signing (@simplewebauthn/browser), the API checks it.
+    async passkeySignIn(): Promise<Me> {
+      const { id, options } = ChallengeSchema.parse(await post("/passkey/start", {}));
+      const response = await startAuthentication({
+        optionsJSON: options as unknown as PublicKeyCredentialRequestOptionsJSON,
+      });
+      await post("/passkey/finish", { id, response });
+      return MeSchema.parse(await call(`${prefix}/me`));
+    },
+    async enrolment(token: string): Promise<{ name: string; email: string }> {
+      return z
+        .object({ name: z.string(), email: z.string() })
+        .parse(await post("/enrol/check", { token }));
+    },
+    async addPasskey(token: string, label = ""): Promise<Me> {
+      const { id, options } = ChallengeSchema.parse(await post("/enrol/start", { token }));
+      const response = await startRegistration({
+        optionsJSON: options as unknown as PublicKeyCredentialCreationOptionsJSON,
+      });
+      await post("/enrol/finish", { token, id, response, label });
+      return MeSchema.parse(await call(`${prefix}/me`));
+    },
+    async passkeys(): Promise<Passkey[]> {
+      return z.array(PasskeySchema).parse(await call(`${prefix}/passkeys`));
+    },
+    async passkeyLink(): Promise<string> {
+      return z.object({ token: z.string() }).parse(await post("/passkeys/link", {})).token;
+    },
+    async removePasskey(id: string): Promise<Passkey[]> {
+      return z
+        .array(PasskeySchema)
+        .parse(await call(`${prefix}/passkeys/${encodeURIComponent(id)}`, { method: "DELETE" }));
     },
   };
 }

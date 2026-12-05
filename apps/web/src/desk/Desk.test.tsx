@@ -17,6 +17,7 @@ import {
 import { fakeSystems, ivy } from "../test-utils/systems";
 import { Desk } from "./Desk";
 import { parseDeskPage } from "./routes";
+import { fakePasskeys } from "../test-utils/passkeys";
 
 const ALEX: Me = {
   name: "Alex Reid",
@@ -77,6 +78,7 @@ const method = (): Method => ({
 
 function fakeApi(): Api {
   return {
+    ...fakePasskeys(),
     side: "desk",
     me: vi.fn(),
     org: vi.fn(),
@@ -176,6 +178,24 @@ describe("the desk", () => {
     expect(
       await screen.findByRole("heading", { name: "There's no page here" }),
     ).toBeInTheDocument();
+  });
+
+  it("lists your passkeys in Settings, adds one, and never removes the last", async () => {
+    const user = userEvent.setup();
+    const passkeys = fakePasskeys();
+    render(<Desk api={{ ...fakeApi(), ...passkeys }} me={ALEX} onSignedOut={vi.fn()} />);
+    go("#/settings");
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Mac, added 2026-12-05")).toBeInTheDocument();
+    expect(within(table).getByText("Synced")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Remove/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add a passkey" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Passkey added");
+    expect(passkeys.addPasskey).toHaveBeenCalledWith("t".repeat(43));
+    await user.click(screen.getByRole("button", { name: "Remove Mac, added 2026-12-05" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Passkey removed");
+    expect(screen.queryByText("Mac, added 2026-12-05")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Remove/ })).not.toBeInTheDocument();
   });
 
   it("signs out", async () => {

@@ -42,6 +42,7 @@ import {
 import { buildPack, packTrace, sha256 } from "./pack.js";
 import { type Prepare, preparer } from "./prepare.js";
 import type { Runner } from "./runner.js";
+import { ownPasskeyRoutes, passkeyData, publicPasskeyRoutes } from "./passkeys.js";
 import { readSessionClaims, signSession } from "./session.js";
 import {
   AddSystemSchema,
@@ -153,6 +154,7 @@ export function gate(audience: Audience, config: Config, data: Repo): Middleware
 }
 
 interface Deps {
+  db: Db;
   data: Repo;
   reviewData: Reviews;
   systems: Systems;
@@ -332,12 +334,33 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
     });
   }
 
+  // The architect's real sign-in: a passkey. Customers get theirs later.
+  const keys = passkeyData(deps.db);
+  if (audience.id === "desk") {
+    publicPasskeyRoutes({
+      routes,
+      audience,
+      config,
+      data,
+      keys,
+      signIn: async (c, person) => {
+        setCookie(
+          c,
+          audience.cookie,
+          await signSession(person.id, audience, config),
+          cookieOptions,
+        );
+      },
+    });
+  }
+
   routes.post("/sign-out", (c) => {
     deleteCookie(c, audience.cookie, { path: audience.prefix, secure: config.COOKIE_SECURE });
     return c.body(null, 204);
   });
 
   routes.use("/*", gate(audience, config, data));
+  if (audience.id === "desk") ownPasskeyRoutes({ routes, keys, freshSeconds: SIGN_FRESH_SECONDS });
   routes.get("/me", (c) => c.json(me(c.get("person"))));
   // What can be switched on, and the site package each module belongs to.
   routes.get("/modules", (c) => c.json(catalogueView()));
@@ -1092,6 +1115,7 @@ export function createApp(
   github: GitHub | null = githubFrom(config),
 ): Hono<Env> {
   const deps: Deps = {
+    db,
     data: repo(db),
     reviewData: reviews(db),
     systems: systems(db),

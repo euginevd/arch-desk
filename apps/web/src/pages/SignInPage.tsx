@@ -1,4 +1,5 @@
-import { ArrowLeft, LoaderCircle, ShieldCheck } from "lucide-react";
+import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
+import { ArrowLeft, KeyRound, LoaderCircle, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useState, type SubmitEvent } from "react";
 import { ApiError, type Api, type Me, type TestAccount } from "../api";
 import { TopBar } from "../components/TopBar";
@@ -14,6 +15,19 @@ interface SignInPageProps {
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** A one-time link to add a passkey: /desk#/enrol/<token>. The token never goes in a path. */
+const ENROL = /^#\/enrol\/([A-Za-z0-9_-]{20,100})$/;
+
+/** What went wrong with a passkey, in words. The browser's own errors are terse. */
+export function passkeyProblem(caught: unknown): string {
+  if (caught instanceof ApiError) return caught.message;
+  const name = caught instanceof Error ? caught.name : "";
+  if (name === "NotAllowedError" || name === "AbortError") {
+    return "The passkey prompt was closed or timed out. Try again when you're ready.";
+  }
+  if (name === "InvalidStateError") return "This device already has a passkey for the desk.";
+  return "The passkey didn't work. Try again.";
+}
 
 export function SignInPage({ api, checking, problem, onSignedIn }: SignInPageProps) {
   const copy = SIDES[api.side];
@@ -23,6 +37,43 @@ export function SignInPage({ api, checking, problem, onSignedIn }: SignInPagePro
   const [error, setError] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<TestAccount[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [token] = useState(() =>
+    api.side === "desk" ? (ENROL.exec(window.location.hash)?.[1] ?? null) : null,
+  );
+  const [enrolling, setEnrolling] = useState<{ name: string } | null>(null);
+  const [label, setLabel] = useState("");
+  const supported = browserSupportsWebAuthn();
+
+  useEffect(() => {
+    if (!token) return;
+    let live = true;
+    api.enrolment(token).then(
+      (found) => {
+        if (live) setEnrolling(found);
+      },
+      (caught: unknown) => {
+        if (live) setError(passkeyProblem(caught));
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, token]);
+
+  async function passkey(work: () => Promise<Me>, key: string) {
+    setBusy(key);
+    setError(null);
+    setNote(null);
+    try {
+      const me = await work();
+      // The link is spent: take it out of the address bar and the history.
+      if (token) window.history.replaceState(null, "", "/desk#/home");
+      onSignedIn(me);
+    } catch (caught) {
+      setBusy(null);
+      setError(passkeyProblem(caught));
+    }
+  }
 
   useEffect(() => {
     if (!LOCAL_SIGN_IN) return;
@@ -142,20 +193,59 @@ export function SignInPage({ api, checking, problem, onSignedIn }: SignInPagePro
                 </>
               ) : (
                 <>
-                  <button
-                    type="button"
-                    className="button primary wide"
-                    onClick={() => {
-                      notYet("Entra ID sign-in");
-                    }}
-                  >
-                    Sign in with Microsoft Entra ID
-                  </button>
+                  {enrolling && token ? (
+                    <form
+                      className="signin-form"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void passkey(() => api.addPasskey(token, label.trim()), "enrol");
+                      }}
+                    >
+                      <p className="enrol-lede">
+                        Hi {enrolling.name.split(" ")[0]}. This link adds a passkey for the desk,
+                        once. Your device asks for your face, fingerprint or PIN.
+                      </p>
+                      <label htmlFor={`${ids}-label`}>Name this passkey (optional)</label>
+                      <input
+                        id={`${ids}-label`}
+                        maxLength={60}
+                        placeholder="Work laptop"
+                        value={label}
+                        onChange={(event) => {
+                          setLabel(event.target.value);
+                        }}
+                      />
+                      <button
+                        type="submit"
+                        className="button primary wide"
+                        disabled={busy !== null || !supported}
+                      >
+                        <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
+                        {busy === "enrol" ? "Waiting for your device…" : "Add a passkey"}
+                      </button>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      className="button primary wide"
+                      disabled={busy !== null || !supported}
+                      onClick={() => void passkey(() => api.passkeySignIn(), "passkey")}
+                    >
+                      <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
+                      {busy === "passkey" ? "Waiting for your device…" : "Sign in with a passkey"}
+                    </button>
+                  )}
+                  {!supported && (
+                    <p className="field-error" role="alert">
+                      This browser can't use passkeys. Open the desk in a current Chrome, Edge,
+                      Safari or Firefox.
+                    </p>
+                  )}
                   <p className="assure">
                     <ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />
                     <span>
-                      ArcVault&apos;s own tenant only, with phishing-resistant MFA enforced there.
-                      Every sign-in and every sign-off is written to the audit log.
+                      Your passkey stays on your device: Face ID, Touch ID, Windows Hello or a
+                      security key. Every sign-in and every sign-off is written to the audit log.
                     </span>
                   </p>
                 </>
@@ -203,6 +293,11 @@ export function SignInPage({ api, checking, problem, onSignedIn }: SignInPagePro
                 </div>
               )}
 
+              {api.side === "desk" && !token && (
+                <p className="fine">
+                  New device? Add its passkey from Settings on a device that's already signed in.
+                </p>
+              )}
               {api.side === "app" && (
                 <p className="fine">
                   Your admin invites you. If your organisation uses Microsoft Entra ID, it can

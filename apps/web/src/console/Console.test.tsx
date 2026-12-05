@@ -16,6 +16,7 @@ import {
 import { fakeSystems, ivy } from "../test-utils/systems";
 import { Console } from "./Console";
 import { parseRoute, visiblePages } from "./routes";
+import { fakePasskeys } from "../test-utils/passkeys";
 
 const HEALTH = { id: "health-assist", name: "Health Assist (sample)" };
 const BANK = { id: "bank-assist", name: "Bank Assist (sample)" };
@@ -61,6 +62,7 @@ function fakeApi(orgs: Record<string, Org> = ORGS): Api {
     return org ? Promise.resolve(org) : Promise.reject(new ApiError(403, "Not a member."));
   });
   return {
+    ...fakePasskeys(),
     side: "app",
     me: vi.fn(),
     testAccounts: vi.fn(),

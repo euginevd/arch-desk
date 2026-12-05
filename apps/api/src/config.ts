@@ -39,6 +39,14 @@ const EnvSchema = z
           .map((origin) => origin.trim())
           .filter(Boolean),
       ),
+    // The domain passkeys belong to. Defaults to the host of the first WEB_ORIGINS entry, which
+    // is right when the web app and its passkeys live on the same host.
+    PASSKEY_RP_ID: optional.pipe(
+      z
+        .string()
+        .regex(/^[a-z0-9.-]+$/, "PASSKEY_RP_ID is a bare domain, like desk.arcvault.com.au")
+        .optional(),
+    ),
     // The reviewer's model. Without a key the desk can't start a review, and says so.
     ANTHROPIC_API_KEY: optional,
     // Only when the key is scoped to a workspace.
