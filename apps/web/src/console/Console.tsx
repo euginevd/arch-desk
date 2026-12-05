@@ -1,8 +1,10 @@
 import { useFocusHeading } from "@arcvault/web-core/useFocusHeading";
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
-import { ApiError, type Api, type Me, type Org } from "../api";
+import { ApiError, type Api, type Me, type Org, type Review } from "../api";
 import { Sidebar } from "../components/Sidebar";
+import { ReviewList } from "../components/ReviewList";
+import { ReviewView } from "../components/ReviewView";
 import { Systems } from "../components/Systems";
 import { ROLE_LABELS } from "../sides";
 import { ICONS } from "./icons";
@@ -37,6 +39,60 @@ function IntegrationsPage({ api, org }: { api: Api; org: Org }) {
         </p>
       </header>
       <Systems api={api} org={org.org.id} canEdit={admin} canApprove={false} />
+    </>
+  );
+}
+
+/** AI security reviews: the organisation's reviews, and each one's timeline, read only. */
+function ReviewsPage({ api, org, id }: { api: Api; org: Org; id: string | null }) {
+  const heading = useFocusHeading();
+  const [reviews, setReviews] = useState<Review[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const one = id ? reviews?.find((each) => each.id === id) : undefined;
+
+  useEffect(() => {
+    let live = true;
+    api.listReviews(org.org.id).then(
+      (list) => {
+        if (live) setReviews(list);
+      },
+      (caught: unknown) => {
+        if (live) setError(caught instanceof ApiError ? caught.message : "Something went wrong.");
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, org.org.id]);
+
+  return (
+    <>
+      <header className="page-head">
+        <p className="eyebrow">
+          {id ? <a href={href(org.org.id, "reviews")}>AI security reviews</a> : org.org.name}
+        </p>
+        <h1 ref={heading} tabIndex={-1}>
+          {id ? (one?.systemName ?? "Review") : "AI security reviews"}
+        </h1>
+        {!id && (
+          <p className="page-lede">
+            Each review of your AI systems, step by step as the review agents run it. The architect
+            signs off each go-live decision.
+          </p>
+        )}
+      </header>
+      {error && (
+        <p role="alert" className="field-error">
+          {error}
+        </p>
+      )}
+      {id ? (
+        <ReviewView key={id} api={api} org={org.org.id} id={id} canControl={false} />
+      ) : (
+        reviews && (
+          <ReviewList reviews={reviews} href={(each) => `${href(org.org.id, "reviews")}/${each}`} />
+        )
+      )}
     </>
   );
 }
@@ -169,7 +225,9 @@ export function Console({ api, me, onSignedOut }: ConsoleProps) {
           </p>
         )}
         {org &&
-          (page?.id === "integrations" ? (
+          (page?.id === "reviews" ? (
+            <ReviewsPage key={org.org.id} api={api} org={org} id={route.id ?? null} />
+          ) : page?.id === "integrations" ? (
             <IntegrationsPage key={org.org.id} api={api} org={org} />
           ) : page ? (
             <Page key={`${org.org.id}/${page.id}`} page={page} org={org} me={me} />

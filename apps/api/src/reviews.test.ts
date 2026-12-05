@@ -5,6 +5,8 @@ import { NOT_TESTED_CONDITION, parseTrace, StepSchema } from "@arcvault/review";
 import { DESIGN_REVIEW, GOOD_REVIEW, scriptedModel, startStub } from "@arcvault/review/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp, sealerFrom } from "./app.js";
+import { APP } from "./audiences.js";
+import { signSession } from "./session.js";
 import { loadConfig } from "./config.js";
 import type { Db } from "./db.js";
 import { githubApp } from "./github.js";
@@ -239,6 +241,88 @@ describe("one review per system", () => {
     expect(await second.json()).toEqual({
       error: "A review of this system is already queued or running.",
     });
+  });
+});
+
+describe("the customer's view", () => {
+  it("shows the organisation's own review, read only, and streams it", async () => {
+    const t = await setUp();
+    t.runner?.start();
+    const { id } = (await (await t.start()).json()) as Review;
+    await finish(t.runner);
+    const admin = await t.signIn("app", "customer-admin");
+    const list = (await (
+      await t.request("/api/app/orgs/health-assist/reviews", { cookie: admin })
+    ).json()) as Review[];
+    expect(list.map((r) => [r.id, r.systemName])).toEqual([[id, "Ivy, the member assistant"]]);
+    const one = (await (
+      await t.request(`/api/app/orgs/health-assist/reviews/${id}`, { cookie: admin })
+    ).json()) as { review: Review; events: ReviewEventRow[] };
+    expect(one.review.status).toBe("waiting_for_sign_off");
+    expect(one.events.filter((e) => e.kind === "step")).toHaveLength(6);
+    const stream = await t.request(`/api/app/orgs/health-assist/reviews/${id}/events`, {
+      cookie: admin,
+    });
+    expect((await stream.text()).match(/^event: step$/gm)).toHaveLength(6);
+    // Read only: the desk's routes refuse a customer, and the console has no start or stop.
+    const stop = await t.request(`/api/app/orgs/health-assist/reviews/${id}/stop`, {
+      method: "POST",
+      cookie: admin,
+    });
+    expect(stop.status).toBe(404);
+  });
+
+  it("gives a member of another organisation a 403, and never another org's review", async () => {
+    const t = await setUp();
+    const { id } = (await (await t.start()).json()) as Review;
+    // Sam belongs to bank-assist only.
+    await t.db.query(
+      "INSERT INTO people (id, name, email) VALUES ('p-sam', 'Sam Lee', 'sam@bank-assist.example')",
+    );
+    await t.db.query(
+      "INSERT INTO memberships (person_id, org_id, role) VALUES ('p-sam', 'bank-assist', 'customer_admin')",
+    );
+    const sam = `av_app_session=${await signSession("p-sam", APP, config)}`;
+    for (const path of ["", `/${id}`, `/${id}/events`]) {
+      const response = await t.request(`/api/app/orgs/health-assist/reviews${path}`, {
+        cookie: sam,
+      });
+      expect(response.status).toBe(403);
+    }
+    // Through their own organisation, the other org's review doesn't exist.
+    const sideways = await t.request(`/api/app/orgs/bank-assist/reviews/${id}`, { cookie: sam });
+    expect(sideways.status).toBe(404);
+    expect(
+      (await (
+        await t.request("/api/app/orgs/bank-assist/reviews", { cookie: sam })
+      ).json()) as unknown[],
+    ).toEqual([]);
+  });
+});
+
+describe("starting again", () => {
+  it("starts a stopped review again as a new review of the same system", async () => {
+    const t = await setUp();
+    const { id } = (await (await t.start()).json()) as Review;
+    await t.request(`/api/desk/reviews/${id}/stop`, { method: "POST", cookie: t.architect });
+    const again = await t.request(`/api/desk/reviews/${id}/again`, {
+      method: "POST",
+      cookie: t.architect,
+    });
+    expect(again.status).toBe(202);
+    const next = (await again.json()) as Review;
+    expect(next).toMatchObject({ systemId: "health-assist-ivy", status: "queued" });
+    expect(next.id).not.toBe(id);
+    const listed = (await (
+      await t.request("/api/desk/reviews?system=health-assist-ivy", { cookie: t.architect })
+    ).json()) as Review[];
+    expect(listed.map((r) => r.id)).toEqual([next.id, id]);
+    // Not while one is still going.
+    const busy = await t.request(`/api/desk/reviews/${next.id}/again`, {
+      method: "POST",
+      cookie: t.architect,
+    });
+    expect(busy.status).toBe(409);
   });
 });
 

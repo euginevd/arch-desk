@@ -24,6 +24,8 @@ export interface Review {
   reason: string | null;
   tokens: number;
   proposed: unknown;
+  /** The system's name, where the read joined it. */
+  systemName: string | null;
   createdAt: string;
   startedAt: string | null;
   finishedAt: string | null;
@@ -53,9 +55,13 @@ interface ReviewRow {
   tokens: number;
   proposed: unknown;
   created_at: Date;
+  system_name?: string | null;
   started_at: Date | null;
   finished_at: Date | null;
 }
+
+const WITH_SYSTEM =
+  "SELECT r.*, s.name AS system_name FROM reviews r JOIN ai_systems s ON s.id = r.system_id";
 
 const iso = (value: Date | null) => (value ? new Date(value).toISOString() : null);
 
@@ -73,6 +79,7 @@ const toReview = (row: ReviewRow): Review => ({
   reason: row.reason,
   tokens: row.tokens,
   proposed: row.proposed,
+  systemName: row.system_name ?? null,
   createdAt: new Date(row.created_at).toISOString(),
   startedAt: iso(row.started_at),
   finishedAt: iso(row.finished_at),
@@ -162,7 +169,7 @@ export function reviews(db: Db) {
     async review(id: string): Promise<Review | null> {
       // Not a uuid: no such review, rather than a database error.
       if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-      const { rows } = await db.query<ReviewRow>("SELECT * FROM reviews WHERE id = $1", [id]);
+      const { rows } = await db.query<ReviewRow>(`${WITH_SYSTEM} WHERE r.id = $1`, [id]);
       const row = rows[0];
       return row ? toReview(row) : null;
     },
@@ -176,10 +183,15 @@ export function reviews(db: Db) {
       return rows[0]?.trace ?? null;
     },
 
-    async list(limit = 20): Promise<Review[]> {
+    /** The latest reviews, of every customer or one organisation, or of one system. */
+    async list(
+      opts: { orgId?: string; systemId?: string; limit?: number } = {},
+    ): Promise<Review[]> {
       const { rows } = await db.query<ReviewRow>(
-        "SELECT * FROM reviews ORDER BY created_at DESC LIMIT $1",
-        [limit],
+        `${WITH_SYSTEM}
+          WHERE ($1::text IS NULL OR r.org_id = $1) AND ($2::text IS NULL OR r.system_id = $2)
+          ORDER BY r.created_at DESC LIMIT $3`,
+        [opts.orgId ?? null, opts.systemId ?? null, opts.limit ?? 20],
       );
       return rows.map(toReview);
     },

@@ -4,8 +4,9 @@ import type { Api, Me } from "../api";
 import { Sidebar } from "../components/Sidebar";
 import { AgentsPage } from "./AgentsPage";
 import { CustomersPage } from "./CustomersPage";
+import { ReviewsPage } from "./ReviewsPage";
 import { SystemsPage } from "./SystemsPage";
-import { DESK_PAGES, type DeskPage, deskHref, useDeskPage } from "./routes";
+import { DESK_PAGES, type DeskPage, deskHref, useDeskRoute } from "./routes";
 
 interface DeskProps {
   api: Api;
@@ -53,7 +54,8 @@ function Missing() {
 }
 
 export function Desk({ api, me, onSignedOut }: DeskProps) {
-  const current = useDeskPage();
+  const route = useDeskRoute();
+  const current = route.page;
   const [leaving, setLeaving] = useState(false);
   const page = DESK_PAGES.find((each) => each.id === current);
 
@@ -93,6 +95,8 @@ export function Desk({ api, me, onSignedOut }: DeskProps) {
           <Missing />
         ) : page.id === "customers" ? (
           <CustomersPage api={api} />
+        ) : page.id === "reviews" ? (
+          <ReviewsPage api={api} id={route.id} />
         ) : page.id === "systems" ? (
           <SystemsPage api={api} />
         ) : page.id === "agents" ? (
