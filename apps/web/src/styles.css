@@ -2173,6 +2173,25 @@ main.console-main {
 }
 
 /* ---------- Review tabs ---------- */
+/* On a desktop screen the review fits the window: the heading, status and tabs stay put and the
+   open tab scrolls inside, so a long timeline or findings table never scrolls the page. */
+@media (min-width: 901px) and (min-height: 600px) {
+  main.console-main:has(> .review-tabs) {
+    display: flex;
+    flex-direction: column;
+    height: 100svh;
+    padding-bottom: 24px;
+  }
+  main.console-main:has(> .review-tabs) > * {
+    flex: none;
+  }
+  main.console-main:has(> .review-tabs) > [role="tabpanel"] {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: 4px;
+  }
+}
 .review-tabs {
   display: flex;
   gap: 4px;
