@@ -1,10 +1,12 @@
 {
   "method": {
-    "version": "0.5.0",
+    "version": "0.7.0",
     "parts": {
       "mapper": "1.0.0",
       "threat-modeller": "1.0.0",
       "reviewer": "1.0.0",
+      "fixer": "1.0.0",
+      "compliance-mapper": "1.0.0",
       "design-reviewer": "1.0.0",
       "tests": "1.0.1"
     }
@@ -21,6 +23,14 @@
     "reviewer": {
       "version": "1.0.0",
       "fingerprint": "abfda723c1a2285a"
+    },
+    "fixer": {
+      "version": "1.0.0",
+      "fingerprint": "c9a455ecbd8e5aa3"
+    },
+    "compliance-mapper": {
+      "version": "1.0.0",
+      "fingerprint": "ea9a8d1bcb0e9827"
     },
     "design-reviewer": {
       "version": "1.0.0",

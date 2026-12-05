@@ -24,6 +24,8 @@ import type { AgentCard } from "./method/card.ts";
 import { DESIGN_REVIEWER, NOT_TESTED_CONDITION, REPO_NOTE } from "./method/design-reviewer.card.ts";
 import { MAPPER, MAPPER_NOTE, MAX_READS } from "./method/mapper.card.ts";
 import { MODELLER_NOTE, THREAT_MODELLER } from "./method/threat-modeller.card.ts";
+import { FIXER, FIXER_NOTE, FixInput, GuardrailInput } from "./method/fixer.card.ts";
+import type { Finding } from "./findings.ts";
 import { MAESTRO_LAYERS } from "./references/maestro.ts";
 import { OWASP_AGENTIC } from "./references/owasp-agentic.ts";
 import {
@@ -137,7 +139,28 @@ export type ReviewOutcome =
       threats: ThreatModel | null;
       tokens: number;
     }
+  | {
+      /** The fix phase ended: a fix and a guardrail proposed for the confirmed findings. */
+      status: "proposed";
+      reason: string;
+      proposals: Proposal[];
+      tokens: number;
+    }
   | { status: "stopped" | "failed"; reason: string; tokens: number };
+
+/** A fix or a guardrail the fixer proposed for one finding. Applied only on approval. */
+export interface Proposal {
+  id: string;
+  finding: string;
+  kind: "fix" | "guardrail";
+  /** The file a fix changes; for a guardrail, "config" or "code". */
+  target: string;
+  /** A unified diff, or the config change. */
+  change: string;
+  explanation: string;
+  /** The trace step that recorded it. */
+  step: number;
+}
 
 export interface ReviewOptions {
   /**
@@ -145,7 +168,9 @@ export interface ReviewOptions {
    * for the architect. test: the tests and the proposed decision, after the plan is accepted.
    * Default test.
    */
-  phase?: "plan" | "test";
+  phase?: "plan" | "test" | "fix";
+  /** The fix phase: the findings the architect confirmed. */
+  fix?: { findings: Finding[] };
   /** What earlier phases recorded: their steps (numbering carries on) and the map. */
   prior?: { steps: Step[]; map: SystemMap | null };
   /**
@@ -583,6 +608,105 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
     }),
   };
 
+  // The fixer's tools: the confirmed findings, the repository read only, and its proposals.
+  const proposals: Proposal[] = [];
+  const confirmed = opts.fix?.findings ?? [];
+  const fixerTools: ToolSet = {
+    list_findings: tool({
+      description: FIXER.tools.list_findings ?? "list_findings",
+      inputSchema: z.object({}),
+      execute: () =>
+        Promise.resolve({
+          findings: confirmed.map((f) => ({
+            id: f.id,
+            title: f.title,
+            severity: f.severity,
+            component: f.component,
+            why: f.why,
+            evidence: f.evidence,
+            recommendedFix: f.fix,
+          })),
+          note: FIXER_NOTE,
+        }),
+    }),
+    ...(repo?.reader
+      ? {
+          read_file: tool({
+            description: FIXER.tools.read_file ?? "read_file",
+            inputSchema: z.object({ path: z.string().min(1).max(300) }),
+            execute: async ({ path }) => {
+              const at = repoPath(path);
+              const text = await (repo.reader as RepoReader).read(at);
+              return { path: at, text: clip(text, 12_000), note: FIXER_NOTE };
+            },
+          }),
+        }
+      : {}),
+    propose_fix: tool({
+      description: FIXER.tools.propose_fix ?? "propose_fix",
+      inputSchema: FixInput,
+      execute: (input) =>
+        Promise.resolve(propose("fix", input.finding, input.file, input.diff, input.explanation)),
+      toModelOutput: forModel,
+    }),
+    propose_guardrail: tool({
+      description: FIXER.tools.propose_guardrail ?? "propose_guardrail",
+      inputSchema: GuardrailInput,
+      execute: (input) =>
+        Promise.resolve(
+          propose("guardrail", input.finding, input.kind, input.change, input.explanation),
+        ),
+      toModelOutput: forModel,
+    }),
+  };
+  function propose(
+    kind: Proposal["kind"],
+    findingId: string,
+    target: string,
+    change: string,
+    explanation: string,
+  ): { proposed: boolean; problems?: string[]; step?: Step } {
+    const finding = confirmed.find((f) => f.id === findingId);
+    if (!finding) {
+      return {
+        proposed: false,
+        problems: [`${findingId} isn't a confirmed finding. Use an id from list_findings.`],
+      };
+    }
+    if (proposals.some((p) => p.finding === findingId && p.kind === kind)) {
+      return { proposed: false, problems: [`${findingId} already has a ${kind}.`] };
+    }
+    if ((kind === "fix" || target === "code") && !/^(---|diff |@@)/m.test(change)) {
+      return { proposed: false, problems: ["Give the change as a unified diff."] };
+    }
+    const step = record(kind === "fix" ? "propose_fix" : "propose_guardrail", {
+      title: `${kind === "fix" ? "Fix" : "Guardrail"}: ${finding.title}`,
+      call: `${kind === "fix" ? "propose_fix" : "propose_guardrail"}({ finding: "${findingId}" })`,
+      result: `${explanation} Waits for the architect's approval.`,
+      outcome: "info",
+      tags: finding.asi ? [`OWASP ${finding.asi}`] : [],
+      evidence: clip(change, 1500),
+      ms: 0,
+    });
+    proposals.push({
+      id: `p${String(proposals.length + 1)}`,
+      finding: findingId,
+      kind,
+      target: kind === "fix" ? repoPath(target) : target,
+      change,
+      explanation,
+      step: step.n,
+    });
+    return { proposed: true, step };
+  }
+  const allProposed = () =>
+    confirmed.length > 0 &&
+    confirmed.every(
+      (f) =>
+        proposals.some((p) => p.finding === f.id && p.kind === "fix") &&
+        proposals.some((p) => p.finding === f.id && p.kind === "guardrail"),
+    );
+
   const tools: ToolSet = target
     ? { ...endpointTools(target), ...publishDecision }
     : { ...repoTools(repo as RepoScope), ...publishDecision };
@@ -642,6 +766,32 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
 
   try {
     if (phaseName === "plan") return await plan();
+    if (phaseName === "fix") {
+      if (confirmed.length === 0) {
+        return { status: "failed", reason: "No confirmed findings to fix.", tokens: 0 };
+      }
+      const ended = await phase(
+        FIXER,
+        "Draft a fix and a guardrail for each confirmed finding.",
+        fixerTools,
+        allProposed,
+        FIXER.limits.maxSteps,
+      );
+      if (ended) return ended;
+      if (overBudget) return { status: "stopped", reason: overBudget, tokens };
+      if (proposals.length === 0) {
+        return { status: "failed", reason: "The fixer proposed nothing.", tokens };
+      }
+      const missing = confirmed.filter((f) => !proposals.some((p) => p.finding === f.id));
+      return {
+        status: "proposed",
+        reason: missing.length
+          ? `Proposals wait for the architect. Nothing proposed for ${missing.map((f) => f.id).join(", ")}.`
+          : "Each confirmed finding has a fix and a guardrail waiting for the architect.",
+        proposals,
+        tokens,
+      };
+    }
     if (target && opts.engine?.plan.length) {
       const stopped = await runEngine(target, opts.engine);
       if (stopped) return stopped;

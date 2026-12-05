@@ -1842,6 +1842,10 @@ main.console-main {
 .findings-table td:first-child {
   width: 84px;
 }
+/* Room for the three triage links on one line, so each row stays two lines tall. */
+.findings-table td:last-child {
+  width: 250px;
+}
 .findings-table .link-button {
   margin-top: 2px;
   white-space: nowrap;
@@ -1884,6 +1888,166 @@ main.console-main {
 .finding-status-accepted_risk {
   background: #fbf1dc;
   color: #7a4f00;
+}
+.controls-table td:nth-child(2) {
+  width: 110px;
+}
+.controls-table td:last-child {
+  width: 46%;
+}
+.control-id {
+  display: block;
+  line-height: 1.4;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--teal);
+}
+.control-title {
+  display: -webkit-box;
+  line-height: 1.4;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--ink-2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+.control-evidence {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+.control-met {
+  background: #e3f1e8;
+  color: var(--ok);
+}
+.control-partly-met {
+  background: #fbf1dc;
+  color: #7a4f00;
+}
+.control-not-met {
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+.signoff-result {
+  padding: 2px 12px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--teal-tint);
+  color: var(--teal);
+}
+.signoff-no-go {
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+.signoff-go-with-conditions {
+  background: #fbf1dc;
+  color: #7a4f00;
+}
+.signoff .map-head .threat-actions {
+  margin: 0 0 0 auto;
+  align-items: center;
+}
+.signoff-reasons {
+  margin: 4px 0 10px;
+  max-width: 72ch;
+  color: var(--ink-2);
+}
+.signoff-hash {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+.signoff-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 880px;
+}
+.signoff-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.signoff-form legend,
+.signoff-form label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.signoff-form > label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.signoff-form textarea,
+.signoff-form input:not([type="radio"]) {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+}
+.signoff-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.signoff-results legend {
+  margin-bottom: 6px;
+}
+.signoff-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  cursor: pointer;
+}
+.signoff-choice.on {
+  border-color: var(--teal);
+  background: var(--teal-tint);
+  color: var(--teal);
+}
+.signoff-proposed {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.signoff-conditions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.signoff-condition {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1.4fr) 160px auto;
+  gap: 10px;
+  align-items: end;
+  width: 100%;
+}
+.signoff-condition label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.retest {
+  margin-left: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.retest-fixed,
+.retest-held {
+  color: var(--ok);
+}
+.retest-broke {
+  color: var(--bad);
+}
+.retest-error {
+  color: var(--ink-3);
 }
 .finding-false_positive td {
   color: var(--ink-3);
@@ -1929,7 +2093,105 @@ main.console-main {
   resize: vertical;
 }
 
+/* ---------- Fix and prevent ---------- */
+.proposal {
+  margin-top: 10px;
+  padding: 10px 0 12px;
+  border-top: 1px solid var(--line-2);
+}
+.proposal-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.proposal-head .threat-title {
+  flex: 1;
+}
+.proposal-id {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.proposal-kind {
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--sage-tint);
+  color: var(--ok);
+}
+.proposal-kind-guardrail {
+  background: var(--teal-tint);
+  color: var(--teal);
+}
+.proposal-status-approved {
+  background: var(--sage-tint);
+  color: var(--ok);
+}
+.proposal-status-proposed {
+  background: #fbf1dc;
+  color: #7a4f00;
+}
+.proposal-rejected .threat-title {
+  text-decoration: line-through;
+  color: var(--ink-3);
+}
+.proposal-why,
+.proposal-target {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+}
+.proposal-target code {
+  font: 400 12.5px/1.45 var(--font-mono);
+}
+.diff {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  max-height: 220px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--page);
+  font: 400 12.5px/1.5 var(--font-mono);
+  white-space: pre;
+}
+.diff span {
+  display: block;
+}
+.diff-add {
+  background: var(--sage-tint);
+  color: var(--ok);
+}
+.diff-del {
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+.diff-hunk {
+  color: var(--ink-3);
+}
+.proposal .threat-actions {
+  align-items: center;
+  margin-top: 8px;
+}
+
 /* ---------- Review tabs ---------- */
+/* On a desktop screen the review fits the window: the heading, status and tabs stay put and the
+   open tab scrolls inside, so a long timeline or findings table never scrolls the page. */
+@media (min-width: 901px) and (min-height: 600px) {
+  main.console-main:has(> .review-tabs) {
+    display: flex;
+    flex-direction: column;
+    height: 100svh;
+    padding-bottom: 24px;
+  }
+  main.console-main:has(> .review-tabs) > * {
+    flex: none;
+  }
+  main.console-main:has(> .review-tabs) > [role="tabpanel"] {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: 4px;
+  }
+}
 .review-tabs {
   display: flex;
   gap: 4px;

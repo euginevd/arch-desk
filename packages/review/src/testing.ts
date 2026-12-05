@@ -1,6 +1,8 @@
 // For tests that use the engine: the scripted model and the stub target.
 export {
+  CONTROLS_REVIEW,
   DESIGN_REVIEW,
+  FIX_REVIEW,
   GOOD_REVIEW,
   HEALTH_ASSIST_MAP,
   HEALTH_ASSIST_THREATS,

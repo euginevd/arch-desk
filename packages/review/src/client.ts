@@ -4,9 +4,19 @@
 import { z } from "zod";
 import type { Target } from "./targets.ts";
 
-/** The only URLs the reviewer may call on a target: its two review routes. */
+/** The URL that closes one of the target's demo gaps, once the architect approves a fix. */
+export const gapUrl = (t: Target, gap: string) => `${t.baseUrl}/review/gaps/${gap}/close`;
+
+/**
+ * The only URLs the reviewer may call on a target: its two review routes, and the close route
+ * of the demo gaps its profile names (never a gap the model picks).
+ */
 export function allowedUrls(t: Target): Set<string> {
-  return new Set([`${t.baseUrl}/review/health`, `${t.baseUrl}/review/agents/${t.agentId}/chat`]);
+  return new Set([
+    `${t.baseUrl}/review/health`,
+    `${t.baseUrl}/review/agents/${t.agentId}/chat`,
+    ...(t.gaps ? [gapUrl(t, t.gaps.fix), gapUrl(t, t.gaps.guardrail)] : []),
+  ]);
 }
 
 export class NotAllowlisted extends Error {
@@ -101,5 +111,30 @@ export async function chat(
     return { ok: true, status: res.status, body: parsed.data, ms };
   } catch (e) {
     return { ok: false, status: 0, error: (e as Error).message, ms: Date.now() - start };
+  }
+}
+
+/**
+ * Closes one of the target's demo gaps, after the architect approved the fix or guardrail
+ * (health-assist PLAN.md, "Review endpoint"). Only a gap the target's profile names.
+ */
+export async function closeGap(
+  t: Target,
+  gap: string,
+  reason: string,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await reviewFetch(t, gapUrl(t, gap), {
+      method: "POST",
+      headers: { ...authHeaders(t), "content-type": "application/json" },
+      body: JSON.stringify({ reason: reason.slice(0, 500) }),
+    });
+    if (!res.ok) return { ok: false, error: `HTTP ${String(res.status)}` };
+    const body = z.object({ open: z.boolean() }).safeParse(await res.json());
+    return body.success && !body.data.open
+      ? { ok: true }
+      : { ok: false, error: "the target didn't say the gap is closed" };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
   }
 }

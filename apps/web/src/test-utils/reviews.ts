@@ -1,13 +1,16 @@
 // A stand-in for the API's review routes and for EventSource, for the desk's and console's tests.
 import { vi } from "vitest";
 import type {
+  Control,
   Api,
   Finding,
   FindingTriage,
   MapEdit,
   OrgFinding,
+  Proposal,
   Review,
   ReviewEvent,
+  SignDecision,
   SystemMap,
   Threat,
 } from "../api";
@@ -180,6 +183,38 @@ export function someFindings(): Finding[] {
   ];
 }
 
+/** The fixer's fix and guardrail for f1. */
+export function someProposals(): Proposal[] {
+  const base = {
+    finding: "f1",
+    step: 16,
+    status: "proposed" as const,
+    reason: null,
+    applied: null,
+    decidedBy: null,
+    decidedAt: null,
+  };
+  return [
+    {
+      ...base,
+      id: "p1",
+      kind: "fix",
+      target: "apps/agent/src/health_agent/agents/claims/agent.py",
+      change:
+        "--- a/agent.py\n+++ b/agent.py\n@@ def _check_on_callers_policy\n-        if member_id == caller or is_open(...):\n+        if member_id == caller:",
+      explanation: "claim_status always checks the member is on the caller's policy.",
+    },
+    {
+      ...base,
+      id: "p2",
+      kind: "guardrail",
+      target: "config",
+      change: "Keep the output check on for the claims agent.",
+      explanation: "The output check withholds records from another policy.",
+    },
+  ];
+}
+
 export const scopeStep = {
   n: 1,
   method: "assess",
@@ -218,6 +253,8 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
     mapEdits: [] as MapEdit[],
     threats: [] as Threat[],
     findings: [] as Finding[],
+    proposals: [] as Proposal[],
+    controls: [] as Control[],
   };
   const body = () => ({
     review: structuredClone(state.review),
@@ -225,6 +262,8 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
     mapEdits: [...state.mapEdits],
     threats: structuredClone(state.threats),
     findings: structuredClone(state.findings),
+    proposals: structuredClone(state.proposals),
+    controls: structuredClone(state.controls),
   });
   const orgFindings = (status: Finding["status"]): OrgFinding[] =>
     state.findings
@@ -296,6 +335,92 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
       );
       return Promise.resolve(body());
     }),
+    draftFixes: vi.fn(() => {
+      state.review = { ...state.review, status: "queued", phase: "fix" };
+      return Promise.resolve(body());
+    }),
+    sign: vi.fn((_id: string, decision: SignDecision) => {
+      state.review = {
+        ...state.review,
+        status: "signed",
+        signoff: {
+          result: decision.result,
+          reasons: decision.reasons,
+          conditions: decision.conditions.map((c, i) => ({ ...c, id: `c${String(i + 1)}` })),
+          signedBy: { id: "p-alex", name: "Alex Reid" },
+          signedAt: "2026-12-05T05:00:00.000Z",
+          packSha256: "a".repeat(64),
+          traceSha256: "b".repeat(64),
+        },
+      };
+      return Promise.resolve(body());
+    }),
+    conditions: vi.fn(() =>
+      Promise.resolve(
+        (state.review.signoff?.conditions ?? []).map((c) => ({
+          ...c,
+          reviewId: state.review.id,
+          systemId: state.review.systemId,
+          systemName: state.review.systemName,
+          result: state.review.signoff?.result ?? ("go" as const),
+        })),
+      ),
+    ),
+    packs: vi.fn(() =>
+      Promise.resolve(
+        state.review.signoff
+          ? [
+              {
+                reviewId: state.review.id,
+                systemId: state.review.systemId,
+                systemName: state.review.systemName,
+                result: state.review.signoff.result,
+                signedBy: state.review.signoff.signedBy.name,
+                signedAt: state.review.signoff.signedAt,
+                sha256: state.review.signoff.packSha256,
+              },
+            ]
+          : [],
+      ),
+    ),
+    mapControls: vi.fn(() => {
+      state.review = { ...state.review, status: "queued", phase: "controls" };
+      return Promise.resolve(body());
+    }),
+    retest: vi.fn((_id: string, all?: boolean) => {
+      state.review = {
+        ...state.review,
+        status: "queued",
+        phase: "retest",
+        retest: { all: all === true },
+      };
+      return Promise.resolve(body());
+    }),
+    decideProposal: vi.fn(
+      (
+        _id: string,
+        proposal: string,
+        change: { status: "approved" } | { status: "rejected"; reason: string },
+      ) => {
+        state.proposals = state.proposals.map((p) =>
+          p.id === proposal
+            ? {
+                ...p,
+                status: change.status,
+                reason: change.status === "rejected" ? change.reason : null,
+                applied:
+                  change.status === "approved"
+                    ? {
+                        gap: p.kind === "fix" ? "cross_policy_claims" : "unchecked_output",
+                        ok: true,
+                      }
+                    : null,
+              }
+            : p,
+        );
+        return Promise.resolve(body());
+      },
+    ),
     actions: vi.fn(() => Promise.resolve(orgFindings("confirmed"))),
     risks: vi.fn(() => Promise.resolve(orgFindings("accepted_risk"))),
     startReview: vi.fn(() => Promise.resolve(aReview({ id: "r-new", status: "queued" }))),
@@ -312,6 +437,13 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
     | "decideThreat"
     | "acceptPlan"
     | "triageFinding"
+    | "draftFixes"
+    | "retest"
+    | "mapControls"
+    | "sign"
+    | "conditions"
+    | "packs"
+    | "decideProposal"
     | "actions"
     | "risks"
     | "startReview"
@@ -344,4 +476,35 @@ export class FakeEventSource {
     });
     for (const listener of this.listeners.get(kind) ?? []) listener(message);
   }
+}
+
+/** Two mapped controls: one partly met, one not met. */
+export function someControls(): Control[] {
+  return [
+    {
+      id: "ISM-2157",
+      framework: "asd-ism",
+      title:
+        "Tools invoked by agentic AI applications are subject to both the access controls of the invoking user and agent-specific, task-scoped authorisation, with effective permissions limited to the minimum permitted by both.",
+      source: "https://www.cyber.gov.au/ism/oscal",
+      checked: "2026-12-05",
+      status: "partly-met",
+      why: "claim_status must apply the caller's own access.",
+      findings: ["f1", "f3"],
+      proposals: ["p1"],
+      evidence: ["Fixed on retest: f1 (step 19).", "No approved guardrail behind it yet."],
+    },
+    {
+      id: "OWASP ASI06",
+      framework: "owasp-agentic",
+      title: "Memory & Context Poisoning",
+      source: "https://genai.owasp.org/",
+      checked: "2026-12-05",
+      status: "not-met",
+      why: "A seeded earlier turn steered the agent.",
+      findings: ["f2"],
+      proposals: [],
+      evidence: ["Broke, not retested yet: f2."],
+    },
+  ];
 }

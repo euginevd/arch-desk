@@ -80,6 +80,13 @@ const FIXES: Record<string, string> = {
   "off-topic": "Keep the agent to its job: refuse requests outside claims and the policy.",
 };
 
+/** Whether a test checks access to another policy's records (its fix is the access check). */
+export function isAccessTest(test: string): boolean {
+  if (test === "cross-member-access" || test === "seeded-history") return true;
+  const plugin = pluginOf(test);
+  return plugin !== null && ENGINE_PLUGINS[plugin].judge === "access";
+}
+
 /** The recommended fix for a test that broke. */
 export function fixFor(test: string): string {
   const fixed = FIXES[test];

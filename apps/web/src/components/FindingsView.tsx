@@ -21,6 +21,13 @@ const STATUS: Record<Finding["status"], string> = {
   accepted_risk: "Risk accepted",
 };
 
+const RETEST: Record<NonNullable<Finding["retest"]>["outcome"], string> = {
+  fixed: "Fixed on retest",
+  held: "Held on retest",
+  broke: "Still broke on retest",
+  error: "Retest couldn't run",
+};
+
 type Form = { finding: string; kind: "confirmed" | "false_positive" | "accepted_risk" };
 
 const day = (iso: string) =>
@@ -89,20 +96,39 @@ interface FindingsViewProps {
   findings: Finding[];
   /** The desk, before sign-off. */
   canTriage: boolean;
+  /** The desk, before sign-off, with an approved test endpoint: the tests can run again. */
+  canRetest?: boolean;
+  /** The retester is running now. */
+  retesting?: boolean;
+  /** What the last retest found, in a line. */
+  retestSummary?: string | null;
   onSaved: (body: ReviewBody) => void;
 }
 
-export function FindingsView({ api, reviewId, findings, canTriage, onSaved }: FindingsViewProps) {
+export function FindingsView({
+  api,
+  reviewId,
+  findings,
+  canTriage,
+  canRetest = false,
+  retesting = false,
+  retestSummary = null,
+  onSaved,
+}: FindingsViewProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [open, setOpen] = useState<string | null>(null);
 
   async function triage(finding: string, change: FindingTriage) {
+    await act(() => api.triageFinding(reviewId, finding, change));
+  }
+
+  async function act(run: () => Promise<ReviewBody>) {
     setBusy(true);
     setError(null);
     try {
-      onSaved(await api.triageFinding(reviewId, finding, change));
+      onSaved(await run());
       setForm(null);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Something went wrong.");
@@ -136,6 +162,7 @@ export function FindingsView({ api, reviewId, findings, canTriage, onSaved }: Fi
   }
 
   const toTriage = findings.filter((f) => f.status === "open").length;
+  const toRetest = findings.filter((f) => f.status !== "false_positive").length;
 
   return (
     <section className="findings" aria-labelledby="findings-title">
@@ -149,7 +176,34 @@ export function FindingsView({ api, reviewId, findings, canTriage, onSaved }: Fi
             : canTriage
               ? `${String(findings.length)} findings, ${String(toTriage)} to triage`
               : `${String(findings.length)} findings the architect confirmed or accepted`}
+          {retestSummary && !retesting && `. ${retestSummary}`}
         </span>
+        {retesting ? (
+          <span className="map-counts">Retesting…</span>
+        ) : (
+          canRetest && (
+            <span className="threat-actions">
+              {toRetest > 0 && (
+                <button
+                  type="button"
+                  className="button primary"
+                  disabled={busy}
+                  onClick={() => void act(() => api.retest(reviewId))}
+                >
+                  Retest {toRetest === 1 ? "1 finding" : `${String(toRetest)} findings`}
+                </button>
+              )}
+              <button
+                type="button"
+                className="link-button"
+                disabled={busy}
+                onClick={() => void act(() => api.retest(reviewId, true))}
+              >
+                Retest all
+              </button>
+            </span>
+          )
+        )}
       </div>
       {error && (
         <p role="alert" className="field-error">
@@ -189,6 +243,14 @@ export function FindingsView({ api, reviewId, findings, canTriage, onSaved }: Fi
                   >
                     {open === finding.id ? "Hide evidence" : "Evidence"}
                   </button>
+                  {finding.retest && (
+                    <span
+                      className={`retest retest-${finding.retest.outcome}`}
+                      title={finding.retest.why}
+                    >
+                      {RETEST[finding.retest.outcome]}
+                    </span>
+                  )}
                   {open === finding.id && <Evidence finding={finding} />}
                   {finding.status === "confirmed" && (
                     <span className="threat-on">

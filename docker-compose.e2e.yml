@@ -1,0 +1,5 @@
+# The end-to-end run (scripts/e2e/docker.ts) starts this stack beside health-assist's, so the
+# database keeps off the host's port 5432, which health-assist's own database takes.
+services:
+  postgres:
+    ports: !reset []

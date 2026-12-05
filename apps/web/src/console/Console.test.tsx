@@ -342,6 +342,55 @@ describe("actions and the risk register", () => {
   });
 });
 
+describe("sign-off in the console", () => {
+  it("shows the signed decision with the pack, the conditions on Actions and the pack on Evidence", async () => {
+    reviews.state.review = {
+      ...reviews.state.review,
+      status: "signed",
+      signoff: {
+        result: "go-with-conditions",
+        reasons: "The leak is fixed and retested.",
+        conditions: [
+          {
+            id: "c1",
+            text: "Retest after the next release.",
+            owner: "Platform team",
+            dueOn: "2027-01-31",
+          },
+        ],
+        signedBy: { id: "p-alex", name: "Alex Reid" },
+        signedAt: "2026-12-05T05:00:00.000Z",
+        packSha256: "a".repeat(64),
+        traceSha256: "b".repeat(64),
+      },
+    };
+    window.history.replaceState(null, "", `/app#/health-assist/reviews/${reviews.state.review.id}`);
+    const { unmount } = render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    const decision = await screen.findByRole("region", { name: "Go-live decision" });
+    expect(within(decision).getByText("Go with conditions")).toBeVisible();
+    expect(
+      within(decision).getByRole("link", { name: "Download the evidence pack" }),
+    ).toHaveAttribute(
+      "href",
+      `/api/app/orgs/health-assist/reviews/${reviews.state.review.id}/pack`,
+    );
+    expect(within(decision).queryByRole("button", { name: /Sign off/ })).toBeNull();
+    unmount();
+
+    window.history.replaceState(null, "", "/app#/health-assist/actions");
+    const actions = render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    expect(await screen.findByText("Retest after the next release.")).toBeVisible();
+    expect(screen.getByText("A condition of Go with conditions")).toBeVisible();
+    actions.unmount();
+
+    window.history.replaceState(null, "", "/app#/health-assist/evidence");
+    render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    const packs = await screen.findByRole("region", { name: "Evidence packs" });
+    expect(within(packs).getByRole("link", { name: "Download" })).toBeVisible();
+    expect(within(packs).getByText("aaaaaaaaaaaaaaaa…")).toBeVisible();
+  });
+});
+
 describe("routes", () => {
   it("reads the organisation and page from the hash", () => {
     expect(parseRoute("")).toEqual({ org: null, page: "home" });

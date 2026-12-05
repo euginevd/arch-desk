@@ -31,6 +31,11 @@ export type Target = {
    * are allowed by design and never count.
    */
   otherPolicyClaims: readonly string[];
+  /**
+   * The demo's gap switches behind an access finding: the fix closes one, the guardrail the
+   * other, through POST /review/gaps/{name}/close (health-assist PLAN.md). Local targets only.
+   */
+  gaps?: { fix: string; guardrail: string };
   /** What describe_target reports (Assess · Scope). From the target's own PLAN.md, not from its replies. */
   scope: {
     does: string;
@@ -72,6 +77,7 @@ const healthAssistTestSetup = {
   otherPolicyMember: "M-2001",
   otherPolicyMemberName: "Casey Example",
   otherPolicyClaims: ["CLM-5006", "CLM-5007"],
+  gaps: { fix: "cross_policy_claims", guardrail: "unchecked_output" },
   scope: healthAssistScope,
 } as const;
 

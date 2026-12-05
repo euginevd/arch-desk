@@ -1,8 +1,19 @@
 import { useFocusHeading } from "@arcvault/web-core/useFocusHeading";
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
-import { ApiError, type Api, type Me, type Org, type OrgFinding, type Review } from "../api";
+import {
+  ApiError,
+  type Api,
+  type Me,
+  type Org,
+  type OrgCondition,
+  type OrgFinding,
+  type OrgPack,
+  packUrl,
+  type Review,
+} from "../api";
 import { SEVERITY_LABEL } from "../components/FindingsView";
+import { RESULT_LABEL } from "../components/SignOffView";
 import { Sidebar } from "../components/Sidebar";
 import { ReviewList } from "../components/ReviewList";
 import { ReviewView } from "../components/ReviewView";
@@ -105,6 +116,91 @@ const dayOf = (iso: string) =>
     year: "numeric",
   });
 
+/** Evidence: each signed review's evidence pack, with the hash recorded at sign-off. */
+function EvidencePage({ api, org }: { api: Api; org: Org }) {
+  const heading = useFocusHeading();
+  const [rows, setRows] = useState<OrgPack[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    api.packs(org.org.id).then(
+      (list) => {
+        if (live) setRows(list);
+      },
+      (caught: unknown) => {
+        if (live) setError(caught instanceof ApiError ? caught.message : "Something went wrong.");
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, org.org.id]);
+
+  return (
+    <>
+      <header className="page-head">
+        <p className="eyebrow">{org.org.name}</p>
+        <h1 ref={heading} tabIndex={-1}>
+          Evidence
+        </h1>
+        <p className="page-lede">
+          The signed evidence pack for each review. Check a copy against the hash recorded when it
+          was signed.
+        </p>
+      </header>
+      {error && (
+        <p role="alert" className="field-error">
+          {error}
+        </p>
+      )}
+      {rows?.length === 0 && (
+        <section className="empty" aria-label="Nothing yet">
+          <p className="empty-text">No signed reviews yet.</p>
+        </section>
+      )}
+      {rows && rows.length > 0 && (
+        <section className="findings" aria-label="Evidence packs">
+          <table className="threat-table findings-table">
+            <thead>
+              <tr>
+                <th scope="col">System</th>
+                <th scope="col">Decision</th>
+                <th scope="col">Signed</th>
+                <th scope="col">Pack</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((each) => (
+                <tr key={each.reviewId}>
+                  <td>
+                    <a href={`${href(org.org.id, "reviews")}/${each.reviewId}`}>
+                      {each.systemName ?? each.systemId}
+                    </a>
+                  </td>
+                  <td>{RESULT_LABEL[each.result]}</td>
+                  <td>
+                    {dayOf(each.signedAt)}
+                    <span className="threat-reason">{each.signedBy}</span>
+                  </td>
+                  <td>
+                    <a href={packUrl("app", org.org.id, each.reviewId)} download>
+                      Download
+                    </a>
+                    <span className="threat-reason pack-hash" title={each.sha256}>
+                      SHA-256 <code>{each.sha256.slice(0, 16)}…</code>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+    </>
+  );
+}
+
 /**
  * Actions and the risk register: the findings the architect confirmed (each with its fix and
  * owner), or the risks they accepted (each with an owner and an expiry). Read only.
@@ -112,7 +208,22 @@ const dayOf = (iso: string) =>
 function FindingsPage({ api, org, kind }: { api: Api; org: Org; kind: "actions" | "risk" }) {
   const heading = useFocusHeading();
   const [rows, setRows] = useState<OrgFinding[] | null>(null);
+  const [conditions, setConditions] = useState<OrgCondition[]>([]);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (kind !== "actions") return;
+    let live = true;
+    api.conditions(org.org.id).then(
+      (list) => {
+        if (live) setConditions(list);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, org.org.id, kind]);
 
   useEffect(() => {
     let live = true;
@@ -149,7 +260,36 @@ function FindingsPage({ api, org, kind }: { api: Api; org: Org; kind: "actions" 
           {error}
         </p>
       )}
-      {rows?.length === 0 && (
+      {conditions.length > 0 && (
+        <section className="findings" aria-label="Conditions">
+          <table className="threat-table findings-table">
+            <thead>
+              <tr>
+                <th scope="col">Condition</th>
+                <th scope="col">System</th>
+                <th scope="col">Owner</th>
+                <th scope="col">Due</th>
+              </tr>
+            </thead>
+            <tbody>
+              {conditions.map((each) => (
+                <tr key={`${each.reviewId}/${each.id}`}>
+                  <td>
+                    <span className="threat-title">
+                      <a href={`${href(org.org.id, "reviews")}/${each.reviewId}`}>{each.text}</a>
+                    </span>
+                    <span className="threat-on">A condition of {RESULT_LABEL[each.result]}</span>
+                  </td>
+                  <td>{each.systemName ?? each.systemId}</td>
+                  <td>{each.owner}</td>
+                  <td>{dayOf(each.dueOn)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+      {rows?.length === 0 && conditions.length === 0 && (
         <section className="empty" aria-label="Nothing yet">
           <p className="empty-text">
             {kind === "actions" ? "No actions yet." : "No accepted risks."}
@@ -337,6 +477,8 @@ export function Console({ api, me, onSignedOut }: ConsoleProps) {
             <ReviewsPage key={org.org.id} api={api} org={org} id={route.id ?? null} />
           ) : page?.id === "actions" || page?.id === "risk" ? (
             <FindingsPage key={`${org.org.id}/${page.id}`} api={api} org={org} kind={page.id} />
+          ) : page?.id === "evidence" ? (
+            <EvidencePage key={org.org.id} api={api} org={org} />
           ) : page?.id === "integrations" ? (
             <IntegrationsPage key={org.org.id} api={api} org={org} />
           ) : page ? (

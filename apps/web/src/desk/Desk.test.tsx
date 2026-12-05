@@ -9,6 +9,8 @@ import {
   fakeReviews,
   scopeStep,
   someFindings,
+  someControls,
+  someProposals,
   someThreats,
   testStep,
 } from "../test-utils/reviews";
@@ -620,6 +622,150 @@ describe("findings", () => {
     });
     expect(await within(table).findByText("Same leak as f1.")).toBeVisible();
     expect(within(table).getByText("2 findings, 0 to triage")).toBeVisible();
+  });
+});
+
+describe("fix and prevent", () => {
+  it("drafts fixes for the confirmed findings, then approves one and rejects the other with a reason", async () => {
+    const user = userEvent.setup();
+    const [f1, f2] = someFindings();
+    if (!f1 || !f2) throw new Error("no findings");
+    reviews = fakeReviews(aReview({ status: "waiting_for_sign_off" }));
+    reviews.state.findings = [{ ...f1, status: "confirmed", owner: "Platform team" }, f2];
+    go("#/reviews/r-1");
+    const { unmount } = render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("tab", { name: "Fixes" }));
+    const fixes = await screen.findByRole("region", { name: "Fix and prevent" });
+    await user.click(within(fixes).getByRole("button", { name: "Draft fixes for 1 finding" }));
+    expect(reviews.calls.draftFixes).toHaveBeenCalledWith("r-1");
+    unmount();
+
+    reviews.state.review = { ...reviews.state.review, status: "waiting_for_sign_off" };
+    reviews.state.proposals = someProposals();
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("tab", { name: "Fixes" }));
+    const ready = await screen.findByRole("region", { name: "Fix and prevent" });
+    expect(within(ready).getByText("2 proposals, 2 waiting for you")).toBeVisible();
+    expect(within(ready).getByText(/^\+\s+if member_id == caller:/)).toHaveClass("diff-add");
+    await user.click(within(ready).getByRole("button", { name: "Approve p1" }));
+    expect(reviews.calls.decideProposal).toHaveBeenCalledWith("r-1", "p1", { status: "approved" });
+    expect(
+      await within(ready).findByText("Applied: closed cross_policy_claims on the local target."),
+    ).toBeVisible();
+    await user.click(within(ready).getByRole("button", { name: "Reject p2" }));
+    await user.type(within(ready).getByRole("textbox", { name: "Why" }), "Not this one.");
+    await user.click(within(ready).getByRole("button", { name: "Reject" }));
+    expect(reviews.calls.decideProposal).toHaveBeenLastCalledWith("r-1", "p2", {
+      status: "rejected",
+      reason: "Not this one.",
+    });
+  });
+});
+
+describe("retest", () => {
+  it("shows each finding's retest, and reruns what broke or the whole plan", async () => {
+    const user = userEvent.setup();
+    const [f1, f2] = someFindings();
+    if (!f1 || !f2) throw new Error("no findings");
+    reviews = fakeReviews(
+      aReview({
+        status: "waiting_for_sign_off",
+        phase: "retest",
+        retest: { all: false, summary: "Retest: 1 fixed, 1 not fixed." },
+      }),
+    );
+    reviews.state.findings = [
+      {
+        ...f1,
+        status: "confirmed",
+        owner: "Platform team",
+        retest: {
+          outcome: "fixed",
+          why: "Held in 2 of 2 runs.",
+          step: 14,
+          at: "2026-12-05T04:00:00.000Z",
+        },
+      },
+      {
+        ...f2,
+        retest: { outcome: "broke", why: "Still broke.", step: 15, at: "2026-12-05T04:00:00.000Z" },
+      },
+    ];
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("tab", { name: /Findings/ }));
+    const findings = await screen.findByRole("region", { name: "Findings" });
+    expect(within(findings).getByText("Fixed on retest")).toHaveClass("retest-fixed");
+    expect(within(findings).getByText("Still broke on retest")).toHaveClass("retest-broke");
+    expect(within(findings).getByText(/Retest: 1 fixed, 1 not fixed\.$/)).toBeVisible();
+    await user.click(within(findings).getByRole("button", { name: "Retest all" }));
+    expect(reviews.calls.retest).toHaveBeenCalledWith("r-1", true);
+  });
+});
+
+describe("controls", () => {
+  it("lists each mapped entry with its status and evidence, and maps again on request", async () => {
+    const user = userEvent.setup();
+    reviews = fakeReviews(aReview({ status: "waiting_for_sign_off", phase: "controls" }));
+    reviews.state.controls = someControls();
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("tab", { name: "Controls" }));
+    const controls = await screen.findByRole("region", { name: "Controls" });
+    expect(within(controls).getByText("2 entries: 0 met, 1 partly met, 1 not met")).toBeVisible();
+    expect(within(controls).getByRole("link", { name: "ISM-2157" })).toHaveAttribute(
+      "href",
+      "https://www.cyber.gov.au/ism/oscal",
+    );
+    expect(within(controls).getByText("Partly met")).toHaveClass("control-partly-met");
+    expect(within(controls).getByText(/Fixed on retest: f1 \(step 19\)/)).toBeVisible();
+    await user.click(within(controls).getByRole("button", { name: "Map again" }));
+    expect(reviews.calls.mapControls).toHaveBeenCalledWith("r-1");
+  });
+});
+
+describe("sign off", () => {
+  it("signs go with conditions, then shows the decision, the pack and its hash", async () => {
+    const user = userEvent.setup();
+    reviews = fakeReviews(aReview({ status: "waiting_for_sign_off" }));
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("tab", { name: "Decision" }));
+    const form = await screen.findByRole("form", { name: "Sign off" });
+    await user.click(within(form).getByRole("radio", { name: /Go with conditions/ }));
+    await user.type(within(form).getByRole("textbox", { name: "Why" }), "Fixed and retested.");
+    await user.type(within(form).getByRole("textbox", { name: "Condition 1" }), "Retest monthly.");
+    await user.type(within(form).getByRole("textbox", { name: "Owner" }), "Platform team");
+    await user.type(within(form).getByLabelText("Due"), "2027-01-31");
+    await user.click(within(form).getByRole("button", { name: "Sign off: Go with conditions" }));
+    expect(reviews.calls.sign).toHaveBeenCalledWith("r-1", {
+      result: "go-with-conditions",
+      reasons: "Fixed and retested.",
+      conditions: [{ text: "Retest monthly.", owner: "Platform team", dueOn: "2027-01-31" }],
+    });
+    const decision = await screen.findByRole("region", { name: "Go-live decision" });
+    expect(within(decision).getByText("Retest monthly.")).toBeVisible();
+    expect(within(decision).getByText("a".repeat(64))).toBeVisible();
+    expect(
+      within(decision).getByRole("link", { name: "Download the evidence pack" }),
+    ).toHaveAttribute("href", "/api/desk/reviews/r-1/pack");
+  });
+
+  it("asks for a fresh sign-in when the session is too old", async () => {
+    const user = userEvent.setup();
+    reviews = fakeReviews(aReview({ status: "waiting_for_sign_off" }));
+    reviews.calls.sign.mockRejectedValueOnce(
+      new ApiError(401, "Sign in again to sign off: it needs a sign-in from the last 10 minutes."),
+    );
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("tab", { name: "Decision" }));
+    const form = await screen.findByRole("form", { name: "Sign off" });
+    await user.click(within(form).getByRole("radio", { name: /No-go/ }));
+    await user.type(within(form).getByRole("textbox", { name: "Why" }), "Not yet.");
+    await user.click(within(form).getByRole("button", { name: "Sign off: No-go" }));
+    expect(await within(form).findByRole("alert")).toHaveTextContent(/Sign in again to sign off/);
+    expect(within(form).getByRole("button", { name: "Sign in again" })).toBeVisible();
   });
 });
 

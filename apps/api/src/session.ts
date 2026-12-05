@@ -8,7 +8,7 @@ import type { Config } from "./config.js";
 // can open is read from the database on every request, so a change applies at once.
 const ISSUER = "arcvault-desk";
 
-const ClaimsSchema = z.object({ sub: z.string().min(1) });
+const ClaimsSchema = z.object({ sub: z.string().min(1), iat: z.number() });
 
 const encoder = new TextEncoder();
 
@@ -33,6 +33,15 @@ export async function readSession(
   audience: Audience,
   config: Config,
 ): Promise<string | null> {
+  return (await readSessionClaims(token, audience, config))?.personId ?? null;
+}
+
+/** The person a token names and when they signed in (Unix seconds), or null. */
+export async function readSessionClaims(
+  token: string | undefined,
+  audience: Audience,
+  config: Config,
+): Promise<{ personId: string; signedInAt: number } | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, encoder.encode(audience.key(config)), {
@@ -40,7 +49,8 @@ export async function readSession(
       audience: audience.id,
       algorithms: ["HS256"],
     });
-    return ClaimsSchema.parse(payload).sub;
+    const claims = ClaimsSchema.parse(payload);
+    return { personId: claims.sub, signedInAt: claims.iat };
   } catch {
     return null;
   }

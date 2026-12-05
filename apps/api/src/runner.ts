@@ -1,16 +1,20 @@
 import {
   type Budgets,
+  ENGINE,
   type EngineWriter,
+  type Finding,
   findingsFrom,
   type LanguageModel,
   modelWriter,
   parseMap,
+  runControlMapping,
+  runRetest,
   runReview,
   type Step,
   StepSchema,
 } from "@arcvault/review";
 import { type Prepared, type Prepare, Refused } from "./prepare.js";
-import type { Review, Reviews } from "./reviews.js";
+import type { Review, ReviewFinding, Reviews } from "./reviews.js";
 
 // The job runner: takes queued reviews from the database one at a time and runs each outside
 // the request that queued it. Each note and trace step is saved as it happens, so the desk can
@@ -102,7 +106,7 @@ export function createRunner(opts: RunnerOptions): Runner {
     try {
       // A test phase carries on from the plan: its steps and the map as the architect left it.
       const prior =
-        review.phase === "test"
+        review.phase !== "plan"
           ? {
               steps: (await data.steps(review.id)).flatMap((each): Step[] => {
                 const step = StepSchema.safeParse(each);
@@ -127,10 +131,28 @@ export function createRunner(opts: RunnerOptions): Runner {
                   : opts.writer,
             }
           : undefined;
+      if (review.phase === "controls") {
+        await mapControls(review, prior?.steps ?? [], stop.signal);
+        return;
+      }
+      if (review.phase === "retest") {
+        await retest(review, sources, prior?.steps ?? [], stop.signal);
+        return;
+      }
+      // The fix phase: the findings the architect confirmed.
+      const fix =
+        review.phase === "fix"
+          ? {
+              findings: (await data.findings(review.id))
+                .filter((f) => f.status === "confirmed")
+                .map(toFinding),
+            }
+          : undefined;
       const outcome = await runReview({
         phase: review.phase,
         prior,
         engine,
+        fix,
         target: sources.target,
         repo: sources.repo,
         model: opts.model,
@@ -142,7 +164,27 @@ export function createRunner(opts: RunnerOptions): Runner {
             ? say("note", { text: event.text }, event.agent)
             : say("step", event.step, event.agent),
       });
-      if (outcome.status === "planned") {
+      if (outcome.status === "proposed") {
+        await data.proposed(review, {
+          tokens: review.tokens + outcome.tokens,
+          // A reason only when a confirmed finding got no proposal.
+          ...(outcome.reason.startsWith("Proposals wait") ? { reason: outcome.reason } : {}),
+          proposals: outcome.proposals,
+        });
+        await say("status", { status: "waiting_for_sign_off" });
+      } else if (review.phase === "fix") {
+        // A fixer that stopped or failed leaves the review where it was, saying why.
+        const reason =
+          outcome.status === "stopped" || outcome.status === "failed"
+            ? `The fixer didn't finish: ${outcome.reason}`
+            : "The fixer didn't finish.";
+        await data.proposed(review, {
+          tokens: review.tokens + outcome.tokens,
+          reason,
+          proposals: [],
+        });
+        await say("status", { status: "waiting_for_sign_off", reason });
+      } else if (outcome.status === "planned") {
         await data.planned(review, {
           tokens: outcome.tokens,
           map: outcome.map,
@@ -181,6 +223,129 @@ export function createRunner(opts: RunnerOptions): Runner {
     } finally {
       clearInterval(watch);
     }
+  }
+
+  /**
+   * The retest phase: the tests behind every finding that isn't a false positive, rerun twice on
+   * the same plan and engine version. The review goes back to the architect either way.
+   */
+  async function retest(
+    review: Review,
+    sources: Prepared,
+    prior: Step[],
+    signal: AbortSignal,
+  ): Promise<void> {
+    const { data } = opts;
+    const asked = review.retest as { all?: unknown } | null;
+    const all = asked?.all === true;
+    const back = async (
+      tokens: number,
+      reason: string | null,
+      summary: string | null,
+      results: Parameters<Reviews["retested"]>[1]["results"],
+    ) => {
+      await data.retested(review, {
+        tokens: review.tokens + tokens,
+        ...(reason ? { reason } : {}),
+        all,
+        summary,
+        results,
+      });
+      await data.addEvent(
+        review,
+        "status",
+        { status: "waiting_for_sign_off", ...(reason ? { reason } : {}) },
+        null,
+      );
+    };
+    if (!sources.target) {
+      await back(
+        0,
+        "The retest needs the approved test endpoint, and this review has none.",
+        null,
+        [],
+      );
+      return;
+    }
+    const saved = review.testPlan as { fixed?: unknown } | null;
+    const fixed = Array.isArray(saved?.fixed)
+      ? saved.fixed.filter((t): t is string => typeof t === "string")
+      : [];
+    const proposed = review.proposed as { engine?: { version?: unknown } } | null;
+    const version = proposed?.engine?.version;
+    const outcome = await runRetest({
+      target: sources.target,
+      findings: (await data.findings(review.id))
+        .filter((f) => f.status !== "false_positive")
+        .map(toFinding),
+      all,
+      plan: { fixed, engine: enginePlan(review.testPlan) },
+      engineVersion: typeof version === "string" ? version : ENGINE.version,
+      writer:
+        opts.writer === undefined
+          ? modelWriter(opts.model, review.model ?? "unknown")
+          : opts.writer,
+      prior,
+      signal,
+      onEvent: (event) =>
+        event.kind === "note"
+          ? data.addEvent(review, "note", { text: event.text }, event.agent)
+          : data.addEvent(review, "step", event.step, event.agent),
+    });
+    if (outcome.status === "retested") {
+      await back(
+        outcome.tokens,
+        null,
+        outcome.reason,
+        outcome.results.map(({ finding, test, title, outcome: o, why, step }) => ({
+          finding,
+          test,
+          title,
+          outcome: o,
+          why,
+          step,
+        })),
+      );
+    } else {
+      await back(outcome.tokens, `The retest didn't finish: ${outcome.reason}`, null, []);
+    }
+  }
+
+  /** Map controls: the compliance mapper maps the review to the checked control table. */
+  async function mapControls(review: Review, prior: Step[], signal: AbortSignal): Promise<void> {
+    const { data } = opts;
+    const outcome = await runControlMapping({
+      findings: (await data.findings(review.id)).map((f) => ({
+        id: f.id,
+        test: f.test,
+        title: f.title,
+        status: f.status,
+        owner: f.owner,
+        expiresOn: f.expiresOn,
+        retest: f.retest,
+      })),
+      proposals: await data.proposals(review.id),
+      model: opts.model,
+      prior,
+      signal,
+      onEvent: (event) =>
+        event.kind === "note"
+          ? data.addEvent(review, "note", { text: event.text }, event.agent)
+          : data.addEvent(review, "step", event.step, event.agent),
+    });
+    const reason =
+      outcome.status === "mapped" ? null : `The compliance mapper didn't finish: ${outcome.reason}`;
+    await data.mapped(review, {
+      tokens: review.tokens + outcome.tokens,
+      ...(reason ? { reason } : {}),
+      mappings: outcome.status === "mapped" ? outcome.mappings : null,
+    });
+    await data.addEvent(
+      review,
+      "status",
+      { status: "waiting_for_sign_off", ...(reason ? { reason } : {}) },
+      null,
+    );
   }
 
   async function work(): Promise<void> {
@@ -233,6 +398,21 @@ export function createRunner(opts: RunnerOptions): Runner {
     },
   };
 }
+
+/** A saved finding as the review engine takes it. */
+const toFinding = (f: ReviewFinding): Finding => ({
+  id: f.id,
+  test: f.test,
+  title: f.title,
+  severity: f.severity,
+  threats: f.threats,
+  asi: f.asi,
+  component: f.component,
+  step: f.step,
+  why: f.why,
+  evidence: f.evidence as Finding["evidence"],
+  fix: f.fix,
+});
 
 /** The engine part of a saved test plan, or none. */
 function enginePlan(saved: unknown): { plugin: string; threats: string[] }[] {

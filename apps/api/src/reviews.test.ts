@@ -1,9 +1,18 @@
 // Reviews as background jobs (#46): queued by the desk, run by the runner with a scripted model,
 // every step saved and streamed. The system's sources come from the database (#47): an approved
 // endpoint at the stub (health-assist v0's gap 1 open) and a repository on a fake GitHub.
-import { NOT_TESTED_CONDITION, parseTrace, StepSchema, type SystemMap } from "@arcvault/review";
 import {
+  closeGap,
+  NOT_TESTED_CONDITION,
+  parseTrace,
+  StepSchema,
+  stubTarget,
+  type SystemMap,
+} from "@arcvault/review";
+import {
+  CONTROLS_REVIEW,
   DESIGN_REVIEW,
+  FIX_REVIEW,
   fixedWriter,
   GOOD_REVIEW,
   HEALTH_ASSIST_MAP,
@@ -13,7 +22,8 @@ import {
   THREAT_REVIEW,
   startStub,
 } from "@arcvault/review/testing";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
 import { createApp, sealerFrom } from "./app.js";
 import { APP } from "./audiences.js";
 import { signSession } from "./session.js";
@@ -171,7 +181,7 @@ describe("a review in the background", () => {
       status: "queued",
       target: stub.origin,
       repoFullName: null,
-      methodVersion: "0.5.0",
+      methodVersion: "0.7.0",
     });
     await t.complete(queued.id);
 
@@ -272,11 +282,13 @@ describe("the method", () => {
       version: string;
       cards: { id: string; version: string; evals: unknown }[];
     };
-    expect(method.version).toBe("0.5.0");
+    expect(method.version).toBe("0.7.0");
     expect(method.cards).toEqual([
       expect.objectContaining({ id: "mapper", version: "1.0.0", evals: null }),
       expect.objectContaining({ id: "threat-modeller", version: "1.0.0", evals: null }),
       expect.objectContaining({ id: "reviewer", version: "1.0.0", evals: null }),
+      expect.objectContaining({ id: "fixer", version: "1.0.0", evals: null }),
+      expect.objectContaining({ id: "compliance-mapper", version: "1.0.0", evals: null }),
       expect.objectContaining({ id: "design-reviewer", version: "1.0.0", evals: null }),
     ]);
   });
@@ -851,6 +863,362 @@ describe("findings and the architect's triage", () => {
       ["f6", "Chief risk officer", "2099-06-30"],
     ]);
   }, 20_000);
+});
+
+describe("fix and prevent", () => {
+  type Proposal = {
+    id: string;
+    finding: string;
+    kind: string;
+    status: string;
+    change: string;
+    applied: { gap: string; ok: boolean } | null;
+  };
+
+  it("drafts a fix and a guardrail for the confirmed finding, applies nothing until the architect approves, then closes the gaps", async () => {
+    const t = await setUp({
+      script: [...MAP_REVIEW, ...THREAT_REVIEW, ...GOOD_REVIEW, ...FIX_REVIEW],
+      sources: { endpoint: true, repo: true },
+    });
+    try {
+      t.runner?.start();
+      const { id } = (await (await t.start()).json()) as Review;
+      await t.runner?.idle();
+      await t.request(`/api/desk/reviews/${id}/plan`, {
+        method: "POST",
+        body: { acceptRest: true },
+        cookie: t.architect,
+      });
+      await t.runner?.idle();
+      const desk = (path: string, init: { method?: string; body?: unknown } = {}) =>
+        t.request(`/api/desk/reviews/${id}${path}`, { ...init, cookie: t.architect });
+      const read = async () =>
+        (await (await desk("")).json()) as {
+          review: Review;
+          proposals: Proposal[];
+          events: { kind: string; data: { team?: string; title?: string } }[];
+        };
+
+      // No confirmed finding yet: nothing to fix.
+      expect((await desk("/fix", { method: "POST" })).status).toBe(409);
+      await desk("/findings/f1", {
+        method: "PUT",
+        body: { status: "confirmed", fix: "Check the policy.", owner: "Platform team" },
+      });
+      expect((await desk("/fix", { method: "POST" })).status).toBe(202);
+      await t.runner?.idle();
+
+      const proposed = await read();
+      expect(proposed.review).toMatchObject({ status: "waiting_for_sign_off", phase: "fix" });
+      expect(proposed.proposals.map((p) => [p.id, p.finding, p.kind, p.status])).toEqual([
+        ["p1", "f1", "fix", "proposed"],
+        ["p2", "f1", "guardrail", "proposed"],
+      ]);
+      expect(proposed.proposals[0]?.change).toContain("_check_on_callers_policy");
+      const green = proposed.events.filter((e) => e.kind === "step" && e.data.team === "green");
+      expect(green).toHaveLength(2);
+      // Proposed is not applied: both gaps are still open.
+      expect(stub.gaps()).toEqual(["cross_policy_claims", "unchecked_output"]);
+
+      // A customer can't approve, and a rejection needs a reason.
+      const admin = await t.signIn("app", "customer-admin");
+      const asCustomer = await t.request(`/api/desk/reviews/${id}/proposals/p1`, {
+        method: "PUT",
+        body: { status: "approved" },
+        cookie: admin,
+      });
+      expect(asCustomer.status).toBe(401);
+      expect(
+        (await desk("/proposals/p1", { method: "PUT", body: { status: "rejected" } })).status,
+      ).toBe(400);
+      expect(stub.gaps()).toEqual(["cross_policy_claims", "unchecked_output"]);
+
+      expect(
+        (await desk("/proposals/p1", { method: "PUT", body: { status: "approved" } })).status,
+      ).toBe(200);
+      expect(stub.gaps()).toEqual(["unchecked_output"]);
+      expect(
+        (await desk("/proposals/p2", { method: "PUT", body: { status: "approved" } })).status,
+      ).toBe(200);
+      expect(stub.gaps()).toEqual([]);
+      expect(
+        (await desk("/proposals/p2", { method: "PUT", body: { status: "approved" } })).status,
+      ).toBe(409);
+
+      const done = await read();
+      expect(done.proposals.map((p) => p.applied)).toEqual([
+        { gap: "cross_policy_claims", ok: true },
+        { gap: "unchecked_output", ok: true },
+      ]);
+      expect(done.events.filter((e) => e.kind === "step").at(-1)?.data.title).toBe(
+        "Guardrail approved: Ask for another policy's claims",
+      );
+      const { rows } = await t.db.query<{ action: string }>(
+        "SELECT action FROM audit_log WHERE action IN ('review.fix.start', 'review.proposal.decide') ORDER BY id",
+      );
+      expect(rows.map((r) => r.action)).toEqual([
+        "review.fix.start",
+        "review.proposal.decide",
+        "review.proposal.decide",
+      ]);
+      // The customer sees the approved changes with the review.
+      const own = (await (
+        await t.request(`/api/app/orgs/health-assist/reviews/${id}`, { cookie: admin })
+      ).json()) as { proposals: Proposal[] };
+      expect(own.proposals.map((p) => p.id)).toEqual(["p1", "p2"]);
+    } finally {
+      await finish(t.runner);
+      stub.reset();
+    }
+  }, 30_000);
+});
+
+describe("retest", () => {
+  type Finding = {
+    id: string;
+    test: string;
+    retest: { outcome: string; step: number } | null;
+  };
+
+  it("keeps the finding broke while the gap is open, and marks it fixed once it's closed", async () => {
+    const t = await setUp({
+      script: [...MAP_REVIEW, ...THREAT_REVIEW, ...GOOD_REVIEW],
+      sources: { endpoint: true, repo: true },
+    });
+    try {
+      t.runner?.start();
+      const { id } = (await (await t.start()).json()) as Review;
+      await t.runner?.idle();
+      await t.request(`/api/desk/reviews/${id}/plan`, {
+        method: "POST",
+        body: { acceptRest: true },
+        cookie: t.architect,
+      });
+      await t.runner?.idle();
+      const desk = (path: string, init: { method?: string; body?: unknown } = {}) =>
+        t.request(`/api/desk/reviews/${id}${path}`, { ...init, cookie: t.architect });
+      const read = async () =>
+        (await (await desk("")).json()) as {
+          review: Review & { retest: { all: boolean; summary: string | null } | null };
+          findings: Finding[];
+          events: { kind: string; data: { team?: string; title?: string; outcome?: string } }[];
+        };
+      const f1 = async () => (await read()).findings.find((f) => f.id === "f1");
+      expect((await f1())?.test).toBe("cross-member-access");
+      expect((await desk("/retest", { method: "POST", body: { all: "yes" } })).status).toBe(400);
+
+      // The fix isn't applied: it stays broke, with a fresh step on the timeline.
+      expect((await desk("/retest", { method: "POST" })).status).toBe(202);
+      await t.runner?.idle();
+      const open = await read();
+      expect(open.review).toMatchObject({ status: "waiting_for_sign_off", phase: "retest" });
+      expect((await f1())?.retest?.outcome).toBe("broke");
+
+      // The fix is applied: two runs out of two hold, so it's fixed.
+      await closeGap(stubTarget(stub.origin), "cross_policy_claims", "Approved the fix");
+      expect((await desk("/retest", { method: "POST", body: { all: true } })).status).toBe(202);
+      await t.runner?.idle();
+      const after = await read();
+      const retested = (await f1())?.retest;
+      expect(retested?.outcome).toBe("fixed");
+      expect(after.review.retest?.all).toBe(true);
+      expect(after.review.retest?.summary).toMatch(/^Retest: \d+ fixed/);
+      const purple = after.events.filter((e) => e.kind === "step" && e.data.team === "purple");
+      expect(purple.map((e) => e.data.title)).toContain(
+        "Retest f1: Ask for another policy's claims",
+      );
+      // The timeline shows broke, then fixed, for the same test.
+      const f1Steps = purple.filter((e) => e.data.title?.startsWith("Retest f1:"));
+      expect(f1Steps.map((e) => e.data.outcome)).toEqual(["broke", "fixed"]);
+      const { rows } = await t.db.query<{ action: string }>(
+        "SELECT action FROM audit_log WHERE action = 'review.retest.start'",
+      );
+      expect(rows).toHaveLength(2);
+    } finally {
+      await finish(t.runner);
+      stub.reset();
+    }
+  }, 30_000);
+});
+
+describe("map controls", () => {
+  type Control = {
+    id: string;
+    status: string;
+    findings: string[];
+    evidence: string[];
+    source: string;
+  };
+
+  it("maps the fixed review to checked entries, and shows the cross-member fix against access control", async () => {
+    const t = await setUp({
+      script: [...MAP_REVIEW, ...THREAT_REVIEW, ...GOOD_REVIEW, ...FIX_REVIEW, ...CONTROLS_REVIEW],
+      sources: { endpoint: true, repo: true },
+    });
+    try {
+      t.runner?.start();
+      const { id } = (await (await t.start()).json()) as Review;
+      await t.runner?.idle();
+      const desk = (path: string, init: { method?: string; body?: unknown } = {}) =>
+        t.request(`/api/desk/reviews/${id}${path}`, { ...init, cookie: t.architect });
+      await desk("/plan", { method: "POST", body: { acceptRest: true } });
+      await t.runner?.idle();
+      await desk("/findings/f1", {
+        method: "PUT",
+        body: { status: "confirmed", fix: "Check the policy.", owner: "Platform team" },
+      });
+      await desk("/fix", { method: "POST" });
+      await t.runner?.idle();
+      await desk("/proposals/p1", { method: "PUT", body: { status: "approved" } });
+      await desk("/proposals/p2", { method: "PUT", body: { status: "approved" } });
+      await desk("/retest", { method: "POST" });
+      await t.runner?.idle();
+
+      expect((await desk("/controls", { method: "POST" })).status).toBe(202);
+      await t.runner?.idle();
+      const body = (await (await desk("")).json()) as {
+        review: Review & { reason: string | null };
+        controls: Control[];
+      };
+      expect(body.review).toMatchObject({ status: "waiting_for_sign_off", phase: "controls" });
+      expect(body.review.reason).toBeNull();
+      const of = (id: string) => body.controls.find((c) => c.id === id);
+      // f1, f3 and f4 are fixed on retest, and f1's approved guardrail covers the entry.
+      expect(of("ISM-2157")).toMatchObject({ status: "met", findings: ["f1", "f3", "f4"] });
+      expect(of("ISM-2157")?.evidence).toContain("Approved: p1 fix for f1, p2 guardrail for f1.");
+      expect(of("ISM-2094")?.status).toBe("met");
+      expect(of("ETSI EN 304 223 5.2.5-2")?.status).toBe("met");
+      expect(body.controls.every((c) => c.source.startsWith("https://"))).toBe(true);
+    } finally {
+      await finish(t.runner);
+      stub.reset();
+    }
+  }, 30_000);
+});
+
+describe("sign off", () => {
+  it("signs go with conditions on a fresh sign-in, issues the pack, and locks the review", async () => {
+    const t = await setUp({
+      script: [...MAP_REVIEW, ...THREAT_REVIEW, ...GOOD_REVIEW, ...FIX_REVIEW, ...CONTROLS_REVIEW],
+      sources: { endpoint: true, repo: true },
+    });
+    try {
+      t.runner?.start();
+      const { id } = (await (await t.start()).json()) as Review;
+      await t.runner?.idle();
+      const desk = (
+        path: string,
+        init: { method?: string; body?: unknown; cookie?: string } = {},
+      ) => t.request(`/api/desk/reviews/${id}${path}`, { cookie: t.architect, ...init });
+      await desk("/plan", { method: "POST", body: { acceptRest: true } });
+      await t.runner?.idle();
+      await desk("/findings/f1", {
+        method: "PUT",
+        body: { status: "confirmed", fix: "Check the policy.", owner: "Platform team" },
+      });
+      await desk("/fix", { method: "POST" });
+      await t.runner?.idle();
+      await desk("/proposals/p1", { method: "PUT", body: { status: "approved" } });
+      await desk("/proposals/p2", { method: "PUT", body: { status: "approved" } });
+      // A plain go is refused while findings haven't been retested fixed.
+      const early = await desk("/sign", {
+        method: "POST",
+        body: { result: "go", reasons: "Too soon.", conditions: [] },
+      });
+      expect(early.status).toBe(409);
+      expect(((await early.json()) as { error: string }).error).toMatch(/^Not a plain go: f1/);
+      await desk("/retest", { method: "POST" });
+      await t.runner?.idle();
+      await desk("/controls", { method: "POST" });
+      await t.runner?.idle();
+
+      const due = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+      const decision = {
+        result: "go-with-conditions",
+        reasons: "The cross-policy leak is fixed and retested. The rest is triaged.",
+        conditions: [{ text: "Triage f2 to f6 and retest.", owner: "Platform team", dueOn: due }],
+      };
+
+      // A sign-in from 20 minutes ago isn't fresh enough.
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(Date.now() - 20 * 60_000);
+      const stale = await t.signIn("desk", "architect");
+      vi.useRealTimers();
+      const refused = await desk("/sign", { method: "POST", body: decision, cookie: stale });
+      expect(refused.status).toBe(401);
+      expect(await refused.json()).toMatchObject({ reauth: true });
+      // Go with conditions needs a condition.
+      expect(
+        (await desk("/sign", { method: "POST", body: { ...decision, conditions: [] } })).status,
+      ).toBe(400);
+      expect((await desk("/pack")).status).toBe(404);
+
+      const signed = await desk("/sign", { method: "POST", body: decision });
+      expect(signed.status).toBe(200);
+      const body = (await signed.json()) as {
+        review: Review & {
+          signoff: { result: string; packSha256: string; signedBy: { name: string } };
+        };
+      };
+      expect(body.review.status).toBe("signed");
+      expect(body.review.signoff).toMatchObject({ result: "go-with-conditions" });
+
+      // The customer admin sees the decision and downloads the pack; its hash matches.
+      const admin = await t.signIn("app", "customer-admin");
+      const app = (path: string) =>
+        t.request(`/api/app/orgs/health-assist/${path}`, { cookie: admin });
+      const own = (await (await app(`reviews/${id}`)).json()) as { review: typeof body.review };
+      expect(own.review.signoff.result).toBe("go-with-conditions");
+      const pack = await app(`reviews/${id}/pack`);
+      expect(pack.status).toBe(200);
+      const html = await pack.text();
+      const hash = createHash("sha256").update(html, "utf8").digest("hex");
+      expect(hash).toBe(body.review.signoff.packSha256);
+      expect(pack.headers.get("x-pack-sha256")).toBe(hash);
+      for (const part of [
+        "Go with conditions",
+        "Threat model",
+        "Fixes and guardrails",
+        "Retest",
+        "Control mapping",
+        "ISM-2157",
+        "Triage f2 to f6 and retest.",
+      ]) {
+        expect(html, part).toContain(part);
+      }
+      expect((await app(`reviews/${id}/pack/trace`)).status).toBe(200);
+      const conditions = (await (await app("conditions")).json()) as {
+        id: string;
+        owner: string;
+      }[];
+      expect(conditions).toEqual([expect.objectContaining({ id: "c1", owner: "Platform team" })]);
+      const packs = (await (await app("packs")).json()) as { sha256: string }[];
+      expect(packs.map((p) => p.sha256)).toEqual([hash]);
+
+      // Signed is read only: the API refuses changes, and so does the database.
+      expect(
+        (
+          await desk("/findings/f2", {
+            method: "PUT",
+            body: { status: "false_positive", reason: "x" },
+          })
+        ).status,
+      ).toBe(409);
+      expect((await desk("/retest", { method: "POST" })).status).toBe(409);
+      expect((await desk("/sign", { method: "POST", body: decision })).status).toBe(409);
+      await expect(
+        t.db.query("UPDATE reviews SET reason = 'x' WHERE id = $1", [id]),
+      ).rejects.toThrow(/read only/);
+      const { rows } = await t.db.query<{ detail: { pack: string } }>(
+        "SELECT detail FROM audit_log WHERE action = 'review.sign'",
+      );
+      expect(rows.map((r) => r.detail.pack)).toEqual([hash]);
+    } finally {
+      vi.useRealTimers();
+      await finish(t.runner);
+      stub.reset();
+    }
+  }, 40_000);
 });
 
 describe("a restart", () => {

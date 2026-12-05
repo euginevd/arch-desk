@@ -240,6 +240,16 @@ export const FindingSchema = z.object({
   reason: z.string().nullable(),
   decidedBy: z.object({ id: z.string(), name: z.string() }).nullable(),
   decidedAt: z.string().nullable(),
+  /** The latest retest of the test behind it. */
+  retest: z
+    .object({
+      outcome: z.enum(["fixed", "broke", "held", "error"]),
+      why: z.string(),
+      step: z.number(),
+      at: z.string(),
+    })
+    .nullish()
+    .catch(null),
 });
 export type Finding = z.infer<typeof FindingSchema>;
 
@@ -256,6 +266,85 @@ export type FindingTriage =
   | { status: "false_positive"; reason: string }
   | { status: "accepted_risk"; owner: string; expiresOn: string; reason: string }
   | { status: "open" };
+
+/** One mapped control, and whether code finds it met on the evidence as it stands (#55). */
+export const ControlSchema = z.object({
+  id: z.string(),
+  framework: z.string(),
+  title: z.string(),
+  source: z.string(),
+  checked: z.string(),
+  status: z.enum(["met", "partly-met", "not-met"]),
+  why: z.string(),
+  findings: z.array(z.string()),
+  proposals: z.array(z.string()),
+  evidence: z.array(z.string()),
+});
+export type Control = z.infer<typeof ControlSchema>;
+
+export const DECISION_RESULTS = ["go", "go-with-conditions", "no-go"] as const;
+export type DecisionResult = (typeof DECISION_RESULTS)[number];
+
+/** The go-live decision as the architect signed it (#56). */
+export const SignOffSchema = z.object({
+  result: z.enum(DECISION_RESULTS),
+  reasons: z.string(),
+  conditions: z.array(
+    z.object({ id: z.string(), text: z.string(), owner: z.string(), dueOn: z.string() }),
+  ),
+  signedBy: z.object({ id: z.string(), name: z.string() }),
+  signedAt: z.string(),
+  packSha256: z.string(),
+  traceSha256: z.string(),
+});
+export type SignOff = z.infer<typeof SignOffSchema>;
+
+export interface SignDecision {
+  result: DecisionResult;
+  reasons: string;
+  conditions: { text: string; owner: string; dueOn: string }[];
+}
+
+/** A condition from a signed review, on the customer's Actions page. */
+export const OrgConditionSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+  owner: z.string(),
+  dueOn: z.string(),
+  reviewId: z.string(),
+  systemId: z.string(),
+  systemName: z.string().nullable(),
+  result: z.enum(DECISION_RESULTS),
+});
+export type OrgCondition = z.infer<typeof OrgConditionSchema>;
+
+/** A signed evidence pack, on the customer's Evidence page. */
+export const OrgPackSchema = z.object({
+  reviewId: z.string(),
+  systemId: z.string(),
+  systemName: z.string().nullable(),
+  result: z.enum(DECISION_RESULTS),
+  signedBy: z.string(),
+  signedAt: z.string(),
+  sha256: z.string(),
+});
+export type OrgPack = z.infer<typeof OrgPackSchema>;
+
+export const ProposalSchema = z.object({
+  id: z.string(),
+  finding: z.string(),
+  kind: z.enum(["fix", "guardrail"]),
+  target: z.string(),
+  change: z.string(),
+  explanation: z.string(),
+  step: z.number(),
+  status: z.enum(["proposed", "approved", "rejected"]),
+  reason: z.string().nullable(),
+  applied: z.object({ gap: z.string(), ok: z.boolean(), error: z.string().optional() }).nullable(),
+  decidedBy: z.object({ id: z.string(), name: z.string() }).nullable(),
+  decidedAt: z.string().nullable(),
+});
+export type Proposal = z.infer<typeof ProposalSchema>;
 
 export const MapEditSchema = z.object({
   by: z.object({ id: z.string(), name: z.string() }),
@@ -281,7 +370,7 @@ export const ReviewSchema = z.object({
   proposed: ProposedSchema.nullable().catch(null),
   systemMap: SystemMapSchema.nullable().catch(null),
   mapUpdatedAt: z.string().nullable(),
-  phase: z.enum(["plan", "test"]).catch("test"),
+  phase: z.enum(["plan", "test", "fix", "retest", "controls"]).catch("test"),
   threatSummary: z.string().nullable().catch(null),
   testPlan: z
     .object({
@@ -289,6 +378,16 @@ export const ReviewSchema = z.object({
       engine: z.array(z.object({ plugin: z.string(), threats: z.array(z.string()) })),
     })
     .nullable()
+    .catch(null),
+  signoff: SignOffSchema.nullish().catch(null),
+  /** The latest retest: { all } while queued, then its summary. */
+  retest: z
+    .object({
+      all: z.boolean().optional(),
+      summary: z.string().nullish(),
+      at: z.string().optional(),
+    })
+    .nullish()
     .catch(null),
   createdAt: z.string(),
   startedAt: z.string().nullable(),
@@ -395,12 +494,21 @@ export function aibomUrl(side: Side, org: string | null, id: string): string {
   return `${base}/${encodeURIComponent(id)}/aibom`;
 }
 
+/** Where a signed review's evidence pack, or its raw trace, downloads from. A link, not a call. */
+export function packUrl(side: Side, org: string | null, id: string, trace = false): string {
+  const base =
+    org === null ? `/api/${side}/reviews` : `/api/${side}/orgs/${encodeURIComponent(org)}/reviews`;
+  return `${base}/${encodeURIComponent(id)}/pack${trace ? "/trace" : ""}`;
+}
+
 const ReviewBodySchema = z.object({
   review: ReviewSchema,
   events: z.array(ReviewEventSchema),
   mapEdits: z.array(MapEditSchema).default([]),
   threats: z.array(ThreatSchema).default([]),
   findings: z.array(FindingSchema).default([]),
+  proposals: z.array(ProposalSchema).default([]),
+  controls: z.array(ControlSchema).default([]),
 });
 export type ReviewBody = z.infer<typeof ReviewBodySchema>;
 
@@ -524,6 +632,43 @@ export function createApi(side: Side) {
         ),
       );
     },
+    /** Asks the fixer for a fix and a guardrail for each confirmed finding. Desk only. */
+    async draftFixes(id: string): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(await post(`/reviews/${encodeURIComponent(id)}/fix`));
+    },
+    /** Reruns the tests that broke, twice each; with all, the rest of the plan too. Desk only. */
+    async retest(id: string, all = false): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(
+        await post(`/reviews/${encodeURIComponent(id)}/retest`, all ? { all: true } : {}),
+      );
+    },
+    /** Signs the go-live decision. Needs a sign-in from the last 10 minutes. Desk only. */
+    async sign(id: string, decision: SignDecision): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(
+        await post(`/reviews/${encodeURIComponent(id)}/sign`, decision),
+      );
+    },
+    /** Asks the compliance mapper to map the review to the checked control table. Desk only. */
+    async mapControls(id: string): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(await post(`/reviews/${encodeURIComponent(id)}/controls`));
+    },
+    /** The architect's call on one proposal: approve (applies it) or reject with a reason. */
+    async decideProposal(
+      id: string,
+      proposal: string,
+      change: { status: "approved" } | { status: "rejected"; reason: string },
+    ): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(
+        await call(
+          `${prefix}/reviews/${encodeURIComponent(id)}/proposals/${encodeURIComponent(proposal)}`,
+          {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(change),
+          },
+        ),
+      );
+    },
     /** The organisation's confirmed findings, each with its fix and owner. Console only. */
     async actions(org: string): Promise<OrgFinding[]> {
       return z
@@ -531,6 +676,18 @@ export function createApi(side: Side) {
         .parse(await call(`${prefix}/orgs/${encodeURIComponent(org)}/actions`));
     },
     /** The risks the architect accepted, each with an owner and an expiry. Console only. */
+    /** Conditions from the organisation's signed reviews, soonest due first. */
+    async conditions(org: string): Promise<OrgCondition[]> {
+      return z
+        .array(OrgConditionSchema)
+        .parse(await call(`${prefix}/orgs/${encodeURIComponent(org)}/conditions`));
+    },
+    /** The organisation's signed evidence packs, newest first. */
+    async packs(org: string): Promise<OrgPack[]> {
+      return z
+        .array(OrgPackSchema)
+        .parse(await call(`${prefix}/orgs/${encodeURIComponent(org)}/packs`));
+    },
     async risks(org: string): Promise<OrgFinding[]> {
       return z
         .array(OrgFindingSchema)
