@@ -41,6 +41,7 @@
 
 :root {
   --page: #f6f7f5;
+  --review-width: 1120px;
   --side: #eef1ef;
   --card: #ffffff;
   --line: #e1e6e3;
@@ -1334,7 +1335,7 @@ main.console-main {
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: 920px;
+  max-width: var(--review-width);
   min-height: 52px;
   padding: 6px 8px 6px 18px;
   border: 1px solid var(--line);
@@ -1381,7 +1382,7 @@ main.console-main {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 22px;
-  max-width: 920px;
+  max-width: var(--review-width);
   margin: 10px 0 4px;
   font-size: 13.5px;
 }
@@ -1392,35 +1393,35 @@ main.console-main {
 }
 
 .timeline {
-  max-width: 920px;
+  max-width: var(--review-width);
   list-style: none;
 }
 .phase {
   display: grid;
   grid-template-columns: 92px minmax(0, 1fr);
   gap: 16px;
-  padding: 8px 0;
+  padding: 5px 0;
   border-bottom: 1px solid var(--line-2);
 }
 .phase:last-child {
   border-bottom: 0;
 }
 .phase-title {
-  padding-top: 9px;
+  padding-top: 7px;
   font: 400 11.5px/1.4 var(--font-mono);
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--ink-3);
 }
 .phase-empty {
-  padding: 7px 0;
+  padding: 4px 0;
   font-size: 14px;
   color: var(--ink-3);
 }
 .steps {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   list-style: none;
 }
 .step {
@@ -1432,7 +1433,7 @@ main.console-main {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 36px;
+  min-height: 32px;
   padding: 0 12px;
   font-size: 14.5px;
   color: var(--ink);
@@ -1538,7 +1539,7 @@ main.console-main {
   overflow-wrap: anywhere;
 }
 .proposed {
-  max-width: 920px;
+  max-width: var(--review-width);
   margin-top: 10px;
   padding: 12px 18px;
   border: 1px solid var(--teal-edge);
@@ -1559,7 +1560,7 @@ main.console-main {
 
 /* ---------- System map ---------- */
 .system-map {
-  max-width: 920px;
+  max-width: var(--review-width);
   margin-top: 10px;
   padding: 10px 18px;
   border: 1px solid var(--line);
@@ -1605,7 +1606,7 @@ main.console-main {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 .map-col + .map-col::before {
   content: "→";
@@ -1624,8 +1625,8 @@ main.console-main {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  padding: 8px 10px;
+  gap: 2px;
+  padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--ink-2);
@@ -1651,8 +1652,8 @@ main.console-main {
 .map-more {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 28px;
-  margin: 12px 0 0;
+  gap: 4px 28px;
+  margin: 8px 0 0;
 }
 .map-more dt {
   font: 400 11px/1.6 var(--font-mono);
@@ -1691,6 +1692,287 @@ main.console-main {
   margin-top: 4px;
   padding-left: 18px;
   list-style: disc;
+}
+
+/* ---------- Threat model ---------- */
+.threat-model {
+  max-width: var(--review-width);
+  margin-top: 10px;
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 14px;
+}
+.threat-model .button {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13.5px;
+}
+.threat-table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.threat-table th {
+  padding: 4px 8px 4px 0;
+  border-bottom: 1px solid var(--line);
+  font: 400 11px/1.5 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.threat-table td {
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px solid var(--line-2);
+  vertical-align: top;
+  color: var(--ink-2);
+}
+.threat-table tr:last-child td {
+  border-bottom: 0;
+}
+.threat-dropped td {
+  color: var(--ink-3);
+}
+.threat-dropped .threat-title {
+  text-decoration: line-through;
+}
+.threat-title {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+}
+.threat-on {
+  display: block;
+  font-size: 13px;
+}
+.threat-on code,
+.threat-tests {
+  font: 400 12.5px/1.45 var(--font-mono);
+}
+.threat-status {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--line-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.threat-status-accepted {
+  background: var(--sage-tint);
+  color: var(--ok);
+}
+.threat-reason {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.threat-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--teal);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.link-button:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+.link-button:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+.threat-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  min-width: 180px;
+}
+.threat-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+}
+.threat-form input,
+.threat-form select {
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--card);
+  font: 400 13px/1.3 var(--font-sans);
+}
+.threat-plan {
+  margin-top: 8px;
+  color: var(--ink-2);
+}
+.status-pill.status-waiting_for_plan {
+  background: #fbf1dc;
+  color: #7a4f00;
+}
+.status-waiting_for_plan .status-dot {
+  background: #c98a00;
+}
+
+/* ---------- Findings ---------- */
+.findings {
+  max-width: var(--review-width);
+  margin-top: 10px;
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 14px;
+}
+.findings-table td:first-child {
+  width: 84px;
+}
+.findings-table .link-button {
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.findings-table .threat-actions {
+  flex-wrap: wrap;
+  column-gap: 12px;
+  row-gap: 2px;
+}
+.severity {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--line-2);
+  color: var(--ink-2);
+}
+.severity-critical {
+  background: var(--bad);
+  color: #fff;
+}
+.severity-high {
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+.severity-medium {
+  background: #fbf1dc;
+  color: #7a4f00;
+}
+.severity-low {
+  background: var(--teal-tint);
+  color: var(--teal);
+}
+.finding-status-confirmed {
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+.finding-status-accepted_risk {
+  background: #fbf1dc;
+  color: #7a4f00;
+}
+.finding-false_positive td {
+  color: var(--ink-3);
+}
+.finding-false_positive .threat-title {
+  text-decoration: line-through;
+}
+.finding-evidence {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--page);
+  font-size: 13px;
+}
+.finding-evidence div {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 8px;
+}
+.finding-evidence dt {
+  font: 400 11px/1.7 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.finding-evidence dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.finding-evidence pre {
+  margin: 0;
+  max-height: 140px;
+  overflow: auto;
+}
+.threat-form textarea {
+  padding: 6px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--card);
+  font: 400 13px/1.4 var(--font-sans);
+  resize: vertical;
+}
+
+/* ---------- Review tabs ---------- */
+.review-tabs {
+  display: flex;
+  gap: 4px;
+  max-width: var(--review-width);
+  margin: 10px 0 2px;
+  border-bottom: 1px solid var(--line);
+}
+.review-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--ink-3);
+  font: 500 14px/1 var(--font-sans);
+  cursor: pointer;
+}
+.review-tab[aria-selected="true"] {
+  border-bottom-color: var(--teal);
+  color: var(--ink);
+}
+.review-tab:hover {
+  color: var(--ink);
+}
+.review-tab:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.tab-badge {
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: #fbf1dc;
+  color: #7a4f00;
+  font-size: 12px;
+}
+.map-summary {
+  margin-top: 6px;
+  color: var(--ink-2);
 }
 
 /* ---------- Smaller screens ---------- */

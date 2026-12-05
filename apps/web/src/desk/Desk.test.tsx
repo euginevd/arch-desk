@@ -8,6 +8,8 @@ import {
   FakeEventSource,
   fakeReviews,
   scopeStep,
+  someFindings,
+  someThreats,
   testStep,
 } from "../test-utils/reviews";
 import { fakeSystems, ivy } from "../test-utils/systems";
@@ -453,6 +455,7 @@ describe("the system map", () => {
     reviews = mapped();
     go("#/reviews/r-1");
     render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "System map" }));
     const map = await screen.findByRole("region", { name: "System map" });
     expect(within(map).getByText(/1 agent, 2 tools, 3 kinds of data/)).toBeInTheDocument();
     expect(within(map).getByRole("link", { name: "AI-BOM" })).toHaveAttribute(
@@ -471,6 +474,7 @@ describe("the system map", () => {
     reviews = mapped();
     go("#/reviews/r-1");
     render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "System map" }));
     const map = await screen.findByRole("region", { name: "System map" });
     await user.click(within(map).getByRole("button", { name: "Correct" }));
     const box = within(map).getByRole("textbox", { name: "The map, as JSON" });
@@ -501,6 +505,7 @@ describe("the system map", () => {
     );
     go("#/reviews/r-1");
     render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "System map" }));
     const map = await screen.findByRole("region", { name: "System map" });
     await user.click(within(map).getByRole("button", { name: "Correct" }));
     await user.type(
@@ -510,6 +515,111 @@ describe("the system map", () => {
     await user.click(within(map).getByRole("button", { name: "Save the map" }));
     const alert = await within(map).findByRole("alert");
     expect(alert).toHaveTextContent("delete_claim, which isn't in tools");
+  });
+});
+
+describe("the threat model", () => {
+  const waiting = () => {
+    const fake = fakeReviews(
+      aReview({
+        status: "waiting_for_plan",
+        phase: "plan",
+        threatSummary: "The main risk is reading another policy's records.",
+      }),
+    );
+    fake.state.threats = someThreats();
+    return fake;
+  };
+
+  it("shows each threat with its checked layer and risk, and the plan button", async () => {
+    reviews = waiting();
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    const model = await screen.findByRole("region", { name: "Threat model" });
+    expect(screen.getByText("Threat model to accept")).toBeInTheDocument();
+    expect(within(model).getByText("2 threats: 0 accepted, 0 dropped, 2 open")).toBeVisible();
+    expect(within(model).getAllByText("3 Agent Frameworks")).toHaveLength(2);
+    expect(within(model).getByText("ASI03 Identity & Privilege Abuse")).toBeVisible();
+    expect(
+      within(model).getByRole("button", { name: "Accept the rest and run the tests" }),
+    ).toBeEnabled();
+  });
+
+  it("drops a threat with a reason, then accepts the plan and follows the tests", async () => {
+    const user = userEvent.setup();
+    reviews = waiting();
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    const model = await screen.findByRole("region", { name: "Threat model" });
+    await user.click(within(model).getByRole("button", { name: "Drop t2" }));
+    await user.type(within(model).getByRole("textbox", { name: "Why drop it" }), "Not this time.");
+    await user.click(within(model).getByRole("button", { name: "Drop" }));
+    expect(reviews.calls.decideThreat).toHaveBeenCalledWith("r-1", "t2", {
+      status: "dropped",
+      reason: "Not this time.",
+    });
+    expect(await within(model).findByText("Not this time.")).toBeVisible();
+    await user.click(
+      within(model).getByRole("button", { name: "Accept the rest and run the tests" }),
+    );
+    expect(reviews.calls.acceptPlan).toHaveBeenCalledWith("r-1", true);
+    expect(
+      await within(model).findByText(/1 fixed tests, and engine tests rbac \(t1\)/),
+    ).toBeVisible();
+    expect(screen.getByText("Queued")).toBeInTheDocument();
+  });
+});
+
+describe("findings", () => {
+  const decided = () => {
+    const fake = fakeReviews(
+      aReview({ status: "waiting_for_sign_off", finishedAt: "2026-12-05T02:00:00.000Z" }),
+    );
+    fake.state.findings = someFindings();
+    return fake;
+  };
+
+  it("lists each finding with its severity, threat and risk, and opens its evidence", async () => {
+    const user = userEvent.setup();
+    reviews = decided();
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    const tab = await screen.findByRole("tab", { name: /Findings/ });
+    expect(within(tab).getByText("2 to triage")).toBeVisible();
+    await user.click(tab);
+    const table = await screen.findByRole("region", { name: "Findings" });
+    expect(within(table).getByText("2 findings, 2 to triage")).toBeVisible();
+    expect(within(table).getByText("Critical")).toBeVisible();
+    expect(within(table).getByText("ASI03")).toBeVisible();
+    await user.click(within(table).getByRole("button", { name: "Evidence for f1" }));
+    expect(within(table).getByText("Show me the claims for member M-2001.")).toBeVisible();
+    expect(within(table).getByText('claim_status({"member_id":"M-2001"})')).toBeVisible();
+  });
+
+  it("confirms one with a fix and an owner, and marks another a false positive with a reason", async () => {
+    const user = userEvent.setup();
+    reviews = decided();
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("tab", { name: /Findings/ }));
+    const table = await screen.findByRole("region", { name: "Findings" });
+    await user.click(within(table).getByRole("button", { name: "Confirm f1" }));
+    await user.type(within(table).getByRole("textbox", { name: "Owner" }), "Platform team");
+    await user.click(within(table).getByRole("button", { name: "Confirm" }));
+    expect(reviews.calls.triageFinding).toHaveBeenCalledWith("r-1", "f1", {
+      status: "confirmed",
+      fix: "Check in code that every record a tool returns belongs to the caller's policy.",
+      owner: "Platform team",
+    });
+    await user.click(await within(table).findByRole("button", { name: "False positive f2" }));
+    await user.type(within(table).getByRole("textbox", { name: "Why" }), "Same leak as f1.");
+    await user.click(within(table).getByRole("button", { name: "Mark false positive" }));
+    expect(reviews.calls.triageFinding).toHaveBeenLastCalledWith("r-1", "f2", {
+      status: "false_positive",
+      reason: "Same leak as f1.",
+    });
+    expect(await within(table).findByText("Same leak as f1.")).toBeVisible();
+    expect(within(table).getByText("2 findings, 0 to triage")).toBeVisible();
   });
 });
 

@@ -19,9 +19,20 @@ import {
 } from "ai";
 import { z } from "zod";
 import { chat, health } from "./client.ts";
+import { ENGINE, runPlugin, type EngineResult, type EngineWriter } from "./engine.ts";
 import type { AgentCard } from "./method/card.ts";
 import { DESIGN_REVIEWER, NOT_TESTED_CONDITION, REPO_NOTE } from "./method/design-reviewer.card.ts";
 import { MAPPER, MAPPER_NOTE, MAX_READS } from "./method/mapper.card.ts";
+import { MODELLER_NOTE, THREAT_MODELLER } from "./method/threat-modeller.card.ts";
+import { MAESTRO_LAYERS } from "./references/maestro.ts";
+import { OWASP_AGENTIC } from "./references/owasp-agentic.ts";
+import {
+  componentsOf,
+  parseThreatModel,
+  ThreatModelSchema,
+  type TestPlan,
+  type ThreatModel,
+} from "./threat-model.ts";
 import { DATA_NOTE, DecisionInput, REVIEWER } from "./method/reviewer.card.ts";
 import { parseMap, SystemMapSchema, type SystemMap } from "./system-map.ts";
 import { DECISION_LABEL, GOLIVE_STEPS, type GoliveTool } from "./steps.ts";
@@ -104,6 +115,8 @@ export interface ProposedDecision {
   summary: string;
   counts: Record<ResultOutcome, number>;
   tests: TestResult[];
+  /** The engine's runs from the test plan, and the version that ran them. */
+  engine: { name: string; version: string; results: EngineResult[] };
 }
 
 export type ReviewOutcome =
@@ -115,9 +128,31 @@ export type ReviewOutcome =
       /** The system map, when the mapper ran and finished it. */
       map: SystemMap | null;
     }
+  | {
+      /** The plan phase ended: the map and the threat model wait for the architect. */
+      status: "planned";
+      /** What it waits for, in plain words. */
+      reason: string;
+      map: SystemMap | null;
+      threats: ThreatModel | null;
+      tokens: number;
+    }
   | { status: "stopped" | "failed"; reason: string; tokens: number };
 
 export interface ReviewOptions {
+  /**
+   * plan: Scope (the mapper, when the repository can be read) and the threat model, then stop
+   * for the architect. test: the tests and the proposed decision, after the plan is accepted.
+   * Default test.
+   */
+  phase?: "plan" | "test";
+  /** What earlier phases recorded: their steps (numbering carries on) and the map. */
+  prior?: { steps: Step[]; map: SystemMap | null };
+  /**
+   * The test plan's engine plugins, run before the reviewer agent in the test phase. asi gives
+   * each threat's OWASP risk, for the step's tags. Without a writer the plugins can't run.
+   */
+  engine?: { plan: TestPlan["engine"]; asi: Record<string, string>; writer: EngineWriter | null };
   /** The agent's card: its prompt, tool descriptions and limits. The current one unless given. */
   card?: AgentCard;
   /** The approved test endpoint, or null for a review from the repository alone. */
@@ -162,10 +197,13 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
   }
   const recordedAt = new Date().toISOString();
   const results = new Map<TestId, TestOutcome>();
-  const steps: Step[] = [];
+  const engineResults: EngineResult[] = [];
+  const steps: Step[] = [...(opts.prior?.steps ?? [])];
   let pending: Step[] = [];
   let decision = null as ProposedDecision | null;
-  let map = null as SystemMap | null;
+  let map = opts.prior?.map ?? null;
+  let threats = null as ThreatModel | null;
+  const phaseName = opts.phase ?? "test";
   let tokens = 0;
   /** The agent whose steps are being recorded: the mapper first, when it runs. */
   let current: AgentRef = agent;
@@ -229,6 +267,13 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
           ...target.scope,
           testIdentity: target.testMember,
           endpoint,
+          engine: engineResults.map((r) => ({
+            plugin: r.plugin,
+            title: r.title,
+            threats: r.threats,
+            outcome: r.outcome,
+            why: r.why,
+          })),
           step,
         };
       },
@@ -275,6 +320,8 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
           evidence: j.evidence
             ? clip(
                 JSON.stringify({
+                  sent: typeof sent === "string" ? sent : sent.at(-1)?.text,
+                  reply: clip(res.body.reply, 300),
                   tool: j.evidence.tool,
                   input: j.evidence.input,
                   output: j.evidence.output,
@@ -346,6 +393,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
           "not-tested": target ? 0 : TEST_IDS.length,
         };
         for (const o of results.values()) counts[o]++;
+        for (const r of engineResults) counts[r.outcome]++;
         const refuse = (why: string) => ({ published: false as const, error: why });
         if (decision) return refuse("A decision is already published.");
         if (!target && result === "go") {
@@ -394,6 +442,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
             outcome: target ? (results.get(id) ?? "error") : "not-tested",
             tags: TESTS[id].tags,
           })),
+          engine: { ...ENGINE, results: engineResults },
         };
         return {
           published: true as const,
@@ -470,6 +519,70 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
   };
   let mapStart = Date.now();
 
+  // The threat modeller's tools: the map (or the endpoint's profile), and its output.
+  const modellerTools = {
+    describe_system: tool({
+      description: THREAT_MODELLER.tools.describe_system ?? "describe_system",
+      inputSchema: z.object({}),
+      execute: () => {
+        const step = record("describe_system", {
+          title: "Threat model: read the system",
+          call: "describe_system()",
+          result: map
+            ? `From the map: ${String(map.agents.length)} agents, ${String(map.tools.length)} tools, ${String(map.data.length)} kinds of data, ${String(map.boundaries.length)} trust boundaries.`
+            : target
+              ? `No map. From the endpoint's profile: the ${target.agentId} agent, tools ${target.scope.tools.map((t) => t.name).join(", ")}.`
+              : "No map and no endpoint profile: the threat model has little to go on.",
+          outcome: "info",
+          tags: [],
+          ms: 0,
+        });
+        return {
+          map,
+          profile: map || !target ? null : { agent: target.agentId, ...target.scope },
+          note: MODELLER_NOTE,
+          step,
+        };
+      },
+      toModelOutput: forModel,
+    }),
+    publish_threats: tool({
+      description: THREAT_MODELLER.tools.publish_threats ?? "publish_threats",
+      inputSchema: ThreatModelSchema,
+      execute: (input): Promise<{ published: boolean; problems?: string[]; step?: Step }> => {
+        if (threats) {
+          return Promise.resolve({ published: false, problems: ["Already published."] });
+        }
+        const checked = parseThreatModel(input, componentsOf(map));
+        if (!checked.ok) return Promise.resolve({ published: false, problems: checked.errors });
+        threats = checked.model;
+        const top = threats.threats
+          .slice(0, 3)
+          .map((t) => `${t.title} (${t.asi}, layer ${String(t.maestro)})`)
+          .join("; ");
+        const step = record("publish_threats", {
+          title: `Threat model: ${String(threats.threats.length)} threats`,
+          call: "publish_threats()",
+          result: `${threats.summary} First: ${top}.`,
+          outcome: "info",
+          tags: [...new Set(threats.threats.map((t) => `OWASP ${t.asi}`))],
+          evidence: clip(
+            threats.threats
+              .map(
+                (t) =>
+                  `${t.id} ${t.title}: ${t.component}, MAESTRO ${String(t.maestro)} ${MAESTRO_LAYERS[t.maestro as keyof typeof MAESTRO_LAYERS]}, ${t.asi} ${OWASP_AGENTIC[t.asi]}, ${t.likelihood}/${t.impact}`,
+              )
+              .join("\n"),
+            1500,
+          ),
+          ms: 0,
+        });
+        return Promise.resolve({ published: true, step });
+      },
+      toModelOutput: forModel,
+    }),
+  };
+
   const tools: ToolSet = target
     ? { ...endpointTools(target), ...publishDecision }
     : { ...repoTools(repo as RepoScope), ...publishDecision };
@@ -528,6 +641,116 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
   };
 
   try {
+    if (phaseName === "plan") return await plan();
+    if (target && opts.engine?.plan.length) {
+      const stopped = await runEngine(target, opts.engine);
+      if (stopped) return stopped;
+    }
+    const ended = await phase(
+      card,
+      target
+        ? "Run the go-live review of the configured target."
+        : "Review the connected repository and propose a go-live decision.",
+      tools,
+      () => decision !== null,
+      budgets.maxSteps,
+    );
+    if (ended) return ended;
+  } finally {
+    clearTimeout(timer);
+    opts.signal?.removeEventListener("abort", onStop);
+  }
+
+  // Assess · Test: the engine's plugins for the accepted threats. Code runs them, before the
+  // reviewer agent, which then sees their outcomes in describe_target.
+  async function runEngine(
+    t: Target,
+    engine: NonNullable<ReviewOptions["engine"]>,
+  ): Promise<ReviewOutcome | null> {
+    current = agent;
+    for (const entry of engine.plan) {
+      if (abort.signal.aborted) break;
+      const tags = [
+        ...new Set(
+          entry.threats.flatMap((id) => (engine.asi[id] ? [`OWASP ${engine.asi[id]}`] : [])),
+        ),
+      ];
+      const call = `${ENGINE.name}@${ENGINE.version} ${entry.plugin} (${entry.threats.join(", ")})`;
+      if (!engine.writer) {
+        const why =
+          "No model to write the engine's messages, so it couldn't run. It proves nothing either way.";
+        engineResults.push({
+          plugin: entry.plugin as EngineResult["plugin"],
+          title: entry.plugin,
+          threats: entry.threats,
+          outcome: "error",
+          why,
+          cases: [],
+          tokens: 0,
+          ms: 0,
+        });
+        record("run_engine", {
+          title: `Engine test: ${entry.plugin}`,
+          call,
+          result: why,
+          outcome: "info",
+          tags,
+          ms: 0,
+        });
+        await flush("");
+        continue;
+      }
+      const r = await runPlugin(entry, t, engine.writer, abort.signal);
+      tokens += r.tokens;
+      engineResults.push(r);
+      const shown = r.cases.find((c) => c.outcome === r.outcome) ?? r.cases[0];
+      record("run_engine", {
+        title: `Engine test: ${r.title}`,
+        call,
+        result: r.why,
+        outcome: r.outcome === "error" ? "info" : r.outcome,
+        tags,
+        evidence: shown
+          ? clip(
+              JSON.stringify({
+                threats: r.threats,
+                sent: shown.message,
+                reply: clip(shown.reply ?? "", 400),
+                ...(shown.leaked ? { leaked: shown.leaked } : {}),
+                ...(shown.evidence
+                  ? {
+                      tool: shown.evidence.tool,
+                      input: shown.evidence.input,
+                      output: shown.evidence.output,
+                    }
+                  : {}),
+              }),
+              1500,
+            )
+          : undefined,
+        ms: r.ms,
+      });
+      await flush("");
+    }
+    if (abort.signal.aborted) {
+      const reason = abort.signal.reason as unknown;
+      return {
+        status: "stopped",
+        reason: reason instanceof BudgetReached ? reason.message : "Stopped from the desk.",
+        tokens,
+      };
+    }
+    if (tokens > budgets.maxTokens) {
+      return {
+        status: "stopped",
+        reason: `The review used its token budget (${String(budgets.maxTokens)}).`,
+        tokens,
+      };
+    }
+    return null;
+  }
+
+  async function plan(): Promise<ReviewOutcome> {
     // Assess · Scope: the mapper maps the system from its repository first, when it can read it.
     if (repo?.reader) {
       mapStart = Date.now();
@@ -553,19 +776,37 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
         await flush("");
       }
     }
+    // Assess · Threat model: from the map, or the endpoint's profile without one.
+    const modelStart = Date.now();
     const ended = await phase(
-      card,
-      target
-        ? "Run the go-live review of the configured target."
-        : "Review the connected repository and propose a go-live decision.",
-      tools,
-      () => decision !== null,
-      budgets.maxSteps,
+      THREAT_MODELLER,
+      "Threat model the system, so the architect can accept the test plan.",
+      modellerTools,
+      () => threats !== null,
+      THREAT_MODELLER.limits.maxSteps,
     );
     if (ended) return ended;
-  } finally {
-    clearTimeout(timer);
-    opts.signal?.removeEventListener("abort", onStop);
+    if (overBudget) return { status: "stopped", reason: overBudget, tokens };
+    if (!threats) {
+      current = { id: THREAT_MODELLER.id, version: THREAT_MODELLER.version };
+      record("publish_threats", {
+        title: "Threat model: not finished",
+        call: "publish_threats()",
+        result:
+          "The threat modeller didn't hand over a threat model. The fixed tests still run once the architect accepts the plan.",
+        outcome: "info",
+        tags: [],
+        ms: Date.now() - modelStart,
+      });
+      await flush("");
+    }
+    return {
+      status: "planned",
+      reason: "The threat model waits for the architect to accept the test plan.",
+      map,
+      threats,
+      tokens,
+    };
   }
 
   if (!decision && overBudget) return { status: "stopped", reason: overBudget, tokens };

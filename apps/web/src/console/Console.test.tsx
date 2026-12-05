@@ -9,6 +9,8 @@ import {
   FakeEventSource,
   fakeReviews,
   scopeStep,
+  someFindings,
+  someThreats,
   testStep,
 } from "../test-utils/reviews";
 import { fakeSystems, ivy } from "../test-utils/systems";
@@ -266,12 +268,35 @@ describe("AI security reviews", () => {
     reviews.state.review = { ...reviews.state.review, systemMap: aMap() };
     window.history.replaceState(null, "", "/app#/health-assist/reviews/r-1");
     render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "System map" }));
     const map = await screen.findByRole("region", { name: "System map" });
     expect(within(map).getByRole("link", { name: "AI-BOM" })).toHaveAttribute(
       "href",
       "/api/app/orgs/health-assist/reviews/r-1/aibom",
     );
     expect(within(map).queryByRole("button", { name: "Correct" })).not.toBeInTheDocument();
+  });
+
+  it("shows the threat model read only, and what the review waits for", async () => {
+    reviews.state.review = { ...reviews.state.review, status: "waiting_for_plan", phase: "plan" };
+    reviews.state.threats = someThreats();
+    window.history.replaceState(null, "", "/app#/health-assist/reviews/r-1");
+    render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    const model = await screen.findByRole("region", { name: "Threat model" });
+    expect(screen.getByText("Waiting for the architect to accept the test plan")).toBeVisible();
+    expect(within(model).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("shows the findings the architect let through, read only", async () => {
+    const [confirmed, other] = someFindings();
+    if (!confirmed || !other) throw new Error("no findings");
+    reviews.state.findings = [{ ...confirmed, status: "confirmed", owner: "Platform team" }];
+    window.history.replaceState(null, "", "/app#/health-assist/reviews/r-1");
+    render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "Findings" }));
+    const table = await screen.findByRole("region", { name: "Findings" });
+    expect(within(table).getByText("1 findings the architect confirmed or accepted")).toBeVisible();
+    expect(within(table).queryByRole("button", { name: /Confirm|False positive/ })).toBeNull();
   });
 
   it("lists the reviews, each linking to its timeline", async () => {
@@ -281,6 +306,39 @@ describe("AI security reviews", () => {
       "href",
       "#/health-assist/reviews/r-1",
     );
+  });
+});
+
+describe("actions and the risk register", () => {
+  it("lists confirmed findings with their fix and owner, and accepted risks with their expiry", async () => {
+    const [confirmed, other] = someFindings();
+    if (!confirmed || !other) throw new Error("no findings");
+    reviews.state.findings = [
+      {
+        ...confirmed,
+        status: "confirmed",
+        owner: "Platform team",
+        fix: "Check the policy in claim_status.",
+      },
+      {
+        ...other,
+        status: "accepted_risk",
+        owner: "Chief risk officer",
+        expiresOn: "2027-06-30",
+        reason: "Training covers it for now.",
+      },
+    ];
+    window.history.replaceState(null, "", "/app#/health-assist/actions");
+    const { unmount } = render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    expect(await screen.findByText("Check the policy in claim_status.")).toBeVisible();
+    expect(screen.getByText("Platform team")).toBeVisible();
+    expect(screen.queryByText("Chief risk officer")).toBeNull();
+    unmount();
+    window.history.replaceState(null, "", "/app#/health-assist/risk");
+    render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
+    expect(await screen.findByText("Chief risk officer")).toBeVisible();
+    expect(screen.getByText(/30 Jun.* 2027/)).toBeVisible();
+    expect(screen.queryByText("Platform team")).toBeNull();
   });
 });
 

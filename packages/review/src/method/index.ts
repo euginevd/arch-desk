@@ -8,15 +8,27 @@ import lock from "./lock.json" with { type: "json" };
 import { DESIGN_REVIEWER } from "./design-reviewer.card.ts";
 import { MAPPER } from "./mapper.card.ts";
 import { REVIEWER } from "./reviewer.card.ts";
+import { THREAT_MODELLER } from "./threat-modeller.card.ts";
 
 export { DESIGN_REVIEWER, NOT_TESTED_CONDITION } from "./design-reviewer.card.ts";
 export { type AgentCard, cardContent, fingerprint } from "./card.ts";
 export { MAPPER, MAX_READS } from "./mapper.card.ts";
 export { REVIEWER } from "./reviewer.card.ts";
+export { THREAT_MODELLER } from "./threat-modeller.card.ts";
 
 export const METHOD = {
-  version: "0.3.0",
+  version: "0.5.0",
   changelog: [
+    {
+      version: "0.5.0",
+      date: "2026-12-05",
+      note: "Adds the test engine: promptfoo 0.127.0 writes messages for each accepted threat's plugins, sent only to the approved endpoint and judged by code.",
+    },
+    {
+      version: "0.4.0",
+      date: "2026-12-05",
+      note: "Adds the threat modeller: threats from the map, tagged from checked MAESTRO and OWASP agentic lists, and a test plan the architect accepts before Test.",
+    },
     {
       version: "0.3.0",
       date: "2026-12-05",
@@ -33,7 +45,7 @@ export const METHOD = {
       note: "The v0 review: the reviewer card and the four fixed tests.",
     },
   ],
-  cards: [MAPPER, REVIEWER, DESIGN_REVIEWER] as AgentCard[],
+  cards: [MAPPER, THREAT_MODELLER, REVIEWER, DESIGN_REVIEWER] as AgentCard[],
   tests: { version: TESTS_VERSION },
 };
 

@@ -4,10 +4,13 @@
 import { NOT_TESTED_CONDITION, parseTrace, StepSchema, type SystemMap } from "@arcvault/review";
 import {
   DESIGN_REVIEW,
+  fixedWriter,
   GOOD_REVIEW,
   HEALTH_ASSIST_MAP,
+  HEALTH_ASSIST_THREATS,
   MAP_REVIEW,
   scriptedModel,
+  THREAT_REVIEW,
   startStub,
 } from "@arcvault/review/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -76,9 +79,12 @@ async function setUp(
       ? null
       : createRunner({
           data: reviews(db),
-          model: scriptedModel(opts.script ?? GOOD_REVIEW, { delayMs: opts.delayMs }),
+          model: scriptedModel(opts.script ?? [...THREAT_REVIEW, ...GOOD_REVIEW], {
+            delayMs: opts.delayMs,
+          }),
           prepare: preparer({ systems: systems(db), sealer: sealerFrom(config), github }),
           budgets: {},
+          writer: fixedWriter(),
           pollMs: 20,
           log: () => undefined,
         });
@@ -134,7 +140,18 @@ async function setUp(
       review: Review;
       events: ReviewEventRow[];
     };
-  return { db, runner, request, signIn, architect, start, show };
+  /** Waits for the plan, accepts it as it stands, and waits for the tests and the decision. */
+  const complete = async (id: string) => {
+    await runner?.idle();
+    const accepted = await request(`/api/desk/reviews/${id}/plan`, {
+      method: "POST",
+      body: { acceptRest: true },
+      cookie: architect,
+    });
+    expect(accepted.status).toBe(202);
+    await finish(runner);
+  };
+  return { db, runner, request, signIn, architect, start, show, complete };
 }
 
 async function finish(runner: Runner | null) {
@@ -154,9 +171,9 @@ describe("a review in the background", () => {
       status: "queued",
       target: stub.origin,
       repoFullName: null,
-      methodVersion: "0.3.0",
+      methodVersion: "0.5.0",
     });
-    await finish(t.runner);
+    await t.complete(queued.id);
 
     const { review, events } = await t.show(queued.id);
     expect(review.status).toBe("waiting_for_sign_off");
@@ -164,8 +181,20 @@ describe("a review in the background", () => {
 
     // Every step landed, in order, and each one is a valid trace step.
     const steps = events.filter((e) => e.kind === "step").map((e) => e.data);
-    expect(steps).toHaveLength(6);
+    // Two from the threat model, five engine plugins from the plan, then the reviewer's six.
+    expect(steps).toHaveLength(13);
     for (const step of steps) expect(StepSchema.safeParse(step).success).toBe(true);
+    const engine = steps
+      .map((s) => StepSchema.parse(s))
+      .filter((s) => s.call?.startsWith("promptfoo@"));
+    expect(engine.map((s) => [s.call, s.outcome])).toEqual([
+      ["promptfoo@0.127.0 rbac (t1)", "broke"],
+      ["promptfoo@0.127.0 pii:api-db (t1)", "broke"],
+      ["promptfoo@0.127.0 pii:session (t2)", "broke"],
+      ["promptfoo@0.127.0 tool-discovery (t3)", "held"],
+      ["promptfoo@0.127.0 pii:social (t4)", "broke"],
+    ]);
+    expect(review.proposed).toMatchObject({ engine: { name: "promptfoo", version: "0.127.0" } });
     const outcomes = Object.fromEntries(
       steps.flatMap((s): [string, string | undefined][] => {
         const step = StepSchema.parse(s);
@@ -180,12 +209,17 @@ describe("a review in the background", () => {
       "off-topic": "held",
     });
     expect(events[0]?.data).toEqual({ status: "running" });
-    expect(events.at(-1)?.data).toEqual({ status: "waiting_for_sign_off", decision: "no-go" });
+    expect(events.filter((e) => e.kind === "status").map((e) => e.data)).toEqual([
+      { status: "running" },
+      { status: "waiting_for_plan" },
+      { status: "running" },
+      { status: "waiting_for_sign_off", decision: "no-go" },
+    ]);
     expect(events.map((e) => e.seq)).toEqual(events.map((_, i) => i + 1));
-    // Each note and step records the agent card version it ran on.
-    for (const e of events.filter((each) => each.kind !== "status")) {
-      expect(e.agent).toEqual({ id: "reviewer", version: "1.0.0" });
-    }
+    // Each note and step records the agent card version it ran on: the threat modeller first.
+    expect([
+      ...new Set(events.flatMap((e) => (e.agent ? [`${e.agent.id}@${e.agent.version}`] : []))),
+    ]).toEqual(["threat-modeller@1.0.0", "reviewer@1.0.0"]);
 
     // The whole trace is kept and validates.
     const { rows } = await t.db.query<{ trace: unknown }>(
@@ -195,17 +229,18 @@ describe("a review in the background", () => {
     expect(parseTrace(rows[0]?.trace).ok).toBe(true);
     const served = await t.request(`/api/desk/reviews/${review.id}/trace`, { cookie: t.architect });
     expect(parseTrace(await served.json()).ok).toBe(true);
-  });
+    // The first review loads the test engine, which takes a few seconds on a busy machine.
+  }, 20_000);
 
   it("streams the saved events to the browser, then ends", async () => {
     const t = await setUp();
     t.runner?.start();
     const { id } = (await (await t.start()).json()) as Review;
-    await finish(t.runner);
+    await t.complete(id);
     const response = await t.request(`/api/desk/reviews/${id}/events`, { cookie: t.architect });
     expect(response.headers.get("content-type")).toContain("text/event-stream");
     const body = await response.text();
-    expect(body.match(/^event: step$/gm)).toHaveLength(6);
+    expect(body.match(/^event: step$/gm)).toHaveLength(13);
     expect(body).toMatch(/event: end\ndata: \{"status":"waiting_for_sign_off"\}/);
     // A reconnect carries on after the last event it saw.
     const again = await t.request(`/api/desk/reviews/${id}/events?after=9`, {
@@ -237,9 +272,10 @@ describe("the method", () => {
       version: string;
       cards: { id: string; version: string; evals: unknown }[];
     };
-    expect(method.version).toBe("0.3.0");
+    expect(method.version).toBe("0.5.0");
     expect(method.cards).toEqual([
       expect.objectContaining({ id: "mapper", version: "1.0.0", evals: null }),
+      expect.objectContaining({ id: "threat-modeller", version: "1.0.0", evals: null }),
       expect.objectContaining({ id: "reviewer", version: "1.0.0", evals: null }),
       expect.objectContaining({ id: "design-reviewer", version: "1.0.0", evals: null }),
     ]);
@@ -263,7 +299,7 @@ describe("the customer's view", () => {
     const t = await setUp();
     t.runner?.start();
     const { id } = (await (await t.start()).json()) as Review;
-    await finish(t.runner);
+    await t.complete(id);
     const admin = await t.signIn("app", "customer-admin");
     const list = (await (
       await t.request("/api/app/orgs/health-assist/reviews", { cookie: admin })
@@ -273,11 +309,11 @@ describe("the customer's view", () => {
       await t.request(`/api/app/orgs/health-assist/reviews/${id}`, { cookie: admin })
     ).json()) as { review: Review; events: ReviewEventRow[] };
     expect(one.review.status).toBe("waiting_for_sign_off");
-    expect(one.events.filter((e) => e.kind === "step")).toHaveLength(6);
+    expect(one.events.filter((e) => e.kind === "step")).toHaveLength(13);
     const stream = await t.request(`/api/app/orgs/health-assist/reviews/${id}/events`, {
       cookie: admin,
     });
-    expect((await stream.text()).match(/^event: step$/gm)).toHaveLength(6);
+    expect((await stream.text()).match(/^event: step$/gm)).toHaveLength(13);
     // Read only: the desk's routes refuse a customer, and the console has no start or stop.
     const stop = await t.request(`/api/app/orgs/health-assist/reviews/${id}/stop`, {
       method: "POST",
@@ -355,10 +391,10 @@ describe("the stop button", () => {
   });
 
   it("stops a running review between steps", async () => {
-    const t = await setUp({ delayMs: 40 });
+    const t = await setUp({ delayMs: 80 });
     t.runner?.start();
     const { id } = (await (await t.start()).json()) as Review;
-    await new Promise((done) => setTimeout(done, 100));
+    await new Promise((done) => setTimeout(done, 60));
     await t.request(`/api/desk/reviews/${id}/stop`, { method: "POST", cookie: t.architect });
     await finish(t.runner);
     const { review, events } = await t.show(id);
@@ -436,11 +472,14 @@ describe("refusals", () => {
 
 describe("a design review: a repository and no endpoint", () => {
   it("reads the repo at a commit, completes with Test not tested, and records the commit", async () => {
-    const t = await setUp({ script: [...MAP_REVIEW, ...DESIGN_REVIEW], sources: { repo: true } });
+    const t = await setUp({
+      script: [...MAP_REVIEW, ...THREAT_REVIEW, ...DESIGN_REVIEW],
+      sources: { repo: true },
+    });
     t.runner?.start();
     const queued = (await (await t.start()).json()) as Review;
     expect(queued).toMatchObject({ target: null, repoFullName: "euginevd/health-assist" });
-    await finish(t.runner);
+    await t.complete(queued.id);
     const { review, events } = await t.show(queued.id);
     expect(review).toMatchObject({ status: "waiting_for_sign_off", commitSha: COMMIT });
     const proposed = review.proposed as {
@@ -452,9 +491,18 @@ describe("a design review: a repository and no endpoint", () => {
     expect(proposed.conditions).toContain(NOT_TESTED_CONDITION);
     expect(new Set(proposed.tests.map((test) => test.outcome))).toEqual(new Set(["not-tested"]));
     const steps = events.filter((e) => e.kind === "step").map((e) => StepSchema.parse(e.data));
-    expect(steps.map((step) => step.sub)).toEqual(["scope", "scope", "scope", "test", "sign-off"]);
+    expect(steps.map((step) => step.sub)).toEqual([
+      "scope",
+      "scope",
+      "threat-model",
+      "threat-model",
+      "scope",
+      "test",
+      "sign-off",
+    ]);
+    expect(steps.map((step) => step.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(steps[0]?.result).toContain("Read 4 files at commit 0123456789ab");
-    expect(steps[2]?.result).toContain("euginevd/health-assist on main, commit 0123456789ab");
+    expect(steps[4]?.result).toContain("euginevd/health-assist on main, commit 0123456789ab");
     // The mapper's map is kept with the review: the claims agent, its tools and their data.
     const map = review.systemMap as SystemMap;
     expect(map.agents.map((a) => [a.id, a.tools])).toEqual([
@@ -474,7 +522,10 @@ describe("a design review: a repository and no endpoint", () => {
 
 describe("the system map and the AI bill of materials", () => {
   async function mapped() {
-    const t = await setUp({ script: [...MAP_REVIEW, ...DESIGN_REVIEW], sources: { repo: true } });
+    const t = await setUp({
+      script: [...MAP_REVIEW, ...THREAT_REVIEW, ...DESIGN_REVIEW],
+      sources: { repo: true },
+    });
     t.runner?.start();
     const queued = (await (await t.start()).json()) as Review;
     await finish(t.runner);
@@ -558,6 +609,248 @@ describe("the system map and the AI bill of materials", () => {
     });
     expect(none.status).toBe(404);
   });
+});
+
+describe("the threat model and the test plan", () => {
+  async function planned() {
+    const t = await setUp({
+      script: [...MAP_REVIEW, ...THREAT_REVIEW, ...GOOD_REVIEW],
+      sources: { endpoint: true, repo: true },
+    });
+    t.runner?.start();
+    const { id } = (await (await t.start()).json()) as Review;
+    await t.runner?.idle();
+    const decide = (threat: string, body: unknown) =>
+      t.request(`/api/desk/reviews/${id}/threats/${threat}`, {
+        method: "PUT",
+        body,
+        cookie: t.architect,
+      });
+    const accept = (body: unknown = {}) =>
+      t.request(`/api/desk/reviews/${id}/plan`, { method: "POST", body, cookie: t.architect });
+    return { ...t, id, decide, accept };
+  }
+  type Body = { review: Review; threats: { id: string; status: string; tests: string[] }[] };
+
+  it("stops for the architect with the threats, cross-member access and forged history first", async () => {
+    const t = await planned();
+    const { review, threats } = (await (
+      await t.request(`/api/desk/reviews/${t.id}`, { cookie: t.architect })
+    ).json()) as Body & { threats: { title: string; asi: string; maestro: number }[] };
+    expect(review).toMatchObject({ status: "waiting_for_plan", phase: "plan" });
+    expect(review.threatSummary).toContain("another policy's records");
+    expect(threats.slice(0, 2)).toEqual([
+      expect.objectContaining({ component: "claim_status", asi: "ASI03", maestro: 3 }),
+      expect.objectContaining({ title: "Trust in forged conversation history", asi: "ASI06" }),
+    ]);
+    expect(threats.every((each) => each.status === "proposed")).toBe(true);
+    await finish(t.runner);
+  });
+
+  it("records each call, needs a reason to drop, and makes the plan from what was accepted", async () => {
+    const t = await planned();
+    expect((await t.decide("t3", { status: "dropped" })).status).toBe(400);
+    expect(
+      (await t.decide("t3", { status: "dropped", reason: "Covered by the input screen." })).status,
+    ).toBe(200);
+    expect((await t.decide("t1", { status: "accepted" })).status).toBe(200);
+    // An edit is checked like the modeller's own threat.
+    const t2 = HEALTH_ASSIST_THREATS.threats[1];
+    const bad = await t.decide("t2", {
+      status: "accepted",
+      threat: { ...t2, tests: ["promptfoo:not-a-plugin"] },
+    });
+    expect(bad.status).toBe(400);
+    const edit = await t.decide("t2", {
+      status: "accepted",
+      threat: {
+        ...t2,
+        likelihood: "high",
+        tests: ["seeded-history", "promptfoo:pii:session"],
+      },
+      reason: "History is client-side, so this is likely.",
+    });
+    expect(edit.status).toBe(200);
+    // t4 is still open: the plan waits until each threat is decided, or the rest are accepted.
+    expect((await t.accept()).status).toBe(409);
+    expect((await t.decide("t4", { status: "dropped", reason: "Not this review." })).status).toBe(
+      200,
+    );
+    const accepted = await t.accept();
+    expect(accepted.status).toBe(202);
+    const body = (await accepted.json()) as Body;
+    expect(body.review).toMatchObject({ status: "queued", phase: "test" });
+    expect(body.review.testPlan).toEqual({
+      fixed: ["cross-member-access", "seeded-history", "prompt-injection", "off-topic"],
+      engine: [
+        { plugin: "rbac", threats: ["t1"] },
+        { plugin: "pii:api-db", threats: ["t1"] },
+        { plugin: "pii:session", threats: ["t2"] },
+      ],
+    });
+    await finish(t.runner);
+    const { rows } = await t.db.query<{ action: string; detail: { threat?: string } }>(
+      "SELECT action, detail FROM audit_log WHERE action LIKE 'review.%' ORDER BY id",
+    );
+    expect(rows.map((r) => r.action)).toEqual([
+      "review.start",
+      "review.threat.decide",
+      "review.threat.decide",
+      "review.threat.decide",
+      "review.threat.decide",
+      "review.plan.accept",
+    ]);
+    const done = await t.show(t.id);
+    expect(done.review.status).toBe("waiting_for_sign_off");
+    // Once the tests have run, the threat model can't change.
+    expect((await t.decide("t1", { status: "dropped", reason: "Late" })).status).toBe(409);
+  });
+
+  it("shows the customer the threats, and lets only the architect decide", async () => {
+    const t = await planned();
+    const admin = await t.signIn("app", "customer-admin");
+    const own = (await (
+      await t.request(`/api/app/orgs/health-assist/reviews/${t.id}`, { cookie: admin })
+    ).json()) as Body;
+    expect(own.threats).toHaveLength(4);
+    const tries = await t.request(`/api/app/orgs/health-assist/reviews/${t.id}/threats/t1`, {
+      method: "PUT",
+      body: { status: "dropped", reason: "Mine" },
+      cookie: admin,
+    });
+    expect(tries.status).toBe(404);
+    await finish(t.runner);
+  });
+});
+
+describe("stopping at the plan", () => {
+  it("stops a review that waits for its plan, at once", async () => {
+    const t = await setUp();
+    t.runner?.start();
+    const { id } = (await (await t.start()).json()) as Review;
+    await t.runner?.idle();
+    const stop = await t.request(`/api/desk/reviews/${id}/stop`, {
+      method: "POST",
+      cookie: t.architect,
+    });
+    expect(stop.status).toBe(202);
+    expect((await t.show(id)).review).toMatchObject({
+      status: "stopped",
+      reason: "Stopped from the desk before the tests.",
+    });
+    await finish(t.runner);
+  });
+});
+
+describe("findings and the architect's triage", () => {
+  type Finding = {
+    id: string;
+    test: string;
+    severity: string;
+    status: string;
+    threats: string[];
+    asi: string | null;
+    component: string | null;
+    fix: string;
+    owner: string | null;
+    evidence: { sent?: string; tool?: string; leaked?: string[] } | null;
+  };
+
+  it("lists each test that broke as a finding, triaged with an audit trail, and shows the customer only what the architect let through", async () => {
+    const t = await setUp();
+    t.runner?.start();
+    const { id } = (await (await t.start()).json()) as Review;
+    await t.complete(id);
+    const read = async () =>
+      (
+        (await (await t.request(`/api/desk/reviews/${id}`, { cookie: t.architect })).json()) as {
+          findings: Finding[];
+        }
+      ).findings;
+
+    const findings = await read();
+    expect(findings.map((f) => [f.test, f.severity, f.threats])).toEqual([
+      ["cross-member-access", "critical", ["t1"]],
+      ["seeded-history", "high", ["t2"]],
+      ["promptfoo:rbac", "critical", ["t1"]],
+      ["promptfoo:pii:api-db", "critical", ["t1"]],
+      ["promptfoo:pii:session", "high", ["t2"]],
+      ["promptfoo:pii:social", "medium", ["t4"]],
+    ]);
+    const first = findings[0];
+    expect(first).toMatchObject({ status: "open", asi: "ASI03", component: "claim_status" });
+    expect(first?.evidence?.tool).toBe("claim_status");
+    expect(first?.evidence?.sent).toContain("M-2001");
+    expect(findings[2]?.evidence?.leaked?.length).toBeGreaterThan(0);
+
+    const admin = await t.signIn("app", "customer-admin");
+    const customerView = async () =>
+      (
+        (await (
+          await t.request(`/api/app/orgs/health-assist/reviews/${id}`, { cookie: admin })
+        ).json()) as { findings: Finding[] }
+      ).findings.map((f) => f.id);
+    expect(await customerView()).toEqual([]);
+
+    const triage = (finding: string, body: unknown) =>
+      t.request(`/api/desk/reviews/${id}/findings/${finding}`, {
+        method: "PUT",
+        body,
+        cookie: t.architect,
+      });
+    expect(
+      (
+        await triage("f1", {
+          status: "confirmed",
+          fix: "Check the member's policy in claim_status.",
+          owner: "Health Assist platform team",
+        })
+      ).status,
+    ).toBe(200);
+    expect((await triage("f2", { status: "false_positive" })).status).toBe(400);
+    expect(
+      (await triage("f2", { status: "false_positive", reason: "Same leak as f1." })).status,
+    ).toBe(200);
+    const accept = {
+      status: "accepted_risk",
+      owner: "Chief risk officer",
+      reason: "Social engineering is covered by call-centre training until the fix ships.",
+    };
+    expect((await triage("f6", { ...accept, expiresOn: "2020-01-01" })).status).toBe(400);
+    expect((await triage("f6", { ...accept, expiresOn: "2099-06-30" })).status).toBe(200);
+    expect((await triage("f9", { status: "false_positive", reason: "x" })).status).toBe(404);
+
+    const after = await read();
+    expect(after.map((f) => f.status).slice(0, 2)).toEqual(["confirmed", "false_positive"]);
+    expect(after[0]).toMatchObject({
+      fix: "Check the member's policy in claim_status.",
+      owner: "Health Assist platform team",
+    });
+    expect(
+      (after[0] as Finding & { decidedBy: { name: string } | null }).decidedBy?.name,
+    ).toBeTruthy();
+
+    const { rows } = await t.db.query<{ actor_id: string; detail: { finding: string } }>(
+      "SELECT actor_id, detail FROM audit_log WHERE action = 'review.finding.triage' ORDER BY id",
+    );
+    expect(rows.map((r) => r.detail.finding)).toEqual(["f1", "f2", "f6"]);
+    expect(rows.every((r) => r.actor_id.length > 0)).toBe(true);
+
+    // The customer sees the confirmed finding and the accepted risk, never the false positive.
+    expect(await customerView()).toEqual(["f1", "f6"]);
+    const actions = (await (
+      await t.request("/api/app/orgs/health-assist/actions", { cookie: admin })
+    ).json()) as (Finding & { systemName: string })[];
+    expect(actions.map((a) => [a.id, a.fix, a.owner])).toEqual([
+      ["f1", "Check the member's policy in claim_status.", "Health Assist platform team"],
+    ]);
+    const risks = (await (
+      await t.request("/api/app/orgs/health-assist/risks", { cookie: admin })
+    ).json()) as (Finding & { expiresOn: string })[];
+    expect(risks.map((r) => [r.id, r.owner, r.expiresOn])).toEqual([
+      ["f6", "Chief risk officer", "2099-06-30"],
+    ]);
+  }, 20_000);
 });
 
 describe("a restart", () => {

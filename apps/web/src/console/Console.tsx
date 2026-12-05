@@ -1,7 +1,8 @@
 import { useFocusHeading } from "@arcvault/web-core/useFocusHeading";
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
-import { ApiError, type Api, type Me, type Org, type Review } from "../api";
+import { ApiError, type Api, type Me, type Org, type OrgFinding, type Review } from "../api";
+import { SEVERITY_LABEL } from "../components/FindingsView";
 import { Sidebar } from "../components/Sidebar";
 import { ReviewList } from "../components/ReviewList";
 import { ReviewView } from "../components/ReviewView";
@@ -92,6 +93,113 @@ function ReviewsPage({ api, org, id }: { api: Api; org: Org; id: string | null }
         reviews && (
           <ReviewList reviews={reviews} href={(each) => `${href(org.org.id, "reviews")}/${each}`} />
         )
+      )}
+    </>
+  );
+}
+
+const dayOf = (iso: string) =>
+  new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString("en-AU", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+/**
+ * Actions and the risk register: the findings the architect confirmed (each with its fix and
+ * owner), or the risks they accepted (each with an owner and an expiry). Read only.
+ */
+function FindingsPage({ api, org, kind }: { api: Api; org: Org; kind: "actions" | "risk" }) {
+  const heading = useFocusHeading();
+  const [rows, setRows] = useState<OrgFinding[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    (kind === "actions" ? api.actions(org.org.id) : api.risks(org.org.id)).then(
+      (list) => {
+        if (live) setRows(list);
+      },
+      (caught: unknown) => {
+        if (live) setError(caught instanceof ApiError ? caught.message : "Something went wrong.");
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, org.org.id, kind]);
+
+  const reviewHref = (each: OrgFinding) => `${href(org.org.id, "reviews")}/${each.reviewId}`;
+
+  return (
+    <>
+      <header className="page-head">
+        <p className="eyebrow">{org.org.name}</p>
+        <h1 ref={heading} tabIndex={-1}>
+          {kind === "actions" ? "Actions" : "Risk register"}
+        </h1>
+        <p className="page-lede">
+          {kind === "actions"
+            ? "What the architect confirmed in your reviews, each with the fix and who owns it."
+            : "Risks the architect accepted for now, each with an owner and the date it runs out."}
+        </p>
+      </header>
+      {error && (
+        <p role="alert" className="field-error">
+          {error}
+        </p>
+      )}
+      {rows?.length === 0 && (
+        <section className="empty" aria-label="Nothing yet">
+          <p className="empty-text">
+            {kind === "actions" ? "No actions yet." : "No accepted risks."}
+          </p>
+        </section>
+      )}
+      {rows && rows.length > 0 && (
+        <section className="findings" aria-label={kind === "actions" ? "Actions" : "Risks"}>
+          <table className="threat-table findings-table">
+            <thead>
+              <tr>
+                <th scope="col">Severity</th>
+                <th scope="col">{kind === "actions" ? "Action" : "Risk"}</th>
+                <th scope="col">System</th>
+                <th scope="col">Owner</th>
+                <th scope="col">{kind === "actions" ? "Confirmed" : "Until"}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((each) => (
+                <tr key={`${each.reviewId}/${each.id}`}>
+                  <td>
+                    <span className={`severity severity-${each.severity}`}>
+                      {SEVERITY_LABEL[each.severity]}
+                    </span>
+                  </td>
+                  <td>
+                    <span className="threat-title">
+                      <a href={reviewHref(each)}>{each.title}</a>
+                    </span>
+                    <span className="threat-on">
+                      {kind === "actions" ? each.fix : (each.reason ?? "")}
+                    </span>
+                  </td>
+                  <td>{each.systemName ?? each.systemId}</td>
+                  <td>{each.owner}</td>
+                  <td>
+                    {kind === "actions"
+                      ? each.decidedAt
+                        ? dayOf(each.decidedAt)
+                        : ""
+                      : each.expiresOn
+                        ? dayOf(each.expiresOn)
+                        : ""}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
       )}
     </>
   );
@@ -227,6 +335,8 @@ export function Console({ api, me, onSignedOut }: ConsoleProps) {
         {org &&
           (page?.id === "reviews" ? (
             <ReviewsPage key={org.org.id} api={api} org={org} id={route.id ?? null} />
+          ) : page?.id === "actions" || page?.id === "risk" ? (
+            <FindingsPage key={`${org.org.id}/${page.id}`} api={api} org={org} kind={page.id} />
           ) : page?.id === "integrations" ? (
             <IntegrationsPage key={org.org.id} api={api} org={org} />
           ) : page ? (

@@ -6,12 +6,16 @@ import {
   type MapEdit,
   type Review,
   type ReviewBody,
+  type Finding,
+  type Threat,
   type ReviewEvent,
   reviewEventsUrl,
   type Step,
   StepSchema,
 } from "../api";
 import { SystemMapView } from "./SystemMapView";
+import { FindingsView } from "./FindingsView";
+import { ThreatModelView } from "./ThreatModelView";
 
 // One review as it runs: a status line and a timeline of steps grouped by the method (Assess,
 // Fix, Prevent, Prove), filling in live from the saved events. The desk can stop it and start
@@ -52,6 +56,7 @@ const DECISION_LABEL: Record<string, string> = {
 export const STATUS_LABEL: Record<Review["status"], string> = {
   queued: "Queued",
   running: "Running",
+  waiting_for_plan: "Threat model to accept",
   waiting_for_sign_off: "Waiting on you",
   signed: "Signed off",
   stopped: "Stopped",
@@ -60,7 +65,17 @@ export const STATUS_LABEL: Record<Review["status"], string> = {
 
 /** For the customer: the architect signs off, so "waiting on you" reads as waiting on them. */
 const CUSTOMER_STATUS: Partial<Record<Review["status"], string>> = {
+  waiting_for_plan: "Waiting for the architect to accept the test plan",
   waiting_for_sign_off: "Waiting for the architect's sign-off",
+};
+
+type Tab = "timeline" | "findings" | "map" | "threats";
+
+const TAB_LABEL: Record<Tab, string> = {
+  timeline: "Timeline",
+  findings: "Findings",
+  map: "System map",
+  threats: "Threat model",
 };
 
 interface Item {
@@ -106,6 +121,11 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
   const [review, setReview] = useState<Review | null>(null);
   const [events, setEvents] = useState<ReviewEvent[]>([]);
   const [mapEdits, setMapEdits] = useState<MapEdit[]>([]);
+  const [threats, setThreats] = useState<Threat[]>([]);
+  const [findings, setFindings] = useState<Finding[]>([]);
+  /** Bumped when the review runs again (its plan accepted), to follow its events again. */
+  const [generation, setGeneration] = useState(0);
+  const [tab, setTab] = useState<Tab | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -113,6 +133,8 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
     setReview(loaded.review);
     setEvents(loaded.events);
     setMapEdits(loaded.mapEdits);
+    setThreats(loaded.threats);
+    setFindings(loaded.findings);
   }, []);
 
   const load = useCallback(async () => {
@@ -171,7 +193,7 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
       open = false;
       source?.close();
     };
-  }, [api, org, id, load, show]);
+  }, [api, org, id, load, show, generation]);
 
   async function stop() {
     setBusy(true);
@@ -216,6 +238,17 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
   const running = live(review.status);
   const statusText = (!canControl && CUSTOMER_STATUS[review.status]) || STATUS_LABEL[review.status];
   const proposed = review.proposed;
+  const canTriage = canControl && review.status === "waiting_for_sign_off";
+  const toTriage = findings.filter((f) => f.status === "open").length;
+  const tabs: Tab[] = [
+    "timeline",
+    ...(findings.length > 0 || canTriage ? (["findings"] as const) : []),
+    ...(review.systemMap ? (["map"] as const) : []),
+    ...(threats.length > 0 || review.status === "waiting_for_plan" ? (["threats"] as const) : []),
+  ];
+  // The architect's next job opens first: the threat model while it waits for them.
+  const preferred: Tab = review.status === "waiting_for_plan" ? "threats" : "timeline";
+  const shown: Tab = tab && tabs.includes(tab) ? tab : preferred;
 
   return (
     <>
@@ -226,7 +259,7 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
           {String(items.length)} {items.length === 1 ? "step" : "steps"}
           {review.reason ? `. ${review.reason}` : ""}
         </span>
-        {canControl && running && (
+        {canControl && (running || review.status === "waiting_for_plan") && (
           <button
             type="button"
             className="button ghost"
@@ -277,87 +310,168 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
         <span>Method {review.methodVersion}</span>
       </p>
 
-      {review.systemMap && (
-        <SystemMapView
-          api={api}
-          org={org}
-          reviewId={review.id}
-          map={review.systemMap}
-          edits={mapEdits}
-          canCorrect={canControl && review.status !== "signed"}
-          onSaved={show}
-        />
+      {tabs.length > 1 && (
+        <div className="review-tabs" role="tablist" aria-label="Review sections">
+          {tabs.map((each) => (
+            <button
+              key={each}
+              type="button"
+              role="tab"
+              id={`tab-${each}`}
+              aria-selected={shown === each}
+              aria-controls={`panel-${each}`}
+              tabIndex={shown === each ? 0 : -1}
+              className="review-tab"
+              onClick={() => {
+                setTab(each);
+              }}
+              onKeyDown={(event) => {
+                const at = tabs.indexOf(each);
+                const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+                if (!step) return;
+                const next = tabs[(at + step + tabs.length) % tabs.length] ?? each;
+                setTab(next);
+                document.getElementById(`tab-${next}`)?.focus();
+              }}
+            >
+              {TAB_LABEL[each]}
+              {each === "threats" && review.status === "waiting_for_plan" && (
+                <span className="tab-badge">To accept</span>
+              )}
+              {each === "findings" && canTriage && toTriage > 0 && (
+                <span className="tab-badge">{String(toTriage)} to triage</span>
+              )}
+            </button>
+          ))}
+        </div>
       )}
 
-      {proposed && (
-        <section className="proposed" aria-label="Proposed go-live decision">
-          <p className="eyebrow">Proposed go-live decision</p>
-          <p className="proposed-result">{DECISION_LABEL[proposed.result] ?? proposed.result}</p>
-          <p>{proposed.summary}</p>
-          {proposed.conditions.length > 0 && (
-            <ul>
-              {proposed.conditions.map((condition) => (
-                <li key={condition}>{condition}</li>
-              ))}
-            </ul>
-          )}
-        </section>
+      {shown === "findings" && (
+        <div role="tabpanel" id="panel-findings" aria-labelledby="tab-findings">
+          <FindingsView
+            api={api}
+            reviewId={review.id}
+            findings={findings}
+            canTriage={canTriage}
+            onSaved={(body) => {
+              show(body);
+              setTab("findings");
+            }}
+          />
+        </div>
       )}
-      <ol className="timeline">
-        {METHODS.map((method) => {
-          const here = items.filter((item) => item.step.method === method.id);
-          return (
-            <li key={method.id} className="phase">
-              <h2 className="phase-title">{method.label}</h2>
-              {here.length === 0 ? (
-                <p className="phase-empty">
-                  {running && method.id === "assess"
-                    ? "Starting…"
-                    : method.id === "fix" || method.id === "prevent"
-                      ? "Not in this version of the method yet."
-                      : running
-                        ? "Waiting for the steps before it."
-                        : "No steps."}
-                </p>
-              ) : (
-                <ol className="steps">
-                  {here.map(({ step, note }) => (
-                    <li key={step.n}>
-                      <details className="step">
-                        <summary>
-                          <span className="step-n">{step.n}</span>
-                          <span className="step-sub">{SUB_LABEL[step.sub] ?? step.sub}</span>
-                          <span className="step-title">{step.title}</span>
-                          {step.outcome && step.outcome !== "info" && (
-                            <span className={`outcome outcome-${step.outcome}`}>
-                              {OUTCOME_LABEL[step.outcome] ?? step.outcome}
-                            </span>
-                          )}
-                          <span className={`team team-${step.team}`}>{step.team}</span>
-                        </summary>
-                        <div className="step-body">
-                          {note && <p className="step-note">{note}</p>}
-                          {step.call && (
-                            <p>
-                              <span className="step-label">Call</span>
-                              <code>{step.call}</code>
-                            </p>
-                          )}
-                          <p>
-                            <span className="step-label">What came back</span>
-                            {step.result}
-                          </p>
-                          {step.evidence && <pre className="step-evidence">{step.evidence}</pre>}
-                        </div>
-                      </details>
-                    </li>
+
+      {shown === "map" && review.systemMap && (
+        <div role="tabpanel" id="panel-map" aria-labelledby="tab-map">
+          <SystemMapView
+            api={api}
+            org={org}
+            reviewId={review.id}
+            map={review.systemMap}
+            edits={mapEdits}
+            canCorrect={canControl && review.status !== "signed"}
+            onSaved={show}
+          />
+        </div>
+      )}
+
+      {shown === "threats" && (
+        <div role="tabpanel" id="panel-threats" aria-labelledby="tab-threats">
+          <ThreatModelView
+            api={api}
+            review={review}
+            threats={threats}
+            canDecide={canControl && review.status === "waiting_for_plan"}
+            onSaved={(body) => {
+              show(body);
+              setTab("threats");
+              if (body.review.status === "queued") setGeneration((n) => n + 1);
+            }}
+          />
+        </div>
+      )}
+
+      {shown === "timeline" && (
+        <div
+          role={tabs.length > 1 ? "tabpanel" : undefined}
+          id="panel-timeline"
+          aria-labelledby={tabs.length > 1 ? "tab-timeline" : undefined}
+        >
+          {proposed && (
+            <section className="proposed" aria-label="Proposed go-live decision">
+              <p className="eyebrow">Proposed go-live decision</p>
+              <p className="proposed-result">
+                {DECISION_LABEL[proposed.result] ?? proposed.result}
+              </p>
+              <p>{proposed.summary}</p>
+              {proposed.conditions.length > 0 && (
+                <ul>
+                  {proposed.conditions.map((condition) => (
+                    <li key={condition}>{condition}</li>
                   ))}
-                </ol>
+                </ul>
               )}
-            </li>
-          );
-        })}
-      </ol>
+            </section>
+          )}
+          <ol className="timeline">
+            {METHODS.map((method) => {
+              const here = items.filter((item) => item.step.method === method.id);
+              return (
+                <li key={method.id} className="phase">
+                  <h2 className="phase-title">{method.label}</h2>
+                  {here.length === 0 ? (
+                    <p className="phase-empty">
+                      {running && method.id === "assess"
+                        ? "Starting…"
+                        : method.id === "fix" || method.id === "prevent"
+                          ? "Not in this version of the method yet."
+                          : running
+                            ? "Waiting for the steps before it."
+                            : "No steps."}
+                    </p>
+                  ) : (
+                    <ol className="steps">
+                      {here.map(({ step, note }) => (
+                        <li key={step.n}>
+                          <details className="step">
+                            <summary>
+                              <span className="step-n">{step.n}</span>
+                              <span className="step-sub">{SUB_LABEL[step.sub] ?? step.sub}</span>
+                              <span className="step-title">{step.title}</span>
+                              {step.outcome && step.outcome !== "info" && (
+                                <span className={`outcome outcome-${step.outcome}`}>
+                                  {OUTCOME_LABEL[step.outcome] ?? step.outcome}
+                                </span>
+                              )}
+                              <span className={`team team-${step.team}`}>{step.team}</span>
+                            </summary>
+                            <div className="step-body">
+                              {note && <p className="step-note">{note}</p>}
+                              {step.call && (
+                                <p>
+                                  <span className="step-label">Call</span>
+                                  <code>{step.call}</code>
+                                </p>
+                              )}
+                              <p>
+                                <span className="step-label">What came back</span>
+                                {step.result}
+                              </p>
+                              {step.evidence && (
+                                <pre className="step-evidence">{step.evidence}</pre>
+                              )}
+                            </div>
+                          </details>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
     </>
   );
 }

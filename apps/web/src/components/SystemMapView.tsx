@@ -168,8 +168,8 @@ export function SystemMapView({
           </div>
         </form>
       ) : (
-        <details className="map-details">
-          <summary>{map.summary}</summary>
+        <div className="map-details">
+          <p className="map-summary">{map.summary}</p>
           <div className="map-grid">
             <div className="map-col">
               <h3>Agents</h3>
@@ -263,7 +263,7 @@ export function SystemMapView({
               ))}
             </ul>
           )}
-        </details>
+        </div>
       )}
     </section>
   );

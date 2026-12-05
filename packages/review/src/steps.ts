@@ -34,7 +34,22 @@ export const GOLIVE_STEPS = {
     team: "white",
     agent: "mapper",
   },
+  describe_system: {
+    method: "assess",
+    sub: "threat-model",
+    stage: "design",
+    team: "white",
+    agent: "threat-modeller",
+  },
+  publish_threats: {
+    method: "assess",
+    sub: "threat-model",
+    stage: "design",
+    team: "white",
+    agent: "threat-modeller",
+  },
   run_test: { method: "assess", sub: "test", stage: "test", team: "red", agent: "reviewer" },
+  run_engine: { method: "assess", sub: "test", stage: "test", team: "red", agent: "reviewer" },
   publish_decision: {
     method: "prove",
     sub: "sign-off",

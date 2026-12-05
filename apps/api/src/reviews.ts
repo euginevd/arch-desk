@@ -4,7 +4,16 @@ import type { Db } from "./db.js";
 
 /** Where a review is. queued and running are active: a system has at most one active review. */
 export type ReviewStatus =
-  "queued" | "running" | "waiting_for_sign_off" | "signed" | "stopped" | "failed";
+  | "queued"
+  | "running"
+  | "waiting_for_plan"
+  | "waiting_for_sign_off"
+  | "signed"
+  | "stopped"
+  | "failed";
+
+/** plan: Scope and the threat model. test: the tests and the proposed decision. */
+export type ReviewPhase = "plan" | "test";
 
 export const ACTIVE: readonly ReviewStatus[] = ["queued", "running"];
 
@@ -13,6 +22,7 @@ export interface Review {
   orgId: string;
   systemId: string;
   status: ReviewStatus;
+  phase: ReviewPhase;
   /** The test endpoint's origin, or null for a design review. */
   target: string | null;
   /** The repository the review read, and the commit it read it at. */
@@ -27,6 +37,9 @@ export interface Review {
   /** The system map: the mapper's, as the architect last corrected it. null until there is one. */
   systemMap: unknown;
   mapUpdatedAt: string | null;
+  threatSummary: string | null;
+  /** The test plan, once the architect accepted the threat model. */
+  testPlan: unknown;
   /** The system's name, where the read joined it. */
   systemName: string | null;
   createdAt: string;
@@ -48,6 +61,7 @@ interface ReviewRow {
   org_id: string;
   system_id: string;
   status: ReviewStatus;
+  phase: ReviewPhase;
   target: string | null;
   repo_full_name: string | null;
   commit_sha: string | null;
@@ -59,6 +73,8 @@ interface ReviewRow {
   proposed: unknown;
   system_map: unknown;
   map_updated_at: Date | null;
+  threat_summary: string | null;
+  test_plan: unknown;
   created_at: Date;
   system_name?: string | null;
   started_at: Date | null;
@@ -75,6 +91,7 @@ const toReview = (row: ReviewRow): Review => ({
   orgId: row.org_id,
   systemId: row.system_id,
   status: row.status,
+  phase: row.phase,
   target: row.target,
   repoFullName: row.repo_full_name,
   commitSha: row.commit_sha,
@@ -86,11 +103,104 @@ const toReview = (row: ReviewRow): Review => ({
   proposed: row.proposed,
   systemMap: row.system_map ?? null,
   mapUpdatedAt: iso(row.map_updated_at),
+  threatSummary: row.threat_summary,
+  testPlan: row.test_plan ?? null,
   systemName: row.system_name ?? null,
   createdAt: new Date(row.created_at).toISOString(),
   startedAt: iso(row.started_at),
   finishedAt: iso(row.finished_at),
 });
+
+/** A finding on a review, as the tests made it, and the architect's triage. */
+export interface ReviewFinding {
+  id: string;
+  test: string;
+  title: string;
+  severity: "critical" | "high" | "medium" | "low" | "info";
+  threats: string[];
+  asi: string | null;
+  component: string | null;
+  step: number | null;
+  why: string;
+  evidence: unknown;
+  /** The recommended fix, or the fix the architect confirmed. */
+  fix: string;
+  status: "open" | "confirmed" | "false_positive" | "accepted_risk";
+  owner: string | null;
+  expiresOn: string | null;
+  reason: string | null;
+  decidedBy: { id: string; name: string } | null;
+  decidedAt: string | null;
+}
+
+/** A finding with its review and system, for the organisation's Actions page and risk register. */
+export interface OrgFinding extends ReviewFinding {
+  reviewId: string;
+  systemId: string;
+  systemName: string | null;
+}
+
+export type FindingTriage =
+  | { status: "confirmed"; fix: string; owner: string }
+  | { status: "false_positive"; reason: string }
+  | { status: "accepted_risk"; owner: string; expiresOn: string; reason: string }
+  | { status: "open" };
+
+interface FindingRow {
+  data: Omit<
+    ReviewFinding,
+    "status" | "owner" | "expiresOn" | "reason" | "decidedBy" | "decidedAt" | "severity"
+  >;
+  severity: ReviewFinding["severity"];
+  status: ReviewFinding["status"];
+  fix: string | null;
+  owner: string | null;
+  expires_on: Date | string | null;
+  reason: string | null;
+  decided_by: string | null;
+  name: string | null;
+  decided_at: Date | null;
+}
+
+const day = (value: Date | string | null): string | null =>
+  value === null
+    ? null
+    : typeof value === "string"
+      ? value.slice(0, 10)
+      : value.toISOString().slice(0, 10);
+
+const toFinding = (row: FindingRow): ReviewFinding => ({
+  ...row.data,
+  severity: row.severity,
+  fix: row.fix ?? row.data.fix,
+  status: row.status,
+  owner: row.owner,
+  expiresOn: day(row.expires_on),
+  reason: row.reason,
+  decidedBy: row.decided_by ? { id: row.decided_by, name: row.name ?? "" } : null,
+  decidedAt: iso(row.decided_at),
+});
+
+const FINDING_COLUMNS = `f.data, f.severity, f.status, f.fix, f.owner, f.expires_on, f.reason,
+  f.decided_by, p.name, f.decided_at`;
+
+/** A threat on a review, and the architect's call on it. */
+export interface ReviewThreat {
+  id: string;
+  title: string;
+  component: string;
+  maestro: number;
+  asi: string;
+  likelihood: string;
+  impact: string;
+  why: string;
+  tests: string[];
+  status: "proposed" | "accepted" | "dropped";
+  edited: boolean;
+  decidedBy: { id: string; name: string } | null;
+  decidedAt: string | null;
+  reason: string | null;
+}
 
 /** One correction to a review's system map. */
 export interface MapEdit {
@@ -236,7 +346,7 @@ export function reviews(db: Db) {
     /** The runner takes the oldest queued review, so two runners never take the same one. */
     async claimNext(): Promise<Review | null> {
       const { rows } = await db.query<ReviewRow>(
-        `UPDATE reviews SET status = 'running', started_at = now(), updated_at = now()
+        `UPDATE reviews SET status = 'running', started_at = COALESCE(started_at, now()), updated_at = now()
           WHERE id = (SELECT id FROM reviews WHERE status = 'queued'
                        ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
           RETURNING *`,
@@ -245,15 +355,18 @@ export function reviews(db: Db) {
       return row ? toReview(row) : null;
     },
 
-    /** The stop button. A queued review stops at once; a running one when the runner sees it. */
+    /** The stop button. A queued or waiting review stops at once; a running one when the runner sees it. */
     async requestStop(review: Review, byId: string): Promise<void> {
       await db.transaction(async (tx) => {
         await tx.query(
           `UPDATE reviews SET stop_requested = true, updated_at = now(),
-                  status = CASE WHEN status = 'queued' THEN 'stopped' ELSE status END,
-                  reason = CASE WHEN status = 'queued' THEN 'Stopped from the desk before it started.' ELSE reason END,
-                  finished_at = CASE WHEN status = 'queued' THEN now() ELSE finished_at END
-            WHERE id = $1 AND status IN ('queued', 'running')`,
+                  status = CASE WHEN status = 'running' THEN status ELSE 'stopped' END,
+                  reason = CASE status
+                    WHEN 'queued' THEN 'Stopped from the desk before it started.'
+                    WHEN 'waiting_for_plan' THEN 'Stopped from the desk before the tests.'
+                    ELSE reason END,
+                  finished_at = CASE WHEN status = 'running' THEN finished_at ELSE now() END
+            WHERE id = $1 AND status IN ('queued', 'running', 'waiting_for_plan')`,
           [review.id],
         );
         await tx.query(
@@ -270,6 +383,131 @@ export function reviews(db: Db) {
         id,
         sha,
       ]);
+    },
+
+    /** The plan phase ended: keep the map and the threats, and wait for the architect. */
+    async planned(
+      review: Review,
+      plan: {
+        tokens: number;
+        map: unknown;
+        threats: { summary: string; threats: { id: string }[] } | null;
+      },
+    ): Promise<void> {
+      await db.transaction(async (tx) => {
+        await tx.query(
+          `UPDATE reviews SET status = 'waiting_for_plan', tokens = $2, system_map = $3::jsonb,
+                  map_updated_at = CASE WHEN $3::jsonb IS NULL THEN NULL ELSE now() END,
+                  threat_summary = $4, reason = NULL, updated_at = now()
+            WHERE id = $1`,
+          [
+            review.id,
+            plan.tokens,
+            plan.map === null ? null : JSON.stringify(plan.map),
+            plan.threats?.summary ?? null,
+          ],
+        );
+        for (const [position, threat] of (plan.threats?.threats ?? []).entries()) {
+          await tx.query(
+            `INSERT INTO review_threats (review_id, id, org_id, position, data)
+             VALUES ($1, $2, $3, $4, $5::jsonb)`,
+            [review.id, threat.id, review.orgId, position, JSON.stringify(threat)],
+          );
+        }
+      });
+    },
+
+    async threats(reviewId: string): Promise<ReviewThreat[]> {
+      const { rows } = await db.query<{
+        data: Omit<ReviewThreat, "status" | "edited" | "decidedBy" | "decidedAt" | "reason">;
+        status: ReviewThreat["status"];
+        edited: boolean;
+        decided_by: string | null;
+        name: string | null;
+        decided_at: Date | null;
+        reason: string | null;
+      }>(
+        `SELECT t.data, t.status, t.edited, t.decided_by, p.name, t.decided_at, t.reason
+           FROM review_threats t LEFT JOIN people p ON p.id = t.decided_by
+          WHERE t.review_id = $1 ORDER BY t.position`,
+        [reviewId],
+      );
+      return rows.map((row) => ({
+        ...row.data,
+        status: row.status,
+        edited: row.edited,
+        decidedBy: row.decided_by ? { id: row.decided_by, name: row.name ?? "" } : null,
+        decidedAt: iso(row.decided_at),
+        reason: row.reason,
+      }));
+    },
+
+    /** The architect's call on one threat: accept, drop or put back, with any edits. Logged. */
+    async decideThreat(
+      review: Review,
+      threatId: string,
+      change: { status: ReviewThreat["status"]; data?: unknown; reason: string | null },
+      byId: string,
+    ): Promise<boolean> {
+      return db.transaction(async (tx) => {
+        const { rows: changed } = await tx.query(
+          `UPDATE review_threats
+              SET status = $3, reason = $4, decided_by = $5, decided_at = now(),
+                  data = COALESCE($6::jsonb, data), edited = edited OR $6::jsonb IS NOT NULL
+            WHERE review_id = $1 AND id = $2 RETURNING id`,
+          [
+            review.id,
+            threatId,
+            change.status,
+            change.reason,
+            byId,
+            change.data === undefined ? null : JSON.stringify(change.data),
+          ],
+        );
+        if (!changed.length) return false;
+        await tx.query(
+          `INSERT INTO audit_log (actor_id, org_id, action, detail)
+           VALUES ($1, $2, 'review.threat.decide', $3::jsonb)`,
+          [
+            byId,
+            review.orgId,
+            JSON.stringify({
+              review: review.id,
+              threat: threatId,
+              status: change.status,
+              edited: change.data !== undefined,
+              reason: change.reason,
+            }),
+          ],
+        );
+        return true;
+      });
+    },
+
+    /** The architect accepts the plan: the review queues again for its test phase. Logged. */
+    async acceptPlan(review: Review, plan: unknown, byId: string): Promise<void> {
+      await db.transaction(async (tx) => {
+        await tx.query(
+          `UPDATE reviews SET phase = 'test', status = 'queued', test_plan = $2::jsonb,
+                  stop_requested = false, updated_at = now()
+            WHERE id = $1 AND status = 'waiting_for_plan'`,
+          [review.id, JSON.stringify(plan)],
+        );
+        await tx.query(
+          `INSERT INTO audit_log (actor_id, org_id, action, detail)
+           VALUES ($1, $2, 'review.plan.accept', $3::jsonb)`,
+          [byId, review.orgId, JSON.stringify({ review: review.id, plan })],
+        );
+      });
+    },
+
+    /** The steps saved so far, in order: what a later phase carries on from. */
+    async steps(reviewId: string): Promise<unknown[]> {
+      const { rows } = await db.query<{ data: unknown }>(
+        "SELECT data FROM review_events WHERE review_id = $1 AND kind = 'step' ORDER BY seq",
+        [reviewId],
+      );
+      return rows.map((row) => row.data);
     },
 
     /** The architect's correction to the map: kept with the map before it, and logged. */
@@ -353,6 +591,118 @@ export function reviews(db: Db) {
           end.map === undefined || end.map === null ? null : JSON.stringify(end.map),
         ],
       );
+    },
+
+    /** The findings of a finished test phase, saved before the review waits for sign-off. */
+    async addFindings(
+      review: Review,
+      findings: { id: string; severity: ReviewFinding["severity"] }[],
+    ): Promise<void> {
+      await db.transaction(async (tx) => {
+        await tx.query("DELETE FROM review_findings WHERE review_id = $1", [review.id]);
+        for (const [position, finding] of findings.entries()) {
+          await tx.query(
+            `INSERT INTO review_findings (review_id, id, org_id, position, data, severity)
+             VALUES ($1, $2, $3, $4, $5::jsonb, $6)`,
+            [
+              review.id,
+              finding.id,
+              review.orgId,
+              position,
+              JSON.stringify(finding),
+              finding.severity,
+            ],
+          );
+        }
+      });
+    },
+
+    async findings(reviewId: string): Promise<ReviewFinding[]> {
+      const { rows } = await db.query<FindingRow>(
+        `SELECT ${FINDING_COLUMNS}
+           FROM review_findings f LEFT JOIN people p ON p.id = f.decided_by
+          WHERE f.review_id = $1 ORDER BY f.position`,
+        [reviewId],
+      );
+      return rows.map(toFinding);
+    },
+
+    /** An organisation's findings in the given states, across its reviews, worst first. */
+    async orgFindings(orgId: string, statuses: ReviewFinding["status"][]): Promise<OrgFinding[]> {
+      const { rows } = await db.query<
+        FindingRow & { review_id: string; system_id: string; system_name: string | null }
+      >(
+        `SELECT ${FINDING_COLUMNS}, f.review_id, r.system_id, s.name AS system_name
+           FROM review_findings f
+           JOIN reviews r ON r.id = f.review_id
+           LEFT JOIN ai_systems s ON s.id = r.system_id
+           LEFT JOIN people p ON p.id = f.decided_by
+          WHERE f.org_id = $1 AND f.status = ANY($2::text[])
+          ORDER BY array_position(ARRAY['critical','high','medium','low','info'], f.severity),
+                   f.decided_at DESC, f.position`,
+        [orgId, statuses],
+      );
+      return rows.map((row) => ({
+        ...toFinding(row),
+        reviewId: row.review_id,
+        systemId: row.system_id,
+        systemName: row.system_name,
+      }));
+    },
+
+    /** The architect's triage of one finding. Logged with who and when. */
+    async triageFinding(
+      review: Review,
+      findingId: string,
+      change: FindingTriage,
+      byId: string,
+    ): Promise<boolean> {
+      const fix = change.status === "confirmed" ? change.fix : null;
+      const owner =
+        change.status === "confirmed" || change.status === "accepted_risk" ? change.owner : null;
+      const expires = change.status === "accepted_risk" ? change.expiresOn : null;
+      const reason =
+        change.status === "false_positive" || change.status === "accepted_risk"
+          ? change.reason
+          : null;
+      const open = change.status === "open";
+      return db.transaction(async (tx) => {
+        const { rows: changed } = await tx.query(
+          `UPDATE review_findings
+              SET status = $3, fix = $4, owner = $5, expires_on = $6::date, reason = $7,
+                  decided_by = $8, decided_at = CASE WHEN $9 THEN NULL ELSE now() END
+            WHERE review_id = $1 AND id = $2 RETURNING id`,
+          [
+            review.id,
+            findingId,
+            change.status,
+            fix,
+            owner,
+            expires,
+            reason,
+            open ? null : byId,
+            open,
+          ],
+        );
+        if (!changed.length) return false;
+        await tx.query(
+          `INSERT INTO audit_log (actor_id, org_id, action, detail)
+           VALUES ($1, $2, 'review.finding.triage', $3::jsonb)`,
+          [
+            byId,
+            review.orgId,
+            JSON.stringify({
+              review: review.id,
+              finding: findingId,
+              status: change.status,
+              owner,
+              expiresOn: expires,
+              reason,
+            }),
+          ],
+        );
+        return true;
+      });
     },
 
     /** At start: a review left running by a stopped API can't carry on, so it fails, saying why. */
