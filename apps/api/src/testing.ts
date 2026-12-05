@@ -1,3 +1,5 @@
+import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto";
+import { isoCBOR } from "@simplewebauthn/server/helpers";
 import { PGlite } from "@electric-sql/pglite";
 import type { Db } from "./db.js";
 import { migrate } from "./db.js";
@@ -166,5 +168,79 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
           done();
         });
       }),
+  };
+}
+
+/**
+ * A software passkey for tests: what a phone or security key does, in code. It answers the
+ * desk's registration and sign-in options with a P-256 key, as a real authenticator would.
+ */
+export function softPasskey(origin: string) {
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const jwk = publicKey.export({ format: "jwk" });
+  const id = randomBytes(16);
+  const b64 = (bytes: Uint8Array | string) => Buffer.from(bytes).toString("base64url");
+  const sha = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest();
+  let counter = 0;
+  const authData = (rpId: string, flags: number, extra: Uint8Array = new Uint8Array()) => {
+    const count = Buffer.alloc(4);
+    count.writeUInt32BE(counter);
+    return Buffer.concat([sha(rpId), Buffer.from([flags]), count, extra]);
+  };
+  const client = (type: string, challenge: string) =>
+    Buffer.from(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
+  return {
+    id: b64(id),
+    create(options: { challenge: string; rp: { id?: string } }) {
+      const cose = isoCBOR.encode(
+        new Map<number, number | Uint8Array>([
+          [1, 2],
+          [3, -7],
+          [-1, 1],
+          [-2, Buffer.from(jwk.x ?? "", "base64url")],
+          [-3, Buffer.from(jwk.y ?? "", "base64url")],
+        ]),
+      );
+      const length = Buffer.alloc(2);
+      length.writeUInt16BE(id.length);
+      const attested = Buffer.concat([Buffer.alloc(16), length, id, cose]);
+      // User present, user verified, attested credential data included.
+      const data = authData(options.rp.id ?? "localhost", 0x45, attested);
+      const attestation = isoCBOR.encode(
+        new Map<string, unknown>([
+          ["fmt", "none"],
+          ["attStmt", new Map()],
+          ["authData", data],
+        ]) as never,
+      );
+      return {
+        id: b64(id),
+        rawId: b64(id),
+        type: "public-key",
+        response: {
+          clientDataJSON: b64(client("webauthn.create", options.challenge)),
+          attestationObject: b64(attestation),
+          transports: ["internal"],
+        },
+        clientExtensionResults: {},
+      };
+    },
+    get(options: { challenge: string; rpId?: string }, { verified = true } = {}) {
+      counter++;
+      const data = authData(options.rpId ?? "localhost", verified ? 0x05 : 0x01);
+      const clientData = client("webauthn.get", options.challenge);
+      const signature = sign("sha256", Buffer.concat([data, sha(clientData)]), privateKey);
+      return {
+        id: b64(id),
+        rawId: b64(id),
+        type: "public-key",
+        response: {
+          clientDataJSON: b64(clientData),
+          authenticatorData: b64(data),
+          signature: b64(signature),
+        },
+        clientExtensionResults: {},
+      };
+    },
   };
 }

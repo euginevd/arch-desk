@@ -1,7 +1,16 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 import { App } from "./App";
+
+// The browser's passkey prompt, faked: jsdom has none.
+vi.mock("@simplewebauthn/browser", () => ({
+  browserSupportsWebAuthn: () => true,
+  startAuthentication: vi.fn(() => Promise.resolve({ id: "pk-1", type: "public-key" })),
+  startRegistration: vi.fn(() => Promise.resolve({ id: "pk-2", type: "public-key" })),
+}));
+const TOKEN = "t".repeat(43);
 
 // A fake API: each side's session lives in a variable, as the cookie would.
 interface Person {
@@ -96,6 +105,26 @@ beforeEach(() => {
         sessions[side] = person;
         return Promise.resolve(json(person));
       }
+      if (route === "passkey" && orgId === "start") {
+        return Promise.resolve(json({ id: "c1", options: { challenge: "abc" } }));
+      }
+      if (route === "passkey" && orgId === "finish") {
+        sessions[side] = PEOPLE.architect ?? null;
+        return Promise.resolve(json({ ok: true }));
+      }
+      if (route === "enrol") {
+        const { token } = JSON.parse(init?.body as string) as { token: string };
+        if (token !== TOKEN) {
+          return Promise.resolve(
+            json({ error: "This link has expired or has been used. Ask for a new one." }, 404),
+          );
+        }
+        if (orgId === "check") return Promise.resolve(json({ name: "Alex Reid", email: "a@x" }));
+        if (orgId === "start")
+          return Promise.resolve(json({ id: "c2", options: { challenge: "x" } }));
+        sessions[side] = PEOPLE.architect ?? null;
+        return Promise.resolve(json({ ok: true }));
+      }
       if (route === "sign-out") {
         sessions[side] = null;
         return Promise.resolve(new Response(null, { status: 204 }));
@@ -174,12 +203,49 @@ describe("customer sign-in", () => {
 });
 
 describe("architect sign-in", () => {
-  it("shows the architect card, Entra ID and the audit note", async () => {
+  it("shows the architect card, the passkey button and the audit note", async () => {
     render(<App pathname="/desk" />);
     expect(await screen.findByRole("heading", { name: "Architect sign-in" })).toBeInTheDocument();
-    expect(screen.getByText(/phishing-resistant MFA/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign in with a passkey" })).toBeEnabled();
+    expect(screen.getByText(/stays on your device/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Work email")).not.toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Try it as architect" })).toBeEnabled();
+  });
+
+  it("signs in with a passkey", async () => {
+    const user = userEvent.setup();
+    render(<App pathname="/desk" />);
+    await user.click(await screen.findByRole("button", { name: "Sign in with a passkey" }));
+    expect(await screen.findByRole("heading", { name: "Welcome, Alex" })).toBeInTheDocument();
+    expect(startAuthentication).toHaveBeenCalledWith({ optionsJSON: { challenge: "abc" } });
+  });
+
+  it("says so when the passkey prompt is closed, and lets you try again", async () => {
+    const user = userEvent.setup();
+    const closed = Object.assign(new Error("closed"), { name: "NotAllowedError" });
+    vi.mocked(startAuthentication).mockRejectedValueOnce(closed);
+    render(<App pathname="/desk" />);
+    await user.click(await screen.findByRole("button", { name: "Sign in with a passkey" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("closed or timed out");
+    expect(screen.getByRole("button", { name: "Sign in with a passkey" })).toBeEnabled();
+  });
+
+  it("adds the first passkey from a one-time link, then takes the link out of the address", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", `/desk#/enrol/${TOKEN}`);
+    render(<App pathname="/desk" />);
+    expect(await screen.findByText(/Hi Alex\. This link adds a passkey/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Name this passkey (optional)"), "Work laptop");
+    await user.click(screen.getByRole("button", { name: "Add a passkey" }));
+    expect(await screen.findByRole("heading", { name: "Welcome, Alex" })).toBeInTheDocument();
+    expect(startRegistration).toHaveBeenCalled();
+    expect(window.location.hash).toBe("#/home");
+  });
+
+  it("says when a link has expired", async () => {
+    window.history.replaceState(null, "", `/desk#/enrol/${"x".repeat(43)}`);
+    render(<App pathname="/desk" />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("This link has expired");
   });
 
   it("signs the architect in to the desk, separately from the customer console", async () => {
@@ -190,15 +256,6 @@ describe("architect sign-in", () => {
     expect(await screen.findByRole("heading", { name: "Welcome, Alex" })).toBeInTheDocument();
     expect(screen.getAllByText("Architect desk").length).toBeGreaterThan(0);
     expect(document.title).toBe("Architect desk · ArcVault desk");
-  });
-
-  it("says plainly that Entra ID isn't connected yet", async () => {
-    const user = userEvent.setup();
-    render(<App pathname="/desk" />);
-    await user.click(
-      await screen.findByRole("button", { name: "Sign in with Microsoft Entra ID" }),
-    );
-    expect(screen.getByRole("status")).toHaveTextContent("Entra ID sign-in isn't connected yet");
   });
 
   it("shows the API's reason when a demo sign-in fails", async () => {

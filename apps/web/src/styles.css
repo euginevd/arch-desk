@@ -468,6 +468,11 @@ main.signin-main {
 .signin-form .button {
   margin-top: 4px;
 }
+.enrol-lede {
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
 
 .or {
   display: flex;
@@ -2340,4 +2345,17 @@ main.console-main {
   .button {
     transition: none;
   }
+}
+
+/* ---------- Settings: passkeys ---------- */
+.passkeys {
+  max-width: 880px;
+}
+.passkey-synced {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--teal-tint);
+  color: var(--teal);
+  font-size: 12px;
 }

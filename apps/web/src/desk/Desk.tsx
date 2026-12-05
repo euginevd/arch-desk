@@ -5,6 +5,7 @@ import { Sidebar } from "../components/Sidebar";
 import { AgentsPage } from "./AgentsPage";
 import { CustomersPage } from "./CustomersPage";
 import { ReviewsPage } from "./ReviewsPage";
+import { SettingsPage } from "./SettingsPage";
 import { SystemsPage } from "./SystemsPage";
 import { DESK_PAGES, type DeskPage, deskHref, useDeskRoute } from "./routes";
 
@@ -101,6 +102,8 @@ export function Desk({ api, me, onSignedOut }: DeskProps) {
           <SystemsPage api={api} />
         ) : page.id === "agents" ? (
           <AgentsPage api={api} />
+        ) : page.id === "settings" ? (
+          <SettingsPage api={api} />
         ) : (
           <EmptyPage key={page.id} page={page} me={me} />
         )}

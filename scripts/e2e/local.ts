@@ -127,9 +127,15 @@ for (let run = 1; run <= RUNS; run++) {
   const address = server.address();
   const port = typeof address === "object" && address ? address.port : 0;
   const preview = BROWSER
-    ? spawn(
-        "npx",
-        ["vite", "preview", "--config", `${root}scripts/e2e/preview.config.ts`],
+    ? // vite itself, not through npx: killing npx would leave vite holding the port and the pipe.
+      spawn(
+        process.execPath,
+        [
+          `${root}apps/web/node_modules/vite/bin/vite.js`,
+          "preview",
+          "--config",
+          `${root}scripts/e2e/preview.config.ts`,
+        ],
         {
           cwd: `${root}apps/web`,
           stdio: ["ignore", "ignore", "inherit"],
