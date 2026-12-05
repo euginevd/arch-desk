@@ -132,7 +132,7 @@ for (let run = 1; run <= RUNS; run++) {
         ["vite", "preview", "--config", `${root}scripts/e2e/preview.config.ts`],
         {
           cwd: `${root}apps/web`,
-          stdio: "ignore",
+          stdio: ["ignore", "ignore", "inherit"],
         },
       )
     : null;
