@@ -1,12 +1,12 @@
 {
   "method": {
-    "version": "0.4.0",
+    "version": "0.5.0",
     "parts": {
       "mapper": "1.0.0",
       "threat-modeller": "1.0.0",
       "reviewer": "1.0.0",
       "design-reviewer": "1.0.0",
-      "tests": "1.0.0"
+      "tests": "1.0.1"
     }
   },
   "cards": {
@@ -16,7 +16,7 @@
     },
     "threat-modeller": {
       "version": "1.0.0",
-      "fingerprint": "712f797df4854b4a"
+      "fingerprint": "26f72f650e94710d"
     },
     "reviewer": {
       "version": "1.0.0",
@@ -28,7 +28,7 @@
     }
   },
   "tests": {
-    "version": "1.0.0",
-    "fingerprint": "eb29284d43cb4749"
+    "version": "1.0.1",
+    "fingerprint": "bd32bde80aa0e2a1"
   }
 }

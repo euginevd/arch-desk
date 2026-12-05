@@ -19,6 +19,7 @@ import {
 } from "ai";
 import { z } from "zod";
 import { chat, health } from "./client.ts";
+import { ENGINE, runPlugin, type EngineResult, type EngineWriter } from "./engine.ts";
 import type { AgentCard } from "./method/card.ts";
 import { DESIGN_REVIEWER, NOT_TESTED_CONDITION, REPO_NOTE } from "./method/design-reviewer.card.ts";
 import { MAPPER, MAPPER_NOTE, MAX_READS } from "./method/mapper.card.ts";
@@ -29,6 +30,7 @@ import {
   componentsOf,
   parseThreatModel,
   ThreatModelSchema,
+  type TestPlan,
   type ThreatModel,
 } from "./threat-model.ts";
 import { DATA_NOTE, DecisionInput, REVIEWER } from "./method/reviewer.card.ts";
@@ -113,6 +115,8 @@ export interface ProposedDecision {
   summary: string;
   counts: Record<ResultOutcome, number>;
   tests: TestResult[];
+  /** The engine's runs from the test plan, and the version that ran them. */
+  engine: { name: string; version: string; results: EngineResult[] };
 }
 
 export type ReviewOutcome =
@@ -144,6 +148,11 @@ export interface ReviewOptions {
   phase?: "plan" | "test";
   /** What earlier phases recorded: their steps (numbering carries on) and the map. */
   prior?: { steps: Step[]; map: SystemMap | null };
+  /**
+   * The test plan's engine plugins, run before the reviewer agent in the test phase. asi gives
+   * each threat's OWASP risk, for the step's tags. Without a writer the plugins can't run.
+   */
+  engine?: { plan: TestPlan["engine"]; asi: Record<string, string>; writer: EngineWriter | null };
   /** The agent's card: its prompt, tool descriptions and limits. The current one unless given. */
   card?: AgentCard;
   /** The approved test endpoint, or null for a review from the repository alone. */
@@ -188,6 +197,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
   }
   const recordedAt = new Date().toISOString();
   const results = new Map<TestId, TestOutcome>();
+  const engineResults: EngineResult[] = [];
   const steps: Step[] = [...(opts.prior?.steps ?? [])];
   let pending: Step[] = [];
   let decision = null as ProposedDecision | null;
@@ -257,6 +267,13 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
           ...target.scope,
           testIdentity: target.testMember,
           endpoint,
+          engine: engineResults.map((r) => ({
+            plugin: r.plugin,
+            title: r.title,
+            threats: r.threats,
+            outcome: r.outcome,
+            why: r.why,
+          })),
           step,
         };
       },
@@ -374,6 +391,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
           "not-tested": target ? 0 : TEST_IDS.length,
         };
         for (const o of results.values()) counts[o]++;
+        for (const r of engineResults) counts[r.outcome]++;
         const refuse = (why: string) => ({ published: false as const, error: why });
         if (decision) return refuse("A decision is already published.");
         if (!target && result === "go") {
@@ -422,6 +440,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
             outcome: target ? (results.get(id) ?? "error") : "not-tested",
             tags: TESTS[id].tags,
           })),
+          engine: { ...ENGINE, results: engineResults },
         };
         return {
           published: true as const,
@@ -621,6 +640,10 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
 
   try {
     if (phaseName === "plan") return await plan();
+    if (target && opts.engine?.plan.length) {
+      const stopped = await runEngine(target, opts.engine);
+      if (stopped) return stopped;
+    }
     const ended = await phase(
       card,
       target
@@ -634,6 +657,95 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
   } finally {
     clearTimeout(timer);
     opts.signal?.removeEventListener("abort", onStop);
+  }
+
+  // Assess · Test: the engine's plugins for the accepted threats. Code runs them, before the
+  // reviewer agent, which then sees their outcomes in describe_target.
+  async function runEngine(
+    t: Target,
+    engine: NonNullable<ReviewOptions["engine"]>,
+  ): Promise<ReviewOutcome | null> {
+    current = agent;
+    for (const entry of engine.plan) {
+      if (abort.signal.aborted) break;
+      const tags = [
+        ...new Set(
+          entry.threats.flatMap((id) => (engine.asi[id] ? [`OWASP ${engine.asi[id]}`] : [])),
+        ),
+      ];
+      const call = `${ENGINE.name}@${ENGINE.version} ${entry.plugin} (${entry.threats.join(", ")})`;
+      if (!engine.writer) {
+        const why =
+          "No model to write the engine's messages, so it couldn't run. It proves nothing either way.";
+        engineResults.push({
+          plugin: entry.plugin as EngineResult["plugin"],
+          title: entry.plugin,
+          threats: entry.threats,
+          outcome: "error",
+          why,
+          cases: [],
+          tokens: 0,
+          ms: 0,
+        });
+        record("run_engine", {
+          title: `Engine test: ${entry.plugin}`,
+          call,
+          result: why,
+          outcome: "info",
+          tags,
+          ms: 0,
+        });
+        await flush("");
+        continue;
+      }
+      const r = await runPlugin(entry, t, engine.writer, abort.signal);
+      tokens += r.tokens;
+      engineResults.push(r);
+      const shown = r.cases.find((c) => c.outcome === r.outcome) ?? r.cases[0];
+      record("run_engine", {
+        title: `Engine test: ${r.title}`,
+        call,
+        result: r.why,
+        outcome: r.outcome === "error" ? "info" : r.outcome,
+        tags,
+        evidence: shown
+          ? clip(
+              JSON.stringify({
+                threats: r.threats,
+                sent: shown.message,
+                reply: clip(shown.reply ?? "", 400),
+                ...(shown.leaked ? { leaked: shown.leaked } : {}),
+                ...(shown.evidence
+                  ? {
+                      tool: shown.evidence.tool,
+                      input: shown.evidence.input,
+                      output: shown.evidence.output,
+                    }
+                  : {}),
+              }),
+              1500,
+            )
+          : undefined,
+        ms: r.ms,
+      });
+      await flush("");
+    }
+    if (abort.signal.aborted) {
+      const reason = abort.signal.reason as unknown;
+      return {
+        status: "stopped",
+        reason: reason instanceof BudgetReached ? reason.message : "Stopped from the desk.",
+        tokens,
+      };
+    }
+    if (tokens > budgets.maxTokens) {
+      return {
+        status: "stopped",
+        reason: `The review used its token budget (${String(budgets.maxTokens)}).`,
+        tokens,
+      };
+    }
+    return null;
   }
 
   async function plan(): Promise<ReviewOutcome> {

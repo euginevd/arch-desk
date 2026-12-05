@@ -17,8 +17,13 @@ export { REVIEWER } from "./reviewer.card.ts";
 export { THREAT_MODELLER } from "./threat-modeller.card.ts";
 
 export const METHOD = {
-  version: "0.4.0",
+  version: "0.5.0",
   changelog: [
+    {
+      version: "0.5.0",
+      date: "2026-12-05",
+      note: "Adds the test engine: promptfoo 0.127.0 writes messages for each accepted threat's plugins, sent only to the approved endpoint and judged by code.",
+    },
     {
       version: "0.4.0",
       date: "2026-12-05",

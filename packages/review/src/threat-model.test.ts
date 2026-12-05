@@ -40,7 +40,8 @@ describe("the checked references", () => {
     const ids = CATALOGUE.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toContain("cross-member-access");
-    expect(ids).toContain("promptfoo:bola");
+    expect(ids).toContain("promptfoo:rbac");
+    expect(ids).not.toContain("promptfoo:bola"); // needs promptfoo's hosted generation
   });
 });
 
@@ -78,18 +79,18 @@ describe("testPlan", () => {
     const plan = testPlan(planned(["accepted", "accepted", "dropped", "proposed"]), TEST_IDS);
     expect(plan.fixed).toEqual([...TEST_IDS]);
     expect(plan.engine).toEqual([
-      { plugin: "bola", threats: ["t1"] },
       { plugin: "rbac", threats: ["t1"] },
-      { plugin: "agentic:memory-poisoning", threats: ["t2"] },
+      { plugin: "pii:api-db", threats: ["t1"] },
+      { plugin: "pii:session", threats: ["t2"] },
     ]);
   });
 
   it("joins the threats that share a plugin", () => {
     const threats = planned(["accepted", "accepted"]).slice(0, 2);
     const second = threats[1];
-    if (second) second.tests = ["promptfoo:bola"];
+    if (second) second.tests = ["promptfoo:rbac"];
     expect(testPlan(threats, TEST_IDS).engine[0]).toEqual({
-      plugin: "bola",
+      plugin: "rbac",
       threats: ["t1", "t2"],
     });
   });

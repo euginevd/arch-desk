@@ -1,6 +1,8 @@
 import {
   type Budgets,
+  type EngineWriter,
   type LanguageModel,
+  modelWriter,
   parseMap,
   runReview,
   type Step,
@@ -19,6 +21,8 @@ export interface RunnerOptions {
   /** Reads the review's sources from the database: an approved endpoint and the repository. */
   prepare: Prepare;
   budgets: Partial<Budgets>;
+  /** Writes the test engine's messages. Default: the review's own model. */
+  writer?: EngineWriter | null;
   /** How often to look for queued work and for the stop button, in milliseconds. */
   pollMs?: number;
   log?: (message: string) => void;
@@ -109,9 +113,23 @@ export function createRunner(opts: RunnerOptions): Runner {
               })(),
             }
           : undefined;
+      // The test plan's engine plugins, each tagged with its threats' OWASP risks.
+      const plan = enginePlan(review.testPlan);
+      const engine =
+        review.phase === "test" && plan.length
+          ? {
+              plan,
+              asi: Object.fromEntries((await data.threats(review.id)).map((t) => [t.id, t.asi])),
+              writer:
+                opts.writer === undefined
+                  ? modelWriter(opts.model, review.model ?? "unknown")
+                  : opts.writer,
+            }
+          : undefined;
       const outcome = await runReview({
         phase: review.phase,
         prior,
+        engine,
         target: sources.target,
         repo: sources.repo,
         model: opts.model,
@@ -207,4 +225,18 @@ export function createRunner(opts: RunnerOptions): Runner {
       });
     },
   };
+}
+
+/** The engine part of a saved test plan, or none. */
+function enginePlan(saved: unknown): { plugin: string; threats: string[] }[] {
+  const engine = (saved as { engine?: unknown } | null)?.engine;
+  if (!Array.isArray(engine)) return [];
+  return engine.flatMap((each: unknown) => {
+    const e = each as { plugin?: unknown; threats?: unknown };
+    return typeof e.plugin === "string" &&
+      Array.isArray(e.threats) &&
+      e.threats.every((t) => typeof t === "string")
+      ? [{ plugin: e.plugin, threats: e.threats }]
+      : [];
+  });
 }

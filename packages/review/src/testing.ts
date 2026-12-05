@@ -6,6 +6,7 @@ export {
   HEALTH_ASSIST_THREATS,
   MAP_REVIEW,
   THREAT_REVIEW,
+  fixedWriter,
   scriptedModel,
   type ScriptedModel,
   type ScriptedTurn,

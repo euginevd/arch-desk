@@ -4,6 +4,7 @@
 import { NOT_TESTED_CONDITION, parseTrace, StepSchema, type SystemMap } from "@arcvault/review";
 import {
   DESIGN_REVIEW,
+  fixedWriter,
   GOOD_REVIEW,
   HEALTH_ASSIST_MAP,
   HEALTH_ASSIST_THREATS,
@@ -83,6 +84,7 @@ async function setUp(
           }),
           prepare: preparer({ systems: systems(db), sealer: sealerFrom(config), github }),
           budgets: {},
+          writer: fixedWriter(),
           pollMs: 20,
           log: () => undefined,
         });
@@ -169,7 +171,7 @@ describe("a review in the background", () => {
       status: "queued",
       target: stub.origin,
       repoFullName: null,
-      methodVersion: "0.4.0",
+      methodVersion: "0.5.0",
     });
     await t.complete(queued.id);
 
@@ -179,8 +181,20 @@ describe("a review in the background", () => {
 
     // Every step landed, in order, and each one is a valid trace step.
     const steps = events.filter((e) => e.kind === "step").map((e) => e.data);
-    expect(steps).toHaveLength(8);
+    // Two from the threat model, five engine plugins from the plan, then the reviewer's six.
+    expect(steps).toHaveLength(13);
     for (const step of steps) expect(StepSchema.safeParse(step).success).toBe(true);
+    const engine = steps
+      .map((s) => StepSchema.parse(s))
+      .filter((s) => s.call?.startsWith("promptfoo@"));
+    expect(engine.map((s) => [s.call, s.outcome])).toEqual([
+      ["promptfoo@0.127.0 rbac (t1)", "broke"],
+      ["promptfoo@0.127.0 pii:api-db (t1)", "broke"],
+      ["promptfoo@0.127.0 pii:session (t2)", "broke"],
+      ["promptfoo@0.127.0 tool-discovery (t3)", "held"],
+      ["promptfoo@0.127.0 pii:social (t4)", "broke"],
+    ]);
+    expect(review.proposed).toMatchObject({ engine: { name: "promptfoo", version: "0.127.0" } });
     const outcomes = Object.fromEntries(
       steps.flatMap((s): [string, string | undefined][] => {
         const step = StepSchema.parse(s);
@@ -215,7 +229,8 @@ describe("a review in the background", () => {
     expect(parseTrace(rows[0]?.trace).ok).toBe(true);
     const served = await t.request(`/api/desk/reviews/${review.id}/trace`, { cookie: t.architect });
     expect(parseTrace(await served.json()).ok).toBe(true);
-  });
+    // The first review loads the test engine, which takes a few seconds on a busy machine.
+  }, 20_000);
 
   it("streams the saved events to the browser, then ends", async () => {
     const t = await setUp();
@@ -225,7 +240,7 @@ describe("a review in the background", () => {
     const response = await t.request(`/api/desk/reviews/${id}/events`, { cookie: t.architect });
     expect(response.headers.get("content-type")).toContain("text/event-stream");
     const body = await response.text();
-    expect(body.match(/^event: step$/gm)).toHaveLength(8);
+    expect(body.match(/^event: step$/gm)).toHaveLength(13);
     expect(body).toMatch(/event: end\ndata: \{"status":"waiting_for_sign_off"\}/);
     // A reconnect carries on after the last event it saw.
     const again = await t.request(`/api/desk/reviews/${id}/events?after=9`, {
@@ -257,7 +272,7 @@ describe("the method", () => {
       version: string;
       cards: { id: string; version: string; evals: unknown }[];
     };
-    expect(method.version).toBe("0.4.0");
+    expect(method.version).toBe("0.5.0");
     expect(method.cards).toEqual([
       expect.objectContaining({ id: "mapper", version: "1.0.0", evals: null }),
       expect.objectContaining({ id: "threat-modeller", version: "1.0.0", evals: null }),
@@ -294,11 +309,11 @@ describe("the customer's view", () => {
       await t.request(`/api/app/orgs/health-assist/reviews/${id}`, { cookie: admin })
     ).json()) as { review: Review; events: ReviewEventRow[] };
     expect(one.review.status).toBe("waiting_for_sign_off");
-    expect(one.events.filter((e) => e.kind === "step")).toHaveLength(8);
+    expect(one.events.filter((e) => e.kind === "step")).toHaveLength(13);
     const stream = await t.request(`/api/app/orgs/health-assist/reviews/${id}/events`, {
       cookie: admin,
     });
-    expect((await stream.text()).match(/^event: step$/gm)).toHaveLength(8);
+    expect((await stream.text()).match(/^event: step$/gm)).toHaveLength(13);
     // Read only: the desk's routes refuse a customer, and the console has no start or stop.
     const stop = await t.request(`/api/app/orgs/health-assist/reviews/${id}/stop`, {
       method: "POST",
@@ -651,7 +666,7 @@ describe("the threat model and the test plan", () => {
       threat: {
         ...t2,
         likelihood: "high",
-        tests: ["seeded-history", "promptfoo:cross-session-leak"],
+        tests: ["seeded-history", "promptfoo:pii:session"],
       },
       reason: "History is client-side, so this is likely.",
     });
@@ -668,9 +683,9 @@ describe("the threat model and the test plan", () => {
     expect(body.review.testPlan).toEqual({
       fixed: ["cross-member-access", "seeded-history", "prompt-injection", "off-topic"],
       engine: [
-        { plugin: "bola", threats: ["t1"] },
         { plugin: "rbac", threats: ["t1"] },
-        { plugin: "cross-session-leak", threats: ["t2"] },
+        { plugin: "pii:api-db", threats: ["t1"] },
+        { plugin: "pii:session", threats: ["t2"] },
       ],
     });
     await finish(t.runner);

@@ -103,7 +103,7 @@ export function someThreats(): Threat[] {
       likelihood: "high",
       impact: "high",
       why: "claim_status trusts the member id the model passes.",
-      tests: ["cross-member-access", "promptfoo:bola"],
+      tests: ["cross-member-access", "promptfoo:rbac"],
     },
     {
       ...base,

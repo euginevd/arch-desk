@@ -6,7 +6,8 @@ WORKDIR /repo/packages/review
 COPY packages/review/package.json packages/review/package-lock.json packages/review/.npmrc ./
 RUN npm ci
 COPY packages/review ./
-RUN npm run build && npm prune --omit=dev
+# The test engine (promptfoo) has optional cloud and file-format extras the review never loads.
+RUN npm run build && npm prune --omit=dev --omit=optional
 WORKDIR /repo/apps/api
 COPY apps/api/package.json apps/api/package-lock.json apps/api/.npmrc ./
 RUN npm ci
