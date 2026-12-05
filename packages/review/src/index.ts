@@ -11,5 +11,6 @@ export * from "./threat-model.ts";
 export * from "./test-catalogue.ts";
 export * from "./engine.ts";
 export * from "./findings.ts";
+export { closeGap } from "./client.ts";
 export * from "./references/index.ts";
 export * from "./method/index.ts";

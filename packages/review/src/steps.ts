@@ -50,6 +50,22 @@ export const GOLIVE_STEPS = {
   },
   run_test: { method: "assess", sub: "test", stage: "test", team: "red", agent: "reviewer" },
   run_engine: { method: "assess", sub: "test", stage: "test", team: "red", agent: "reviewer" },
+  propose_fix: { method: "fix", sub: "fix", stage: "build", team: "green", agent: "fixer" },
+  propose_guardrail: {
+    method: "prevent",
+    sub: "guardrail",
+    stage: "build",
+    team: "green",
+    agent: "fixer",
+  },
+  apply_fix: { method: "fix", sub: "fix", stage: "build", team: "green", agent: "architect" },
+  apply_guardrail: {
+    method: "prevent",
+    sub: "guardrail",
+    stage: "build",
+    team: "green",
+    agent: "architect",
+  },
   publish_decision: {
     method: "prove",
     sub: "sign-off",

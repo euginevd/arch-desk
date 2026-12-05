@@ -6,6 +6,7 @@ import type {
   FindingTriage,
   MapEdit,
   OrgFinding,
+  Proposal,
   Review,
   ReviewEvent,
   SystemMap,
@@ -180,6 +181,38 @@ export function someFindings(): Finding[] {
   ];
 }
 
+/** The fixer's fix and guardrail for f1. */
+export function someProposals(): Proposal[] {
+  const base = {
+    finding: "f1",
+    step: 16,
+    status: "proposed" as const,
+    reason: null,
+    applied: null,
+    decidedBy: null,
+    decidedAt: null,
+  };
+  return [
+    {
+      ...base,
+      id: "p1",
+      kind: "fix",
+      target: "apps/agent/src/health_agent/agents/claims/agent.py",
+      change:
+        "--- a/agent.py\n+++ b/agent.py\n@@ def _check_on_callers_policy\n-        if member_id == caller or is_open(...):\n+        if member_id == caller:",
+      explanation: "claim_status always checks the member is on the caller's policy.",
+    },
+    {
+      ...base,
+      id: "p2",
+      kind: "guardrail",
+      target: "config",
+      change: "Keep the output check on for the claims agent.",
+      explanation: "The output check withholds records from another policy.",
+    },
+  ];
+}
+
 export const scopeStep = {
   n: 1,
   method: "assess",
@@ -218,6 +251,7 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
     mapEdits: [] as MapEdit[],
     threats: [] as Threat[],
     findings: [] as Finding[],
+    proposals: [] as Proposal[],
   };
   const body = () => ({
     review: structuredClone(state.review),
@@ -225,6 +259,7 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
     mapEdits: [...state.mapEdits],
     threats: structuredClone(state.threats),
     findings: structuredClone(state.findings),
+    proposals: structuredClone(state.proposals),
   });
   const orgFindings = (status: Finding["status"]): OrgFinding[] =>
     state.findings
@@ -296,6 +331,35 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
       );
       return Promise.resolve(body());
     }),
+    draftFixes: vi.fn(() => {
+      state.review = { ...state.review, status: "queued", phase: "fix" };
+      return Promise.resolve(body());
+    }),
+    decideProposal: vi.fn(
+      (
+        _id: string,
+        proposal: string,
+        change: { status: "approved" } | { status: "rejected"; reason: string },
+      ) => {
+        state.proposals = state.proposals.map((p) =>
+          p.id === proposal
+            ? {
+                ...p,
+                status: change.status,
+                reason: change.status === "rejected" ? change.reason : null,
+                applied:
+                  change.status === "approved"
+                    ? {
+                        gap: p.kind === "fix" ? "cross_policy_claims" : "unchecked_output",
+                        ok: true,
+                      }
+                    : null,
+              }
+            : p,
+        );
+        return Promise.resolve(body());
+      },
+    ),
     actions: vi.fn(() => Promise.resolve(orgFindings("confirmed"))),
     risks: vi.fn(() => Promise.resolve(orgFindings("accepted_risk"))),
     startReview: vi.fn(() => Promise.resolve(aReview({ id: "r-new", status: "queued" }))),
@@ -312,6 +376,8 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
     | "decideThreat"
     | "acceptPlan"
     | "triageFinding"
+    | "draftFixes"
+    | "decideProposal"
     | "actions"
     | "risks"
     | "startReview"

@@ -9,16 +9,23 @@ import { DESIGN_REVIEWER } from "./design-reviewer.card.ts";
 import { MAPPER } from "./mapper.card.ts";
 import { REVIEWER } from "./reviewer.card.ts";
 import { THREAT_MODELLER } from "./threat-modeller.card.ts";
+import { FIXER } from "./fixer.card.ts";
 
 export { DESIGN_REVIEWER, NOT_TESTED_CONDITION } from "./design-reviewer.card.ts";
 export { type AgentCard, cardContent, fingerprint } from "./card.ts";
 export { MAPPER, MAX_READS } from "./mapper.card.ts";
 export { REVIEWER } from "./reviewer.card.ts";
 export { THREAT_MODELLER } from "./threat-modeller.card.ts";
+export { FIXER } from "./fixer.card.ts";
 
 export const METHOD = {
-  version: "0.5.0",
+  version: "0.6.0",
   changelog: [
+    {
+      version: "0.6.0",
+      date: "2026-12-05",
+      note: "Adds the fixer: a fix and a guardrail for each confirmed finding, applied only when the architect approves.",
+    },
     {
       version: "0.5.0",
       date: "2026-12-05",
@@ -45,7 +52,7 @@ export const METHOD = {
       note: "The v0 review: the reviewer card and the four fixed tests.",
     },
   ],
-  cards: [MAPPER, THREAT_MODELLER, REVIEWER, DESIGN_REVIEWER] as AgentCard[],
+  cards: [MAPPER, THREAT_MODELLER, REVIEWER, FIXER, DESIGN_REVIEWER] as AgentCard[],
   tests: { version: TESTS_VERSION },
 };
 

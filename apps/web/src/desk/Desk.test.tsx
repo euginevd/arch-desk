@@ -9,6 +9,7 @@ import {
   fakeReviews,
   scopeStep,
   someFindings,
+  someProposals,
   someThreats,
   testStep,
 } from "../test-utils/reviews";
@@ -620,6 +621,43 @@ describe("findings", () => {
     });
     expect(await within(table).findByText("Same leak as f1.")).toBeVisible();
     expect(within(table).getByText("2 findings, 0 to triage")).toBeVisible();
+  });
+});
+
+describe("fix and prevent", () => {
+  it("drafts fixes for the confirmed findings, then approves one and rejects the other with a reason", async () => {
+    const user = userEvent.setup();
+    const [f1, f2] = someFindings();
+    if (!f1 || !f2) throw new Error("no findings");
+    reviews = fakeReviews(aReview({ status: "waiting_for_sign_off" }));
+    reviews.state.findings = [{ ...f1, status: "confirmed", owner: "Platform team" }, f2];
+    go("#/reviews/r-1");
+    const { unmount } = render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("tab", { name: "Fixes" }));
+    const fixes = await screen.findByRole("region", { name: "Fix and prevent" });
+    await user.click(within(fixes).getByRole("button", { name: "Draft fixes for 1 finding" }));
+    expect(reviews.calls.draftFixes).toHaveBeenCalledWith("r-1");
+    unmount();
+
+    reviews.state.review = { ...reviews.state.review, status: "waiting_for_sign_off" };
+    reviews.state.proposals = someProposals();
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("tab", { name: "Fixes" }));
+    const ready = await screen.findByRole("region", { name: "Fix and prevent" });
+    expect(within(ready).getByText("2 proposals, 2 waiting for you")).toBeVisible();
+    expect(within(ready).getByText(/^\+\s+if member_id == caller:/)).toHaveClass("diff-add");
+    await user.click(within(ready).getByRole("button", { name: "Approve p1" }));
+    expect(reviews.calls.decideProposal).toHaveBeenCalledWith("r-1", "p1", { status: "approved" });
+    expect(
+      await within(ready).findByText("Applied: closed cross_policy_claims on the local target."),
+    ).toBeVisible();
+    await user.click(within(ready).getByRole("button", { name: "Reject p2" }));
+    await user.type(within(ready).getByRole("textbox", { name: "Why" }), "Not this one.");
+    await user.click(within(ready).getByRole("button", { name: "Reject" }));
+    expect(reviews.calls.decideProposal).toHaveBeenLastCalledWith("r-1", "p2", {
+      status: "rejected",
+      reason: "Not this one.",
+    });
   });
 });
 

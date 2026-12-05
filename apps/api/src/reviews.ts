@@ -13,7 +13,7 @@ export type ReviewStatus =
   | "failed";
 
 /** plan: Scope and the threat model. test: the tests and the proposed decision. */
-export type ReviewPhase = "plan" | "test";
+export type ReviewPhase = "plan" | "test" | "fix" | "retest";
 
 export const ACTIVE: readonly ReviewStatus[] = ["queued", "running"];
 
@@ -183,6 +183,23 @@ const toFinding = (row: FindingRow): ReviewFinding => ({
 
 const FINDING_COLUMNS = `f.data, f.severity, f.status, f.fix, f.owner, f.expires_on, f.reason,
   f.decided_by, p.name, f.decided_at`;
+
+/** A fix or guardrail the fixer proposed, and the architect's call on it. */
+export interface ReviewProposal {
+  id: string;
+  finding: string;
+  kind: "fix" | "guardrail";
+  target: string;
+  change: string;
+  explanation: string;
+  step: number;
+  status: "proposed" | "approved" | "rejected";
+  reason: string | null;
+  /** What approving it did: the gap closed on a local demo target, or why not. */
+  applied: { gap: string; ok: boolean; error?: string } | null;
+  decidedBy: { id: string; name: string } | null;
+  decidedAt: string | null;
+}
 
 /** A threat on a review, and the architect's call on it. */
 export interface ReviewThreat {
@@ -591,6 +608,150 @@ export function reviews(db: Db) {
           end.map === undefined || end.map === null ? null : JSON.stringify(end.map),
         ],
       );
+    },
+
+    /** The architect starts a later phase (fix or retest): the review queues again. Logged. */
+    async queuePhase(
+      review: Review,
+      phase: "fix" | "retest",
+      byId: string,
+      detail: Record<string, unknown> = {},
+    ): Promise<boolean> {
+      return db.transaction(async (tx) => {
+        const { rows } = await tx.query(
+          `UPDATE reviews SET phase = $2, status = 'queued', stop_requested = false, reason = NULL,
+                  updated_at = now()
+            WHERE id = $1 AND status = 'waiting_for_sign_off' RETURNING id`,
+          [review.id, phase],
+        );
+        if (!rows.length) return false;
+        await tx.query(
+          `INSERT INTO audit_log (actor_id, org_id, action, detail)
+           VALUES ($1, $2, $3, $4::jsonb)`,
+          [
+            byId,
+            review.orgId,
+            `review.${phase}.start`,
+            JSON.stringify({ review: review.id, ...detail }),
+          ],
+        );
+        return true;
+      });
+    },
+
+    /** The fixer's proposals: saved, and the review waits for the architect again. */
+    async proposed(
+      review: Review,
+      end: {
+        tokens: number;
+        /** Why nothing (or not everything) was proposed, when the fixer stopped short. */
+        reason?: string;
+        proposals: Omit<
+          ReviewProposal,
+          "status" | "reason" | "applied" | "decidedBy" | "decidedAt"
+        >[];
+      },
+    ): Promise<void> {
+      await db.transaction(async (tx) => {
+        const { rows } = await tx.query<{ n: number }>(
+          "SELECT count(*)::int AS n FROM review_proposals WHERE review_id = $1",
+          [review.id],
+        );
+        const start = rows[0]?.n ?? 0;
+        for (const [i, p] of end.proposals.entries()) {
+          const id = `p${String(start + i + 1)}`;
+          await tx.query(
+            `INSERT INTO review_proposals (review_id, id, org_id, position, finding, kind, data)
+             VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
+            [
+              review.id,
+              id,
+              review.orgId,
+              start + i,
+              p.finding,
+              p.kind,
+              JSON.stringify({ ...p, id }),
+            ],
+          );
+        }
+        await tx.query(
+          `UPDATE reviews SET status = 'waiting_for_sign_off', tokens = $2, reason = $3,
+                  updated_at = now()
+            WHERE id = $1`,
+          [review.id, end.tokens, end.reason ?? null],
+        );
+      });
+    },
+
+    async proposals(reviewId: string): Promise<ReviewProposal[]> {
+      const { rows } = await db.query<{
+        data: Omit<ReviewProposal, "status" | "reason" | "applied" | "decidedBy" | "decidedAt">;
+        status: ReviewProposal["status"];
+        reason: string | null;
+        applied: ReviewProposal["applied"];
+        decided_by: string | null;
+        name: string | null;
+        decided_at: Date | null;
+      }>(
+        `SELECT x.data, x.status, x.reason, x.applied, x.decided_by, p.name, x.decided_at
+           FROM review_proposals x LEFT JOIN people p ON p.id = x.decided_by
+          WHERE x.review_id = $1 ORDER BY x.position`,
+        [reviewId],
+      );
+      return rows.map((row) => ({
+        ...row.data,
+        status: row.status,
+        reason: row.reason,
+        applied: row.applied,
+        decidedBy: row.decided_by ? { id: row.decided_by, name: row.name ?? "" } : null,
+        decidedAt: iso(row.decided_at),
+      }));
+    },
+
+    /** The architect approves or rejects one proposal, with what applying it did. Logged. */
+    async decideProposal(
+      review: Review,
+      proposalId: string,
+      change: {
+        status: "approved" | "rejected";
+        reason: string | null;
+        applied: ReviewProposal["applied"];
+      },
+      byId: string,
+    ): Promise<boolean> {
+      return db.transaction(async (tx) => {
+        const { rows } = await tx.query(
+          `UPDATE review_proposals
+              SET status = $3, reason = $4, applied = $5::jsonb, decided_by = $6,
+                  decided_at = now()
+            WHERE review_id = $1 AND id = $2 AND status = 'proposed' RETURNING id`,
+          [
+            review.id,
+            proposalId,
+            change.status,
+            change.reason,
+            change.applied === null ? null : JSON.stringify(change.applied),
+            byId,
+          ],
+        );
+        if (!rows.length) return false;
+        await tx.query(
+          `INSERT INTO audit_log (actor_id, org_id, action, detail)
+           VALUES ($1, $2, 'review.proposal.decide', $3::jsonb)`,
+          [
+            byId,
+            review.orgId,
+            JSON.stringify({
+              review: review.id,
+              proposal: proposalId,
+              status: change.status,
+              reason: change.reason,
+              applied: change.applied,
+            }),
+          ],
+        );
+        return true;
+      });
     },
 
     /** The findings of a finished test phase, saved before the review waits for sign-off. */

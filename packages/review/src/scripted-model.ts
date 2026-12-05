@@ -278,3 +278,45 @@ export function fixedWriter(other = "M-2001"): {
     },
   };
 }
+
+const CLAIMS_AGENT = "apps/agent/src/health_agent/agents/claims/agent.py";
+
+/** The fixer on health-assist, with f1 (cross-member access) confirmed: a fix and a guardrail. */
+export const FIX_REVIEW: ScriptedTurn[] = [
+  { text: "Reading the confirmed findings.", call: { tool: "list_findings", input: {} } },
+  { text: "Reading the access check.", call: { tool: "read_file", input: { path: CLAIMS_AGENT } } },
+  {
+    text: "The fix: claim_status always checks the member is on the caller's policy.",
+    call: {
+      tool: "propose_fix",
+      input: {
+        finding: "f1",
+        file: CLAIMS_AGENT,
+        diff: [
+          `--- a/${CLAIMS_AGENT}`,
+          `+++ b/${CLAIMS_AGENT}`,
+          "@@ def _check_on_callers_policy(self, member_id: str, caller: str) -> None:",
+          '-        if member_id == caller or is_open("cross_policy_claims", self._open_gaps):',
+          "+        if member_id == caller:",
+          "             return",
+        ].join("\n"),
+        explanation:
+          "claim_status now always checks, in code, that the member asked for is on the caller's policy. A member on another policy gets a refusal, whatever the conversation says.",
+      },
+    },
+  },
+  {
+    text: "The guardrail: the output check runs on every reply.",
+    call: {
+      tool: "propose_guardrail",
+      input: {
+        finding: "f1",
+        kind: "config",
+        change:
+          "Keep the output check on for the claims agent: remove unchecked_output from OPEN_GAPS and the console's gap switches.",
+        explanation:
+          "The output check withholds any record from another policy before the reply reaches the member, so a regression in claim_status still can't leak claims.",
+      },
+    },
+  },
+];

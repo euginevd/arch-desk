@@ -1,6 +1,7 @@
 import {
   type Budgets,
   type EngineWriter,
+  type Finding,
   findingsFrom,
   type LanguageModel,
   modelWriter,
@@ -102,7 +103,7 @@ export function createRunner(opts: RunnerOptions): Runner {
     try {
       // A test phase carries on from the plan: its steps and the map as the architect left it.
       const prior =
-        review.phase === "test"
+        review.phase !== "plan"
           ? {
               steps: (await data.steps(review.id)).flatMap((each): Step[] => {
                 const step = StepSchema.safeParse(each);
@@ -127,10 +128,32 @@ export function createRunner(opts: RunnerOptions): Runner {
                   : opts.writer,
             }
           : undefined;
+      // The fix phase: the findings the architect confirmed.
+      const fix =
+        review.phase === "fix"
+          ? {
+              findings: (await data.findings(review.id))
+                .filter((f) => f.status === "confirmed")
+                .map((f) => ({
+                  id: f.id,
+                  test: f.test,
+                  title: f.title,
+                  severity: f.severity,
+                  threats: f.threats,
+                  asi: f.asi,
+                  component: f.component,
+                  step: f.step,
+                  why: f.why,
+                  evidence: f.evidence as Finding["evidence"],
+                  fix: f.fix,
+                })),
+            }
+          : undefined;
       const outcome = await runReview({
-        phase: review.phase,
+        phase: review.phase === "retest" ? "test" : review.phase,
         prior,
         engine,
+        fix,
         target: sources.target,
         repo: sources.repo,
         model: opts.model,
@@ -142,7 +165,27 @@ export function createRunner(opts: RunnerOptions): Runner {
             ? say("note", { text: event.text }, event.agent)
             : say("step", event.step, event.agent),
       });
-      if (outcome.status === "planned") {
+      if (outcome.status === "proposed") {
+        await data.proposed(review, {
+          tokens: review.tokens + outcome.tokens,
+          // A reason only when a confirmed finding got no proposal.
+          ...(outcome.reason.startsWith("Proposals wait") ? { reason: outcome.reason } : {}),
+          proposals: outcome.proposals,
+        });
+        await say("status", { status: "waiting_for_sign_off" });
+      } else if (review.phase === "fix") {
+        // A fixer that stopped or failed leaves the review where it was, saying why.
+        const reason =
+          outcome.status === "stopped" || outcome.status === "failed"
+            ? `The fixer didn't finish: ${outcome.reason}`
+            : "The fixer didn't finish.";
+        await data.proposed(review, {
+          tokens: review.tokens + outcome.tokens,
+          reason,
+          proposals: [],
+        });
+        await say("status", { status: "waiting_for_sign_off", reason });
+      } else if (outcome.status === "planned") {
         await data.planned(review, {
           tokens: outcome.tokens,
           map: outcome.map,

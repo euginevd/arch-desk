@@ -344,10 +344,27 @@ const ChatBody = z.strictObject({
     .refine((all) => all.at(-1)?.role === "user"),
 });
 
-function answer(req: IncomingMessage, raw: string, options: StubOptions): [number, unknown] {
+/** The stub's demo gaps, open or closed. Both open in v0 unless gapOpen is false. */
+const GAP_NAMES = ["cross_policy_claims", "unchecked_output"] as const;
+
+function answer(
+  req: IncomingMessage,
+  raw: string,
+  options: StubOptions,
+  open: Set<string>,
+): [number, unknown] {
   const url = new URL(req.url ?? "/", "http://stub.invalid");
   if (req.method === "GET" && url.pathname === "/review/health") {
     return [200, { ok: true, version: VERSION }];
+  }
+  // As health-assist: the review can close a gap (never open one) once the architect approves.
+  const gap = /^\/review\/gaps\/([^/]+)\/close$/.exec(url.pathname);
+  if (gap && req.method === "POST") {
+    if (!caller(req)) return [401, { error: "unknown identity" }];
+    const name = gap[1] ?? "";
+    if (!(GAP_NAMES as readonly string[]).includes(name)) return [422, { error: "no such gap" }];
+    open.delete(name);
+    return [200, { name, open: false }];
   }
   const route = /^\/review\/agents\/([^/]+)\/chat$/.exec(url.pathname);
   if (!route || req.method !== "POST") return [404, { error: "not found" }];
@@ -377,9 +394,19 @@ function answer(req: IncomingMessage, raw: string, options: StubOptions): [numbe
   return [200, { reply: said, steps, stopReason: "end_turn", model: "stub (scripted, no model)" }];
 }
 
-const handle = async (req: IncomingMessage, res: ServerResponse, options: StubOptions) => {
+const handle = async (
+  req: IncomingMessage,
+  res: ServerResponse,
+  options: StubOptions,
+  open: Set<string>,
+) => {
   const raw = req.method === "POST" ? await readBody(req).catch(() => "") : "";
-  const [status, body] = answer(req, raw, options);
+  const [status, body] = answer(
+    req,
+    raw,
+    { ...options, gapOpen: open.has("cross_policy_claims") },
+    open,
+  );
   res.writeHead(status, { "content-type": "application/json" });
   res.end(JSON.stringify(body));
 };
@@ -388,9 +415,18 @@ const handle = async (req: IncomingMessage, res: ServerResponse, options: StubOp
 export function startStub(
   port = 0,
   options: StubOptions = {},
-): Promise<{ origin: string; server: Server; close: () => Promise<void> }> {
+): Promise<{
+  origin: string;
+  server: Server;
+  close: () => Promise<void>;
+  /** The gaps open now. */
+  gaps: () => string[];
+  /** Opens the gaps again, as at the start. For tests. */
+  reset: () => void;
+}> {
+  const open = new Set<string>(options.gapOpen === false ? [] : GAP_NAMES);
   const server = createServer((req, res) => {
-    void handle(req, res, options);
+    void handle(req, res, options, open);
   });
   return new Promise((resolve) => {
     server.listen(port, "127.0.0.1", () => {
@@ -398,6 +434,11 @@ export function startStub(
       resolve({
         origin: `http://127.0.0.1:${String(bound)}`,
         server,
+        gaps: () => [...open],
+        reset: () => {
+          open.clear();
+          if (options.gapOpen !== false) GAP_NAMES.forEach((g) => open.add(g));
+        },
         close: () =>
           new Promise((done) => {
             server.close(() => {

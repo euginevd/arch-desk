@@ -257,6 +257,22 @@ export type FindingTriage =
   | { status: "accepted_risk"; owner: string; expiresOn: string; reason: string }
   | { status: "open" };
 
+export const ProposalSchema = z.object({
+  id: z.string(),
+  finding: z.string(),
+  kind: z.enum(["fix", "guardrail"]),
+  target: z.string(),
+  change: z.string(),
+  explanation: z.string(),
+  step: z.number(),
+  status: z.enum(["proposed", "approved", "rejected"]),
+  reason: z.string().nullable(),
+  applied: z.object({ gap: z.string(), ok: z.boolean(), error: z.string().optional() }).nullable(),
+  decidedBy: z.object({ id: z.string(), name: z.string() }).nullable(),
+  decidedAt: z.string().nullable(),
+});
+export type Proposal = z.infer<typeof ProposalSchema>;
+
 export const MapEditSchema = z.object({
   by: z.object({ id: z.string(), name: z.string() }),
   at: z.string(),
@@ -281,7 +297,7 @@ export const ReviewSchema = z.object({
   proposed: ProposedSchema.nullable().catch(null),
   systemMap: SystemMapSchema.nullable().catch(null),
   mapUpdatedAt: z.string().nullable(),
-  phase: z.enum(["plan", "test"]).catch("test"),
+  phase: z.enum(["plan", "test", "fix", "retest"]).catch("test"),
   threatSummary: z.string().nullable().catch(null),
   testPlan: z
     .object({
@@ -401,6 +417,7 @@ const ReviewBodySchema = z.object({
   mapEdits: z.array(MapEditSchema).default([]),
   threats: z.array(ThreatSchema).default([]),
   findings: z.array(FindingSchema).default([]),
+  proposals: z.array(ProposalSchema).default([]),
 });
 export type ReviewBody = z.infer<typeof ReviewBodySchema>;
 
@@ -520,6 +537,27 @@ export function createApi(side: Side) {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(triage),
+          },
+        ),
+      );
+    },
+    /** Asks the fixer for a fix and a guardrail for each confirmed finding. Desk only. */
+    async draftFixes(id: string): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(await post(`/reviews/${encodeURIComponent(id)}/fix`));
+    },
+    /** The architect's call on one proposal: approve (applies it) or reject with a reason. */
+    async decideProposal(
+      id: string,
+      proposal: string,
+      change: { status: "approved" } | { status: "rejected"; reason: string },
+    ): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(
+        await call(
+          `${prefix}/reviews/${encodeURIComponent(id)}/proposals/${encodeURIComponent(proposal)}`,
+          {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(change),
           },
         ),
       );

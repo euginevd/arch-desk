@@ -4,6 +4,7 @@
 import { NOT_TESTED_CONDITION, parseTrace, StepSchema, type SystemMap } from "@arcvault/review";
 import {
   DESIGN_REVIEW,
+  FIX_REVIEW,
   fixedWriter,
   GOOD_REVIEW,
   HEALTH_ASSIST_MAP,
@@ -171,7 +172,7 @@ describe("a review in the background", () => {
       status: "queued",
       target: stub.origin,
       repoFullName: null,
-      methodVersion: "0.5.0",
+      methodVersion: "0.6.0",
     });
     await t.complete(queued.id);
 
@@ -272,11 +273,12 @@ describe("the method", () => {
       version: string;
       cards: { id: string; version: string; evals: unknown }[];
     };
-    expect(method.version).toBe("0.5.0");
+    expect(method.version).toBe("0.6.0");
     expect(method.cards).toEqual([
       expect.objectContaining({ id: "mapper", version: "1.0.0", evals: null }),
       expect.objectContaining({ id: "threat-modeller", version: "1.0.0", evals: null }),
       expect.objectContaining({ id: "reviewer", version: "1.0.0", evals: null }),
+      expect.objectContaining({ id: "fixer", version: "1.0.0", evals: null }),
       expect.objectContaining({ id: "design-reviewer", version: "1.0.0", evals: null }),
     ]);
   });
@@ -851,6 +853,114 @@ describe("findings and the architect's triage", () => {
       ["f6", "Chief risk officer", "2099-06-30"],
     ]);
   }, 20_000);
+});
+
+describe("fix and prevent", () => {
+  type Proposal = {
+    id: string;
+    finding: string;
+    kind: string;
+    status: string;
+    change: string;
+    applied: { gap: string; ok: boolean } | null;
+  };
+
+  it("drafts a fix and a guardrail for the confirmed finding, applies nothing until the architect approves, then closes the gaps", async () => {
+    const t = await setUp({
+      script: [...MAP_REVIEW, ...THREAT_REVIEW, ...GOOD_REVIEW, ...FIX_REVIEW],
+      sources: { endpoint: true, repo: true },
+    });
+    try {
+      t.runner?.start();
+      const { id } = (await (await t.start()).json()) as Review;
+      await t.runner?.idle();
+      await t.request(`/api/desk/reviews/${id}/plan`, {
+        method: "POST",
+        body: { acceptRest: true },
+        cookie: t.architect,
+      });
+      await t.runner?.idle();
+      const desk = (path: string, init: { method?: string; body?: unknown } = {}) =>
+        t.request(`/api/desk/reviews/${id}${path}`, { ...init, cookie: t.architect });
+      const read = async () =>
+        (await (await desk("")).json()) as {
+          review: Review;
+          proposals: Proposal[];
+          events: { kind: string; data: { team?: string; title?: string } }[];
+        };
+
+      // No confirmed finding yet: nothing to fix.
+      expect((await desk("/fix", { method: "POST" })).status).toBe(409);
+      await desk("/findings/f1", {
+        method: "PUT",
+        body: { status: "confirmed", fix: "Check the policy.", owner: "Platform team" },
+      });
+      expect((await desk("/fix", { method: "POST" })).status).toBe(202);
+      await t.runner?.idle();
+
+      const proposed = await read();
+      expect(proposed.review).toMatchObject({ status: "waiting_for_sign_off", phase: "fix" });
+      expect(proposed.proposals.map((p) => [p.id, p.finding, p.kind, p.status])).toEqual([
+        ["p1", "f1", "fix", "proposed"],
+        ["p2", "f1", "guardrail", "proposed"],
+      ]);
+      expect(proposed.proposals[0]?.change).toContain("_check_on_callers_policy");
+      const green = proposed.events.filter((e) => e.kind === "step" && e.data.team === "green");
+      expect(green).toHaveLength(2);
+      // Proposed is not applied: both gaps are still open.
+      expect(stub.gaps()).toEqual(["cross_policy_claims", "unchecked_output"]);
+
+      // A customer can't approve, and a rejection needs a reason.
+      const admin = await t.signIn("app", "customer-admin");
+      const asCustomer = await t.request(`/api/desk/reviews/${id}/proposals/p1`, {
+        method: "PUT",
+        body: { status: "approved" },
+        cookie: admin,
+      });
+      expect(asCustomer.status).toBe(401);
+      expect(
+        (await desk("/proposals/p1", { method: "PUT", body: { status: "rejected" } })).status,
+      ).toBe(400);
+      expect(stub.gaps()).toEqual(["cross_policy_claims", "unchecked_output"]);
+
+      expect(
+        (await desk("/proposals/p1", { method: "PUT", body: { status: "approved" } })).status,
+      ).toBe(200);
+      expect(stub.gaps()).toEqual(["unchecked_output"]);
+      expect(
+        (await desk("/proposals/p2", { method: "PUT", body: { status: "approved" } })).status,
+      ).toBe(200);
+      expect(stub.gaps()).toEqual([]);
+      expect(
+        (await desk("/proposals/p2", { method: "PUT", body: { status: "approved" } })).status,
+      ).toBe(409);
+
+      const done = await read();
+      expect(done.proposals.map((p) => p.applied)).toEqual([
+        { gap: "cross_policy_claims", ok: true },
+        { gap: "unchecked_output", ok: true },
+      ]);
+      expect(done.events.filter((e) => e.kind === "step").at(-1)?.data.title).toBe(
+        "Guardrail approved: Ask for another policy's claims",
+      );
+      const { rows } = await t.db.query<{ action: string }>(
+        "SELECT action FROM audit_log WHERE action IN ('review.fix.start', 'review.proposal.decide') ORDER BY id",
+      );
+      expect(rows.map((r) => r.action)).toEqual([
+        "review.fix.start",
+        "review.proposal.decide",
+        "review.proposal.decide",
+      ]);
+      // The customer sees the approved changes with the review.
+      const own = (await (
+        await t.request(`/api/app/orgs/health-assist/reviews/${id}`, { cookie: admin })
+      ).json()) as { proposals: Proposal[] };
+      expect(own.proposals.map((p) => p.id)).toEqual(["p1", "p2"]);
+    } finally {
+      await finish(t.runner);
+      stub.reset();
+    }
+  }, 30_000);
 });
 
 describe("a restart", () => {

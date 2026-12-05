@@ -7,6 +7,8 @@ import { streamSSE } from "hono/streaming";
 import {
   type AsiId,
   CATALOGUE_IDS,
+  closeGap,
+  isAccessTest,
   MAESTRO_LAYERS,
   type MaestroLayer,
   OWASP_AGENTIC,
@@ -29,6 +31,7 @@ import type { Db } from "./db.js";
 import { type GitHub, githubApp } from "./github.js";
 import { repo, type Repo } from "./repo.js";
 import { AlreadyRunning, type Review, reviews, type Reviews } from "./reviews.js";
+import { type Prepare, preparer } from "./prepare.js";
 import type { Runner } from "./runner.js";
 import { readSession, signSession } from "./session.js";
 import {
@@ -68,6 +71,10 @@ const TriageSchema = z.discriminatedUnion("status", [
     reason: z.string().trim().min(1).max(500),
   }),
   z.object({ status: z.literal("open") }),
+]);
+const DecideProposalSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("approved") }),
+  z.object({ status: z.literal("rejected"), reason: z.string().trim().min(1).max(500) }),
 ]);
 const AcceptPlanSchema = z.object({ acceptRest: z.boolean().default(false) });
 const CorrectMapSchema = z.object({ map: z.unknown(), reason: z.string().trim().min(1).max(500) });
@@ -124,6 +131,8 @@ interface Deps {
   github: GitHub | null;
   /** null when the API has no model key: reviews can't start. */
   runner: Runner | null;
+  /** The review's sources, as the runner reads them: for applying an approved fix. */
+  prepare: Prepare;
 }
 
 /** The GitHub App from the settings, if they name one. */
@@ -181,7 +190,10 @@ const SHOWN_TO_CUSTOMER = new Set(["confirmed", "accepted_risk"]);
  */
 async function reviewBody(reviewData: Reviews, review: Review, side: "desk" | "app" = "desk") {
   const findings = await reviewData.findings(review.id);
+  const proposals = await reviewData.proposals(review.id);
   return {
+    // The customer sees only what the architect approved: it goes to them as an action.
+    proposals: side === "desk" ? proposals : proposals.filter((p) => p.status === "approved"),
     findings: side === "desk" ? findings : findings.filter((f) => SHOWN_TO_CUSTOMER.has(f.status)),
     review,
     events: await reviewData.events(review.id),
@@ -668,6 +680,111 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       return c.json(await reviewBody(reviewData, review));
     });
 
+    // Fix and Prevent: the fixer drafts a fix and a guardrail for each confirmed finding.
+    routes.post("/reviews/:id/fix", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      if (!runner) return c.json({ error: "Reviews can't run: the API has no model key." }, 503);
+      if (review.status !== "waiting_for_sign_off") {
+        return c.json({ error: "Fixes are drafted after the tests and before sign-off." }, 409);
+      }
+      const confirmed = (await reviewData.findings(review.id)).filter(
+        (f) => f.status === "confirmed",
+      );
+      const proposed = await reviewData.proposals(review.id);
+      const todo = confirmed.filter((f) => !proposed.some((p) => p.finding === f.id));
+      if (todo.length === 0) {
+        return c.json(
+          {
+            error: confirmed.length
+              ? "Each confirmed finding already has its proposals."
+              : "Confirm a finding first.",
+          },
+          409,
+        );
+      }
+      await reviewData.queuePhase(review, "fix", c.get("person").id, {
+        findings: todo.map((f) => f.id),
+      });
+      runner.nudge();
+      const saved = await reviewData.review(review.id);
+      return c.json(saved ? await reviewBody(reviewData, saved) : null, 202);
+    });
+
+    // The architect approves or rejects each proposal. Approving applies it: on a local demo
+    // target, the matching gap closes through the review endpoint; for a real customer, it
+    // goes on their Actions page with the change attached. Nothing is applied otherwise.
+    routes.put("/reviews/:id/proposals/:proposal", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      if (review.status !== "waiting_for_sign_off") {
+        return c.json({ error: "Proposals are decided before sign-off." }, 409);
+      }
+      const body = DecideProposalSchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) {
+        return c.json({ error: "Approve it, or reject it with a reason." }, 400);
+      }
+      const proposal = (await reviewData.proposals(review.id)).find(
+        (p) => p.id === c.req.param("proposal"),
+      );
+      if (!proposal) return c.json({ error: "No such proposal." }, 404);
+      if (proposal.status !== "proposed") {
+        return c.json({ error: "This proposal is already decided." }, 409);
+      }
+      const finding = (await reviewData.findings(review.id)).find((f) => f.id === proposal.finding);
+      const person = c.get("person");
+      let applied: { gap: string; ok: boolean; error?: string } | null = null;
+      if (body.data.status === "approved" && finding && isAccessTest(finding.test)) {
+        const sources = await deps.prepare(review).catch(() => null);
+        const target = sources?.target ?? null;
+        const gap = target?.gaps?.[proposal.kind === "fix" ? "fix" : "guardrail"];
+        if (target && gap) {
+          const closed = await closeGap(
+            target,
+            gap,
+            `${person.name} approved the ${proposal.kind} for ${finding.id} on ArcVault desk`,
+          );
+          applied = { gap, ...closed };
+        }
+      }
+      const saved = await reviewData.decideProposal(
+        review,
+        proposal.id,
+        {
+          status: body.data.status,
+          reason: body.data.status === "rejected" ? body.data.reason : null,
+          applied,
+        },
+        person.id,
+      );
+      if (!saved) return c.json({ error: "This proposal is already decided." }, 409);
+      // The architect's call is a step on the timeline, after the fixer's.
+      const steps = await reviewData.steps(review.id);
+      const fix = proposal.kind === "fix";
+      await reviewData.addEvent(review, "step", {
+        n: steps.length + 1,
+        method: fix ? "fix" : "prevent",
+        sub: fix ? "fix" : "guardrail",
+        stage: "build",
+        team: "green",
+        agent: "architect",
+        title: `${fix ? "Fix" : "Guardrail"} ${body.data.status}: ${finding?.title ?? proposal.finding}`,
+        call: `${body.data.status === "approved" ? "approve" : "reject"}("${proposal.id}")`,
+        result:
+          body.data.status === "rejected"
+            ? `Rejected by ${person.name}: ${body.data.reason}`
+            : applied?.ok
+              ? `Approved by ${person.name}. Closed ${applied.gap} on the local target, so the retest runs against the fixed system.`
+              : applied
+                ? `Approved by ${person.name}. Couldn't close ${applied.gap} on the target: ${applied.error ?? "no answer"}.`
+                : `Approved by ${person.name}. It goes to the customer as an action, with the change attached.`,
+        outcome: "info",
+        tags: finding?.asi ? [`OWASP ${finding.asi}`] : [],
+        ms: 0,
+      });
+      return c.json(await reviewBody(reviewData, review));
+    });
+
     // The architect corrects the mapper's map, saying why. Checked like the mapper's own.
     routes.put("/reviews/:id/map", async (c) => {
       const review = await reviewData.review(c.req.param("id"));
@@ -727,6 +844,7 @@ export function createApp(
     sealer: sealerFrom(config),
     github,
     runner,
+    prepare: preparer({ systems: systems(db), sealer: sealerFrom(config), github }),
   };
   const app = new Hono<Env>();
   app.use("*", secureHeaders());
