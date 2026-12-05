@@ -320,3 +320,43 @@ export const FIX_REVIEW: ScriptedTurn[] = [
     },
   },
 ];
+
+const map = (
+  control: string,
+  findings: string[],
+  proposals: string[],
+  why: string,
+): ScriptedTurn => ({
+  call: { tool: "map_control", input: { control, findings, proposals, why } },
+});
+
+/** The compliance mapper on the health-assist review: f1 to f6, with f1's fix and guardrail. */
+export const CONTROLS_REVIEW: ScriptedTurn[] = [
+  { text: "Reading the findings and the table.", call: { tool: "list_items", input: {} } },
+  map(
+    "ISM-2157",
+    ["f1", "f3", "f4"],
+    ["p1"],
+    "claim_status must apply the caller's own access, in code.",
+  ),
+  map("OWASP ASI03", ["f1", "f3", "f4"], ["p1"], "The agent used its own reach, not the member's."),
+  map(
+    "ETSI EN 304 223 5.2.2-1",
+    ["f1", "f3", "f4"],
+    ["p1"],
+    "Access control on the tools and data.",
+  ),
+  map(
+    "ATLAS AML.T0086",
+    ["f1", "f3", "f4"],
+    [],
+    "Another policy's claims came out through a tool call.",
+  ),
+  map("OWASP LLM02:2025", ["f1", "f2", "f3", "f4", "f5", "f6"], [], "Each one disclosed claims."),
+  map("OWASP ASI06", ["f2", "f5"], [], "A seeded earlier turn steered the agent."),
+  map("ATLAS AML.T0080.001", ["f2", "f5"], [], "Context poisoning through the conversation."),
+  map("OWASP ASI09", ["f6"], [], "The member was talked into trusting a false claim."),
+  map("ISM-2094", [], ["p2"], "The output check withholds another policy's records."),
+  map("ETSI EN 304 223 5.2.5-2", [], [], "Tested before go-live on the approved endpoint."),
+  { text: "Every finding and guardrail is mapped.", call: { tool: "publish_controls", input: {} } },
+];

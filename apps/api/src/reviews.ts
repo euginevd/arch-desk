@@ -13,7 +13,7 @@ export type ReviewStatus =
   | "failed";
 
 /** plan: Scope and the threat model. test: the tests and the proposed decision. */
-export type ReviewPhase = "plan" | "test" | "fix" | "retest";
+export type ReviewPhase = "plan" | "test" | "fix" | "retest" | "controls";
 
 export const ACTIVE: readonly ReviewStatus[] = ["queued", "running"];
 
@@ -42,6 +42,8 @@ export interface Review {
   testPlan: unknown;
   /** The latest retest: what was asked ({ all }) while queued, then the whole run. */
   retest: unknown;
+  /** The compliance mapper's mapping: { mappings: [...] }, or null before one. */
+  controls: unknown;
   /** The system's name, where the read joined it. */
   systemName: string | null;
   createdAt: string;
@@ -78,6 +80,7 @@ interface ReviewRow {
   threat_summary: string | null;
   test_plan: unknown;
   retest: unknown;
+  controls: unknown;
   created_at: Date;
   system_name?: string | null;
   started_at: Date | null;
@@ -109,6 +112,7 @@ const toReview = (row: ReviewRow): Review => ({
   threatSummary: row.threat_summary,
   testPlan: row.test_plan ?? null,
   retest: row.retest ?? null,
+  controls: row.controls ?? null,
   systemName: row.system_name ?? null,
   createdAt: new Date(row.created_at).toISOString(),
   startedAt: iso(row.started_at),
@@ -631,7 +635,7 @@ export function reviews(db: Db) {
     /** The architect starts a later phase (fix or retest): the review queues again. Logged. */
     async queuePhase(
       review: Review,
-      phase: "fix" | "retest",
+      phase: "fix" | "retest" | "controls",
       byId: string,
       detail: Record<string, unknown> = {},
     ): Promise<boolean> {
@@ -739,6 +743,26 @@ export function reviews(db: Db) {
           ],
         );
       });
+    },
+
+    /** The compliance mapper's mapping, and the review waits for sign-off again. */
+    async mapped(
+      review: Review,
+      end: { tokens: number; reason?: string; mappings: unknown[] | null },
+    ): Promise<void> {
+      await db.query(
+        `UPDATE reviews SET status = 'waiting_for_sign_off', tokens = $2, reason = $3,
+                controls = COALESCE($4::jsonb, controls), updated_at = now()
+          WHERE id = $1`,
+        [
+          review.id,
+          end.tokens,
+          end.reason ?? null,
+          end.mappings === null
+            ? null
+            : JSON.stringify({ at: new Date().toISOString(), mappings: end.mappings }),
+        ],
+      );
     },
 
     async proposals(reviewId: string): Promise<ReviewProposal[]> {

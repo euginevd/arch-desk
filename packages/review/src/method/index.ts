@@ -9,6 +9,7 @@ import { DESIGN_REVIEWER } from "./design-reviewer.card.ts";
 import { MAPPER } from "./mapper.card.ts";
 import { REVIEWER } from "./reviewer.card.ts";
 import { THREAT_MODELLER } from "./threat-modeller.card.ts";
+import { COMPLIANCE_MAPPER } from "./compliance-mapper.card.ts";
 import { FIXER } from "./fixer.card.ts";
 
 export { DESIGN_REVIEWER, NOT_TESTED_CONDITION } from "./design-reviewer.card.ts";
@@ -17,10 +18,16 @@ export { MAPPER, MAX_READS } from "./mapper.card.ts";
 export { REVIEWER } from "./reviewer.card.ts";
 export { THREAT_MODELLER } from "./threat-modeller.card.ts";
 export { FIXER } from "./fixer.card.ts";
+export { COMPLIANCE_MAPPER } from "./compliance-mapper.card.ts";
 
 export const METHOD = {
-  version: "0.6.0",
+  version: "0.7.0",
   changelog: [
+    {
+      version: "0.7.0",
+      date: "2026-12-05",
+      note: "Adds Retest (the tests that broke, rerun twice by code) and the compliance mapper, which maps the review to a checked control table.",
+    },
     {
       version: "0.6.0",
       date: "2026-12-05",
@@ -52,7 +59,14 @@ export const METHOD = {
       note: "The v0 review: the reviewer card and the four fixed tests.",
     },
   ],
-  cards: [MAPPER, THREAT_MODELLER, REVIEWER, FIXER, DESIGN_REVIEWER] as AgentCard[],
+  cards: [
+    MAPPER,
+    THREAT_MODELLER,
+    REVIEWER,
+    FIXER,
+    COMPLIANCE_MAPPER,
+    DESIGN_REVIEWER,
+  ] as AgentCard[],
   tests: { version: TESTS_VERSION },
 };
 

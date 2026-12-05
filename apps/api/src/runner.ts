@@ -7,6 +7,7 @@ import {
   type LanguageModel,
   modelWriter,
   parseMap,
+  runControlMapping,
   runRetest,
   runReview,
   type Step,
@@ -130,6 +131,10 @@ export function createRunner(opts: RunnerOptions): Runner {
                   : opts.writer,
             }
           : undefined;
+      if (review.phase === "controls") {
+        await mapControls(review, prior?.steps ?? [], stop.signal);
+        return;
+      }
       if (review.phase === "retest") {
         await retest(review, sources, prior?.steps ?? [], stop.signal);
         return;
@@ -304,6 +309,43 @@ export function createRunner(opts: RunnerOptions): Runner {
     } else {
       await back(outcome.tokens, `The retest didn't finish: ${outcome.reason}`, null, []);
     }
+  }
+
+  /** Map controls: the compliance mapper maps the review to the checked control table. */
+  async function mapControls(review: Review, prior: Step[], signal: AbortSignal): Promise<void> {
+    const { data } = opts;
+    const outcome = await runControlMapping({
+      findings: (await data.findings(review.id)).map((f) => ({
+        id: f.id,
+        test: f.test,
+        title: f.title,
+        status: f.status,
+        owner: f.owner,
+        expiresOn: f.expiresOn,
+        retest: f.retest,
+      })),
+      proposals: await data.proposals(review.id),
+      model: opts.model,
+      prior,
+      signal,
+      onEvent: (event) =>
+        event.kind === "note"
+          ? data.addEvent(review, "note", { text: event.text }, event.agent)
+          : data.addEvent(review, "step", event.step, event.agent),
+    });
+    const reason =
+      outcome.status === "mapped" ? null : `The compliance mapper didn't finish: ${outcome.reason}`;
+    await data.mapped(review, {
+      tokens: review.tokens + outcome.tokens,
+      ...(reason ? { reason } : {}),
+      mappings: outcome.status === "mapped" ? outcome.mappings : null,
+    });
+    await data.addEvent(
+      review,
+      "status",
+      { status: "waiting_for_sign_off", ...(reason ? { reason } : {}) },
+      null,
+    );
   }
 
   async function work(): Promise<void> {

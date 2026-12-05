@@ -8,6 +8,8 @@ import {
   type AsiId,
   CATALOGUE_IDS,
   closeGap,
+  assessControls,
+  type ControlMapping,
   isAccessTest,
   MAESTRO_LAYERS,
   type MaestroLayer,
@@ -193,7 +195,24 @@ const SHOWN_TO_CUSTOMER = new Set(["confirmed", "accepted_risk"]);
 async function reviewBody(reviewData: Reviews, review: Review, side: "desk" | "app" = "desk") {
   const findings = await reviewData.findings(review.id);
   const proposals = await reviewData.proposals(review.id);
+  const mapping = (review.controls as { mappings?: ControlMapping[] } | null)?.mappings ?? [];
+  const controls = assessControls(
+    mapping,
+    findings.map((f) => ({
+      id: f.id,
+      test: f.test,
+      title: f.title,
+      status: f.status,
+      owner: f.owner,
+      expiresOn: f.expiresOn,
+      retest: f.retest,
+    })),
+    proposals,
+    review.target !== null && review.proposed !== null,
+  );
   return {
+    // Each mapped control, met or not, worked out from the evidence as it stands.
+    controls,
     // The customer sees only what the architect approved: it goes to them as an action.
     proposals: side === "desk" ? proposals : proposals.filter((p) => p.status === "approved"),
     findings: side === "desk" ? findings : findings.filter((f) => SHOWN_TO_CUSTOMER.has(f.status)),
@@ -738,6 +757,21 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
         all,
         findings: findings.map((f) => f.id),
       });
+      runner.nudge();
+      const saved = await reviewData.review(review.id);
+      return c.json(saved ? await reviewBody(reviewData, saved) : null, 202);
+    });
+
+    // Map controls: the compliance mapper maps the findings, fixes and guardrails to the checked
+    // control table. Run it again after a retest or an approval to refresh the mapping.
+    routes.post("/reviews/:id/controls", async (c) => {
+      const review = await reviewData.review(c.req.param("id"));
+      if (!review) return c.json({ error: "No such review." }, 404);
+      if (!runner) return c.json({ error: "Reviews can't run: the API has no model key." }, 503);
+      if (review.status !== "waiting_for_sign_off") {
+        return c.json({ error: "Controls are mapped after the tests and before sign-off." }, 409);
+      }
+      await reviewData.queuePhase(review, "controls", c.get("person").id);
       runner.nudge();
       const saved = await reviewData.review(review.id);
       return c.json(saved ? await reviewBody(reviewData, saved) : null, 202);

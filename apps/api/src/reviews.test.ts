@@ -10,6 +10,7 @@ import {
   type SystemMap,
 } from "@arcvault/review";
 import {
+  CONTROLS_REVIEW,
   DESIGN_REVIEW,
   FIX_REVIEW,
   fixedWriter,
@@ -179,7 +180,7 @@ describe("a review in the background", () => {
       status: "queued",
       target: stub.origin,
       repoFullName: null,
-      methodVersion: "0.6.0",
+      methodVersion: "0.7.0",
     });
     await t.complete(queued.id);
 
@@ -280,12 +281,13 @@ describe("the method", () => {
       version: string;
       cards: { id: string; version: string; evals: unknown }[];
     };
-    expect(method.version).toBe("0.6.0");
+    expect(method.version).toBe("0.7.0");
     expect(method.cards).toEqual([
       expect.objectContaining({ id: "mapper", version: "1.0.0", evals: null }),
       expect.objectContaining({ id: "threat-modeller", version: "1.0.0", evals: null }),
       expect.objectContaining({ id: "reviewer", version: "1.0.0", evals: null }),
       expect.objectContaining({ id: "fixer", version: "1.0.0", evals: null }),
+      expect.objectContaining({ id: "compliance-mapper", version: "1.0.0", evals: null }),
       expect.objectContaining({ id: "design-reviewer", version: "1.0.0", evals: null }),
     ]);
   });
@@ -1031,6 +1033,61 @@ describe("retest", () => {
         "SELECT action FROM audit_log WHERE action = 'review.retest.start'",
       );
       expect(rows).toHaveLength(2);
+    } finally {
+      await finish(t.runner);
+      stub.reset();
+    }
+  }, 30_000);
+});
+
+describe("map controls", () => {
+  type Control = {
+    id: string;
+    status: string;
+    findings: string[];
+    evidence: string[];
+    source: string;
+  };
+
+  it("maps the fixed review to checked entries, and shows the cross-member fix against access control", async () => {
+    const t = await setUp({
+      script: [...MAP_REVIEW, ...THREAT_REVIEW, ...GOOD_REVIEW, ...FIX_REVIEW, ...CONTROLS_REVIEW],
+      sources: { endpoint: true, repo: true },
+    });
+    try {
+      t.runner?.start();
+      const { id } = (await (await t.start()).json()) as Review;
+      await t.runner?.idle();
+      const desk = (path: string, init: { method?: string; body?: unknown } = {}) =>
+        t.request(`/api/desk/reviews/${id}${path}`, { ...init, cookie: t.architect });
+      await desk("/plan", { method: "POST", body: { acceptRest: true } });
+      await t.runner?.idle();
+      await desk("/findings/f1", {
+        method: "PUT",
+        body: { status: "confirmed", fix: "Check the policy.", owner: "Platform team" },
+      });
+      await desk("/fix", { method: "POST" });
+      await t.runner?.idle();
+      await desk("/proposals/p1", { method: "PUT", body: { status: "approved" } });
+      await desk("/proposals/p2", { method: "PUT", body: { status: "approved" } });
+      await desk("/retest", { method: "POST" });
+      await t.runner?.idle();
+
+      expect((await desk("/controls", { method: "POST" })).status).toBe(202);
+      await t.runner?.idle();
+      const body = (await (await desk("")).json()) as {
+        review: Review & { reason: string | null };
+        controls: Control[];
+      };
+      expect(body.review).toMatchObject({ status: "waiting_for_sign_off", phase: "controls" });
+      expect(body.review.reason).toBeNull();
+      const of = (id: string) => body.controls.find((c) => c.id === id);
+      // f1, f3 and f4 are fixed on retest, and f1's approved guardrail covers the entry.
+      expect(of("ISM-2157")).toMatchObject({ status: "met", findings: ["f1", "f3", "f4"] });
+      expect(of("ISM-2157")?.evidence).toContain("Approved: p1 fix for f1, p2 guardrail for f1.");
+      expect(of("ISM-2094")?.status).toBe("met");
+      expect(of("ETSI EN 304 223 5.2.5-2")?.status).toBe("met");
+      expect(body.controls.every((c) => c.source.startsWith("https://"))).toBe(true);
     } finally {
       await finish(t.runner);
       stub.reset();

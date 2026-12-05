@@ -7,6 +7,7 @@ import {
   type Review,
   type ReviewBody,
   type Finding,
+  type Control,
   type Proposal,
   type Threat,
   type ReviewEvent,
@@ -15,6 +16,7 @@ import {
   StepSchema,
 } from "../api";
 import { SystemMapView } from "./SystemMapView";
+import { ControlsView } from "./ControlsView";
 import { FindingsView } from "./FindingsView";
 import { FixesView } from "./FixesView";
 import { ThreatModelView } from "./ThreatModelView";
@@ -71,12 +73,13 @@ const CUSTOMER_STATUS: Partial<Record<Review["status"], string>> = {
   waiting_for_sign_off: "Waiting for the architect's sign-off",
 };
 
-type Tab = "timeline" | "findings" | "fixes" | "map" | "threats";
+type Tab = "timeline" | "findings" | "fixes" | "controls" | "map" | "threats";
 
 const TAB_LABEL: Record<Tab, string> = {
   timeline: "Timeline",
   findings: "Findings",
   fixes: "Fixes",
+  controls: "Controls",
   map: "System map",
   threats: "Threat model",
 };
@@ -127,6 +130,7 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
   const [threats, setThreats] = useState<Threat[]>([]);
   const [findings, setFindings] = useState<Finding[]>([]);
   const [proposals, setProposals] = useState<Proposal[]>([]);
+  const [controls, setControls] = useState<Control[]>([]);
   /** Bumped when the review runs again (its plan accepted), to follow its events again. */
   const [generation, setGeneration] = useState(0);
   const [tab, setTab] = useState<Tab | null>(null);
@@ -140,6 +144,7 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
     setThreats(loaded.threats);
     setFindings(loaded.findings);
     setProposals(loaded.proposals);
+    setControls(loaded.controls);
   }, []);
 
   const load = useCallback(async () => {
@@ -252,6 +257,11 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
     (canControl && findings.some((f) => f.status === "confirmed")) ||
     (running && review.phase === "fix")
       ? (["fixes"] as const)
+      : []),
+    ...(controls.length > 0 ||
+    (canTriage && review.proposed !== null && review.target !== null) ||
+    (running && review.phase === "controls")
+      ? (["controls"] as const)
       : []),
     ...(review.systemMap ? (["map"] as const) : []),
     ...(threats.length > 0 || review.status === "waiting_for_plan" ? (["threats"] as const) : []),
@@ -387,6 +397,23 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
             onSaved={(body) => {
               show(body);
               setTab("fixes");
+              if (body.review.status === "queued") setGeneration((n) => n + 1);
+            }}
+          />
+        </div>
+      )}
+
+      {shown === "controls" && (
+        <div role="tabpanel" id="panel-controls" aria-labelledby="tab-controls">
+          <ControlsView
+            api={api}
+            reviewId={review.id}
+            controls={controls}
+            canMap={canTriage}
+            mapping={running && review.phase === "controls"}
+            onSaved={(body) => {
+              show(body);
+              setTab("controls");
               if (body.review.status === "queued") setGeneration((n) => n + 1);
             }}
           />

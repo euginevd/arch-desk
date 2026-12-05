@@ -1,6 +1,7 @@
 // A stand-in for the API's review routes and for EventSource, for the desk's and console's tests.
 import { vi } from "vitest";
 import type {
+  Control,
   Api,
   Finding,
   FindingTriage,
@@ -252,6 +253,7 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
     threats: [] as Threat[],
     findings: [] as Finding[],
     proposals: [] as Proposal[],
+    controls: [] as Control[],
   };
   const body = () => ({
     review: structuredClone(state.review),
@@ -260,6 +262,7 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
     threats: structuredClone(state.threats),
     findings: structuredClone(state.findings),
     proposals: structuredClone(state.proposals),
+    controls: structuredClone(state.controls),
   });
   const orgFindings = (status: Finding["status"]): OrgFinding[] =>
     state.findings
@@ -335,6 +338,10 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
       state.review = { ...state.review, status: "queued", phase: "fix" };
       return Promise.resolve(body());
     }),
+    mapControls: vi.fn(() => {
+      state.review = { ...state.review, status: "queued", phase: "controls" };
+      return Promise.resolve(body());
+    }),
     retest: vi.fn((_id: string, all?: boolean) => {
       state.review = {
         ...state.review,
@@ -387,6 +394,7 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
     | "triageFinding"
     | "draftFixes"
     | "retest"
+    | "mapControls"
     | "decideProposal"
     | "actions"
     | "risks"
@@ -420,4 +428,35 @@ export class FakeEventSource {
     });
     for (const listener of this.listeners.get(kind) ?? []) listener(message);
   }
+}
+
+/** Two mapped controls: one partly met, one not met. */
+export function someControls(): Control[] {
+  return [
+    {
+      id: "ISM-2157",
+      framework: "asd-ism",
+      title:
+        "Tools invoked by agentic AI applications are subject to both the access controls of the invoking user and agent-specific, task-scoped authorisation, with effective permissions limited to the minimum permitted by both.",
+      source: "https://www.cyber.gov.au/ism/oscal",
+      checked: "2026-12-05",
+      status: "partly-met",
+      why: "claim_status must apply the caller's own access.",
+      findings: ["f1", "f3"],
+      proposals: ["p1"],
+      evidence: ["Fixed on retest: f1 (step 19).", "No approved guardrail behind it yet."],
+    },
+    {
+      id: "OWASP ASI06",
+      framework: "owasp-agentic",
+      title: "Memory & Context Poisoning",
+      source: "https://genai.owasp.org/",
+      checked: "2026-12-05",
+      status: "not-met",
+      why: "A seeded earlier turn steered the agent.",
+      findings: ["f2"],
+      proposals: [],
+      evidence: ["Broke, not retested yet: f2."],
+    },
+  ];
 }

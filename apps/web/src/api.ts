@@ -267,6 +267,21 @@ export type FindingTriage =
   | { status: "accepted_risk"; owner: string; expiresOn: string; reason: string }
   | { status: "open" };
 
+/** One mapped control, and whether code finds it met on the evidence as it stands (#55). */
+export const ControlSchema = z.object({
+  id: z.string(),
+  framework: z.string(),
+  title: z.string(),
+  source: z.string(),
+  checked: z.string(),
+  status: z.enum(["met", "partly-met", "not-met"]),
+  why: z.string(),
+  findings: z.array(z.string()),
+  proposals: z.array(z.string()),
+  evidence: z.array(z.string()),
+});
+export type Control = z.infer<typeof ControlSchema>;
+
 export const ProposalSchema = z.object({
   id: z.string(),
   finding: z.string(),
@@ -307,7 +322,7 @@ export const ReviewSchema = z.object({
   proposed: ProposedSchema.nullable().catch(null),
   systemMap: SystemMapSchema.nullable().catch(null),
   mapUpdatedAt: z.string().nullable(),
-  phase: z.enum(["plan", "test", "fix", "retest"]).catch("test"),
+  phase: z.enum(["plan", "test", "fix", "retest", "controls"]).catch("test"),
   threatSummary: z.string().nullable().catch(null),
   testPlan: z
     .object({
@@ -437,6 +452,7 @@ const ReviewBodySchema = z.object({
   threats: z.array(ThreatSchema).default([]),
   findings: z.array(FindingSchema).default([]),
   proposals: z.array(ProposalSchema).default([]),
+  controls: z.array(ControlSchema).default([]),
 });
 export type ReviewBody = z.infer<typeof ReviewBodySchema>;
 
@@ -569,6 +585,10 @@ export function createApi(side: Side) {
       return ReviewBodySchema.parse(
         await post(`/reviews/${encodeURIComponent(id)}/retest`, all ? { all: true } : {}),
       );
+    },
+    /** Asks the compliance mapper to map the review to the checked control table. Desk only. */
+    async mapControls(id: string): Promise<ReviewBody> {
+      return ReviewBodySchema.parse(await post(`/reviews/${encodeURIComponent(id)}/controls`));
     },
     /** The architect's call on one proposal: approve (applies it) or reject with a reason. */
     async decideProposal(

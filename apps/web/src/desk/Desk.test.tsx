@@ -9,6 +9,7 @@ import {
   fakeReviews,
   scopeStep,
   someFindings,
+  someControls,
   someProposals,
   someThreats,
   testStep,
@@ -699,6 +700,27 @@ describe("retest", () => {
     expect(within(findings).getByText(/Retest: 1 fixed, 1 not fixed\.$/)).toBeVisible();
     await user.click(within(findings).getByRole("button", { name: "Retest all" }));
     expect(reviews.calls.retest).toHaveBeenCalledWith("r-1", true);
+  });
+});
+
+describe("controls", () => {
+  it("lists each mapped entry with its status and evidence, and maps again on request", async () => {
+    const user = userEvent.setup();
+    reviews = fakeReviews(aReview({ status: "waiting_for_sign_off", phase: "controls" }));
+    reviews.state.controls = someControls();
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    await user.click(await screen.findByRole("tab", { name: "Controls" }));
+    const controls = await screen.findByRole("region", { name: "Controls" });
+    expect(within(controls).getByText("2 entries: 0 met, 1 partly met, 1 not met")).toBeVisible();
+    expect(within(controls).getByRole("link", { name: "ISM-2157" })).toHaveAttribute(
+      "href",
+      "https://www.cyber.gov.au/ism/oscal",
+    );
+    expect(within(controls).getByText("Partly met")).toHaveClass("control-partly-met");
+    expect(within(controls).getByText(/Fixed on retest: f1 \(step 19\)/)).toBeVisible();
+    await user.click(within(controls).getByRole("button", { name: "Map again" }));
+    expect(reviews.calls.mapControls).toHaveBeenCalledWith("r-1");
   });
 });
 

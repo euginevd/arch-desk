@@ -67,6 +67,13 @@ export const GOLIVE_STEPS = {
     agent: "architect",
   },
   retest: { method: "prove", sub: "retest", stage: "test", team: "purple", agent: "retester" },
+  map_control: {
+    method: "prove",
+    sub: "map-controls",
+    stage: "approve",
+    team: "white",
+    agent: "compliance-mapper",
+  },
   publish_decision: {
     method: "prove",
     sub: "sign-off",
