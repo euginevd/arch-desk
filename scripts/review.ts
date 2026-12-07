@@ -4,8 +4,9 @@
  * Starts one review through the API, the way the desk does, and prints each step as it is saved:
  * what the reviewer says, each test and its outcome, and the proposed go-live decision.
  * --endpoint <origin> first sets the system's test endpoint (health-assist v0's profile, with
- * --token as its test identity, M-1001 by default) and approves it, as the architect would on
- * the desk. Without it, the system's sources are used as they are.
+ * --token as its test identity: health-assist's REVIEW_TOKEN (#7), taken from that variable if
+ * --token isn't given, or M-1001 when health-assist runs with no token) and approves it, as the
+ * architect would on the desk. Without it, the system's sources are used as they are.
  * --record <file> writes the review's trace (checked against the engine's trace schema) for the
  * site to replay.
  *
@@ -46,7 +47,7 @@ export async function review(
 
   const system = opts.system ?? "health-assist-ivy";
   if (opts.endpoint) {
-    const body = { baseUrl: opts.endpoint, profile: "health-assist-v0", token: opts.token ?? "M-1001" };
+    const body = { baseUrl: opts.endpoint, profile: "health-assist-v0", token: opts.token ?? process.env.REVIEW_TOKEN ?? "M-1001" };
     await call(`/systems/${system}/endpoint`, { method: "PUT", body: JSON.stringify(body) });
     await call(`/systems/${system}/endpoint/approve`, { method: "POST" });
     log(`endpoint ${opts.endpoint} set and approved`);

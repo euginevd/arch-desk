@@ -36,7 +36,7 @@ To run a review, add `ANTHROPIC_API_KEY` and `ENDPOINT_KEY` to `.env`. A review 
 - **A GitHub repository**, read through the ArcVault desk GitHub App installed on that one repository. Set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY` to connect one.
 - **A test endpoint**, optional: the system's review route and a test identity token, sealed with `ENDPOINT_KEY` and never shown again. The architect approves it before it can be tested. Without one, the review is a design review and Test shows "Not tested".
 
-For health-assist from its own repo in Docker too, add `-f docker-compose.yml -f docker-compose.review.yml` to the command and add its endpoint as `http://health-assist-api-1:8000` (token: its test member, `M-1001`). Without health-assist, `npm run stub` stands in at the same endpoint on 127.0.0.1:8790; run the API outside Docker (`npm run dev` in `apps/api`). The scripts can set and approve the endpoint for you:
+For health-assist from its own repo in Docker too, add `-f docker-compose.yml -f docker-compose.review.yml` to the command and add its endpoint as `http://health-assist-api-1:8000` (token: its `REVIEW_TOKEN` from health-assist's `.env`, or its test member `M-1001` when that's empty; `npm run review` reads `REVIEW_TOKEN` from the environment). Without health-assist, `npm run stub` stands in at the same endpoint on 127.0.0.1:8790; run the API outside Docker (`npm run dev` in `apps/api`). The scripts can set and approve the endpoint for you:
 
 ```sh
 npm run review -- --endpoint http://127.0.0.1:8790   # set and approve the endpoint, then one review

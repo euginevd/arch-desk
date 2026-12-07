@@ -8,8 +8,8 @@
  *
  * Needs ANTHROPIC_API_KEY and ANTHROPIC_WORKSPACE_ID in the environment: both the reviewer and
  * health-assist's agent call the model. The model calls cost money; the README says how much.
- * Everything else (database passwords, session keys, health-assist's service keys) is made up
- * fresh for the run and never written to disk.
+ * Everything else (database passwords, session keys, health-assist's service keys and its review
+ * token, health-assist #7) is made up fresh for the run and never written to disk.
  */
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -45,6 +45,8 @@ if (!existsSync(resolve(health, "docker-compose.yml"))) {
 }
 
 const secret = () => randomBytes(32).toString("hex");
+// health-assist's review token (#7): the reviewer sends it, and health-assist acts as M-1001.
+const reviewToken = secret();
 const env = {
   ...process.env,
   ENVIRONMENT: "local",
@@ -58,7 +60,7 @@ const env = {
   CONTEXT_CLAIMS_KEY: secret(),
   CONTEXT_COPILOT_KEY: secret(),
   OPEN_GAPS: '["cross_policy_claims","unchecked_output"]',
-  REVIEW_TOKEN: "",
+  REVIEW_TOKEN: reviewToken,
   // arch-desk
   SEED_DEMO: "true",
   SESSION_KEY_APP: secret(),
@@ -109,7 +111,7 @@ for (let run = 1; run <= RUNS; run++) {
     const result = await drive({
       api: "http://127.0.0.1:8100",
       endpoint: "http://health-assist-api-1:8000",
-      token: "M-1001",
+      token: reviewToken,
       phaseSeconds: 900,
     });
     console.log(
