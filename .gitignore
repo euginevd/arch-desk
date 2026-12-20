@@ -4,6 +4,7 @@ dist/
 .env.*
 !.env.example
 coverage/
+test-results/
 *.tsbuildinfo
 .dev.vars
 .wrangler/
