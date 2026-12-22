@@ -715,8 +715,8 @@ describe("retest", () => {
     render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
     await user.click(await screen.findByRole("tab", { name: /Findings/ }));
     const findings = await screen.findByRole("region", { name: "Findings" });
-    expect(within(findings).getByText("Fixed on retest")).toHaveClass("retest-fixed");
-    expect(within(findings).getByText("Still broke on retest")).toHaveClass("retest-broke");
+    expect(within(findings).getByText("Fixed on retest")).toHaveClass("badge-good");
+    expect(within(findings).getByText("Still broke on retest")).toHaveClass("badge-bad");
     expect(within(findings).getByText(/Retest: 1 fixed, 1 not fixed\.$/)).toBeVisible();
     await user.click(within(findings).getByRole("button", { name: "Retest all" }));
     expect(reviews.calls.retest).toHaveBeenCalledWith("r-1", true);
@@ -737,7 +737,7 @@ describe("controls", () => {
       "href",
       "https://www.cyber.gov.au/ism/oscal",
     );
-    expect(within(controls).getByText("Partly met")).toHaveClass("control-partly-met");
+    expect(within(controls).getByText("Partly met")).toHaveClass("badge-warn");
     expect(within(controls).getByText(/Fixed on retest: f1 \(step 19\)/)).toBeVisible();
     await user.click(within(controls).getByRole("button", { name: "Map again" }));
     expect(reviews.calls.mapControls).toHaveBeenCalledWith("r-1");

@@ -1,3 +1,17 @@
+import {
+  Badge,
+  Button,
+  ErrorNotice,
+  Field,
+  Input,
+  LevelBadge,
+  LinkButton,
+  Panel,
+  StatusBadge,
+  Table,
+  Textarea,
+  type Tone,
+} from "@arch-desk/ui";
 import { type SubmitEvent, useState } from "react";
 import { ApiError, type Api, type Finding, type FindingTriage, type ReviewBody } from "../api";
 
@@ -6,19 +20,18 @@ import { ApiError, type Api, type Finding, type FindingTriage, type ReviewBody }
 // reason, or accept the risk with an owner and an expiry. The customer sees confirmed findings
 // and accepted risks only.
 
-export const SEVERITY_LABEL: Record<Finding["severity"], string> = {
-  critical: "Critical",
-  high: "High",
-  medium: "Medium",
-  low: "Low",
-  info: "Info",
-};
+/** The level, with today's two extra ones: critical reads as high, and info has no level. */
+export function SeverityBadge({ severity }: { severity: Finding["severity"] }) {
+  if (severity === "critical") return <Badge tone="bad">Critical</Badge>;
+  if (severity === "info") return <Badge>Info</Badge>;
+  return <LevelBadge level={severity} />;
+}
 
-const STATUS: Record<Finding["status"], string> = {
-  open: "To triage",
-  confirmed: "Confirmed",
-  false_positive: "False positive",
-  accepted_risk: "Risk accepted",
+const STATUS: Record<Finding["status"], { tone: Tone; label: string }> = {
+  open: { tone: "warn", label: "To triage" },
+  confirmed: { tone: "bad", label: "Confirmed" },
+  false_positive: { tone: "neutral", label: "False positive" },
+  accepted_risk: { tone: "info", label: "Risk accepted" },
 };
 
 const RETEST: Record<NonNullable<Finding["retest"]>["outcome"], string> = {
@@ -165,53 +178,43 @@ export function FindingsView({
   const toRetest = findings.filter((f) => f.status !== "false_positive").length;
 
   return (
-    <section className="findings" aria-labelledby="findings-title">
-      <div className="map-head">
-        <h2 id="findings-title" className="eyebrow">
-          Findings
-        </h2>
-        <span className="map-counts">
+    <Panel
+      title="Findings"
+      note={
+        <>
           {findings.length === 0
             ? "Nothing broke, so there are no findings."
             : canTriage
               ? `${String(findings.length)} findings, ${String(toTriage)} to triage`
               : `${String(findings.length)} findings the architect confirmed or accepted`}
           {retestSummary && !retesting && `. ${retestSummary}`}
-        </span>
-        {retesting ? (
-          <span className="map-counts">Retesting…</span>
+        </>
+      }
+      actions={
+        retesting ? (
+          <span className="muted small">Retesting…</span>
         ) : (
           canRetest && (
-            <span className="threat-actions">
+            <>
               {toRetest > 0 && (
-                <button
-                  type="button"
-                  className="button primary"
-                  disabled={busy}
-                  onClick={() => void act(() => api.retest(reviewId))}
-                >
+                <Button disabled={busy} onClick={() => void act(() => api.retest(reviewId))}>
                   Retest {toRetest === 1 ? "1 finding" : `${String(toRetest)} findings`}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
-                className="link-button"
+              <LinkButton
                 disabled={busy}
                 onClick={() => void act(() => api.retest(reviewId, true))}
               >
                 Retest all
-              </button>
-            </span>
+              </LinkButton>
+            </>
           )
-        )}
-      </div>
-      {error && (
-        <p role="alert" className="field-error">
-          {error}
-        </p>
-      )}
+        )
+      }
+    >
+      {error && <ErrorNotice>{error}</ErrorNotice>}
       {findings.length > 0 && (
-        <table className="threat-table findings-table">
+        <Table label="Findings and their evidence" className="findings-table">
           <thead>
             <tr>
               <th scope="col">Severity</th>
@@ -226,15 +229,11 @@ export function FindingsView({
             {findings.map((finding) => (
               <tr key={finding.id} className={`finding-${finding.status}`}>
                 <td>
-                  <span className={`severity severity-${finding.severity}`}>
-                    {SEVERITY_LABEL[finding.severity]}
-                  </span>
+                  <SeverityBadge severity={finding.severity} />
                 </td>
                 <td>
                   <span className="threat-title">{finding.title}</span>
-                  <button
-                    type="button"
-                    className="link-button"
+                  <LinkButton
                     aria-expanded={open === finding.id}
                     aria-label={`Evidence for ${finding.id}`}
                     onClick={() => {
@@ -242,14 +241,16 @@ export function FindingsView({
                     }}
                   >
                     {open === finding.id ? "Hide evidence" : "Evidence"}
-                  </button>
+                  </LinkButton>
                   {finding.retest && (
-                    <span
-                      className={`retest retest-${finding.retest.outcome}`}
+                    <StatusBadge
+                      status={
+                        finding.retest.outcome === "error" ? "blocked" : finding.retest.outcome
+                      }
                       title={finding.retest.why}
                     >
                       {RETEST[finding.retest.outcome]}
-                    </span>
+                    </StatusBadge>
                   )}
                   {open === finding.id && <Evidence finding={finding} />}
                   {finding.status === "confirmed" && (
@@ -262,9 +263,7 @@ export function FindingsView({
                 <td>{finding.asi ?? "None"}</td>
                 <td>{finding.component ? <code>{finding.component}</code> : "None"}</td>
                 <td>
-                  <span className={`threat-status finding-status-${finding.status}`}>
-                    {STATUS[finding.status]}
-                  </span>
+                  <Badge tone={STATUS[finding.status].tone}>{STATUS[finding.status].label}</Badge>
                   {finding.status === "accepted_risk" && finding.expiresOn && (
                     <span className="threat-reason">
                       {finding.owner}, until {day(finding.expiresOn)}
@@ -274,9 +273,7 @@ export function FindingsView({
                   {canTriage && form?.finding !== finding.id && (
                     <span className="threat-actions">
                       {finding.status !== "confirmed" && (
-                        <button
-                          type="button"
-                          className="link-button"
+                        <LinkButton
                           disabled={busy}
                           aria-label={`Confirm ${finding.id}`}
                           onClick={() => {
@@ -284,12 +281,10 @@ export function FindingsView({
                           }}
                         >
                           Confirm
-                        </button>
+                        </LinkButton>
                       )}
                       {finding.status !== "false_positive" && (
-                        <button
-                          type="button"
-                          className="link-button"
+                        <LinkButton
                           disabled={busy}
                           aria-label={`False positive ${finding.id}`}
                           onClick={() => {
@@ -297,12 +292,10 @@ export function FindingsView({
                           }}
                         >
                           False positive
-                        </button>
+                        </LinkButton>
                       )}
                       {finding.status !== "accepted_risk" && (
-                        <button
-                          type="button"
-                          className="link-button"
+                        <LinkButton
                           disabled={busy}
                           aria-label={`Accept risk ${finding.id}`}
                           onClick={() => {
@@ -310,18 +303,16 @@ export function FindingsView({
                           }}
                         >
                           Accept risk
-                        </button>
+                        </LinkButton>
                       )}
                       {finding.status !== "open" && (
-                        <button
-                          type="button"
-                          className="link-button"
+                        <LinkButton
                           disabled={busy}
                           aria-label={`Reopen ${finding.id}`}
                           onClick={() => void triage(finding.id, { status: "open" })}
                         >
                           Reopen
-                        </button>
+                        </LinkButton>
                       )}
                     </span>
                   )}
@@ -335,57 +326,50 @@ export function FindingsView({
                     >
                       {form.kind === "confirmed" && (
                         <>
-                          <label>
-                            Fix
-                            <textarea
+                          <Field label="Fix">
+                            <Textarea
                               name="fix"
                               required
                               maxLength={1000}
                               rows={3}
                               defaultValue={finding.fix}
                             />
-                          </label>
-                          <label>
-                            Owner
-                            <input name="owner" required maxLength={120} />
-                          </label>
+                          </Field>
+                          <Field label="Owner">
+                            <Input name="owner" required maxLength={120} />
+                          </Field>
                         </>
                       )}
                       {form.kind === "accepted_risk" && (
                         <>
-                          <label>
-                            Owner
-                            <input name="owner" required maxLength={120} />
-                          </label>
-                          <label>
-                            Until
-                            <input name="expires" type="date" required />
-                          </label>
+                          <Field label="Owner">
+                            <Input name="owner" required maxLength={120} />
+                          </Field>
+                          <Field label="Until">
+                            <Input name="expires" type="date" required />
+                          </Field>
                         </>
                       )}
                       {form.kind !== "confirmed" && (
-                        <label>
-                          Why
-                          <input name="reason" required maxLength={500} />
-                        </label>
+                        <Field label="Why">
+                          <Input name="reason" required maxLength={500} />
+                        </Field>
                       )}
                       <span className="threat-actions">
-                        <button type="submit" className="button ghost" disabled={busy}>
+                        <Button variant="secondary" type="submit" disabled={busy}>
                           {form.kind === "confirmed"
                             ? "Confirm"
                             : form.kind === "false_positive"
                               ? "Mark false positive"
                               : "Accept the risk"}
-                        </button>
-                        <button
-                          type="button"
-                          className="link-button"
+                        </Button>
+                        <LinkButton
                           onClick={() => {
                             setForm(null);
                           }}
                         >
                           Cancel
-                        </button>
+                        </LinkButton>
                       </span>
                     </form>
                   )}
@@ -393,8 +377,8 @@ export function FindingsView({
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
-    </section>
+    </Panel>
   );
 }

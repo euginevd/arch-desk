@@ -1,8 +1,7 @@
-import { useEscape } from "@arch-desk/ui/useEscape";
+import { Avatar, useEscape } from "@arch-desk/ui";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { useCallback, useId, useRef, useState } from "react";
 import type { Me } from "../api";
-import { initials } from "../components/Sidebar";
 import { ROLE_LABELS } from "../sides";
 import { href } from "./routes";
 
@@ -22,9 +21,7 @@ export function OrgSwitcher({ me, orgId }: { me: Me; orgId: string }) {
   if (me.memberships.length < 2) {
     return (
       <div className="org-switch single">
-        <span className="org-badge" aria-hidden="true">
-          {initials(current?.org.name ?? "")}
-        </span>
+        <Avatar name={current?.org.name ?? ""} shape="square" />
         <span className="org-name">{current?.org.name}</span>
       </div>
     );
@@ -43,9 +40,7 @@ export function OrgSwitcher({ me, orgId }: { me: Me; orgId: string }) {
           setOpen((now) => !now);
         }}
       >
-        <span className="org-badge" aria-hidden="true">
-          {initials(current?.org.name ?? "")}
-        </span>
+        <Avatar name={current?.org.name ?? ""} shape="square" />
         <span className="org-name">{current?.org.name}</span>
         <ChevronsUpDown size={15} strokeWidth={1.75} aria-hidden="true" />
       </button>
@@ -60,9 +55,7 @@ export function OrgSwitcher({ me, orgId }: { me: Me; orgId: string }) {
                   setOpen(false);
                 }}
               >
-                <span className="org-badge" aria-hidden="true">
-                  {initials(org.name)}
-                </span>
+                <Avatar name={org.name} shape="square" />
                 <span className="org-menu-text">
                   <span>{org.name}</span>
                   <span className="org-menu-role">{ROLE_LABELS[role]}</span>

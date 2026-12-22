@@ -1,0 +1,1134 @@
+/* The shared parts, one block for each component in src/. */
+
+/* ---------- AppShell: the menu bar and the page under it ---------- */
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.topbar-in {
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+  max-width: var(--page-width);
+  min-height: var(--header-h);
+  margin: 0 auto;
+  padding: 10px 28px;
+}
+
+.brand {
+  display: inline-flex;
+  flex: none;
+  border-radius: var(--radius-button);
+  text-decoration: none;
+}
+
+.topnav {
+  min-width: 0;
+}
+
+.topnav ul {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.topnav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-small);
+  color: var(--ink-2);
+  font-size: 0.93rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.topnav a:hover,
+.topnav a[aria-current="page"] {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.topnav a[aria-current="page"] {
+  font-weight: 500;
+}
+
+/* The page scrolls sideways inside the menu, so its focus ring sits inside too. */
+.topnav a:focus-visible {
+  outline-offset: -2px;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  margin-left: auto;
+}
+
+/* With a workspace switcher in the bar, the menu gets a row of its own. */
+.topbar-in.two-rows {
+  flex-wrap: wrap;
+}
+
+.topbar-in.two-rows .topnav {
+  order: 3;
+  width: 100%;
+  margin: 0 -12px;
+  overflow-x: auto;
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 22px 28px 40px;
+}
+
+.workspace:focus {
+  outline: none;
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    position: static;
+  }
+
+  .topbar-in {
+    flex-wrap: wrap;
+    padding: 10px 16px;
+  }
+
+  .topbar-in .topnav {
+    order: 3;
+    width: 100%;
+    margin: 0;
+    overflow-x: auto;
+  }
+
+  .topbar-in.two-rows .topnav {
+    margin: 0;
+  }
+
+  .workspace {
+    padding: 18px 16px 40px;
+  }
+
+  h1 {
+    font-size: 1.9rem;
+  }
+}
+
+/* On a phone, a bar that also names the workspace keeps the logo and drops the word. */
+@media (max-width: 640px) {
+  .two-rows .logo-name {
+    display: none;
+  }
+}
+
+/* ---------- Logo and the assistant's mark ---------- */
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--ink);
+}
+
+.logo-tile {
+  display: block;
+  flex: none;
+  border-radius: 28%;
+  box-shadow: 0 6px 14px -8px rgb(16 23 22 / 60%);
+}
+
+.logo-name {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.6px;
+  white-space: nowrap;
+}
+
+.assistant-mark {
+  flex: none;
+}
+
+.assistant-mark circle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.assistant-mark.working .dot {
+  animation: dot-swell 2.1s ease-in-out infinite;
+}
+
+.assistant-mark.working .dot-2 {
+  animation-delay: 0.35s;
+}
+
+.assistant-mark.working .dot-3 {
+  animation-delay: 0.7s;
+}
+
+.assistant-mark.working .dot-4 {
+  animation-delay: 1.05s;
+}
+
+.assistant-mark.working .dot-5 {
+  animation-delay: 1.4s;
+}
+
+@keyframes dot-swell {
+  0%,
+  60%,
+  100% {
+    transform: scale(1);
+  }
+
+  30% {
+    transform: scale(1.22);
+  }
+}
+
+/* ---------- PageHeader ---------- */
+
+.page-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-bottom: 16px;
+}
+
+.page-head .eyebrow {
+  margin-bottom: 4px;
+}
+
+.page-line {
+  max-width: 110ch;
+  margin-top: 4px;
+  color: var(--ink-3);
+  font-size: var(--text-line);
+  line-height: 1.45;
+}
+
+/* ---------- Buttons ---------- */
+
+/* Primary, one per view: near-black glass with a faint teal hairline along the bottom. */
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: radial-gradient(
+    120% 140% at 50% -40%,
+    var(--black-1) 0%,
+    var(--black-2) 45%,
+    var(--black-3) 100%
+  );
+  color: var(--bg);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    inset 0 -2px 4px rgb(0 0 0 / 35%),
+    0 1px 2px rgb(16 23 22 / 25%),
+    0 10px 20px -12px rgb(16 23 22 / 55%);
+  transition:
+    transform 0.2s var(--ease),
+    background 0.2s,
+    box-shadow 0.3s;
+}
+
+.button::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--acc), transparent);
+  opacity: 0.5;
+  transition: opacity 0.3s;
+}
+
+.button:not(:disabled):hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    inset 0 -2px 4px rgb(0 0 0 / 35%),
+    0 14px 26px -12px rgb(16 23 22 / 60%);
+}
+
+.button:not(:disabled):hover::after {
+  opacity: 1;
+}
+
+.button:not(:disabled):active {
+  transform: translateY(1px) scale(0.992);
+}
+
+.button:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--acc-d);
+}
+
+.button:disabled {
+  background: var(--soft);
+  color: var(--ink-2);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.button:disabled::after {
+  display: none;
+}
+
+.button.wide {
+  width: 100%;
+}
+
+.button.secondary {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-field);
+  background: var(--soft);
+  color: var(--ink);
+  font-size: var(--text-control);
+  box-shadow: none;
+}
+
+.button.secondary.wide {
+  min-height: 44px;
+  border-radius: var(--radius-button);
+}
+
+.button.secondary::after {
+  display: none;
+}
+
+.button.secondary:not(:disabled):hover {
+  background: var(--soft-2);
+  box-shadow: none;
+}
+
+.button.secondary:focus-visible {
+  outline: 2px solid var(--acc-d);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.button.secondary:disabled {
+  color: var(--ink-2);
+}
+
+.button.small {
+  min-height: 34px;
+  padding: 0 13px;
+  font-size: 0.88rem;
+}
+
+.link-button {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-3);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.link-button:not(:disabled):hover {
+  color: var(--ink);
+  text-decoration-color: var(--ink-2);
+}
+
+.link-button:disabled {
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.icon-button:not(:disabled):hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.icon-button:disabled {
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  /* Off is still 3:1 against the card, so the control can be seen. */
+  background: var(--ink-3);
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--bg);
+  transition: left 0.2s var(--ease);
+}
+
+.switch[aria-checked="true"] {
+  background: var(--acc-d);
+}
+
+.switch[aria-checked="true"]::after {
+  left: 21px;
+}
+
+.switch:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ---------- Fields ---------- */
+
+.field {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.field label {
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius-field);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.4;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.25s;
+}
+
+.input:focus-visible {
+  outline: none;
+  border-color: var(--acc-d);
+  box-shadow:
+    0 0 0 1px var(--acc-d),
+    0 0 0 5px var(--acc-glow);
+}
+
+.input:disabled {
+  background: var(--soft);
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
+.input.mono {
+  font-family: var(--font-mono);
+}
+
+textarea.input {
+  resize: vertical;
+}
+
+.field-hint {
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
+.field-error {
+  color: var(--bad);
+  font-size: var(--text-small);
+}
+
+/* ---------- Panel: the double-ring card ---------- */
+
+.panel {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  box-shadow: var(--double-ring);
+}
+
+/* The ring is drawn outside the box, so a panel in the page's flow keeps room for it. */
+.workspace > .panel,
+[role="tabpanel"] > .panel {
+  margin: 6px 6px 18px;
+}
+
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+
+.panel-head:last-child {
+  margin-bottom: 0;
+}
+
+.panel-note {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.panel-head > .actions {
+  margin-left: auto;
+}
+
+/* ---------- Badges ---------- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--soft);
+  color: var(--ink-2);
+  font-size: var(--text-label);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.badge-good {
+  background: var(--good-tint);
+  color: var(--good);
+}
+
+.badge-info {
+  background: var(--info-tint);
+  color: var(--info);
+}
+
+.badge-warn {
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+.badge-bad {
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+
+.badge-accent {
+  background: var(--acc-tint);
+  color: var(--acc-d);
+}
+
+/* ---------- Table ---------- */
+
+/* Positioned, so a hidden heading inside is clipped too and can't widen the page. */
+.table-wrap {
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  box-shadow: var(--double-ring);
+}
+
+.workspace > .table-wrap,
+[role="tabpanel"] > .table-wrap {
+  flex: none;
+  margin: 6px 6px 18px;
+}
+
+/* Inside a panel, the panel is the card. */
+.panel .table-wrap {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.table th,
+.table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line-2);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 20px;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 20px;
+}
+
+.panel .table th:first-child,
+.panel .table td:first-child {
+  padding-left: 0;
+}
+
+.panel .table th:last-child,
+.panel .table td:last-child {
+  padding-right: 0;
+}
+
+.table thead th {
+  padding-block: 9px;
+  border-bottom-color: var(--line);
+  color: var(--ink-3);
+  font-size: 0.78rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.table tbody th {
+  font-weight: 500;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table tbody tr {
+  transition: background 0.12s;
+}
+
+.table tbody tr:hover {
+  background: var(--bg-hover);
+}
+
+/* On a phone it scrolls, rather than squeezing each cell to a word a line. */
+@media (max-width: 640px) {
+  .table {
+    min-width: 640px;
+  }
+}
+
+/* ---------- Tabs ---------- */
+
+.tabs {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab[aria-selected="true"] {
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: var(--lift);
+}
+
+.tab-badge {
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--warn-tint);
+  color: var(--warn);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+/* ---------- Dialog and Drawer ---------- */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--veil);
+}
+
+.dialog {
+  width: min(440px, 100%);
+  max-height: 100%;
+  padding: 24px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  animation: page-in 0.25s var(--ease) both;
+}
+
+.dialog h2,
+.drawer-body h2 {
+  font: 400 1.45rem/1.25 var(--font-head);
+  letter-spacing: -0.01em;
+}
+
+.dialog > p {
+  margin-top: 8px;
+  color: var(--ink-2);
+}
+
+.dialog > .actions {
+  margin-top: 18px;
+}
+
+.dialog:focus,
+.drawer:focus {
+  outline: none;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  width: min(430px, 100vw);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  animation: drawer-in 0.3s var(--ease) both;
+}
+
+/* Beside the page, not over it: the assistant floats, and the page stays usable. */
+.drawer.floating {
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 39;
+  width: min(420px, calc(100vw - 24px));
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 14px 12px 20px;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.drawer-head > :first-child:not(h2) {
+  flex: none;
+}
+
+.drawer-head h2 {
+  margin-right: auto;
+}
+
+.drawer-body {
+  flex: 1;
+  min-height: 0;
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+
+.drawer-foot {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--line-2);
+}
+
+/* ---------- Toast ---------- */
+
+.toast-region {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  transform: translateX(-50%);
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 18px;
+  border-radius: var(--radius-inner);
+  background: var(--black-3);
+  color: var(--bg);
+  font-size: var(--text-control);
+  box-shadow: var(--shadow);
+  animation: page-in 0.25s var(--ease) both;
+}
+
+.toast .icon-button,
+.toast .icon-button:not(:disabled):hover {
+  background: none;
+  color: var(--bg);
+}
+
+.toast .icon-button:focus-visible {
+  outline-color: var(--bg);
+  outline-offset: -4px;
+}
+
+/* ---------- Notice, Banner, Loading, EmptyState and Skeleton ---------- */
+
+.notice {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-button);
+  background: var(--soft);
+  color: var(--ink-soft);
+  font-size: var(--text-control);
+}
+
+.notice > svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.notice-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notice-good {
+  border-color: var(--good-edge);
+  background: var(--good-tint);
+  color: var(--good);
+}
+
+.notice-info {
+  border-color: var(--info-edge);
+  background: var(--info-tint);
+  color: var(--info);
+}
+
+.notice-warn {
+  border-color: var(--warn-edge);
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+.notice-bad {
+  border-color: var(--bad-edge);
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+
+.notice-accent {
+  border-color: var(--acc-edge);
+  background: var(--acc-tint);
+  color: var(--acc-d);
+}
+
+.banner {
+  padding: 7px 28px;
+  border-bottom: 1px solid var(--info-edge);
+  background: var(--info-tint);
+  color: var(--info);
+  font-size: var(--text-small);
+  font-weight: 500;
+  text-align: center;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin: 6px 6px 18px;
+  padding: 20px 24px;
+  border: 1px dashed var(--line-3);
+  border-radius: var(--radius-card);
+  color: var(--ink-2);
+}
+
+.empty h2 {
+  color: var(--ink);
+}
+
+.skeleton {
+  display: grid;
+  gap: 10px;
+}
+
+.skeleton span {
+  height: 44px;
+  border-radius: var(--radius-field);
+  background: var(--soft);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ---------- Steps and Timeline ---------- */
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 0;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-right: 34px;
+  color: var(--ink-3);
+  font-size: 0.82rem;
+}
+
+.step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  width: 14px;
+  height: 1px;
+  background: var(--line-3);
+}
+
+.step-dot {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--line-3);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--bg);
+}
+
+.step.done {
+  color: var(--ink-2);
+}
+
+.step.done .step-dot {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.step.now {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.step.now .step-dot {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 3px var(--acc-tint);
+}
+
+.timeline {
+  padding-left: 18px;
+  border-left: 2px solid var(--line);
+}
+
+.timeline > li {
+  position: relative;
+  padding-bottom: 14px;
+  font-size: 0.92rem;
+}
+
+.timeline > li:last-child {
+  padding-bottom: 0;
+}
+
+.timeline > li::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: -24px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--bg);
+  border-radius: 50%;
+  background: var(--acc-d);
+}
+
+.timeline small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+/* ---------- Avatar and Meter ---------- */
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.avatar.square {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-small);
+  background: var(--acc-tint);
+  color: var(--acc-d);
+  font-size: 0.7rem;
+}
+
+.meter {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--soft-2);
+}
+
+.meter svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.meter rect {
+  fill: var(--acc);
+}
+
+.meter-good rect {
+  fill: var(--good-dot);
+}
+
+.meter-warn rect {
+  fill: var(--warn);
+}
+
+.meter-bad rect {
+  fill: var(--bad);
+}

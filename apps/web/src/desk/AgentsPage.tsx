@@ -1,5 +1,4 @@
-import { useFocusHeading } from "@arch-desk/ui/useFocusHeading";
-import { LoaderCircle } from "lucide-react";
+import { Badge, ErrorNotice, Loading, Notice, PageHeader, Panel } from "@arch-desk/ui";
 import { useEffect, useState } from "react";
 import { ApiError, type AgentCard, type Api, type Method } from "../api";
 
@@ -22,14 +21,14 @@ function Evals({ card }: { card: AgentCard }) {
   const run = card.evals;
   if (!run) {
     return (
-      <p className="agent-evals pending">
+      <Notice>
         Evals not run yet for {card.version}. They run with the real model:{" "}
         <code>npm run eval</code>.
-      </p>
+      </Notice>
     );
   }
   return (
-    <div className="agent-evals">
+    <Notice tone={run.passed === run.total ? "good" : "warn"}>
       <p>
         <b>
           {run.passed} of {run.total} passed
@@ -44,13 +43,12 @@ function Evals({ card }: { card: AgentCard }) {
           </li>
         ))}
       </ul>
-    </div>
+    </Notice>
   );
 }
 
 /** The review agents, each written down as a versioned card, and how each scores on its evals. */
 export function AgentsPage({ api }: { api: Api }) {
-  const heading = useFocusHeading();
   const [method, setMethod] = useState<Method | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,29 +69,14 @@ export function AgentsPage({ api }: { api: Api }) {
 
   return (
     <>
-      <header className="page-head">
-        <p className="eyebrow">Architect desk</p>
-        <h1 ref={heading} tabIndex={-1}>
-          Agents
-        </h1>
-        <p className="page-lede">
-          Each review agent is written down as a card: its job, tools, prompt, output and limits,
-          with a version. A review records the method version it ran on, and each step the card
-          version.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Architect desk"
+        title="Agents"
+        line="Each review agent is written down as a card: its job, tools, prompt, output and limits, with a version. A review records the method version it ran on, and each step the card version."
+      />
 
-      {error && (
-        <p role="alert" className="field-error">
-          {error}
-        </p>
-      )}
-      {!method && !error && (
-        <p role="status" className="checking">
-          <LoaderCircle className="spin" size={16} strokeWidth={1.75} aria-hidden="true" />
-          Loading the agents…
-        </p>
-      )}
+      {error && <ErrorNotice>{error}</ErrorNotice>}
+      {!method && !error && <Loading>Loading the agents…</Loading>}
 
       {method && (
         <>
@@ -102,12 +85,13 @@ export function AgentsPage({ api }: { api: Api }) {
             {method.tests.count} tests)
           </p>
           {method.cards.map((card) => (
-            <article key={card.id} className="agent-card" aria-labelledby={`agent-${card.id}`}>
-              <div className="agent-head">
-                <h2 id={`agent-${card.id}`}>{card.name}</h2>
-                <span className="agent-version">{card.version}</span>
-              </div>
-              <p className="agent-job">{card.job}</p>
+            <Panel
+              key={card.id}
+              as="article"
+              title={card.name}
+              note={<Badge tone="accent">{card.version}</Badge>}
+            >
+              <p className="muted">{card.job}</p>
               <dl className="agent-facts">
                 <div>
                   <dt>Method steps</dt>
@@ -142,7 +126,7 @@ export function AgentsPage({ api }: { api: Api }) {
                 </div>
               </dl>
               <Evals card={card} />
-            </article>
+            </Panel>
           ))}
         </>
       )}

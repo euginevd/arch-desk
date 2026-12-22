@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="arch-desk">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3a39"/>
+      <stop offset="1" stop-color="#121a19"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".3" cy="0" r=".75">
+      <stop offset="0" stop-color="#fff" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="40" height="40" rx="11" fill="url(#tile)"/>
+  <rect width="40" height="40" rx="11" fill="url(#glow)"/>
+  <path d="M12.4 31.5V18.7A12.8 12.8 0 0 1 25.2 31.5Z" fill="#4fc3c4"/>
+  <path d="M8.5 31.5V8.5H31.5V31.5H25.2V27.6H27.6V12.4H12.4V31.5Z" fill="#fff"/>
+</svg>

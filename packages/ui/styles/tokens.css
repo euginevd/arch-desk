@@ -1,0 +1,93 @@
+/* The design tokens, from docs/mock-up. src/tokens.test.ts checks that every text colour passes
+   WCAG 2.2 AA on each background it's used on. */
+
+:root {
+  /* Surfaces */
+  --bg: #ffffff;
+  --bg-work: #f7f9f8;
+  --bg-hover: #fafcfb;
+  --soft: #eff3f1;
+  --soft-2: #e4eae7;
+  --veil: rgb(16 23 22 / 28%);
+
+  /* Text */
+  --ink: #1b2322;
+  --ink-soft: #36403e;
+  --ink-2: #56615e;
+  --ink-3: #65706d;
+
+  /* Lines */
+  --line: #e3e8e6;
+  --line-2: #edf1ef;
+  --line-3: #ccd5d2;
+  --ring: #eaefed;
+
+  /* Teal: --acc is for marks and edges only, --acc-d for text and fills behind white */
+  --acc: #17909a;
+  --acc-d: #0b6b74;
+  --acc-tint: #e3f0f0;
+  --acc-edge: #b5d8d9;
+  --acc-glow: rgb(23 144 154 / 12%);
+
+  /* States: the text colour, its tint and its edge */
+  --good: #3d6b47;
+  --good-tint: #e7f0e5;
+  --good-edge: #d4e5d0;
+  --good-dot: #4f9e66;
+  --info: #3a64b8;
+  --info-tint: #e8eef9;
+  --info-edge: #cfdcf2;
+  --warn: #8a5206;
+  --warn-tint: #fff3e0;
+  --warn-edge: #f6e2c3;
+  --bad: #a32b22;
+  --bad-tint: #fbe9e6;
+  --bad-edge: #f1cfc9;
+
+  /* Near-black glass: primary buttons */
+  --black-1: #3d4b49;
+  --black-2: #1d2726;
+  --black-3: #101716;
+
+  /* Type */
+  --font-head: "Newsreader", Georgia, serif;
+  --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --text-h1: 2.3rem;
+  --text-title: 1.5rem;
+  --text-h2: 1.03rem;
+  --text-h3: 0.93rem;
+  --text-control: 0.9rem;
+  --text-small: 0.84rem;
+  --text-label: 0.8rem;
+  --text-line: 13px;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Radii */
+  --radius-card: 18px;
+  --radius-inner: 14px;
+  --radius-button: 12px;
+  --radius-field: 10px;
+  --radius-small: 9px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --lift: 0 1px 2px rgb(16 23 22 / 4%);
+  --double-ring: 0 0 0 5px var(--bg), 0 0 0 6px var(--ring), var(--lift);
+  --shadow: 0 30px 70px -30px rgb(16 23 22 / 35%);
+
+  /* Layout and motion */
+  --page-width: 1320px;
+  --header-h: 62px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  color-scheme: light;
+}

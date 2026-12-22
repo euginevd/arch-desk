@@ -1,8 +1,8 @@
+import { AppShell, Badge, Button, ErrorNotice, Field, Input, Loading, Notice } from "@arch-desk/ui";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
-import { ArrowLeft, KeyRound, LoaderCircle, ShieldCheck } from "lucide-react";
+import { ArrowLeft, KeyRound, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useState, type SubmitEvent } from "react";
 import { ApiError, type Api, type Me, type TestAccount } from "../api";
-import { TopBar } from "../components/TopBar";
 import { LOCAL_SIGN_IN, PROJECT_URL, SIDES } from "../sides";
 
 interface SignInPageProps {
@@ -124,15 +124,12 @@ export function SignInPage({ api, checking, problem, onSignedIn }: SignInPagePro
   const message = error ?? problem;
 
   return (
-    <div className="signin">
+    <AppShell home={`/${api.side}`} user={<span className="signin-host">{copy.host}</span>}>
       <div className="page-glow" aria-hidden="true">
-        <span className={`blob b1 ${api.side}`} />
-        <span className="blob b2" />
+        <span />
+        <span />
       </div>
-      <TopBar home={`/${api.side}`}>
-        <span className="topbar-host">{copy.host}</span>
-      </TopBar>
-      <main className="signin-main" id="main">
+      <div className="signin">
         <a className="back" href={PROJECT_URL}>
           <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
           Back to the project page
@@ -140,56 +137,53 @@ export function SignInPage({ api, checking, problem, onSignedIn }: SignInPagePro
         <section className="signin-card" aria-labelledby={`${ids}-title`} aria-busy={checking}>
           <p className="eyebrow">{copy.eyebrow}</p>
           <h1 id={`${ids}-title`}>{copy.title}</h1>
-          <p className="signin-lede">{copy.lede}</p>
+          <p className="page-line">{copy.lede}</p>
 
           {checking ? (
-            <p role="status" className="checking">
-              <LoaderCircle className="spin" size={16} strokeWidth={1.75} aria-hidden="true" />
-              Checking your sign-in…
-            </p>
+            <Loading>Checking your sign-in…</Loading>
           ) : (
             <>
               {api.side === "app" ? (
                 <>
                   <form className="signin-form" onSubmit={emailCode} noValidate>
-                    <label htmlFor={`${ids}-email`}>Work email</label>
-                    <input
-                      id={`${ids}-email`}
-                      type="email"
-                      autoComplete="username"
-                      placeholder="you@yourorg.com.au"
-                      aria-invalid={error !== null && !busy}
-                      aria-describedby={message ? `${ids}-message` : undefined}
-                      value={email}
-                      onChange={(event) => {
-                        setEmail(event.target.value);
-                      }}
-                    />
-                    <button type="submit" className="button primary wide">
+                    <Field label="Work email">
+                      <Input
+                        type="email"
+                        autoComplete="username"
+                        placeholder="you@yourorg.com.au"
+                        aria-invalid={error !== null && !busy}
+                        aria-describedby={message ? `${ids}-message` : undefined}
+                        value={email}
+                        onChange={(event) => {
+                          setEmail(event.target.value);
+                        }}
+                      />
+                    </Field>
+                    <Button wide type="submit">
                       Email me a sign-in code
-                    </button>
+                    </Button>
                   </form>
                   <p className="or">
                     <span>or</span>
                   </p>
-                  <button
-                    type="button"
-                    className="button secondary wide"
+                  <Button
+                    variant="secondary"
+                    wide
                     onClick={() => {
                       notYet("Passkey sign-in");
                     }}
                   >
                     Use a passkey
-                  </button>
-                  <button
-                    type="button"
-                    className="button secondary wide"
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    wide
                     onClick={() => {
                       notYet("Microsoft sign-in");
                     }}
                   >
                     Sign in with Microsoft
-                  </button>
+                  </Button>
                 </>
               ) : (
                 <>
@@ -201,72 +195,59 @@ export function SignInPage({ api, checking, problem, onSignedIn }: SignInPagePro
                         void passkey(() => api.addPasskey(token, label.trim()), "enrol");
                       }}
                     >
-                      <p className="enrol-lede">
+                      <p className="muted">
                         Hi {enrolling.name.split(" ")[0]}. This link adds a passkey for the desk,
                         once. Your device asks for your face, fingerprint or PIN.
                       </p>
-                      <label htmlFor={`${ids}-label`}>Name this passkey (optional)</label>
-                      <input
-                        id={`${ids}-label`}
-                        maxLength={60}
-                        placeholder="Work laptop"
-                        value={label}
-                        onChange={(event) => {
-                          setLabel(event.target.value);
-                        }}
-                      />
-                      <button
-                        type="submit"
-                        className="button primary wide"
-                        disabled={busy !== null || !supported}
-                      >
+                      <Field label="Name this passkey (optional)">
+                        <Input
+                          maxLength={60}
+                          placeholder="Work laptop"
+                          value={label}
+                          onChange={(event) => {
+                            setLabel(event.target.value);
+                          }}
+                        />
+                      </Field>
+                      <Button wide type="submit" disabled={busy !== null || !supported}>
                         <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
                         {busy === "enrol" ? "Waiting for your device…" : "Add a passkey"}
-                      </button>
+                      </Button>
                     </form>
                   ) : (
-                    <button
-                      type="button"
-                      className="button primary wide"
+                    <Button
+                      wide
                       disabled={busy !== null || !supported}
                       onClick={() => void passkey(() => api.passkeySignIn(), "passkey")}
                     >
                       <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
                       {busy === "passkey" ? "Waiting for your device…" : "Sign in with a passkey"}
-                    </button>
+                    </Button>
                   )}
                   {!supported && (
-                    <p className="field-error" role="alert">
+                    <ErrorNotice>
                       This browser can't use passkeys. Open the desk in a current Chrome, Edge,
                       Safari or Firefox.
-                    </p>
+                    </ErrorNotice>
                   )}
-                  <p className="assure">
-                    <ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />
-                    <span>
-                      Your passkey stays on your device: Face ID, Touch ID, Windows Hello or a
-                      security key. Every sign-in and every sign-off is written to the audit log.
-                    </span>
-                  </p>
+                  <Notice
+                    tone="accent"
+                    icon={<ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />}
+                  >
+                    Your passkey stays on your device: Face ID, Touch ID, Windows Hello or a
+                    security key. Every sign-in and every sign-off is written to the audit log.
+                  </Notice>
                 </>
               )}
 
-              {message && (
-                <p id={`${ids}-message`} className="field-error" role="alert">
-                  {message}
-                </p>
-              )}
-              {note && (
-                <p className="field-note" role="status">
-                  {note}
-                </p>
-              )}
+              {message && <ErrorNotice id={`${ids}-message`}>{message}</ErrorNotice>}
+              {note && <Notice role="status">{note}</Notice>}
 
               {accounts.length > 0 && (
                 <div className="demo" role="group" aria-labelledby={`${ids}-demo`}>
                   <p id={`${ids}-demo`} className="demo-title">
                     {accounts.length > 1 ? "Demo accounts" : "Demo account"}
-                    <span className="demo-tag">Local only</span>
+                    <Badge>Local only</Badge>
                   </p>
                   <ul>
                     {accounts.map((account) => (
@@ -278,15 +259,15 @@ export function SignInPage({ api, checking, problem, onSignedIn }: SignInPagePro
                             {account.org ? `, ${account.org}` : ""}
                           </span>
                         </span>
-                        <button
-                          type="button"
-                          className="button ghost"
+                        <Button
+                          variant="secondary"
                           disabled={busy !== null}
+                          small
                           aria-label={`Try it as ${account.label.toLowerCase()}`}
                           onClick={() => void tryAccount(account)}
                         >
                           {busy === account.key ? "Signing in…" : "Try it"}
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>
@@ -307,7 +288,7 @@ export function SignInPage({ api, checking, problem, onSignedIn }: SignInPagePro
             </>
           )}
         </section>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

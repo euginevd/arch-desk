@@ -1,3 +1,13 @@
+import {
+  Badge,
+  Button,
+  ErrorNotice,
+  Field,
+  Input,
+  LinkButton,
+  Panel,
+  type Tone,
+} from "@arch-desk/ui";
 import { type SubmitEvent, useState } from "react";
 import { ApiError, type Api, type Finding, type Proposal, type ReviewBody } from "../api";
 
@@ -7,10 +17,10 @@ import { ApiError, type Api, type Finding, type Proposal, type ReviewBody } from
 
 const KIND: Record<Proposal["kind"], string> = { fix: "Fix", guardrail: "Guardrail" };
 
-const STATUS: Record<Proposal["status"], string> = {
-  proposed: "Waiting for you",
-  approved: "Approved",
-  rejected: "Rejected",
+const STATUS: Record<Proposal["status"], { tone: Tone; label: string }> = {
+  proposed: { tone: "warn", label: "Waiting for you" },
+  approved: { tone: "good", label: "Approved" },
+  rejected: { tone: "neutral", label: "Rejected" },
 };
 
 /** A unified diff, line by line, with added and removed lines marked. */
@@ -87,12 +97,10 @@ export function FixesView({
   }
 
   return (
-    <section className="findings" aria-labelledby="fixes-title">
-      <div className="map-head">
-        <h2 id="fixes-title" className="eyebrow">
-          Fix and prevent
-        </h2>
-        <span className="map-counts">
+    <Panel
+      title="Fix and prevent"
+      note={
+        <>
           {drafting
             ? "The fixer is drafting…"
             : proposals.length === 0
@@ -100,23 +108,19 @@ export function FixesView({
                 ? `${String(confirmed.length)} confirmed ${confirmed.length === 1 ? "finding" : "findings"} to fix`
                 : "No changes approved yet."
               : `${String(proposals.length)} proposals, ${String(proposals.filter((p) => p.status === "proposed").length)} waiting for you`}
-        </span>
-        {canDecide && todo.length > 0 && !drafting && (
-          <button
-            type="button"
-            className="button primary"
-            disabled={busy}
-            onClick={() => void act(() => api.draftFixes(reviewId))}
-          >
+        </>
+      }
+      actions={
+        canDecide &&
+        todo.length > 0 &&
+        !drafting && (
+          <Button disabled={busy} onClick={() => void act(() => api.draftFixes(reviewId))}>
             Draft fixes for {todo.length === 1 ? "1 finding" : `${String(todo.length)} findings`}
-          </button>
-        )}
-      </div>
-      {error && (
-        <p role="alert" className="field-error">
-          {error}
-        </p>
-      )}
+          </Button>
+        )
+      }
+    >
+      {error && <ErrorNotice>{error}</ErrorNotice>}
       {proposals.map((p) => (
         <article
           key={p.id}
@@ -124,11 +128,11 @@ export function FixesView({
           aria-label={`${KIND[p.kind]} ${p.id}`}
         >
           <header className="proposal-head">
-            <span className={`proposal-kind proposal-kind-${p.kind}`}>{KIND[p.kind]}</span>
+            <Badge tone={p.kind === "fix" ? "good" : "accent"}>{KIND[p.kind]}</Badge>
             <span className="threat-title">
               {titleOf(p.finding)} <span className="proposal-id">({p.finding})</span>
             </span>
-            <span className={`threat-status proposal-status-${p.status}`}>{STATUS[p.status]}</span>
+            <Badge tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Badge>
           </header>
           <p className="proposal-why">{p.explanation}</p>
           <p className="proposal-target">
@@ -145,9 +149,8 @@ export function FixesView({
           {p.reason && <p className="threat-reason">{p.reason}</p>}
           {canDecide && p.status === "proposed" && rejecting !== p.id && (
             <span className="threat-actions">
-              <button
-                type="button"
-                className="button ghost"
+              <Button
+                variant="secondary"
                 disabled={busy}
                 aria-label={`Approve ${p.id}`}
                 onClick={() =>
@@ -155,10 +158,8 @@ export function FixesView({
                 }
               >
                 Approve
-              </button>
-              <button
-                type="button"
-                className="link-button"
+              </Button>
+              <LinkButton
                 disabled={busy}
                 aria-label={`Reject ${p.id}`}
                 onClick={() => {
@@ -166,7 +167,7 @@ export function FixesView({
                 }}
               >
                 Reject
-              </button>
+              </LinkButton>
             </span>
           )}
           {rejecting === p.id && (
@@ -177,17 +178,16 @@ export function FixesView({
                 reject(p, e);
               }}
             >
-              <label>
-                Why
-                <input name="reason" required maxLength={500} />
-              </label>
-              <button type="submit" className="button ghost" disabled={busy}>
+              <Field label="Why">
+                <Input name="reason" required maxLength={500} />
+              </Field>
+              <Button variant="secondary" type="submit" disabled={busy}>
                 Reject
-              </button>
+              </Button>
             </form>
           )}
         </article>
       ))}
-    </section>
+    </Panel>
   );
 }

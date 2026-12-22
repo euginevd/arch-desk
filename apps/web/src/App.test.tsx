@@ -159,7 +159,7 @@ describe("customer sign-in", () => {
     await user.click(await screen.findByRole("button", { name: "Try it as customer admin" }));
     expect(await screen.findByRole("heading", { name: "Welcome, Priya" })).toHaveFocus();
     expect(screen.getByRole("navigation", { name: "Console" })).toBeInTheDocument();
-    expect(document.title).toBe("Customer console · ArcVault desk");
+    expect(document.title).toBe("Customer console · arch-desk");
 
     await user.click(screen.getByRole("button", { name: "Sign out" }));
     expect(
@@ -255,7 +255,7 @@ describe("architect sign-in", () => {
     await user.click(await screen.findByRole("button", { name: "Try it as architect" }));
     expect(await screen.findByRole("heading", { name: "Welcome, Alex" })).toBeInTheDocument();
     expect(screen.getAllByText("Architect desk").length).toBeGreaterThan(0);
-    expect(document.title).toBe("Architect desk · ArcVault desk");
+    expect(document.title).toBe("Architect desk · arch-desk");
   });
 
   it("shows the API's reason when a demo sign-in fails", async () => {

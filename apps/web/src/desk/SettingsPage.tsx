@@ -1,5 +1,15 @@
-import { useFocusHeading } from "@arch-desk/ui/useFocusHeading";
-import { KeyRound, LoaderCircle } from "lucide-react";
+import {
+  Badge,
+  Button,
+  ErrorNotice,
+  LinkButton,
+  Loading,
+  Notice,
+  PageHeader,
+  Panel,
+  Table,
+} from "@arch-desk/ui";
+import { KeyRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Api, Passkey } from "../api";
 import { passkeyProblem } from "../pages/SignInPage";
@@ -8,7 +18,6 @@ const day = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", y
 
 /** The desk's settings: for now, the architect's own passkeys. */
 export function SettingsPage({ api }: { api: Api }) {
-  const heading = useFocusHeading();
   const [keys, setKeys] = useState<Passkey[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,59 +64,38 @@ export function SettingsPage({ api }: { api: Api }) {
 
   return (
     <>
-      <header className="page-head">
-        <p className="eyebrow">Architect desk</p>
-        <h1 ref={heading} tabIndex={-1}>
-          Settings
-        </h1>
-        <p className="page-lede">
-          Your passkeys. Adding or removing one needs a sign-in from the last 10 minutes.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Architect desk"
+        title="Settings"
+        line="Your passkeys. Adding or removing one needs a sign-in from the last 10 minutes."
+      />
 
-      <section className="findings passkeys" aria-labelledby="passkeys-title">
-        <div className="map-head">
-          <h2 id="passkeys-title" className="eyebrow">
-            Passkeys
-          </h2>
-          <span className="map-counts">
-            {keys === null
-              ? ""
-              : keys.length === 1
-                ? "1 passkey. Add a second, on another device, so losing one doesn't lock you out."
-                : `${String(keys.length)} passkeys`}
-          </span>
-          <span className="threat-actions">
-            <button
-              type="button"
-              className="button primary"
-              disabled={busy !== null || keys === null}
-              onClick={() => void add()}
-            >
-              <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
-              {busy === "add" ? "Waiting for your device…" : "Add a passkey"}
-            </button>
-          </span>
-        </div>
-        {error && (
-          <p role="alert" className="field-error">
-            {error}
-          </p>
-        )}
+      <Panel
+        title="Passkeys"
+        note={
+          keys === null
+            ? ""
+            : keys.length === 1
+              ? "1 passkey. Add a second, on another device, so losing one doesn't lock you out."
+              : `${String(keys.length)} passkeys`
+        }
+        actions={
+          <Button disabled={busy !== null || keys === null} onClick={() => void add()}>
+            <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
+            {busy === "add" ? "Waiting for your device…" : "Add a passkey"}
+          </Button>
+        }
+      >
+        {error && <ErrorNotice>{error}</ErrorNotice>}
         {note && (
-          <p role="status" className="field-note">
+          <Notice tone="good" role="status">
             {note}
-          </p>
+          </Notice>
         )}
         {keys === null ? (
-          !error && (
-            <p role="status" className="checking">
-              <LoaderCircle className="spin" size={16} strokeWidth={1.75} aria-hidden="true" />
-              Loading your passkeys…
-            </p>
-          )
+          !error && <Loading>Loading your passkeys…</Loading>
         ) : (
-          <table className="threat-table">
+          <Table label="Your passkeys">
             <thead>
               <tr>
                 <th scope="col">Passkey</th>
@@ -123,15 +111,13 @@ export function SettingsPage({ api }: { api: Api }) {
                 <tr key={k.id}>
                   <td>
                     {k.label || "Passkey"}
-                    {k.synced && <span className="passkey-synced">Synced</span>}
+                    {k.synced && <Badge tone="accent">Synced</Badge>}
                   </td>
                   <td>{day.format(new Date(k.addedAt))}</td>
                   <td>{k.lastUsedAt ? day.format(new Date(k.lastUsedAt)) : "Not yet"}</td>
                   <td>
                     {keys.length > 1 && (
-                      <button
-                        type="button"
-                        className="link-button"
+                      <LinkButton
                         disabled={busy !== null}
                         aria-label={`Remove ${k.label || "passkey"}`}
                         onClick={() =>
@@ -139,15 +125,15 @@ export function SettingsPage({ api }: { api: Api }) {
                         }
                       >
                         Remove
-                      </button>
+                      </LinkButton>
                     )}
                   </td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
         )}
-      </section>
+      </Panel>
     </>
   );
 }
