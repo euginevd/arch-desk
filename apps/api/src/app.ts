@@ -30,7 +30,7 @@ import { catalogueView, FEATURES } from "./catalogue.ts";
 import type { Config } from "./config.ts";
 import { type Sealer, sealer } from "./crypto.ts";
 import type { Db } from "./db.ts";
-import { type GitHub, githubApp } from "./github.ts";
+import { type GitHub, githubApp, publicGitHub } from "./github.ts";
 import { repo, type Repo } from "./repo.ts";
 import {
   AlreadyRunning,
@@ -43,6 +43,7 @@ import { buildPack, packTrace, sha256 } from "./pack.ts";
 import { type Prepare, preparer } from "./prepare.ts";
 import type { Runner } from "./runner.ts";
 import { ownPasskeyRoutes, passkeyData, publicPasskeyRoutes } from "./passkeys.ts";
+import { rulesRoutes } from "./rules-routes.ts";
 import { readSessionClaims, signSession } from "./session.ts";
 import {
   AddSystemSchema,
@@ -554,6 +555,10 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       });
       return c.json(change);
     });
+
+    // The organisation's own rules: where they come from, each version, and the one in use.
+    const openRepos = publicGitHub({ apiUrl: config.GITHUB_API_URL });
+    rulesRoutes({ ...deps, routes, publicGitHub: openRepos, actor: (c) => c.get("person").id });
 
     routes.get("/changes", async (c) => c.json(await data.changes()));
 

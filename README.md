@@ -160,7 +160,7 @@ The last column says which controls are tested in code today, and which are plan
 | Auditability | An audit log that can be added to, never changed or deleted | Tested |
 | Five roles, checked on every request | Project team, named architect, rules owner, risk and audit, administrator | Planned. Today there's an architect side and a customer side |
 | Quoted evidence | Code checks that a quote is really in the design | Planned |
-| Published rules | A new version of the rules is checked and published before a review uses it | Planned |
+| Published rules | A new version of the rules is checked and published before a review uses it | Loading and publishing are tested. No review uses the rules yet |
 
 ### AI threats and controls
 
@@ -324,6 +324,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | [`packages/engine/`](packages/engine/) | The core every team shares |
 | [`teams/assurance/`](teams/assurance/) | Today's go-live review: the agents, tests, judges and the trace |
 | [`packages/ui/`](packages/ui/) | Screen parts the apps share |
+| [`evals/`](evals/) | What the agents are tested on, starting with a made-up set of rules |
 | [`deploy/container/`](deploy/container/) | Runs everything on one machine with Docker |
 | [`scripts/`](scripts/) | Reviews from the command line, the full runs and the README counts |
 | [Docs map](docs/README.md) | Every page by type |

@@ -13,12 +13,15 @@ export const AddSystemSchema = z.object({
   description: z.string().trim().max(500).default(""),
 });
 
+/** A repository as owner/name, or its GitHub address. */
+export const RepoNameSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/^https:\/\/github\.com\//, "").replace(/(\.git)?\/?$/, ""))
+  .pipe(z.string().regex(REPO_NAME, "Give the repository as owner/name."));
+
 const RepoSchema = z.object({
-  repo: z
-    .string()
-    .trim()
-    .transform((value) => value.replace(/^https:\/\/github\.com\//, "").replace(/(\.git)?\/?$/, ""))
-    .pipe(z.string().regex(REPO_NAME, "Give the repository as owner/name.")),
+  repo: RepoNameSchema,
   ref: z
     .string()
     .trim()

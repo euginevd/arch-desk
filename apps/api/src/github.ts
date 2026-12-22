@@ -1,5 +1,5 @@
 import { createPrivateKey, type KeyObject } from "node:crypto";
-import type { RepoReader, RepoScope } from "@arch-desk/engine";
+import type { RepoReader, RepoScope, RulesReader } from "@arch-desk/engine";
 import { SignJWT } from "jose";
 import { z } from "zod";
 
@@ -15,6 +15,14 @@ export const REPO_REF = /^(?!.*\.\.)(?![-/])[A-Za-z0-9._/-]{1,200}$/;
 export class NotInstalled extends Error {}
 /** The branch, tag or commit isn't in the repository. */
 export class NoSuchRef extends Error {}
+/** GitHub won't answer more calls for now. Without an app, it allows only a few each hour. */
+export class TooManyCalls extends Error {}
+
+/** An organisation's rules at one commit. */
+export interface RulesSource {
+  commit: string;
+  reader: RulesReader;
+}
 
 export interface GitHub {
   /** Where the customer installs the app. */
@@ -28,6 +36,13 @@ export interface GitHub {
    * mapper opens files with, at that commit only.
    */
   scope(fullName: string, ref: string, installationId: number): Promise<RepoScope>;
+  /** An organisation's rules at the commit the ref points at now, read only. */
+  rules(fullName: string, ref: string, installationId: number): Promise<RulesSource>;
+}
+
+/** Reads a public repository's rules with no app and no token. */
+export interface PublicGitHub {
+  rules(fullName: string, ref: string): Promise<RulesSource>;
 }
 
 export interface GitHubAppSettings {
@@ -44,7 +59,100 @@ const FILE_MAX = 200_000;
 const Installation = z.object({ id: z.number().int().positive() });
 const AccessToken = z.object({ token: z.string().min(1) });
 const Commit = z.object({ sha: z.string().regex(/^[0-9a-f]{40}$/) });
-const Contents = z.array(z.object({ name: z.string(), type: z.string() }));
+const Contents = z.array(
+  z.object({ name: z.string(), type: z.string(), size: z.number().optional() }),
+);
+
+const RAW = { Accept: "application/vnd.github.raw+json" };
+
+const fail = (what: string, response: Response) =>
+  response.status === 429 || response.headers.get("x-ratelimit-remaining") === "0"
+    ? new TooManyCalls("GitHub has had too many calls from here.")
+    : new Error(`GitHub refused ${what}: ${String(response.status)} ${response.statusText}`.trim());
+
+const repoUrl = (fullName: string) => {
+  if (!REPO_NAME.test(fullName)) throw new NotInstalled(`Not a repository name: ${fullName}`);
+  return `/repos/${fullName}`;
+};
+
+const encoded = (path: string) => path.split("/").map(encodeURIComponent).join("/");
+
+type Get = (path: string, headers?: Record<string, string>) => Promise<Response>;
+
+/** The rules folders at one commit. `file` gets one file's text. */
+function rulesReader(
+  get: Get,
+  fullName: string,
+  commit: string,
+  file: (path: string) => Promise<Response>,
+): RulesReader {
+  return {
+    async list(folder) {
+      const response = await get(`${repoUrl(fullName)}/contents/${encoded(folder)}?ref=${commit}`);
+      if (response.status === 404) return "missing";
+      if (!response.ok) throw fail("the file list", response);
+      const body: unknown = await response.json();
+      if (!Array.isArray(body)) return "not-a-folder";
+      return Contents.parse(body).map(({ name, type, size }) => ({
+        name,
+        type:
+          type === "dir"
+            ? ("folder" as const)
+            : type === "file"
+              ? ("file" as const)
+              : type === "symlink"
+                ? ("link" as const)
+                : ("other" as const),
+        size,
+      }));
+    },
+    // Whole or not at all: a file cut short could still look like a rule.
+    async read(path) {
+      const response = await file(path);
+      if (!response.ok) throw fail(`the file ${path}`, response);
+      return response.text();
+    },
+  };
+}
+
+/** Reads public repositories with no sign-in. It sends no key, so it can't open a private one. */
+export function publicGitHub(settings: { apiUrl?: string; rawUrl?: string } = {}): PublicGitHub {
+  const api = (settings.apiUrl ?? "https://api.github.com").replace(/\/$/, "");
+  // The API allows 60 calls an hour without a token, which one set of rules can use up. So files
+  // come from GitHub's file host. Another GitHub server may not have one, so there the API is used.
+  const raw = settings.rawUrl ?? (settings.apiUrl ? null : "https://raw.githubusercontent.com");
+  const open = (url: string, headers: Record<string, string>) =>
+    fetch(url, {
+      headers: { "User-Agent": "arcvault-desk", ...headers },
+      redirect: "error",
+      signal: AbortSignal.timeout(15_000),
+    });
+  const get: Get = (path, headers = {}) =>
+    open(`${api}${path}`, {
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...headers,
+    });
+
+  return {
+    async rules(fullName, ref) {
+      if (!REPO_REF.test(ref)) throw new NoSuchRef(`Not a branch, tag or commit: ${ref}`);
+      const response = await get(`${repoUrl(fullName)}/commits/${encodeURIComponent(ref)}`);
+      // GitHub says 404 for a repository that's private or isn't there, and 422 for a missing ref.
+      if (response.status === 404) throw new NotInstalled(`${fullName} isn't a public repository.`);
+      if (response.status === 422) {
+        throw new NoSuchRef(`${fullName} has no branch, tag or commit ${ref}.`);
+      }
+      if (!response.ok) throw fail("the commit", response);
+      const commit = Commit.parse(await response.json()).sha;
+      const file = (path: string) =>
+        raw
+          ? open(`${raw}/${fullName}/${commit}/${encoded(path)}`, {})
+          : get(`${repoUrl(fullName)}/contents/${encoded(path)}?ref=${commit}`, RAW);
+      return { commit, reader: rulesReader(get, fullName, commit, file) };
+    },
+  };
+}
 
 export function githubApp(settings: GitHubAppSettings): GitHub {
   const api = (settings.apiUrl ?? "https://api.github.com").replace(/\/$/, "");
@@ -80,14 +188,6 @@ export function githubApp(settings: GitHubAppSettings): GitHub {
     });
   }
 
-  const fail = (what: string, response: Response) =>
-    new Error(`GitHub refused ${what}: ${String(response.status)} ${response.statusText}`.trim());
-
-  const path = (fullName: string) => {
-    if (!REPO_NAME.test(fullName)) throw new NotInstalled(`Not a repository name: ${fullName}`);
-    return `/repos/${fullName}`;
-  };
-
   /** A token for the one repository, contents and metadata read only. */
   async function repoToken(fullName: string, installationId: number): Promise<string> {
     const response = await call(
@@ -111,7 +211,7 @@ export function githubApp(settings: GitHubAppSettings): GitHub {
 
   async function commitWith(token: string, fullName: string, ref: string): Promise<string> {
     if (!REPO_REF.test(ref)) throw new NoSuchRef(`Not a branch, tag or commit: ${ref}`);
-    const response = await call(`${path(fullName)}/commits/${encodeURIComponent(ref)}`, token);
+    const response = await call(`${repoUrl(fullName)}/commits/${encodeURIComponent(ref)}`, token);
     if (response.status === 404 || response.status === 422) {
       throw new NoSuchRef(`${fullName} has no branch, tag or commit ${ref}.`);
     }
@@ -123,7 +223,7 @@ export function githubApp(settings: GitHubAppSettings): GitHub {
     installUrl: `https://github.com/apps/${settings.slug}/installations/new`,
 
     async installation(fullName) {
-      const response = await call(`${path(fullName)}/installation`, await appJwt());
+      const response = await call(`${repoUrl(fullName)}/installation`, await appJwt());
       if (response.status === 404) {
         throw new NotInstalled(`The app isn't installed on ${fullName}.`);
       }
@@ -138,16 +238,15 @@ export function githubApp(settings: GitHubAppSettings): GitHub {
     async scope(fullName, ref, installationId) {
       const token = await repoToken(fullName, installationId);
       const commit = await commitWith(token, fullName, ref);
-      const listing = await call(`${path(fullName)}/contents?ref=${commit}`, token);
+      const listing = await call(`${repoUrl(fullName)}/contents?ref=${commit}`, token);
       if (!listing.ok) throw fail("the file list", listing);
       const files = Contents.parse(await listing.json()).map((entry) => entry.name);
-      const readme = await call(`${path(fullName)}/readme?ref=${commit}`, token, {
+      const readme = await call(`${repoUrl(fullName)}/readme?ref=${commit}`, token, {
         headers: { Accept: "application/vnd.github.raw+json" },
       });
       if (!readme.ok && readme.status !== 404) throw fail("the README", readme);
       const text = readme.ok ? (await readme.text()).slice(0, README_MAX) : null;
-      const contents = (at: string) =>
-        `${path(fullName)}/contents/${at.split("/").map(encodeURIComponent).join("/")}?ref=${commit}`;
+      const contents = (at: string) => `${repoUrl(fullName)}/contents/${encoded(at)}?ref=${commit}`;
       const reader: RepoReader = {
         async list(at) {
           const response = await call(contents(at), token);
@@ -170,6 +269,15 @@ export function githubApp(settings: GitHubAppSettings): GitHub {
         },
       };
       return { fullName, ref, commit, files, readme: text, reader };
+    },
+
+    async rules(fullName, ref, installationId) {
+      const token = await repoToken(fullName, installationId);
+      const commit = await commitWith(token, fullName, ref);
+      const get: Get = (path, headers) => call(path, token, { headers });
+      const file = (path: string) =>
+        get(`${repoUrl(fullName)}/contents/${encoded(path)}?ref=${commit}`, RAW);
+      return { commit, reader: rulesReader(get, fullName, commit, file) };
     },
   };
 }
