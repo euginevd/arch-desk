@@ -11,7 +11,7 @@ Agents check a design the way an architecture team would and draft the decision.
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
 [![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](teams/assurance)<br>
-[![Tests](https://img.shields.io/badge/tests-257%20passing-2EA44F)](#engineering-assurance)
+[![Tests](https://img.shields.io/badge/tests-352%20passing-2EA44F)](#engineering-assurance)
 [![End to end](https://img.shields.io/badge/end%20to%20end-every%20pull%20request-0B6B74)](.github/workflows/ci.yml)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
@@ -221,7 +221,7 @@ Three kinds of evidence are kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->257<!-- /count --> tests pass on every change: <!-- count:engine -->106<!-- /count --> in the engine and the teams, <!-- count:api -->83<!-- /count --> in the API and <!-- count:web -->68<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->352<!-- /count --> tests pass on every change: <!-- count:engine -->135<!-- /count --> in the engine and the teams, <!-- count:api -->83<!-- /count --> in the API and <!-- count:web -->134<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request. It says nothing about how good a real model is |
 | Full run, real model | The agents find a real system's planted gap | Built and run by hand. No result recorded yet |
 
@@ -323,7 +323,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | [`apps/home/`](apps/home/) | The project page |
 | [`packages/engine/`](packages/engine/) | The core every team shares |
 | [`teams/assurance/`](teams/assurance/) | Today's go-live review: the agents, tests, judges and the trace |
-| [`packages/ui/`](packages/ui/) | Screen parts the apps share |
+| [`packages/ui/`](packages/ui/) | The design system: the logo, colours, type and screen parts the apps share |
 | [`deploy/container/`](deploy/container/) | Runs everything on one machine with Docker |
 | [`scripts/`](scripts/) | Reviews from the command line, the full runs and the README counts |
 | [Docs map](docs/README.md) | Every page by type |

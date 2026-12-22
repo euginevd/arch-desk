@@ -1,3 +1,13 @@
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  ErrorNotice,
+  Field,
+  Input,
+  Panel,
+  Textarea,
+} from "@arch-desk/ui";
 import { Download } from "lucide-react";
 import { type SubmitEvent, useState } from "react";
 import {
@@ -86,61 +96,57 @@ export function SystemMapView({
   }
 
   return (
-    <section className="system-map" aria-labelledby="system-map-title">
-      <div className="map-head">
-        <h2 id="system-map-title" className="eyebrow">
-          System map
-        </h2>
-        <span className="map-counts">
+    <Panel
+      title="System map"
+      note={
+        <>
           {plural(map.agents.length, "agent", "agents")},{" "}
           {plural(map.tools.length, "tool", "tools")},{" "}
           {plural(map.data.length, "kind of data", "kinds of data")}
           {last ? `. Corrected by ${last.by.name}, ${day(last.at)}` : ". As the mapper read it"}
-        </span>
-        <a className="button ghost" href={aibomUrl(api.side, org, reviewId)} download>
-          <Download size={15} strokeWidth={1.75} aria-hidden="true" />
-          AI-BOM
-        </a>
-        {canCorrect && !editing && (
-          <button
-            type="button"
-            className="button ghost"
-            onClick={() => {
-              setEditing(true);
-            }}
-          >
-            Correct
-          </button>
-        )}
-      </div>
-
+        </>
+      }
+      actions={
+        <>
+          <ButtonLink variant="secondary" small href={aibomUrl(api.side, org, reviewId)} download>
+            <Download size={15} strokeWidth={1.75} aria-hidden="true" />
+            AI-BOM
+          </ButtonLink>
+          {canCorrect && !editing && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setEditing(true);
+              }}
+            >
+              Correct
+            </Button>
+          )}
+        </>
+      }
+    >
       {editing ? (
-        <form
-          className="source-form map-form"
-          onSubmit={(e) => void save(e)}
-          aria-label="Correct the map"
-        >
-          <label className="wide">
-            The map, as JSON
-            <textarea
+        <form className="source-form" onSubmit={(e) => void save(e)} aria-label="Correct the map">
+          <Field label="The map, as JSON" className="wide">
+            <Textarea
+              mono
               name="map"
               defaultValue={JSON.stringify(map, null, 2)}
               rows={14}
               spellCheck={false}
               required
             />
-          </label>
-          <label className="wide">
-            Why you're changing it
-            <input
+          </Field>
+          <Field label="Why you're changing it" className="wide">
+            <Input
               name="reason"
               maxLength={500}
               required
               placeholder="The copilot is out of scope for now."
             />
-          </label>
+          </Field>
           {error && (
-            <div role="alert" className="field-error">
+            <ErrorNotice>
               {error}
               {problems.length > 0 && (
                 <ul>
@@ -149,27 +155,26 @@ export function SystemMapView({
                   ))}
                 </ul>
               )}
-            </div>
+            </ErrorNotice>
           )}
-          <div className="confirm-actions">
-            <button type="submit" className="button primary" disabled={busy}>
+          <div className="actions wide">
+            <Button type="submit" disabled={busy}>
               Save the map
-            </button>
-            <button
-              type="button"
-              className="button ghost"
+            </Button>
+            <Button
+              variant="secondary"
               disabled={busy}
               onClick={() => {
                 setEditing(false);
               }}
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
-        <div className="map-details">
-          <p className="map-summary">{map.summary}</p>
+        <>
+          <p className="panel-text">{map.summary}</p>
           <div className="map-grid">
             <div className="map-col">
               <h3>Agents</h3>
@@ -185,7 +190,7 @@ export function SystemMapView({
                     <span className="step-label">Calls</span>
                     {agent.tools.length ? agent.tools.join(", ") : "No tools"}
                   </p>
-                  {zone(agent.id) && <span className="map-zone">{zone(agent.id)}</span>}
+                  {zone(agent.id) && <Badge tone="accent">{zone(agent.id)}</Badge>}
                 </div>
               ))}
             </div>
@@ -213,7 +218,7 @@ export function SystemMapView({
                       {tool.accessCheck}
                     </p>
                   )}
-                  {zone(tool.id) && <span className="map-zone">{zone(tool.id)}</span>}
+                  {zone(tool.id) && <Badge tone="accent">{zone(tool.id)}</Badge>}
                 </div>
               ))}
             </div>
@@ -223,7 +228,7 @@ export function SystemMapView({
                 <div key={d.id} className="map-item">
                   <p className="map-name">{d.name}</p>
                   <p className="map-class">{d.classification}</p>
-                  {zone(d.id) && <span className="map-zone">{zone(d.id)}</span>}
+                  {zone(d.id) && <Badge tone="accent">{zone(d.id)}</Badge>}
                 </div>
               ))}
             </div>
@@ -263,8 +268,8 @@ export function SystemMapView({
               ))}
             </ul>
           )}
-        </div>
+        </>
       )}
-    </section>
+    </Panel>
   );
 }

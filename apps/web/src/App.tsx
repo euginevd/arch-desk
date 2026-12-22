@@ -1,5 +1,4 @@
-import { ErrorBoundary } from "@arch-desk/ui/ErrorBoundary";
-import { guarded } from "@arch-desk/ui/guarded";
+import { ErrorBoundary, guarded } from "@arch-desk/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createApi, isUnauthorised, type Me } from "./api";
 import { Console } from "./console/Console";
@@ -54,8 +53,7 @@ export function App({ pathname = window.location.pathname }: AppProps) {
 
   useEffect(() => {
     const where = side === "desk" ? "Architect desk" : "Customer console";
-    document.title =
-      state.status === "signed-in" ? `${where} · ArcVault desk` : `Sign in · ArcVault desk`;
+    document.title = state.status === "signed-in" ? `${where} · arch-desk` : `Sign in · arch-desk`;
   }, [side, state.status]);
 
   const wayBack = <a href={side === "desk" ? "/desk" : "/app"}>go back to the start</a>;

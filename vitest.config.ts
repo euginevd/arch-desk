@@ -11,6 +11,19 @@ const node = (name: string, root: string) => ({
   },
 });
 
+const screens = (name: string, root: string) => ({
+  plugins: [react()],
+  test: {
+    name,
+    root,
+    environment: "jsdom" as const,
+    globals: true,
+    testTimeout: 20_000,
+    setupFiles: ["@testing-library/jest-dom/vitest"],
+    include: ["src/**/*.test.{ts,tsx}"],
+  },
+});
+
 export default defineConfig({
   test: {
     projects: [
@@ -18,18 +31,8 @@ export default defineConfig({
       node("schemas", "packages/schemas"),
       node("assurance", "teams/assurance"),
       node("api", "apps/api"),
-      {
-        plugins: [react()],
-        test: {
-          name: "web",
-          root: "apps/web",
-          environment: "jsdom",
-          globals: true,
-          testTimeout: 20_000,
-          setupFiles: ["@testing-library/jest-dom/vitest"],
-          include: ["src/**/*.test.{ts,tsx}"],
-        },
-      },
+      screens("ui", "packages/ui"),
+      screens("web", "apps/web"),
     ],
     coverage: {
       include: ["apps/web/src/**/*.{ts,tsx}"],

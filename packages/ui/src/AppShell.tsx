@@ -1,0 +1,79 @@
+import type { ComponentType, ReactNode } from "react";
+import { classes } from "./classes";
+import { Logo } from "./Logo";
+
+export interface NavItem {
+  id: string;
+  label: string;
+  href: string;
+  /** A Lucide icon, or anything that takes the same props. */
+  icon?: ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: "true" }>;
+}
+
+interface AppShellProps {
+  /** Where the logo goes. */
+  home: string;
+  /** The menu's name for screen readers. */
+  navLabel?: string;
+  nav?: readonly NavItem[];
+  /** The id of the open page. */
+  current?: string;
+  /** Beside the logo: which workspace is open. The menu then takes its own row. */
+  workspace?: ReactNode;
+  /** The button that opens the assistant. */
+  assistant?: ReactNode;
+  /** The signed-in person, at the far right. */
+  user?: ReactNode;
+  children: ReactNode;
+}
+
+/** Every page's frame: the menu bar across the top, and the page under it. */
+export function AppShell({
+  home,
+  navLabel = "Main",
+  nav = [],
+  current,
+  workspace,
+  assistant,
+  user,
+  children,
+}: AppShellProps) {
+  return (
+    <div className="shell">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <header className="topbar">
+        <div className={classes("topbar-in", workspace && nav.length > 0 && "two-rows")}>
+          <a className="brand" href={home} aria-label="arch-desk home">
+            <Logo />
+          </a>
+          {workspace}
+          {nav.length > 0 && (
+            <nav className="topnav" aria-label={navLabel}>
+              <ul>
+                {nav.map(({ id, label, href, icon: Icon }) => (
+                  <li key={id}>
+                    <a href={href} aria-current={id === current ? "page" : undefined}>
+                      {Icon && <Icon size={16} strokeWidth={1.75} aria-hidden="true" />}
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+          {(assistant || user) && (
+            <div className="topbar-right">
+              {assistant}
+              {user}
+            </div>
+          )}
+        </div>
+      </header>
+      <main className="workspace" id="main" tabIndex={-1}>
+        {children}
+      </main>
+    </div>
+  );
+}

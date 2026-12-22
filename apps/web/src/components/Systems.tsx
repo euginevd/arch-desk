@@ -1,5 +1,16 @@
-import { LoaderCircle } from "lucide-react";
-import { useCallback, useEffect, useId, useState, type SubmitEvent } from "react";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorNotice,
+  Field,
+  Input,
+  Loading,
+  Notice,
+  Panel,
+  Select,
+} from "@arch-desk/ui";
+import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import { type AiSystem, ApiError, type Api, type TestProfile } from "../api";
 
 // AI systems and their sources: a GitHub repository and an optional test endpoint. Shared by
@@ -24,7 +35,6 @@ const problem = (caught: unknown) =>
   caught instanceof ApiError ? caught.message : "Something went wrong.";
 
 export function Systems({ api, org, canEdit, canApprove, customers }: SystemsProps) {
-  const ids = useId();
   const [list, setList] = useState<AiSystem[] | null>(null);
   const [profiles, setProfiles] = useState<TestProfile[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -135,7 +145,7 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
 
   const errorFor = (where: string) =>
     error?.where === where && (
-      <p role="alert" className="field-error">
+      <ErrorNotice>
         {error.text}
         {error.installUrl && (
           <>
@@ -146,32 +156,22 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
             .
           </>
         )}
-      </p>
+      </ErrorNotice>
     );
 
   return (
     <>
-      {loadError && (
-        <p role="alert" className="field-error">
-          {loadError}
-        </p>
-      )}
-      {!list && !loadError && (
-        <p role="status" className="checking">
-          <LoaderCircle className="spin" size={16} strokeWidth={1.75} aria-hidden="true" />
-          Loading systems…
-        </p>
-      )}
+      {loadError && <ErrorNotice>{loadError}</ErrorNotice>}
+      {!list && !loadError && <Loading>Loading systems…</Loading>}
       {notice && (
-        <p role="status" className="field-note systems-notice">
+        <Notice tone="good" role="status">
           {notice}
-        </p>
+        </Notice>
       )}
 
       {list && canEdit && !adding && (
-        <button
-          type="button"
-          className="button ghost systems-add"
+        <Button
+          variant="secondary"
           onClick={() => {
             setAdding(true);
             setEditing(null);
@@ -179,49 +179,47 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
           }}
         >
           Add a system
-        </button>
+        </Button>
       )}
       {list && adding && (
-        <form className="source-form add-form" onSubmit={addSystem} aria-label="Add a system">
-          {org === null && (
-            <label>
-              Customer
-              <select name="org" required>
-                {customers?.map((each) => (
-                  <option key={each.id} value={each.id}>
-                    {each.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label>
-            Name
-            <input name="name" required maxLength={100} placeholder="Ivy, the member assistant" />
-          </label>
-          <label className="wide">
-            What it does
-            <input name="description" maxLength={500} placeholder="One line on what it does" />
-          </label>
-          {errorFor("add")}
-          <div className="confirm-actions">
-            <button type="submit" className="button primary" disabled={busy}>
-              {busy ? "Adding…" : "Add system"}
-            </button>
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() => {
-                setAdding(false);
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
+        <Panel title="Add a system">
+          <form className="source-form" onSubmit={addSystem} aria-label="Add a system">
+            {org === null && (
+              <Field label="Customer">
+                <Select name="org" required>
+                  {customers?.map((each) => (
+                    <option key={each.id} value={each.id}>
+                      {each.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+            <Field label="Name">
+              <Input name="name" required maxLength={100} placeholder="Ivy, the member assistant" />
+            </Field>
+            <Field label="What it does" className="wide">
+              <Input name="description" maxLength={500} placeholder="One line on what it does" />
+            </Field>
+            {errorFor("add")}
+            <div className="actions wide">
+              <Button type="submit" disabled={busy}>
+                {busy ? "Adding…" : "Add system"}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setAdding(false);
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </Panel>
       )}
 
-      {list?.length === 0 && <p className="log-empty">No systems yet.</p>}
+      {list?.length === 0 && <EmptyState title="No systems yet." />}
 
       {list?.map((system) => {
         const editingRepo = editing?.id === system.id && editing.kind === "repo";
@@ -234,12 +232,13 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
         };
         const endpoint = system.endpoint;
         return (
-          <article key={system.id} className="system-card" aria-labelledby={`${ids}-${system.id}`}>
-            <header className="agent-head">
-              <h2 id={`${ids}-${system.id}`}>{system.name}</h2>
-              {org === null && <span className="agent-version">{system.orgName}</span>}
-            </header>
-            {system.description && <p className="agent-job">{system.description}</p>}
+          <Panel
+            key={system.id}
+            as="article"
+            title={system.name}
+            note={org === null && <Badge tone="accent">{system.orgName}</Badge>}
+          >
+            {system.description && <p className="muted">{system.description}</p>}
 
             <div className="sources">
               <div className="source">
@@ -259,21 +258,19 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
                   </dd>
                 </dl>
                 {canEdit && !editingRepo && (
-                  <div className="source-actions">
-                    <button
-                      type="button"
-                      className="button ghost"
+                  <div className="actions">
+                    <Button
+                      variant="secondary"
                       disabled={busy}
                       onClick={() => {
                         open("repo");
                       }}
                     >
                       {system.repo ? "Change" : "Connect"}
-                    </button>
+                    </Button>
                     {system.repo && (
-                      <button
-                        type="button"
-                        className="button ghost"
+                      <Button
+                        variant="secondary"
                         disabled={busy}
                         onClick={() =>
                           void run(
@@ -284,7 +281,7 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
                         }
                       >
                         Disconnect
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )}
@@ -297,9 +294,9 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
                     connectRepo(system, event);
                   }}
                 >
-                  <label>
-                    Repository
-                    <input
+                  <Field label="Repository">
+                    <Input
+                      mono
                       name="repo"
                       required
                       defaultValue={system.repo?.fullName ?? ""}
@@ -307,34 +304,33 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
                       autoComplete="off"
                       spellCheck={false}
                     />
-                  </label>
-                  <label>
-                    Branch, tag or commit
-                    <input
+                  </Field>
+                  <Field label="Branch, tag or commit">
+                    <Input
+                      mono
                       name="ref"
                       defaultValue={system.repo?.ref ?? "main"}
                       autoComplete="off"
                       spellCheck={false}
                     />
-                  </label>
-                  <p className="source-help wide">
+                  </Field>
+                  <p className="field-hint wide">
                     Install the ArcVault desk GitHub App on this one repository first. It reads the
                     code and nothing else.
                   </p>
                   {errorFor(system.id)}
-                  <div className="confirm-actions">
-                    <button type="submit" className="button primary" disabled={busy}>
+                  <div className="actions wide">
+                    <Button type="submit" disabled={busy}>
                       {busy ? "Connecting…" : "Connect"}
-                    </button>
-                    <button
-                      type="button"
-                      className="button secondary"
+                    </Button>
+                    <Button
+                      variant="secondary"
                       onClick={() => {
                         setEditing(null);
                       }}
                     >
                       Cancel
-                    </button>
+                    </Button>
                   </div>
                 </form>
               )}
@@ -347,14 +343,14 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
                       <>
                         <span className="source-value">{endpoint.baseUrl}</span>
                         <span className="source-meta">
-                          {endpoint.profileName ?? endpoint.profile}.{" "}
+                          {endpoint.profileName ?? endpoint.profile}{" "}
                           {endpoint.status === "approved" && endpoint.approvedAt ? (
-                            <span className="source-ok">
+                            <Badge tone="good">
                               Approved by {endpoint.approvedBy} on{" "}
                               {day.format(new Date(endpoint.approvedAt))}
-                            </span>
+                            </Badge>
                           ) : (
-                            <span className="source-wait">Waiting for the architect</span>
+                            <Badge tone="warn">Waiting for the architect</Badge>
                           )}
                         </span>
                       </>
@@ -366,11 +362,10 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
                   </dd>
                 </dl>
                 {(canEdit || canApprove) && !editingEndpoint && (
-                  <div className="source-actions">
+                  <div className="actions">
                     {canApprove && endpoint?.status === "pending" && (
-                      <button
-                        type="button"
-                        className="button ghost approve"
+                      <Button
+                        variant="secondary"
                         disabled={busy}
                         onClick={() =>
                           void run(
@@ -381,24 +376,22 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
                         }
                       >
                         Approve
-                      </button>
+                      </Button>
                     )}
                     {canEdit && (
-                      <button
-                        type="button"
-                        className="button ghost"
+                      <Button
+                        variant="secondary"
                         disabled={busy}
                         onClick={() => {
                           open("endpoint");
                         }}
                       >
                         {endpoint ? "Change" : "Add"}
-                      </button>
+                      </Button>
                     )}
                     {canEdit && endpoint && (
-                      <button
-                        type="button"
-                        className="button ghost"
+                      <Button
+                        variant="secondary"
                         disabled={busy}
                         onClick={() =>
                           void run(
@@ -409,7 +402,7 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
                         }
                       >
                         Remove
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )}
@@ -422,9 +415,9 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
                     setEndpoint(system, event);
                   }}
                 >
-                  <label>
-                    Origin
-                    <input
+                  <Field label="Origin">
+                    <Input
+                      mono
                       name="baseUrl"
                       required
                       defaultValue={endpoint?.baseUrl ?? ""}
@@ -432,51 +425,49 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
                       autoComplete="off"
                       spellCheck={false}
                     />
-                  </label>
-                  <label>
-                    Test profile
-                    <select name="profile" defaultValue={endpoint?.profile}>
+                  </Field>
+                  <Field label="Test profile">
+                    <Select name="profile" defaultValue={endpoint?.profile}>
                       {profiles.map((each) => (
                         <option key={each.id} value={each.id}>
                           {each.name}
                         </option>
                       ))}
-                    </select>
-                  </label>
-                  <label className="wide">
-                    Test identity token
-                    <input
+                    </Select>
+                  </Field>
+                  <Field label="Test identity token" className="wide">
+                    <Input
+                      mono
                       name="token"
                       type="password"
                       required
                       autoComplete="off"
                       spellCheck={false}
                     />
-                  </label>
-                  <p className="source-help wide">
+                  </Field>
+                  <p className="field-hint wide">
                     The token is sealed when it&apos;s saved and never shown again. Any change waits
                     for the architect&apos;s approval before a review can test it.
                   </p>
                   {errorFor(system.id)}
-                  <div className="confirm-actions">
-                    <button type="submit" className="button primary" disabled={busy}>
+                  <div className="actions wide">
+                    <Button type="submit" disabled={busy}>
                       {busy ? "Saving…" : "Save endpoint"}
-                    </button>
-                    <button
-                      type="button"
-                      className="button secondary"
+                    </Button>
+                    <Button
+                      variant="secondary"
                       onClick={() => {
                         setEditing(null);
                       }}
                     >
                       Cancel
-                    </button>
+                    </Button>
                   </div>
                 </form>
               )}
             </div>
             {!editing && errorFor(system.id)}
-          </article>
+          </Panel>
         );
       })}
     </>

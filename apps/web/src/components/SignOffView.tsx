@@ -1,3 +1,15 @@
+import {
+  Button,
+  ButtonLink,
+  ErrorNotice,
+  Field,
+  Input,
+  LinkButton,
+  Panel,
+  StatusBadge,
+  Table,
+  Textarea,
+} from "@arch-desk/ui";
 import { type SubmitEvent, useState } from "react";
 import {
   ApiError,
@@ -104,29 +116,28 @@ export function SignOffView({
 
   if (signoff) {
     return (
-      <section className="findings signoff" aria-labelledby="signoff-title">
-        <div className="map-head">
-          <h2 id="signoff-title" className="eyebrow">
-            Go-live decision
-          </h2>
-          <span className={`signoff-result signoff-${signoff.result}`}>
-            {RESULT_LABEL[signoff.result]}
-          </span>
-          <span className="map-counts">
+      <Panel
+        title="Go-live decision"
+        note={
+          <>
+            <StatusBadge status={signoff.result} />
             Signed by {signoff.signedBy.name}, {when(signoff.signedAt)}
-          </span>
-          <span className="threat-actions">
-            <a className="button primary" href={packUrl(api.side, org, reviewId)} download>
+          </>
+        }
+        actions={
+          <>
+            <ButtonLink href={packUrl(api.side, org, reviewId)} download>
               Download the evidence pack
-            </a>
+            </ButtonLink>
             <a className="link-button" href={packUrl(api.side, org, reviewId, true)} download>
               Raw trace
             </a>
-          </span>
-        </div>
+          </>
+        }
+      >
         <p className="signoff-reasons">{signoff.reasons}</p>
         {signoff.conditions.length > 0 && (
-          <table className="threat-table">
+          <Table label="Conditions">
             <thead>
               <tr>
                 <th scope="col">Condition</th>
@@ -143,37 +154,24 @@ export function SignOffView({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
         )}
         <p className="signoff-hash">
           Pack SHA-256 <code>{signoff.packSha256}</code>
         </p>
-      </section>
+      </Panel>
     );
   }
 
   if (!canSign) {
-    return (
-      <section className="findings signoff" aria-labelledby="signoff-title">
-        <h2 id="signoff-title" className="eyebrow">
-          Go-live decision
-        </h2>
-        <p className="map-counts">Not signed off yet.</p>
-      </section>
-    );
+    return <Panel title="Go-live decision" note="Not signed off yet." />;
   }
 
   return (
-    <section className="findings signoff" aria-labelledby="signoff-title">
-      <div className="map-head">
-        <h2 id="signoff-title" className="eyebrow">
-          Sign off
-        </h2>
-        <span className="map-counts">
-          Signing builds the evidence pack and locks the review. It needs a sign-in from the last 10
-          minutes.
-        </span>
-      </div>
+    <Panel
+      title="Sign off"
+      note="Signing builds the evidence pack and locks the review. It needs a sign-in from the last 10 minutes."
+    >
       <form className="signoff-form" aria-label="Sign off" onSubmit={(e) => void submit(e)}>
         <fieldset className="signoff-results">
           <legend>Decision</legend>
@@ -193,18 +191,16 @@ export function SignOffView({
             </label>
           ))}
         </fieldset>
-        <label>
-          Why
-          <textarea name="reasons" required maxLength={2000} rows={3} />
-        </label>
+        <Field label="Why">
+          <Textarea name="reasons" required maxLength={2000} rows={3} />
+        </Field>
         {result !== "go" && (
           <fieldset className="signoff-conditions">
             <legend>Conditions{result === "no-go" ? " (optional)" : ""}</legend>
             {rows.map((r, i) => (
               <div key={r.key} className="signoff-condition">
-                <label>
-                  Condition {String(i + 1)}
-                  <input
+                <Field label={`Condition ${String(i + 1)}`}>
+                  <Input
                     value={r.text}
                     required={result === "go-with-conditions" && i === 0}
                     maxLength={500}
@@ -212,10 +208,9 @@ export function SignOffView({
                       update(r.key, { text: e.target.value });
                     }}
                   />
-                </label>
-                <label>
-                  Owner
-                  <input
+                </Field>
+                <Field label="Owner">
+                  <Input
                     value={r.owner}
                     required={Boolean(r.text)}
                     maxLength={120}
@@ -223,10 +218,9 @@ export function SignOffView({
                       update(r.key, { owner: e.target.value });
                     }}
                   />
-                </label>
-                <label>
-                  Due
-                  <input
+                </Field>
+                <Field label="Due">
+                  <Input
                     type="date"
                     value={r.dueOn}
                     required={Boolean(r.text)}
@@ -234,24 +228,20 @@ export function SignOffView({
                       update(r.key, { dueOn: e.target.value });
                     }}
                   />
-                </label>
+                </Field>
                 {rows.length > 1 && (
-                  <button
-                    type="button"
-                    className="link-button"
+                  <LinkButton
                     aria-label={`Remove condition ${String(i + 1)}`}
                     onClick={() => {
                       setRows(rows.filter((x) => x.key !== r.key));
                     }}
                   >
                     Remove
-                  </button>
+                  </LinkButton>
                 )}
               </div>
             ))}
-            <button
-              type="button"
-              className="link-button"
+            <LinkButton
               onClick={() => {
                 setRows([
                   ...rows,
@@ -260,25 +250,21 @@ export function SignOffView({
               }}
             >
               Add a condition
-            </button>
+            </LinkButton>
           </fieldset>
         )}
         {error && (
-          <p role="alert" className="field-error">
+          <ErrorNotice>
             {error}{" "}
-            {reauth && (
-              <button type="button" className="link-button" onClick={() => void signInAgain()}>
-                Sign in again
-              </button>
-            )}
-          </p>
+            {reauth && <LinkButton onClick={() => void signInAgain()}>Sign in again</LinkButton>}
+          </ErrorNotice>
         )}
         <span className="threat-actions">
-          <button type="submit" className="button primary" disabled={busy}>
+          <Button type="submit" disabled={busy}>
             Sign off: {RESULT_LABEL[result]}
-          </button>
+          </Button>
         </span>
       </form>
-    </section>
+    </Panel>
   );
 }
