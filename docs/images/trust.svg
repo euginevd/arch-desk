@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="720" viewBox="0 0 1100 720" role="img" aria-labelledby="t d" font-family="Geist, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title id="t">Each line is held in code, not in a prompt</title><desc id="d">Four boundaries: a design comes in, a model answers, an agent acts, and a person signs. Each has controls in code and a risk that is left.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0B6B74"/></marker></defs>
+<rect width="1100" height="720" fill="#F6F7F5"/>
+<text x="28" y="44" font-size="26" font-weight="700" fill="#111716" text-anchor="start">Each line is held in code, not in a prompt</text>
+<text x="28" y="70" font-size="15" font-weight="400" fill="#46524F" text-anchor="start">Trust boundaries, from an untrusted design to a signature</text>
+<text x="48" y="112" font-size="15" font-weight="700" fill="#111716" text-anchor="start">What crosses</text>
+<text x="376" y="112" font-size="15" font-weight="700" fill="#111716" text-anchor="start">Controls in code</text>
+<text x="748" y="112" font-size="15" font-weight="700" fill="#111716" text-anchor="start">What’s left</text>
+<rect x="28" y="128" width="300" height="112" rx="10" fill="#EEF5F5" stroke="#B9D6D8" stroke-width="1.25"/>
+<circle cx="58" cy="166" r="14" fill="#0B6B74"/>
+<text x="58" y="171" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="84" y="172" font-size="17" font-weight="600" fill="#111716" text-anchor="start">A design comes in</text>
+<text x="84" y="196" font-size="13" font-weight="400" fill="#46524F" text-anchor="start">a document, a diagram or a repo</text>
+<rect x="356" y="128" width="344" height="112" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="376" y="160" font-size="14" font-weight="400" fill="#111716" text-anchor="start">•  It’s data, never an instruction</text>
+<text x="376" y="186" font-size="14" font-weight="400" fill="#111716" text-anchor="start">•  Size and file type checked first</text>
+<text x="376" y="212" font-size="14" font-weight="400" fill="#111716" text-anchor="start">•  A repo is read only, at one commit</text>
+<rect x="728" y="128" width="344" height="112" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="748" y="164" font-size="14" font-weight="400" fill="#111716" text-anchor="start">Planted text can still sway a finding, so</text>
+<text x="748" y="186" font-size="14" font-weight="400" fill="#111716" text-anchor="start">each one shows its evidence</text>
+<path d="M178 242V272" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<rect x="28" y="274" width="300" height="112" rx="10" fill="#EEF5F5" stroke="#B9D6D8" stroke-width="1.25"/>
+<circle cx="58" cy="312" r="14" fill="#0B6B74"/>
+<text x="58" y="317" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="84" y="318" font-size="17" font-weight="600" fill="#111716" text-anchor="start">A model answers</text>
+<text x="84" y="342" font-size="13" font-weight="400" fill="#46524F" text-anchor="start">each agent’s findings</text>
+<rect x="356" y="274" width="344" height="112" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="376" y="306" font-size="14" font-weight="400" fill="#111716" text-anchor="start">•  The answer must fit a set format</text>
+<text x="376" y="332" font-size="14" font-weight="400" fill="#111716" text-anchor="start">•  A quote must be in the design</text>
+<text x="376" y="358" font-size="14" font-weight="400" fill="#111716" text-anchor="start">•  A rule must exist in the loaded version</text>
+<rect x="728" y="274" width="344" height="112" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="748" y="310" font-size="14" font-weight="400" fill="#111716" text-anchor="start">A wrong finding can be well formed, so a</text>
+<text x="748" y="332" font-size="14" font-weight="400" fill="#111716" text-anchor="start">person reads every draft</text>
+<path d="M178 388V418" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<rect x="28" y="420" width="300" height="112" rx="10" fill="#EEF5F5" stroke="#B9D6D8" stroke-width="1.25"/>
+<circle cx="58" cy="458" r="14" fill="#0B6B74"/>
+<text x="58" y="463" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="84" y="464" font-size="17" font-weight="600" fill="#111716" text-anchor="start">An agent acts</text>
+<text x="84" y="488" font-size="13" font-weight="400" fill="#46524F" text-anchor="start">reads, and tests a target</text>
+<rect x="356" y="420" width="344" height="112" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="376" y="452" font-size="14" font-weight="400" fill="#111716" text-anchor="start">•  Tools and limits checked in code</text>
+<text x="376" y="478" font-size="14" font-weight="400" fill="#111716" text-anchor="start">•  No open internet</text>
+<text x="376" y="504" font-size="14" font-weight="400" fill="#111716" text-anchor="start">•  Only approved addresses are called</text>
+<rect x="728" y="420" width="344" height="112" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="748" y="456" font-size="14" font-weight="400" fill="#111716" text-anchor="start">A tool on the list can still be used</text>
+<text x="748" y="478" font-size="14" font-weight="400" fill="#111716" text-anchor="start">badly, so every call is recorded</text>
+<path d="M178 534V564" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<rect x="28" y="566" width="300" height="112" rx="10" fill="#EEF5F5" stroke="#B9D6D8" stroke-width="1.25"/>
+<circle cx="58" cy="604" r="14" fill="#0B6B74"/>
+<text x="58" y="609" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="84" y="610" font-size="17" font-weight="600" fill="#111716" text-anchor="start">A person signs</text>
+<text x="84" y="634" font-size="13" font-weight="400" fill="#46524F" text-anchor="start">the named architect</text>
+<rect x="356" y="566" width="344" height="112" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="376" y="598" font-size="14" font-weight="400" fill="#111716" text-anchor="start">•  Role checked on every request</text>
+<text x="376" y="624" font-size="14" font-weight="400" fill="#111716" text-anchor="start">•  Sign-in from the last 10 minutes</text>
+<text x="376" y="650" font-size="14" font-weight="400" fill="#111716" text-anchor="start">•  Never their own design</text>
+<rect x="728" y="566" width="344" height="112" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="748" y="602" font-size="14" font-weight="400" fill="#111716" text-anchor="start">The architect can be wrong, so the record</text>
+<text x="748" y="624" font-size="14" font-weight="400" fill="#111716" text-anchor="start">keeps the reasons</text>
+</svg>

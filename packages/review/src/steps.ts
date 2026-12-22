@@ -1,5 +1,5 @@
-// Where each go-live tool sits in the method, the lifecycle and the teams (PLAN.md,
-// "Steps (the method)"). The reviewer records each trace step with these, and the desk can label
+// Where each go-live tool sits in the method, the lifecycle and the teams (trace.ts).
+// The reviewer records each trace step with these, and the web app can label
 // steps with the same words, so the two never disagree. Type imports only: no runtime deps.
 import type { Method, Stage, Sub, Team } from "./trace.ts";
 

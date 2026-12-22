@@ -1,12 +1,11 @@
 /**
- * The trace: the shared contract between arch-desk (the recorder) and arcvault-site (the honeycomb hero).
- * Mirrors "The trace format" in PLAN.md. If you change one, change the other.
+ * The trace: every step of a review, in the order it happened, with its evidence.
  *
- * This file imports only zod, so the site can use it as is.
+ * This file imports only zod, so anything that replays a review can use it as is.
  */
 import { z } from "zod";
 
-/** The site's method (arcvault-site src/data/services.ts). */
+/** The four steps of the method. */
 export const METHODS = ["assess", "fix", "prevent", "prove"] as const;
 
 /** Review sub-steps. */
@@ -21,7 +20,7 @@ export const SUBS = [
   "sign-off",
 ] as const;
 
-/** Lifecycle stages: the honeycomb's columns. */
+/** Lifecycle stages. */
 export const STAGES = [
   "scope",
   "design",
@@ -40,7 +39,7 @@ export const OUTCOMES = ["held", "broke", "fixed", "info", "blocked"] as const;
 
 export const DECISIONS = ["go", "go-with-conditions", "no-go"] as const;
 
-/** Which method step each sub-step belongs to (PLAN.md, "Steps (the method)"). */
+/** Which method step each sub-step belongs to. */
 export const SUB_METHOD = {
   scope: "assess",
   "threat-model": "assess",

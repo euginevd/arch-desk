@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="470" viewBox="0 0 900 470" role="img" aria-labelledby="t d" font-family="Geist, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title id="t">A design goes in, a signed decision comes out</title><desc id="d">The project team sends a design in and gets changes back. Company rules go in. arch-desk checks the design against the rules and drafts the decision. The draft goes to a named architect, a person, whose signature comes back. The signed decision goes out as a record, read by risk and audit.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0B6B74"/></marker></defs>
+<rect width="900" height="470" fill="#F6F7F5"/>
+<text x="28" y="44" font-size="26" font-weight="700" fill="#111716" text-anchor="start">A design goes in, a signed decision comes out</text>
+<text x="28" y="70" font-size="15" font-weight="400" fill="#46524F" text-anchor="start">What sits around arch-desk</text>
+<rect x="28" y="96" width="404" height="66" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="230.0" y="125.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Project team</text>
+<text x="230.0" y="144.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">has a design to review</text>
+<rect x="468" y="96" width="404" height="66" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="670.0" y="125.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Company rules</text>
+<text x="670.0" y="144.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">Reef’s, in the worked example</text>
+<rect x="28" y="216" width="844" height="84" rx="10" fill="#E3F0F0" stroke="#0B6B74" stroke-width="2"/>
+<text x="450.0" y="256.5" font-size="19" font-weight="600" fill="#111716" text-anchor="middle">arch-desk</text>
+<text x="450.0" y="275.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">checks the design against the rules, drafts the decision</text>
+<rect x="28" y="364" width="404" height="66" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="230.0" y="393.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Named architect</text>
+<text x="230.0" y="412.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">a person, decides and signs</text>
+<rect x="468" y="364" width="404" height="66" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="670.0" y="393.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Signed decision</text>
+<text x="670.0" y="412.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">read by risk and audit</text>
+<path d="M230 164V214" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M670 164V214" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M230 302V362" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M670 302V362" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<text x="244" y="194" font-size="14" font-weight="400" fill="#46524F" text-anchor="start">design in, changes back</text>
+<text x="684" y="194" font-size="14" font-weight="400" fill="#46524F" text-anchor="start">rules in</text>
+<text x="244" y="337" font-size="14" font-weight="400" fill="#46524F" text-anchor="start">draft out, signature back</text>
+<text x="684" y="337" font-size="14" font-weight="400" fill="#46524F" text-anchor="start">record out</text>
+</svg>

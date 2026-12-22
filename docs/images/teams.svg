@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1010" viewBox="0 0 1000 1010" role="img" aria-labelledby="t d" font-family="Geist, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title id="t">One team reviews designs, one tests what was built, one plans across it all</title><desc id="d">Three teams of five agents. In each, a lead hands out the work to four specialists, joins up the answers and drafts a decision, and a named architect, a person, signs it. An approved and built design passes to Assurance Team. Every signed design joins Portfolio Team’s list of systems.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0B6B74"/></marker></defs>
+<rect width="1000" height="1010" fill="#F6F7F5"/>
+<text x="28" y="44" font-size="26" font-weight="700" fill="#111716" text-anchor="start">One team reviews designs, one tests what was built, one plans across it all</text>
+<text x="28" y="70" font-size="15" font-weight="400" fill="#46524F" text-anchor="start">The three teams and their agents</text>
+<rect x="28" y="94" width="944" height="250" rx="10" fill="#E3F0F0" stroke="#0B6B74" stroke-width="2"/>
+<text x="48" y="128" font-size="19" font-weight="700" fill="#111716" text-anchor="start">Architecture Team</text>
+<text x="48" y="150" font-size="13" font-weight="400" fill="#46524F" text-anchor="start">the core, built first</text>
+<rect x="316" y="116" width="368" height="82" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="500.0" y="144.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Chief architect</text>
+<text x="500.0" y="163.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">hands out the work, joins up the answers,</text>
+<text x="500.0" y="181.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">drafts the decision record</text>
+<rect x="744" y="116" width="208" height="82" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="848.0" y="144.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Named architect</text>
+<text x="848.0" y="163.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">a person, who signs</text>
+<text x="848.0" y="181.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">the decision record</text>
+<path d="M686 157H742" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M500 198V222M150 222H850" fill="none" stroke="#0B6B74" stroke-width="2"/>
+<rect x="48" y="246" width="208" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="152.0" y="273.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Enterprise architect</text>
+<text x="152.0" y="292.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">goals, principles,</text>
+<text x="152.0" y="310.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">what already exists</text>
+<path d="M152 222V244" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<rect x="280" y="246" width="208" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="384.0" y="273.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Domain architect</text>
+<text x="384.0" y="292.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">business, data, apps,</text>
+<text x="384.0" y="310.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">technology</text>
+<path d="M384 222V244" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<rect x="512" y="246" width="208" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="616.0" y="273.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Solution architect</text>
+<text x="616.0" y="292.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">requirements,</text>
+<text x="616.0" y="310.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">trade-offs, cost</text>
+<path d="M616 222V244" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<rect x="744" y="246" width="208" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="848.0" y="273.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Security architect</text>
+<text x="848.0" y="292.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">trust boundaries,</text>
+<text x="848.0" y="310.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">threats, controls</text>
+<path d="M848 222V244" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M500 346V394" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<text x="514" y="375" font-size="14" font-weight="400" fill="#46524F" text-anchor="start">once the design is approved and built</text>
+<rect x="28" y="396" width="944" height="250" rx="10" fill="#EEF5F5" stroke="#B9D6D8" stroke-width="1.25"/>
+<text x="48" y="430" font-size="19" font-weight="700" fill="#111716" text-anchor="start">Assurance Team</text>
+<text x="48" y="452" font-size="13" font-weight="400" fill="#46524F" text-anchor="start">an add-on, built later</text>
+<rect x="316" y="418" width="368" height="82" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="500.0" y="446.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Lead analyst</text>
+<text x="500.0" y="465.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">hands out the work, joins up the answers,</text>
+<text x="500.0" y="483.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">drafts the go-live decision</text>
+<rect x="744" y="418" width="208" height="82" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="848.0" y="446.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Named architect</text>
+<text x="848.0" y="465.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">a person, who signs</text>
+<text x="848.0" y="483.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">the go-live decision</text>
+<path d="M686 459H742" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M500 500V524M150 524H850" fill="none" stroke="#0B6B74" stroke-width="2"/>
+<rect x="48" y="548" width="208" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="152.0" y="575.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Test analyst</text>
+<text x="152.0" y="594.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">runs the attacks,</text>
+<text x="152.0" y="612.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">retests each fix</text>
+<path d="M152 524V546" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<rect x="280" y="548" width="208" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="384.0" y="575.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Remediation analyst</text>
+<text x="384.0" y="594.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">proposes a fix</text>
+<text x="384.0" y="612.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">for each finding</text>
+<path d="M384 524V546" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<rect x="512" y="548" width="208" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="616.0" y="575.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Compliance analyst</text>
+<text x="616.0" y="594.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">matches evidence</text>
+<text x="616.0" y="612.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">to the standards</text>
+<path d="M616 524V546" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<rect x="744" y="548" width="208" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="848.0" y="575.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Risk analyst</text>
+<text x="848.0" y="594.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">checks third-party</text>
+<text x="848.0" y="612.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">suppliers</text>
+<path d="M848 524V546" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M500 648V696" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<text x="514" y="677" font-size="14" font-weight="400" fill="#46524F" text-anchor="start">every signed design joins the list of systems</text>
+<rect x="28" y="698" width="944" height="250" rx="10" fill="#EEF5F5" stroke="#B9D6D8" stroke-width="1.25"/>
+<text x="48" y="732" font-size="19" font-weight="700" fill="#111716" text-anchor="start">Portfolio Team</text>
+<text x="48" y="754" font-size="13" font-weight="400" fill="#46524F" text-anchor="start">an add-on, built last</text>
+<rect x="316" y="720" width="368" height="82" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="500.0" y="748.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Lead planner</text>
+<text x="500.0" y="767.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">hands out the work, joins up the answers,</text>
+<text x="500.0" y="785.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">drafts the portfolio plan</text>
+<rect x="744" y="720" width="208" height="82" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="848.0" y="748.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Named architect</text>
+<text x="848.0" y="767.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">a person, who signs</text>
+<text x="848.0" y="785.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">the portfolio plan</text>
+<path d="M686 761H742" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M500 802V826M150 826H850" fill="none" stroke="#0B6B74" stroke-width="2"/>
+<rect x="48" y="850" width="208" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="152.0" y="877.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Application planner</text>
+<text x="152.0" y="896.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">every application, its</text>
+<text x="152.0" y="914.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">owner, double-ups</text>
+<path d="M152 826V848" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<rect x="280" y="850" width="208" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="384.0" y="877.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Technology planner</text>
+<text x="384.0" y="896.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">technical debt,</text>
+<text x="384.0" y="914.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">end of life</text>
+<path d="M384 826V848" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<rect x="512" y="850" width="208" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="616.0" y="877.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Cost planner</text>
+<text x="616.0" y="896.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">what systems cost</text>
+<text x="616.0" y="914.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">to run and change</text>
+<path d="M616 826V848" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<rect x="744" y="850" width="208" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="848.0" y="877.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Roadmap planner</text>
+<text x="848.0" y="896.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">the order of change</text>
+<text x="848.0" y="914.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">across projects</text>
+<path d="M848 826V848" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+</svg>

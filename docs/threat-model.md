@@ -1,11 +1,11 @@
-# The reviewer's own threat model
+# Threat model
 
-The desk points AI agents at someone else's system. That makes the desk a target too. This note lists what could go wrong with the reviewer itself and the control that stops each one, with the file that holds it. It covers the code on main as of 8 December 2026.
+arch-desk points AI agents at someone else's system, which makes it a target too. This page lists what could go wrong with arch-desk itself and the control that stops each one, with the file that holds it. It covers the go-live review, which is what's built today. The design review adds its own threats and controls as it's built.
 
 ## What we protect
 
-- The customer's systems: nothing outside the URLs the architect approved is ever called.
-- The customer's code: read only, one repository, one commit.
+- The systems under test: nothing outside the URLs the architect approved is ever called.
+- The code it reads: read only, one repository, one commit.
 - The go-live decision: only code and the named architect decide it, never a model or the target.
 - The record: the trace, audit log and evidence pack can't be changed after the fact.
 - Secrets: the model key, the GitHub App key and each endpoint's test token.
@@ -37,20 +37,20 @@ The desk points AI agents at someone else's system. That makes the desk a target
 - The desk audience admits architects only. Sessions last 8 hours, in an http-only, SameSite=Strict cookie (`apps/api/src/audiences.ts`, `apps/api/src/app.ts`).
 - Architects sign in with a passkey (`apps/api/src/passkeys.ts`). Signing off needs a sign-in from the last 10 minutes, or the API answers 401 with `reauth`.
 - The customer console checks organisation membership on every route. A member of another organisation gets 403. Customers see confirmed findings and approved fixes, never false positives or drafts.
-- **Open:** the customer console still uses the local demo sign-in. The API refuses to start with demo accounts outside `ENVIRONMENT=local`, so this blocks a public launch, not local runs.
+- **Open:** the customer console still uses the local demo sign-in. The API refuses to start with demo accounts outside `ENVIRONMENT=local`, so it can't be used anywhere else.
 
-### The reviewer reads or changes more of the customer's code than it should
+### The reviewer reads or changes more code than it should
 
 - The desk reads code through a GitHub App installed on one repository. Each review takes a short-lived token scoped to that repository with `contents: read` and `metadata: read` only, at one pinned commit (`apps/api/src/github.ts`).
 - No personal access tokens. Repository names and refs are checked against strict patterns before they go into a URL.
-- The fixer only proposes a diff; a person approves it. Opening a pull request on the customer's repo is not built yet (issue #13), and would need its own, narrower write permission.
+- The fixer only proposes a diff; a person approves it. It never opens a pull request or changes a repository.
 
 ### A review runs away with cost or time
 
 - Each agent card has a step cap and an output token cap (`packages/review/src/method/*.card.ts`).
 - Each review has a token budget (80,000 by default, `REVIEW_MAX_TOKENS`) and a time budget (5 minutes). Reaching either stops the review and records why (`packages/review/src/reviewer.ts`).
 - A system has at most one queued or running review. The architect can stop a review at any time.
-- **Open:** there is no per-person rate limit on the API yet. Live runs for visitors (issue #23) need one, plus a daily budget, before they go on.
+- **Open:** there is no per-person rate limit on the API yet.
 
 ### The record is changed after the fact
 
@@ -68,6 +68,5 @@ The desk points AI agents at someone else's system. That makes the desk a target
 ## Still to do
 
 - Real sign-in for the customer console.
-- A per-person rate limit and a daily budget before any visitor-started run (#23).
-- A narrower write permission and a human merge for the fixer's pull requests (#13).
-- Review this note again before launch (M8), and whenever a new trust boundary is added.
+- A limit on how many reviews one person can start.
+- Review this page again whenever a new trust boundary is added.
