@@ -3,6 +3,7 @@
   "include": [
     "apps/api",
     "packages/engine",
+    "packages/schemas",
     "teams/assurance",
     "eslint.config.js",
     "vitest.config.ts"

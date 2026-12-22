@@ -15,6 +15,7 @@ export default defineConfig({
   test: {
     projects: [
       node("engine", "packages/engine"),
+      node("schemas", "packages/schemas"),
       node("assurance", "teams/assurance"),
       node("api", "apps/api"),
       {
