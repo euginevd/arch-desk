@@ -38,10 +38,10 @@ Most of an architect's review time goes on reading, checking and writing up, not
 | You are | Read first |
 | --- | --- |
 | Short on time | [See it work](#see-it-work), then [where the agents stop](#where-the-agents-stop) |
-| An architect | The [review workflow](#review-workflow) and the [operating model](#operating-model) |
-| In risk or audit | [Engineering assurance](#engineering-assurance) and [segregation of duties](#segregation-of-duties) |
+| An architect | The [review workflow](#review-workflow), the [operating model](#operating-model) and the [architects](docs/architects.md) |
+| In risk or audit | [Engineering assurance](#engineering-assurance), [segregation of duties](#segregation-of-duties) and the [decision records](docs/decisions/README.md) |
 | In security | [Security by design](#security-by-design), the [trust boundaries](#trust-boundaries) and the [threat model](docs/threat-model.md) |
-| An engineer | [AGENTS.md](AGENTS.md), [run it locally](#run-it-locally) and the [plan](PLAN.md) |
+| An engineer | [AGENTS.md](AGENTS.md), [run it locally](#run-it-locally) the [plan](PLAN.md) and the [architecture](docs/architecture.md) |
 
 For anything else, the [docs map](docs/README.md) lists every page by type.
 
@@ -326,6 +326,11 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | [`deploy/container/`](deploy/container/) | Runs everything on one machine with Docker |
 | [`scripts/`](scripts/) | Reviews from the command line, the full runs and the README counts |
 | [Docs map](docs/README.md) | Every page by type |
+| [Context](docs/context.md), [architecture](docs/architecture.md) and [experience](docs/experience.md) | The design of the finished app |
+| [Architects](docs/architects.md), [analysts](docs/analysts.md) and [planners](docs/planners.md) | The three teams, and how each one works |
+| [Security](docs/security.md), [testing](docs/testing.md) and [operations](docs/operations.md) | How it's protected, proved and run |
+| [Decision records](docs/decisions/README.md) | Every design choice, and why |
+| [Mock-up](docs/mock-up/index.html) | How the new web app looks and works |
 | [Plan](PLAN.md) | What's built, what's planned and the steps |
 | [Threat model](docs/threat-model.md) | What could go wrong with arch-desk itself, and what stops it |
 | [AGENTS.md](AGENTS.md) | Rules for people and coding agents working in the repo |

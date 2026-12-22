@@ -10,7 +10,26 @@ Every document and screen set in this repo, by type.
 | [AGENTS.md](../AGENTS.md) | Rules for people and coding agents |
 | [Issues](https://github.com/euginevd/arch-desk/issues) | All pending work. Each step's issue has a "Done when" line |
 
-## Security
+## The design
+
+One page for each part of the finished app. The [README](../README.md#status-and-limitations) says what's built today.
+
+| Page | What it holds |
+| --- | --- |
+| [Context](context.md) | What arch-desk is for, what's in and out, and where it sits |
+| [Roadmap](roadmap.md) | The three stages, and what each team can do in them |
+| [Architecture](architecture.md) | The teams, the parts, the records, the rules, the models and where it runs |
+| [Experience](experience.md) | How people use it, screen by screen, and in a coding agent |
+| [Architects](architects.md) | Architecture Team, which reviews designs |
+| [Analysts](analysts.md) | Assurance Team, which tests AI systems before go-live |
+| [Planners](planners.md) | Portfolio Team, which plans across every system |
+| [Security](security.md) | How arch-desk protects itself and the designs it holds |
+| [Testing](testing.md) | How we prove the agents get it right |
+| [Operations](operations.md) | How it's run once it's live |
+| [Decisions](decisions/README.md) | Each choice and why |
+| [Mock-up](mock-up/index.html) | How the web app looks and works. Open the file in a browser |
+
+## Security today
 
 | Page | What it holds |
 | --- | --- |

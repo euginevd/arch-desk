@@ -1,0 +1,11 @@
+# 0016. Take the list of systems from Git
+
+**Status:** agreed, 23 December 2026
+
+## Decision
+
+Portfolio Team's page is called Planners, and its list of systems comes from Git.
+
+## Why
+
+The name matches Architects and Analysts, and the rules already come from Git.
