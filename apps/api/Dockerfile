@@ -6,8 +6,9 @@ WORKDIR /repo
 COPY package.json package-lock.json .npmrc ./
 COPY apps/api/package.json apps/api/
 COPY packages/engine/package.json packages/engine/
+COPY teams/assurance/package.json teams/assurance/
 # The test engine (promptfoo) has optional cloud and file-format extras the review never loads.
-RUN npm ci --omit=dev --omit=optional -w apps/api -w packages/engine
+RUN npm ci --omit=dev --omit=optional -w apps/api -w packages/engine -w teams/assurance
 
 FROM node:26.13.1-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1
 ENV NODE_ENV=production
@@ -15,6 +16,7 @@ WORKDIR /repo
 COPY --from=install /repo/node_modules node_modules
 COPY package.json ./
 COPY packages/engine packages/engine
+COPY teams/assurance teams/assurance
 COPY apps/api apps/api
 WORKDIR /repo/apps/api
 USER node

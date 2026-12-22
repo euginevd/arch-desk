@@ -11,7 +11,7 @@
  */
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import * as t from "@arch-desk/engine/testing";
+import * as t from "@arch-desk/assurance/testing";
 import { serve } from "@hono/node-server";
 import { createApp, sealerFrom } from "../../apps/api/src/app.ts";
 import { loadConfig } from "../../apps/api/src/config.ts";

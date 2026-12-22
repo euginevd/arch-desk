@@ -10,6 +10,7 @@
     "enrol": "node --env-file-if-exists=../../.env src/enrol.ts"
   },
   "dependencies": {
+    "@arch-desk/assurance": "*",
     "@arch-desk/engine": "*",
     "@hono/node-server": "2.1.11",
     "@simplewebauthn/server": "14.1.0",

@@ -1,4 +1,10 @@
 {
   "extends": "./tsconfig.base.json",
-  "include": ["apps/api", "packages/engine", "eslint.config.js", "vitest.config.ts"]
+  "include": [
+    "apps/api",
+    "packages/engine",
+    "teams/assurance",
+    "eslint.config.js",
+    "vitest.config.ts"
+  ]
 }

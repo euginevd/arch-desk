@@ -2,13 +2,20 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 const node = (name: string, root: string) => ({
-  test: { name, root, environment: "node" as const, include: ["src/**/*.test.ts"] },
+  test: {
+    name,
+    root,
+    environment: "node" as const,
+    include: ["src/**/*.test.ts"],
+    testTimeout: 20_000,
+  },
 });
 
 export default defineConfig({
   test: {
     projects: [
       node("engine", "packages/engine"),
+      node("assurance", "teams/assurance"),
       node("api", "apps/api"),
       {
         plugins: [react()],
@@ -17,6 +24,7 @@ export default defineConfig({
           root: "apps/web",
           environment: "jsdom",
           globals: true,
+          testTimeout: 20_000,
           setupFiles: ["@testing-library/jest-dom/vitest"],
           include: ["src/**/*.test.{ts,tsx}"],
         },

@@ -22,7 +22,7 @@ import {
   ThreatSchema,
   toCycloneDx,
   type PlannedThreat,
-} from "@arch-desk/engine";
+} from "@arch-desk/assurance";
 import { z } from "zod";
 import { type Person, testAccounts } from "./accounts.ts";
 import { type Audience, AUDIENCES } from "./audiences.ts";
@@ -99,6 +99,8 @@ const SignSchema = z.strictObject({
     .max(20)
     .default([]),
 });
+
+const TEAM_OFF = "Assurance Team is switched off for this organisation.";
 
 /** Signing off needs a sign-in from the last ten minutes. */
 export const SIGN_FRESH_SECONDS = 10 * 60;
@@ -605,6 +607,18 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       }),
     );
 
+    // Go-live reviews are Assurance Team's work. With the team off for an organisation, nothing
+    // new starts or changes, and what's already recorded can still be read.
+    routes.use("/reviews/:id/*", async (c, next) => {
+      if (c.req.method !== "GET" && !c.req.path.endsWith("/stop")) {
+        const review = await reviewData.review(c.req.param("id"));
+        if (review && !(await data.features(review.orgId)).includes("assurance-team")) {
+          return c.json({ error: TEAM_OFF }, 409);
+        }
+      }
+      await next();
+    });
+
     routes.get("/reviews", async (c) =>
       c.json(await reviewData.list({ systemId: c.req.query("system") || undefined })),
     );
@@ -613,6 +627,9 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
     const queueReview = async (c: Context<Env>, systemId: string) => {
       const system = await deps.systems.get(systemId);
       if (!system) return c.json({ error: "No such system." }, 404);
+      if (!(await data.features(system.orgId)).includes("assurance-team")) {
+        return c.json({ error: TEAM_OFF }, 409);
+      }
       if (!runner) {
         return c.json({ error: "Reviews can't run yet: the API has no model key." }, 503);
       }

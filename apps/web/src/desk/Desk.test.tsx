@@ -94,8 +94,8 @@ function fakeApi(): Api {
     modules: vi.fn(() =>
       Promise.resolve([
         {
-          id: "ai-security-review",
-          name: "AI security review",
+          id: "assurance-team",
+          name: "Assurance Team",
           kind: "module" as const,
           package: { id: "01", name: "Cloud and AI security assessment" },
           siteModules: [
@@ -136,13 +136,13 @@ function go(hash: string) {
 beforeEach(() => {
   window.history.replaceState(null, "", "/desk");
   data = {
-    features: ["ai-security-review", "essential-eight", "trust-page"],
+    features: ["assurance-team", "essential-eight", "trust-page"],
     customers: [
-      { id: "health-assist", name: "Health Assist (sample)", features: ["ai-security-review"] },
+      { id: "health-assist", name: "Health Assist (sample)", features: ["assurance-team"] },
       {
         id: "bank-assist",
         name: "Bank Assist (sample)",
-        features: ["ai-security-review", "trust-page"],
+        features: ["assurance-team", "trust-page"],
       },
     ],
   };
@@ -220,7 +220,7 @@ describe("customers and module switches", () => {
       screen.getByRole("switch", { name: "Essential Eight assessment for Health Assist (sample)" }),
     ).not.toBeChecked();
     expect(screen.getByText("No changes yet.")).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: /AI security review/ })).toHaveTextContent(
+    expect(screen.getByRole("columnheader", { name: /Assurance Team/ })).toHaveTextContent(
       "01 · 1A · 3A",
     );
   });

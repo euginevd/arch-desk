@@ -4,7 +4,6 @@ import {
   type EngineWriter,
   type Finding,
   findingsFrom,
-  type LanguageModel,
   modelWriter,
   parseMap,
   runControlMapping,
@@ -12,7 +11,8 @@ import {
   runReview,
   type Step,
   StepSchema,
-} from "@arch-desk/engine";
+} from "@arch-desk/assurance";
+import type { LanguageModel } from "@arch-desk/engine";
 import { type Prepared, type Prepare, Refused } from "./prepare.ts";
 import type { Review, ReviewFinding, Reviews } from "./reviews.ts";
 

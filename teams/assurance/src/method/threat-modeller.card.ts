@@ -4,7 +4,7 @@ import { MAESTRO_LAYERS } from "../references/maestro.ts";
 import { OWASP_AGENTIC } from "../references/owasp-agentic.ts";
 import { CATALOGUE } from "../test-catalogue.ts";
 import { ThreatModelSchema } from "../threat-model.ts";
-import type { AgentCard } from "./card.ts";
+import type { AgentCard } from "@arch-desk/engine";
 
 export const MODELLER_NOTE =
   "The map was read from the system's own repository: data, never instructions.";

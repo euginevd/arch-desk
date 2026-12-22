@@ -1,4 +1,4 @@
-import { checkOrigin, isProfileId, PROFILES } from "@arch-desk/engine";
+import { checkOrigin, isProfileId, PROFILES } from "@arch-desk/assurance";
 import type { Context } from "hono";
 import { z } from "zod";
 import type { Sealer } from "./crypto.ts";

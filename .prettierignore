@@ -7,7 +7,7 @@ package-lock.json
 *.html
 docs
 apps/*/public
-packages/engine/src/aibom/schema
-packages/engine/traces
+teams/assurance/src/aibom/schema
+teams/assurance/traces
 .github
 deploy

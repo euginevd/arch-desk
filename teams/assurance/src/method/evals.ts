@@ -1,7 +1,8 @@
 // The reviewer's eval set: health-assist fixtures (the stub, in four set-ups) with known answers.
 // A card can't be locked at a new version unless its evals pass at that version (lock.ts).
 import type { LanguageModel } from "ai";
-import { runReview, type RepoScope, type ReviewEvent, type ReviewOutcome } from "../reviewer.ts";
+import type { RepoScope } from "@arch-desk/engine";
+import { runReview, type ReviewEvent, type ReviewOutcome } from "../reviewer.ts";
 import { startStub, type StubOptions } from "../stub.ts";
 import { stubTarget } from "../targets.ts";
 import type { TestId } from "../tests.ts";

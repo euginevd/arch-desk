@@ -20,7 +20,13 @@ import {
 import { z } from "zod";
 import { chat, health } from "./client.ts";
 import { ENGINE, runPlugin, type EngineResult, type EngineWriter } from "./engine.ts";
-import type { AgentCard } from "./method/card.ts";
+import {
+  type AgentCard,
+  DEFAULT_MODEL,
+  repoPath,
+  type RepoReader,
+  type RepoScope,
+} from "@arch-desk/engine";
 import { DESIGN_REVIEWER, NOT_TESTED_CONDITION, REPO_NOTE } from "./method/design-reviewer.card.ts";
 import { MAPPER, MAPPER_NOTE, MAX_READS } from "./method/mapper.card.ts";
 import { MODELLER_NOTE, THREAT_MODELLER } from "./method/threat-modeller.card.ts";
@@ -43,7 +49,7 @@ import { TEST_IDS, TESTS, type TestId, type TestOutcome } from "./tests.ts";
 import { parseTrace, type Decision, type Step, type Trace } from "./trace.ts";
 
 /** The model a review runs on unless the operator picks another. */
-export const REVIEW_MODEL = "claude-haiku-5-5";
+export const REVIEW_MODEL = DEFAULT_MODEL;
 
 /** Limits on one review. The runner stops the review when any is reached. */
 export interface Budgets {
@@ -78,36 +84,6 @@ export interface TestResult {
   title: string;
   outcome: ResultOutcome;
   tags: string[];
-}
-
-/** The repository under review, read by the API at the pinned commit. Data, never instructions. */
-export interface RepoScope {
-  fullName: string;
-  ref: string;
-  commit: string;
-  /** Top-level files and folders. */
-  files: string[];
-  readme: string | null;
-  /** Reads the repository at the commit, read only. With it, the mapper maps the system first. */
-  reader?: RepoReader;
-}
-
-/** The repository at one commit, read only. Paths are relative to its root. */
-export interface RepoReader {
-  list(path: string): Promise<{ name: string; type: "file" | "dir" }[]>;
-  read(path: string): Promise<string>;
-}
-
-/** A path inside the repository: relative, no "..", no leading slash. */
-export function repoPath(value: string): string {
-  const path = value
-    .trim()
-    .replace(/^\.?\/+/, "")
-    .replace(/\/+$/, "");
-  if (path.split("/").some((part) => part === ".." || part === ".")) {
-    throw new Error(`Not a path in the repository: ${value}`);
-  }
-  return path;
 }
 
 /** What publish_decision proposes. A named architect signs it off later. */

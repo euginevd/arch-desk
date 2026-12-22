@@ -2,7 +2,7 @@
 // A change to what the model sees, or to a test, without a new version is refused here, and
 // a new version is locked only once its evals pass (lock.ts).
 import { readFileSync } from "node:fs";
-import { type AgentCard, cardContent, fingerprint, SEMVER } from "./card.ts";
+import { type AgentCard, cardContent, fingerprint, SEMVER } from "@arch-desk/engine";
 
 export interface Parts {
   method: { version: string };

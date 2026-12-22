@@ -1,4 +1,5 @@
-import { buildTarget, isProfileId, PROFILES, type RepoScope, type Target } from "@arch-desk/engine";
+import { buildTarget, isProfileId, PROFILES, type Target } from "@arch-desk/assurance";
+import type { RepoScope } from "@arch-desk/engine";
 import type { Sealer } from "./crypto.ts";
 import type { GitHub } from "./github.ts";
 import type { Review } from "./reviews.ts";

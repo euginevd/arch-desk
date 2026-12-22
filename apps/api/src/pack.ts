@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { type ControlResult, DECISION_LABEL, type SystemMap } from "@arch-desk/engine";
+import { type ControlResult, DECISION_LABEL, type SystemMap } from "@arch-desk/assurance";
 import type { Review, ReviewFinding, ReviewProposal, ReviewThreat, SignOff } from "./reviews.ts";
 
 // The evidence pack (#56): one self-contained HTML file the customer downloads, built once at

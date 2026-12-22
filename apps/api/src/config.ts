@@ -1,4 +1,5 @@
-import { DEFAULT_BUDGETS, REVIEW_MODEL } from "@arch-desk/engine";
+import { DEFAULT_BUDGETS } from "@arch-desk/assurance";
+import { DEFAULT_MODEL } from "@arch-desk/engine";
 import { z } from "zod";
 
 // Everything the API reads from its environment, checked once at start. A bad value stops the
@@ -51,7 +52,7 @@ const EnvSchema = z
     ANTHROPIC_API_KEY: optional,
     // Only when the key is scoped to a workspace.
     ANTHROPIC_WORKSPACE_ID: optional,
-    REVIEW_MODEL: z.string().min(1).default(REVIEW_MODEL),
+    REVIEW_MODEL: z.string().min(1).default(DEFAULT_MODEL),
     // Input plus output tokens one review may use before it is stopped.
     REVIEW_MAX_TOKENS: z.coerce.number().int().positive().default(DEFAULT_BUDGETS.maxTokens),
     // Seals each test endpoint's token at rest. Without it, endpoints can't be added or tested.

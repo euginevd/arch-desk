@@ -3,7 +3,10 @@ import type { LanguageModel } from "ai";
 
 export type { LanguageModel } from "ai";
 
-/** The reviewer's model, from the operator's key. */
+/** The model an agent runs on, unless something says otherwise. */
+export const DEFAULT_MODEL = "claude-haiku-5-5";
+
+/** The model, reached, from the operator's key. */
 export function anthropicModel(opts: {
   apiKey: string;
   /** Sent as the anthropic-workspace-id header when the key is scoped to a workspace. */

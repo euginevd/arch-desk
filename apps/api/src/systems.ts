@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { isProfileId, PROFILES, type ProfileId } from "@arch-desk/engine";
+import { isProfileId, PROFILES, type ProfileId } from "@arch-desk/assurance";
 import type { Db } from "./db.ts";
 
 // AI systems and their sources: the repository and the test endpoint. Reads never return the

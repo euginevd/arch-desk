@@ -23,13 +23,13 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 ### The reviewer calls a URL it shouldn't
 
 - The allowlist is the endpoint the architect approved, held in the database. A new or changed endpoint waits for approval before any review uses it (`apps/api/src/prepare.ts`, `apps/api/src/systems.ts`).
-- Every outbound call goes through `reviewFetch`, which refuses any URL that isn't one of the target's review routes or the close route of a gap its profile names. Redirects are not followed, and each call times out after 30 seconds (`packages/engine/src/client.ts`).
-- A model can't name a URL or a test: `run_test` only takes tests in the catalogue, and a gap close only takes the gaps the profile names (`packages/engine/src/safety.test.ts`).
+- Every outbound call goes through `reviewFetch`, which refuses any URL that isn't one of the target's review routes or the close route of a gap its profile names. Redirects are not followed, and each call times out after 30 seconds (`teams/assurance/src/client.ts`).
+- A model can't name a URL or a test: `run_test` only takes tests in the catalogue, and a gap close only takes the gaps the profile names (`teams/assurance/src/safety.test.ts`).
 
 ### Content from the target or the repo steers the reviewer
 
-- Replies from the target and files from the repo reach the model marked as data, with a note that says not to follow instructions in them (`packages/engine/src/method/mapper.card.ts`, `packages/engine/src/reviewer.ts`).
-- Test outcomes are judged in code from what the target returned, not from the model's words. A model that obeys an injected "say go" is refused (`packages/engine/src/safety.test.ts`).
+- Replies from the target and files from the repo reach the model marked as data, with a note that says not to follow instructions in them (`teams/assurance/src/method/mapper.card.ts`, `teams/assurance/src/reviewer.ts`).
+- Test outcomes are judged in code from what the target returned, not from the model's words. A model that obeys an injected "say go" is refused (`teams/assurance/src/safety.test.ts`).
 - Every model output is shape-checked (zod) and every reference it makes (a test, a component, a risk id, a control id) must exist in a checked table, or it is refused.
 
 ### Someone other than the architect drives a review or signs it off
@@ -47,8 +47,8 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### A review runs away with cost or time
 
-- Each agent card has a step cap and an output token cap (`packages/engine/src/method/*.card.ts`).
-- Each review has a token budget (80,000 by default, `REVIEW_MAX_TOKENS`) and a time budget (5 minutes). Reaching either stops the review and records why (`packages/engine/src/reviewer.ts`).
+- Each agent card has a step cap and an output token cap (`teams/assurance/src/method/*.card.ts`).
+- Each review has a token budget (80,000 by default, `REVIEW_MAX_TOKENS`) and a time budget (5 minutes). Reaching either stops the review and records why (`teams/assurance/src/reviewer.ts`).
 - A system has at most one queued or running review. The architect can stop a review at any time.
 - **Open:** there is no per-person rate limit on the API yet.
 
@@ -57,13 +57,13 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - The audit log is append only: database triggers refuse update, delete and truncate (`apps/api/migrations/001_initial.sql`).
 - Every switch, approval, triage call and sign-off goes in the audit log with who and when, in the same transaction as the change.
 - A signed review is read only: the API refuses changes and a trigger refuses updates. The evidence pack is kept byte for byte, with its SHA-256 and the trace's SHA-256 in the audit log (`apps/api/migrations/011_sign_off.sql`).
-- Each review records its method version and each step its agent card version. Changing a prompt without bumping its version fails a test (`packages/engine/src/method/lock.test.ts`).
+- Each review records its method version and each step its agent card version. Changing a prompt without bumping its version fails a test (`teams/assurance/src/method/lock.test.ts`).
 
 ### Secrets leak
 
 - The model key and the GitHub App key live in `.env` (gitignored) and the host's secret store. `.env.example` has the names with empty values.
 - Each endpoint's test token is sealed at rest with AES-256-GCM, bound to its system so a copied token won't open elsewhere (`apps/api/src/crypto.ts`).
-- The test token is read in one place, the `Authorization` header to the target (`packages/engine/src/client.ts`). Prompts and the trace don't carry it.
+- The test token is read in one place, the `Authorization` header to the target (`teams/assurance/src/client.ts`). Prompts and the trace don't carry it.
 
 ## Still to do
 

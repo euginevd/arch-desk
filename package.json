@@ -9,7 +9,8 @@
   },
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "teams/*"
   ],
   "scripts": {
     "start": "docker compose --env-file .env -f deploy/container/compose.yml up --build",
@@ -19,7 +20,7 @@
     "test": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=test-results/results.json && node scripts/readme-counts.ts",
     "readme:counts": "node scripts/readme-counts.ts --write",
     "build": "npm run build -w apps/web",
-    "stub": "npm run stub -w packages/engine",
+    "stub": "npm run stub -w teams/assurance",
     "review": "node scripts/review.ts",
     "test:review": "node scripts/test-review.ts",
     "e2e:local": "node scripts/e2e/local.ts",

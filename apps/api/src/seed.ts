@@ -3,11 +3,11 @@ import type { Db } from "./db.ts";
 // The demo data: two fictional organisations, synthetic people, and health-assist as the AI
 // system under review. Safe to run again: anything already there is left alone.
 export const DEMO_ORGS = [
-  { id: "health-assist", name: "Health Assist (sample)", features: ["ai-security-review"] },
+  { id: "health-assist", name: "Health Assist (sample)", features: ["assurance-team"] },
   {
     id: "bank-assist",
     name: "Bank Assist (sample)",
-    features: ["ai-security-review", "trust-page"],
+    features: ["assurance-team", "trust-page"],
   },
 ] as const;
 

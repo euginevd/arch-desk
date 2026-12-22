@@ -8,7 +8,7 @@ import {
   StepSchema,
   stubTarget,
   type SystemMap,
-} from "@arch-desk/engine";
+} from "@arch-desk/assurance";
 import {
   CONTROLS_REVIEW,
   DESIGN_REVIEW,
@@ -21,7 +21,7 @@ import {
   scriptedModel,
   THREAT_REVIEW,
   startStub,
-} from "@arch-desk/engine/testing";
+} from "@arch-desk/assurance/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { createApp, sealerFrom } from "./app.ts";
@@ -169,6 +169,44 @@ async function finish(runner: Runner | null) {
   await runner.idle();
   await runner.close();
 }
+
+describe("the Assurance Team switch", () => {
+  it("runs the app with the team off, and starts no go-live review until it's back on", async () => {
+    const t = await setUp();
+    const flip = (on: boolean) =>
+      t.request("/api/desk/customers/health-assist/features/assurance-team", {
+        method: "PUT",
+        body: { on, reason: "Testing the switch" },
+        cookie: t.architect,
+      });
+    const start = () =>
+      t.request("/api/desk/reviews", {
+        method: "POST",
+        body: { system: "health-assist-ivy" },
+        cookie: t.architect,
+      });
+    expect((await flip(false)).status).toBe(200);
+    expect((await t.request("/api/health")).status).toBe(200);
+    expect((await t.request("/api/desk/reviews", { cookie: t.architect })).status).toBe(200);
+    const refused = await start();
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({
+      error: "Assurance Team is switched off for this organisation.",
+    });
+    expect((await flip(true)).status).toBe(200);
+    const started = await start();
+    expect(started.status).toBe(202);
+    const { id } = (await started.json()) as { id: string };
+    await flip(false);
+    const change = await t.request(`/api/desk/reviews/${id}/plan`, {
+      method: "POST",
+      body: {},
+      cookie: t.architect,
+    });
+    expect(change.status).toBe(409);
+    await t.runner?.close();
+  });
+});
 
 describe("a review in the background", () => {
   it("runs the v0 review, saves every step, finds the gap and doesn't propose go", async () => {

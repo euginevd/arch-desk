@@ -1,7 +1,7 @@
 // The design reviewer: for a system with a repository but no test endpoint. It reads the
 // repository and proposes a go-live decision without testing, so the decision is never "go"
 // and always carries the condition to test the running system first.
-import type { AgentCard } from "./card.ts";
+import type { AgentCard } from "@arch-desk/engine";
 import { DecisionInput } from "./reviewer.card.ts";
 
 export const REPO_NOTE =

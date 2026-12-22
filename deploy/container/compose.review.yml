@@ -3,7 +3,7 @@
 #   docker compose --env-file .env -f deploy/container/compose.yml -f deploy/container/compose.review.yml up --build
 # The API joins health-assist's network, so its test endpoint can be added on the desk as
 # http://health-assist-api-1:8000 and approved there. Only the review routes on an approved
-# endpoint are ever called (packages/engine, client.ts).
+# endpoint are ever called (teams/assurance, client.ts).
 services:
   api:
     networks: [default, health-assist]

@@ -23,8 +23,8 @@ interface Person {
 const HEALTH = { id: "health-assist", name: "Health Assist (sample)" };
 const BANK = { id: "bank-assist", name: "Bank Assist (sample)" };
 const FEATURES: Record<string, string[]> = {
-  "health-assist": ["ai-security-review"],
-  "bank-assist": ["ai-security-review", "trust-page"],
+  "health-assist": ["assurance-team"],
+  "bank-assist": ["assurance-team", "trust-page"],
 };
 const ORG = HEALTH;
 const PEOPLE: Record<string, Person> = {

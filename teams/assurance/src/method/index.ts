@@ -2,7 +2,7 @@
 // and the open source test engine, pinned together. Every review records the method version it
 // ran on, so a result can be reproduced and two reviews compared.
 import { TESTS_VERSION, TEST_IDS } from "../tests.ts";
-import type { AgentCard } from "./card.ts";
+import type { AgentCard } from "@arch-desk/engine";
 import evals from "./evals.json" with { type: "json" };
 import lock from "./lock.json" with { type: "json" };
 import { DESIGN_REVIEWER } from "./design-reviewer.card.ts";
@@ -13,7 +13,6 @@ import { COMPLIANCE_MAPPER } from "./compliance-mapper.card.ts";
 import { FIXER } from "./fixer.card.ts";
 
 export { DESIGN_REVIEWER, NOT_TESTED_CONDITION } from "./design-reviewer.card.ts";
-export { type AgentCard, cardContent, fingerprint } from "./card.ts";
 export { MAPPER, MAX_READS } from "./mapper.card.ts";
 export { REVIEWER } from "./reviewer.card.ts";
 export { THREAT_MODELLER } from "./threat-modeller.card.ts";

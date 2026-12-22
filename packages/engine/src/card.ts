@@ -3,7 +3,6 @@
 // with a changelog. A review records the card version each step ran on.
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import type { Sub, Team } from "../trace.ts";
 
 export interface AgentCard {
   id: string;
@@ -15,8 +14,8 @@ export interface AgentCard {
   /** One sentence: what the agent is for. */
   job: string;
   /** The method sub-steps it covers. */
-  steps: Sub[];
-  teams: Team[];
+  steps: string[];
+  teams: string[];
   /** Each tool the agent may call, and the description the model sees. */
   tools: Record<string, string>;
   /** The system prompt. */

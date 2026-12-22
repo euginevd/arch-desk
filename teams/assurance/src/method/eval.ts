@@ -6,9 +6,9 @@
  * workspace); REVIEW_MODEL picks the model. The fixtures are the stub, so no target is needed.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { anthropicModel } from "../model.ts";
+import { anthropicModel } from "@arch-desk/engine";
 import { REVIEW_MODEL } from "../reviewer.ts";
-import { cardContent, fingerprint } from "./card.ts";
+import { cardContent, fingerprint } from "@arch-desk/engine";
 import { EVALS, runEvals } from "./evals.ts";
 import type { EvalFile } from "./index.ts";
 import { METHOD } from "./index.ts";
