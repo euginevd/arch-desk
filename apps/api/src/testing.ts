@@ -1,14 +1,12 @@
 import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import { isoCBOR } from "@simplewebauthn/server/helpers";
 import { PGlite } from "@electric-sql/pglite";
-import type { Db } from "./db.js";
-import { migrate } from "./db.js";
-import { seedDemo } from "./seed.js";
+import type { Db } from "./db.ts";
+import { migrate } from "./db.ts";
+import { seedDemo } from "./seed.ts";
 
-// A fresh in-process Postgres for each test that needs one: migrated and seeded, the same SQL
-// as production.
-export function pglite(): Db {
-  const pg = new PGlite();
+/** An empty in-process Postgres, or one that starts from a saved copy. */
+export function pglite(pg = new PGlite()): Db {
   const wrap = (client: Pick<PGlite, "query" | "exec">): Pick<Db, "query" | "exec"> => ({
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller names its row type
     async query<T>(sql: string, params: unknown[] = []) {
@@ -35,12 +33,23 @@ export function pglite(): Db {
   return db;
 }
 
+/**
+ * A fresh in-process Postgres for each test that needs one: migrated and seeded, the same SQL as
+ * production. Each worker migrates once and copies that, because migrating takes over a second.
+ */
 export async function testDb(): Promise<Db> {
-  const db = pglite();
-  await migrate(db);
-  await seedDemo(db);
-  return db;
+  saved ??= (async () => {
+    const pg = new PGlite();
+    const db = pglite(pg);
+    await migrate(db);
+    await seedDemo(db);
+    const copy = await pg.dumpDataDir("none");
+    await db.close();
+    return copy;
+  })();
+  return pglite(new PGlite({ loadDataDir: await saved }));
 }
+let saved: Promise<Blob> | undefined;
 
 /** A repository the fake GitHub serves. */
 export interface FakeRepo {

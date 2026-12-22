@@ -11,9 +11,11 @@
     "noUncheckedIndexedAccess": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
     "skipLibCheck": true,
-    "outDir": "dist",
+    "noEmit": true,
     "types": ["node"]
-  },
-  "include": ["src", "vitest.config.ts", "eslint.config.js"]
+  }
 }

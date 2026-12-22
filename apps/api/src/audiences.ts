@@ -1,5 +1,5 @@
-import type { Person } from "./accounts.js";
-import type { Config } from "./config.js";
+import type { Person } from "./accounts.ts";
+import type { Config } from "./config.ts";
 
 // Two audiences share one API. Each has its own route prefix, cookie, signing key and test of
 // who may pass, so a session for one is never accepted by the other.

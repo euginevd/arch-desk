@@ -1,5 +1,5 @@
-import type { Audience } from "./audiences.js";
-import type { Feature } from "./catalogue.js";
+import type { Audience } from "./audiences.ts";
+import type { Feature } from "./catalogue.ts";
 
 // People, organisations and the demo accounts. The people and organisations live in the
 // database (see seed.ts for the demo ones); this file holds their shapes and the demo sign-in list.

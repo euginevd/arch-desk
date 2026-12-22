@@ -27,7 +27,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install
-        run: npm run install:all
+        run: npm ci
       - name: Type check
         run: npm run typecheck
       - name: Lint
@@ -46,8 +46,8 @@ jobs:
           persist-credentials: false
       - name: Install
         run: |
-          npm run install:all
-          npm run build --prefix apps/web
+          npm ci
+          npm run build
           npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps chromium
       - name: The whole review through the API, twice from nothing

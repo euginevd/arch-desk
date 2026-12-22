@@ -10,7 +10,7 @@ Agents check a design the way an architecture team would and draft the decision.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
-[![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](packages/review)<br>
+[![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](packages/engine)<br>
 [![Tests](https://img.shields.io/badge/tests-254%20passing-2EA44F)](#engineering-assurance)
 [![End to end](https://img.shields.io/badge/end%20to%20end-every%20pull%20request-0B6B74)](.github/workflows/ci.yml)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
@@ -221,13 +221,13 @@ Three kinds of evidence are kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->254<!-- /count --> tests pass on every change: <!-- count:review -->104<!-- /count --> in the review engine, <!-- count:api -->82<!-- /count --> in the API and <!-- count:web -->68<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->254<!-- /count --> tests pass on every change: <!-- count:engine -->104<!-- /count --> in the review engine, <!-- count:api -->82<!-- /count --> in the API and <!-- count:web -->68<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request. It says nothing about how good a real model is |
 | Full run, real model | The agents find a real system's planted gap | Built and run by hand. No result recorded yet |
 
 ### Red team
 
-The safety tests plant instructions in a target's replies and in repository files. They check that none can change a judged outcome, buy a "go" or send the reviewer to another address ([safety tests](packages/review/src/safety.test.ts)).
+The safety tests plant instructions in a target's replies and in repository files. They check that none can change a judged outcome, buy a "go" or send the reviewer to another address ([safety tests](packages/engine/src/safety.test.ts)).
 
 ## Run it locally
 
@@ -241,7 +241,7 @@ Everything runs in Docker, on made-up data.
 
 ```sh
 cp .env.example .env              # fill in the session keys and a database password
-docker compose up --build         # web app on http://localhost:5173, project page on :5172
+docker compose --env-file .env -f deploy/container/compose.yml up --build   # web app on http://localhost:5173, project page on :5172
 ```
 
 To run a review, add `ANTHROPIC_API_KEY` and `ENDPOINT_KEY` to `.env`, then connect the system's sources on the Systems page:
@@ -254,11 +254,12 @@ To run a review, add `ANTHROPIC_API_KEY` and `ENDPOINT_KEY` to `.env`, then conn
 
 | Command | What it does |
 | --- | --- |
-| `npm run install:all` | Installs every package |
+| `npm start` | The same Docker command as above |
+| `npm ci` | Installs everything |
 | `npm run typecheck`, `npm run lint`, `npm test` | The checks. `npm test` also checks the counts in this README |
 | `npm run readme:counts` | Updates those counts after tests change |
 | `npm run e2e:local` | The full run through the API: scripted model, stand-in target, in-memory database |
-| `npm run e2e:local -- --browser` | The same, clicked through in Chromium. Build `apps/web` first |
+| `npm run e2e:local -- --browser` | The same, clicked through in Chromium. Run `npm run build` first |
 | `npm run stub` | A stand-in target on 127.0.0.1:8790 |
 | `npm run review -- --endpoint http://127.0.0.1:8790` | One review from the command line, printed as it's saved. Needs a key |
 | `npm run test:review -- --endpoint http://127.0.0.1:8790` | Two reviews, checking that the gap is found. Needs a key |
@@ -272,7 +273,7 @@ To run a review, add `ANTHROPIC_API_KEY` and `ENDPOINT_KEY` to `.env`, then conn
 The architect signs in with a passkey: Face ID, Touch ID, Windows Hello or a security key. The app keeps only each passkey's public key. The first one comes from a one-time link that only someone with a shell on the server can make:
 
 ```sh
-docker compose exec api node dist/enrol.js --email you@example.com --name "Your Name"
+docker compose --env-file .env -f deploy/container/compose.yml exec api node src/enrol.ts --email you@example.com --name "Your Name"
 ```
 
 The link works once, for 24 hours. After that, add a passkey for each other device in Settings. Adding or removing one needs a sign-in from the last 10 minutes, and the app never removes your last one.
@@ -320,8 +321,9 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | [`apps/api/`](apps/api/) | The server: sign-in, reviews and records, with the numbered database changes |
 | [`apps/web/`](apps/web/) | The web app |
 | [`apps/home/`](apps/home/) | The project page |
-| [`packages/review/`](packages/review/) | The review engine: the agents, tests, judges and the trace |
-| [`packages/web-core/`](packages/web-core/) | Shared screen parts |
+| [`packages/engine/`](packages/engine/) | The review engine: the agents, tests, judges and the trace |
+| [`packages/ui/`](packages/ui/) | Screen parts the apps share |
+| [`deploy/container/`](deploy/container/) | Runs everything on one machine with Docker |
 | [`scripts/`](scripts/) | Reviews from the command line, the full runs and the README counts |
 | [Docs map](docs/README.md) | Every page by type |
 | [Plan](PLAN.md) | What's built, what's planned and the steps |

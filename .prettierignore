@@ -1,0 +1,13 @@
+node_modules
+coverage
+dist
+test-results
+package-lock.json
+*.md
+*.html
+docs
+apps/*/public
+packages/engine/src/aibom/schema
+packages/engine/traces
+.github
+deploy

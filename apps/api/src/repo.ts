@@ -1,6 +1,6 @@
-import type { Membership, Org, OrgRole, Person } from "./accounts.js";
-import { type Feature, FEATURES } from "./catalogue.js";
-import type { Db } from "./db.js";
+import type { Membership, Org, OrgRole, Person } from "./accounts.ts";
+import { type Feature, FEATURES } from "./catalogue.ts";
+import type { Db } from "./db.ts";
 
 // Every read and write the routes make, in one place. Queries are parameterised.
 export interface FlagChange {

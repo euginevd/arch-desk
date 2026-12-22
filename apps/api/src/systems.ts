@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { isProfileId, PROFILES, type ProfileId } from "@arcvault/review";
-import type { Db } from "./db.js";
+import { isProfileId, PROFILES, type ProfileId } from "@arch-desk/engine";
+import type { Db } from "./db.ts";
 
 // AI systems and their sources: the repository and the test endpoint. Reads never return the
 // endpoint's token, sealed or not: only the runner opens it (sealedToken), just before a test.

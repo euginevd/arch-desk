@@ -30,7 +30,7 @@ CREATE TABLE system_endpoints (
   org_id text NOT NULL REFERENCES organisations (id) ON DELETE CASCADE,
   -- A bare http(s) origin. The reviewer calls only the two review routes on it.
   base_url text NOT NULL CHECK (base_url ~ '^https?://[^/?#@]+$'),
-  -- The fixed tests' fixtures for this kind of system (packages/review, targets.ts).
+  -- The fixed tests' fixtures for this kind of system (packages/engine, targets.ts).
   test_profile text NOT NULL,
   -- The test identity, sealed with ENDPOINT_KEY. Never returned by the API or logged.
   token_ciphertext text NOT NULL,

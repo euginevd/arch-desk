@@ -23,9 +23,7 @@ const arg = (name: string) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const health = resolve(
-  arg("health-assist") ?? resolve(root, "../health-assist"),
-);
+const health = resolve(arg("health-assist") ?? resolve(root, "../health-assist"));
 const RUNS = Number(arg("runs") ?? 2);
 
 const key = process.env.ANTHROPIC_API_KEY ?? "";
@@ -38,9 +36,7 @@ if (!key || !workspace) {
   process.exit(2);
 }
 if (!existsSync(resolve(health, "docker-compose.yml"))) {
-  console.error(
-    `No health-assist checkout at ${health}. Pass --health-assist <path>.`,
-  );
+  console.error(`No health-assist checkout at ${health}. Pass --health-assist <path>.`);
   process.exit(2);
 }
 
@@ -70,25 +66,21 @@ const env = {
 
 const compose = (cwd: string, files: string[], args: string[]) => {
   const all = ["compose", ...files.flatMap((f) => ["-f", f]), ...args];
-  console.log(
-    `$ (${cwd === root ? "arch-desk" : "health-assist"}) docker ${all.join(" ")}`,
-  );
+  console.log(`$ (${cwd === root ? "arch-desk" : "health-assist"}) docker ${all.join(" ")}`);
   const run = spawnSync("docker", all, { cwd, env, stdio: "inherit" });
-  if (run.status !== 0)
-    throw new Error(`docker ${args[0] ?? ""} failed (${String(run.status)})`);
+  if (run.status !== 0) throw new Error(`docker ${args[0] ?? ""} failed (${String(run.status)})`);
 };
 const desk = (args: string[]) =>
   compose(
     root,
     [
-      "docker-compose.yml",
-      "docker-compose.review.yml",
-      "docker-compose.e2e.yml",
+      "deploy/container/compose.yml",
+      "deploy/container/compose.review.yml",
+      "deploy/container/compose.e2e.yml",
     ],
     args,
   );
-const target = (args: string[]) =>
-  compose(health, ["docker-compose.yml"], args);
+const target = (args: string[]) => compose(health, ["docker-compose.yml"], args);
 
 const down = () => {
   for (const stop of [desk, target]) {
@@ -127,10 +119,6 @@ for (let run = 1; run <= RUNS; run++) {
     down();
   }
 }
-console.log(
-  failed
-    ? `\n${String(failed)} checks failed`
-    : `\nAll ${String(RUNS)} runs passed`,
-);
+console.log(failed ? `\n${String(failed)} checks failed` : `\nAll ${String(RUNS)} runs passed`);
 console.log(JSON.stringify({ runs: costs }));
 process.exit(failed ? 1 : 0);

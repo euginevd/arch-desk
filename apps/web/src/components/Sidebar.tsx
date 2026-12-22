@@ -1,4 +1,4 @@
-import { LogoMark } from "@arcvault/web-core/Logo";
+import { LogoMark } from "@arch-desk/ui/Logo";
 import { LogOut, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 

@@ -1,8 +1,8 @@
 {
-  "name": "@arcvault/web-core",
+  "name": "@arch-desk/ui",
   "private": true,
   "version": "0.1.0",
-  "description": "Code the desk's web shells share: the logo, the sign-out guard and page helpers.",
+  "description": "Shared screen parts.",
   "type": "module",
   "exports": {
     "./env": "./src/env.d.ts",

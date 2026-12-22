@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { type ControlResult, DECISION_LABEL, type SystemMap } from "@arcvault/review";
-import type { Review, ReviewFinding, ReviewProposal, ReviewThreat, SignOff } from "./reviews.js";
+import { type ControlResult, DECISION_LABEL, type SystemMap } from "@arch-desk/engine";
+import type { Review, ReviewFinding, ReviewProposal, ReviewThreat, SignOff } from "./reviews.ts";
 
 // The evidence pack (#56): one self-contained HTML file the customer downloads, built once at
 // sign-off and kept exactly as issued. Its SHA-256 is recorded with the signature, so anyone can

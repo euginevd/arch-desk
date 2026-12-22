@@ -12,9 +12,9 @@ import {
   runReview,
   type Step,
   StepSchema,
-} from "@arcvault/review";
-import { type Prepared, type Prepare, Refused } from "./prepare.js";
-import type { Review, ReviewFinding, Reviews } from "./reviews.js";
+} from "@arch-desk/engine";
+import { type Prepared, type Prepare, Refused } from "./prepare.ts";
+import type { Review, ReviewFinding, Reviews } from "./reviews.ts";
 
 // The job runner: takes queued reviews from the database one at a time and runs each outside
 // the request that queued it. Each note and trace step is saved as it happens, so the desk can

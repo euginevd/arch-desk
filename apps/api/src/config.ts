@@ -1,4 +1,4 @@
-import { DEFAULT_BUDGETS, REVIEW_MODEL } from "@arcvault/review";
+import { DEFAULT_BUDGETS, REVIEW_MODEL } from "@arch-desk/engine";
 import { z } from "zod";
 
 // Everything the API reads from its environment, checked once at start. A bad value stops the

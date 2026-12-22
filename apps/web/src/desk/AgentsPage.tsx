@@ -1,4 +1,4 @@
-import { useFocusHeading } from "@arcvault/web-core/useFocusHeading";
+import { useFocusHeading } from "@arch-desk/ui/useFocusHeading";
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ApiError, type AgentCard, type Api, type Method } from "../api";

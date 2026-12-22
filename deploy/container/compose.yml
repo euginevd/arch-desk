@@ -1,6 +1,8 @@
-# Local stack. Start it with: docker compose up --build
+# Local stack. Start it from the top of the repo:
+#   docker compose --env-file .env -f deploy/container/compose.yml up --build
 # Ports are bound to 127.0.0.1, so nothing is reachable from the network.
 # Settings come from .env (copy .env.example).
+name: arch-desk
 services:
   # The database. The API migrates it on start, and seeds the demo data when SEED_DEMO is on.
   postgres:
@@ -21,7 +23,7 @@ services:
   # The API: sign-in, sessions and the routes behind both sides of the web app.
   api:
     build:
-      context: .
+      context: ../..
       dockerfile: apps/api/Dockerfile
     environment:
       ENVIRONMENT: ${ENVIRONMENT:?set it in .env}
@@ -52,7 +54,7 @@ services:
   # The web app: the customer console at /app and the architect desk at /desk.
   web:
     build:
-      context: .
+      context: ../..
       dockerfile: apps/web/Dockerfile
       args:
         VITE_LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
@@ -64,7 +66,7 @@ services:
   # The project page: what ArcVault desk is, the method, the modules and the two sign-in links.
   home:
     build:
-      context: .
+      context: ../..
       dockerfile: apps/home/Dockerfile
     ports:
       - "127.0.0.1:5172:8080"

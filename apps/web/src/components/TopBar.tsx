@@ -1,4 +1,4 @@
-import { Logo } from "@arcvault/web-core/Logo";
+import { Logo } from "@arch-desk/ui/Logo";
 import type { ReactNode } from "react";
 
 /** The one bar across the top of every page: the logo, and whatever the page puts on the right. */

@@ -1,4 +1,4 @@
-import { useFocusHeading } from "@arcvault/web-core/useFocusHeading";
+import { useFocusHeading } from "@arch-desk/ui/useFocusHeading";
 import { useState } from "react";
 import type { Api, Me } from "../api";
 import { Sidebar } from "../components/Sidebar";

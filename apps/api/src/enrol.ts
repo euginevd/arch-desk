@@ -1,16 +1,16 @@
 /**
  * Makes a one-time link to add a passkey for the architect, run on the server:
  *
- *   docker compose exec api node dist/enrol.js --email you@arcvault.com.au --name "Your Name"
+ *   docker compose --env-file .env -f deploy/container/compose.yml exec api node src/enrol.ts --email you@arcvault.com.au --name "Your Name"
  *   npm run enrol -- --email you@arcvault.com.au --name "Your Name"     (from apps/api, local)
  *
  * It adds the person as the architect if they aren't there, and prints a link that works once,
  * for 24 hours. Open it in the browser you'll sign in with and follow the prompt. Only someone
  * with a shell on the server can run this, which is what makes the first passkey safe to add.
  */
-import { loadConfig } from "./config.js";
-import { migrate, postgres } from "./db.js";
-import { ENROL_HOURS, passkeyData } from "./passkeys.js";
+import { loadConfig } from "./config.ts";
+import { migrate, postgres } from "./db.ts";
+import { ENROL_HOURS, passkeyData } from "./passkeys.ts";
 
 const arg = (name: string) => {
   const at = process.argv.indexOf(`--${name}`);

@@ -1,5 +1,5 @@
 import { createPrivateKey, type KeyObject } from "node:crypto";
-import type { RepoReader, RepoScope } from "@arcvault/review";
+import type { RepoReader, RepoScope } from "@arch-desk/engine";
 import { SignJWT } from "jose";
 import { z } from "zod";
 

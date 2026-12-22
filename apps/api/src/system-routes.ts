@@ -1,9 +1,9 @@
-import { checkOrigin, isProfileId, PROFILES } from "@arcvault/review";
+import { checkOrigin, isProfileId, PROFILES } from "@arch-desk/engine";
 import type { Context } from "hono";
 import { z } from "zod";
-import type { Sealer } from "./crypto.js";
-import { type GitHub, NoSuchRef, NotInstalled, REPO_NAME, REPO_REF } from "./github.js";
-import type { System, Systems } from "./systems.js";
+import type { Sealer } from "./crypto.ts";
+import { type GitHub, NoSuchRef, NotInstalled, REPO_NAME, REPO_REF } from "./github.ts";
+import type { System, Systems } from "./systems.ts";
 
 // Adding a system and connecting its sources, shared by the desk (any customer) and the
 // customer console (an admin, for their own organisation). Only the desk approves an endpoint.

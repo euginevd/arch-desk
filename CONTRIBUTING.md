@@ -6,7 +6,7 @@ The rules are the same for people and coding agents, and they're in [AGENTS.md](
 2. Branch from `main`, and keep the branch to one piece of work.
 3. Run the checks:
    ```sh
-   npm run install:all
+   npm ci
    npm run typecheck
    npm run lint
    npm test

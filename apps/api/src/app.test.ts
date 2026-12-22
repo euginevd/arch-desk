@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createApp } from "./app.js";
-import { APP, DESK } from "./audiences.js";
-import { loadConfig } from "./config.js";
-import { signSession } from "./session.js";
-import { migrate } from "./db.js";
-import { seedDemo } from "./seed.js";
-import { testDb } from "./testing.js";
+import { createApp } from "./app.ts";
+import { APP, DESK } from "./audiences.ts";
+import { loadConfig } from "./config.ts";
+import { signSession } from "./session.ts";
+import { migrate } from "./db.ts";
+import { seedDemo } from "./seed.ts";
+import { testDb } from "./testing.ts";
 
 const ORIGIN = "http://localhost:5173";
 const BASE = {

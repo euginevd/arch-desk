@@ -15,7 +15,7 @@ Every document and screen set in this repo, by type.
 | Page | What it holds |
 | --- | --- |
 | [The reviewer's threat model](threat-model.md) | What could go wrong with the reviewer itself, and the control and file that stop each one |
-| [Safety tests](../packages/review/src/safety.test.ts) | Planted instructions in the target's replies and repository files that must not change an outcome |
+| [Safety tests](../packages/engine/src/safety.test.ts) | Planted instructions in the target's replies and repository files that must not change an outcome |
 
 ## Screens
 

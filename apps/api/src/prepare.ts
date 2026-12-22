@@ -1,8 +1,8 @@
-import { buildTarget, isProfileId, PROFILES, type RepoScope, type Target } from "@arcvault/review";
-import type { Sealer } from "./crypto.js";
-import type { GitHub } from "./github.js";
-import type { Review } from "./reviews.js";
-import type { Systems } from "./systems.js";
+import { buildTarget, isProfileId, PROFILES, type RepoScope, type Target } from "@arch-desk/engine";
+import type { Sealer } from "./crypto.ts";
+import type { GitHub } from "./github.ts";
+import type { Review } from "./reviews.ts";
+import type { Systems } from "./systems.ts";
 
 // What a review reads, gathered from the database just before it runs: the target, built only
 // from an approved endpoint, and the repository at the commit its ref points to now.

@@ -1,4 +1,4 @@
-import type { Db } from "./db.js";
+import type { Db } from "./db.ts";
 
 // Reads and writes for reviews and their events: what the desk routes and the job runner use.
 

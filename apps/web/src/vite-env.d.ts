@@ -1,1 +1,1 @@
-/// <reference types="@arcvault/web-core/env" />
+/// <reference types="@arch-desk/ui/env" />

@@ -9,11 +9,11 @@ import {
 } from "@simplewebauthn/server";
 import type { Context, Hono } from "hono";
 import { z } from "zod";
-import type { Person } from "./accounts.js";
-import type { Audience } from "./audiences.js";
-import type { Config } from "./config.js";
-import type { Db } from "./db.js";
-import type { Repo } from "./repo.js";
+import type { Person } from "./accounts.ts";
+import type { Audience } from "./audiences.ts";
+import type { Config } from "./config.ts";
+import type { Db } from "./db.ts";
+import type { Repo } from "./repo.ts";
 
 // Passkey sign-in (WebAuthn). The browser signs a one-time challenge with a key that never
 // leaves the person's device; the desk checks the signature against the public key it stored

@@ -2,7 +2,7 @@
 -- by the runner, and each note and trace step is saved as it happens, for the desk to stream.
 
 -- Which allowlisted review target a system is tested at. The id must be one the engine knows
--- (packages/review, targets.ts); the API checks it. Never a URL.
+-- (packages/engine, targets.ts); the API checks it. Never a URL.
 ALTER TABLE ai_systems ADD COLUMN review_target text;
 
 ALTER TABLE reviews DROP CONSTRAINT reviews_status_check;

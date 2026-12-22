@@ -1,4 +1,4 @@
-import { SITE_MODULES, SITE_PACKAGES, type SitePackageId } from "./site-packages.js";
+import { SITE_MODULES, SITE_PACKAGES, type SitePackageId } from "./site-packages.ts";
 
 // The one list of what the desk can switch on for a customer. Feature flags, the customer
 // console's nav, the desk's switches and the project page all follow it. A module is tagged

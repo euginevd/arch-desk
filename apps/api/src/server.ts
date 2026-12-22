@@ -1,13 +1,13 @@
 import { serve } from "@hono/node-server";
-import { anthropicModel } from "@arcvault/review";
-import { createApp, githubFrom, sealerFrom } from "./app.js";
-import { loadConfig } from "./config.js";
-import { migrate, postgres } from "./db.js";
-import { reviews } from "./reviews.js";
-import { preparer } from "./prepare.js";
-import { createRunner } from "./runner.js";
-import { seedDemo } from "./seed.js";
-import { systems } from "./systems.js";
+import { anthropicModel } from "@arch-desk/engine";
+import { createApp, githubFrom, sealerFrom } from "./app.ts";
+import { loadConfig } from "./config.ts";
+import { migrate, postgres } from "./db.ts";
+import { reviews } from "./reviews.ts";
+import { preparer } from "./prepare.ts";
+import { createRunner } from "./runner.ts";
+import { seedDemo } from "./seed.ts";
+import { systems } from "./systems.ts";
 
 const config = loadConfig(process.env);
 const db = postgres(config.DATABASE_URL);

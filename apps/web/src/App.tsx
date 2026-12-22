@@ -1,5 +1,5 @@
-import { ErrorBoundary } from "@arcvault/web-core/ErrorBoundary";
-import { guarded } from "@arcvault/web-core/guarded";
+import { ErrorBoundary } from "@arch-desk/ui/ErrorBoundary";
+import { guarded } from "@arch-desk/ui/guarded";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createApi, isUnauthorised, type Me } from "./api";
 import { Console } from "./console/Console";

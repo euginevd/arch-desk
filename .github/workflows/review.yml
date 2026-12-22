@@ -33,9 +33,6 @@ jobs:
           path: health-assist
           persist-credentials: false
       - name: Install
-        run: |
-          npm ci --prefix packages/review
-          npm run build --prefix packages/review
-          npm ci --prefix apps/api
+        run: npm ci
       - name: Two runs with the real model
         run: npm run e2e:docker -- --health-assist "$PWD/health-assist"

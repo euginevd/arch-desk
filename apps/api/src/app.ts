@@ -22,28 +22,28 @@ import {
   ThreatSchema,
   toCycloneDx,
   type PlannedThreat,
-} from "@arcvault/review";
+} from "@arch-desk/engine";
 import { z } from "zod";
-import { type Person, testAccounts } from "./accounts.js";
-import { type Audience, AUDIENCES } from "./audiences.js";
-import { catalogueView, FEATURES } from "./catalogue.js";
-import type { Config } from "./config.js";
-import { type Sealer, sealer } from "./crypto.js";
-import type { Db } from "./db.js";
-import { type GitHub, githubApp } from "./github.js";
-import { repo, type Repo } from "./repo.js";
+import { type Person, testAccounts } from "./accounts.ts";
+import { type Audience, AUDIENCES } from "./audiences.ts";
+import { catalogueView, FEATURES } from "./catalogue.ts";
+import type { Config } from "./config.ts";
+import { type Sealer, sealer } from "./crypto.ts";
+import type { Db } from "./db.ts";
+import { type GitHub, githubApp } from "./github.ts";
+import { repo, type Repo } from "./repo.ts";
 import {
   AlreadyRunning,
   type Review,
   type ReviewFinding,
   reviews,
   type Reviews,
-} from "./reviews.js";
-import { buildPack, packTrace, sha256 } from "./pack.js";
-import { type Prepare, preparer } from "./prepare.js";
-import type { Runner } from "./runner.js";
-import { ownPasskeyRoutes, passkeyData, publicPasskeyRoutes } from "./passkeys.js";
-import { readSessionClaims, signSession } from "./session.js";
+} from "./reviews.ts";
+import { buildPack, packTrace, sha256 } from "./pack.ts";
+import { type Prepare, preparer } from "./prepare.ts";
+import type { Runner } from "./runner.ts";
+import { ownPasskeyRoutes, passkeyData, publicPasskeyRoutes } from "./passkeys.ts";
+import { readSessionClaims, signSession } from "./session.ts";
 import {
   AddSystemSchema,
   connectRepo,
@@ -51,8 +51,8 @@ import {
   removeEndpoint,
   removeRepo,
   setEndpoint,
-} from "./system-routes.js";
-import { type System, systems, type Systems } from "./systems.js";
+} from "./system-routes.ts";
+import { type System, systems, type Systems } from "./systems.ts";
 
 interface Env {
   /** signedInAt: when this session was issued, in Unix seconds. Signing off needs a recent one. */

@@ -152,7 +152,7 @@ const ProposedSchema = z.object({
 });
 export type Proposed = z.infer<typeof ProposedSchema>;
 
-/** The system map, as the review page shows it (packages/review, system-map.ts). */
+/** The system map, as the review page shows it (packages/engine, system-map.ts). */
 export const SystemMapSchema = z.object({
   summary: z.string(),
   agents: z.array(
@@ -401,7 +401,7 @@ export const ReviewSchema = z.object({
 });
 export type Review = z.infer<typeof ReviewSchema>;
 
-/** One trace step, as the engine records it (packages/review, trace.ts). */
+/** One trace step, as the engine records it (packages/engine, trace.ts). */
 export const StepSchema = z.object({
   n: z.number(),
   method: z.enum(["assess", "fix", "prevent", "prove"]),

@@ -1,4 +1,4 @@
-import { useEscape } from "@arcvault/web-core/useEscape";
+import { useEscape } from "@arch-desk/ui/useEscape";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { useCallback, useId, useRef, useState } from "react";
 import type { Me } from "../api";
