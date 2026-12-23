@@ -26,7 +26,7 @@ export function TopStrip({ standards, me }: { standards: Standards; me: Me }) {
         </div>
       </dl>
       {me.can.includes("rules.versions") && (
-        <a href={href("settings", "rules")}>Connection settings</a>
+        <a href={href("standards", "connection")}>Connection settings</a>
       )}
     </section>
   );
@@ -55,7 +55,7 @@ export function Waiting({ waiting, inUse, me, onCheck }: WaitingProps) {
           </b>
           <small>It can&apos;t be used until the files are fixed in Git and synced.{until}</small>
         </span>
-        {sees && <a href={href("settings", "rules")}>See the problems</a>}
+        {sees && <a href={href("standards", "connection")}>See the problems</a>}
       </section>
     );
   }

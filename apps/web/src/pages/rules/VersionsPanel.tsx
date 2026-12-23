@@ -1,7 +1,7 @@
 import { Badge, Panel, type Tone } from "@arch-desk/ui";
 import type { Version } from "../../api";
 import { when } from "../../when";
-import { count } from "../rules/words";
+import { count } from "./words";
 
 const STATUS: Record<Version["status"], { tone: Tone; label: string }> = {
   draft: { tone: "warn", label: "Not published" },

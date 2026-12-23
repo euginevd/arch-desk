@@ -27,7 +27,7 @@ export function SettingsPage(props: PageProps) {
   useCurrentInView(menu, open?.id);
   return (
     <>
-      <PageHeader title="Settings" line="Your workspace, teams, people and connections." />
+      <PageHeader title="Settings" line="Your workspace, teams, people and AI model." />
       <div className="prefs">
         <nav className="prefs-nav" ref={menu} aria-label="Settings">
           {sections.map((each) => (
