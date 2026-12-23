@@ -1,20 +1,21 @@
 import { Badge, type Tone } from "@arch-desk/ui";
 import type { DesignResult, Exception, RecordStatus } from "../../api";
 
+/** Where a record is in its life. What was decided is its outcome, which is kept apart. */
 export const STATUS: Record<RecordStatus, string> = {
-  draft: "Draft",
-  "sent-back": "Sent back",
+  draft: "Awaiting signature",
+  "sent-back": "Closed",
   signed: "Signed",
-  superseded: "Replaced",
+  superseded: "Superseded",
 };
 
-const RESULT = {
+export const RESULT = {
   approve: { tone: "good", label: "Approved" },
   "approve-with-conditions": { tone: "warn", label: "Approved with conditions" },
-  "send-back": { tone: "bad", label: "Sent back" },
+  "send-back": { tone: "warn", label: "Changes requested" },
 } as const;
 
-/** The result. An old record's is grey, because it isn't in force. */
+/** The outcome. An old record's is grey, because it isn't in force. */
 export function ResultBadge({ result, old = false }: { result: DesignResult; old?: boolean }) {
   return <Badge tone={old ? "neutral" : RESULT[result].tone}>{RESULT[result].label}</Badge>;
 }
@@ -26,10 +27,10 @@ const SOON = 15;
 
 export function daysLeft({ state, daysLeft: left }: Exception): { tone: Tone; says: string } {
   if (state === "closed") return { tone: "neutral", says: "Closed" };
-  if (left < 0) return { tone: "bad", says: `Ended ${count(-left, "day")} ago` };
+  if (left < 0) return { tone: "bad", says: `Expired ${count(-left, "day")} ago` };
   return {
     tone: left < SOON ? "warn" : "neutral",
-    says: left === 0 ? "Ends today" : `${count(left, "day")} left`,
+    says: left === 0 ? "Expires today" : `${count(left, "day")} left`,
   };
 }
 

@@ -52,21 +52,21 @@ export function ExceptionDrawer({ api, exception, can, onClose, onChanged }: Exc
         </div>
         <h2>{title}</h2>
         <dl className="dec-facts">
-          <dt>System</dt>
+          <dt>Design</dt>
           <dd>{designName}</dd>
           <dt>Project team</dt>
           <dd>{team.name}</dd>
-          <dt>Rule</dt>
+          <dt>Standard</dt>
           <dd>
             <code>{rule}</code>, finding {exception.findingId}
           </dd>
           <dt>Why</dt>
           <dd>{reason}</dd>
-          <dt>Accepted by</dt>
+          <dt>Approved by</dt>
           <dd>
             {acceptedBy.name}, {day(exception.acceptedAt)}
           </dd>
-          <dt>{exception.daysLeft < 0 ? "Ended" : "Ends"}</dt>
+          <dt>{exception.daysLeft < 0 ? "Expired" : "Expires"}</dt>
           <dd>{day(endsOn)}</dd>
           <dt>Record</dt>
           <dd>
