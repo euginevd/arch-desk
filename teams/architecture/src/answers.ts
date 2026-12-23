@@ -135,7 +135,7 @@ export function toAnswer({ rules, findings, tradeOffs }: HandIn): Answer {
   });
 }
 
-/** The rules someone checks when the chief architect leaves one out. */
+/** Who always checks each type of rule. The chief architect adds others where they can help. */
 const USUAL: Record<Rule["type"], Architect> = {
   principle: "enterprise-architect",
   standard: "domain-architect",
@@ -180,21 +180,18 @@ export function planSchema(rules: readonly Rule[]) {
 }
 
 /**
- * Makes sure nothing goes unchecked. The enterprise architect always has every principle and the
- * solution architect every pattern, and a rule nobody was given goes to the one who usually has it.
+ * Makes sure nothing goes unchecked, whatever the chief architect hands out. The enterprise
+ * architect always has every principle, the domain architect every standard and the solution
+ * architect every pattern.
  */
 export function complete(
   plan: z.infer<ReturnType<typeof planSchema>>,
   rules: readonly Rule[],
 ): Plan {
-  const given = new Set(plan.architects.flatMap((each) => each.rules));
   return ARCHITECTS.map((agent) => {
     const own = plan.architects.find((each) => each.agent === agent);
     const has = new Set(own?.rules);
-    const checks = rules.filter(
-      ({ id, type }) =>
-        has.has(id) || (USUAL[type] === agent && (type !== "standard" || !given.has(id))),
-    );
+    const checks = rules.filter(({ id, type }) => has.has(id) || USUAL[type] === agent);
     return { agent, rules: checks.map((rule) => rule.id), focus: own?.focus ?? "" };
   });
 }

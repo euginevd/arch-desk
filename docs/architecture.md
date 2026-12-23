@@ -46,6 +46,7 @@ An agent.yaml looks like this:
 name: security-architect
 version: 1.2.0
 model: claude-haiku-5-5
+thinking: high # low, medium or high. Left out, it's the model's own default
 tools: # an agent with none has []
   - find_past_decisions
 reads: # the parts of the work it's handed

@@ -125,8 +125,8 @@ describe("from intake to a draft", () => {
       ["F-02", "STD-907", "medium"],
     ]);
     expect(out.findings[0]?.raisedBy).toEqual([
-      "domain-architect@1.1.0",
-      "security-architect@1.1.0",
+      architect("domain-architect").ref,
+      architect("security-architect").ref,
     ]);
     expect(out.findings[0]?.reasons.map((each) => each.why)).toEqual([
       "The law says so.",
@@ -135,7 +135,7 @@ describe("from intake to a draft", () => {
     for (const finding of out.findings) FindingSchema.parse(finding);
     expect(out.draft).toMatchObject({
       result: "send-back",
-      draftedBy: "chief-architect@1.0.0",
+      draftedBy: architect("chief-architect").ref,
       tradeOffs: [{ option: "A model overseas" }],
       conditions: [{ text: "F-02: Use a model at home.", owner: "Head of technology" }],
     });
@@ -343,6 +343,26 @@ describe("what code checks", () => {
       ["STD-901", "STD-907"],
       ["PAT-901"],
       [],
+    ]);
+  });
+
+  it("gives the domain architect every standard, even one the chief gave to someone else", async () => {
+    const { briefs } = await drafted({
+      "chief-architect": (given) =>
+        given.part("task").startsWith("Plan")
+          ? {
+              architects: ARCHITECTS.map((agent) => ({
+                agent,
+                rules: agent === "security-architect" ? ["STD-901"] : [],
+                focus: "Everything.",
+              })),
+            }
+          : joinByRule(given),
+    });
+    expect(briefs.map((brief) => brief.rules).slice(1)).toEqual([
+      ["STD-901", "STD-907"],
+      ["PAT-901"],
+      ["STD-901"],
     ]);
   });
 
