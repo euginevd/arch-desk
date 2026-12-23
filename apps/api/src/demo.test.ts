@@ -40,7 +40,11 @@ describe("a real install", () => {
       expect(() => loadConfig({ ...BASE, [name]: "true" })).toThrow(new RegExp(name));
     }
     expect(DEMO).toMatchObject({ LOCAL_SIGN_IN: true, SEED_DEMO: true });
-    expect(loadConfig(BASE)).toMatchObject({ DEMO: false, LOCAL_SIGN_IN: false, SEED_DEMO: false });
+    expect(loadConfig({ ...BASE, DEMO: "" })).toMatchObject({
+      DEMO: false,
+      LOCAL_SIGN_IN: false,
+      SEED_DEMO: false,
+    });
   });
 
   it("won't start as a demo either, once its workspace is there", async () => {

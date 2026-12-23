@@ -4,7 +4,7 @@ import { z } from "zod";
 // Everything the API reads from its environment, checked once at start. A bad value stops the
 // API before it serves anything, rather than failing on the first request.
 const flag = z
-  .enum(["true", "false"])
+  .enum(["true", "false", ""])
   .default("false")
   .transform((value) => value === "true");
 
