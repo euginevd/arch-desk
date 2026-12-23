@@ -4,14 +4,18 @@ import { PGlite } from "@electric-sql/pglite";
 import type { Db } from "./db.ts";
 import { migrate } from "./db.ts";
 import { seedDemo } from "./seed.ts";
+import { openRows, sealParams, type Vault, vault } from "./vault.ts";
+
+/** The tests seal what production seals, so a query that can't live with it fails here. */
+export const TEST_VAULT = vault("a data key for tests, long enough to use");
 
 /** An empty in-process Postgres, or one that starts from a saved copy. */
-export function pglite(pg = new PGlite()): Db {
+export function pglite(pg = new PGlite(), keys: Vault | null = TEST_VAULT): Db {
   const wrap = (client: Pick<PGlite, "query" | "exec">): Pick<Db, "query" | "exec"> => ({
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller names its row type
     async query<T>(sql: string, params: unknown[] = []) {
-      const result = await client.query<T>(sql, params);
-      return { rows: result.rows };
+      const result = await client.query<T>(sql, sealParams(keys, params));
+      return { rows: openRows(keys, result.rows) };
     },
     async exec(sql: string) {
       await client.exec(sql);
@@ -37,7 +41,12 @@ export function pglite(pg = new PGlite()): Db {
  * A fresh in-process Postgres for each test that needs one: migrated and seeded, the same SQL as
  * production. Each worker migrates once and copies that, because migrating takes over a second.
  */
-export async function testDb(): Promise<Db> {
+export async function testDb(keys: Vault | null = TEST_VAULT): Promise<Db> {
+  return pglite(await testPg(), keys);
+}
+
+/** The same, before anything wraps it: for a test that looks at what's really stored. */
+export async function testPg(): Promise<PGlite> {
   saved ??= (async () => {
     const pg = new PGlite();
     const db = pglite(pg);
@@ -47,7 +56,7 @@ export async function testDb(): Promise<Db> {
     await db.close();
     return copy;
   })();
-  return pglite(new PGlite({ loadDataDir: await saved }));
+  return new PGlite({ loadDataDir: await saved });
 }
 let saved: Promise<Blob> | undefined;
 

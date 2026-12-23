@@ -49,6 +49,7 @@ export function ModelRow({ model, busy, onSwitch, onTest }: ModelRowProps) {
         <span>
           <b>{model.name}</b>
           <small>{priceOf(model)}</small>
+          {model.keeps && <small>{model.keeps}</small>}
           {last && <small>{last}</small>}
         </span>
         <span className="row-end">

@@ -1,0 +1,90 @@
+# Start arch-desk
+
+From nothing to signed in, on one computer. The demo takes one command once you have the repo. It costs nothing to run, and everything in it is made up.
+
+## 1. What you need
+
+- **Docker**, running. A current Docker Desktop on Windows or a Mac, or Docker Engine 26 or later on Linux. It's been tested with Docker 29 and Compose 5.8.
+- **Git**, and about 4 GB of free disk.
+- **Access to the images.** They're private for now, so someone has to let your GitHub account read them. Make a [classic access token](https://github.com/settings/tokens/new?scopes=read:packages&description=arch-desk%20images) with only `read:packages`, then sign in to the registry with it as the password:
+
+```sh
+docker login ghcr.io --username YOUR-GITHUB-NAME
+```
+
+If the images aren't out yet, or you want to change the code, [build them yourself](#5-build-it-yourself) instead.
+
+## 2. Start the demo
+
+```sh
+git clone https://github.com/euginevd/arch-desk.git
+cd arch-desk
+cp .env.example .env
+docker compose up --detach --wait
+```
+
+The last line is the one that starts it. It downloads the images, makes the keys it needs, sets up the database and waits until everything is healthy. Then open <http://localhost:5173> and press **Continue as Casey**. Casey is the demo user, with every role and no password. You can also try one role at a time. The project page is on <http://localhost:5172>.
+
+There's nothing to fill in. The keys are made on your computer the first time, and kept in a Docker volume that only these containers read.
+
+## 3. Start a real one
+
+1. In `.env`, change `DEMO=true` to `DEMO=`. Do this before the first start. The demo and a real organisation can't share a database.
+2. Start it: `docker compose up --detach --wait`
+3. Make yourself the first administrator. This prints a link to add your passkey. It works once, for 24 hours.
+
+```sh
+docker compose exec api node src/enrol.ts --email you@example.com --name "Your Name" --company "Your Company"
+```
+
+4. Save your keys somewhere safe, such as a password manager. **Without them, nobody can open a backup.**
+
+```sh
+docker compose run --rm setup keys
+```
+
+5. In Settings, connect your rules and add your people.
+
+To run reviews, put `ANTHROPIC_API_KEY` in `.env` and run step 2 again. Reviews cost money. Until there's a key, the app works and says why it can't start one.
+
+## 4. Day to day
+
+Run these from the arch-desk folder.
+
+| To | Run |
+| --- | --- |
+| See if it's healthy | `docker compose ps` |
+| Read the logs | `docker compose logs api worker` |
+| Use a changed `.env` | `docker compose up --detach --wait` |
+| Stop it, and keep everything | `docker compose down` |
+| Upgrade it, or go back | [Releases](releases.md) |
+| Back it up, or restore it | [Backups](backups.md) |
+
+**`docker compose down --volumes` deletes everything:** the designs, the signed records, the keys, and the backups too unless you [moved them](backups.md#2-where-they-go).
+
+If port 5173 or 5172 is taken, change `WEB_PORT` or `HOME_PORT` in `.env`.
+
+## 5. Build it yourself
+
+You need Node 22.18 or later as well.
+
+```sh
+cp .env.example .env
+npm start
+```
+
+It's the same app, built from the source in front of you, and it stays in the terminal. The other commands in these guides use the published images. For one you built, put the file's name in each: `docker compose --env-file .env -f deploy/container/compose.yml` and then the rest.
+
+## 6. What's running
+
+| Container | What it does | Can reach |
+| --- | --- | --- |
+| web | The web app, on port 5173 | The server |
+| home | The project page, on port 5172 | Nothing |
+| api | The server | The database, and GitHub |
+| worker | The review engine | The database, the AI model, GitHub and approved test endpoints |
+| postgres | The database | Nothing |
+| backup | A backup every day, tested | The database |
+| setup, before-upgrade | Run once at each start, then stop | Before-upgrade: the database |
+
+Every one runs as an ordinary user, can't change its own files, has none of root's powers and has a memory limit. Only the first two open a port, and only to this computer.

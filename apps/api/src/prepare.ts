@@ -1,5 +1,5 @@
 import { buildTarget, isProfileId, PROFILES, type Target } from "@arch-desk/assurance";
-import type { RepoScope } from "@arch-desk/engine";
+import type { Reach, RepoScope } from "@arch-desk/engine";
 import type { Sealer } from "./crypto.ts";
 import type { GitHub } from "./github.ts";
 import type { Review } from "./reviews.ts";
@@ -22,6 +22,7 @@ export function preparer(deps: {
   systems: Systems;
   sealer: Sealer | null;
   github: GitHub | null;
+  reach: Reach;
 }): Prepare {
   return async (review) => {
     const sources = await deps.systems.sources(review.systemId);
@@ -46,6 +47,7 @@ export function preparer(deps: {
         baseUrl: endpoint.baseUrl,
         profile: endpoint.profile,
         token: deps.sealer.open(endpoint.sealedToken, review.systemId),
+        reach: deps.reach,
       });
     }
 

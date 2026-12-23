@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type Budget, type Models, type ModelsApi } from "../../api";
 import { at, openApp, someone } from "../../test-utils/open";
-import { aBudget, aModel, aScore, aTest } from "../../test-utils/rules-and-models";
+import { aBudget, aModel, aProvider, aScore, aTest } from "../../test-utils/rules-and-models";
 
 const haiku = aModel("haiku", "Haiku", { state: "tested", tested: true, inUse: true });
 const sonnet = aModel("sonnet", "Sonnet");
@@ -13,6 +13,7 @@ const models = (over: Partial<Models> = {}): Models => ({
     ...{ chosenBy: null, chosenAt: null, message: null },
   },
   models: [haiku, sonnet],
+  providers: [aProvider()],
   testing: null,
   ...over,
 });
@@ -108,6 +109,37 @@ describe("the models", () => {
   it("says when they won't load", async () => {
     open(models(), { list: () => Promise.reject(new ApiError(500, "It's down.")) });
     expect(await screen.findByRole("alert")).toHaveTextContent("It's down.");
+  });
+});
+
+describe("what the provider keeps", () => {
+  it("stands first until it's confirmed, with where each fact came from", async () => {
+    const at = "2026-12-23T01:00:00.000Z";
+    const confirmProvider = vi.fn(() =>
+      Promise.resolve(models({ providers: [aProvider({ confirmed: { by: "Jordan Lee", at } })] })),
+    );
+    const { user } = open(models({ providers: [aProvider({ needed: true })] }), {
+      confirmProvider,
+    });
+    const card = await screen.findByRole("region", { name: "What Anthropic keeps" });
+    expect(card).toHaveTextContent("No design is sent to Anthropic until you confirm this.");
+    expect(card).toHaveTextContent("It deletes what's sent within 30 days.");
+    expect(within(card).getByRole("link", { name: "How long it keeps data" })).toHaveAttribute(
+      "href",
+      "https://provider.example/keeps",
+    );
+    const button = within(card).getByRole("button", { name: "Confirm" });
+    expect(button).toBeDisabled();
+    await user.click(within(card).getByRole("checkbox"));
+    await user.click(button);
+    expect(confirmProvider).toHaveBeenCalledWith(expect.objectContaining({ id: "anthropic" }));
+    expect(await screen.findByText(/Jordan Lee confirmed this/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+  });
+
+  it("says when one model keeps more than the others", async () => {
+    open(models({ models: [haiku, { ...sonnet, keeps: "Kept for 30 days." }] }));
+    expect(await rowOf("Sonnet")).toHaveTextContent("Kept for 30 days.");
   });
 });
 

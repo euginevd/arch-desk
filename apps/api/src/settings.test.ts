@@ -244,6 +244,8 @@ describe("people and roles", () => {
   it("never leaves the workspace without an administrator", async () => {
     const refused = { status: 409, body: { reason: "last-administrator" } };
     const less = { roles: ["risk_audit"] };
+    // The demo user has every role, so there are two to start with.
+    expect((await call("DELETE", "/settings/people/p-casey")).status).toBe(204);
     expect(await call("PUT", "/settings/people/p-jordan", less)).toMatchObject(refused);
     expect(await call("DELETE", "/settings/people/p-jordan")).toMatchObject(refused);
     await call("PUT", "/settings/people/p-alex", { roles: ["named_architect", "administrator"] });

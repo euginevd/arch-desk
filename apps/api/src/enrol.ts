@@ -11,8 +11,11 @@
  */
 import { randomBytes } from "node:crypto";
 import { loadConfig } from "./config.ts";
+import { readSecretFiles } from "./secret-files.ts";
 import { type Db, migrate, postgres } from "./db.ts";
+import { databaseTls } from "./db-tls.ts";
 import { ENROL_HOURS, passkeyData } from "./passkeys.ts";
+import { vaultFrom } from "./vault.ts";
 import { findWorker } from "./workers.ts";
 
 export interface EnrolInput {
@@ -33,11 +36,18 @@ export async function enrol(
       email,
     ]);
     const worker = known.rows[0] ? await findWorker(tx, known.rows[0].id) : null;
+    if (worker?.workLogin) {
+      return {
+        problem: `${worker.name} signs in with their work login, so there's no link to make.`,
+      };
+    }
     if (worker) return { name: worker.name, token: (await passkeys.enrol(worker, null)).token };
 
     // Someone new only gets in this way when there's nobody to let them in from Settings.
+    // One who uses a work login doesn't count: this is the way back in when the provider isn't there.
     const admins = await tx.query(
-      "SELECT 1 FROM person_roles WHERE role = 'administrator' LIMIT 1",
+      `SELECT 1 FROM person_roles r WHERE r.role = 'administrator'
+          AND NOT EXISTS (SELECT 1 FROM work_logins w WHERE w.person_id = r.person_id) LIMIT 1`,
     );
     if (admins.rows.length) {
       return { problem: `${email} has no access. An administrator can add them in Settings.` };
@@ -74,8 +84,12 @@ if (import.meta.main) {
     console.error('Give an email: --email you@example.org [--name "Your Name"]');
     process.exit(2);
   }
+  readSecretFiles();
   const config = loadConfig(process.env);
-  const db = postgres(config.DATABASE_URL);
+  const db = postgres(config.DATABASE_URL, {
+    vault: vaultFrom(config),
+    ssl: databaseTls(config),
+  });
   try {
     await migrate(db);
     const made = await enrol(db, { email, name: arg("name"), company: arg("company") });

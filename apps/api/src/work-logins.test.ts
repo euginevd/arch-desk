@@ -1,0 +1,709 @@
+// Single sign-on (#103), all the way through: a real server stands in for the provider.
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
+import { createApp } from "./app.ts";
+import { WORK } from "./audiences.ts";
+import { loadConfig } from "./config.ts";
+import type { Db } from "./db.ts";
+import { enrol } from "./enrol.ts";
+import { passkeyData } from "./passkeys.ts";
+import { ROLES } from "./roles.ts";
+import { signSession } from "./session.ts";
+import { countFailedSignIns } from "./sign-in-failures.ts";
+import { softPasskey, testDb } from "./testing.ts";
+import { type Account, type FakeProvider, fakeProvider, STAND_IN } from "./testing-provider.ts";
+import { findWorker } from "./workers.ts";
+
+const ORIGIN = "http://localhost:5173";
+const BACK = `${ORIGIN}/api/work/sso/callback`;
+const BASE = {
+  ENVIRONMENT: "local",
+  SESSION_KEY: "s".repeat(64),
+  COOKIE_SECURE: "false",
+  DATABASE_URL: "postgres://not-used-in-tests",
+};
+const NOOR: Account = {
+  oid: "aaaaaaaa-0000-0000-0000-000000000001",
+  name: "Noor Haddad",
+  username: "Noor@Example.org",
+  roles: ["named_architect", "something_else"],
+};
+const LEE: Account = {
+  oid: "aaaaaaaa-0000-0000-0000-000000000002",
+  name: "Lee Park",
+  username: "lee@example.org",
+  roles: ["project_team"],
+};
+/** Shares an email with Tom, who's already here. */
+const TOM: Account = {
+  oid: "aaaaaaaa-0000-0000-0000-000000000003",
+  name: "Tom Walsh",
+  username: "tom@health-assist.example",
+  roles: ["administrator"],
+};
+const NOBODY: Account = {
+  oid: "aaaaaaaa-0000-0000-0000-000000000004",
+  name: "Kit Moss",
+  username: "kit@example.org",
+};
+
+let db: Db;
+let provider: FakeProvider;
+let logged: MockInstance<typeof console.error>;
+const closing: (() => Promise<void>)[] = [];
+
+const stand = async (options: Partial<Parameters<typeof fakeProvider>[0]> = {}) => {
+  const made = await fakeProvider({
+    redirectUri: BACK,
+    accounts: structuredClone([NOOR, LEE, TOM, NOBODY]),
+    ...options,
+  });
+  closing.push(() => made.close());
+  return made;
+};
+
+beforeEach(async () => {
+  logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  db = await testDb();
+  provider = await stand();
+});
+afterEach(async () => {
+  vi.useRealTimers();
+  // Whatever went wrong, no secret, code or token reached the log.
+  const words = JSON.stringify(logged.mock.calls);
+  expect(words).not.toContain(STAND_IN.secret);
+  expect(words).not.toContain("eyJ");
+  expect(words).not.toContain("someone@example.org");
+  logged.mockRestore();
+  for (const close of closing.splice(0)) await close();
+  await db.close();
+});
+
+/** One browser: it keeps its cookies, and sends the ones a browser would. */
+function browser(env: Record<string, string> = provider.env) {
+  const config = loadConfig({ ...BASE, ...env });
+  const app = createApp(config, db);
+  const jar = new Map<string, string>();
+  const send = async (path: string, init: { body?: unknown; from?: "elsewhere" } = {}) => {
+    const sent = [...jar].filter(
+      // A link from another site doesn't bring the Strict session cookie.
+      ([name]) => (name === WORK.cookie ? !init.from : path.startsWith("/sso")),
+    );
+    const response = await app.request(`/api/work${path}`, {
+      method: init.body === undefined ? "GET" : "POST",
+      headers: {
+        Origin: ORIGIN,
+        "Content-Type": "application/json",
+        Cookie: sent.map(([name, value]) => `${name}=${value}`).join("; "),
+      },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    });
+    for (const each of response.headers.getSetCookie()) {
+      const [name = "", value = ""] = (each.split(";")[0] ?? "").split("=");
+      if (value) jar.set(name, value);
+      else jar.delete(name);
+    }
+    return response;
+  };
+  const json = async (response: Response) => (await response.json()) as never;
+  const start = async (path = "/sso/start", body: unknown = {}) => {
+    const response = await send(path, { body });
+    return (await json(response)) as { url: string };
+  };
+  /** Comes back from the provider. Answers with the page it lands on. */
+  const land = async (to: URL) => {
+    expect(to.href.startsWith(BACK)).toBe(true);
+    const response = await send(`/sso/callback${to.search}`, { from: "elsewhere" });
+    expect(response.status).toBe(302);
+    return response.headers.get("location");
+  };
+  const signIn = async (who: Account, path?: string, body?: unknown) =>
+    land(await provider.pick((await start(path, body)).url, who.oid));
+  const me = async () => {
+    const response = await send("/me");
+    return response.status === 200 ? ((await json(response)) as Record<string, unknown>) : null;
+  };
+  return { app, config, jar, send, json, start, land, signIn, me };
+}
+
+const setRoles = (who: Account, roles: string[] | undefined) => {
+  const found = provider.accounts.find((each) => each.oid === who.oid);
+  if (!found) throw new Error("no such account");
+  if (roles) found.roles = roles;
+  else delete found.roles;
+};
+const log = async () =>
+  (
+    await db.query<{ actor_id: string | null; action: string; detail: Record<string, unknown> }>(
+      "SELECT actor_id, action, detail FROM audit_log ORDER BY id",
+    )
+  ).rows;
+const refusals = async () =>
+  (await log()).filter((each) => each.action === "auth.sign_in.refused").map((e) => e.detail.why);
+const idOf = async (who: Account) =>
+  (
+    await db.query<{ person_id: string }>("SELECT person_id FROM work_logins WHERE subject = $1", [
+      who.oid,
+    ])
+  ).rows[0]?.person_id;
+/** Calls as a person here who used a passkey just now. */
+const asPerson = async (id: string, b = browser()) => {
+  b.jar.set(WORK.cookie, await signSession(id, WORK, b.config));
+  return b;
+};
+
+describe("a work login", () => {
+  it("signs a new person in with the role their provider gives them", async () => {
+    const b = browser();
+    expect(await b.json(await b.send("/sign-in-options"))).toEqual({ workLogin: true });
+    expect(await b.signIn(NOOR)).toBe("/#/signed-in");
+    expect(await b.me()).toMatchObject({
+      name: "Noor Haddad",
+      email: "noor@example.org",
+      // The value that isn't one of ours gives nothing.
+      roles: ["named_architect"],
+      workLogin: true,
+    });
+    const id = await idOf(NOOR);
+    expect((await log()).map((each) => [each.actor_id, each.action, each.detail])).toEqual([
+      [null, "person.add", { person: id, from: "work-login" }],
+      [
+        null,
+        "person.roles",
+        { person: id, given: ["named_architect"], taken: [], from: "work-login" },
+      ],
+      [id, "auth.sign_in", { method: "work-login" }],
+    ]);
+    // The same person next time.
+    expect(await browser().signIn(NOOR)).toBe("/#/signed-in");
+    expect(await idOf(NOOR)).toBe(id);
+  });
+
+  it.each(ROLES)("gives %s to someone with that app role", async (role) => {
+    setRoles(NOOR, [role]);
+    const b = browser();
+    await b.signIn(NOOR);
+    expect((await b.me())?.roles).toEqual([role]);
+  });
+
+  it("asks with PKCE, a state and a nonce, and never sends the secret through the browser", async () => {
+    const b = browser();
+    const response = await b.send("/sso/start", { body: {} });
+    const { url } = (await b.json(response)) as { url: string };
+    const ask = new URL(url).searchParams;
+    expect(Object.fromEntries(ask)).toMatchObject({
+      client_id: STAND_IN.clientId,
+      response_type: "code",
+      response_mode: "query",
+      redirect_uri: BACK,
+      scope: "openid profile email",
+      code_challenge_method: "S256",
+    });
+    for (const name of ["nonce", "code_challenge"]) expect(ask.get(name)).toMatch(/^[\w-]{43}$/);
+    expect(ask.get("state")).toMatch(/^s[\w-]{43}$/);
+    expect(ask.has("prompt")).toBe(false);
+    const other = await b.start("/sso/start", { choose: true });
+    expect(new URL(other.url).searchParams.get("prompt")).toBe("select_account");
+    expect(url).not.toContain(encodeURIComponent(STAND_IN.secret));
+    expect(response.headers.get("set-cookie")).toMatch(
+      /^ad_sso=[\w-]{43}; Max-Age=600; Path=\/api\/work\/sso; HttpOnly; SameSite=Lax$/,
+    );
+    // The session's own cookie stays Strict.
+    const back = await provider.pick(url, NOOR.oid);
+    const landed = await b.send(`/sso/callback${back.search}`, { from: "elsewhere" });
+    expect(landed.headers.get("set-cookie")).toMatch(/^ad_session=.*HttpOnly; SameSite=Strict$/);
+    // Only fingerprints of the state are kept, and the attempt is gone.
+    expect((await db.query("SELECT 1 FROM sso_attempts")).rows).toHaveLength(1);
+  });
+
+  it("lets nobody in without a role, and adds nobody", async () => {
+    const b = browser();
+    expect(await b.signIn(NOBODY)).toBe("/#/sign-in/no-role");
+    expect(await b.me()).toBeNull();
+    setRoles(NOBODY, ["Administrator", "admin"]);
+    expect(await b.signIn(NOBODY)).toBe("/#/sign-in/no-role");
+    expect(await idOf(NOBODY)).toBeUndefined();
+    expect(await refusals()).toEqual(["no-role", "no-role"]);
+    expect((await log()).at(-1)?.detail).toMatchObject({ login: NOBODY.oid });
+  });
+
+  it("follows a change of role at the next sign-in, and ends the access with the last one", async () => {
+    const b = browser();
+    await b.signIn(LEE);
+    const id = (await idOf(LEE)) ?? "";
+    await db.query("INSERT INTO project_team_members VALUES ('claims', $1)", [id]);
+    await b.signIn(LEE);
+    expect(await b.me()).toMatchObject({ teams: [{ id: "claims" }] });
+
+    setRoles(LEE, ["rules_owner"]);
+    // Until then, nothing changes.
+    expect(await b.me()).toMatchObject({ roles: ["project_team"] });
+    await b.signIn(LEE);
+    // The project teams went with the role that needs them.
+    expect(await b.me()).toMatchObject({ roles: ["rules_owner"], teams: [] });
+
+    setRoles(LEE, undefined);
+    expect(await b.signIn(LEE)).toBe("/#/sign-in/no-role");
+    expect(await b.me()).toBeNull();
+    const last = (await log()).filter((each) => each.action === "person.roles").at(-1);
+    expect(last).toMatchObject({ actor_id: null, detail: { given: [], taken: ["rules_owner"] } });
+  });
+
+  it("knows a person by their id there, whatever happens to their name and email", async () => {
+    const b = browser();
+    await b.signIn(NOOR);
+    const id = await idOf(NOOR);
+    const noor = provider.accounts[0];
+    if (!noor) throw new Error("no Noor");
+    noor.name = "Noor Haddad-Lim";
+    noor.username = "noor.lim@example.org";
+    await b.signIn(NOOR);
+    expect(await b.me()).toMatchObject({ name: "Noor Haddad-Lim", email: "noor.lim@example.org" });
+    expect(await idOf(NOOR)).toBe(id);
+    // An email someone else here has stays theirs.
+    noor.username = "alex@health-assist.example";
+    await b.signIn(NOOR);
+    expect(await b.me()).toMatchObject({ email: "noor.lim@example.org" });
+  });
+
+  it("puts a project team's person on no team until an administrator does", async () => {
+    const b = browser();
+    await b.signIn(LEE);
+    expect(await b.me()).toMatchObject({ roles: ["project_team"], teams: [] });
+    const admin = await asPerson("p-jordan");
+    const id = (await idOf(LEE)) ?? "";
+    const put = (body: unknown) =>
+      admin.app.request(`/api/work/settings/people/${id}`, {
+        method: "PUT",
+        headers: {
+          Origin: ORIGIN,
+          "Content-Type": "application/json",
+          Cookie: `${WORK.cookie}=${admin.jar.get(WORK.cookie) ?? ""}`,
+        },
+        body: JSON.stringify(body),
+      });
+    expect((await put({ roles: ["project_team"], teams: ["claims"] })).status).toBe(200);
+    // Their roles aren't set here.
+    const refused = await put({ roles: ["administrator"], teams: [] });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ reason: "work-login" });
+    await b.signIn(LEE);
+    expect(await b.me()).toMatchObject({ teams: [{ id: "claims" }] });
+  });
+});
+
+describe("what comes back from the provider", () => {
+  const outcome = async (twist: Parameters<FakeProvider["twist"]>[0]) => {
+    provider.twist(twist);
+    const b = browser();
+    const page = await b.signIn(NOOR);
+    expect(await b.me()).toBeNull();
+    expect(await idOf(NOOR)).toBeUndefined();
+    return page;
+  };
+  const past = Math.floor(Date.now() / 1000) - 3600;
+
+  it.each([
+    ["signed by a key it doesn't publish", { wrongKey: true }],
+    ["signed with the client secret", { hs256: true }],
+    ["not signed", { unsigned: true }],
+    ["from another issuer", { claims: { iss: "https://login.example/other/v2.0" } }],
+    ["for another app", { claims: { aud: "another-app" } }],
+    ["for two apps", { claims: { aud: [STAND_IN.clientId, "another-app"] } }],
+    ["from another tenant", { claims: { tid: "99999999-2222-3333-4444-555555555555" } }],
+    ["with no tenant", { claims: { tid: undefined } }],
+    ["for another request", { claims: { nonce: "another" } }],
+    ["with no nonce", { claims: { nonce: undefined } }],
+    ["expired", { claims: { exp: past } }],
+    ["with no expiry", { claims: { exp: undefined } }],
+    ["not valid yet", { claims: { nbf: past + 7200 } }],
+    ["with roles that aren't a list", { claims: { roles: "administrator" } }],
+  ])("refuses a token %s", async (_, twist) => {
+    expect(await outcome(twist)).toBe("/#/sign-in/not-accepted");
+    expect(await refusals()).toEqual(["not-accepted"]);
+  });
+
+  it("allows a clock a little out, and no more", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    provider.twist({ claims: { exp: now - 30 } });
+    expect(await browser().signIn(NOOR)).toBe("/#/signed-in");
+    provider.twist({ claims: { exp: now - 90 } });
+    expect(await browser().signIn(NOOR)).toBe("/#/sign-in/not-accepted");
+  });
+
+  it("works once: not twice, not in another browser, and not late", async () => {
+    const b = browser();
+    const { url } = await b.start();
+    const back = await provider.pick(url, NOOR.oid);
+    // Someone else's browser, with a cookie of its own, or none.
+    const other = browser();
+    expect(await other.land(back)).toBe("/#/sign-in/start-again");
+    await other.start();
+    expect(await other.land(back)).toBe("/#/sign-in/start-again");
+    expect(await other.me()).toBeNull();
+    expect(await b.land(back)).toBe("/#/signed-in");
+    expect(await b.land(back)).toBe("/#/sign-in/start-again");
+
+    const late = await provider.pick((await b.start()).url, NOOR.oid);
+    await db.query("UPDATE sso_attempts SET expires_at = now() - interval '1 second'");
+    expect(await b.land(late)).toBe("/#/sign-in/start-again");
+    // None of those was anyone's failed sign-in.
+    expect(await refusals()).toEqual([]);
+  });
+
+  it("goes only to its own pages, whatever the address says", async () => {
+    const b = browser();
+    const { url } = await b.start();
+    const back = await provider.pick(url, NOOR.oid);
+    back.searchParams.set("redirect_uri", "https://elsewhere.example");
+    back.searchParams.set("return_to", "//elsewhere.example");
+    expect(await b.land(back)).toBe("/#/signed-in");
+    const junk = await b.send("/sso/callback?state=//elsewhere.example&error=%3Cscript%3E");
+    expect(junk.headers.get("location")).toBe("/#/sign-in/start-again");
+  });
+
+  it("says when the person cancelled, the provider had trouble, or it names someone else", async () => {
+    const b = browser();
+    const cancelled = await provider.pick((await b.start()).url, "nobody");
+    expect(await b.land(cancelled)).toBe("/#/sign-in/cancelled");
+    const answer = async (change: Record<string, string>) => {
+      const back = await provider.pick((await b.start()).url, "nobody");
+      for (const [name, value] of Object.entries(change)) back.searchParams.set(name, value);
+      return b.land(back);
+    };
+    expect(await answer({ error: "temporarily_unavailable" })).toBe("/#/sign-in/provider-down");
+    expect(await answer({ error: "unauthorized_client" })).toBe("/#/sign-in/setup");
+    expect(await answer({ error: "<b>eyJ</b>" })).toBe("/#/sign-in/setup");
+    expect(await answer({ iss: "https://elsewhere.example" })).toBe("/#/sign-in/not-accepted");
+    // Changing your mind isn't a failure.
+    expect(await refusals()).toEqual(["provider-down", "setup", "setup", "not-accepted"]);
+  });
+
+  it("says when the provider doesn't answer, and doesn't hang on it", async () => {
+    expect(await outcome({ tokenAnswer: { status: 503, body: null } })).toBe(
+      "/#/sign-in/provider-down",
+    );
+    expect(await outcome({ keysDown: true })).toBe("/#/sign-in/provider-down");
+    expect(await outcome({ tokenAnswer: { status: 400, body: { error: "invalid_client" } } })).toBe(
+      "/#/sign-in/setup",
+    );
+    await provider.close();
+    const refused = await browser().send("/sso/start", { body: {} });
+    expect(refused.status).toBe(503);
+    expect(await refused.json()).toMatchObject({
+      error: expect.stringContaining("isn't answering") as string,
+    });
+  });
+
+  it("logs Entra's own code for a wrong secret, and nothing else it said", async () => {
+    const b = browser({ ...provider.env, SSO_CLIENT_SECRET: "wrong" });
+    expect(await b.signIn(NOOR)).toBe("/#/sign-in/setup");
+    expect(logged).toHaveBeenCalledWith(
+      expect.stringContaining(`"says":"The code wasn't swapped: invalid_client, AADSTS7000215"`),
+    );
+  });
+
+  it("takes a new signing key without a restart", async () => {
+    const b = browser();
+    expect(await b.signIn(NOOR)).toBe("/#/signed-in");
+    provider.rotate();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 60_000);
+    expect(await b.signIn(NOOR)).toBe("/#/signed-in");
+  });
+});
+
+describe("signing in again to sign something", () => {
+  const minutes = (n: number) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + n * 60_000);
+  };
+  /** Making a passkey link needs a recent sign-in, like signing does. */
+  const isFresh = async (b: ReturnType<typeof browser>) => {
+    const response = await b.send("/settings/project-teams", {
+      body: { name: `T${String(Date.now())}` },
+    });
+    if (response.status === 201) return true;
+    expect(await response.json()).toMatchObject({ reason: "sign-in-again" });
+    return false;
+  };
+  beforeEach(() => {
+    setRoles(NOOR, ["administrator"]);
+  });
+
+  it("forces a new sign-in at the provider, and counts from the time it gives", async () => {
+    const b = browser();
+    await b.signIn(NOOR);
+    expect(await isFresh(b)).toBe(true);
+    minutes(11);
+    expect(await isFresh(b)).toBe(false);
+    expect(await b.signIn(NOOR, "/sso/again")).toBe("/#/signed-in-again/ok");
+    const ask = provider.asked.at(-1);
+    expect(Object.fromEntries(ask ?? [])).toMatchObject({
+      prompt: "login",
+      max_age: "0",
+      login_hint: "Noor@Example.org",
+    });
+    expect(await isFresh(b)).toBe(true);
+    expect((await log()).at(-2)).toMatchObject({
+      action: "auth.sign_in",
+      detail: { method: "work-login", again: true },
+    });
+  });
+
+  it("isn't fooled by a trip there and back, or by a token that doesn't say when", async () => {
+    const b = browser();
+    // Let in on a sign-in from this morning: fine to look around, not to sign.
+    provider.twist({ claims: { auth_time: Math.floor(Date.now() / 1000) - 3 * 3600 } });
+    expect(await b.signIn(NOOR)).toBe("/#/signed-in");
+    expect(await isFresh(b)).toBe(false);
+    // The provider answers without asking them for anything.
+    expect(await b.signIn(NOOR, "/sso/again")).toBe("/#/signed-in-again/not-recent");
+    expect(await isFresh(b)).toBe(false);
+    for (const auth_time of [undefined, Math.floor(Date.now() / 1000) + 3600]) {
+      provider.twist({ claims: { auth_time } });
+      expect(await b.signIn(NOOR, "/sso/again")).toBe("/#/signed-in-again/not-recent");
+      expect(await b.signIn(NOOR)).toBe("/#/signed-in");
+      expect(await isFresh(b)).toBe(false);
+    }
+    expect(await refusals()).toEqual(["not-recent", "not-recent", "not-recent"]);
+  });
+
+  it("won't take someone else, and leaves the session as it was", async () => {
+    const b = browser();
+    await b.signIn(NOOR);
+    const before = b.jar.get(WORK.cookie);
+    expect(await b.signIn(LEE, "/sso/again")).toBe("/#/signed-in-again/someone-else");
+    expect(b.jar.get(WORK.cookie)).toBe(before);
+    expect(await idOf(LEE)).toBeUndefined();
+  });
+
+  it("ends the session when their roles are gone by then", async () => {
+    const b = browser();
+    await b.signIn(NOOR);
+    setRoles(NOOR, []);
+    expect(await b.signIn(NOOR, "/sso/again")).toBe("/#/signed-in-again/no-role");
+    expect(b.jar.has(WORK.cookie)).toBe(false);
+    expect(await findWorker(db, (await idOf(NOOR)) ?? "")).toBeNull();
+  });
+
+  it("is only for someone signed in with a work login", async () => {
+    expect((await browser().send("/sso/again", { body: {} })).status).toBe(401);
+    const alex = await asPerson("p-alex");
+    expect((await alex.send("/sso/again", { body: {} })).status).toBe(409);
+  });
+});
+
+describe("someone who's already here", () => {
+  const link = (id: string) => passkeyData(db).enrol({ id, orgId: "health-assist" }, null);
+
+  it("is never matched by email", async () => {
+    const b = browser();
+    expect(await b.signIn(TOM)).toBe("/#/sign-in/email-taken");
+    expect(await findWorker(db, "p-tom")).toMatchObject({ roles: ["project_team"] });
+    expect(await b.me()).toBeNull();
+  });
+
+  it("moves to their work login through their own one-time link", async () => {
+    const key = softPasskey(ORIGIN);
+    await db.query(
+      `INSERT INTO passkeys (id, person_id, public_key, device_type, backed_up)
+       VALUES ($1, 'p-tom', '\\x00', 'singleDevice', false)`,
+      [key.id],
+    );
+    const { token } = await link("p-tom");
+    const b = browser();
+    expect(await b.signIn(TOM, "/sso/start", { token })).toBe("/#/signed-in");
+    expect(await idOf(TOM)).toBe("p-tom");
+    // They're the same person here, with the provider's roles, and the passkey is gone.
+    expect(await b.me()).toMatchObject({ name: "Tom Walsh", roles: ["administrator"] });
+    expect((await db.query("SELECT 1 FROM passkeys")).rows).toHaveLength(0);
+    expect((await b.send("/sso/start", { body: { token } })).status).toBe(404);
+    expect((await log()).find((each) => each.action === "person.link")).toMatchObject({
+      actor_id: "p-tom",
+      detail: { person: "p-tom", passkeys: 1 },
+    });
+    // No passkey for them any more, from anywhere.
+    expect((await b.send("/passkeys/link", { body: {} })).status).toBe(409);
+    const jordan = await asPerson("p-jordan");
+    expect((await jordan.send("/settings/people/p-tom/link", { body: {} })).status).toBe(409);
+    expect(await enrol(db, { email: "tom@health-assist.example" })).toMatchObject({
+      problem: expect.stringContaining("work login") as string,
+    });
+  });
+
+  it("keeps their link and their passkey when the work login has no role, or is in use", async () => {
+    const { token } = await link("p-tom");
+    const b = browser();
+    expect(await b.signIn(NOBODY, "/sso/start", { token })).toBe("/#/sign-in/no-role");
+    await browser().signIn(NOOR);
+    expect(await b.signIn(NOOR, "/sso/start", { token })).toBe("/#/sign-in/already-linked");
+    expect((await b.send("/enrol/check", { body: { token } })).status).toBe(200);
+    const twice = await provider.pick((await b.start("/sso/start", { token })).url, TOM.oid);
+    await db.query("UPDATE enrolments SET used_at = now()");
+    expect(await b.land(twice)).toBe("/#/sign-in/link-used");
+    expect(await findWorker(db, "p-tom")).toMatchObject({ workLogin: false });
+  });
+
+  it("always leaves an administrator with a passkey", async () => {
+    // Another administrator, with a work login, isn't enough.
+    await db.query("DELETE FROM person_roles WHERE person_id = 'p-casey'");
+    setRoles(NOOR, ["administrator"]);
+    const noor = browser();
+    await noor.signIn(NOOR);
+    const { token } = await link("p-jordan");
+    expect(await browser().signIn(TOM, "/sso/start", { token })).toBe(
+      "/#/sign-in/last-administrator",
+    );
+    const removed = await noor.app.request("/api/work/settings/people/p-jordan", {
+      method: "DELETE",
+      headers: { Origin: ORIGIN, Cookie: `${WORK.cookie}=${noor.jar.get(WORK.cookie) ?? ""}` },
+    });
+    expect(removed.status).toBe(409);
+    expect(await removed.json()).toMatchObject({ reason: "last-administrator" });
+    // With only work logins left, someone with a shell on the server can still get in.
+    await db.query("DELETE FROM person_roles WHERE person_id = 'p-jordan'");
+    expect(await enrol(db, { email: "new@example.org", name: "New" })).toMatchObject({
+      name: "New",
+    });
+  });
+
+  it("can be moved back to a passkey: removed, then added again", async () => {
+    const b = browser();
+    await b.signIn(LEE);
+    const id = (await idOf(LEE)) ?? "";
+    const jordan = await asPerson("p-jordan");
+    const remove = await jordan.app.request(`/api/work/settings/people/${id}`, {
+      method: "DELETE",
+      headers: { Origin: ORIGIN, Cookie: `${WORK.cookie}=${jordan.jar.get(WORK.cookie) ?? ""}` },
+    });
+    expect(remove.status).toBe(204);
+    // Signed out at once. The provider can still let them back in, as themselves.
+    expect(await b.me()).toBeNull();
+    expect(await b.signIn(LEE)).toBe("/#/signed-in");
+    expect(await idOf(LEE)).toBe(id);
+
+    await jordan.app.request(`/api/work/settings/people/${id}`, {
+      method: "DELETE",
+      headers: { Origin: ORIGIN, Cookie: `${WORK.cookie}=${jordan.jar.get(WORK.cookie) ?? ""}` },
+    });
+    const added = await jordan.send("/settings/people", {
+      body: { name: "Lee Park", email: LEE.username, roles: ["rules_owner"], teams: [] },
+    });
+    expect(added.status).toBe(201);
+    expect(await added.json()).toMatchObject({
+      person: { id, workLogin: false, joined: false, roles: ["rules_owner"] },
+    });
+    expect(await b.signIn(LEE)).toBe("/#/sign-in/email-taken");
+  });
+});
+
+describe("the settings", () => {
+  const { SSO_CLIENT_ID, SSO_TENANT_ID } = {
+    SSO_CLIENT_ID: STAND_IN.clientId,
+    SSO_TENANT_ID: STAND_IN.tenant,
+  };
+  const load = (env: Record<string, string>) => loadConfig({ ...BASE, ...env });
+
+  it("are all there or all empty, and never beside the demo", () => {
+    const right = { SSO_CLIENT_ID, SSO_TENANT_ID, SSO_CLIENT_SECRET: "a-secret-value" };
+    expect(load(right)).toMatchObject(right);
+    expect(load({ SSO_CLIENT_ID: "", SSO_TENANT_ID: "", SSO_CLIENT_SECRET: "" })).toBeTruthy();
+    const wrong = (env: Record<string, string>) => () => load({ ...right, ...env });
+    expect(wrong({ SSO_CLIENT_ID: "" })).toThrow(/SSO_CLIENT_ID/);
+    expect(wrong({ SSO_TENANT_ID: "" })).toThrow(/SSO_TENANT_ID/);
+    // A tenant is one organisation's, never everyone's.
+    expect(wrong({ SSO_TENANT_ID: "common" })).toThrow(/SSO_TENANT_ID/);
+    expect(wrong({ SSO_CLIENT_SECRET: "" })).toThrow(/SSO_CLIENT_SECRET/);
+    expect(wrong({ SSO_CLIENT_CERT: "x" })).toThrow(/SSO_CLIENT_KEY/);
+    expect(wrong({ SSO_CLIENT_CERT: "x", SSO_CLIENT_KEY: "y" })).toThrow(/not both/);
+    expect(wrong({ SSO_ISSUER: "http://login.example" })).toThrow(/https/);
+    expect(wrong({ SSO_ISSUER: "http://127.0.0.1.login.example" })).toThrow(/https/);
+    expect(wrong({ DEMO: "true" })).toThrow(/demo has no single sign-on/);
+    expect(wrong({ LOCAL_SIGN_IN: "true" })).toThrow(/demo has no single sign-on/);
+    try {
+      wrong({ SSO_TENANT_ID: "" })();
+    } catch (error) {
+      expect(String(error)).not.toContain("a-secret-value");
+    }
+  });
+
+  it("goes to Microsoft for that tenant when only a tenant is given", async () => {
+    const asked = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("no network"));
+    await browser({ SSO_CLIENT_ID, SSO_TENANT_ID, SSO_CLIENT_SECRET: "x" }).send("/sso/start", {
+      body: {},
+    });
+    expect(asked.mock.calls[0]?.[0]).toBe(
+      `https://login.microsoftonline.com/${STAND_IN.tenant}/v2.0/.well-known/openid-configuration`,
+    );
+    asked.mockRestore();
+  });
+
+  it("offers nothing when they're empty", async () => {
+    const b = browser({});
+    expect(await b.json(await b.send("/sign-in-options"))).toEqual({ workLogin: false });
+    expect((await b.send("/sso/start", { body: {} })).status).toBe(404);
+    const back = await b.send("/sso/callback?code=x&state=y");
+    expect(back.headers.get("location")).toBe("/#/sign-in/start-again");
+  });
+
+  it("works with another provider, by its address", async () => {
+    provider = await stand({ basic: true });
+    const env = { ...provider.env, SSO_TENANT_ID: "" };
+    const b = browser(env);
+    expect(await b.signIn(NOOR)).toBe("/#/signed-in");
+    const { rows } = await db.query("SELECT tenant, subject FROM work_logins");
+    expect(rows).toEqual([{ tenant: provider.issuer, subject: `pairwise-${NOOR.oid}` }]);
+  });
+
+  it("can prove itself with a certificate in place of a secret", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sso-"));
+    closing.push(() => {
+      rmSync(dir, { recursive: true });
+      return Promise.resolve();
+    });
+    const make = (name: string) => {
+      const [key, cert] = [join(dir, `${name}.key`), join(dir, `${name}.crt`)];
+      execFileSync(
+        "openssl",
+        `req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=arch-desk -keyout ${key} -out ${cert}`.split(
+          " ",
+        ),
+        { stdio: "ignore" },
+      );
+      return { key: readFileSync(key, "utf8"), cert: readFileSync(cert, "utf8") };
+    };
+    const [mine, other] = [make("mine"), make("other")];
+    provider = await stand({ certificate: mine.cert });
+    const oneLine = (pem: string) => pem.trim().replaceAll("\n", "\\n");
+    const env = (cert: string, key: string) => ({
+      ...provider.env,
+      SSO_CLIENT_CERT: oneLine(cert),
+      SSO_CLIENT_KEY: oneLine(key),
+    });
+    expect(await browser(env(mine.cert, mine.key)).signIn(NOOR)).toBe("/#/signed-in");
+    expect(await browser(env(other.cert, other.key)).signIn(NOOR)).toBe("/#/sign-in/setup");
+    expect(() => browser(env(mine.cert, other.key))).toThrow(/its own private key/);
+  });
+});
+
+describe("failed sign-ins", () => {
+  it("counts passkeys and work logins together", async () => {
+    const b = browser();
+    await b.signIn(NOBODY);
+    const key = softPasskey(ORIGIN);
+    const { id, options } = (await b.json(await b.send("/passkey/start", { body: {} }))) as {
+      id: string;
+      options: { challenge: string };
+    };
+    await b.send("/passkey/finish", { body: { id, response: key.get(options) } });
+    expect(await countFailedSignIns(db, "health-assist", new Date(Date.now() - 3_600_000))).toBe(2);
+    expect((await log()).map((each) => each.detail)).toEqual([
+      { method: "work-login", why: "no-role", login: NOBODY.oid },
+      { method: "passkey", why: "unknown" },
+    ]);
+  });
+});

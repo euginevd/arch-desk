@@ -1,11 +1,22 @@
-import { AppShell, Badge, Button, ErrorNotice, Field, Input, Loading, Notice } from "@arch-desk/ui";
+import {
+  AppShell,
+  Avatar,
+  Badge,
+  Button,
+  ErrorNotice,
+  Field,
+  Input,
+  Loading,
+  Notice,
+} from "@arch-desk/ui";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
-import { ArrowLeft, KeyRound, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Building2, KeyRound, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { type Me, problem as inWords, type SessionApi, type TestAccount } from "../api";
 import { DemoBanner } from "../components/DemoBanner";
-import { LOCAL_SIGN_IN, PROJECT_URL } from "../local";
+import { PROJECT_URL } from "../local";
 import { passkeyProblem } from "../passkey-problem";
+import { keepPlace, leave } from "../work-login";
 
 interface SignInPageProps {
   api: SessionApi;
@@ -18,6 +29,9 @@ interface SignInPageProps {
   onSignedIn: (me: Me) => void;
 }
 
+/** The account that signs in with one click (apps/api/src/accounts.ts). */
+const DEMO_USER = "demo-user";
+
 export function SignInPage({ api, checking, problem, token, onSignedIn }: SignInPageProps) {
   const ids = useId();
   const [error, setError] = useState<string | null>(null);
@@ -25,6 +39,7 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
   const [busy, setBusy] = useState<string | null>(null);
   const [enrolling, setEnrolling] = useState<{ name: string } | null>(null);
   const [label, setLabel] = useState("");
+  const [workLogin, setWorkLogin] = useState(false);
   const supported = browserSupportsWebAuthn();
 
   useEffect(() => {
@@ -44,14 +59,26 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
   }, [api, token]);
 
   useEffect(() => {
-    if (!LOCAL_SIGN_IN) return;
+    let live = true;
+    api.signInOptions().then(
+      (options) => {
+        if (live) setWorkLogin(options.workLogin);
+      },
+      () => undefined, // The passkey button is there either way.
+    );
+    return () => {
+      live = false;
+    };
+  }, [api]);
+
+  useEffect(() => {
     let live = true;
     api.testAccounts().then(
       (list) => {
         if (live) setAccounts(list);
       },
       () => {
-        // No demo accounts from the server: the box just doesn't show.
+        // Not a demo: the server has no such page, so the box just doesn't show.
       },
     );
     return () => {
@@ -65,7 +92,7 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
     try {
       const me = await work();
       // The link is spent: take it out of the address bar and the history.
-      if (token) window.location.replace("#/home");
+      if (token || window.location.hash.startsWith("#/sign-in/")) window.location.replace("#/home");
       onSignedIn(me);
     } catch (caught) {
       setBusy(null);
@@ -73,7 +100,35 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
     }
   }
 
+  /** Leaves for the organisation's own sign-in. The server brings the browser back. */
+  async function goToWork() {
+    setBusy("work");
+    setError(null);
+    try {
+      const url = await api.workSignIn({
+        ...(token ? { token } : {}),
+        // They may be signed in there as someone who can't come in here.
+        ...(window.location.hash.startsWith("#/sign-in/") ? { choose: true } : {}),
+      });
+      keepPlace();
+      leave(url);
+    } catch (caught) {
+      setBusy(null);
+      setError(inWords(caught));
+    }
+  }
+
   const message = error ?? problem;
+  const demo = accounts.length > 0 && !token;
+  const demoUser = accounts.find((each) => each.key === DEMO_USER);
+  const roles = accounts.filter((each) => each !== demoUser);
+  // One main button: the work login where there is one, else the passkey.
+  const workButton = workLogin && (!token || enrolling) && (
+    <Button wide disabled={busy !== null} onClick={() => void goToWork()}>
+      <Building2 size={16} strokeWidth={1.75} aria-hidden="true" />
+      {busy === "work" ? "Opening your organisation's sign-in…" : "Sign in with your work login"}
+    </Button>
+  );
 
   return (
     <>
@@ -99,6 +154,70 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
               <Loading>Checking your sign-in…</Loading>
             ) : (
               <>
+                {message && <ErrorNotice>{message}</ErrorNotice>}
+
+                {demo && (
+                  <div className="demo" role="group" aria-labelledby={`${ids}-demo`}>
+                    {demoUser && (
+                      <>
+                        <div className="demo-user">
+                          <Avatar name={demoUser.name} />
+                          <span>
+                            <span className="demo-name">{demoUser.name}</span>
+                            <span className="demo-sub">
+                              The demo user, with every role. There's no password.
+                            </span>
+                          </span>
+                          <Badge>Demo</Badge>
+                        </div>
+                        <Button
+                          wide
+                          disabled={busy !== null}
+                          onClick={() =>
+                            void signIn(demoUser.key, () => api.testSignIn(demoUser.key), inWords)
+                          }
+                        >
+                          {busy === demoUser.key
+                            ? "Signing in…"
+                            : `Continue as ${demoUser.name.split(" ")[0] ?? demoUser.name}`}
+                        </Button>
+                      </>
+                    )}
+                    <p id={`${ids}-demo`} className="demo-title">
+                      Or try one role
+                    </p>
+                    <ul>
+                      {roles.map((account) => (
+                        <li key={account.key}>
+                          <span>
+                            <span className="demo-name">{account.label}</span>
+                            <span className="demo-sub">{account.name}</span>
+                          </span>
+                          <Button
+                            variant="secondary"
+                            disabled={busy !== null}
+                            small
+                            aria-label={`Try it as ${account.label.toLowerCase()}`}
+                            onClick={() =>
+                              void signIn(account.key, () => api.testSignIn(account.key), inWords)
+                            }
+                          >
+                            {busy === account.key ? "Signing in…" : "Try it"}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="fine">Everything in the demo is made up.</p>
+                  </div>
+                )}
+
+                {workButton}
+                {workButton && enrolling && (
+                  <p className="fine">
+                    With a work login, your roles come from your organisation, and any passkey you
+                    have here stops working. If you'd rather use a passkey, add one below.
+                  </p>
+                )}
                 {enrolling && token ? (
                   <form
                     className="signin-form"
@@ -125,7 +244,12 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
                         }}
                       />
                     </Field>
-                    <Button wide type="submit" disabled={busy !== null || !supported}>
+                    <Button
+                      wide
+                      type="submit"
+                      variant={workButton ? "secondary" : "primary"}
+                      disabled={busy !== null || !supported}
+                    >
                       <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
                       {busy === "enrol" ? "Waiting for your device…" : "Add a passkey"}
                     </Button>
@@ -133,6 +257,7 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
                 ) : (
                   <Button
                     wide
+                    variant={workButton || demo ? "secondary" : "primary"}
                     disabled={busy !== null || !supported}
                     onClick={() =>
                       void signIn("passkey", () => api.passkeySignIn(), passkeyProblem)
@@ -142,57 +267,27 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
                     {busy === "passkey" ? "Waiting for your device…" : "Sign in with a passkey"}
                   </Button>
                 )}
-                {!supported && (
+                {!supported && !workButton && (
                   <ErrorNotice>
                     This browser can't use passkeys. Open arch-desk in a current Chrome, Edge,
                     Safari or Firefox.
                   </ErrorNotice>
                 )}
-                <Notice
-                  tone="accent"
-                  icon={<ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />}
-                >
-                  Your passkey stays on your device: Face ID, Touch ID, Windows Hello or a security
-                  key.
-                </Notice>
-
-                {message && <ErrorNotice>{message}</ErrorNotice>}
-
-                {accounts.length > 0 && (
-                  <div className="demo" role="group" aria-labelledby={`${ids}-demo`}>
-                    <p id={`${ids}-demo`} className="demo-title">
-                      Or pick a role to try
-                      <Badge>Demo</Badge>
-                    </p>
-                    <ul>
-                      {accounts.map((account) => (
-                        <li key={account.key}>
-                          <span>
-                            <span className="demo-name">{account.label}</span>
-                            <span className="demo-sub">{account.name}</span>
-                          </span>
-                          <Button
-                            variant="secondary"
-                            disabled={busy !== null}
-                            small
-                            aria-label={`Try it as ${account.label.toLowerCase()}`}
-                            onClick={() =>
-                              void signIn(account.key, () => api.testSignIn(account.key), inWords)
-                            }
-                          >
-                            {busy === account.key ? "Signing in…" : "Try it"}
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="fine">Everything in the demo is made up.</p>
-                  </div>
+                {!demo && (
+                  <Notice
+                    tone="accent"
+                    icon={<ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />}
+                  >
+                    Your passkey stays on your device: Face ID, Touch ID, Windows Hello or a
+                    security key.
+                  </Notice>
                 )}
 
-                {!token && (
+                {!token && !demo && (
                   <p className="fine">
-                    New here? An administrator adds you and sends you a link. For a new device, add
-                    its passkey from a device that's already signed in.
+                    {workButton
+                      ? "New here? Use your work login. It works once someone gives you a role in your organisation's directory."
+                      : "New here? An administrator adds you and sends you a link. For a new device, add its passkey from a device that's already signed in."}
                   </p>
                 )}
               </>

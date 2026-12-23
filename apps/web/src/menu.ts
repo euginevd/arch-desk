@@ -94,7 +94,8 @@ export const SETTINGS: Page = {
 const PASSKEYS: Page = {
   id: "passkeys",
   label: "Your passkeys",
-  shows: everyone,
+  // Someone with a work login has none.
+  shows: (me) => !me.workLogin,
   Page: PasskeysPage,
 };
 

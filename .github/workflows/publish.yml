@@ -1,0 +1,124 @@
+name: publish
+
+# Publishes a release: builds, scans, pushes and signs each image. It runs when a version tag such
+# as v0.1.0 is pushed, or by hand from main, and at no other time. docs/releases.md is the guide.
+#
+# Each image goes to GitHub's container registry with a list of what's in it (an SBOM) and a record
+# of how it was built (provenance). It's signed with this workflow's own identity, so there's no
+# signing key to keep. GitHub makes a new package private, and nothing here changes that.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  images:
+    needs: checks
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      # To push the image.
+      packages: write
+      # To sign it as this workflow.
+      id-token: write
+    strategy:
+      matrix:
+        include:
+          - { name: api, file: apps/api/Dockerfile }
+          - { name: worker, file: apps/worker/Dockerfile }
+          - { name: web, file: apps/web/Dockerfile }
+          - { name: home, file: apps/home/Dockerfile }
+          - { name: backup, file: deploy/container/backup/Dockerfile }
+    env:
+      IMAGE: ghcr.io/euginevd/arch-desk-${{ matrix.name }}
+      FILE: ${{ matrix.file }}
+      # Each tool is an image, pinned by what's in it.
+      BUILDER: moby/buildkit:buildx-stable-1@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+      OTHER_CHIPS: tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+      LISTER: docker/buildkit-syft-scanner@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430
+      SCANNER: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+      SIGNER: gcr.io/projectsigstore/cosign:v3.1.7@sha256:14c59b6bf8c81a92558aef3628978860e0ca4997797cff8d1bb363d61266134d
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the version, and check the tag names it
+        run: |
+          version=$(jq -r .version package.json)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "The tag is $GITHUB_REF_NAME, but package.json says $version." >&2
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Set up the builder
+        run: |
+          docker run --rm --privileged "$OTHER_CHIPS" --install arm64
+          docker buildx create --use --driver docker-container --driver-opt "image=$BUILDER"
+
+      - name: Build it, and keep it here
+        run: docker buildx build --load -f "$FILE" -t "scan:$VERSION" .
+
+      # Stops on a serious hole that has a fix. One with no fix yet is listed, and doesn't stop it.
+      - name: Scan it
+        run: |
+          scan() {
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$SCANNER" \
+              image --scanners vuln,secret --severity HIGH,CRITICAL "$@" "scan:$VERSION"
+          }
+          scan
+          scan --quiet --ignore-unfixed --exit-code 1
+
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      # A version never changes once it's out.
+      - name: Check this version isn't there already
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:$VERSION" > /dev/null 2>&1; then
+            echo "$IMAGE:$VERSION is published already. Give the release a new version." >&2
+            exit 1
+          fi
+
+      - name: Push it, with its contents list and how it was built
+        run: |
+          docker buildx build --push -f "$FILE" -t "$IMAGE:$VERSION" \
+            --platform linux/amd64,linux/arm64 \
+            --attest "type=sbom,generator=$LISTER" \
+            --attest type=provenance,mode=max \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --metadata-file pushed.json .
+          echo "DIGEST=$(jq -r '."containerimage.digest"' pushed.json)" >> "$GITHUB_ENV"
+
+      # The signature goes in a public log. It shows this repository's name and the image's
+      # fingerprint, and nothing from inside either.
+      - name: Sign it, and check the signature
+        run: |
+          signer() {
+            docker run --rm --user "$(id -u)" -e HOME=/tmp -e DOCKER_CONFIG=/docker \
+              -e ACTIONS_ID_TOKEN_REQUEST_URL -e ACTIONS_ID_TOKEN_REQUEST_TOKEN \
+              -v "$HOME/.docker:/docker:ro" "$SIGNER" "$@"
+          }
+          signer sign --yes "$IMAGE@$DIGEST"
+          signer verify "$IMAGE@$DIGEST" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" > /dev/null
+          echo "$IMAGE:$VERSION is $DIGEST" >> "$GITHUB_STEP_SUMMARY"

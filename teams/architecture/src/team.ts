@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { type Agent, loadTeam, resolveAgent, type Team } from "@arch-desk/engine";
+import { type Agent, loadTeam, resolveAgent, type Team, withPicks } from "@arch-desk/engine";
 import { type Design, type Part, PARTS } from "@arch-desk/schemas";
 
 // The five agents, and what each may read (docs/architects.md 1 and 1.1).
@@ -54,9 +54,9 @@ export const partNames = (name: Architect): (Part | "whole")[] => {
 };
 
 let team: Team | null = null;
-/** The team as it is in this folder. Read once: an upgrade is a new release of the app. */
+/** The team in this folder, at the versions the install picked. Read once, as the app starts. */
 export const architectureTeam = (): Team =>
-  (team ??= loadTeam(fileURLToPath(new URL("../", import.meta.url))));
+  (team ??= withPicks(loadTeam(fileURLToPath(new URL("../", import.meta.url)))));
 
 export const architect = (name: Architect | typeof CHIEF, version?: string): Agent =>
   resolveAgent(architectureTeam(), name, version);

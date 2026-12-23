@@ -4,6 +4,7 @@ import type { Answers } from "@arch-desk/architecture/testing";
 import * as good from "@arch-desk/schemas/samples";
 import type { Finding } from "@arch-desk/schemas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { recordsBy } from "./agent-records.ts";
 import { placeOf } from "./board.ts";
 import type { Db } from "./db.ts";
 import type { DesignPage } from "./design-view.ts";
@@ -189,15 +190,38 @@ describe("Home for the other roles", () => {
       riskAudit: null,
       administrator: {
         people: expect.any(Number) as number,
-        engine: { running: false, hasModel: false },
+        // Nothing has run here yet, so there's nothing to measure, and it says so.
+        speed: {
+          needs: 3,
+          days: 90,
+          signed: { count: 0, averageHours: null },
+          drafts: { count: 0, averageMinutes: null, inTime: 0, target: 30 },
+        },
+        accuracy: { above: 5, scored: 5, agents: 5 },
+        uptime: { percent: null, since: null, days: 30 },
+        alerts: [],
+        engine: { running: false, hasModel: false, uptime: { percent: null, since: null } },
+        model: {
+          names: [expect.any(String)],
+          tested: true,
+          untested: expect.any(Array) as string[],
+        },
         rules: null,
         inUse: { number: 3, publishedAt: expect.any(String) as string },
-        budget: null,
+        signIn: { failedToday: 0 },
+        backups: { checkedAt: null, late: true },
         // Counts and ids, never a design's words.
         changes: expect.any(Array) as unknown[],
       },
       justFinished: [],
     });
+
+    const backups = async () =>
+      (await app.call<Home>("p-jordan", "GET", "/home")).body.administrator?.backups;
+    await db.query("INSERT INTO backup_checks (name) VALUES ('2026-12-23T160000Z-daily')");
+    expect(await backups()).toMatchObject({ checkedAt: expect.any(String) as string, late: false });
+    await db.query("UPDATE backup_checks SET checked_at = now() - interval '27 hours'");
+    expect(await backups()).toMatchObject({ late: true });
   });
 });
 
@@ -449,15 +473,50 @@ describe("the register", () => {
       const lines = csv.text.trimEnd().split("\r\n");
       expect(lines).toHaveLength(2);
       expect(lines[0]).toBe(
-        "system,decision,result,signed by,signed on,team,rules version,status,reviewed in,note",
+        "system,decision,result,signed by,signed on,team,rules version,agents,status,reviewed in,note",
       );
       expect(lines[1]).toMatch(
-        /^"'=HYPERLINK\(""http:\/\/x"",""y""\)",Design,Approve with conditions,Alex Reid,\d{4}-\d\d-\d\d,Architecture Team,3,Signed,arch-desk,$/,
+        /^"'=HYPERLINK\(""http:\/\/x"",""y""\)",Design,Approve with conditions,Alex Reid,\d{4}-\d\d-\d\d,Architecture Team,3,[a-z@0-9. -]+,Signed,arch-desk,$/,
       );
     }
     expect(
       (await app.call("p-alex", "GET", "/decisions/export?status=draft")).text.split("\r\n"),
     ).toHaveLength(2);
+  });
+
+  it("lists every signed record a version of an agent worked on", async () => {
+    const one = await drafted([medium], "One");
+    const two = await drafted([good.finding], "Two");
+    expect((await sign(one.decision)).status).toBe(200);
+    const facts = await app.call<{ agents: { id: string }[] }>(
+      "p-alex",
+      "GET",
+      "/decisions/filters",
+    );
+    const ref = facts.body.agents[0]?.id ?? "";
+    expect(ref).toMatch(/^[a-z-]+@\d+\.\d+\.\d+$/);
+
+    const { signed, drafts } = await recordsBy(db, ref);
+    expect(signed).toEqual([
+      expect.objectContaining({
+        id: one.decision,
+        system: "One",
+        signedBy: "Alex Reid",
+        inForce: true,
+      }),
+    ]);
+    expect(drafts).toBe(1);
+    expect(await recordsBy(db, "chief-architect@9.9.9")).toEqual({ signed: [], drafts: 0 });
+
+    const listed = await app.call<Decision[]>("p-alex", "GET", `/decisions?agent=${ref}`);
+    expect(listed.body.map((each) => each.record.id).sort()).toEqual(
+      [one.decision, two.decision].sort(),
+    );
+    const csv = async (agent: string) =>
+      (await app.call("p-sam", "GET", `/decisions/export?agent=${agent}`)).text.trimEnd();
+    expect((await csv(ref)).split("\r\n")).toHaveLength(2);
+    expect((await csv("chief-architect@9.9.9")).split("\r\n")).toHaveLength(1);
+    expect((await app.call("p-sam", "GET", "/decisions?agent=chief")).status).toBe(400);
   });
 
   it("makes a formula into words", () => {

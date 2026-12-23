@@ -116,7 +116,7 @@ export function goLiveSteps(run: Run, { reviewData, runner, noEngine, prepare }:
     if (review.status !== "waiting_for_plan") {
       return c.json({ error: "This review isn't waiting for its plan." }, 409);
     }
-    const down = await noEngine();
+    const down = await noEngine(review.orgId);
     if (down) return c.json({ error: down }, 503);
     const body = AcceptPlanSchema.safeParse(await c.req.json().catch(() => ({})));
     if (!body.success) return c.json({ error: "Send acceptRest as true or false." }, 400);
@@ -176,7 +176,7 @@ export function goLiveSteps(run: Run, { reviewData, runner, noEngine, prepare }:
 
   // Fix and Prevent: the fixer drafts a fix and a guardrail for each confirmed finding.
   run("POST", "/reviews/:id/fix", async (c, review) => {
-    const down = await noEngine();
+    const down = await noEngine(review.orgId);
     if (down) return c.json({ error: down }, 503);
     if (review.status !== "waiting_for_sign_off") {
       return c.json({ error: "Fixes are drafted after the tests and before sign-off." }, 409);
@@ -207,7 +207,7 @@ export function goLiveSteps(run: Run, { reviewData, runner, noEngine, prepare }:
   // Retest: rerun the tests behind every finding that isn't a false positive, twice each, on
   // the same plan and engine version. "Retest all" reruns the rest of the plan as well.
   run("POST", "/reviews/:id/retest", async (c, review) => {
-    const down = await noEngine();
+    const down = await noEngine(review.orgId);
     if (down) return c.json({ error: down }, 503);
     if (review.status !== "waiting_for_sign_off") {
       return c.json({ error: "Retest runs after the tests and before sign-off." }, 409);
@@ -327,7 +327,7 @@ export function goLiveSteps(run: Run, { reviewData, runner, noEngine, prepare }:
   // Map controls: the compliance mapper maps the findings, fixes and guardrails to the checked
   // control table. Run it again after a retest or an approval to refresh the mapping.
   run("POST", "/reviews/:id/controls", async (c, review) => {
-    const down = await noEngine();
+    const down = await noEngine(review.orgId);
     if (down) return c.json({ error: down }, 503);
     if (review.status !== "waiting_for_sign_off") {
       return c.json({ error: "Controls are mapped after the tests and before sign-off." }, 409);

@@ -1,4 +1,10 @@
-import { ConditionSchema, Line, Paragraph, RECORD_STATUSES } from "@arch-desk/schemas";
+import {
+  AgentRefSchema,
+  ConditionSchema,
+  Line,
+  Paragraph,
+  RECORD_STATUSES,
+} from "@arch-desk/schemas";
 import type { RecordStatus } from "@arch-desk/schemas";
 import { z } from "zod";
 import { type DecisionFilter, designs } from "./designs.ts";
@@ -52,6 +58,8 @@ const FilterSchema = z.object({
   signedBy: Few,
   /** Words in the design's name, or an id. */
   q: Few,
+  /** An agent that worked on it, at one version. */
+  agent: AgentRefSchema.optional(),
 });
 
 export function decisionRoutes(on: On, deps: WorkDeps) {
@@ -75,6 +83,7 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
       projectTeam: asked.projectTeam,
       signedBy: asked.signedBy,
       words: asked.q,
+      agent: asked.agent,
     };
   };
 

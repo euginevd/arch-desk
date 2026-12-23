@@ -1,4 +1,5 @@
 import type { Db } from "./db.ts";
+import { ROLES } from "./roles.ts";
 
 // The demo data: a fictional organisation, synthetic people, and health-assist as the AI system
 // under review. Safe to run again: anything already there is left alone.
@@ -9,6 +10,13 @@ export const DEMO_ORG = {
 } as const;
 /** A second made-up organisation that older versions added. A local database may still have it. */
 export const OLD_DEMO_ORG = { id: "bank-assist", name: "Bank Assist (sample)" } as const;
+
+/** Has every role, so one click on the sign-in page shows the whole app. */
+export const DEMO_USER = {
+  id: "p-casey",
+  name: "Casey Morgan",
+  email: "casey@health-assist.example",
+} as const;
 
 export const DEMO_PEOPLE = [
   { id: "p-priya", name: "Priya Natarajan", email: "priya@health-assist.example" },
@@ -45,8 +53,31 @@ export async function seedDemo(db: Db): Promise<void> {
       "INSERT INTO organisations (id, name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING RETURNING id",
       [org.id, org.name],
     );
+    // Older demos started without the demo user, so it's added to those too.
+    const added = await tx.query<{ id: string }>(
+      "INSERT INTO people (id, name, email) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id",
+      [DEMO_USER.id, DEMO_USER.name, DEMO_USER.email],
+    );
+    if (added.rows.length) {
+      for (const role of ROLES) {
+        await tx.query("INSERT INTO person_roles (person_id, org_id, role) VALUES ($1, $2, $3)", [
+          DEMO_USER.id,
+          org.id,
+          role,
+        ]);
+      }
+    }
+    const joinClaims = () =>
+      tx.query(
+        `INSERT INTO project_team_members (team_id, person_id)
+         SELECT id, $1 FROM project_teams WHERE id = 'claims' AND org_id = $2 ON CONFLICT DO NOTHING`,
+        [DEMO_USER.id, org.id],
+      );
     // Only a new organisation gets its starting teams and people: changes made since are kept.
-    if (inserted.rows.length === 0) return;
+    if (inserted.rows.length === 0) {
+      if (added.rows.length) await joinClaims();
+      return;
+    }
     for (const feature of org.features) {
       await tx.query("INSERT INTO org_features (org_id, feature) VALUES ($1, $2)", [
         org.id,
@@ -68,6 +99,7 @@ export async function seedDemo(db: Db): Promise<void> {
     await tx.query(
       "INSERT INTO project_teams (id, org_id, name) VALUES ('claims', 'health-assist', 'Claims') ON CONFLICT DO NOTHING",
     );
+    await joinClaims();
     await tx.query(
       "INSERT INTO project_team_members (team_id, person_id) VALUES ('claims', 'p-tom') ON CONFLICT DO NOTHING",
     );

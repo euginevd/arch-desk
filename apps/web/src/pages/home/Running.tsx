@@ -1,30 +1,90 @@
 import { Badge, Panel, type Tone } from "@arch-desk/ui";
-import type { Home } from "../../api";
+import { useState } from "react";
+import type { Alert, Home } from "../../api";
 import { ListHead, type Work, WorkRows } from "../../components/WorkRows";
 import { href } from "../../route";
-import { when } from "../../when";
+import { ago, day, when } from "../../when";
+import { AlertDialog } from "./AlertDialog";
+import { type Figure, Figures } from "./Figures";
 
 type Facts = NonNullable<Home["administrator"]>;
 
-/** What an administrator has to do before reviews can run. */
-function needsALook({ engine, rules, inUse, budget }: Facts): Work[] {
+const count = (n: number, noun: string) => `${String(n)} ${noun}${n === 1 ? "" : "s"}`;
+
+/** "Under an hour", "14 hours" or "4 days". */
+function long(hours: number): string {
+  if (hours < 1) return "Under an hour";
+  return hours < 48 ? count(Math.round(hours), "hour") : count(Math.round(hours / 24), "day");
+}
+
+/** Speed, accuracy, uptime and people. One with too little to go on says what it's waiting for. */
+function figuresFor({ speed, accuracy, uptime, people }: Facts): Figure[] {
+  const { signed, needs, days } = speed;
+  return [
+    signed.averageHours === null
+      ? {
+          n: "Not yet",
+          says: `from submitted to signed. It needs ${String(needs)} signed in ${String(days)} days, and has ${String(signed.count)}`,
+        }
+      : { n: long(signed.averageHours), says: "from submitted to signed, on average" },
+    {
+      ...(accuracy.scored
+        ? {
+            n: `${String(accuracy.above)} of ${String(accuracy.agents)}`,
+            says: "agents above their accuracy target",
+          }
+        : {
+            n: "Not yet",
+            says: "agents above their accuracy target. None is scored on this model",
+          }),
+      to: href("agents"),
+      hot: accuracy.above < accuracy.agents,
+    },
+    uptime.percent === null
+      ? { n: "Not yet", says: "time up. It needs a day of running to measure" }
+      : {
+          n: `${String(uptime.percent)}%`,
+          says:
+            uptime.since && Date.now() - Date.parse(uptime.since) > (uptime.days - 1) * 86_400_000
+              ? `up in the last ${String(uptime.days)} days`
+              : `up since ${day(uptime.since ?? "")}`,
+        },
+    {
+      n: people,
+      says: people === 1 ? "person with access" : "people with access",
+      to: href("settings", "people"),
+    },
+  ];
+}
+
+const LABEL: Record<Alert["kind"], string> = {
+  queue: "Queue",
+  review: "Review",
+  findings: "Findings",
+  "sign-ins": "Sign-ins",
+  budget: "Budget",
+};
+
+/** What stops reviews first, then the alerts, then what can wait. */
+function needsALook(
+  { engine, rules, inUse, alerts, model }: Facts,
+  open: (alert: Alert) => void,
+): Work[] {
   const row = (
     id: string,
     section: string,
     title: string,
     sub: string,
     why: string,
+    by: string,
     says: string,
-  ) => ({
-    key: id,
-    href: href("settings", section),
-    id,
-    title,
-    sub,
-    why,
-    by: "In Settings",
-    badge: { tone: "warn" as const, says },
+  ): Work => ({
+    ...{ key: `${id} ${title}`, href: href("settings", section), id, title, sub, why, by },
+    badge: { tone: "warn", says },
   });
+  const inModel = "Settings, AI model";
+  const inRules = "Settings, Rules connection";
+  const { untested } = model;
   return [
     ...(rules
       ? []
@@ -35,6 +95,7 @@ function needsALook({ engine, rules, inUse, budget }: Facts): Work[] {
             "No rules repo is connected",
             "Reviews check designs against its rules",
             "Connect the repo",
+            inRules,
             "Connect",
           ),
         ]),
@@ -46,6 +107,7 @@ function needsALook({ engine, rules, inUse, budget }: Facts): Work[] {
             "No rules are published yet",
             "No review can start without them",
             "Sync, then a rules owner publishes",
+            inRules,
             "Publish",
           ),
         ]
@@ -61,33 +123,58 @@ function needsALook({ engine, rules, inUse, budget }: Facts): Work[] {
               : "The review engine isn't running",
             "New reviews wait until it's fixed",
             engine.running ? "Add the key on the server" : "Start it on the server",
+            "On the server",
             "Fix",
           ),
         ]),
-    ...(budget
+    ...alerts.map((alert): Work => ({
+      key: alert.id,
+      onOpen: () => {
+        open(alert);
+      },
+      id: LABEL[alert.kind],
+      title: alert.title,
+      sub: alert.detail,
+      why: alert.todo,
+      by: ago(alert.openedAt),
+      badge: { tone: "warn", says: "Look" },
+    })),
+    ...(untested.length
       ? [
           row(
-            "Budget",
+            "AI model",
             "model",
-            "The AI budget needs a look",
-            budget,
-            "Check the monthly budget",
-            "Check",
+            untested.length === 1
+              ? "One model isn't tested yet"
+              : `${String(untested.length)} models aren't tested yet`,
+            untested.length === 1
+              ? "Nobody can switch to it until it is"
+              : "Nobody can switch to one until it is",
+            "Run the accuracy tests",
+            inModel,
+            "Test",
           ),
         ]
       : []),
   ];
 }
 
-/** An administrator's Home: only what the server knows. Speed, accuracy and uptime come later. */
-export function Running({ facts }: { facts: Facts }) {
-  const { engine, rules, inUse, people, changes } = facts;
-  const look = needsALook(facts);
-  const health: { name: string; detail: string; tone: Tone; says: string }[] = [
+interface Check {
+  name: string;
+  detail: string;
+  tone: Tone;
+  says: string;
+}
+
+/** Each part of the app, from what it last said about itself. */
+function healthOf({ engine, model, rules, inUse, speed, signIn, backups, alerts }: Facts): Check[] {
+  const { drafts, needs } = speed;
+  const up = engine.uptime.percent === null ? "" : `. Up ${String(engine.uptime.percent)}%`;
+  return [
     {
       name: "Review engine",
       detail: engine.hasModel
-        ? "Running, with a model"
+        ? `Running, with a model${up}`
         : engine.running
           ? "Running, with no model key"
           : "It hasn't checked in",
@@ -96,22 +183,72 @@ export function Running({ facts }: { facts: Facts }) {
         : { tone: "warn", says: engine.running ? "No key" : "Not running" }),
     },
     {
+      name: "Drafts",
+      ...(drafts.averageMinutes === null
+        ? {
+            detail: `Not enough yet: ${count(drafts.count, "draft")}, and it needs ${String(needs)}`,
+            tone: "neutral",
+            says: "Not yet",
+          }
+        : {
+            detail: `Ready in ${count(Math.max(1, Math.round(drafts.averageMinutes)), "minute")} on average. ${String(drafts.inTime)} of ${String(drafts.count)} within ${String(drafts.target)}`,
+            ...(drafts.averageMinutes <= drafts.target
+              ? { tone: "good" as const, says: "On time" }
+              : { tone: "warn" as const, says: "Slow" }),
+          }),
+    },
+    {
+      name: "AI model",
+      detail: model.names.join(", "),
+      ...(model.tested
+        ? { tone: "good", says: "Accuracy tested" }
+        : { tone: "warn", says: "Not tested" }),
+    },
+    {
       name: "Rules connection",
       detail: rules
-        ? `${rules.repo}, ${rules.lastSyncedAt ? `synced ${when(rules.lastSyncedAt)}` : "not synced yet"}`
+        ? [
+            rules.lastSyncedAt ? `Last synced ${when(rules.lastSyncedAt)}` : "Not synced yet",
+            inUse ? `Version ${String(inUse.number)} in use` : "None published",
+          ].join(". ")
         : "No repo yet",
       ...(rules ? { tone: "good", says: "Connected" } : { tone: "warn", says: "Not connected" }),
     },
     {
-      name: "Rules in use",
-      detail: inUse?.publishedAt ? `Published ${when(inUse.publishedAt)}` : "None published",
-      ...(inUse
-        ? { tone: "good", says: `Version ${String(inUse.number)}` }
-        : { tone: "warn", says: "None" }),
+      name: "Sign-in",
+      detail: signIn.failedToday
+        ? `${String(signIn.failedToday)} failed in the last day`
+        : "None failed in the last day",
+      ...(alerts.some((alert) => alert.kind === "sign-ins")
+        ? { tone: "warn", says: "Look" }
+        : { tone: "good", says: "Working" }),
+    },
+    {
+      name: "Backups",
+      detail: backups.checkedAt
+        ? `Last one restored cleanly ${when(backups.checkedAt)}`
+        : "No daily backup has been tested yet",
+      ...(backups.late
+        ? { tone: "warn", says: backups.checkedAt ? "Late" : "None yet" }
+        : { tone: "good", says: "Working" }),
     },
   ];
+}
+
+interface RunningProps {
+  facts: Facts;
+  /** Marks an alert as handled, and brings Home up to date. */
+  onHandled: (id: string) => Promise<unknown>;
+}
+
+/** An administrator's Home: how arch-desk is running, from its own records. It shows no designs. */
+export function Running({ facts, onHandled }: RunningProps) {
+  const [alert, setAlert] = useState<Alert | null>(null);
+  const look = needsALook(facts, setAlert);
+  const { changes } = facts;
   return (
     <>
+      <Figures label="How arch-desk is running" items={figuresFor(facts)} />
       <ListHead title="Needs a look" waiting={look.length} />
       {look.length ? (
         <WorkRows label="Needs a look" rows={look} />
@@ -120,8 +257,8 @@ export function Running({ facts }: { facts: Facts }) {
       )}
       <div className="home-panels">
         <Panel title="Health">
-          <ul className="rows">
-            {health.map(({ name, detail, tone, says }) => (
+          <ul className="rows" aria-label="Health">
+            {healthOf(facts).map(({ name, detail, tone, says }) => (
               <li key={name}>
                 <span>
                   {name}
@@ -130,15 +267,6 @@ export function Running({ facts }: { facts: Facts }) {
                 <Badge tone={tone}>{says}</Badge>
               </li>
             ))}
-            <li>
-              <span>
-                People with access
-                <small>
-                  <a href={href("settings", "people")}>People and roles</a>
-                </small>
-              </span>
-              <b>{people}</b>
-            </li>
           </ul>
         </Panel>
         <Panel
@@ -150,7 +278,7 @@ export function Running({ facts }: { facts: Facts }) {
           }
         >
           {changes.length ? (
-            <ul className="rows">
+            <ul className="rows" aria-label="Latest changes">
               {changes.map(({ id, at, by, what }) => (
                 <li key={id}>
                   <span>
@@ -167,6 +295,15 @@ export function Running({ facts }: { facts: Facts }) {
           )}
         </Panel>
       </div>
+      {alert && (
+        <AlertDialog
+          alert={alert}
+          onHandled={() => onHandled(alert.id)}
+          onClose={() => {
+            setAlert(null);
+          }}
+        />
+      )}
     </>
   );
 }

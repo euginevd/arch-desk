@@ -1,7 +1,6 @@
 import { Avatar, useEscape } from "@arch-desk/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Me, SessionApi, TestAccount } from "../api";
-import { LOCAL_SIGN_IN } from "../local";
 import { go, href } from "../route";
 import { WorkspaceTile } from "./WorkspaceTile";
 
@@ -47,7 +46,7 @@ export function PersonMenu({ api, me, onMe, onSignedOut }: PersonMenuProps) {
 
   // The demo can be seen as each role without signing out first.
   useEffect(() => {
-    if (!open || !LOCAL_SIGN_IN) return;
+    if (!open || !me.demo) return;
     let live = true;
     api.testAccounts().then(
       (list) => {
@@ -58,7 +57,7 @@ export function PersonMenu({ api, me, onMe, onSignedOut }: PersonMenuProps) {
     return () => {
       live = false;
     };
-  }, [open, api]);
+  }, [open, api, me.demo]);
 
   async function signOut() {
     setBusy(true);
@@ -133,9 +132,13 @@ export function PersonMenu({ api, me, onMe, onSignedOut }: PersonMenuProps) {
             </>
           )}
           <div className="person-menu-foot">
-            <a href={href("passkeys")} onClick={close}>
-              Your passkeys
-            </a>
+            {me.workLogin ? (
+              <span className="muted small">Signed in with your work login</span>
+            ) : (
+              <a href={href("passkeys")} onClick={close}>
+                Your passkeys
+              </a>
+            )}
             <button
               type="button"
               className="link-button"
@@ -145,6 +148,7 @@ export function PersonMenu({ api, me, onMe, onSignedOut }: PersonMenuProps) {
               Sign out
             </button>
           </div>
+          {me.version && <p className="person-menu-version">arch-desk {me.version}</p>}
         </section>
       )}
     </div>

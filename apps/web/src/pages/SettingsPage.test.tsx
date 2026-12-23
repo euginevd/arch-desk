@@ -24,6 +24,7 @@ beforeEach(() => {
         roles: ["administrator"],
         teams: [],
         joined: true,
+        workLogin: false,
       },
       {
         id: "p-tom",
@@ -32,6 +33,7 @@ beforeEach(() => {
         roles: ["project_team"],
         teams: ["claims"],
         joined: false,
+        workLogin: false,
       },
     ],
     teams: [{ id: "claims", name: "Claims" }],
@@ -147,7 +149,10 @@ describe("People and roles", () => {
   it("adds someone to a new team, then shows their one-time link once", async () => {
     const addProjectTeam = vi.fn((name: string) => Promise.resolve({ id: "cards", name }));
     const addPerson = vi.fn((person: Parameters<SettingsApi["addPerson"]>[0]) =>
-      Promise.resolve({ ...LINK, person: { id: "p-new", joined: false, ...person } }),
+      Promise.resolve({
+        ...LINK,
+        person: { id: "p-new", joined: false, workLogin: false, ...person },
+      }),
     );
     const { user } = open("people", { people: list, addPerson, addProjectTeam });
     await user.click(await screen.findByRole("button", { name: "Add a person" }));

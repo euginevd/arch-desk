@@ -18,6 +18,7 @@ import { loadConfig } from "../../apps/api/src/config.ts";
 import { sealerFrom } from "../../apps/api/src/crypto.ts";
 import { githubApp } from "../../apps/api/src/github.ts";
 import { preparer } from "../../apps/api/src/prepare.ts";
+import { reachFrom } from "../../apps/api/src/reach.ts";
 import { createRunner } from "../../apps/api/src/runner.ts";
 import { systems } from "../../apps/api/src/systems.ts";
 import { fakeGitHub, testDb } from "../../apps/api/src/testing.ts";
@@ -81,6 +82,7 @@ for (let run = 1; run <= RUNS; run++) {
     },
   });
   const config = loadConfig({
+    WEB_ORIGINS: WEB,
     ENVIRONMENT: "local",
     LOCAL_SIGN_IN: "true",
     SEED_DEMO: "true",
@@ -99,6 +101,7 @@ for (let run = 1; run <= RUNS; run++) {
       systems: systems(db),
       sealer: sealerFrom(config),
       github,
+      reach: reachFrom(config),
     }),
     budgets: {},
     writer: t.fixedWriter(),
@@ -139,6 +142,7 @@ for (let run = 1; run <= RUNS; run++) {
       endpoint: stub.origin,
       token: "M-1001",
       repo: { repo: "euginevd/health-assist", ref: "main" },
+      webOrigin: WEB,
       phaseSeconds: 60,
     };
     const started = Date.now();

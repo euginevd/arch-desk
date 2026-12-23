@@ -86,7 +86,10 @@ export function PersonDialog({ api, person, teams, roles, onClose, onDone }: Per
         }
       >
         <p>
-          They're signed out and can't get back in. What they signed and did stays on the record.
+          {person.workLogin
+            ? "They're signed out now. They can still come back with their work login, so take away their role in your organisation's directory too."
+            : "They're signed out and can't get back in."}{" "}
+          What they signed and did stays on the record.
         </p>
         {error && <ErrorNotice>{error}</ErrorNotice>}
       </Dialog>
@@ -144,11 +147,18 @@ export function PersonDialog({ api, person, teams, roles, onClose, onDone }: Per
         )}
         <fieldset className="checks">
           <legend>Roles</legend>
+          {person?.workLogin && (
+            <p className="muted small">
+              These come from their work login. Change them in your organisation's directory. It
+              counts from their next sign-in.
+            </p>
+          )}
           {roles.map((role) => (
             <label key={role.id}>
               <input
                 type="checkbox"
                 checked={picked.includes(role.id)}
+                disabled={person?.workLogin}
                 onChange={() => {
                   setPicked(toggled(picked, role.id));
                 }}
@@ -198,20 +208,22 @@ export function PersonDialog({ api, person, teams, roles, onClose, onDone }: Per
         {error && <ErrorNotice>{error}</ErrorNotice>}
         {person && (
           <div className="actions">
-            <LinkButton
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  const link = await api.newLink(person.id);
-                  await onDone(`${person.name} has a new sign-in link.`, {
-                    name: person.name,
-                    link,
-                  });
-                })
-              }
-            >
-              {person.joined ? "Reset their sign-in" : "Make a new sign-in link"}
-            </LinkButton>
+            {!person.workLogin && (
+              <LinkButton
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    const link = await api.newLink(person.id);
+                    await onDone(`${person.name} has a new sign-in link.`, {
+                      name: person.name,
+                      link,
+                    });
+                  })
+                }
+              >
+                {person.joined ? "Reset their sign-in" : "Make a new sign-in link"}
+              </LinkButton>
+            )}
             <LinkButton
               disabled={busy}
               onClick={() => {
@@ -221,7 +233,7 @@ export function PersonDialog({ api, person, teams, roles, onClose, onDone }: Per
             >
               Remove from arch-desk
             </LinkButton>
-            {person.joined && (
+            {person.joined && !person.workLogin && (
               <span className="muted small">
                 A reset makes a new link, and their old passkeys stop working.
               </span>

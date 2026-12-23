@@ -13,7 +13,7 @@
   margin-top: 16px;
 }
 
-.figures a {
+.figures > * {
   padding: 14px 18px;
   border: 1px solid var(--line);
   border-radius: var(--radius-inner);

@@ -49,6 +49,10 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
                     person.email,
                     ...person.teams.map((id) => `${teamName(id)} team`),
                     ...(person.joined ? [] : ["no passkey yet"]),
+                    ...(person.workLogin ? ["roles from their work login"] : []),
+                    ...(person.roles.includes("project_team") && !person.teams.length
+                      ? ["on no project team yet"]
+                      : []),
                   ].join(", ")}
                 </small>
               </span>

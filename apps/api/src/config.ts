@@ -1,5 +1,7 @@
-import { DEFAULT_MODEL } from "@arch-desk/engine";
+import { DEFAULT_MODEL, HOSTS_ENV } from "@arch-desk/engine";
 import { z } from "zod";
+import { DATA_KEY_ENV, dataKeyProblem } from "./data-key-env.ts";
+import { TLS_ENV, tlsProblem } from "./db-tls.ts";
 
 // Everything the API reads from its environment, checked once at start. A bad value stops the
 // API before it serves anything, rather than failing on the first request.
@@ -22,6 +24,8 @@ const EnvSchema = z
     ENVIRONMENT: z.enum(["local", "aws"]),
     PORT: z.coerce.number().int().positive().default(8100),
     DATABASE_URL: z.string().startsWith("postgres", "DATABASE_URL must be a postgres:// address"),
+    ...TLS_ENV,
+    ...DATA_KEY_ENV,
     // The whole install is a demo: anyone can sign in as a role, and everything in it is made up.
     // It turns on the two below. The server won't start if there's a real organisation too (demo.ts).
     DEMO: flag,
@@ -49,6 +53,22 @@ const EnvSchema = z
         .regex(/^[a-z0-9.-]+$/, "PASSKEY_RP_ID is a bare domain, like desk.arcvault.com.au")
         .optional(),
     ),
+    // Single sign-on with the organisation's own provider (docs/single-sign-on.md). For Microsoft
+    // Entra ID, the tenant is enough. Another provider gives its issuer address instead.
+    SSO_TENANT_ID: optional.pipe(
+      z
+        .guid(
+          "SSO_TENANT_ID is the Directory (tenant) ID, like 00000000-0000-0000-0000-000000000000",
+        )
+        .toLowerCase()
+        .optional(),
+    ),
+    SSO_ISSUER: optional.pipe(z.url("SSO_ISSUER is an address, starting with https://").optional()),
+    SSO_CLIENT_ID: optional,
+    // One of these: a secret, or a certificate with its private key (PEM, on one line with \n breaks).
+    SSO_CLIENT_SECRET: optional,
+    SSO_CLIENT_CERT: optional,
+    SSO_CLIENT_KEY: optional,
     // The model a queued review names. The engine records the one it ran on, and holds the key.
     REVIEW_MODEL: z.string().min(1).default(DEFAULT_MODEL),
     // Seals each test endpoint's token at rest. Without it, endpoints can't be added or tested.
@@ -68,6 +88,17 @@ const EnvSchema = z
       .default("arcvault-desk"),
     // Only for tests, or GitHub Enterprise.
     GITHUB_API_URL: optional.pipe(z.url().optional()),
+    // Lets the organisation's own monitoring read /metrics, as a bearer token. Without it there are
+    // no metrics to read.
+    METRICS_TOKEN: optional.pipe(key("METRICS_TOKEN").optional()),
+    // Test endpoints on this organisation's own network, as host names with commas between them.
+    // Any other endpoint has to be on a public address, over https (outbound.ts in the engine).
+    ENDPOINT_PRIVATE_HOSTS: HOSTS_ENV,
+    // How many proxies stand in front of the server, each adding who called it to X-Forwarded-For.
+    // The web container is one. Set too high, a caller can pretend to be someone else.
+    TRUSTED_PROXIES: optional
+      .transform((value) => value ?? "1")
+      .pipe(z.coerce.number<string>().int().min(0).max(5)),
     // Where uploaded designs are kept.
     FILES_DIR: z.string().min(1).default("data/files"),
     // Session cookies are Secure everywhere but plain-http localhost.
@@ -88,14 +119,90 @@ const EnvSchema = z
     message: "Set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY together, or neither",
     path: ["GITHUB_APP_PRIVATE_KEY"],
   })
+  .superRefine((env, wrong) => {
+    const problem = singleSignOnProblem(env);
+    if (problem) wrong.addIssue({ code: "custom", ...problem });
+  })
   .refine((env) => env.ENDPOINT_KEY !== env.SESSION_KEY, {
     message: "ENDPOINT_KEY must differ from SESSION_KEY",
     path: ["ENDPOINT_KEY"],
   })
+  .refine(
+    (env) => !env.METRICS_TOKEN || ![env.SESSION_KEY, env.ENDPOINT_KEY].includes(env.METRICS_TOKEN),
+    {
+      message: "METRICS_TOKEN must differ from SESSION_KEY and ENDPOINT_KEY",
+      path: ["METRICS_TOKEN"],
+    },
+  )
   .refine((env) => env.COOKIE_SECURE || env.ENVIRONMENT === "local", {
     message: "COOKIE_SECURE=false is only allowed when ENVIRONMENT=local",
     path: ["COOKIE_SECURE"],
+  })
+  .refine(
+    (env) => env.ENVIRONMENT === "local" || (env.GITHUB_API_URL ?? "https:").startsWith("https:"),
+    {
+      message: "GITHUB_API_URL must start with https:// unless ENVIRONMENT=local",
+      path: ["GITHUB_API_URL"],
+    },
+  )
+  .refine((env) => env.ENVIRONMENT === "local" || env.WEB_ORIGINS.every(isHttps), {
+    message: "Every WEB_ORIGINS entry must start with https:// unless ENVIRONMENT=local",
+    path: ["WEB_ORIGINS"],
+  })
+  .superRefine((env, ctx) => {
+    const tls = tlsProblem(env);
+    if (tls) ctx.addIssue({ code: "custom", message: tls, path: ["DATABASE_TLS"] });
+    const data = dataKeyProblem(env, [env.SESSION_KEY, env.ENDPOINT_KEY]);
+    if (data) ctx.addIssue({ code: "custom", message: data, path: ["DATA_KEY"] });
   });
+
+interface SingleSignOn {
+  ENVIRONMENT: string;
+  LOCAL_SIGN_IN: boolean;
+  SSO_TENANT_ID?: string | undefined;
+  SSO_ISSUER?: string | undefined;
+  SSO_CLIENT_ID?: string | undefined;
+  SSO_CLIENT_SECRET?: string | undefined;
+  SSO_CLIENT_CERT?: string | undefined;
+  SSO_CLIENT_KEY?: string | undefined;
+}
+
+/** Single sign-on is set up in full, or not at all. Half of it would only fail at a sign-in. */
+function singleSignOnProblem(env: SingleSignOn): { path: string[]; message: string } | null {
+  const {
+    SSO_TENANT_ID: tenant,
+    SSO_ISSUER: issuer,
+    SSO_CLIENT_ID: client,
+    SSO_CLIENT_SECRET: secret,
+    SSO_CLIENT_CERT: cert,
+    SSO_CLIENT_KEY: key,
+  } = env;
+  if (![tenant, issuer, client, secret, cert, key].some(Boolean)) return null;
+  const at = (path: string, message: string) => ({ path: [path], message });
+  if (env.LOCAL_SIGN_IN) {
+    return at("SSO_CLIENT_ID", "the demo has no single sign-on. Turn off DEMO, or empty SSO_*");
+  }
+  if (!client) return at("SSO_CLIENT_ID", "single sign-on needs the app's client ID too");
+  if (!tenant && !issuer) {
+    return at("SSO_TENANT_ID", "single sign-on needs the tenant ID, or SSO_ISSUER");
+  }
+  if (!cert !== !key)
+    return at("SSO_CLIENT_KEY", "set SSO_CLIENT_CERT and SSO_CLIENT_KEY together");
+  if (!secret === !cert) {
+    return at("SSO_CLIENT_SECRET", "set a client secret or a certificate, and not both");
+  }
+  if (issuer && !issuer.startsWith("https://")) {
+    const here = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(issuer);
+    if (!here || env.ENVIRONMENT !== "local") {
+      return at("SSO_ISSUER", "must be https, except on this machine when ENVIRONMENT=local");
+    }
+  }
+  return null;
+}
+
+function isHttps(origin: string) {
+  return origin.startsWith("https://");
+}
 
 export type Config = z.infer<typeof EnvSchema>;
 

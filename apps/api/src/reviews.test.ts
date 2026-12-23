@@ -33,10 +33,12 @@ import type { Db } from "./db.ts";
 import { githubApp } from "./github.ts";
 import { checkIn } from "./jobs.ts";
 import { preparer } from "./prepare.ts";
+import { reachFrom } from "./reach.ts";
 import { reviews, type Review, type ReviewEventRow } from "./reviews.ts";
 import { createRunner, type Runner } from "./runner.ts";
 import { systems } from "./systems.ts";
 import { cuttable, fakeGitHub, testDb } from "./testing.ts";
+import { recordsBy } from "./agent-records.ts";
 
 const ORIGIN = "http://localhost:5173";
 const config = loadConfig({
@@ -93,7 +95,12 @@ async function setUp(
           model: scriptedModel(opts.script ?? [...THREAT_REVIEW, ...GOOD_REVIEW], {
             delayMs: opts.delayMs,
           }),
-          prepare: preparer({ systems: systems(db), sealer: sealerFrom(config), github }),
+          prepare: preparer({
+            systems: systems(db),
+            sealer: sealerFrom(config),
+            github,
+            reach: reachFrom(config),
+          }),
           budgets: {},
           writer: fixedWriter(),
           pollMs: 20,
@@ -657,10 +664,11 @@ describe("the system map and the AI bill of materials", () => {
     expect(shown.mapEdits).toEqual([
       expect.objectContaining({ reason: "The copilot is out of scope for now." }),
     ]);
-    const { rows } = await t.db.query<{ action: string; detail: { reason: string } }>(
+    // The reason is kept with the map. The log says it happened, and never what was said.
+    const { rows } = await t.db.query<{ action: string; detail: unknown }>(
       "SELECT action, detail FROM audit_log WHERE action = 'review.map.correct'",
     );
-    expect(rows[0]?.detail.reason).toBe("The copilot is out of scope for now.");
+    expect(rows.map((row) => row.detail)).toEqual([{ review: t.id }]);
     const edits = await t.db.query<{ before: SystemMap; after: SystemMap }>(
       "SELECT before, after FROM review_map_edits",
     );
@@ -1226,6 +1234,12 @@ describe("sign off", () => {
         };
       };
       expect(body.review.status).toBe("signed");
+      const worked = await t.db.query<{ ref: string }>(
+        "SELECT agent || '@' || agent_version AS ref FROM review_events WHERE agent IS NOT NULL LIMIT 1",
+      );
+      expect((await recordsBy(t.db, worked.rows[0]?.ref ?? "")).signed).toEqual([
+        expect.objectContaining({ kind: "go-live", inForce: true }),
+      ]);
       expect(body.review.signoff).toMatchObject({ result: "go-with-conditions" });
 
       // The project team sees the decision and downloads the pack; its hash matches.
@@ -1316,6 +1330,7 @@ describe("an engine that stops partway", () => {
         systems: systems(db),
         sealer: sealerFrom(config),
         github: githubApp({ ...gh, slug: "arcvault-desk" }),
+        reach: reachFrom(config),
       }),
       budgets: {},
       writer: fixedWriter(),

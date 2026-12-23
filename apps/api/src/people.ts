@@ -13,8 +13,20 @@ export interface PersonRow {
   roles: Role[];
   /** The ids of their project teams. */
   teams: string[];
-  /** They've added a passkey, so they can sign in. */
+  /** They can sign in: they've added a passkey, or used their work login. */
   joined: boolean;
+  /** Their roles come from their work login. Else, an administrator set them here. */
+  workLogin: boolean;
+}
+
+/** What the provider said about someone who just signed in there. */
+export interface WorkArrival {
+  tenant: string;
+  subject: string;
+  name: string;
+  email: string;
+  username: string | null;
+  roles: Role[];
 }
 
 export interface Access {
@@ -22,7 +34,18 @@ export interface Access {
   teams: string[];
 }
 
-export type Refusal = "missing" | "last-administrator" | "taken" | "no-team" | "team-exists";
+export type Refusal =
+  | "missing"
+  | "last-administrator"
+  | "taken"
+  | "no-team"
+  | "team-exists"
+  | "work-login"
+  // Only from a work login.
+  | "no-role"
+  | "email-taken"
+  | "link-used"
+  | "already-linked";
 export class PeopleRefused extends Error {
   readonly reason: Refusal;
   constructor(reason: Refusal, message: string) {
@@ -41,6 +64,9 @@ const idFrom = (words: string, prefix = "") => {
   return `${prefix}${slug ? `${slug}-` : ""}${randomBytes(3).toString("hex")}`;
 };
 
+/** Marks a change in the log that came from the provider, and that nobody here made. */
+const FROM_WORK = "work-login";
+
 const added = (now: readonly string[], before: readonly string[]) =>
   now.filter((each) => !before.includes(each));
 
@@ -54,10 +80,13 @@ export function people(db: Db) {
               (SELECT coalesce(jsonb_agg(t.id ORDER BY t.name), '[]')
                  FROM project_team_members m JOIN project_teams t ON t.id = m.team_id
                 WHERE m.person_id = p.id AND t.org_id = $1) AS teams,
-              EXISTS (SELECT 1 FROM passkeys k WHERE k.person_id = p.id) AS joined
+              (w.person_id IS NOT NULL
+                OR EXISTS (SELECT 1 FROM passkeys k WHERE k.person_id = p.id)) AS joined,
+              w.person_id IS NOT NULL AS "workLogin"
          FROM people p JOIN person_roles r ON r.person_id = p.id AND r.org_id = $1
+         LEFT JOIN work_logins w ON w.person_id = p.id
         WHERE $2::text IS NULL OR p.id = $2
-        GROUP BY p.id ORDER BY p.name, p.id`,
+        GROUP BY p.id, w.person_id ORDER BY p.name, p.id`,
       [orgId, id ?? null],
     );
     return rows;
@@ -76,19 +105,33 @@ export function people(db: Db) {
       return work(tx);
     });
 
+  /**
+   * There's always an administrator who uses a passkey. One who uses a work login doesn't count:
+   * the provider can be down, or take the role away.
+   */
   async function keepAdministrator(tx: Db, orgId: string, without: string) {
-    const { rows } = await tx.query(
-      `SELECT 1 FROM person_roles
-        WHERE org_id = $1 AND role = 'administrator' AND person_id <> $2 LIMIT 1`,
+    const { rows } = await tx.query<{ passkey: boolean }>(
+      `SELECT NOT EXISTS (SELECT 1 FROM work_logins w WHERE w.person_id = r.person_id) AS passkey
+         FROM person_roles r
+        WHERE r.org_id = $1 AND r.role = 'administrator' AND r.person_id <> $2`,
       [orgId, without],
     );
-    if (rows.length === 0) {
-      throw new PeopleRefused(
-        "last-administrator",
-        "They're the only administrator. Make someone else one first.",
-      );
-    }
+    if (rows.some((row) => row.passkey)) return;
+    throw new PeopleRefused(
+      "last-administrator",
+      rows.length
+        ? "They're the only administrator with a passkey. Add another one first, so nobody is locked out."
+        : "They're the only administrator. Make someone else one first.",
+    );
   }
+
+  const usesWorkLogin = (person: PersonRow) => {
+    if (!person.workLogin) return;
+    throw new PeopleRefused(
+      "work-login",
+      `${person.name} signs in with their work login. To move them to a passkey, remove them and add them again.`,
+    );
+  };
 
   /** Sets exactly these roles and teams. */
   async function setAccess(tx: Db, orgId: string, id: string, access: Access) {
@@ -119,6 +162,83 @@ export function people(db: Db) {
        SELECT unnest($2::text[]), $1 ON CONFLICT DO NOTHING`,
       [id, access.teams],
     );
+  }
+
+  const saveWorkLogin = (tx: Db, id: string, who: WorkArrival) =>
+    tx.query("INSERT INTO work_logins (tenant, subject, person_id) VALUES ($1, $2, $3)", [
+      who.tenant,
+      who.subject,
+      id,
+    ]);
+
+  /** Moves a person who's already here from passkeys to their work login. */
+  async function link(tx: Db, orgId: string, who: WorkArrival, enrolmentId: string) {
+    const spent = await tx.query<{ person_id: string }>(
+      `UPDATE enrolments SET used_at = now()
+        WHERE id = $1 AND used_at IS NULL AND expires_at > now() RETURNING person_id`,
+      [enrolmentId],
+    );
+    const id = spent.rows[0]?.person_id;
+    if (!id) throw new PeopleRefused("link-used", "This link has expired or has been used.");
+    const before = await find(orgId, id, tx);
+    if (before.roles.includes("administrator")) await keepAdministrator(tx, orgId, id);
+    // A passkey would keep working after their employer turned their account off.
+    const gone = await tx.query("DELETE FROM passkeys WHERE person_id = $1 RETURNING id", [id]);
+    await tx.query("DELETE FROM enrolments WHERE person_id = $1 AND used_at IS NULL", [id]);
+    await saveWorkLogin(tx, id, who);
+    const detail = { person: id, passkeys: gone.rows.length };
+    await keys.audit({ orgId, actorId: id }, "person.link", detail, tx);
+    return id;
+  }
+
+  async function arriveNew(tx: Db, orgId: string, who: WorkArrival) {
+    const id = idFrom(who.name, "p-");
+    const { rows } = await tx.query(
+      `INSERT INTO people (id, name, email)
+       SELECT $1, $2, $3 WHERE NOT EXISTS (SELECT 1 FROM people WHERE lower(email) = $3)
+       RETURNING id`,
+      [id, who.name, who.email],
+    );
+    if (!rows.length) throw new PeopleRefused("email-taken", "Someone here has that email.");
+    await saveWorkLogin(tx, id, who);
+    await keys.audit({ orgId, actorId: null }, "person.add", { person: id, from: FROM_WORK }, tx);
+    return id;
+  }
+
+  /** Their name, email and roles, as the provider has them now. */
+  async function followProvider(tx: Db, orgId: string, id: string, who: WorkArrival) {
+    await tx.query(
+      "UPDATE work_logins SET last_used_at = now(), username = $2 WHERE person_id = $1",
+      [id, who.username],
+    );
+    await tx.query("UPDATE people SET name = $2 WHERE id = $1", [id, who.name]);
+    // If someone else has the new email, they keep the old one. It's only for show.
+    await tx.query(
+      `UPDATE people SET email = $2 WHERE id = $1
+        AND NOT EXISTS (SELECT 1 FROM people o WHERE lower(o.email) = $2 AND o.id <> $1)`,
+      [id, who.email],
+    );
+    // Nobody, when they were removed here. The provider can give them their roles back.
+    const [before] = await list(orgId, id, tx);
+    const roles = before?.roles ?? [];
+    // Which project teams they're on is set here. It goes with the role that needs it.
+    const teams = who.roles.includes("project_team") ? (before?.teams ?? []) : [];
+    await setAccess(tx, orgId, id, { roles: who.roles, teams });
+    const given = added(who.roles, roles);
+    const taken = added(roles, who.roles);
+    if (given.length || taken.length) {
+      const detail = { person: id, given, taken, from: FROM_WORK };
+      await keys.audit({ orgId, actorId: null }, "person.roles", detail, tx);
+    }
+    const left = added(before?.teams ?? [], teams);
+    if (left.length) {
+      await keys.audit(
+        { orgId, actorId: null },
+        "person.teams",
+        { person: id, joined: [], left },
+        tx,
+      );
+    }
   }
 
   return {
@@ -178,6 +298,8 @@ export function people(db: Db) {
           { person: id, roles: who.roles, teams: who.teams },
           tx,
         );
+        // Whoever is added here uses a passkey, whatever they used before they left.
+        await tx.query("DELETE FROM work_logins WHERE person_id = $1", [id]);
         const link = await keys.enrol({ id, orgId }, byId, tx);
         return { person: await find(orgId, id, tx), ...link };
       });
@@ -186,6 +308,14 @@ export function people(db: Db) {
     async change(orgId: string, id: string, access: Access, byId: string): Promise<PersonRow> {
       return locked(orgId, async (tx) => {
         const before = await find(orgId, id, tx);
+        const same =
+          added(access.roles, before.roles).length + added(before.roles, access.roles).length === 0;
+        if (before.workLogin && !same) {
+          throw new PeopleRefused(
+            "work-login",
+            `${before.name}'s roles come from their work login. Change them in your organisation's directory.`,
+          );
+        }
         if (before.roles.includes("administrator") && !access.roles.includes("administrator")) {
           await keepAdministrator(tx, orgId, id);
         }
@@ -218,14 +348,48 @@ export function people(db: Db) {
     },
 
     /**
+     * Someone the provider just vouched for. Their roles become the ones it gave, so a change there
+     * counts from now. It never matches a person by email: someone already here has to come through
+     * their own one-time link, which ties the two together for good.
+     *
+     * Answers null when they have no role. If they had one, it's gone.
+     */
+    async arrive(
+      orgId: string,
+      who: WorkArrival,
+      enrolmentId: string | null,
+    ): Promise<string | null> {
+      return locked(orgId, async (tx) => {
+        const { rows } = await tx.query<{ person_id: string }>(
+          "SELECT person_id FROM work_logins WHERE tenant = $1 AND subject = $2",
+          [who.tenant, who.subject],
+        );
+        let id = rows[0]?.person_id ?? null;
+        if (enrolmentId) {
+          if (id) throw new PeopleRefused("already-linked", "That work login is in use here.");
+          if (!who.roles.length) return null;
+          id = await link(tx, orgId, who, enrolmentId);
+        }
+        if (!id) {
+          if (!who.roles.length) return null;
+          id = await arriveNew(tx, orgId, who);
+        }
+        await followProvider(tx, orgId, id, who);
+        return who.roles.length ? id : null;
+      });
+    },
+
+    /**
      * A new sign-in link, for a link that ran out or a lost device. Their old passkeys stop
      * working, so nobody can be given a way in as someone else without that person noticing.
      */
     async newLink(orgId: string, id: string, byId: string) {
       return locked(orgId, async (tx) => {
-        await find(orgId, id, tx);
+        usesWorkLogin(await find(orgId, id, tx));
         await tx.query("DELETE FROM enrolments WHERE person_id = $1 AND used_at IS NULL", [id]);
         const gone = await tx.query("DELETE FROM passkeys WHERE person_id = $1 RETURNING id", [id]);
+        // A lost device may still be signed in.
+        await tx.query("UPDATE people SET sessions_from = now() WHERE id = $1", [id]);
         if (gone.rows.length) {
           const detail = { person: id, passkeys: gone.rows.length };
           await keys.audit({ orgId, actorId: byId }, "person.reset", detail, tx);

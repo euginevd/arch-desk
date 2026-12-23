@@ -18,6 +18,7 @@ import { rulesFingerprint } from "@arch-desk/engine";
 import type { Design, Finding, Rule, RulesVersion, Task } from "@arch-desk/schemas";
 import { agentName, inWords } from "./board.ts";
 import type { Db } from "./db.ts";
+import { secretJson } from "./vault.ts";
 import { DesignRefused, designs } from "./designs.ts";
 import { rulesNote, toldModel } from "./origin.ts";
 import { rules } from "./rules.ts";
@@ -377,9 +378,12 @@ export function savedReviews(db: Db) {
             at.version,
             used.used,
             JSON.stringify(used.version),
-            JSON.stringify(plan.answer.map((brief) => ({ ...brief, design: at }))),
-            JSON.stringify(tasksOf(review)),
-            JSON.stringify(
+            secretJson(
+              plan.answer.map((brief) => ({ ...brief, design: at })),
+              ["rules"],
+            ),
+            secretJson(tasksOf(review)),
+            secretJson(
               ARCHITECTS.map((name) => {
                 const { agent, at: when, answer } = architects[name];
                 const { checked, findings: found } = toAnswer(answer);

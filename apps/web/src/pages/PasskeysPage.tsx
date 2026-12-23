@@ -9,10 +9,11 @@ import {
   Panel,
   Table,
 } from "@arch-desk/ui";
-import { KeyRound } from "lucide-react";
+import { Building2, KeyRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Passkey } from "../api";
 import type { PageProps } from "../menu";
+import { go } from "../route";
 import { passkeyProblem } from "../passkey-problem";
 import { day } from "../when";
 
@@ -22,6 +23,20 @@ export function PasskeysPage({ api: { session: api } }: PageProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [workLogin, setWorkLogin] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    api.signInOptions().then(
+      (options) => {
+        if (live) setWorkLogin(options.workLogin);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [api]);
 
   useEffect(() => {
     let live = true;
@@ -60,6 +75,17 @@ export function PasskeysPage({ api: { session: api } }: PageProps) {
         return api.passkeys();
       },
       "Passkey added. You can sign in with it now.",
+    );
+
+  /** The same one-time link an administrator would send, opened here at once. */
+  const move = () =>
+    act(
+      "move",
+      async () => {
+        go("enrol", await api.passkeyLink());
+        return keys ?? [];
+      },
+      "",
     );
 
   return (
@@ -135,6 +161,23 @@ export function PasskeysPage({ api: { session: api } }: PageProps) {
           </Table>
         )}
       </Panel>
+
+      {workLogin && (
+        <Panel
+          title="Your work login"
+          actions={
+            <Button variant="secondary" disabled={busy !== null} onClick={() => void move()}>
+              <Building2 size={16} strokeWidth={1.75} aria-hidden="true" />
+              Move to your work login
+            </Button>
+          }
+        >
+          <p>
+            Sign in the way you do for everything else at work. Your roles then come from your
+            organisation, and your passkeys here stop working.
+          </p>
+        </Panel>
+      )}
     </>
   );
 }

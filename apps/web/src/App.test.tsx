@@ -15,8 +15,8 @@ vi.mock("@simplewebauthn/browser", () => ({
 const TOKEN = "t".repeat(43);
 
 // A fake server: the session lives in a variable, as the cookie would.
-const JORDAN = someone("administrator");
-const TOM = someone("project_team");
+const JORDAN = { ...someone("administrator"), demo: true };
+const TOM = { ...someone("project_team"), demo: true };
 const ACCOUNTS = [
   { key: "project-team", label: "Project team", name: TOM.name },
   { key: "administrator", label: "Administrator", name: JORDAN.name },
@@ -40,7 +40,7 @@ function serve(path: string, init?: RequestInit): Response {
   const [route = "", what = "", id = ""] = path.replace("/api/work/", "").split("/");
   if (route === "test-accounts") return json(ACCOUNTS);
   if (route === "test-sign-in") {
-    const me = { "project-team": TOM, administrator: JORDAN }[body.account ?? ""];
+    const me = { "demo-user": TOM, "project-team": TOM, administrator: JORDAN }[body.account ?? ""];
     if (!me) return json({ error: "That demo account doesn't exist." }, 404);
     signIn(me);
     return json(me);
@@ -66,7 +66,7 @@ function serve(path: string, init?: RequestInit): Response {
       removed.push(id);
       return new Response(null, { status: 204 });
     }
-    const person = { ...TOM, id: "p-tom", teams: [], joined: true };
+    const person = { ...TOM, id: "p-tom", teams: [], joined: true, workLogin: session.workLogin };
     return json({ people: removed.length ? [] : [person], teams: [], roles: [] });
   }
   return json({ error: "Not found." }, 404);
@@ -103,6 +103,15 @@ describe("signing in", () => {
       "http://localhost:5172/",
     );
     expect(document.title).toBe("Sign in · arch-desk");
+  });
+
+  it("signs the demo user in with one click", async () => {
+    const user = userEvent.setup();
+    ACCOUNTS.unshift({ key: "demo-user", label: "Demo user", name: "Casey Morgan" });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Continue as Casey" }));
+    ACCOUNTS.shift();
+    expect(await screen.findByRole("navigation", { name: "Main" })).toBeVisible();
   });
 
   it("signs in to the demo as a role", async () => {

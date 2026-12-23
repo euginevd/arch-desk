@@ -155,18 +155,22 @@ describe("the menu under your name", () => {
   it("shows the demo as someone else", async () => {
     at("designs");
     const jordan = someone("administrator");
-    const { onMe } = openApp(someone("project_team"), {
-      session: {
-        testAccounts: () =>
-          Promise.resolve([
-            { key: "project-team", label: "Project team", name: "Tom Walsh" },
-            { key: "administrator", label: "Administrator", name: "Jordan Lee" },
-          ]),
-        testSignIn: () => Promise.resolve(jordan),
+    const { onMe } = openApp(
+      { ...someone("project_team"), demo: true, version: "1.2.3" },
+      {
+        session: {
+          testAccounts: () =>
+            Promise.resolve([
+              { key: "project-team", label: "Project team", name: "Tom Walsh" },
+              { key: "administrator", label: "Administrator", name: "Jordan Lee" },
+            ]),
+          testSignIn: () => Promise.resolve(jordan),
+        },
       },
-    });
+    );
     const { user, box } = await openMenu();
     expect(await within(box).findByRole("button", { name: /Tom Walsh.*, now/ })).toBeVisible();
+    expect(box).toHaveTextContent("arch-desk 1.2.3");
     await user.click(within(box).getByRole("button", { name: /Jordan Lee/ }));
     await waitFor(() => {
       expect(onMe).toHaveBeenCalledWith(jordan);

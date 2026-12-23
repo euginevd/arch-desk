@@ -137,6 +137,7 @@ describe("the five roles", () => {
   // Written out from docs/security.md 2, not read from the code, so a change has to be made twice.
   const ALLOWED: Record<string, Role[]> = {
     "GET /home": [...ROLES],
+    "POST /alerts/:id/handled": ["administrator"],
     "GET /designs": ["project_team", "named_architect"],
     "POST /designs": ["project_team"],
     "GET /designs/:id": ["project_team", "named_architect"],
@@ -178,6 +179,8 @@ describe("the five roles", () => {
     "DELETE /settings/workspace/logo": ["administrator"],
     "GET /settings/teams": ["administrator"],
     "PUT /settings/teams/:team": ["administrator"],
+    "GET /settings/retention": ["administrator"],
+    "PUT /settings/retention": ["administrator"],
     "GET /settings/people": ["administrator"],
     "POST /settings/people": ["administrator"],
     "PUT /settings/people/:id": ["administrator"],
@@ -195,6 +198,7 @@ describe("the five roles", () => {
     "GET /passkeys": [...ROLES],
     "POST /passkeys/link": [...ROLES],
     "DELETE /passkeys/:id": [...ROLES],
+    "POST /sso/again": [...ROLES],
     // Go-live testing. A project team reads it and connects systems, and the architect runs it.
     ...Object.fromEntries(
       [
@@ -241,6 +245,7 @@ describe("the five roles", () => {
     "GET /models": ["administrator"],
     "PUT /models/choice": ["administrator"],
     "POST /models/:model/test": ["administrator"],
+    "POST /models/providers/:provider/confirm": ["administrator"],
     "GET /models/tests/:id": ["administrator"],
     "POST /models/tests/:id/stop": ["administrator"],
     "GET /models/budget": ["administrator"],

@@ -8,8 +8,13 @@ import type { Action, Worker } from "./roles.ts";
 // checks that come up again and again.
 
 export interface WorkEnv {
-  /** signedInAt: when this session began, in Unix seconds. Signing needs a recent one. */
-  Variables: { worker: Worker; signedInAt: number };
+  /** signedInAt: when they last proved who they are, in Unix seconds. Signing needs a recent one. */
+  Variables: {
+    worker: Worker;
+    signedInAt: number;
+    /** The design a request just made, for the log. Its address can't name it yet. */
+    madeDesign?: string;
+  };
 }
 export type WorkContext = Context<WorkEnv>;
 export type Method = "GET" | "POST" | "PUT" | "DELETE";

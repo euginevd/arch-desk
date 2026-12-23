@@ -1,4 +1,12 @@
-import { Button, EmptyState, ErrorNotice, Loading, PageHeader, Skeleton } from "@arch-desk/ui";
+import {
+  Button,
+  EmptyState,
+  ErrorNotice,
+  Loading,
+  Notice,
+  PageHeader,
+  Skeleton,
+} from "@arch-desk/ui";
 import { useState } from "react";
 import type { Home, Me } from "../api";
 import { AskBox } from "../components/AskBox";
@@ -9,12 +17,16 @@ import type { PageProps } from "../menu";
 import { href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
+import { type Figure, Figures } from "./home/Figures";
 import { JustFinished } from "./home/JustFinished";
 import { Running } from "./home/Running";
 import { signedRow, waitingRows } from "./home/waiting";
 import "./HomePage.css";
 
 const today = new Intl.DateTimeFormat("en-AU", { weekday: "long", day: "numeric", month: "long" });
+
+/** How often the server checks for alerts. */
+const CHECKED_MS = 60_000;
 
 const greeting = (hour: number) =>
   hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -38,11 +50,11 @@ export function HomePage({ api, me, onAsk }: PageProps) {
   const now = new Date();
   const { data: home, error, reload } = useLoaded(api.home.get);
   const [sending, setSending] = useState<{ from: "files" | "repo"; files: File[] } | null>(null);
-  usePoll(
-    reload,
+  const moving =
     Boolean(home?.namedArchitect?.figures.underWay) ||
-      (home?.projectTeam?.designs.some(isMoving) ?? false),
-  );
+    (home?.projectTeam?.designs.some(isMoving) ?? false);
+  // Nothing on an administrator's changes faster than the server checks for alerts.
+  usePoll(reload, moving || Boolean(home?.administrator), moving ? undefined : CHECKED_MS);
   const sends = sendsDesigns(me);
   return (
     <>
@@ -51,6 +63,13 @@ export function HomePage({ api, me, onAsk }: PageProps) {
         title={`${greeting(now.getHours())}, ${me.name.split(" ")[0] ?? me.name}`}
         line={lineFor(me)}
       />
+      {sends && !me.teams.length && !me.roles.includes("named_architect") && (
+        // As when someone's first sign-in is with their work login.
+        <Notice>
+          You're not on a project team yet, so there are no designs here to see. Ask an
+          administrator to add you to one.
+        </Notice>
+      )}
       {asks(me) && (
         <>
           <AskBox
@@ -86,6 +105,7 @@ export function HomePage({ api, me, onAsk }: PageProps) {
           onSend={() => {
             setSending({ from: "files", files: [] });
           }}
+          onHandled={(alert) => api.home.handled(alert).then(reload)}
         />
       ) : (
         <>
@@ -124,8 +144,15 @@ function ideasFor(me: Me, home: Home | null): string[] {
   ];
 }
 
+interface WorkProps {
+  home: Home;
+  onSend: () => void;
+  /** Marks an alert as handled, by its id. */
+  onHandled: (alert: string) => Promise<unknown>;
+}
+
 /** Each part shows for the roles the server answered for. */
-function Work({ home, onSend }: { home: Home; onSend: () => void }) {
+function Work({ home, onSend, onHandled }: WorkProps) {
   const { projectTeam, namedArchitect, rulesOwner, riskAudit, administrator } = home;
   const waiting = waitingRows(home);
   return (
@@ -148,7 +175,7 @@ function Work({ home, onSend }: { home: Home; onSend: () => void }) {
           )}
         </>
       )}
-      {namedArchitect && <Figures {...namedArchitect.figures} />}
+      {namedArchitect && <Figures items={figuresFor(namedArchitect.figures)} />}
       {projectTeam && (
         <>
           <ListHead title="Your designs" />
@@ -181,40 +208,38 @@ function Work({ home, onSend }: { home: Home; onSend: () => void }) {
           )}
         </>
       )}
-      {administrator && <Running facts={administrator} />}
+      {administrator && <Running facts={administrator} onHandled={onHandled} />}
       {(projectTeam ?? namedArchitect) && <JustFinished items={home.justFinished} />}
     </>
   );
 }
 
-type FiguresProps = NonNullable<Home["namedArchitect"]>["figures"];
-function Figures({ underWay, stuck, exceptionsEnding, signedThisMonth }: FiguresProps) {
-  const figures = [
-    { n: underWay, says: underWay === 1 ? "review under way" : "reviews under way", to: "designs" },
-    {
-      n: stuck,
-      says: stuck === 1 ? "review stuck" : "reviews stuck",
-      to: "designs",
-      hot: stuck > 0,
-    },
-    {
-      n: exceptionsEnding,
-      says: `${exceptionsEnding === 1 ? "exception" : "exceptions"} ending within a month`,
-      to: "decisions",
-    },
-    {
-      n: signedThisMonth,
-      says: `${signedThisMonth === 1 ? "decision" : "decisions"} signed this month`,
-      to: "decisions",
-    },
-  ];
-  return (
-    <nav className="figures" aria-label="At a glance">
-      {figures.map(({ n, says, to, hot }) => (
-        <a key={says} href={href(to)} className={hot ? "hot" : undefined}>
-          <b>{n}</b> <small>{says}</small>
-        </a>
-      ))}
-    </nav>
-  );
-}
+/** A named architect's four figures (docs/experience.md 2.1). */
+const figuresFor = ({
+  underWay,
+  stuck,
+  exceptionsEnding,
+  signedThisMonth,
+}: NonNullable<Home["namedArchitect"]>["figures"]): Figure[] => [
+  {
+    n: underWay,
+    says: underWay === 1 ? "review under way" : "reviews under way",
+    to: href("designs"),
+  },
+  {
+    n: stuck,
+    says: stuck === 1 ? "review stuck" : "reviews stuck",
+    to: href("designs"),
+    hot: stuck > 0,
+  },
+  {
+    n: exceptionsEnding,
+    says: `${exceptionsEnding === 1 ? "exception" : "exceptions"} ending within a month`,
+    to: href("decisions"),
+  },
+  {
+    n: signedThisMonth,
+    says: `${signedThisMonth === 1 ? "decision" : "decisions"} signed this month`,
+    to: href("decisions"),
+  },
+];

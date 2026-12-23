@@ -22,8 +22,10 @@ export const PersonSchema = z.object({
   roles: z.array(z.string()),
   /** The ids of the project teams they're on. */
   teams: z.array(z.string()),
-  /** Whether they've used their sign-in link. */
+  /** Whether they can sign in yet. */
   joined: z.boolean(),
+  /** Their roles come from their work login. Else, an administrator set them here. */
+  workLogin: z.boolean(),
 });
 export type Person = z.infer<typeof PersonSchema>;
 
@@ -36,6 +38,18 @@ export const PeopleSchema = z.object({
   roles: z.array(z.object({ id: z.string(), name: z.string(), does: z.string() })),
 });
 export type People = z.infer<typeof PeopleSchema>;
+
+/** How long designs are kept. */
+export const RetentionSchema = z.object({
+  /** The fewest and the most days there can be. */
+  least: z.number(),
+  most: z.number(),
+  /** Null keeps every design for good. */
+  days: z.number().nullable(),
+  /** How many versions would lose their words now, for the days asked about. */
+  due: z.number(),
+});
+export type Retention = z.infer<typeof RetentionSchema>;
 
 /** A one-time sign-in link's token, shown once. */
 const LinkSchema = z.object({ token: z.string(), expiresAt: z.string() });
@@ -74,6 +88,14 @@ export function createSettings(call: Call) {
     removeLogo: async () => {
       await call("/settings/workspace/logo", { method: "DELETE" });
     },
+
+    /** With days, `due` is how many would go if that were the limit. */
+    retention: async (days?: number) =>
+      RetentionSchema.parse(
+        await call(`/settings/retention${days === undefined ? "" : `?days=${String(days)}`}`),
+      ),
+    keepFor: async (days: number | null) =>
+      RetentionSchema.parse(await call("/settings/retention", { method: "PUT", json: { days } })),
 
     teams: async () => teams.parse(await call("/settings/teams")),
     switchTeam: async (id: string, on: boolean) =>

@@ -9,6 +9,7 @@ import type { JobHandlers } from "@arch-desk/api/loop";
 import { FINDING_QUESTION, questionAnswerer } from "@arch-desk/api/questions";
 import { MODEL_TEST } from "@arch-desk/api/model-tests";
 import { preparer } from "@arch-desk/api/prepare";
+import { reachFrom } from "@arch-desk/api/reach";
 import { GO_LIVE_REVIEW } from "@arch-desk/api/reviews";
 import { goLiveReview } from "@arch-desk/api/runner";
 import { systems } from "@arch-desk/api/systems";
@@ -39,7 +40,13 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
       scored: (agent, model) => hasScore(agent, model, scores),
     });
   return {
-    [DESIGN_REVIEW]: designReview({ modelsFor }),
+    [DESIGN_REVIEW]: designReview({
+      modelsFor,
+      limits: {
+        tokens: config.DESIGN_REVIEW_MAX_TOKENS,
+        minutes: config.DESIGN_REVIEW_MAX_MINUTES,
+      },
+    }),
     [FINDING_QUESTION]: questionAnswerer({ modelsFor }),
     // The assistant stays on the model in its own file. A switch needs a score for each agent, and
     // the scores are the five architects'.
@@ -59,6 +66,7 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
         systems: systems(db),
         sealer: sealerFrom(config),
         github: githubFrom(config),
+        reach: reachFrom(config),
       }),
       budgets: { maxTokens: config.REVIEW_MAX_TOKENS },
     }),

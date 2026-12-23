@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { type LanguageModel, metered, type StepStore } from "@arch-desk/engine";
 import { saveUsage } from "./budget.ts";
 import type { Db } from "./db.ts";
+import { failureOf, type Log, log as writeLog } from "./log.ts";
 import {
   checkIn,
   checkOut,
@@ -60,7 +61,7 @@ export interface LoopOptions {
   leaseMs?: number;
   /** Called each time the worker has checked in with the database. */
   onCheckIn?: () => void;
-  log?: (message: string) => void;
+  log?: Log;
 }
 
 export interface Loop {
@@ -82,8 +83,6 @@ const CHECK_IN_MS = 10_000;
 /** How long work that was handed back gets to notice. */
 const SETTLE_MS = 2000;
 
-const text = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
 export function createLoop(opts: LoopOptions): Loop {
   const { db, handlers } = opts;
   const worker = randomUUID();
@@ -93,11 +92,7 @@ export function createLoop(opts: LoopOptions): Loop {
   const leaseMs = opts.leaseMs ?? 60_000;
   // Often enough that a slow query or two doesn't cost the lease, and a stopped job ends soon.
   const beatMs = Math.min(leaseMs / 3, 5000);
-  const log =
-    opts.log ??
-    ((message: string) => {
-      console.log(message);
-    });
+  const log = opts.log ?? writeLog;
 
   const active = new Set<{ lease: Lease; abort: AbortController; ended: Promise<void> }>();
   const state = { live: false, nudged: false };
@@ -125,13 +120,24 @@ export function createLoop(opts: LoopOptions): Loop {
 
   const sayAlive = () =>
     checkIn(db, { id: worker, hasModel: opts.hasModel }).then(opts.onCheckIn, (error: unknown) => {
-      log(`The worker couldn't check in: ${text(error)}`);
+      log("engine-no-check-in", { worker, ...failureOf(error) });
     });
 
   async function run(job: Job, lease: Lease, abort: AbortController): Promise<void> {
     const handler = handlers[job.kind];
     if (!handler) return;
     const progress = { ended: false };
+    // On every line about this job, so a design can be followed from the server into the engine.
+    const about = {
+      trace: job.traceId,
+      org: job.orgId,
+      job: job.id,
+      kind: job.kind,
+      ref: job.ref,
+      attempt: job.attempts,
+    };
+    const started = Date.now();
+    log("job-started", { ...about, worker, waitedMs: started - Date.parse(job.queuedAt) });
     let renewed = Date.now();
     const beat = setInterval(() => {
       const asked = Date.now();
@@ -148,6 +154,14 @@ export function createLoop(opts: LoopOptions): Loop {
     const end: JobContext["finish"] = async (how, also) => {
       await finish(db, lease, how, also);
       progress.ended = true;
+      const trouble = how.trouble ?? (how.status === "failed" ? "failed" : null);
+      log("job-ended", {
+        ...about,
+        level: trouble ? "warn" : "info",
+        status: how.status,
+        trouble,
+        ms: Date.now() - started,
+      });
     };
     try {
       await handler.run(job, {
@@ -155,31 +169,32 @@ export function createLoop(opts: LoopOptions): Loop {
         db: fenced(db, lease),
         store: stepStore(db, lease),
         meter: (model, agent) =>
-          metered(model, (call) =>
-            saveUsage(db, {
+          metered(model, async (call) => {
+            await saveUsage(db, {
               ...call,
               orgId: job.orgId,
               kind: job.kind,
               ref: job.ref,
               agent: agent ?? null,
-            }),
-          ),
+            });
+            log("model-called", { ...about, ...call, ...(agent ? { agent } : {}) });
+          }),
         finish: end,
       });
       if (!progress.ended) await end({ status: "done" });
     } catch (error) {
       if (error instanceof LeaseLost || abort.signal.aborted) {
-        log(`Job ${job.id} is no longer this worker's`);
+        log("job-lost", { ...about, worker });
         return;
       }
-      log(`Job ${job.id} (${job.kind}) failed: ${text(error)}`);
+      log("job-failed", { ...about, ...failureOf(error) });
       if (progress.ended) return;
       const reason = "The engine hit an error while working on this.";
       // If this fails too, the lease runs out and the job is tried again.
       await end({ status: "failed", error: reason }, async (tx) => {
         await handler.failed?.(tx, job, reason);
       }).catch((caught: unknown) => {
-        log(`Job ${job.id} couldn't be marked failed: ${text(caught)}`);
+        log("job-not-marked-failed", { ...about, ...failureOf(caught) });
       });
     } finally {
       clearInterval(beat);
@@ -205,9 +220,15 @@ export function createLoop(opts: LoopOptions): Loop {
         await handlers[job.kind]?.failed?.(tx, job, reason);
       });
       for (const job of back) {
-        log(
-          `Job ${job.id} lost its worker: ${job.status === "failed" ? "failed" : "queued again"}`,
-        );
+        log("job-lost-worker", {
+          level: "warn",
+          trace: job.traceId,
+          org: job.orgId,
+          job: job.id,
+          kind: job.kind,
+          ref: job.ref,
+          status: job.status,
+        });
       }
       while (live() && active.size < concurrency) {
         const job = await claim(db, { worker, kinds, leaseMs });
@@ -216,7 +237,7 @@ export function createLoop(opts: LoopOptions): Loop {
       }
       return true;
     } catch (error) {
-      log(`The worker couldn't read the queue: ${text(error)}`);
+      log("engine-no-queue", { worker, ...failureOf(error) });
       return false;
     }
   }
@@ -254,11 +275,11 @@ export function createLoop(opts: LoopOptions): Loop {
       const all = Promise.allSettled([...active].map((each) => each.ended));
       if (graceMs === undefined) await all;
       else if (active.size && !(await within(all, graceMs))) {
-        log(`Handing back ${String(active.size)} unfinished job(s)`);
+        log("engine-handing-back", { worker, count: active.size });
         // Release first: from here nothing the job does can be saved.
         for (const { lease, abort } of [...active]) {
           await release(db, lease).catch((error: unknown) => {
-            log(`Job ${lease.id} couldn't be handed back: ${text(error)}`);
+            log("job-not-handed-back", { worker, job: lease.id, ...failureOf(error) });
           });
           abort.abort(new LeaseLost());
         }

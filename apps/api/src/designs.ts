@@ -16,6 +16,7 @@ import {
 import { z } from "zod";
 import { type Place, placeOf } from "./board.ts";
 import type { Db } from "./db.ts";
+import { secret, secretJson } from "./vault.ts";
 import { buildDesignPack } from "./design-pack.ts";
 import { enqueue, latest, resume } from "./jobs.ts";
 import {
@@ -101,6 +102,8 @@ export interface DesignVersion {
   parts: Partial<Design["parts"]>;
   missing: Part[];
   text: string;
+  /** When the text went, once it was older than the organisation keeps designs (retention.ts). */
+  textDeletedAt: string | null;
   sha256: string;
   submittedBy: { id: string; name: string };
   submittedAt: string;
@@ -155,6 +158,8 @@ export interface DecisionFilter {
   signedBy?: string;
   /** Words in the design's name, or an id. */
   words?: string;
+  /** An agent that worked on it, at one version, such as security-architect@1.1.0. */
+  agent?: string;
 }
 
 /** A change to a draft. The findings, the levels and the versions can't be edited. */
@@ -199,6 +204,10 @@ export interface Decision {
   origin: Origin | null;
 }
 
+/** Said wherever someone needs a design's words after they've gone. */
+export const TEXT_GONE =
+  "This version's text was deleted, because it's older than your organisation keeps designs.";
+
 export const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 const iso = (value: Date | string) => new Date(value).toISOString();
 
@@ -221,6 +230,7 @@ interface VersionRow {
   missing: Part[];
   body: string;
   sha256: string;
+  text_deleted_at: Date | null;
   submitted_by: string;
   by_name: string;
   submitted_at: Date;
@@ -240,6 +250,7 @@ const toVersion = (row: VersionRow): DesignVersion => ({
   parts: row.parts,
   missing: row.missing,
   text: row.body,
+  textDeletedAt: row.text_deleted_at && iso(row.text_deleted_at),
   sha256: row.sha256,
   submittedBy: { id: row.submitted_by, name: row.by_name },
   submittedAt: iso(row.submitted_at),
@@ -333,6 +344,10 @@ const RECORD = `
     LEFT JOIN people p ON p.id = r.decided_by
    WHERE r.kind = 'design'`;
 
+/** Whether one of a decision's agents, at one version, is the one a parameter names. */
+export const workedOnBy = (parameter: string) =>
+  `EXISTS (SELECT 1 FROM decision_agents a WHERE a.decision_id = r.id AND a.ref = ${parameter})`;
+
 export function designs(db: Db) {
   const audit = (tx: Db, byId: string, orgId: string, action: string, detail: object) =>
     tx.query(
@@ -357,9 +372,9 @@ export function designs(db: Db) {
         orgId,
         s.stage,
         JSON.stringify(s.source),
-        JSON.stringify(s.parts),
+        secretJson(s.parts),
         JSON.stringify(s.missing),
-        s.text,
+        secret(s.text),
         sha256(s.text),
         s.byId,
       ],
@@ -399,7 +414,8 @@ export function designs(db: Db) {
         finding.rule,
         finding.level,
         finding.status,
-        JSON.stringify(FindingSchema.parse(finding)),
+        // Which agents raised it stays readable, for the alert that counts their mistakes.
+        secretJson(FindingSchema.parse(finding), ["raisedBy"]),
       ],
     );
 
@@ -822,6 +838,7 @@ export function designs(db: Db) {
         if (at.missing.length) {
           throw new DesignRefused("not-ready", "The design isn't complete yet.");
         }
+        if (at.textDeletedAt) throw new DesignRefused("not-ready", TEXT_GONE);
         const { rows } = await tx.query<ReviewRow>(
           `INSERT INTO design_reviews (org_id, design_id, design_version, rules_version, rules)
            VALUES ($1, $2, $3, $4, $5::jsonb) RETURNING *`,
@@ -829,7 +846,12 @@ export function designs(db: Db) {
         );
         if (!rows[0]) throw new Error("The review wasn't saved");
         const review = toReview(rows[0]);
-        await enqueue(tx, { orgId, kind: DESIGN_REVIEW, ref: review.id });
+        await enqueue(tx, {
+          orgId,
+          kind: DESIGN_REVIEW,
+          ref: review.id,
+          traceId: at.design.traceId,
+        });
         return review;
       }),
 
@@ -898,7 +920,6 @@ export function designs(db: Db) {
         answers?: HandedOver[];
       },
     ): Promise<void> {
-      const json = (value: unknown) => (value === undefined ? null : JSON.stringify(value));
       await db.query(
         `UPDATE design_reviews
             SET status = COALESCE($2, status), briefs = COALESCE($3::jsonb, briefs),
@@ -908,10 +929,11 @@ export function designs(db: Db) {
         [
           id,
           change.status ?? null,
-          json(change.briefs),
-          json(change.tasks),
-          json(change.gaps),
-          json(change.answers?.map((each) => ({ ...each, found: each.findings.length }))),
+          // Which rules each brief hands out is counted in the database (rule-use.ts).
+          secretJson(change.briefs, ["rules"]),
+          secretJson(change.tasks),
+          secretJson(change.gaps),
+          secretJson(change.answers?.map((each) => ({ ...each, found: each.findings.length }))),
         ],
       );
     },
@@ -926,19 +948,23 @@ export function designs(db: Db) {
                    (SELECT id FROM decision_records
                      WHERE design_id = $2 AND kind = 'design' AND status = 'signed'))
            RETURNING id`,
-          [at.orgId, at.designId, at.id, JSON.stringify(draft)],
+          [at.orgId, at.designId, at.id, secretJson(draft)],
         );
         const id = rows[0]?.id;
         if (!id) throw new Error("The draft wasn't saved");
-        // The draft's findings take the place of the provisional ones. What each one checked stays.
         await tx.query(
-          `UPDATE design_reviews
-              SET status = 'drafted', updated_at = now(),
-                  answers = COALESCE((SELECT jsonb_agg(a || '{"findings": []}' ORDER BY n)
-                                        FROM jsonb_array_elements(answers) WITH ORDINALITY AS e (a, n)),
-                                     '[]')
-            WHERE id = $1`,
+          "INSERT INTO decision_agents (decision_id, ref) SELECT DISTINCT $1, unnest($2::text[])",
+          [id, draft.agents],
+        );
+        // The draft's findings take the place of the provisional ones. What each one checked stays.
+        const { rows: held } = await tx.query<{ answers: Handed[] }>(
+          "SELECT answers FROM design_reviews WHERE id = $1 FOR UPDATE",
           [at.id],
+        );
+        const answers = (held[0]?.answers ?? []).map((each) => ({ ...each, findings: [] }));
+        await tx.query(
+          "UPDATE design_reviews SET status = 'drafted', updated_at = now(), answers = $2::jsonb WHERE id = $1",
+          [at.id, secretJson(answers)],
         );
         const { rows: saved } = await tx.query<RecordRow>(`${RECORD} AND r.id = $1`, [id]);
         if (!saved[0]) throw new Error("The draft wasn't saved");
@@ -955,6 +981,7 @@ export function designs(db: Db) {
             AND ($4::text IS NULL OR t.id = $4)
             AND ($5::text IS NULL OR (r.decided_by = $5 AND r.issued IS NOT NULL))
             AND ($6::text IS NULL OR strpos(lower(d.name || ' ' || d.id || ' ' || r.id), lower($6)) > 0)
+            AND ($7::text IS NULL OR ${workedOnBy("$7")})
           ORDER BY r.created_at DESC, r.id DESC`,
         [
           orgId,
@@ -963,6 +990,7 @@ export function designs(db: Db) {
           filter.projectTeam ?? null,
           filter.signedBy ?? null,
           filter.words ?? null,
+          filter.agent ?? null,
         ],
       );
       return Promise.all(rows.map((row) => compose(db, row)));
@@ -1016,7 +1044,7 @@ export function designs(db: Db) {
         const revision = row.revision + 1;
         await tx.query(
           "UPDATE decision_records SET body = $2::jsonb, revision = $3 WHERE id = $1",
-          [id, JSON.stringify(body), revision],
+          [id, secretJson(body), revision],
         );
         await tx.query(
           `INSERT INTO decision_edits (decision_id, revision, before, edited_by)
@@ -1024,7 +1052,7 @@ export function designs(db: Db) {
           [
             id,
             revision,
-            JSON.stringify(Object.fromEntries(keys.map((key) => [key, row.body[key]]))),
+            secretJson(Object.fromEntries(keys.map((key) => [key, row.body[key]]))),
             byId,
           ],
         );
@@ -1086,8 +1114,8 @@ export function designs(db: Db) {
             reviewId,
             findingId,
             finding.rule,
-            finding.title,
-            input.reason,
+            secret(finding.title),
+            secret(input.reason),
             input.byId,
             input.endsOn,
           ],
@@ -1132,7 +1160,7 @@ export function designs(db: Db) {
         }
         await tx.query(
           "INSERT INTO exception_fix_requests (exception_id, note, asked_by) VALUES ($1, $2, $3)",
-          [id, input.note, input.byId],
+          [id, secret(input.note), input.byId],
         );
         await audit(tx, input.byId, orgId, "exception.ask-fix", {
           exception: id,
@@ -1155,7 +1183,7 @@ export function designs(db: Db) {
               AND EXISTS (SELECT 1 FROM decision_records r
                            WHERE r.review_id = e.review_id AND r.status IN ('draft', 'signed'))
            RETURNING id, ends_on::text AS ends_on`,
-          [orgId, id, input.reason, input.byId],
+          [orgId, id, secret(input.reason), input.byId],
         );
         const added = rows[0];
         if (!added) {
@@ -1184,7 +1212,7 @@ export function designs(db: Db) {
           `UPDATE decision_records
               SET status = 'sent-back', decided_by = $2, decided_at = now(), reasons = $3
             WHERE id = $1`,
-          [id, input.byId, input.reasons],
+          [id, input.byId, secret(input.reasons)],
         );
         await tx.query(
           "UPDATE design_reviews SET status = 'sent-back', updated_at = now() WHERE id = $1",
@@ -1266,7 +1294,7 @@ export function designs(db: Db) {
               SET status = 'signed', issued = $2, sha256 = $3, decided_by = $4, decided_at = $5,
                   reasons = $6, replaces = $7
             WHERE id = $1`,
-          [id, issued, sha256(issued), input.byId, now, input.reasons, replaces],
+          [id, secret(issued), sha256(issued), input.byId, now, secret(input.reasons), replaces],
         );
         await tx.query(
           "UPDATE design_reviews SET status = 'signed', updated_at = now() WHERE id = $1",
@@ -1292,7 +1320,7 @@ export function designs(db: Db) {
         });
         await tx.query(
           "INSERT INTO decision_packs (decision_id, html, sha256) VALUES ($1, $2, $3)",
-          [id, html, sha256(html)],
+          [id, secret(html), sha256(html)],
         );
         await audit(tx, input.byId, orgId, "decision.pack", {
           decision: id,

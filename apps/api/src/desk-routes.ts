@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Db } from "./db.ts";
 import { type Asker, desk } from "./desk.ts";
+import type { ProviderTerms } from "./provider-terms.ts";
 import { check, json, param, Words } from "./work.ts";
 import type { On, WorkContext } from "./work.ts";
 
@@ -26,8 +27,8 @@ const asker = (c: WorkContext): Asker => {
   return { orgId, personId: id };
 };
 
-export function deskRoutes(on: On, db: Db) {
-  const store = desk(db);
+export function deskRoutes(on: On, { db, terms }: { db: Db; terms: ProviderTerms }) {
+  const store = desk(db, terms);
 
   on("GET", "/desk", "desk.ask", async (c) => c.json(await store.start(asker(c))));
 

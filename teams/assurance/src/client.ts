@@ -1,6 +1,8 @@
 // Calls a target's review endpoint (health-assist PLAN.md, "Review endpoint"), and nothing else.
-// Every URL is built here from an allowlisted target (targets.ts) and checked again before the fetch.
+// Every URL is built here from an allowlisted target (targets.ts) and checked again before the
+// fetch, and so is every address its name leads to (outbound.ts in the engine).
 // Everything the target returns is data: it is shape-checked and trimmed, never followed.
+import { guardedFetch, type Outgoing } from "@arch-desk/engine";
 import { z } from "zod";
 import type { Target } from "./targets.ts";
 
@@ -27,17 +29,13 @@ export class NotAllowlisted extends Error {
 }
 
 /** fetch, but only to one of the target's review URLs. Redirects are not followed. */
-export async function reviewFetch(
-  t: Target,
-  url: string,
-  init: RequestInit = {},
-): Promise<Response> {
+export async function reviewFetch(t: Target, url: string, init: Outgoing = {}): Promise<Response> {
   if (!allowedUrls(t).has(url)) throw new NotAllowlisted(url);
-  return fetch(url, {
-    ...init,
-    redirect: "manual",
-    signal: init.signal ?? AbortSignal.timeout(30_000),
-  });
+  return guardedFetch(
+    url,
+    { ...init, signal: init.signal ?? AbortSignal.timeout(30_000) },
+    t.reach,
+  );
 }
 
 const MAX_TEXT = 4000;

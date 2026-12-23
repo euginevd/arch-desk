@@ -1,4 +1,4 @@
-import type { Budget, Model, ModelTest, OneRule, Rule, Score, Version } from "../api";
+import type { Budget, Model, ModelTest, OneRule, Provider, Rule, Score, Version } from "../api";
 
 // Made-up rules, versions, models and scores for the page tests.
 
@@ -35,7 +35,7 @@ export const aScore = (over: Partial<Score> = {}): Score => ({
 });
 
 export const aModel = (id: string, name: string, over: Partial<Model> = {}): Model => ({
-  ...{ id, name, inUse: false, isDefault: false, state: "not-tested", tested: false },
+  ...{ id, name, keeps: null, inUse: false, isDefault: false, state: "not-tested", tested: false },
   agents: [
     { name: "chief-architect", title: "Chief architect", version: "1.0.0", score: null },
     { name: "domain-architect", title: "Domain architect", version: "1.0.0", score: aScore() },
@@ -43,6 +43,15 @@ export const aModel = (id: string, name: string, over: Partial<Model> = {}): Mod
   price: { input: 2, output: 10, checkedOn: "2026-12-23" },
   estimate: { reviews: 34, tokens: { input: 1, output: 1 }, usd: 8.2, overBudget: false },
   lastTest: null,
+  ...over,
+});
+
+export const aProvider = (over: Partial<Provider> = {}): Provider => ({
+  ...{ id: "anthropic", name: "Anthropic", checkedOn: "2026-12-23" },
+  facts: ["It deletes what's sent within 30 days."],
+  agree: "Get an agreement first if designs mustn't be kept.",
+  sources: [{ title: "How long it keeps data", url: "https://provider.example/keeps" }],
+  ...{ needed: false, confirmed: null },
   ...over,
 });
 

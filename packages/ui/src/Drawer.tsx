@@ -35,8 +35,10 @@ export function Drawer({
   const id = useId();
   const box = useRef<HTMLElement>(null);
   useOverlay(box, { onClose, trap: modal });
+  // A dialog can't be an aside too. Beside the page, it's a part of it with its own name.
+  const Tag = modal ? "section" : "aside";
   const panel = (
-    <aside
+    <Tag
       ref={box}
       className={classes("drawer", !modal && "floating")}
       role={modal ? "dialog" : undefined}
@@ -44,17 +46,17 @@ export function Drawer({
       aria-labelledby={id}
       tabIndex={-1}
     >
-      <header className="drawer-head">
+      <div className="drawer-head">
         {mark}
         <h2 id={id}>{title}</h2>
         {actions}
         <IconButton label="Close" onClick={onClose}>
           <X size={18} strokeWidth={1.75} aria-hidden="true" />
         </IconButton>
-      </header>
+      </div>
       <div className="drawer-body">{children}</div>
       {footer && <footer className="drawer-foot">{footer}</footer>}
-    </aside>
+    </Tag>
   );
   return createPortal(
     modal ? (

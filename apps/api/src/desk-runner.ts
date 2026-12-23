@@ -1,5 +1,6 @@
 import { type Agent, type LanguageModel, ModelRefused, runAgent } from "@arch-desk/engine";
 import type { Db } from "./db.ts";
+import { secretJson } from "./vault.ts";
 import { answerSchema, composeAnswer, Seen } from "./desk-answer.ts";
 import { deskAssistant } from "./desk-agent.ts";
 import { COULD_NOT, type TurnRow } from "./desk.ts";
@@ -71,7 +72,7 @@ export function deskAnswerer(opts: { modelFor: (agent: Agent) => LanguageModel }
         if (step) steps.push(step);
         await db.query("UPDATE desk_questions SET steps = $2::jsonb WHERE id = $1", [
           asked.id,
-          JSON.stringify(steps),
+          secretJson(steps),
         ]);
       };
       await onStep();
@@ -116,14 +117,7 @@ export function deskAnswerer(opts: { modelFor: (agent: Agent) => LanguageModel }
               SET status = 'answered', answer = $2::jsonb, action = $3, answered_by = $4,
                   model = $5, tokens = $6, ended_at = now()
             WHERE id = $1 AND status = 'waiting'`,
-          [
-            asked.id,
-            JSON.stringify(answer),
-            answer.action ? "waiting" : null,
-            by,
-            model,
-            tokens.total,
-          ],
+          [asked.id, secretJson(answer), answer.action ? "waiting" : null, by, model, tokens.total],
         );
       });
     },

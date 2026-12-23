@@ -23,6 +23,10 @@ export const MeSchema = z.object({
   can: z.array(z.string()),
   /** This install is a demo: anyone can sign in, and everything in it is made up. */
   demo: z.boolean().optional(),
+  /** They sign in with their work login, and their roles come from it. Else, a passkey. */
+  workLogin: z.boolean(),
+  /** The release the server runs. */
+  version: z.string().optional(),
 });
 export type Me = z.infer<typeof MeSchema>;
 
@@ -41,6 +45,7 @@ export const PasskeySchema = z.object({
   lastUsedAt: z.string().nullable(),
 });
 export type Passkey = z.infer<typeof PasskeySchema>;
+const TripSchema = z.object({ url: z.url({ protocol: /^https?$/ }) });
 const ChallengeSchema = z.object({ id: z.string(), options: z.looseObject({}) });
 
 export function createSession(call: Call) {
@@ -57,6 +62,17 @@ export function createSession(call: Call) {
     // The demo's sign-in: pick a role.
     testAccounts: async () => z.array(TestAccountSchema).parse(await request("/test-accounts")),
     testSignIn: async (account: string) => MeSchema.parse(await post("/test-sign-in", { account })),
+
+    // A work login: the browser goes to the organisation's sign-in, and comes back signed in.
+    signInOptions: async () =>
+      z.object({ workLogin: z.boolean() }).parse(await request("/sign-in-options")),
+    /** Where to send the browser. A one-time link's token ties the person to their work login. */
+    workSignIn: async (from: { token?: string; choose?: boolean } = {}) =>
+      TripSchema.parse(await post("/sso/start", from)).url,
+    /** The same, to prove who you are again. Nobody else's sign-in counts. */
+    workSignInAgain: async () => TripSchema.parse(await post("/sso/again")).url,
+    /** Who the server says is signed in now. */
+    whoami,
 
     // Passkeys: the browser does the signing, and the server checks it.
     async passkeySignIn(): Promise<Me> {

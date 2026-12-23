@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
+import { VERSION } from "./version.ts";
 import { WORK } from "./audiences.ts";
 import { loadConfig } from "./config.ts";
 import { signSession } from "./session.ts";
@@ -37,17 +38,18 @@ describe("health", () => {
   it("answers without a session", async () => {
     const response = await app.request("/api/health");
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true });
+    expect(await response.json()).toEqual({ ok: true, version: VERSION });
   });
 });
 
 describe("demo sign-in", () => {
-  it("lists one account for each role", async () => {
+  it("lists the demo user, then one account for each role", async () => {
     const list = (await (await app.request("/api/work/test-accounts")).json()) as {
       label: string;
       name: string;
     }[];
     expect(list.map((each) => [each.label, each.name])).toEqual([
+      ["Demo user", "Casey Morgan"],
       ["Project team", "Tom Walsh"],
       ["Named architect", "Alex Reid"],
       ["Rules owner", "Mei Tanaka"],
@@ -79,8 +81,11 @@ describe("demo sign-in", () => {
         "desk.ask",
         "own.workspace",
         "own.passkeys",
+        "own.sign-in",
       ],
       demo: true,
+      workLogin: false,
+      version: VERSION,
     });
     const cookie = response.headers.get("set-cookie") ?? "";
     expect(cookie).toMatch(/^ad_session=/);

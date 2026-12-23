@@ -7,7 +7,14 @@ import {
   WHAT_TO_ADD,
 } from "@arch-desk/checks";
 import { readDesignRepo, type RepoReader } from "@arch-desk/engine";
-import { LevelSchema, Line, Paragraph, RuleIdSchema, STAGES } from "@arch-desk/schemas";
+import {
+  LevelSchema,
+  Line,
+  Paragraph,
+  RuleIdSchema,
+  type RulesVersion,
+  STAGES,
+} from "@arch-desk/schemas";
 import { z } from "zod";
 import { waitingFor } from "./budget.ts";
 import { designView } from "./design-view.ts";
@@ -15,6 +22,7 @@ import { DESIGN_REVIEW, DesignRefused, designs, type Submission, sha256 } from "
 import { feedback } from "./feedback.ts";
 import { NotInstalled, REPO_REF } from "./github.ts";
 import { engineStatus } from "./jobs.ts";
+import { spend } from "./limits.ts";
 import { MAX_QUESTIONS, NO_ENGINE, questions } from "./questions.ts";
 import type { Worker } from "./roles.ts";
 import { BadBody, check, json, opensDesign, param, teamsSeen, Words } from "./work.ts";
@@ -71,11 +79,14 @@ const MissSchema = z.strictObject({
   fix: Paragraph.nullable().default(null),
 });
 
+/** Stores the files of a design that's been checked. */
+type Keep = () => Promise<Submission["files"]>;
+
 export function designRoutes(on: On, deps: WorkDeps) {
   const store = designs(deps.db);
-  const view = designView(deps.db);
+  const view = designView(deps.db, deps.terms);
   const said = feedback(deps.db);
-  const asks = questions(deps.db);
+  const asks = questions(deps.db, deps.terms);
 
   const opens = (worker: Worker, id: string) => opensDesign(store, worker, id);
   const noDesign = (c: WorkContext) => c.json({ error: "No such design." }, 404);
@@ -83,8 +94,9 @@ export function designRoutes(on: On, deps: WorkDeps) {
   /** Reads what was sent, and runs intake on it. No model is called. */
   async function read(
     c: WorkContext,
-  ): Promise<{ fields: unknown; submission: Omit<Submission, "stage" | "byId"> }> {
-    const { orgId } = c.get("worker");
+  ): Promise<{ fields: unknown; submission: Omit<Submission, "stage" | "byId">; keep: Keep }> {
+    const { orgId, id } = c.get("worker");
+    await spend(deps.db, "uploads", id);
     if (c.req.header("Content-Type")?.startsWith("multipart/form-data")) {
       const form = await c.req.parseBody({ all: true });
       const sent = [form.files].flat().filter((each): each is File => each instanceof File);
@@ -95,12 +107,12 @@ export function designRoutes(on: On, deps: WorkDeps) {
       const names = sent.map((file) => file.name.replace(/^.*[\\/]/, "").slice(-200));
       if (new Set(names).size < names.length) throw new BadBody("Two files have the same name.");
       const read: DesignFile[] = [];
-      const stored: Submission["files"] = [];
+      const sizes: { name: string; bytes: Uint8Array }[] = [];
       for (const [i, file] of sent.entries()) {
         const name = names[i] ?? "design";
         const bytes = new Uint8Array(await file.arrayBuffer());
         read.push(readDesignFile(name, bytes));
-        stored.push({ name, ...(await deps.files.put(orgId, bytes)) });
+        sizes.push({ name, bytes });
       }
       const found = whole(intake(read));
       const kind = read.every((file) => file.diagram)
@@ -111,8 +123,16 @@ export function designRoutes(on: On, deps: WorkDeps) {
         submission: {
           ...found,
           source: { kind, files: names, sha256: sha256(found.text) },
-          files: stored,
+          files: [],
         },
+        // Kept only once the rest of what was sent is right, so a refused design leaves nothing.
+        keep: () =>
+          Promise.all(
+            sizes.map(async ({ name, bytes }) => ({
+              name,
+              ...(await deps.files.put(orgId, bytes)),
+            })),
+          ),
       };
     }
     const fields = await json(c);
@@ -126,12 +146,32 @@ export function designRoutes(on: On, deps: WorkDeps) {
         source: { kind: "repo", repo, commit, files: files.map((file) => file.name) },
         files: [],
       },
+      keep: () => Promise.resolve([]),
     };
+  }
+
+  /** Why a whole design's review can't start yet, or the rules it would start with. */
+  async function ready(
+    orgId: string,
+  ): Promise<{ waiting: string } | { waiting: null; rules: RulesVersion }> {
+    const stop = await deps.terms.stop(orgId);
+    if (stop) return { waiting: stop };
+    const inUse = await deps.rules.rules.inUse(orgId);
+    return inUse
+      ? { waiting: null, rules: inUse.version }
+      : { waiting: "No rules are published yet, so the review can't start." };
+  }
+
+  /** Counts the review this design is about to start, before anything is saved. */
+  async function countReview(c: WorkContext, missing: readonly unknown[]) {
+    const { orgId, id } = c.get("worker");
+    if (!missing.length && !(await ready(orgId)).waiting) await spend(deps.db, "reviews", id);
   }
 
   /** What the person hears back: accepted, or what to add. */
   async function received(c: WorkContext, saved: { id: string; version: number }) {
     const { orgId } = c.get("worker");
+    c.set("madeDesign", saved.id);
     const at = await store.version(orgId, saved.id, saved.version);
     if (!at) throw new Error("The design wasn't saved");
     if (at.missing.length) {
@@ -145,12 +185,12 @@ export function designRoutes(on: On, deps: WorkDeps) {
         201,
       );
     }
-    const inUse = await deps.rules.rules.inUse(orgId);
-    if (!inUse) {
-      const waiting = "No rules are published yet, so the review can't start.";
+    const now = await ready(orgId);
+    if (now.waiting !== null) {
+      const { waiting } = now;
       return c.json({ ...saved, missing: [], add: [], review: null, waiting }, 201);
     }
-    const review = await store.startReview(orgId, saved.id, saved.version, inUse.version);
+    const review = await store.startReview(orgId, saved.id, saved.version, now.rules);
     // Queued either way. Over the monthly budget it waits there, and the person hears why.
     const waiting = await waitingFor(deps.db, { kind: DESIGN_REVIEW, ref: review.id });
     return c.json(
@@ -166,17 +206,16 @@ export function designRoutes(on: On, deps: WorkDeps) {
 
   on("POST", "/designs", "designs.submit", async (c) => {
     const worker = c.get("worker");
-    const { fields, submission } = await read(c);
+    const { fields, submission, keep } = await read(c);
     const { name, team, aiSystem, stage } = check(NewDesignSchema, fields);
     const own = team ? worker.teams.find((each) => each.id === team) : worker.teams[0];
     if (!own || (!team && worker.teams.length > 1)) {
       return c.json({ error: team ? "You're not on that team." : "Say which team it's for." }, 400);
     }
     const design = { name, teamId: own.id, aiSystem };
-    return received(
-      c,
-      await store.submit(worker.orgId, design, { ...submission, stage, byId: worker.id }),
-    );
+    await countReview(c, submission.missing);
+    const sent = { ...submission, files: await keep(), stage, byId: worker.id };
+    return received(c, await store.submit(worker.orgId, design, sent));
   });
 
   // The review page. It's polled while the agents work, so it answers 304 from one small query when
@@ -200,24 +239,24 @@ export function designRoutes(on: On, deps: WorkDeps) {
     const team = await store.teamOf(worker.orgId, id);
     // Only its own team sends a new version, even when the person can see others.
     if (!worker.teams.some((own) => own.id === team)) return noDesign(c);
-    const { fields, submission } = await read(c);
+    const { fields, submission, keep } = await read(c);
     const { stage } = check(VersionSchema, fields);
-    return received(
-      c,
-      await store.resubmit(worker.orgId, id, { ...submission, stage, byId: worker.id }),
-    );
+    await countReview(c, submission.missing);
+    const sent = { ...submission, files: await keep(), stage, byId: worker.id };
+    return received(c, await store.resubmit(worker.orgId, id, sent));
   });
 
   // Carries on a stopped review, or starts one that was waiting for rules to be published.
   on("POST", "/designs/:id/carry-on", "reviews.carry-on", async (c) => {
     const { orgId, id: byId } = c.get("worker");
     const id = param(c, "id");
+    const now = await ready(orgId);
+    if (now.waiting !== null) throw new DesignRefused("not-ready", now.waiting);
+    await spend(deps.db, "reviews", byId);
     const at = await store.version(orgId, id);
     const [design] = at ? await store.list(orgId, undefined, id) : [];
     if (at && design && !design.review && !at.missing.length) {
-      const inUse = await deps.rules.rules.inUse(orgId);
-      if (!inUse) throw new DesignRefused("not-ready", "No rules are published yet.");
-      await store.startReview(orgId, id, at.version, inUse.version);
+      await store.startReview(orgId, id, at.version, now.rules);
     } else {
       await store.carryOn(orgId, id, byId);
     }
@@ -254,11 +293,12 @@ export function designRoutes(on: On, deps: WorkDeps) {
     if (!review) return noReview(c);
     const { running, hasModel } = await engineStatus(deps.db);
     const list = await asks.list(review.orgId, review.id, param(c, "finding"));
-    const open = running && hasModel;
+    const stop = await deps.terms.stop(review.orgId);
+    const open = running && hasModel && !stop;
     return c.json({
       questions: list,
       left: Math.max(0, MAX_QUESTIONS - list.length),
-      asking: { open, says: open ? null : NO_ENGINE },
+      asking: { open, says: open ? null : (stop ?? NO_ENGINE) },
     });
   });
 

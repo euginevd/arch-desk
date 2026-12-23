@@ -8,3 +8,5 @@
 **/coverage
 evals/check.html
 evals/results
+**/*.test.ts
+**/*.test.tsx

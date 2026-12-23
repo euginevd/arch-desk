@@ -25,6 +25,7 @@ export function someone(role: Role, over: Partial<Me> = {}): Me {
     teams: role === "project_team" ? [{ id: "claims", name: "Claims" }] : [],
     features: ["assurance-team"],
     can: allowed([role]),
+    workLogin: false,
     ...over,
   };
 }
@@ -56,7 +57,6 @@ export function openApp(me: Me, fakes: Fakes = {}) {
   const session = { testAccounts: () => Promise.resolve([]), me: () => Promise.resolve(me) };
   const desk = { start: () => Promise.resolve({ asking: { open: true, says: null }, past: [] }) };
   const api = {
-    settings: {},
     testing: {},
     models: {},
     home: { get: loading },
@@ -66,6 +66,7 @@ export function openApp(me: Me, fakes: Fakes = {}) {
     agents: { teams: loading },
     rules: { standards: loading, rule: loading, setUp: loading },
     ...fakes,
+    settings: { retention: loading, ...fakes.settings },
     desk: { ...desk, ...fakes.desk },
     session: { ...session, ...fakes.session },
   } as unknown as Api;

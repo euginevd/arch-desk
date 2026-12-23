@@ -51,12 +51,36 @@ const RESULTS: Record<string, string> = {
   "go-with-conditions": "go with conditions",
   "no-go": "no-go",
 };
+/** Why a work login was refused. */
+const REFUSED: Record<string, string> = {
+  "no-role": "it has no role here",
+  "email-taken": "someone here already has its email",
+  "already-linked": "it belongs to someone else here",
+  "link-used": "the one-time link was used up",
+  "last-administrator": "it would leave no administrator with a passkey",
+  "someone-else": "a different person came back",
+  "not-recent": "nothing showed they had just signed in",
+  "provider-down": "the sign-in service didn't answer",
+  setup: "single sign-on isn't set up right",
+};
+const ALERTS: Record<string, string> = {
+  queue: "reviews waiting too long",
+  review: "a review that didn't finish",
+  findings: "an agent that's wrong more than usual",
+  "sign-ins": "a jump in failed sign-ins",
+  budget: "the monthly AI budget",
+};
 const result = (d: Detail) => RESULTS[text(d.result)] ?? text(d.result);
 
 export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = {
   // Signing in
-  "auth.sign_in": () => "Signed in with a passkey",
-  "auth.sign_in.refused": () => "Was refused a sign-in, because the passkey didn't check out",
+  // Entries from before there was single sign-on name no method.
+  "auth.sign_in": (d) =>
+    d.method === "work-login" ? "Signed in with their work login" : "Signed in with a passkey",
+  "auth.sign_in.refused": (d) =>
+    d.method === "work-login"
+      ? `Was refused a sign-in with a work login, because ${REFUSED[text(d.why)] ?? "it didn't check out"}`
+      : "Was refused a sign-in, because the passkey didn't check out",
   "auth.enrol.link": (d, n) => `Made a one-time sign-in link for ${n.person(d.person)}`,
   "auth.passkey.add": (d) => `Added a passkey${d.label ? `, ${text(d.label)}` : ""}`,
   "auth.passkey.remove": () => "Removed a passkey",
@@ -65,19 +89,26 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "workspace.name": (d) => `Changed the company name to ${text(d.to)}`,
   "workspace.logo": () => "Changed the company logo",
   "workspace.logo.remove": () => "Removed the company logo",
+  "workspace.retention": (d) =>
+    typeof d.to === "number"
+      ? `Set designs to be deleted after ${count(d.to, "day")}`
+      : "Set designs to be kept for good",
   "module.switch": (d) => {
     const name = TEAMS.find((team) => team.feature === d.feature)?.name ?? text(d.feature);
     return `Turned ${name} ${d.on ? "on" : "off"}`;
   },
   "person.add": (d, n) =>
-    `Added ${n.person(d.person)}${list(d.roles).length ? ` with the ${roles(d.roles)}` : ""}`,
+    `Added ${n.person(d.person)}${d.from === "work-login" ? ", who signed in with their work login" : ""}${list(d.roles).length ? ` with the ${roles(d.roles)}` : ""}`,
+  "person.link": (d, n) =>
+    `Moved ${n.person(d.person)} to their work login${d.passkeys ? ". Their old passkeys stopped working" : ""}`,
   "person.roles": (d, n) => {
     const given = list(d.given).length ? `gave ${n.person(d.person)} the ${roles(d.given)}` : "";
     const taken = list(d.taken).length
       ? `took away ${given ? "their" : `${n.person(d.person)}'s`} ${roles(d.taken)}`
       : "";
     const words = several([given, taken].filter(Boolean));
-    return words.charAt(0).toUpperCase() + words.slice(1);
+    const from = d.from === "work-login" ? ", because their work login says so" : "";
+    return words.charAt(0).toUpperCase() + words.slice(1) + from;
   },
   "person.teams": (d, n) => {
     const joined = several(list(d.joined).map(n.team));
@@ -96,8 +127,13 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     typeof d.monthlyUsd === "number"
       ? `Set the monthly AI budget to US$${text(d.monthlyUsd)}`
       : "Took away the monthly AI budget",
+  "models.provider.confirm": (d) =>
+    `Confirmed what the AI model's provider keeps, as checked on ${day(d.checkedOn)}`,
   "models.test": (d) => `Started an accuracy test of ${text(d.model)}`,
   "models.test-stop": (d) => `Stopped accuracy test ${short(d.test)}`,
+
+  // Alerts
+  "alert.handle": (d) => `Marked an alert as handled: ${ALERTS[text(d.kind)] ?? text(d.kind)}`,
 
   // Rules
   "rules.connect": (d) => `Connected the rules to ${text(d.repo)}, branch ${text(d.branch)}`,
@@ -112,6 +148,8 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
 
   // Designs and decisions
   "design.submit": (d) => `Sent in design ${text(d.design)}, version ${text(d.version)}`,
+  "design.text-deleted": (d) =>
+    `Deleted the text of design ${text(d.design)}, version ${text(d.version)}, after ${count(d.days, "day")}`,
   "review.load": (d) =>
     `Loaded a review from a coding agent as design ${text(d.design)}, version ${text(d.version)}${
       d.rules === d.rulesInUse
@@ -195,6 +233,8 @@ export async function auditPage(
   db: Db,
   orgId: string,
   before: number | null,
+  /** Actions to leave out. */
+  without: readonly string[] = [],
 ): Promise<{ entries: AuditEntry[]; next: number | null }> {
   const { rows } = await db.query<{
     id: string | number;
@@ -205,11 +245,11 @@ export async function auditPage(
   }>(
     `SELECT l.id, l.at, p.name AS by, l.action, l.detail
        FROM audit_log l LEFT JOIN people p ON p.id = l.actor_id
-      WHERE ($2::bigint IS NULL OR l.id < $2::bigint)
+      WHERE ($2::bigint IS NULL OR l.id < $2::bigint) AND l.action <> ALL($4::text[])
         AND (l.org_id = $1 OR (l.org_id IS NULL AND EXISTS (
               SELECT 1 FROM person_roles r WHERE r.person_id = l.actor_id AND r.org_id = $1)))
       ORDER BY l.id DESC LIMIT $3`,
-    [orgId, before, AUDIT_PAGE + 1],
+    [orgId, before, AUDIT_PAGE + 1, without],
   );
   const page = rows.slice(0, AUDIT_PAGE);
   const names = await namesFor(

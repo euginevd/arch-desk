@@ -4,7 +4,8 @@ import type { Level } from "@arch-desk/schemas";
 import { z } from "zod";
 import { agentLabel } from "./board.ts";
 import type { Db } from "./db.ts";
-import { DesignRefused, designs } from "./designs.ts";
+import { secret } from "./vault.ts";
+import { DesignRefused, designs, TEXT_GONE } from "./designs.ts";
 import { rules } from "./rules.ts";
 
 // What people say back about a finding: a project team says it's fixed, a named architect says
@@ -148,7 +149,7 @@ export function feedback(db: Db) {
              VALUES ($1, $2, $3, $4)
              ON CONFLICT (review_id, finding_id) DO UPDATE
                SET note = EXCLUDED.note, claimed_by = EXCLUDED.claimed_by, claimed_at = now()`,
-            [...key, input.note, input.byId],
+            [...key, secret(input.note), input.byId],
           );
         }
         await audit(
@@ -201,7 +202,7 @@ export function feedback(db: Db) {
            ON CONFLICT (review_id, finding_id) DO UPDATE
              SET is_right = EXCLUDED.is_right, note = EXCLUDED.note,
                  marked_by = EXCLUDED.marked_by, marked_at = now()`,
-          [at.reviewId, at.findingId, input.right, input.note, input.byId],
+          [at.reviewId, at.findingId, input.right, secret(input.note), input.byId],
         );
         await audit(tx, input.byId, orgId, "finding.mark", {
           design: found.design_id,
@@ -246,6 +247,7 @@ export function feedback(db: Db) {
           throw new DesignRefused("wrong", `${miss.rule} isn't in the rules this review used.`);
         }
       }
+      if (at.textDeletedAt) throw new DesignRefused("not-ready", TEXT_GONE);
       if (!quoteIsIn(at.text, miss.quote)) {
         throw new DesignRefused(
           "wrong",
@@ -274,11 +276,11 @@ export function feedback(db: Db) {
             miss.rule,
             miss.level,
             miss.agent,
-            miss.title,
-            miss.where,
-            miss.quote,
-            miss.why,
-            miss.fix,
+            secret(miss.title),
+            secret(miss.where),
+            secret(miss.quote),
+            secret(miss.why),
+            secret(miss.fix),
             byId,
           ],
         );
@@ -317,6 +319,7 @@ export function feedback(db: Db) {
       const miss = toMiss(rows[0]);
       const at = await store.version(orgId, miss.design.id, miss.design.version);
       if (!at) return null;
+      if (at.textDeletedAt) throw new DesignRefused("not-ready", TEXT_GONE);
       const expected = {
         title: miss.title,
         about: `Written from a problem the ${agentLabel(miss.agent).toLowerCase()} missed.`,

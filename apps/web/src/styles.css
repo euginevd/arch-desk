@@ -168,6 +168,12 @@
   border-top: 1px solid var(--line-2);
 }
 
+.person-menu-version {
+  margin: 10px 0 0;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
 .workspace-tile {
   display: grid;
   flex: none;
@@ -521,6 +527,23 @@
   font-size: var(--text-small);
 }
 
+.demo-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.demo-user > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  line-height: 1.35;
+}
+
+.button + .demo-title {
+  margin-top: 16px;
+}
+
 .demo ul {
   display: grid;
   gap: 8px;
@@ -563,6 +586,20 @@
   .signin-card {
     gap: 9px;
     padding: 22px 30px 20px;
+  }
+
+  .demo-user,
+  .demo ul {
+    margin-bottom: 8px;
+  }
+
+  .button + .demo-title {
+    margin-top: 10px;
+  }
+
+  .demo ul {
+    gap: 5px;
+    margin-block: 6px 0;
   }
 
   .workspace:has(.signin) {
@@ -1215,9 +1252,13 @@
 /* ---------- Phones ---------- */
 
 @media (max-width: 640px) {
-  /* The company's name is still in the menu under the person. */
+  /* Hidden from view, but it's still the button's name for a screen reader. */
   .who-name {
-    display: none;
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
 
   .signin-card {

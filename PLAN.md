@@ -12,11 +12,11 @@ This page says what's built today, what's still planned and the order of work.
 | Agents | Architecture Team's five, and six for the go-live review, each in its own versioned folder | Three teams of five |
 | Rules | The organisation's own, read from its Git repo, connected and published in the web app | Rules from other places |
 | Decision | A drafted decision record for each design. Go, go with conditions or no-go for an AI system. Signed records are locked | A plan for the whole organisation |
-| Sign-in | Passkeys for the architect, five roles checked by the server, and a demo where anyone picks a role | Single sign-on |
+| Sign-in | Passkeys, five roles checked by the server, and a demo with one-click sign-in. Single sign-on with Microsoft Entra ID, as code | A try on a real tenant |
 | Web app | One app, where a person's role decides what they see, with Ask the desk and a demo | A Portfolio page |
 | Coding agents | The same design review as skills, tested in Claude Code | Testing in Codex and Grok Build |
 | Engine | Its own container, with 10 reviews side by side | More kinds of review |
-| Where it runs | One machine, with Docker | The organisation's own cloud too |
+| Where it runs | One machine, with Docker, daily tested backups and a version to go back to | The organisation's own cloud too |
 
 ## 2. Scope
 
@@ -126,12 +126,12 @@ One GitHub issue for each step holds what to build and its "Done when". Steps ru
 
 | Step | What it does |
 | --- | --- |
-| [ARC-33](https://github.com/euginevd/arch-desk/issues/103) | Add single sign-on |
-| [ARC-34](https://github.com/euginevd/arch-desk/issues/104) | Close the security gaps |
-| [ARC-35](https://github.com/euginevd/arch-desk/issues/105) | Add monitoring, budgets and the administrator's Home |
-| [ARC-36](https://github.com/euginevd/arch-desk/issues/106) | Add backups, releases that go back and incident guides |
-| [ARC-37](https://github.com/euginevd/arch-desk/issues/107) | Publish the containers |
-| [ARC-38](https://github.com/euginevd/arch-desk/issues/108) | Check the requirements |
+| [ARC-33](https://github.com/euginevd/arch-desk/issues/103) | Add single sign-on (done) |
+| [ARC-34](https://github.com/euginevd/arch-desk/issues/104) | Close the security gaps (done) |
+| [ARC-35](https://github.com/euginevd/arch-desk/issues/105) | Add monitoring, budgets and the administrator's Home (done) |
+| [ARC-36](https://github.com/euginevd/arch-desk/issues/106) | Add backups, releases that go back and incident guides (done) |
+| [ARC-37](https://github.com/euginevd/arch-desk/issues/107) | Publish the containers (ready, not published yet) |
+| [ARC-38](https://github.com/euginevd/arch-desk/issues/108) | Check the requirements (done) |
 | [ARC-39](https://github.com/euginevd/arch-desk/issues/109) | Review the three Reef designs |
 
 ### Assurance

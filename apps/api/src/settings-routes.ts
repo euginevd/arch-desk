@@ -4,7 +4,9 @@ import { z } from "zod";
 import { auditPage } from "./audit-words.ts";
 import { FEATURES, setFeature, TEAMS } from "./catalogue.ts";
 import type { Db } from "./db.ts";
+import { spend } from "./limits.ts";
 import { people, PeopleRefused } from "./people.ts";
+import { KEEP_DAYS, retention } from "./retention.ts";
 import { ROLE_WORDS, ROLES } from "./roles.ts";
 import { fresh, json, check, type On, stale, type WorkContext } from "./work.ts";
 
@@ -18,6 +20,15 @@ export const settingsLimit = bodyLimit({
 });
 
 const NameSchema = z.strictObject({ name: z.string().trim().min(1, "Give a name.").max(60) });
+const KeepSchema = z.strictObject({
+  /** Days, or null to keep every design for good. */
+  days: z
+    .number()
+    .int()
+    .min(KEEP_DAYS.least, `Give ${String(KEEP_DAYS.least)} days or more.`)
+    .max(KEEP_DAYS.most, `Give ${String(KEEP_DAYS.most)} days at most.`)
+    .nullable(),
+});
 const SwitchSchema = z.strictObject({ on: z.boolean() });
 const AccessSchema = z.strictObject({
   roles: z
@@ -50,6 +61,7 @@ export function pictureType(bytes: Uint8Array): string | null {
 
 export function settingsRoutes(on: On, db: Db) {
   const who = people(db);
+  const keeps = retention(db);
   const org = (c: WorkContext) => c.get("worker").orgId;
   const actor = (c: WorkContext) => c.get("worker").id;
   const audit = (tx: Db, c: WorkContext, action: string, detail: Record<string, unknown>) =>
@@ -74,6 +86,7 @@ export function settingsRoutes(on: On, db: Db) {
   });
 
   on("PUT", "/settings/workspace/logo", "workspace.manage", async (c) => {
+    await spend(db, "uploads", actor(c));
     const bytes = new Uint8Array(await c.req.arrayBuffer());
     const type = pictureType(bytes);
     if (!type) return c.json({ error: "Send a PNG, JPEG or WebP picture." }, 400);
@@ -101,6 +114,20 @@ export function settingsRoutes(on: On, db: Db) {
       if (rows.length) await audit(tx, c, "workspace.logo.remove", {});
     });
     return c.body(null, 204);
+  });
+
+  // How long designs are kept. Deleting can't be undone, so changing it needs a recent sign-in.
+  on("GET", "/settings/retention", "workspace.manage", async (c) => {
+    const asked = Number(c.req.query("days"));
+    const asIf = KeepSchema.safeParse({ days: asked }).success ? asked : undefined;
+    return c.json({ ...KEEP_DAYS, ...(await keeps.get(org(c), asIf)) });
+  });
+
+  on("PUT", "/settings/retention", "workspace.manage", async (c) => {
+    if (!fresh(c)) return stale(c);
+    const { days } = check(KeepSchema, await json(c));
+    await keeps.set(org(c), days, actor(c));
+    return c.json({ ...KEEP_DAYS, ...(await keeps.get(org(c))) });
   });
 
   on("GET", "/workspace/logo", "own.workspace", async (c) => {

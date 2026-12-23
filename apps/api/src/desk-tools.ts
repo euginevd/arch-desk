@@ -5,7 +5,7 @@ import { auditPage } from "./audit-words.ts";
 import type { Db } from "./db.ts";
 import { type DesignPage, designView } from "./design-view.ts";
 import type { Seen } from "./desk-answer.ts";
-import { type Decision, designs } from "./designs.ts";
+import { type Decision, designs, TEXT_GONE } from "./designs.ts";
 import { reviewBody } from "./go-live-view.ts";
 import { home } from "./home.ts";
 import { reviews } from "./reviews.ts";
@@ -183,6 +183,7 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
           stuck: at.stuck?.reason ?? null,
           waiting: at.waiting,
           toAdd: at.add,
+          textDeleted: at.textDeleted ? TEXT_GONE : null,
           sections: at.sections.map(({ id, heading }) => ({ id, heading: cut(heading, 200) })),
           review: review && {
             status: review.status,
@@ -238,6 +239,7 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
       ({ design, section }) => `section ${section.slice(2)} of design ${design}`,
       async ({ design, section, version }, worker) => {
         const at = await openDesign(worker, design, version);
+        if (at?.textDeleted) return { note: TEXT_GONE };
         const found = at?.sections.find((each) => each.id === section);
         if (!at || !found) return NOT_FOUND;
         return {

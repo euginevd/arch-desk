@@ -7,7 +7,9 @@ import "./WorkRows.css";
 
 export interface Work {
   key: string;
-  href: string;
+  /** Where the row leads. One with onOpen opens something here instead. */
+  href?: string;
+  onOpen?: () => void;
   id: string;
   title: string;
   sub: string;
@@ -17,6 +19,21 @@ export interface Work {
   agent?: boolean;
   badge: { tone: Tone; says: string };
   stage?: ReactNode;
+}
+
+function Row({ href: to, onOpen, children }: Pick<Work, "href" | "onOpen"> & Children) {
+  return onOpen ? (
+    <button type="button" className="work-row" onClick={onOpen}>
+      {children}
+    </button>
+  ) : (
+    <a className="work-row" href={to}>
+      {children}
+    </a>
+  );
+}
+interface Children {
+  children: ReactNode;
 }
 
 /** A heading over some rows, with how many are waiting or a few words. */
@@ -38,7 +55,7 @@ export function ListHead({
   );
 }
 
-/** One row for each thing. The whole row is the link. `firstUp` marks the first as the next to do. */
+/** One row for each thing. The whole row is the link, or the button. `firstUp` marks the first as the next to do. */
 export function WorkRows({
   label,
   rows,
@@ -52,7 +69,7 @@ export function WorkRows({
     <ul className={firstUp ? "work-rows first-up" : "work-rows"} aria-label={label}>
       {rows.map((row) => (
         <li key={row.key}>
-          <a className="work-row" href={row.href}>
+          <Row {...row}>
             <span className="work-id">{row.id}</span>
             <span className="work-what">
               <b>{row.title}</b>
@@ -69,7 +86,7 @@ export function WorkRows({
             <span className="work-due">
               <Badge tone={row.badge.tone}>{row.badge.says}</Badge>
             </span>
-          </a>
+          </Row>
         </li>
       ))}
     </ul>
