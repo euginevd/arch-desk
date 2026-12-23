@@ -620,7 +620,7 @@ export function designs(db: Db) {
       asked_note: string | null;
     }>(
       // An extension covers the same finding, so a request for the fix stays with it.
-      `SELECT e.*, e.ends_on::text AS ends_on, p.name AS by_name, e.ends_on - current_date AS days_left,
+      `SELECT e.*, e.ends_on::text AS ends_on, p.name AS by_name, e.ends_on - (now() AT TIME ZONE 'Australia/Sydney')::date AS days_left,
               d.name AS design_name, t.id AS team_id, t.name AS team_name, f.level,
               r.id AS decision_id, r.status AS decision_status,
               q.asked_by, q.asked_at, q.note AS asked_note
@@ -1469,7 +1469,7 @@ export function designs(db: Db) {
           `INSERT INTO design_exceptions
              (org_id, design_id, review_id, finding_id, rule, title, reason, accepted_by, ends_on, extends)
            SELECT org_id, design_id, review_id, finding_id, rule, title, $3, $4,
-                  GREATEST(ends_on, current_date) + 30, id
+                  GREATEST(ends_on, (now() AT TIME ZONE 'Australia/Sydney')::date) + 30, id
              FROM design_exceptions e
             WHERE org_id = $1 AND id = $2
               AND NOT EXISTS (SELECT 1 FROM design_exceptions n WHERE n.extends = e.id)

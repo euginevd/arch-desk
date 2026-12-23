@@ -219,7 +219,10 @@ export async function loadDemoAml(db: Db, files: FileStore): Promise<boolean> {
 }
 
 export const inDays = (days: number) =>
-  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  // In Sydney, where the days left are counted.
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(
+    Date.now() + days * 86_400_000,
+  );
 
 /** What the made-up designs are made with: the same code the app uses, with no model called. */
 export function demoDesigns(tx: Db, files: FileStore, inUse: InUse) {
