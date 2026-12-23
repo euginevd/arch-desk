@@ -81,7 +81,7 @@ The rest of this page is *proposed*, apart from what's in [Decisions 1](decision
 | Part | What it does | Today |
 | --- | --- | --- |
 | Web app | Everything people see in a browser | Built for go-live reviews |
-| Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is new |
+| Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is built as code, and not tried on a real tenant yet |
 | Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, but it expects an AI system |
 | Checks | The plain code checks, starting at intake | Built for go-live reviews |
 | Teams | The agents, with a switch for each add-on team | The switches, and six old agents to reshape ([Plan](../PLAN.md)) |

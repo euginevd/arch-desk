@@ -34,16 +34,18 @@ Each role gets this:
 | Threat | What stops it | Today |
 | --- | --- | --- |
 | A design or a repo carries planted instructions | It reaches the model marked as data, and code checks every answer has the right shape and points at something real | Built |
-| An agent reaches something it shouldn't | The engine checks every tool call in code. The agent has no open internet, and calls only approved addresses | Built for test targets |
-| The wrong person signs | Roles, passkeys and an audit entry for every sign-off | Built. Single sign-on is new |
-| The assistant does something the person didn't mean | It has only that person's access, and nothing is signed or sent until they confirm it | New |
-| The demo's test login is left on in a real install | The server won't start with it on, unless the whole install is set up as a demo with its own made-up data | Built for a local machine. An online demo is new |
-| A design leaks through the AI model | The provider agrees not to keep designs or train on them | New |
+| An agent reaches something it shouldn't | The engine checks every tool call in code. The agent has no open internet, and calls only approved addresses | Built |
+| The wrong person signs | Roles, passkeys and an audit entry for every sign-off | Built. Single sign-on is built as code, and not tried on a real tenant yet |
+| The assistant does something the person didn't mean | It has only that person's access, and nothing is signed or sent until they confirm it | Built |
+| The demo's test login is left on in a real install | The server won't start with it on, unless the whole install is set up as a demo with its own made-up data | Built. Anyone who can open a demo can sign in as anyone, so put one online with no model key, or a small monthly budget |
+| A design leaks through the AI model | The provider agrees not to keep designs or train on them | An administrator has to confirm the terms before a real design goes to the model. The agreement itself is between the organisation and the provider |
 | A secret leaks | Secrets are sealed when stored, and never put in a prompt or a log | Built |
-| Someone floods it with reviews | A limit for each person and for the whole app | New |
-| A release is tampered with | Container images are signed, and list what's inside them | New |
+| Someone floods it with reviews | A limit for each person and for the whole app | Built |
+| A release is tampered with | Container images are signed, and list what's inside them | Written, and it runs with the first publish |
 
 ## 4. Confidentiality
+
+All three are built. [Start](start.md) and [Backups](backups.md) say how to look after the keys.
 
 - **Encryption:** designs and records are encrypted when stored and when sent. In Self-hosted, the organisation can use its own key.
 - **Logs:** they hold IDs, never the text of a design.
