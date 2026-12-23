@@ -43,12 +43,13 @@ describe("health", () => {
 });
 
 describe("demo sign-in", () => {
-  it("lists one account for each role", async () => {
+  it("lists the demo user, then one account for each role", async () => {
     const list = (await (await app.request("/api/work/test-accounts")).json()) as {
       label: string;
       name: string;
     }[];
     expect(list.map((each) => [each.label, each.name])).toEqual([
+      ["Demo user", "Casey Morgan"],
       ["Project team", "Tom Walsh"],
       ["Named architect", "Alex Reid"],
       ["Rules owner", "Mei Tanaka"],

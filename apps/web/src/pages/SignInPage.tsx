@@ -1,4 +1,14 @@
-import { AppShell, Badge, Button, ErrorNotice, Field, Input, Loading, Notice } from "@arch-desk/ui";
+import {
+  AppShell,
+  Avatar,
+  Badge,
+  Button,
+  ErrorNotice,
+  Field,
+  Input,
+  Loading,
+  Notice,
+} from "@arch-desk/ui";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { ArrowLeft, Building2, KeyRound, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useState } from "react";
@@ -18,6 +28,9 @@ interface SignInPageProps {
   token: string | null;
   onSignedIn: (me: Me) => void;
 }
+
+/** The account that signs in with one click (apps/api/src/accounts.ts). */
+const DEMO_USER = "demo-user";
 
 export function SignInPage({ api, checking, problem, token, onSignedIn }: SignInPageProps) {
   const ids = useId();
@@ -106,6 +119,9 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
   }
 
   const message = error ?? problem;
+  const demo = accounts.length > 0 && !token;
+  const demoUser = accounts.find((each) => each.key === DEMO_USER);
+  const roles = accounts.filter((each) => each !== demoUser);
   // One main button: the work login where there is one, else the passkey.
   const workButton = workLogin && (!token || enrolling) && (
     <Button wide disabled={busy !== null} onClick={() => void goToWork()}>
@@ -138,6 +154,63 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
               <Loading>Checking your sign-in…</Loading>
             ) : (
               <>
+                {message && <ErrorNotice>{message}</ErrorNotice>}
+
+                {demo && (
+                  <div className="demo" role="group" aria-labelledby={`${ids}-demo`}>
+                    {demoUser && (
+                      <>
+                        <div className="demo-user">
+                          <Avatar name={demoUser.name} />
+                          <span>
+                            <span className="demo-name">{demoUser.name}</span>
+                            <span className="demo-sub">
+                              The demo user, with every role. There's no password.
+                            </span>
+                          </span>
+                          <Badge>Demo</Badge>
+                        </div>
+                        <Button
+                          wide
+                          disabled={busy !== null}
+                          onClick={() =>
+                            void signIn(demoUser.key, () => api.testSignIn(demoUser.key), inWords)
+                          }
+                        >
+                          {busy === demoUser.key
+                            ? "Signing in…"
+                            : `Continue as ${demoUser.name.split(" ")[0] ?? demoUser.name}`}
+                        </Button>
+                      </>
+                    )}
+                    <p id={`${ids}-demo`} className="demo-title">
+                      Or try one role
+                    </p>
+                    <ul>
+                      {roles.map((account) => (
+                        <li key={account.key}>
+                          <span>
+                            <span className="demo-name">{account.label}</span>
+                            <span className="demo-sub">{account.name}</span>
+                          </span>
+                          <Button
+                            variant="secondary"
+                            disabled={busy !== null}
+                            small
+                            aria-label={`Try it as ${account.label.toLowerCase()}`}
+                            onClick={() =>
+                              void signIn(account.key, () => api.testSignIn(account.key), inWords)
+                            }
+                          >
+                            {busy === account.key ? "Signing in…" : "Try it"}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="fine">Everything in the demo is made up.</p>
+                  </div>
+                )}
+
                 {workButton}
                 {workButton && enrolling && (
                   <p className="fine">
@@ -184,7 +257,7 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
                 ) : (
                   <Button
                     wide
-                    variant={workButton ? "secondary" : "primary"}
+                    variant={workButton || demo ? "secondary" : "primary"}
                     disabled={busy !== null || !supported}
                     onClick={() =>
                       void signIn("passkey", () => api.passkeySignIn(), passkeyProblem)
@@ -200,48 +273,17 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
                     Safari or Firefox.
                   </ErrorNotice>
                 )}
-                <Notice
-                  tone="accent"
-                  icon={<ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />}
-                >
-                  Your passkey stays on your device: Face ID, Touch ID, Windows Hello or a security
-                  key.
-                </Notice>
-
-                {message && <ErrorNotice>{message}</ErrorNotice>}
-
-                {accounts.length > 0 && (
-                  <div className="demo" role="group" aria-labelledby={`${ids}-demo`}>
-                    <p id={`${ids}-demo`} className="demo-title">
-                      Or pick a role to try
-                      <Badge>Demo</Badge>
-                    </p>
-                    <ul>
-                      {accounts.map((account) => (
-                        <li key={account.key}>
-                          <span>
-                            <span className="demo-name">{account.label}</span>
-                            <span className="demo-sub">{account.name}</span>
-                          </span>
-                          <Button
-                            variant="secondary"
-                            disabled={busy !== null}
-                            small
-                            aria-label={`Try it as ${account.label.toLowerCase()}`}
-                            onClick={() =>
-                              void signIn(account.key, () => api.testSignIn(account.key), inWords)
-                            }
-                          >
-                            {busy === account.key ? "Signing in…" : "Try it"}
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="fine">Everything in the demo is made up.</p>
-                  </div>
+                {!demo && (
+                  <Notice
+                    tone="accent"
+                    icon={<ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />}
+                  >
+                    Your passkey stays on your device: Face ID, Touch ID, Windows Hello or a
+                    security key.
+                  </Notice>
                 )}
 
-                {!token && (
+                {!token && !demo && (
                   <p className="fine">
                     {workButton
                       ? "New here? Use your work login. It works once someone gives you a role in your organisation's directory."
