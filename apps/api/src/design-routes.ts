@@ -4,8 +4,8 @@ import {
   type DesignFile,
   intake,
   readAnyFile,
-  sensitive,
-  steering,
+  gate as stopsIn,
+  whyNot,
   WHAT_TO_ADD,
 } from "@arch-desk/checks";
 import { readDesignRepo, type RepoReader } from "@arch-desk/engine";
@@ -22,6 +22,7 @@ import { waitingFor } from "./budget.ts";
 import { designView } from "./design-view.ts";
 import { DESIGN_REVIEW, DesignRefused, designs, type Submission, sha256 } from "./designs.ts";
 import type { FileStore } from "./files.ts";
+import { inputGate } from "./gate.ts";
 import { feedback } from "./feedback.ts";
 import { NotInstalled, REPO_REF } from "./github.ts";
 import { engineStatus } from "./jobs.ts";
@@ -114,20 +115,49 @@ export function designRoutes(on: On, deps: WorkDeps) {
   const view = designView(deps.db, deps.terms);
   const said = feedback(deps.db);
   const asks = questions(deps.db, deps.terms);
+  const gate = inputGate(deps.db);
 
   const opens = (worker: Worker, id: string) => opensDesign(store, worker, id);
   const noDesign = (c: WorkContext) => c.json({ error: "No such design." }, 404);
+
+  /** Intake's answer, refused when there's more than the agents can be given, or the gate stops it. */
+  async function whole<T extends { text: string }>(
+    who: Worker,
+    found: T,
+    files: readonly DesignFile[],
+  ): Promise<T> {
+    if (found.text.length > DESIGN_LIMITS.text) {
+      throw new BadBody("That's too long to review as one design. Send only the design itself.");
+    }
+    if (!found.text) throw new BadBody("There's nothing in there to read.");
+    // Sent straight in, so nobody has said it's a false alarm. A draft is where they can.
+    const unseen = files.flatMap((file) => file.unseen ?? []);
+    const buried = files.flatMap((file) => file.buried ?? []);
+    const stops = stopsIn(found.text, unseen, buried);
+    if (whyNot(stops[0])) {
+      await gate.record(who, "design", stops);
+      const [{ says, shown } = { says: "", shown: "" }] = stops;
+      throw new BadBody(
+        `${says} (${shown}) looks to be in there, so nothing was saved. Take it out and send it again, or upload it from Home if it's a false alarm.`,
+      );
+    }
+    return found;
+  }
 
   /** Reads what was sent, and runs intake on it. No model is called. */
   async function read(
     c: WorkContext,
   ): Promise<{ fields: unknown; submission: Omit<Submission, "stage" | "byId">; keep: Keep }> {
-    const { orgId, id } = c.get("worker");
+    const worker = c.get("worker");
+    const { orgId, id } = worker;
     await spend(deps.db, "uploads", id);
     if (c.req.header("Content-Type")?.startsWith("multipart/form-data")) {
       const form = await c.req.parseBody({ all: true });
-      const { names, read, keep } = await readFiles(form, deps.files, orgId);
-      const found = whole(intake(read));
+      const { names, read, keep } = await gate.reading(worker, () =>
+        readFiles(form, deps.files, orgId),
+      );
+      await gate.marking(worker, read);
+      const found = await whole(worker, intake(read), read);
       const kind = read.every((file) => file.diagram)
         ? ("diagram" as const)
         : ("document" as const);
@@ -137,10 +167,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
           ...found,
           source: { kind, files: names, sha256: sha256(found.text) },
           files: [],
-          steering: steering(
-            found.text,
-            read.flatMap((file) => file.unseen ?? []),
-          ),
+          steering: [],
         },
         // Kept only once the rest of what was sent is right, so a refused design leaves nothing.
         keep,
@@ -149,13 +176,14 @@ export function designRoutes(on: On, deps: WorkDeps) {
     const fields = await json(c);
     const { repo, branch, path } = check(RepoSchema, fields);
     const { commit, reader } = await openRepo(deps.rules, repo, branch);
-    const files = await readDesignRepo(reader, path);
-    const found = whole(intake(files));
+    const files = await gate.reading(worker, () => readDesignRepo(reader, path));
+    await gate.marking(worker, files);
+    const found = await whole(worker, intake(files), files);
     return {
       fields,
       submission: {
         ...found,
-        steering: steering(found.text),
+        steering: [],
         source: { kind: "repo", repo, commit, files: files.map((file) => file.name) },
         files: [],
       },
@@ -225,6 +253,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
     if (!own || (!team && worker.teams.length > 1)) {
       return c.json({ error: team ? "You're not on that team." : "Say which team it's for." }, 400);
     }
+    await gate.words(worker, "design", name);
     const design = { name, teamId: own.id, aiSystem };
     await countReview(c, submission.missing);
     const sent = { ...submission, files: await keep(), stage, byId: worker.id };
@@ -297,6 +326,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
     // Only its own team can say so, even when the person can see others.
     if (!teams.some((own) => own.id === team)) return noReview(c);
     const body = check(FixedSchema, await json(c));
+    if (body.fixed) await gate.words(c.get("worker"), "note", body.note);
     await said.claimFixed(orgId, findingAt(c), { note: body.fixed ? body.note : null, byId });
     return c.body(null, 204);
   });
@@ -319,6 +349,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
     const review = await reviewOf(c);
     if (!review) return noReview(c);
     const { about, question, agent } = check(AskSchema, await json(c));
+    await gate.words(c.get("worker"), "question", question);
     const asked = await asks.ask(review.orgId, findingAt(c), {
       about,
       question: question ?? null,
@@ -358,22 +389,6 @@ export function designRoutes(on: On, deps: WorkDeps) {
   });
 
   return { countReview, received };
-}
-
-/** Intake's answer, refused when there's more than the agents can be given. */
-function whole<T extends { text: string }>(found: T): T {
-  if (found.text.length > DESIGN_LIMITS.text) {
-    throw new BadBody("That's too long to review as one design. Send only the design itself.");
-  }
-  if (!found.text) throw new BadBody("There's nothing in there to read.");
-  // Sent straight in, so nobody has said it's a false alarm. A draft is where they can.
-  const [slip] = sensitive(found.text);
-  if (slip) {
-    throw new BadBody(
-      `${slip.says} (${slip.shown}) looks to be in there, so nothing was saved. Take it out and send it again, or upload it from Home if it isn't one.`,
-    );
-  }
-  return found;
 }
 
 /** A design's repo at the commit the branch points at now, read only. */

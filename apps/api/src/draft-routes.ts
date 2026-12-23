@@ -1,8 +1,9 @@
-import { DESIGN_LIMITS, intake, SECTION_IDS, sensitive, wordFile } from "@arch-desk/checks";
+import { DESIGN_LIMITS, intake, SECTION_IDS, wordFile } from "@arch-desk/checks";
 import { z } from "zod";
 import { readFiles } from "./design-routes.ts";
 import { DesignRefused, designs, sha256 } from "./designs.ts";
 import { drafts, startedFrom } from "./drafts.ts";
+import { inputGate } from "./gate.ts";
 import { spend } from "./limits.ts";
 import type { Worker } from "./roles.ts";
 import { WORD_TYPE } from "./template-routes.ts";
@@ -60,15 +61,10 @@ interface Sending {
   received: (c: WorkContext, saved: { id: string; version: number }) => Promise<Response>;
 }
 
-/** A name isn't sealed, and it goes to the agents, so nothing private can be in it. */
-function cleanName(name: string): string {
-  if (sensitive(name).length) throw new BadBody("Take the private details out of the name.");
-  return name;
-}
-
 export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: Sending) {
   const store = drafts(deps.db, deps.terms);
   const sent = designs(deps.db);
+  const gate = inputGate(deps.db);
 
   const teamOf = (worker: Worker, team: string | undefined) => {
     const own = team ? worker.teams.find((each) => each.id === team) : worker.teams[0];
@@ -110,14 +106,16 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
       ({ name, aiSystem } = design);
       teamId = team;
     }
-    cleanName(name);
-    const [slip] = sensitive(input.said ?? "");
-    if (slip) {
-      throw new BadBody(`${slip.says} (${slip.shown}) is in there. Take it out and send it again.`);
-    }
-    let from = { body: "", files: [], pictures: false, unseen: [] } as Parameters<
-      typeof store.start
-    >[2];
+    // A name isn't sealed, and it goes to the agents.
+    await gate.words(worker, "draft", name, input.said);
+    let from = {
+      body: "",
+      files: [],
+      pictures: false,
+      unseen: [],
+      buried: [],
+      marking: null,
+    } as Parameters<typeof store.start>[2];
     if (input.design && input.fromDesign && !form) {
       // One each: opening it again carries on where they were.
       const open = await store.openFor(worker, input.design);
@@ -129,17 +127,22 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
         files: await store.filesOf(input.design, now.version),
         pictures: false,
         unseen: [],
+        buried: [],
+        marking: null,
       };
     }
     if (form) {
       await spend(deps.db, "uploads", worker.id);
-      const { read, keep } = await readFiles(form, deps.files, worker.orgId);
+      const { read, keep } = await gate.reading(worker, () =>
+        readFiles(form, deps.files, worker.orgId),
+      );
+      const marking = await gate.marking(worker, read);
       const start = startedFrom(read);
       if (start.body.length > DESIGN_LIMITS.text) {
         throw new BadBody("That's too long to review as one design. Send only the design itself.");
       }
       if (!start.body) throw new BadBody("There's nothing in there to read.");
-      from = { ...start, files: await keep() };
+      from = { ...start, marking, files: await keep() };
     }
     const id = await store.start(
       worker,
@@ -158,7 +161,8 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
   on("PUT", "/drafts/:id", "designs.submit", async (c) => {
     const worker = c.get("worker");
     const { name, team, aiSystem } = check(DetailsSchema, await json(c));
-    const to = { name: cleanName(name), teamId: teamOf(worker, team), aiSystem };
+    await gate.words(worker, "draft", name);
+    const to = { name, teamId: teamOf(worker, team), aiSystem };
     return c.json(await store.rename(worker, param(c, "id"), to));
   });
 
@@ -176,6 +180,7 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
   on("POST", "/drafts/:id/ask", "designs.submit", async (c) => {
     const worker = c.get("worker");
     const input = check(AskSchema, await json(c));
+    await gate.words(worker, "draft", input.said);
     await spend(deps.db, "drafts", worker.id);
     return c.json(await store.ask(worker, param(c, "id"), input), 202);
   });
@@ -199,6 +204,7 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
     const worker = c.get("worker");
     const finding = check(FindingId, param(c, "finding"));
     const { said } = check(FixSchema, await json(c));
+    await gate.words(worker, "draft", said);
     await spend(deps.db, "drafts", worker.id);
     return c.json(await store.ask(worker, param(c, "id"), { section: null, said, finding }), 202);
   });
@@ -206,12 +212,14 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
   on("POST", "/drafts/:id/findings/:finding/pass", "designs.submit", async (c) => {
     const finding = check(FindingId, param(c, "finding"));
     const { to, question } = check(PassSchema, await json(c));
+    await gate.words(c.get("worker"), "note", question);
     return c.json(await store.pass(c.get("worker"), param(c, "id"), finding, to, question));
   });
 
   on("GET", "/asks", "designs.submit", async (c) => c.json(await store.asks(c.get("worker"))));
   on("PUT", "/asks/:id", "designs.submit", async (c) => {
     const { answer } = check(z.strictObject({ answer: Words(2000) }), await json(c));
+    await gate.words(c.get("worker"), "note", answer);
     await store.answer(c.get("worker"), param(c, "id"), answer);
     return c.body(null, 204);
   });

@@ -21,6 +21,7 @@ import type { FileStore } from "./files.ts";
 import { NoSuchRef, NotInstalled, TooManyCalls } from "./github.ts";
 import { type GoLiveDeps, goLiveRoutes } from "./go-live-routes.ts";
 import { handleAlert } from "./alerts.ts";
+import { gateRoutes } from "./gate.ts";
 import { home } from "./home.ts";
 import { failureOf, log, traceFromId, traceOf } from "./log.ts";
 import { addressKey, callerAddress, LimitReached, spend } from "./limits.ts";
@@ -211,6 +212,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   routes.use("/settings/*", settingsLimit);
   settingsRoutes(on, deps.db);
   securityRoutes(on, config, deps);
+  gateRoutes(on, deps.db);
   goLiveRoutes(on, deps.goLive);
   rulesRoutes(on, deps.rules);
   standardsRoutes(on, deps.db, deps.rules);

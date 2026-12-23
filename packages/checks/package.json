@@ -5,7 +5,8 @@
   "description": "The plain code checks, starting at intake. None of them calls a model.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "dependencies": {
     "@arch-desk/schemas": "*",

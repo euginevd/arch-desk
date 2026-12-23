@@ -29,6 +29,7 @@
     "e2e:local": "node scripts/e2e/local.ts",
     "e2e:docker": "node scripts/e2e/docker.ts",
     "skills:build": "node skills/build.ts",
+    "red-team": "node scripts/red-team.ts",
     "evals:page": "node scripts/evals-page.ts",
     "evals:score": "node --env-file-if-exists=.env scripts/evals-score.ts",
     "evals:assistant": "node --env-file-if-exists=.env scripts/evals-assistant.ts",

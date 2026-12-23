@@ -3,6 +3,7 @@ import { createAgents } from "./agents";
 import { createCall, type Hooks } from "./client";
 import { createDrafts } from "./drafts";
 import { createDesigns } from "./designs";
+import { createGate } from "./gate";
 import { createHome } from "./home";
 import { createMessages } from "./messages";
 import { createReview } from "./review";
@@ -19,6 +20,7 @@ export type * from "./agents";
 export { ApiError, problem } from "./client";
 export type * from "./designs";
 export * from "./drafts";
+export * from "./gate";
 export type * from "./home";
 export type * from "./messages";
 export type * from "./review";
@@ -37,6 +39,7 @@ export function createApi(hooks?: Hooks) {
   return {
     designs: createDesigns(call),
     drafts: createDrafts(call),
+    gate: createGate(call),
     home: createHome(call),
     messages: createMessages(call),
     review: createReview(call),

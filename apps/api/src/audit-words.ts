@@ -60,9 +60,20 @@ const FOUND: Record<string, string> = {
   "tax-file-number": "a tax file number",
   medicare: "a Medicare number",
   "bank-account": "a bank account number",
+  "birth-date": "someone's date of birth",
+  passport: "a passport number",
+  licence: "a driver licence number",
+  address: "someone's home address",
+  contacts: "a list of people's contact details",
+  instruction: "words meant for the AI",
 };
 const foundWords = (value: unknown) =>
   several(list(value).map((kind) => FOUND[text(kind)] ?? "something"));
+const ROUTE_WORDS: Record<string, string> = {
+  anthropic: "Claude direct",
+  "bedrock-au": "Claude on Amazon Bedrock in Australia",
+  local: "a local model",
+};
 /** Why a work login was refused. */
 const REFUSED: Record<string, string> = {
   "no-role": "it has no role here",
@@ -141,6 +152,8 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
       : "Took away the monthly AI budget",
   "models.provider.confirm": (d) =>
     `Confirmed what the AI model's provider keeps, as checked on ${day(d.checkedOn)}`,
+  "models.marking": (d) =>
+    `Let documents marked up to ${text(d.to)} go to ${ROUTE_WORDS[text(d.route)] ?? text(d.route)}. It was ${text(d.from)}`,
   "models.test": (d) => `Started an accuracy test of ${text(d.model)}`,
   "models.test-stop": (d) => `Stopped accuracy test ${short(d.test)}`,
 

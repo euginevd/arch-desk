@@ -65,7 +65,10 @@ export function Sent({
         >
           They check it against your organisation's rules.
         </Next>
-        <Next icon={<PenLine size={16} strokeWidth={1.75} />} title={`${architect ?? "A named architect"} decides`}>
+        <Next
+          icon={<PenLine size={16} strokeWidth={1.75} />}
+          title={`${architect ?? "A named architect"} decides`}
+        >
           A person signs it, or sends it back with the reasons.
         </Next>
         <Next icon={<Mail size={16} strokeWidth={1.75} />} title="You hear on Home">

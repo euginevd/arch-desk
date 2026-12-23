@@ -15,7 +15,8 @@ The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the 
 | One demo user, Casey, with every role | One demo person on each portal's sign-in page: Sam, Alex and Jordan. Casey is still in the menu under your name |
 | Decisions and Standards on the architect's menu | Off it. Links, search and the assistant open them |
 | Rules connection and Audit log in Settings | On Standards and Audit, in the Admin portal |
-| No page for what the agents wrote to a project team | Messages, in the Requester portal |
+| No page for what the agents wrote to a project team | Messages, inside each design. Home says what's waiting |
+| A form to send in a design | Upload one, or draft one with Desk, and see only what's missing |
 | Go-live testing on the menu | Off it until Assurance Team is built |
 
 The [mock-up](mock-up/index.html) shows the first plan. Use it for the review page and the wording, not for the menus ([4.1](#41-mock-up)).
@@ -38,14 +39,14 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 
 | Portal | Its menu | Who it's for |
 | --- | --- | --- |
-| Requester | Home, Messages, Designs | A project team |
+| Requester | Home, Designs | A project team |
 | Architect | Today, Designs | A named architect |
 | Admin | Overview, Agents, Standards, Security, Audit | An administrator. A rules owner sees only Standards, and risk and audit sees only Audit |
 
 - **More than one role:** someone whose roles open two or three portals changes between them under the name at the top left.
 - **Another portal's address:** opens the person's own first page. A design's address opens it in whichever portal they have.
 - **Off the menu:** Decisions and Standards for an architect, Standards for a project team, and Decisions for risk and audit. Links, search and the assistant open them.
-- **Search:** finds a page or a design, from every page.
+- **Search:** finds a page or a design, from every page of the Architect and Admin portals. A requester has a filter on Designs instead.
 - **Settings** is an icon at the top right of the Admin portal ([2.5](#25-settings)).
 - **Go-live testing** is on no menu until Assurance Team is built. A named architect can open it at `#/testing` while the team is switched on.
 - **Portfolio** joins a menu once Portfolio Team is built.
@@ -54,7 +55,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 
 | Page | What it shows |
 | --- | --- |
-| Home, for a requester | One box to ask a question or drop in a design. What the team has to do next, and where its designs are up to |
+| Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one and one to draft one. What's waiting on them, their latest three designs, and the templates |
 | Today, for an architect | What's most urgent, then every decision to sign and every exception about to end. Reviews under way, reviews stuck and decisions signed this month |
 | Overview, for an administrator | Whether everything is running, the agents and what they're doing now, and the last seven days. No designs |
 
@@ -100,7 +101,7 @@ The organisation sets up its workspace here, and only an administrator opens it.
 | People and roles | Add a person, change someone's roles, and see what each of the five roles can do |
 | AI model | The list of models, which one is in use, and whether each is "Accuracy tested" or "Not tested yet". Only a tested one can be switched to, and an untested one can be tested ([Architecture 6](architecture.md#6-models)). The monthly budget is here too |
 
-The rules connection is on Standards ([2.4](#24-standards)) and the audit log is on Audit ([2.9](#29-security-and-audit)). Old links to them still work.
+The rules connection is on Standards ([2.4](#24-standards)) and the audit log is on Audit ([2.10](#210-security-and-audit)). Old links to them still work.
 
 ### 2.6 Assistant
 
@@ -115,13 +116,25 @@ The screen to copy is `apps/dashboard/src/components/Copilot.tsx`, and decision 
 
 ### 2.7 Messages
 
-What the agents and the architects have written to a requester's teams, newest first: a question, a finding to fix, a design sent back or a signed decision. Each one opens the design at the part it's about.
+What the agents and the architects have written about a design is in the design. The page at `#/messages`, which is off the menu, has all of them for a requester's teams, newest first: a question, a finding to fix, a design sent back or a signed decision. Each one opens the design at the part it's about.
 
-### 2.8 Agents
+### 2.8 Solution designs
+
+One document is required, the solution design. Anything that supports it is optional.
+
+- **Upload:** a PDF, Word or Markdown file. Plain code looks for passwords and personal details first, and nothing goes to the AI until the person takes them out or says it's a false alarm. Then the page shows only the sections that are missing.
+- **Draft:** no document yet, so Desk asks one question at a time and writes it up. Each part says which of the person's words it came from, and they say if it's right. "Not known yet" is always an answer.
+- **Needed:** a summary, a diagram, the data and the systems. The rest can wait, and the architect is told what isn't known.
+- **To resolve:** after a review, one list of findings with the most serious first. Each says what the standard wants, what good looks like and who to check with. Desk writes the change into the design, and never makes up a fact: if one is missing, it asks. A finding can also go to a teammate, or be left as not known yet.
+- **Next version:** while the decision is still a draft, the team can take the design back and send a new version. The architect's page says so.
+- **Templates:** four blank documents, as Markdown or Word. A prompt can be copied for the AI tool the organisation approves, and an administrator can turn that off.
+- **For the architect:** a notice says when a document seems to be talking to the AI, when something isn't known yet, and when the architects read only the words of a PDF and not its pages.
+
+### 2.9 Agents
 
 How a design is reviewed, then each agent by its full name, with its icon, score, versions and cost. Opening one shows what it can use, what it reads and where it stops. An agent with no score yet says so.
 
-### 2.9 Security and Audit
+### 2.10 Security and Audit
 
 - **Security:** what an agent can reach and what stops it, and what shows that each control is on. Anything that's off, or worth a look, comes first.
 - **Audit:** who did what, and when. Filters cover the kind of entry and the person, and it exports as a CSV file. Nothing in it can be edited or deleted.

@@ -552,7 +552,8 @@ function FoundCard({
             <span>
               <b>{each.says}</b>
               <small>
-                <code>{each.shown}</code>, line {each.line}
+                <code>{each.shown}</code>,{" "}
+                {each.line === null ? "hidden in the file" : `line ${String(each.line)}`}
               </small>
             </span>
             <Button
@@ -734,7 +735,7 @@ function Section({
                 variant="secondary"
                 className="draft-right"
                 disabled={busy}
-                aria-label={`${heading} is right`}
+                aria-label={`That's right: ${heading}`}
                 onClick={() => {
                   write({ right: true });
                 }}
@@ -745,7 +746,7 @@ function Section({
               <Button
                 small
                 variant="secondary"
-                aria-label={`Change ${heading}`}
+                aria-label={`Change it: ${heading}`}
                 onClick={() => {
                   setEditing(true);
                 }}
@@ -760,7 +761,7 @@ function Section({
               <Button
                 small
                 variant="secondary"
-                aria-label={`Write ${heading}`}
+                aria-label={`Write it: ${heading}`}
                 onClick={() => {
                   setEditing(true);
                 }}

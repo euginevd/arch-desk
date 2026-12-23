@@ -5,8 +5,9 @@ import { count } from "../../design-words";
 /** What a named architect should know before they sign. A project team never sees it. */
 export function Notices({ notices }: { notices: NonNullable<ReviewedDesign["notices"]> }) {
   const { steering, notKnown, pdf } = notices;
+  if (!steering.length && !notKnown && !pdf) return null;
   return (
-    <>
+    <div className="notices">
       {steering.length > 0 && (
         <Notice tone="warn">
           <b>This design has words that look meant for the AI.</b> The agents are told to treat
@@ -27,6 +28,6 @@ export function Notices({ notices }: { notices: NonNullable<ReviewedDesign["noti
         </Notice>
       )}
       {pdf && <Notice tone="info">{pdf}</Notice>}
-    </>
+    </div>
   );
 }

@@ -1,10 +1,12 @@
 import { Badge, ButtonLink, ErrorNotice, Loading, PageHeader, Panel } from "@arch-desk/ui";
 import { ArrowRight, ShieldAlert, ShieldCheck } from "lucide-react";
+import type { ReactNode } from "react";
 import type { Security } from "../api";
 import type { PageProps } from "../menu";
 import { href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { count } from "./rules/words";
+import { InputGate } from "./security/InputGate";
 import { controlsOf, GROUPS } from "./security/controls";
 import { usd } from "./settings/money";
 import "./security/security.css";
@@ -59,7 +61,7 @@ function Figures({ facts }: { facts: Security }) {
   );
 }
 
-function Posture({ facts }: { facts: Security }) {
+function Posture({ facts, gate }: { facts: Security; gate: ReactNode }) {
   const controls = controlsOf(facts);
   const look = controls.filter((each) => each.look);
   const on = controls.length - look.length;
@@ -86,6 +88,7 @@ function Posture({ facts }: { facts: Security }) {
           </ButtonLink>
         )}
       </section>
+      {gate}
       <Figures facts={facts} />
       <div className="sec-groups">
         {GROUPS.map(({ id, title, Icon: Mark }) => (
@@ -128,7 +131,7 @@ export function SecurityPage({ api }: PageProps) {
       <PageHeader title="Security" line="What an agent can reach, and what stops it." />
       {error && <ErrorNotice>{error}</ErrorNotice>}
       {!data && !error && <Loading>Checking what&apos;s on…</Loading>}
-      {data && <Posture facts={data} />}
+      {data && <Posture facts={data} gate={<InputGate api={api.gate} />} />}
     </>
   );
 }

@@ -86,7 +86,7 @@ async function unseenOn(
     if (fn === ops.save) saved.push([white, mode]);
     else if (fn === ops.restore) [white, mode] = saved.pop() ?? [false, 0];
     else if (fn === ops.setTextRenderingMode) mode = Number(args?.[0]);
-    else if (fn === ops.setFillRGBColor) white = /^#f.f.f.$/i.test(String(args?.[0]));
+    else if (fn === ops.setFillRGBColor) white = /^#(?:[ef][0-9a-f]){3}$/i.test(String(args?.[0]));
     else if (fn === ops.paintImageXObject || fn === ops.paintInlineImageXObject) pictures = true;
     else if (fn === ops.showText) {
       const words = ((args?.[0] ?? []) as (number | { unicode?: string } | null)[])

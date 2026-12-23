@@ -1,0 +1,88 @@
+/* ---------- The first gate: its score, what it stopped, and what isn't tested ---------- */
+
+.gate {
+  margin: 14px 0;
+}
+
+.gate-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 28px;
+}
+
+.gate h3 {
+  margin-bottom: 10px;
+  font-size: var(--text-control);
+  font-weight: 500;
+}
+
+.gate p,
+.gate li,
+.gate summary {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.gate small {
+  color: var(--ink-3);
+  font-size: var(--text-label);
+}
+
+.gate p b,
+.gate li b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.gate-aims {
+  display: grid;
+  gap: 9px;
+  margin-bottom: 14px;
+}
+
+.gate-aims li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+}
+
+.gate-aims .meter {
+  grid-column: 1 / -1;
+}
+
+.gate-events li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line-2);
+}
+
+.gate-events {
+  margin-top: 10px;
+}
+
+.gate-events li > span:first-child {
+  display: grid;
+}
+
+.gate-gaps {
+  display: grid;
+  gap: 8px;
+}
+
+.gate details {
+  margin-top: 14px;
+}
+
+.gate summary {
+  color: var(--acc-d);
+  cursor: pointer;
+}
+
+.gate details ul {
+  max-height: 220px;
+  margin-top: 8px;
+  overflow-y: auto;
+}

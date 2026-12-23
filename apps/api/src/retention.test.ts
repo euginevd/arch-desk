@@ -129,6 +129,26 @@ describe("designs older than the limit", () => {
     ]);
   });
 
+  it("take what seemed meant for the AI with them, and any draft nobody sent", async () => {
+    const { id } = await design();
+    await db.exec("ALTER TABLE design_versions DISABLE TRIGGER USER");
+    await db.query('UPDATE design_versions SET steering = \'[{"quote":"zebra"}]\'');
+    await db.exec("ALTER TABLE design_versions ENABLE TRIGGER USER");
+    await db.query(
+      `INSERT INTO solution_drafts (org_id, person_id, team_id, name, updated_at)
+       VALUES ($1, 'p-tom', 'claims', 'Old', now() - interval '91 days'),
+              ($1, 'p-tom', 'claims', 'New', now())`,
+      [ORG],
+    );
+    await retention(db).set(ORG, 90, "p-jordan");
+    expect(await after(91)).toBe(1);
+    const { rows } = await db.query("SELECT steering FROM design_versions WHERE design_id = $1", [
+      id,
+    ]);
+    expect(rows).toEqual([{ steering: [] }]);
+    expect((await db.query("SELECT name FROM solution_drafts")).rows).toEqual([{ name: "New" }]);
+  });
+
   it("go when they were sent back, or never got past intake", async () => {
     const [back, part] = [await design("sent-back"), await design("not-whole")];
     await retention(db).set(ORG, 30, "p-jordan");
