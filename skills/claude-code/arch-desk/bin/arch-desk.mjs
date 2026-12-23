@@ -20235,6 +20235,8 @@ var Settings = external_exports.strictObject({
   name: external_exports.string().regex(SLUG, "Use small letters, numbers and dashes, like security-architect."),
   version: external_exports.string().regex(SEMVER, "Give three numbers, like 1.2.0."),
   model: external_exports.string().min(1).max(200),
+  /** How hard the model thinks before it answers. Left out, it's the model's own default. */
+  thinking: external_exports.enum(["low", "medium", "high"]).optional(),
   // The engine adds submit itself, for the answer.
   tools: external_exports.array(
     external_exports.string().regex(/^(?!submit$)[a-z][a-z0-9_]{0,63}$/, "Use a name like read_file, not submit.")
@@ -20921,13 +20923,10 @@ function planSchema(rules) {
   });
 }
 function complete(plan, rules) {
-  const given = new Set(plan.architects.flatMap((each) => each.rules));
   return ARCHITECTS.map((agent2) => {
     const own2 = plan.architects.find((each) => each.agent === agent2);
     const has = new Set(own2?.rules);
-    const checks = rules.filter(
-      ({ id, type }) => has.has(id) || USUAL[type] === agent2 && (type !== "standard" || !given.has(id))
-    );
+    const checks = rules.filter(({ id, type }) => has.has(id) || USUAL[type] === agent2);
     return { agent: agent2, rules: checks.map((rule) => rule.id), focus: own2?.focus ?? "" };
   });
 }
