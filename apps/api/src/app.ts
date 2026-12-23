@@ -9,6 +9,7 @@ import { sealerFrom } from "./crypto.ts";
 import type { Db } from "./db.ts";
 import { type FileStore, folderStore } from "./files.ts";
 import { failureOf, log } from "./log.ts";
+import { todaysWords } from "./old-words.ts";
 import { metrics } from "./metrics.ts";
 import { type GitHub, githubFrom, gitHubWeb, publicGitHub } from "./github.ts";
 import { engineStatus, noEngine } from "./jobs.ts";
@@ -92,6 +93,7 @@ export function createApp(
     }
     await next();
   });
+  if (config.DEMO || config.SEED_DEMO) app.use("/api/*", todaysWords);
   // Nothing the API returns is cached: it's all about one signed-in person.
   app.use("/api/*", async (c, next) => {
     await next();

@@ -4,9 +4,9 @@ import { when } from "../../when";
 import { usd } from "./money";
 
 const STATE = {
-  tested: { tone: "good", label: "Accuracy tested" },
+  tested: { tone: "good", label: "Accuracy checked" },
   missed: { tone: "bad", label: "Missed a pass mark" },
-  "not-tested": { tone: "warn", label: "Not tested yet" },
+  "not-tested": { tone: "warn", label: "Not checked yet" },
 } as const;
 
 function priceOf({ price }: Model): string {
@@ -22,7 +22,7 @@ function priceOf({ price }: Model): string {
 function unfinished({ status, done, total, costUsd, askedAt, problem }: ModelTest): string | null {
   if (status !== "stopped" && status !== "failed") return null;
   return [
-    `The last test ${status === "failed" ? "failed" : "was stopped"}`,
+    `The last check ${status === "failed" ? "failed" : "was stopped"}`,
     total > 0 && `after ${String(done)} of ${String(total)} reviews`,
     costUsd !== null && `and cost ${usd(costUsd)}`,
     `(${when(askedAt)}).`,
@@ -71,10 +71,10 @@ export function ModelRow({ model, busy, onSwitch, onTest }: ModelRowProps) {
               variant="secondary"
               small
               disabled={busy}
-              aria-label={`Run the tests on ${model.name}`}
+              aria-label={`Run the checks on ${model.name}`}
               onClick={onTest}
             >
-              Run the tests
+              Run the checks
             </Button>
           )}
         </span>

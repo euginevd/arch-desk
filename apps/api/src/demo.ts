@@ -37,8 +37,8 @@ import { keepThreatModel } from "./threat-model-jobs.ts";
 // The demo (docs/experience.md 1): anyone can sign in as a role, and everything in it is made up.
 // It never shares a database with a real organisation.
 
-/** Named on every made-up review, where a real one names the model it ran on. */
-export const NO_MODEL = "Made up for the demo";
+/** Named on every seeded review, where another names the model it ran on. */
+export const NO_MODEL = "No AI model";
 
 const ORG = DEMO_ORG.id;
 const [TEAM, TOM, ALEX, PRIYA, MEI, JORDAN] = [
@@ -397,7 +397,7 @@ async function load(
     ORG,
     {
       name: "Nina Patel",
-      email: "nina@demo.example",
+      email: "nina@financialgroup.example",
       roles: ["project_team"],
       teams: [otherTeam],
     },

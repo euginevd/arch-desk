@@ -18,7 +18,7 @@ const SUGGESTS = [
 /** An agent's score in a few words. */
 export function scoreWords({ name, score }: Pick<AgentTeam["agents"][number], "name" | "score">) {
   // The assistant answers questions, so its test is its own (npm run evals:assistant).
-  if (name === "desk-assistant") return "Tested on its own";
+  if (name === "desk-assistant") return "Checked on its own";
   // It only suggests words for a person to check, and code checks where each came from.
   if (SUGGESTS.includes(name)) return "Checked by the person";
   if (!score) return "Not scored";

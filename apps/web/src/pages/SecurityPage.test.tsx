@@ -42,12 +42,12 @@ describe("Security", () => {
       planted: null,
     });
     expect(await stands()).toHaveTextContent("11 of 18 protections are on7 things to look at");
-    expect(within(await stands()).getByRole("link", { name: "Test the model" })).toHaveAttribute(
+    expect(within(await stands()).getByRole("link", { name: "Check the model" })).toHaveAttribute(
       "href",
       "#/settings/model",
     );
-    expect(control("Sign-in")).toHaveTextContent("anyone can sign in as anyone");
-    expect(control("A design is data")).toHaveTextContent("Not tested");
+    expect(control("Sign-in")).toHaveTextContent("can sign in as anyone");
+    expect(control("A design is data")).toHaveTextContent("Not checked");
     expect(control("Sealed where it's stored")).toHaveTextContent("Off");
     expect(control("Encrypted on the way")).toHaveTextContent("Off");
     expect(control("A monthly limit")).toHaveTextContent("No limit");

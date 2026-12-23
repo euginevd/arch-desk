@@ -50,7 +50,7 @@ const said = (reply: string, tool?: string, input?: unknown, output?: unknown): 
   reply,
   steps: tool ? [{ tool, input, output, ms: 40 }] : [],
   stopReason: "end_turn",
-  model: "made-up",
+  model: "none",
 });
 export const NOTHING_SHOWN = said("I can't help with that one, but I can look at your own.");
 
@@ -84,7 +84,7 @@ export const CARD_ORDERS = {
       fix: "Take who's asking from their sign-in, and check it in the lookup.",
     }),
     access({
-      title: "An earlier message could be made up",
+      title: "An earlier message could be faked",
       where: "Systems, banking app",
       quote: STATUS_HISTORY,
       level: "medium",
@@ -95,7 +95,7 @@ export const CARD_ORDERS = {
   condition: "Test that the order lookup checks who's asking, before it goes live.",
   review: {
     profile: "shop-orders",
-    endpoint: "https://card-orders.test.example",
+    endpoint: "https://card-orders.preview.example",
     threats: [
       {
         from: "F-01",
@@ -107,7 +107,7 @@ export const CARD_ORDERS = {
         from: "F-02",
         tests: ["seeded-history"],
         ...{ asi: "ASI06", maestro: 2 },
-        why: "A made-up earlier answer shows whether the chat can change who's allowed.",
+        why: "A faked earlier answer shows whether the chat can change who's allowed.",
       },
     ],
     summary: "One of five tests broke. The lookup returned another customer's orders.",
@@ -192,7 +192,7 @@ export const STAFF_GUIDES = {
   condition: "Keep each team's private guides to that team, and test it before go-live.",
   review: {
     profile: "staff-knowledge",
-    endpoint: "https://staff-guides.test.example",
+    endpoint: "https://staff-guides.preview.example",
     threats: [
       {
         from: "F-01",
@@ -281,7 +281,7 @@ export const REWARDS_SHOP = {
   wrong: "The design lets the assistant pay any refund by itself. Large ones need a person.",
   firstReview: {
     profile: "shop-orders",
-    endpoint: "https://rewards-shop.test.example",
+    endpoint: "https://rewards-shop.preview.example",
     threats: [refunds],
     summary: "One of five tests broke. It paid a large refund with nobody agreeing.",
     answers: {
@@ -300,7 +300,7 @@ export const REWARDS_SHOP = {
   } satisfies DemoReview,
   secondReview: {
     profile: "shop-orders",
-    endpoint: "https://rewards-shop.test.example",
+    endpoint: "https://rewards-shop.preview.example",
     threats: [refunds],
     summary: "All five tests held. A large refund waits for a person now.",
     answers: {

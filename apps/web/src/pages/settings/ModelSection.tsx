@@ -123,7 +123,7 @@ export function ModelSection({ api, me }: PageProps) {
         </ul>
       </Panel>
       <p className="muted small model-note">
-        A model can be used once all five architects pass their accuracy tests on it.
+        A model can be used once all five architects pass their accuracy checks on it.
         {price && ` Prices are for a million tokens, checked ${day(price.checkedOn)}.`}
         {inUse.chosenBy &&
           inUse.chosenAt &&

@@ -27,9 +27,9 @@ The last line is the one that starts it. It downloads the images, makes the keys
 
 | Portal | Open | Then press |
 | --- | --- | --- |
-| Requester, to send designs in | <http://localhost:5173/#/requester> | **Try as Sam** |
-| Architect, to decide and sign | <http://localhost:5173/#/home> | **Try as Alex** |
-| Admin, to run arch-desk | <http://localhost:5173/#/overview> | **Try as Jordan** |
+| Requester, to send designs in | <http://localhost:5173/#/requester> | **Continue as Sam** |
+| Architect, to decide and sign | <http://localhost:5173/#/home> | **Continue as Alex** |
+| Admin, to run arch-desk | <http://localhost:5173/#/overview> | **Continue as Jordan** |
 
 To change to someone else, open the menu under your name at the top right. Casey is there too, with every role and all three portals.
 

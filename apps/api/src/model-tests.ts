@@ -119,7 +119,7 @@ export function modelTests(db: Db) {
         // Held until the end, so two people can't start one each.
         await tx.query("SELECT 1 FROM organisations WHERE id = $1 FOR NO KEY UPDATE", [orgId]);
         if ((await list(tx, orgId)).some((each) => LIVE.includes(each.status))) {
-          throw new TestRefused("A model is being tested now. Wait for it to finish, or stop it.");
+          throw new TestRefused("A model is being checked now. Wait for it to finish, or stop it.");
         }
         const last = (await list(tx, orgId, model))[0];
         const unfinished = last?.status === "stopped" || last?.status === "failed" ? last : null;
@@ -148,7 +148,7 @@ export function modelTests(db: Db) {
     stop: (orgId: string, id: string, byId: string): Promise<void> =>
       db.transaction(async (tx) => {
         if (!(await cancel(tx, { kind: MODEL_TEST, ref: id }))) {
-          throw new TestRefused("This test isn't running.");
+          throw new TestRefused("This check isn't running.");
         }
         await audit(tx, byId, orgId, "models.test-stop", { test: id });
       }),

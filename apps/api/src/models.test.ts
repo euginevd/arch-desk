@@ -170,7 +170,7 @@ describe("the AI model", () => {
       models: [{ id: HAIKU, name: "Claude Haiku 5.5" }],
       source: "default",
       tested: false,
-      message: expect.stringContaining("Not tested yet.") as string,
+      message: expect.stringContaining("Not checked yet.") as string,
     });
     expect(body.testing).toBeNull();
     expect(body.models).toMatchObject([
@@ -233,7 +233,7 @@ describe("the AI model", () => {
     });
     expect(await test({ confirm: true })).toMatchObject({
       status: 503,
-      body: { error: "The test can't run yet: the review engine isn't running." },
+      body: { error: "The check can't run yet: the review engine isn't running." },
     });
     await checkIn(db, { id: "an-engine", hasModel: true });
     await setBudget(10);

@@ -224,7 +224,7 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
                         <span>
                           {busy === demoUser.key
                             ? "Signing in…"
-                            : `Try as ${demoUser.name.split(" ")[0] ?? demoUser.name}`}
+                            : `Continue as ${demoUser.name.split(" ")[0] ?? demoUser.name}`}
                           <small>{demoUser.label}</small>
                         </span>
                         <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />

@@ -14,11 +14,11 @@ export function RoutesPanel({ practice }: { practice: boolean }) {
             <small>
               Designs go to Anthropic.{" "}
               {practice
-                ? "Not used now: this demo answers with simple rules in code, so nothing is sent and nothing is spent."
+                ? "No AI model is connected. Built-in checks in code answer instead, so nothing is sent and nothing is spent."
                 : "This is the one in use."}
             </small>
           </span>
-          <ConnectionState on={!practice} says={practice ? "Practice answers" : "In use"} />
+          <ConnectionState on={!practice} says={practice ? "Not connected" : "In use"} />
         </li>
         <li>
           <Cloud size={20} strokeWidth={1.6} aria-hidden="true" />

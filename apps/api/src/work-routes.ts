@@ -127,7 +127,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
       const { account } = check(z.object({ account: Words(64) }), await json(c));
       const personId = TEST_ACCOUNTS.find((each) => each.key === account)?.personId;
       const worker = personId ? await findWorker(deps.db, personId) : null;
-      if (!worker) return c.json({ error: "That demo account doesn't exist." }, 404);
+      if (!worker) return c.json({ error: "That account doesn't exist." }, 404);
       await signIn(c, worker);
       return c.json(me(worker, config));
     });

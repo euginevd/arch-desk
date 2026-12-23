@@ -121,7 +121,7 @@ async function load(tx: Db, files: FileStore, inUse: InUse, name: (id: string) =
     ORG,
     {
       name: "Ben Carter",
-      email: "ben@demo.example",
+      email: "ben@financialgroup.example",
       roles: ["project_team"],
       teams: [guides],
     },

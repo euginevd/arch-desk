@@ -16,11 +16,11 @@ export function TestProgress({ test, name, busy, onStop }: TestProgressProps) {
   const { done, total, costUsd, problem } = test;
   return (
     <Panel
-      title={`Testing ${name}`}
+      title={`Checking ${name}`}
       actions={
         onStop && (
           <Button variant="secondary" small disabled={busy} onClick={onStop}>
-            Stop the test
+            Stop the check
           </Button>
         )
       }

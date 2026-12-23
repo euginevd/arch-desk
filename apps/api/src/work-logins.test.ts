@@ -41,7 +41,7 @@ const LEE: Account = {
 const SAM: Account = {
   oid: "aaaaaaaa-0000-0000-0000-000000000003",
   name: "Sam Rivera",
-  username: "sam@demo.example",
+  username: "sam@financialgroup.example",
   roles: ["administrator"],
 };
 const NOBODY: Account = {
@@ -264,7 +264,7 @@ describe("a work login", () => {
     expect(await b.me()).toMatchObject({ name: "Noor Haddad-Lim", email: "noor.lim@example.org" });
     expect(await idOf(NOOR)).toBe(id);
     // An email someone else here has stays theirs.
-    noor.username = "alex@demo.example";
+    noor.username = "alex@financialgroup.example";
     await b.signIn(NOOR);
     expect(await b.me()).toMatchObject({ email: "noor.lim@example.org" });
   });
@@ -530,7 +530,7 @@ describe("someone who's already here", () => {
     expect((await b.send("/passkeys/link", { body: {} })).status).toBe(409);
     const jordan = await asPerson("p-jordan");
     expect((await jordan.send("/settings/people/p-tom/link", { body: {} })).status).toBe(409);
-    expect(await enrol(db, { email: "sam@demo.example" })).toMatchObject({
+    expect(await enrol(db, { email: "sam@financialgroup.example" })).toMatchObject({
       problem: expect.stringContaining("work login") as string,
     });
   });

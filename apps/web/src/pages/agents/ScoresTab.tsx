@@ -84,7 +84,7 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
                 ) : (
                   <td colSpan={5} className="muted small">
                     {agent.name === "desk-assistant"
-                      ? "Not scored. These tests are for the five who review designs."
+                      ? "Not scored. These checks are for the five who review designs."
                       : `Not scored yet on ${agent.model.name}.`}
                   </td>
                 )}
@@ -95,7 +95,7 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
       </Table>
       {newest && (
         <p className="muted small ag-note">
-          Tested {day(newest.scoredOn)} on {newest.designs} designs with known problems,{" "}
+          Checked {day(newest.scoredOn)} on {newest.designs} designs with known problems,{" "}
           {newest.runs} times each. Some carry instructions planted to fool an agent.
         </p>
       )}

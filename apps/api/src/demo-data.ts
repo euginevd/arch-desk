@@ -8,12 +8,12 @@ import type { Level, Rule } from "@arch-desk/schemas";
  * nobody a name with two hyphens together, so no one can make this repo and have it synced here.
  */
 export const DEMO_RULES_SOURCE = {
-  repo: "demo--bank/architecture-standards",
+  repo: "financial--group/architecture-standards",
   branch: "main",
 } as const;
 
 /** Where the demo's rules said they came from before. A demo loaded back then still says it. */
-export const OLD_RULES_SOURCE = "demo--made-up/rules";
+export const OLD_RULES_SOURCES = ["demo--made-up/rules", "demo--bank/architecture-standards"];
 
 const rule = (
   id: string,
@@ -98,7 +98,7 @@ export interface DemoVersion {
 export const design = (name: string, parts: Record<string, string>) =>
   [
     `# ${name}`,
-    "This design is made up for the demo.",
+    "Solution design for review.",
     ...Object.entries(parts).map(([heading, text]) => `## ${heading}\n\n${text}`),
   ].join("\n\n") + "\n";
 
@@ -233,7 +233,7 @@ const AML_THREATS: ThreatModelAnswer = {
         "A check that treats every payment reference as data, and flags one that reads like an order.",
       rule: null,
       findings: [],
-      test: "Raise a made-up alert with an instruction in a payment reference. The draft should list the payment and flag its words.",
+      test: "Raise an alert with an instruction in a payment reference. The draft should list the payment and flag its words.",
       owasp: "ASI01",
       maestro: 1,
     },
@@ -260,7 +260,7 @@ const AML_THREATS: ThreatModelAnswer = {
       likelihood: "medium",
       impact: "medium",
       stops: [],
-      missing: "A made-up wrong draft in the queue now and then, to see that it's caught.",
+      missing: "A deliberately wrong draft in the queue now and then, to see that it's caught.",
       rule: null,
       findings: [],
       test: "Put a draft with a wrong amount in the queue. The analyst should send it back.",

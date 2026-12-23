@@ -115,14 +115,14 @@ function needsALook(
             "AI model",
             "model",
             untested.length === 1
-              ? "One model isn't tested yet"
-              : `${String(untested.length)} models aren't tested yet`,
+              ? "One model isn't checked yet"
+              : `${String(untested.length)} models aren't checked yet`,
             untested.length === 1
               ? "Nobody can switch to it until it is"
               : "Nobody can switch to one until it is",
-            "Run the accuracy tests",
+            "Run the accuracy checks",
             inModel,
-            "Test",
+            "Check",
           ),
         ]
       : []),
@@ -144,7 +144,7 @@ function healthOf({ engine, model, rules, inUse, speed, signIn, backups, alerts 
     {
       name: "Review engine",
       detail: engine.hasModel
-        ? `Running, ${model.practice ? "on practice answers" : "with a model"}${up}`
+        ? `Running, ${model.practice ? "on built-in checks" : "with a model"}${up}`
         : engine.running
           ? "Running, with no model key"
           : "It hasn't checked in",
@@ -169,12 +169,12 @@ function healthOf({ engine, model, rules, inUse, speed, signIn, backups, alerts 
     },
     {
       name: "AI model",
-      detail: `${model.practice ? "Not used now. Set to " : ""}${model.names.join(", ")}`,
+      detail: `${model.practice ? "No AI model is connected. Set to " : ""}${model.names.join(", ")}`,
       ...(model.practice
-        ? { tone: "neutral", says: "Practice answers" }
+        ? { tone: "neutral", says: "Not connected" }
         : model.tested
-          ? { tone: "good", says: "Accuracy tested" }
-          : { tone: "warn", says: "Not tested" }),
+          ? { tone: "good", says: "Accuracy checked" }
+          : { tone: "warn", says: "Not checked" }),
     },
     {
       name: "Rules connection",
@@ -199,7 +199,7 @@ function healthOf({ engine, model, rules, inUse, speed, signIn, backups, alerts 
       name: "Backups",
       detail: backups.checkedAt
         ? `Last one restored cleanly ${when(backups.checkedAt)}`
-        : "No daily backup has been tested yet",
+        : "No daily backup has been checked yet",
       ...(backups.late
         ? { tone: "warn", says: backups.checkedAt ? "Late" : "None yet" }
         : { tone: "good", says: "Working" }),
@@ -216,8 +216,8 @@ function Standing({ next, facts }: { next: Work | undefined; facts: Facts }) {
     accuracy.scored < accuracy.agents
       ? "Not every architect has an accuracy score yet."
       : accuracy.above === accuracy.agents
-        ? "Every architect passes its accuracy tests."
-        : `${String(accuracy.above)} of ${String(accuracy.agents)} architects pass their accuracy tests.`;
+        ? "Every architect passes its accuracy checks."
+        : `${String(accuracy.above)} of ${String(accuracy.agents)} architects pass their accuracy checks.`;
   const Icon = fine ? CircleCheck : TriangleAlert;
   return (
     <section className={fine ? "ov-standing fine" : "ov-standing"} aria-label="How things stand">
@@ -233,8 +233,8 @@ function Standing({ next, facts }: { next: Work | undefined; facts: Facts }) {
       {next &&
         (next.href ? (
           <ButtonLink variant={fine ? "secondary" : "primary"} href={next.href}>
-            {next.badge.says === "Test"
-              ? "Test a model"
+            {next.badge.says === "Check"
+              ? "Check a model"
               : next.href.startsWith("#/connections")
                 ? "Open Connections"
                 : "Open AI model"}

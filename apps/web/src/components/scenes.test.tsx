@@ -8,7 +8,7 @@ import { ReviewScene } from "./ReviewScene";
 const SCENES = [
   { Scene: JourneyScene, first: "Sam sends in a design", last: "Alex signs it off" },
   { Scene: ReviewScene, first: "A design comes in", last: "Alex signs it" },
-  { Scene: ModelScene, first: "Jordan tests model A", last: "Jordan switches to model B" },
+  { Scene: ModelScene, first: "Jordan checks model A", last: "Jordan switches to model B" },
 ];
 const reducedMotion = (matches: boolean) => {
   vi.stubGlobal("matchMedia", () => ({ matches }));

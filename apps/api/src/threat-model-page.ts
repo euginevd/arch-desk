@@ -35,7 +35,7 @@ function threatOf(threat: ModelledThreat): string {
     <p><b>How it happens:</b> ${esc(threat.how)}</p>
     <div><b>What stops it:</b> ${stops}</div>
     <p><b>What's missing:</b> ${esc(threat.missing ?? "Nothing. What's there is enough.")}</p>
-    <p><b>How to test it:</b> ${esc(threat.test)}</p>
+    <p><b>How to check it:</b> ${esc(threat.test)}</p>
     ${threat.rule ? `<p><b>Rule:</b> ${esc(threat.rule)}</p>` : ""}
     ${threat.findings.length ? `<p><b>Findings:</b> ${esc(threat.findings.join(", "))}</p>` : ""}
     ${owasp ? `<p><b>OWASP:</b> ${esc(owasp)}</p>` : ""}
@@ -88,8 +88,8 @@ function parts(model: ThreatModel, top: 2 | 3): string {
   }`;
 }
 
-/** The demo's own, which no model wrote (NO_MODEL in demo.ts). */
-const madeUp = (kept: Pick<KeptThreatModel, "ranOn">) => kept.ranOn.startsWith("Made up");
+/** One that no model wrote (NO_MODEL in demo.ts). */
+const madeUp = (kept: Pick<KeptThreatModel, "ranOn">) => /^(No AI model|Made up)/.test(kept.ranOn);
 
 const facts = (kept: Omit<KeptThreatModel, "decision" | "designId" | "version">) => `
   <dl>

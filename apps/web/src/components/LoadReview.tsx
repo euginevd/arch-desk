@@ -149,7 +149,7 @@ function Questions({ checked, busy, onSend, onBack }: QuestionsProps) {
           </Field>
           <Field
             label="Is it an AI system?"
-            hint="An AI system is tested again before it goes live."
+            hint="An AI system is checked again before it goes live."
           >
             <Select name="aiSystem" defaultValue="" required>
               <option value="">Choose one</option>

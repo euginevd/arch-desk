@@ -6,31 +6,34 @@ import { ROLES } from "./roles.ts";
 export const DEMO_ORG = {
   id: "health-assist",
   /** Until the install names its own (DEMO_COMPANY). */
-  name: "Sample company",
+  name: "Financial Group",
   features: ["assurance-team"],
 } as const;
 /** A second made-up organisation that older versions added. A local database may still have it. */
 export const OLD_DEMO_ORG = { id: "bank-assist", name: "Bank Assist (sample)" } as const;
 
 /** What older versions called it, and its people's addresses. A demo started then takes the new ones. */
-const OLD_NAME = "Health Assist (sample)";
-const OLD_EMAILS = "@health-assist.example";
+const OLD_NAMES = ["Health Assist (sample)", "Sample company"];
+const OLD_EMAILS = ["@health-assist.example", "@demo.example"];
+
+/** Where the seeded people get their mail. The .example ending belongs to nobody. */
+const EMAILS = "@financialgroup.example";
 
 /** Has every role, so one click on the sign-in page shows the whole app. */
 export const DEMO_USER = {
   id: "p-casey",
   name: "Casey Morgan",
-  email: "casey@demo.example",
+  email: "casey@financialgroup.example",
 } as const;
 
 /** Two ids keep the names these people had first, because older demos hold work under them. */
 export const DEMO_PEOPLE = [
-  { id: "p-priya", name: "Priya Natarajan", email: "priya@demo.example" },
-  { id: "p-tom", name: "Sam Rivera", email: "sam@demo.example" },
-  { id: "p-mei", name: "Mei Tanaka", email: "mei@demo.example" },
-  { id: "p-sam", name: "Nia Okafor", email: "nia@demo.example" },
-  { id: "p-jordan", name: "Jordan Lee", email: "jordan@demo.example" },
-  { id: "p-alex", name: "Alex Reid", email: "alex@demo.example" },
+  { id: "p-priya", name: "Priya Natarajan", email: "priya@financialgroup.example" },
+  { id: "p-tom", name: "Sam Rivera", email: "sam@financialgroup.example" },
+  { id: "p-mei", name: "Mei Tanaka", email: "mei@financialgroup.example" },
+  { id: "p-sam", name: "Nia Okafor", email: "nia@financialgroup.example" },
+  { id: "p-jordan", name: "Jordan Lee", email: "jordan@financialgroup.example" },
+  { id: "p-alex", name: "Alex Reid", email: "alex@financialgroup.example" },
 ] as const;
 
 /** Older demos had other names for them. The second one needs the address the first gives up. */
@@ -53,7 +56,7 @@ const DEMO_SYSTEMS = [
     id: "health-assist-ivy",
     orgId: "health-assist",
     name: "Ivy, the member assistant",
-    description: "A fictional health insurer's AI agent and the specialist agents behind it.",
+    description: "The health insurer's AI agent and the specialist agents behind it.",
     // Its sources (the repository and the test endpoint) are connected in Go-live testing.
   },
 ] as const;
@@ -64,12 +67,16 @@ export async function seedDemo(db: Db, company: string = DEMO_ORG.name): Promise
     await tx.query("UPDATE organisations SET name = $1 WHERE id = $2 AND name = ANY($3)", [
       org.name,
       org.id,
-      [DEMO_ORG.name, OLD_NAME],
+      [DEMO_ORG.name, ...OLD_NAMES],
     ]);
-    await tx.query(
-      "UPDATE people SET email = replace(email, $1, '@demo.example') WHERE email LIKE '%' || $1",
-      [OLD_EMAILS],
-    );
+    for (const before of OLD_EMAILS) {
+      // Someone added since may have the new address already. Then the old one stays.
+      await tx.query(
+        `UPDATE people p SET email = replace(email, $1, $2) WHERE email LIKE '%' || $1
+           AND NOT EXISTS (SELECT 1 FROM people o WHERE o.email = replace(p.email, $1, $2))`,
+        [before, EMAILS],
+      );
+    }
     for (const { id, from } of RENAMED) {
       const now = DEMO_PEOPLE.find((person) => person.id === id);
       if (!now) continue;
