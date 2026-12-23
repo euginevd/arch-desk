@@ -29,3 +29,9 @@
   color: var(--ink-2);
   font-size: var(--text-label);
 }
+
+/* One panel under another, in the Connection tab. */
+.rules-connection {
+  display: grid;
+  gap: 28px;
+}

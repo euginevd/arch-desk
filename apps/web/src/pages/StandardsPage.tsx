@@ -22,7 +22,7 @@ function InUse({ api, me, path }: PageProps) {
     <>
       {error && <ErrorNotice>{error}</ErrorNotice>}
       {!data && !error && <Loading>Loading the rules…</Loading>}
-      {data?.repo && <TopStrip standards={data} me={me} />}
+      {data?.repo && <TopStrip standards={data} />}
       {data?.waiting && (
         <Waiting
           waiting={data.waiting}

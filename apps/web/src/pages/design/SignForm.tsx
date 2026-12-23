@@ -171,7 +171,7 @@ function Exceptions({
           <li key={each.id}>
             <span>{each.title}</span>
             <LinkButton
-              aria-label={`Accept ${each.id} until a date`}
+              aria-label={`Accept until a date, ${each.id}`}
               onClick={() => {
                 onAccept(each);
               }}

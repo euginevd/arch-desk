@@ -68,10 +68,7 @@ export function openApp(me: Me, fakes: Fakes = {}) {
     rules: { standards: loading, rule: loading, setUp: loading },
     ...fakes,
     settings: {
-      retention: loading,
-      audit: loading,
-      auditFilters: loading,
-      security: loading,
+      ...{ retention: loading, security: loading, audit: loading, auditFilters: loading },
       ...fakes.settings,
     },
     desk: { ...desk, ...fakes.desk },

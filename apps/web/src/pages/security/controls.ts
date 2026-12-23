@@ -64,7 +64,7 @@ export function controlsOf(facts: Security): Control[] {
       group: "agents",
       name: "Few ways out",
       says: "Calls go to the AI model, to GitHub, and to a test address an architect approved.",
-      proof: "The addresses are held in code, never chosen by a model",
+      proof: "A test fails if any other code makes a call",
     },
     {
       group: "designs",
@@ -151,7 +151,7 @@ export function controlsOf(facts: Security): Control[] {
       look: keepDays === null,
       ...(keepDays === null && {
         state: "No limit",
-        fix: { to: href("settings", "workspace"), says: "Set a time" },
+        fix: { to: href("settings", "workspace"), says: "Set how long to keep designs" },
       }),
     },
     {

@@ -1,5 +1,6 @@
 import { Table } from "@arch-desk/ui";
 import type { AgentDetails } from "../../api";
+import { count } from "../rules/words";
 import { day } from "../../when";
 import { AgentName } from "./ScoresTab";
 
@@ -31,7 +32,7 @@ export function VersionsTab({ agents }: { agents: AgentDetails[] }) {
               {agent.earlier.length > 0 && (
                 <details>
                   <summary>
-                    {agent.earlier.length} before it
+                    {count(agent.earlier.length, "earlier version")}
                     <span className="visually-hidden">, for the {agent.title}</span>
                   </summary>
                   <ol className="ag-versions">

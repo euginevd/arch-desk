@@ -150,14 +150,16 @@ async function keyboard(page: Page, where: string) {
       const box = el.getBoundingClientRect();
       const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
       const top = document.elementFromPoint(x, y);
-      const ring = [el, el.parentElement, el.closest("label")].some((each) => {
-        if (!each) return false;
-        const style = getComputedStyle(each);
-        return (
-          (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
-          style.boxShadow !== "none"
+      // A button that covers its whole card draws its ring there, with ::after.
+      const shows = (style: CSSStyleDeclaration) =>
+        (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
+        style.boxShadow !== "none";
+      const cover = getComputedStyle(el, "::after");
+      const ring =
+        (cover.content !== "none" && shows(cover)) ||
+        [el, el.parentElement, el.closest("label")].some(
+          (each) => !!each && shows(getComputedStyle(each)),
         );
-      });
       return {
         n: String(all.indexOf(el)),
         html: el.outerHTML.slice(0, 120),

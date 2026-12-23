@@ -4,6 +4,7 @@ import type { Security } from "../api";
 import type { PageProps } from "../menu";
 import { href } from "../route";
 import { useLoaded } from "../use-loaded";
+import { count } from "./rules/words";
 import { controlsOf, GROUPS } from "./security/controls";
 import { usd } from "./settings/money";
 import "./security/security.css";
@@ -74,7 +75,7 @@ function Posture({ facts }: { facts: Security }) {
           </h2>
           <p>
             {look.length
-              ? `To look at: ${look.map((each) => each.name.toLowerCase()).join(", ")}.`
+              ? `${count(look.length, "thing")} to look at, marked below.`
               : "Nothing needs a look."}
           </p>
         </div>

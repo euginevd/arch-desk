@@ -80,7 +80,7 @@ export function TeamAtWork({ agents, facts }: { agents: AgentDetails[] | null; f
           </a>
         }
       >
-        <ul className="ov-agents" aria-label="The agents">
+        <ul className="ov-agents" aria-label="The agent team">
           {agents?.map((agent) => (
             <AgentCard key={agent.name} agent={agent} working={working.includes(agent.name)} />
           ))}

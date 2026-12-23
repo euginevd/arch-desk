@@ -46,7 +46,7 @@ export function RulesConnection({ api, me }: PageProps) {
   );
 
   return (
-    <>
+    <div className="rules-connection">
       {!connection &&
         (can("rules.connect") ? (
           <Panel title="Connect your rules repo" actions={<Badge>Not connected</Badge>}>
@@ -110,6 +110,6 @@ export function RulesConnection({ api, me }: PageProps) {
           setDone(null);
         }}
       />
-    </>
+    </div>
   );
 }

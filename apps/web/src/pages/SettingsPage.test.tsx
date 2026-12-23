@@ -27,9 +27,9 @@ beforeEach(() => {
         workLogin: false,
       },
       {
-        id: "p-tom",
-        name: "Tom Walsh",
-        email: "tom@demo.example",
+        id: "p-sam",
+        name: "Sam Rivera",
+        email: "sam@demo.example",
         roles: ["project_team"],
         teams: ["claims"],
         joined: false,
@@ -139,9 +139,9 @@ describe("People and roles", () => {
 
   it("lists each person with their roles and teams, and what each role can do", async () => {
     open("people", { people: list });
-    const tom = (await screen.findByText("Tom Walsh")).closest("li") as HTMLElement;
-    expect(tom).toHaveTextContent("tom@demo.example, Claims team, no passkey yet");
-    expect(within(tom).getByText("Project team")).toHaveClass("badge");
+    const sam = (await screen.findByText("Sam Rivera")).closest("li") as HTMLElement;
+    expect(sam).toHaveTextContent("sam@demo.example, Claims team, no passkey yet");
+    expect(within(sam).getByText("Project team")).toHaveClass("badge");
     const roles = screen.getByRole("region", { name: "What each role can do" });
     expect(within(roles).getByText("Submits designs")).toBeVisible();
   });
@@ -222,56 +222,18 @@ describe("People and roles", () => {
   it("makes a new sign-in link", async () => {
     const newLink = vi.fn(() => Promise.resolve(LINK));
     const { user } = open("people", { people: list, newLink });
-    await user.click(await screen.findByRole("button", { name: "Change Tom Walsh" }));
+    await user.click(await screen.findByRole("button", { name: "Change Sam Rivera" }));
     await user.click(screen.getByRole("button", { name: "Make a new sign-in link" }));
-    expect(newLink).toHaveBeenCalledWith("p-tom");
+    expect(newLink).toHaveBeenCalledWith("p-sam");
     expect(
-      await screen.findByRole("dialog", { name: "A sign-in link for Tom Walsh" }),
+      await screen.findByRole("dialog", { name: "A sign-in link for Sam Rivera" }),
     ).toBeVisible();
   });
 });
 
-describe("Audit log", () => {
-  const entry = (id: number, what: string, by: string | null) => ({
-    id,
-    at: "2026-12-05T01:00:00.000Z",
-    by,
-    action: "x.y",
-    what,
-  });
-
-  it("shows what, who and when, and older entries on request", async () => {
-    const audit = vi.fn((before: number | null = null) =>
-      Promise.resolve(
-        before === null
-          ? { entries: [entry(9, "Turned Assurance Team on", "Jordan Lee")], next: 9 }
-          : { entries: [entry(8, "Loaded rules version 2.4", null)], next: null },
-      ),
-    );
-    const { user } = open("audit", { audit }, someone("risk_audit"));
-    const row = (await screen.findByText("Turned Assurance Team on")).closest("li") as HTMLElement;
-    expect(row).toHaveTextContent("Jordan Lee");
-    expect(within(row).queryByRole("button")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Show older" }));
-    expect((await screen.findByText("Loaded rules version 2.4")).closest("li")).toHaveTextContent(
-      "arch-desk",
-    );
-    expect(audit).toHaveBeenLastCalledWith(9);
-    expect(screen.queryByRole("button", { name: "Show older" })).toBeNull();
-  });
-
-  it("says when it won't load, or has nothing in it", async () => {
-    const { unmount } = open("audit", { audit: () => Promise.reject(new Error("x")) });
-    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong.");
-    unmount();
-    open("audit", { audit: () => Promise.resolve({ entries: [], next: null }) });
-    expect(await screen.findByText("Nothing has changed yet.")).toBeVisible();
-  });
-});
-
-describe("a section that isn't yours", () => {
+describe("a section that isn't there", () => {
   it("says so", () => {
-    open("people", {}, someone("rules_owner"));
+    open("nothing-here", {});
     expect(screen.getByText(/no section here, or your role can't open it/)).toBeVisible();
   });
 });

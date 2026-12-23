@@ -40,7 +40,7 @@ function open(start: Partial<RulesSetUp>, me = JORDAN, fakes: Partial<RulesApi> 
     }),
     ...fakes,
   };
-  at("settings/rules");
+  at("standards/connection");
   return { user: userEvent.setup(), rules, ...openApp(me, { rules }) };
 }
 
@@ -61,7 +61,6 @@ describe("an administrator", () => {
     const card = await screen.findByRole("region", { name: "Git repo" });
     expect(card).toHaveTextContent("Read only, through the GitHub App");
     expect(card).toHaveTextContent("None in use yet");
-    expect(within(card).queryByRole("link", { name: "Open Standards" })).toBeNull();
     await user.click(within(card).getByRole("button", { name: "Sync now" }));
     expect(await screen.findByText("Loaded version 1.")).toBeVisible();
     const fresh = screen.getByRole("region", { name: "Version 1 is waiting for a rules owner" });
@@ -166,7 +165,6 @@ describe("a rules owner", () => {
     const { user, rules } = open({ connection, versions }, MEI);
     const fresh = await screen.findByRole("region", { name: "Version 1 is ready to check" });
     expect(screen.queryByRole("button", { name: "Change the repo" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Open Standards" })).toBeVisible();
     await user.click(within(fresh).getByRole("button", { name: "Check and publish" }));
     expect(rules.publish).not.toHaveBeenCalled();
     await user.click(await screen.findByRole("button", { name: "Publish version 1" }));

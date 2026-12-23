@@ -210,6 +210,12 @@ describe("Home for the other roles", () => {
         inUse: { number: 3, publishedAt: expect.any(String) as string },
         signIn: { failedToday: 0 },
         backups: { checkedAt: null, late: true },
+        week: { days: 7, sentIn: 1, signed: 0, spentUsd: expect.any(Number) as number },
+        // Its job is still queued: the draft was put in by hand.
+        queue: { waiting: 1, running: 0 },
+        working: [],
+        activity: expect.any(Array) as unknown[],
+        budget: { spentUsd: expect.any(Number) as number, monthlyUsd: null, state: "none" },
         // Counts and ids, never a design's words.
         changes: expect.any(Array) as unknown[],
       },

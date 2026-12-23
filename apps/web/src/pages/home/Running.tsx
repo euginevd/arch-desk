@@ -355,8 +355,8 @@ export function Running({ facts, onHandled, children }: RunningProps) {
       <Standing next={look[0]} facts={facts} />
       {look.length > 1 && (
         <details className="ov-more">
-          <summary>{count(look.length, "thing")} to look at</summary>
-          <WorkRows label="Needs a look" rows={look} />
+          <summary>{count(look.length - 1, "more thing")} to look at</summary>
+          <WorkRows label="Needs a look" rows={look.slice(1)} />
         </details>
       )}
       <div className="ov-team">
