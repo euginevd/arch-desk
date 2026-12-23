@@ -301,6 +301,10 @@
   margin-left: 0;
 }
 
+.rows .agent-row > .badge:last-child {
+  margin-left: auto;
+}
+
 .team-cards .panel {
   display: flex;
   flex-direction: column;

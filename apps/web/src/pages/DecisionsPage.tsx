@@ -1,4 +1,4 @@
-import { ButtonLink, ErrorNotice, PageHeader, Toast } from "@arch-desk/ui";
+import { Badge, ButtonLink, ErrorNotice, PageHeader, Toast } from "@arch-desk/ui";
 import { Download } from "lucide-react";
 import { useState } from "react";
 import { exportUrl, type RegisterFilter } from "../api";
@@ -9,12 +9,15 @@ import { Conditions } from "./decisions/Conditions";
 import { DecisionDrawer } from "./decisions/DecisionDrawer";
 import { ExceptionDrawer } from "./decisions/ExceptionDrawer";
 import { Exceptions } from "./decisions/Exceptions";
+import { Obligations } from "./decisions/Obligations";
 import { Register } from "./decisions/Register";
 import "./DecisionsPage.css";
 
 /** What was decided, and what's still owed on it. #/decisions/<id> opens one record's trail over it. */
 export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) {
   const can = (action: string) => me.can.includes(action);
+  // An administrator, and risk and audit: they check on decisions, and have no say in one.
+  const oversees = !can("decisions.recommend");
   const [filter, setFilter] = useState<RegisterFilter>({});
   /** Goes up when a record may have changed, so the register is read again. */
   const [version, setVersion] = useState(0);
@@ -37,8 +40,13 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
   return (
     <>
       <PageHeader
-        title="Decisions"
-        line="What was decided, by whom, and what still has to happen."
+        title={oversees ? "Decision log" : "Decisions"}
+        eyebrow={oversees && <Badge>Oversight view</Badge>}
+        line={
+          oversees
+            ? "Every signed decision, who signed it, and what it still asks for."
+            : "What was decided, by whom, and what still has to happen."
+        }
         actions={
           <ButtonLink
             variant="secondary"
@@ -51,6 +59,7 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
           </ButtonLink>
         }
       />
+      {oversees && <Obligations conditions={conditions.data} exceptions={exceptions.data} />}
       {conditions.error && <ErrorNotice>Conditions: {conditions.error}</ErrorNotice>}
       {conditions.data && (
         <Conditions

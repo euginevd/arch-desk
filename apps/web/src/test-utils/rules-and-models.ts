@@ -1,4 +1,14 @@
-import type { Budget, Coverage, Model, ModelTest, OneRule, Provider, Rule, Score, Version } from "../api";
+import type {
+  Budget,
+  Coverage,
+  Model,
+  ModelTest,
+  OneRule,
+  Provider,
+  Rule,
+  Score,
+  Version,
+} from "../api";
 
 // Made-up rules, versions, models and scores for the page tests.
 

@@ -67,7 +67,7 @@ export function ModelSection({ api, me }: PageProps) {
 
   return (
     <>
-      <RoutesPanel practice={data.practice} />
+      <RoutesPanel practice={data.practice} writingHelp={data.writingHelp} />
       {provider(true)}
       {inUse.message && (
         <Notice tone="warn">
@@ -130,7 +130,10 @@ export function ModelSection({ api, me }: PageProps) {
           inUse.chosenAt &&
           ` ${inUse.chosenBy} chose the one in use (${when(inUse.chosenAt)}).`}
       </p>
-      <MarkingsPanel api={api.gate} connected={!data.practice} />
+      <MarkingsPanel
+        api={api.gate}
+        use={!data.practice ? "all" : data.writingHelp ? "writing" : "none"}
+      />
       {provider(false)}
       <BudgetPanel
         budget={budget.data}

@@ -21,8 +21,10 @@ export function LibraryPage({ api, path }: PageProps) {
     has(each.id, each.name, each.owner, each.text),
   );
   const papers = (templates ?? []).filter((each) => has(each.name, each.about));
-  const topics = TOPICS.map((topic) => ({ topic, rules: rules.filter((each) => topicOf(each) === topic) }))
-    .filter((each) => each.rules.length);
+  const topics = TOPICS.map((topic) => ({
+    topic,
+    rules: rules.filter((each) => topicOf(each) === topic),
+  })).filter((each) => each.rules.length);
   const version = data?.inUse ? `Version ${String(data.inUse.number)}` : "";
   const rule = path[0];
 

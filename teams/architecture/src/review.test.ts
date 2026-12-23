@@ -15,6 +15,7 @@ import {
   type HandIn,
   handInSchema,
   toAnswer,
+  verdictsIn,
   architect,
   ARCHITECTS,
   ASK_DESIGN_CHARS,
@@ -308,6 +309,26 @@ describe("what code checks", () => {
     expect(answer).toMatchObject({ findings: [], noProblems: true });
     expect(answer.checked).toContain("let go");
     expect(toAnswer(handed).findings).toEqual([problem()]);
+  });
+
+  it("reads each rule's verdict back out of what the review keeps", () => {
+    const [first = "", ...others] = ids;
+    const handed = handedIn(found(problem({ rule: first })), ids) as HandIn;
+    const rules = handed.rules.map((each, i) => ({
+      ...each,
+      verdict: each.rule === first ? "broken" : i % 2 ? "met" : "not-said",
+    })) as HandIn["rules"];
+    const met = rules.filter((each) => each.verdict === "met").map((each) => each.rule);
+    const unclear = others.filter((id) => !met.includes(id));
+    expect(verdictsIn(toAnswer({ ...handed, rules }).checked)).toEqual({
+      ...{ met, broken: [first], unclear },
+    });
+    // Argued away, it's neither met nor broken.
+    const findings = handed.findings.map((each) => ({ ...each, stands: false }));
+    expect(verdictsIn(toAnswer({ ...handed, rules, findings }).checked)).toEqual({
+      ...{ met, broken: [], unclear: [...unclear, first] },
+    });
+    expect(verdictsIn("It had no rules to check.")).toEqual({ met: [], broken: [], unclear: [] });
   });
 
   const refuse = (finding: NewFinding) => handIn({}, finding).error?.issues[0]?.message;

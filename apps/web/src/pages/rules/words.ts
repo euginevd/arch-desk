@@ -44,10 +44,7 @@ export const topicOf = ({ name, text }: Pick<RuleRow, "name" | "text">): string 
   BY_WORDS.find(([, words]) => words.test(name))?.[0] ??
   BY_WORDS.find(([, words]) => words.test(text))?.[0] ??
   "Everything else";
-export const TOPICS: readonly string[] = [
-  ...BY_WORDS.map(([topic]) => topic),
-  "Everything else",
-];
+export const TOPICS: readonly string[] = [...BY_WORDS.map(([topic]) => topic), "Everything else"];
 
 /** Findings in this many designs is a pattern, and not one team's slip. */
 export const RECURS = 2;

@@ -88,10 +88,10 @@ An architect has it on the menu. An administrator, and risk and audit, see only 
 
 ### 2.4 Standards
 
-- **Top strip:** the Git repo, the version in use and the last sync.
-- **Find:** a search box. Filters show all rules, or only the principles, standards or patterns.
-- **Each rule:** its owner, how many reviews used it and how often it was broken this month.
-- **Open one:** a side panel shows the rule in plain words, why it's there, whether it's a must or a should, and an example that passes and one that fails. It also shows the file in Git and the open reviews that use it. Changes are made in Git, not here.
+- **Standards source:** the Git repo, the version in use with its exact commit, who published it, the last sync that worked, and how the last one went. "Synced" is only said of a sync that worked. The repo and the commit open in Git.
+- **Find:** a search box, and filters for the type, domain, owner and assessment outcome. A rule's file doesn't name a domain, so code works it out from the rule's words, as the library does.
+- **Each rule:** its owner, its review coverage and its findings. Coverage keeps apart the reviews that were given the rule and the ones where a reviewer answered on it: compliant, non-compliant, unclear from the design, or not assessed. Findings are the different ones that aren't fixed, this month and in all. In two designs or more, the rule says "Recurring".
+- **Open one:** a side panel shows the rule in plain words, why it's there, whether it's a must or a should, and an example that passes and one that fails. It also shows the exact file in Git, the open reviews that use it and, for anyone who can read decisions, each finding with its record and the version of the standards that review used. Changes are made in Git, not here.
 - **New version:** arch-desk loads it from Git and shows what was added, changed or removed. A rules owner checks it, then publishes it.
 
 - **Connection:** the repo, the branch, read-only access, every version and the last sync, with a Sync now button ([Architecture 5.2](architecture.md#52-rules-connection)). An administrator and a rules owner see it.
@@ -108,9 +108,10 @@ One Admin role opens all three sections for now.
 | AI operations | Agents, AI model, Evaluations, Security, Versions, Cost |
 | Governance | Standards, Templates, Decision log, Audit log |
 
-- **Products:** Architecture Team, Assurance Team and Portfolio Team each have a switch. One always stays on. Switching one off takes its pages off the menus, and its records stay.
+- **Products:** Architecture Team, Assurance Team and Portfolio Team each show whether they're enabled, and apart from that how ready they are: built or partly built, evaluated or not. An agent that isn't built says "Planned". Before a switch, it says what happens to work under way, new work, scheduled jobs, permissions and records. One always stays on, the server refuses new work for one that's off, and the audit log keeps who switched it.
 - **People and roles:** add a person, change someone's roles, and see what each role can do.
 - **Connections:** where the standards come from, and where a signed design can be published. GitHub is the only one built. Confluence, SharePoint and Notion say "Not connected", and uploading files says "Coming later".
+- **Decision log:** the same register as the Architect portal's Decisions, as an "Oversight view". It counts the outstanding conditions and expiring exceptions first, and says how many are overdue or expired. An administrator reads and exports signed records, and each export goes in the audit log. Only a named architect decides, and the server refuses anyone else.
 - **Workspace:** the company's name and logo. The arch-desk name and logo stay the same.
 - **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Evaluated". Only an evaluated one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.
 - **Agents:** who does what in a review, with the human architect's decision in its own box. Each agent shows what its evaluation measured, on what, when and for which version, then its permissions, its limits and what its last step in a review really used. Only an administrator can read an agent's instructions.

@@ -98,7 +98,7 @@ export function ruleUse(db: Db) {
       return (rule) => all.get(rule) ?? NONE;
     },
 
-    /** The findings against a rule, newest record first. With statuses, only those records. */
+    /** The findings against a rule that aren't fixed, newest record first. With statuses, only those records. */
     async findings(
       orgId: string,
       rule: string,
@@ -122,7 +122,7 @@ export function ruleUse(db: Db) {
            JOIN design_reviews r ON r.id = f.review_id
            JOIN decision_records d ON d.review_id = r.id
            JOIN designs s ON s.id = r.design_id
-          WHERE d.org_id = $1 AND f.rule = $2
+          WHERE d.org_id = $1 AND f.rule = $2 AND f.status <> 'fixed'
             AND ($3::text[] IS NULL OR d.status = ANY($3::text[]))
           ORDER BY d.created_at DESC, f.id LIMIT 20`,
         [orgId, rule, statuses ?? null],

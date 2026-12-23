@@ -23,6 +23,49 @@
   gap: 6px;
 }
 
+/* What's outstanding, above the log for whoever oversees it. */
+.dec-owed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 48px;
+  margin-bottom: 20px;
+  padding: 14px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.dec-owed dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 48px;
+}
+
+.dec-owed :is(dt, p) {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.dec-owed dd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dec-owed b {
+  font-family: var(--font-head);
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.dec-owed p {
+  flex: 1;
+  min-width: 260px;
+  max-width: 460px;
+  margin-left: auto;
+}
+
 /* ---------- Filters ---------- */
 
 .register-filters {

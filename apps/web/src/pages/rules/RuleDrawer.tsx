@@ -26,6 +26,8 @@ function OpenReviews({ reviews }: { reviews: NonNullable<OneRule["openReviews"]>
 function Findings({ rule: { coverage, findings } }: { rule: OneRule }) {
   const { findings: all, findingsThisMonth, designs } = coverage;
   if (!all) return "0";
+  // One finding can be on the records of two versions of a design.
+  const seen = new Set(findings?.map((each) => `${each.design.name} ${each.finding}`)).size;
   return (
     <>
       {count(all, "non-conformance finding")} in {count(designs, "design")},{" "}
@@ -43,6 +45,12 @@ function Findings({ rule: { coverage, findings } }: { rule: OneRule }) {
             </li>
           ))}
         </ul>
+      )}
+      {findings && seen < all && (
+        <small className="muted">
+          {count(all - seen, "finding")} on records that aren&apos;t listed here, such as ones not
+          signed yet.
+        </small>
       )}
     </>
   );

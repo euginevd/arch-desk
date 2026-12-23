@@ -15,8 +15,15 @@ const ROUTES: Record<string, string> = {
   local: "A local model",
 };
 
+/** What the route in use is used for now. */
+const USE = {
+  all: "In use now.",
+  writing: "In use now for writing help. Reviews don't use it.",
+  none: "Not connected.",
+};
+
 /** The highest confidential marking that may go to the AI, for each way of reaching a model. */
-export function MarkingsPanel({ api, connected }: { api: GateApi; connected: boolean }) {
+export function MarkingsPanel({ api, use }: { api: GateApi; use: keyof typeof USE }) {
   const { data, error: loadError, set } = useLoaded(api.markings);
   const { busy, error, run } = useChange();
   const [done, setDone] = useState("");
@@ -35,7 +42,7 @@ export function MarkingsPanel({ api, connected }: { api: GateApi; connected: boo
             <Field
               key={route}
               label={ROUTES[route] ?? route}
-              hint={connected && route === data.inUse ? "In use now." : "Not connected."}
+              hint={USE[route === data.inUse ? use : "none"]}
             >
               <Select
                 value={highest}
