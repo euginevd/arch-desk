@@ -5,6 +5,7 @@ import { startAuthentication, startRegistration } from "@simplewebauthn/browser"
 import { TEST_ACCOUNTS } from "../../api/src/accounts";
 import type { Me } from "./api";
 import { App } from "./App";
+import { portalAt, portalsOf } from "./portals";
 import { someone } from "./test-utils/open";
 
 // The browser's passkey prompt, faked: jsdom has none.
@@ -105,15 +106,15 @@ afterEach(() => {
 });
 
 describe("signing in", () => {
-  it("offers a passkey first, then the portal's demo people", async () => {
+  it("offers a passkey first, then the portal's one person", async () => {
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
     const demo = await screen.findByRole("button", { name: /Continue as Alex.*Lead architect/ });
     const passkey = screen.getByRole("button", { name: "Sign in with a passkey" });
     expect(passkey).toBeEnabled();
     expect(passkey.compareDocumentPosition(demo)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(screen.getAllByRole("button", { name: /^Continue as/ })).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Back to the project page" })).toHaveAttribute(
+    expect(screen.getAllByRole("button", { name: /^Continue as/ })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "All portals" })).toHaveAttribute(
       "href",
       "http://localhost:5172/",
     );
@@ -143,7 +144,7 @@ describe("signing in", () => {
     ["risk_audit", NIA, "#/audit"],
     ["administrator", JORDAN, "#/overview"],
   ])(
-    "takes %s to their own first page, whichever door they came in by",
+    "takes %s to their own first page, and never through another portal's door",
     async (_role, me, first) => {
       const user = userEvent.setup();
       holder = me;
@@ -152,6 +153,12 @@ describe("signing in", () => {
         window.history.replaceState(null, "", `/${door}`);
         const { unmount } = render(<App />);
         await user.click(await screen.findByRole("button", { name: "Sign in with a passkey" }));
+        if (door && portalsOf(me)[0] !== portalAt(door.slice(2))) {
+          // That page stays a sign-in page, with a link to where they work.
+          const own = await screen.findByRole("link", { name: /^Go to the .* portal$/ });
+          expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
+          await user.click(own);
+        }
         await screen.findByRole("navigation", { name: "Main" });
         await waitFor(() => {
           expect(window.location.hash || "#/home").toBe(first);
@@ -162,24 +169,18 @@ describe("signing in", () => {
     },
   );
 
-  it("lands on the next person's first page when the demo is seen as someone else", async () => {
+  it("asks for someone else at another portal's door, and starts afresh as them", async () => {
     const user = userEvent.setup();
-    session = MEI;
-    window.history.replaceState(null, "", "/#/standards");
+    session = SAM;
+    window.history.replaceState(null, "", "/#/overview");
     render(<App />);
-    for (const [next, first] of [
-      [SAM, "#/requester"],
-      [NIA, "#/audit"],
-      [ALEX, "#/home"],
-      [JORDAN, "#/overview"],
-    ] as const) {
-      await user.click(await screen.findByRole("button", { name: /Financial Group/ }));
-      await user.click(await screen.findByRole("button", { name: new RegExp(`^${next.name}`) }));
-      await waitFor(() => {
-        expect(window.location.hash).toBe(first);
-      });
-      expect(screen.getByRole("button", { name: new RegExp(next.name) })).toBeVisible();
-    }
+    expect(await screen.findByText(/Sam Rivera is signed in now/)).toBeVisible();
+    expect(screen.getByText("Admin portal")).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: /^Continue as Jordan/ }));
+    await screen.findByRole("navigation", { name: "Main" });
+    expect(window.location.hash).toBe("#/overview");
+    expect(screen.getByRole("button", { name: /Jordan Lee/ })).toBeVisible();
+    expect(screen.queryByText(/Sam Rivera/)).toBeNull();
   });
 
   it("shows the server's reason when a demo sign-in fails", async () => {

@@ -12,7 +12,7 @@ The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the 
 | --- | --- |
 | One menu for everyone, with items hidden by role | Three portals in the one app: Requester, Architect and Admin. Each has a short menu of its own |
 | Home changed with the person's role | Each portal has its own first page |
-| One seeded user, Casey, with every role | One seeded person on each portal's sign-in page: Sam, Alex and Jordan. Casey is still in the menu under your name |
+| One seeded user, Casey, with every role | One seeded person on each portal's sign-in page: Sam, Alex and Jordan |
 | Decisions and Standards on the architect's menu | Off it. Links, search and the assistant open them |
 | Rules connection and Audit log in Settings | Connections, under Platform, and Audit log, under Governance, in the Admin portal |
 | Go-live testing on the menu | Go-live, in the Architect portal, while Assurance Team is switched on |
@@ -23,14 +23,14 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 
 ## 1. Sign-in
 
-- **Three doors:** each portal has its own sign-in page, and the project page links to all three. Whichever one people use, they land on their own first page.
+- **Three doors:** each portal has its own sign-in page, and the project page links to all three. A portal's sign-in page never opens another portal: someone who works elsewhere gets a link to their own. **All portals**, on each sign-in page and in the menu under a name, goes back to the project page.
 - **Real use:** people log in with a passkey or their work login. [Architecture 7](architecture.md#7-deployment) says how each deployment option signs them in.
-- **One-click sign-in:** with `DEMO` on, each sign-in page lets anyone in as one of the people it starts with, without a password. Admin, Security says when it's on. They can change to someone else in the menu under their name.
+- **One-click sign-in:** with `DEMO` on, each sign-in page lets anyone in as one of the people it starts with, without a password. Admin, Security says when it's on. To be someone else, sign out, or open another portal from the project page.
 
 | Portal | Its address | Who signs in |
 | --- | --- | --- |
 | Requester portal | `#/requester` | Sam Rivera, solution architect |
-| Architect portal | `#/home` | Alex Reid, lead architect, or Noah Williams, design reviewer |
+| Architect portal | `#/home` | Alex Reid, lead architect |
 | Admin portal | `#/overview` | Jordan Lee, platform administrator |
 
 - **Roles decide:** a portal only sets what the menu shows. The server checks every request against the person's roles ([Security 2](security.md#2-access)).

@@ -38,6 +38,7 @@ it("offers demo people the server has, who can open that portal's first page", (
   } as const;
   for (const id of PORTAL_IDS) {
     const { demo, page } = PORTALS[id];
+    expect(demo).toHaveLength(1);
     for (const key of demo) {
       expect(TEST_ACCOUNTS.map((account) => account.key)).toContain(key);
       const me = someone(people[key]);

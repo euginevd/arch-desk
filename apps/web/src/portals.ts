@@ -8,14 +8,14 @@ export const PORTALS = {
     /** Where it opens. */
     page: "requester",
     line: "Send in a design and see where it's up to.",
-    /** Who signs in with one click in a demo (apps/api/src/accounts.ts). */
+    /** Who signs in with one click in a demo, one person each (apps/api/src/accounts.ts). */
     demo: ["project-team"],
   },
   architect: {
     name: "Architect portal",
     page: "home",
     line: "Five AI architects do the checking. You decide.",
-    demo: ["named-architect", "reviewer"],
+    demo: ["named-architect"],
   },
   admin: {
     name: "Admin portal",
@@ -41,3 +41,12 @@ export const portalsOf = (me: Me): PortalId[] =>
 /** The portal that opens at a page. Before sign-in, any other page shows the architects'. */
 export const portalAt = (page: string): PortalId =>
   PORTAL_IDS.find((id) => PORTALS[id].page === page) ?? "architect";
+
+/**
+ * The portal whose sign-in page this address is, when it isn't one of theirs. A portal's door never
+ * opens another one. An address that names no page isn't a door, so it opens their own.
+ */
+export function anotherDoor(me: Me, hash: string): PortalId | null {
+  const at = PORTAL_IDS.find((id) => hash.replace(/^#?\/*/, "") === PORTALS[id].page);
+  return at && !portalsOf(me).includes(at) ? at : null;
+}

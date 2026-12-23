@@ -72,7 +72,7 @@ describe("signing in with a work login", () => {
     // Once. After that it's Home.
     at("signed-in");
     returnToPlace();
-    expect(window.location.hash).toBe("#/home");
+    expect(window.location.hash).toBe("");
   });
 
   it("isn't offered where it isn't set up", async () => {

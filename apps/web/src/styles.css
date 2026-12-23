@@ -129,10 +129,10 @@
   font-size: var(--text-small);
 }
 
-.person-menu h2 {
-  color: var(--ink-3);
-  font-size: var(--text-label);
-  font-weight: 500;
+.person-menu-links {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
 }
 
 .person-menu-foot {
@@ -143,8 +143,7 @@
   border-top: 1px solid var(--line-2);
 }
 
-.person-menu-version {
-  margin: 10px 0 0;
+.person-menu-foot small {
   color: var(--ink-3);
   font-size: var(--text-small);
 }
@@ -416,9 +415,13 @@
   flex: none;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 12px 22px;
   padding-top: 24px;
+}
+
+.signin-top > a:first-child {
+  color: inherit;
+  text-decoration: none;
 }
 
 .back {

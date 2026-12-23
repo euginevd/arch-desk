@@ -1,25 +1,21 @@
 import { Avatar, useEscape } from "@arch-desk/ui";
-import { Check } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Me, SessionApi, TestAccount } from "../api";
-import { firstPage, LIBRARY } from "../menu";
-import { portalsOf } from "../portals";
-import { go, href } from "../route";
+import type { Me, SessionApi } from "../api";
+import { PROJECT_URL } from "../local";
+import { LIBRARY } from "../menu";
+import { href } from "../route";
 import { WorkspaceTile } from "./WorkspaceTile";
-import "./PersonMenu.css";
 
 interface PersonMenuProps {
   api: SessionApi;
   me: Me;
-  onMe: (me: Me) => void;
   onSignedOut: () => void;
 }
 
 /** The person and their company at the top right, and what opens from there. */
-export function PersonMenu({ api, me, onMe, onSignedOut }: PersonMenuProps) {
+export function PersonMenu({ api, me, onSignedOut }: PersonMenuProps) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [accounts, setAccounts] = useState<TestAccount[]>([]);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -48,42 +44,12 @@ export function PersonMenu({ api, me, onMe, onSignedOut }: PersonMenuProps) {
     };
   }, [open, close]);
 
-  // The demo can be seen as each role without signing out first.
-  useEffect(() => {
-    if (!open || !me.demo) return;
-    let live = true;
-    api.testAccounts().then(
-      (list) => {
-        if (live) setAccounts(list);
-      },
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [open, api, me.demo]);
-
   async function signOut() {
     setBusy(true);
     try {
       await api.signOut();
     } finally {
       onSignedOut();
-    }
-  }
-
-  async function seeAs(account: TestAccount) {
-    setBusy(true);
-    try {
-      const next = await api.testSignIn(account.key);
-      close();
-      onMe(next);
-      // Straight to the first page of their own portal.
-      go(firstPage(portalsOf(next)[0] ?? "architect", next));
-    } catch {
-      setAccounts([]);
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -118,43 +84,13 @@ export function PersonMenu({ api, me, onMe, onSignedOut }: PersonMenuProps) {
               )}
             </span>
           </div>
-          {accounts.length > 0 && (
-            <>
-              <h2>Switch to</h2>
-              <ul className="person-switch">
-                {accounts.map((account) => (
-                  <li key={account.key}>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      className={account.name === me.name ? "now" : undefined}
-                      onClick={() => void seeAs(account)}
-                    >
-                      <Avatar name={account.name} />
-                      <span>
-                        {account.name}
-                        <small>
-                          {account.label}
-                          {account.name === me.name && (
-                            <span className="visually-hidden">, now</span>
-                          )}
-                        </small>
-                      </span>
-                      {account.name === me.name && (
-                        <Check size={16} strokeWidth={2} aria-hidden="true" />
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          <div className="person-menu-foot">
+          <div className="person-menu-links">
             {LIBRARY.shows(me) && (
               <a href={href(LIBRARY.id)} onClick={close}>
                 {LIBRARY.label}
               </a>
             )}
+            <a href={PROJECT_URL}>All portals</a>
             {me.workLogin ? (
               <span className="muted small">Signed in with your work login</span>
             ) : (
@@ -162,6 +98,8 @@ export function PersonMenu({ api, me, onMe, onSignedOut }: PersonMenuProps) {
                 Your passkeys
               </a>
             )}
+          </div>
+          <div className="person-menu-foot">
             <button
               type="button"
               className="link-button"
@@ -170,8 +108,8 @@ export function PersonMenu({ api, me, onMe, onSignedOut }: PersonMenuProps) {
             >
               Sign out
             </button>
+            {me.version && <small>arch-desk {me.version}</small>}
           </div>
-          {me.version && <p className="person-menu-version">arch-desk {me.version}</p>}
         </section>
       )}
     </div>

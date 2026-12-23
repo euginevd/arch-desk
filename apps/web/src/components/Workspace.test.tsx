@@ -300,30 +300,16 @@ describe("the menu under your name", () => {
     expect(box).not.toBeInTheDocument();
   });
 
-  it("shows the demo as someone else", async () => {
+  it("shows only the person signed in, and the way to the other portals", async () => {
     at("designs");
-    const jordan = someone("administrator");
-    const { onMe } = openApp(
-      { ...someone("project_team"), demo: true, version: "1.2.3" },
-      {
-        session: {
-          testAccounts: () =>
-            Promise.resolve([
-              { key: "project-team", label: "Solution architect", name: "Sam Rivera" },
-              { key: "administrator", label: "Platform administrator", name: "Jordan Lee" },
-            ]),
-          testSignIn: () => Promise.resolve(jordan),
-        },
-      },
+    openApp({ ...someone("project_team"), demo: true, version: "1.2.3" });
+    const { box } = await openMenu();
+    expect(within(box).getAllByRole("button")).toHaveLength(1);
+    expect(within(box).getByRole("link", { name: "All portals" })).toHaveAttribute(
+      "href",
+      "http://localhost:5172/",
     );
-    const { user, box } = await openMenu();
-    expect(await within(box).findByRole("button", { name: /Sam Rivera.*, now/ })).toBeVisible();
     expect(box).toHaveTextContent("arch-desk 1.2.3");
-    await user.click(within(box).getByRole("button", { name: /Jordan Lee/ }));
-    await waitFor(() => {
-      // Where they land is in App.test.tsx.
-      expect(onMe).toHaveBeenCalledWith(jordan);
-    });
   });
 
   it("signs out, even when the server can't be reached", async () => {
