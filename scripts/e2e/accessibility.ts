@@ -230,7 +230,7 @@ async function look(page: Page, where: string) {
 
 /** A requester's upload, and a draft that has just been started. */
 async function starting(page: Page) {
-  await page.goto(`${WEB}/#/requester`);
+  await page.goto(`${WEB}/app/#/requester`);
   await page.getByRole("button", { name: "Upload solution design" }).click();
   await page.getByRole("dialog", { name: "Upload solution design" }).waitFor();
   await axe(page, "upload (laptop)");
@@ -240,7 +240,7 @@ async function starting(page: Page) {
   await look(page, "draft");
 }
 async function search(page: Page) {
-  await page.goto(`${WEB}/#/home`);
+  await page.goto(`${WEB}/app/#/home`);
   await page.getByRole("button", { name: "Search" }).click();
   await page.getByRole("dialog", { name: "Search" }).waitFor();
   await axe(page, "search (laptop)");
@@ -249,10 +249,10 @@ async function search(page: Page) {
 /** The design that waits for a signature: the form, each tab, and one finding open beside it. */
 async function signingAndDesk(page: Page) {
   await search(page);
-  await page.goto(`${WEB}/#/designs/D-0006/sign`);
+  await page.goto(`${WEB}/app/#/designs/D-0006/sign`);
   await page.getByRole("textbox", { name: "Your reasons" }).waitFor();
   await axe(page, "signing (laptop)");
-  await page.goto(`${WEB}/#/designs/D-0006`);
+  await page.goto(`${WEB}/app/#/designs/D-0006`);
   await page.getByRole("link", { name: "Review and sign" }).waitFor();
   const tabs = page.getByRole("main").getByRole("tab");
   for (const tab of await tabs.all()) {
@@ -273,7 +273,7 @@ async function signingAndDesk(page: Page) {
 async function threatModels(page: Page) {
   const open = async (design: string) => {
     await page.goto("about:blank");
-    await page.goto(`${WEB}/#/designs/${design}`);
+    await page.goto(`${WEB}/app/#/designs/${design}`);
     await page.getByRole("tab", { name: /^Threats/ }).click();
   };
   const everything = async (where: string) => {
@@ -295,7 +295,7 @@ async function threatModels(page: Page) {
 }
 /** The newest plan: each tab, and one change and one system open beside it. */
 async function thePlan(page: Page) {
-  await page.goto(`${WEB}/#/portfolio`);
+  await page.goto(`${WEB}/app/#/portfolio`);
   await page.getByRole("list", { name: "The changes, in order" }).waitFor();
   const tabs = page.getByRole("main").getByRole("tab");
   for (const tab of await tabs.all()) {
@@ -312,7 +312,7 @@ async function thePlan(page: Page) {
   }
 }
 async function portalMenu(page: Page) {
-  await page.goto(`${WEB}/#/home`);
+  await page.goto(`${WEB}/app/#/home`);
   await page.getByRole("button", { name: "Architect portal" }).click();
   await page.getByRole("list", { name: "Portals" }).waitFor();
   await axe(page, "the portal menu (laptop)");
@@ -321,7 +321,7 @@ async function portalMenu(page: Page) {
 /** Signs in: at their portal's own page, checking that page too, or straight through the API. */
 async function signIn(page: Page, { name, door, account }: Person) {
   if (door) {
-    await page.goto(`${WEB}/#/${door.page}`);
+    await page.goto(`${WEB}/app/#/${door.page}`);
     const button = page.getByRole("button", { name: door.button });
     await button.waitFor();
     await look(page, `sign-in, ${name}`);
@@ -356,7 +356,7 @@ try {
       // Only what's after the # changes, so a blank page comes between. Else this would look at the
       // last page, or at one that's still loading.
       await page.goto("about:blank");
-      await page.goto(`${WEB}/#/${each}`);
+      await page.goto(`${WEB}/app/#/${each}`);
       const title = page.locator("main h1").first();
       await title.waitFor();
       await page.waitForLoadState("networkidle");

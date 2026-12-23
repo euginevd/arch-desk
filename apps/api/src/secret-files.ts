@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 // Secrets can come from files, so they aren't in a container's settings for anyone who can list
 // them. SESSION_KEY_FILE names the file that has SESSION_KEY, and so on. The setup container makes
-// the files (deploy/container/backup/setup.sh).
+// the files (deploy/container/db/setup.sh).
 
 /** PGPASSWORD is the database's password, which the database client reads by itself. */
 const SECRETS = ["SESSION_KEY", "ENDPOINT_KEY", "DATA_KEY", "PGPASSWORD"] as const;

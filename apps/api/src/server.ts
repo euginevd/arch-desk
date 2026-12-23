@@ -9,10 +9,13 @@ import { githubFrom } from "./github.ts";
 import { startAgents } from "./agent-versions.ts";
 import { failureOf, log } from "./log.ts";
 import { everyDay } from "./retention.ts";
+import { pages } from "./pages.ts";
 import { readSecretFiles } from "./secret-files.ts";
 import { checkDataKey, vaultFrom } from "./vault.ts";
 import { VERSION } from "./version.ts";
 import { startWatch } from "./watch.ts";
+
+const OLD_PAGE_PORT = 8081;
 
 readSecretFiles();
 const config = loadConfig(process.env);
@@ -49,6 +52,16 @@ const server = serve({ fetch: app.fetch, port: config.PORT, hostname: "0.0.0.0" 
     ...(config.LOCAL_SIGN_IN ? { says: "Demo accounts are on" } : {}),
   });
 });
+if (config.PAGES_DIR) {
+  serve({
+    fetch: pages(app, config.PAGES_DIR).fetch,
+    port: config.PAGES_PORT,
+    hostname: "0.0.0.0",
+  });
+  // Where the project page used to be, on a port of its own. It sends people to this one.
+  const here = `${config.WEB_ORIGINS[0] ?? ""}/`;
+  serve({ fetch: () => Response.redirect(here, 302), port: OLD_PAGE_PORT, hostname: "0.0.0.0" });
+}
 const stopWatch = startWatch(db, log);
 
 // An error nobody caught stops the server, and Docker starts it again. Its own words can hold a

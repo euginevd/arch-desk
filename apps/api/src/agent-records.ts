@@ -1,8 +1,8 @@
 /**
  * Lists every signed record a version of an agent worked on, run on the server:
  *
- *   docker compose exec api node src/agent-records.ts security-architect@1.1.0
- *   docker compose exec api node src/agent-records.ts security-architect@1.1.0 --csv
+ *   docker compose exec web node src/agent-records.ts security-architect@1.1.0
+ *   docker compose exec web node src/agent-records.ts security-architect@1.1.0 --csv
  *
  * For when a version turns out to be bad, so the architects who signed can look again
  * (docs/incidents/bad-agent-version.md). It covers design decisions, go-live decisions,

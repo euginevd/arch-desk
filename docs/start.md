@@ -23,13 +23,13 @@ cp .env.example .env
 docker compose up --detach --wait
 ```
 
-The last line is the one that starts it. It downloads the images, makes the keys it needs, sets up the database and waits until everything is healthy. Then open the project page on <http://localhost:5172> and pick a portal, or go straight to one. No one needs a password:
+The last line is the one that starts it. It downloads the images, makes the keys it needs, sets up the database and waits until everything is healthy. Then open the project page on <http://localhost:5173> and pick a portal, or go straight to one. No one needs a password:
 
 | Portal | Open | Then press |
 | --- | --- | --- |
-| Requester, to send designs in | <http://localhost:5173/#/requester> | **Continue as Sam** |
-| Architect, to decide and sign | <http://localhost:5173/#/home> | **Continue as Alex** |
-| Admin, to run arch-desk | <http://localhost:5173/#/overview> | **Continue as Jordan** |
+| Requester, to send designs in | <http://localhost:5173/app/#/requester> | **Continue as Sam** |
+| Architect, to decide and sign | <http://localhost:5173/app/#/home> | **Continue as Alex** |
+| Admin, to run arch-desk | <http://localhost:5173/app/#/overview> | **Continue as Jordan** |
 
 To change to someone else, open the menu under your name at the top right, choose **All portals**, then open another portal and sign in there.
 
@@ -42,7 +42,7 @@ There's nothing to fill in. The keys are made on your computer the first time, a
 3. Make yourself the first administrator. This prints a link to add your passkey. It works once, for 24 hours.
 
 ```sh
-docker compose exec api node src/enrol.ts --email you@example.com --name "Your Name" --company "Your Company"
+docker compose exec web node src/enrol.ts --email you@example.com --name "Your Name" --company "Your Company"
 ```
 
 4. Save your keys somewhere safe, such as a password manager. **Without them, nobody can open a backup.**
@@ -62,7 +62,7 @@ Run these from the arch-desk folder.
 | To | Run |
 | --- | --- |
 | See if it's healthy | `docker compose ps` |
-| Read the logs | `docker compose logs api worker` |
+| Read the logs | `docker compose logs web app` |
 | Use a changed `.env` | `docker compose up --detach --wait` |
 | Stop it, and keep everything | `docker compose down` |
 | Upgrade it, or go back | [Releases](releases.md) |
@@ -70,7 +70,7 @@ Run these from the arch-desk folder.
 
 **`docker compose down --volumes` deletes everything:** the designs, the signed records, the keys, and the backups too unless you [moved them](backups.md#2-where-they-go).
 
-If port 5173 or 5172 is taken, change `WEB_PORT` or `HOME_PORT` in `.env`.
+If port 5173 or 5172 is taken, change `WEB_PORT` or `HOME_PORT` in `.env`. Port 5172 is only the project page's old address, and it sends people to 5173.
 
 ## 5. Build it yourself
 
@@ -87,12 +87,10 @@ It's the same app, built from the source in front of you, and it stays in the te
 
 | Container | What it does | Can reach |
 | --- | --- | --- |
-| web | The web app, on port 5173 | The server |
-| home | The project page, on port 5172 | Nothing |
-| api | The server | The database, and GitHub |
-| worker | The review engine | The database, the AI model, GitHub and approved test endpoints |
-| postgres | The database | Nothing |
-| backup | A backup every day, tested | The database |
-| setup, before-upgrade | Run once at each start, then stop | Before-upgrade: the database |
+| web | The project page, the three portals and the server behind them, on port 5173 | The database, and GitHub |
+| app | The review engine | The database, the AI model, GitHub and approved test endpoints |
+| db | The database, and a backup every day, tested | Nothing |
 
-Every one runs as an ordinary user, can't change its own files, has none of root's powers and has a memory limit. Only the first two open a port, and only to this computer.
+Another, `setup`, makes the keys at each start, then stops.
+
+Every one runs as an ordinary user, can't change its own files, has none of root's powers and has a memory limit. Only web opens a port, and only to this computer. The app can't read a backup, or the key that opens one.

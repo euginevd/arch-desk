@@ -6,6 +6,9 @@
     <title>arch-desk project</title>
     <meta name="description" content="AI reviews the design. You make the call." />
     <meta name="theme-color" content="#ffffff" />
+    <!-- Where the portals are. The links below use it too, and apps/home/Dockerfile can change them all. -->
+    <meta name="portals" content="/app/" />
+    <script src="old-links.js" integrity="sha384-/0EYPXHj64+u/eudS/70u5LicAJK00hFR4pvRYupzynx6DdDI6liUkim6oQ9iqB6"></script>
     <!-- ui/ is packages/ui: the logo, fonts, colours and parts the web app uses too. -->
     <link rel="icon" href="ui/logo.svg" type="image/svg+xml" />
     <link rel="preload" href="ui/fonts/PlusJakartaSans-Regular.woff2" as="font" type="font/woff2" crossorigin />
@@ -54,21 +57,21 @@
           <nav aria-label="The three portals">
             <ul class="doors">
           <li>
-            <a href="http://localhost:5173/#/requester">
+            <a href="/app/#/requester">
               <span class="face"><svg aria-hidden="true"><use href="#i-person" /></svg></span>
               <span class="door-words"><b>Requester portal</b><span>Submit designs and track the review</span></span>
               <svg class="door-go" aria-hidden="true"><use href="#i-arrow" /></svg>
             </a>
           </li>
           <li>
-            <a href="http://localhost:5173/#/home">
+            <a href="/app/#/home">
               <span class="face"><svg aria-hidden="true"><use href="#i-signer" /></svg></span>
               <span class="door-words"><b>Architect portal</b><span>Assess findings and make a decision</span></span>
               <svg class="door-go" aria-hidden="true"><use href="#i-arrow" /></svg>
             </a>
           </li>
           <li>
-            <a href="http://localhost:5173/#/overview">
+            <a href="/app/#/overview">
               <span class="face"><svg aria-hidden="true"><use href="#i-admin" /></svg></span>
               <span class="door-words"><b>Admin portal</b><span>Govern reviewers, models and access</span></span>
               <svg class="door-go" aria-hidden="true"><use href="#i-arrow" /></svg>

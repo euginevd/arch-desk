@@ -17,6 +17,8 @@ KEY=${BACKUP_KEY_FILE:-/keys/key}
 VERSION=$(cat /desk/version)
 PGPASSWORD=$(cat "${PGPASSWORD_FILE:?}")
 export PGPASSWORD
+# The database in this container, unless it says another.
+export PGHOST=${PGHOST:-/var/run/postgresql}
 # So a sort gives the same order everywhere.
 export LC_ALL=C
 

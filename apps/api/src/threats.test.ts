@@ -513,6 +513,7 @@ describe("someone floods it with reviews", () => {
   });
 
   it("can't guess at a sign-in without end, or with a made-up address", async () => {
+    const app = realApp(db, { TRUSTED_PROXIES: "1" });
     const start = (made: number) =>
       app.send("/passkey/start", {
         body: {},

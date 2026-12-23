@@ -305,10 +305,7 @@ describe("the menu under your name", () => {
     openApp({ ...someone("project_team"), demo: true, version: "1.2.3" });
     const { box } = await openMenu();
     expect(within(box).getAllByRole("button")).toHaveLength(1);
-    expect(within(box).getByRole("link", { name: "All portals" })).toHaveAttribute(
-      "href",
-      "http://localhost:5172/",
-    );
+    expect(within(box).getByRole("link", { name: "All portals" })).toHaveAttribute("href", "/");
     expect(box).toHaveTextContent("arch-desk 1.2.3");
   });
 

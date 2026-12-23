@@ -1,4 +1,5 @@
 import { ApiError, type Me, type SessionApi } from "./api";
+import { APP } from "./local";
 
 // Signing in with a work login leaves this page for the organisation's own sign-in, and the server
 // brings the browser back to #/signed-in, #/sign-in/<problem> or #/signed-in-again/<result>.
@@ -50,7 +51,7 @@ export function returnToPlace(): void {
   if (window.location.hash !== "#/signed-in") return;
   const place = sessionStorage.getItem(PLACE);
   sessionStorage.removeItem(PLACE);
-  window.history.replaceState(null, "", place?.startsWith("#/") ? place : "/");
+  window.history.replaceState(null, "", place?.startsWith("#/") ? place : APP);
 }
 
 // The other window can't be reached directly: the organisation's sign-in may cut the tie between

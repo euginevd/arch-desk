@@ -1,3 +1,4 @@
+import { APP } from "../local";
 import { AppShell, ErrorNotice } from "@arch-desk/ui";
 import { useEffect } from "react";
 import { signInProblem, tellSignedInAgain } from "../work-login";
@@ -12,7 +13,7 @@ export function SignedInAgainPage({ result }: { result: string }) {
   }, [result]);
   // Some browsers won't let a page close itself after it's been to another site.
   return (
-    <AppShell home="/">
+    <AppShell home={APP}>
       <div className="signin">
         <section className="signin-card" aria-labelledby="signed-in-again">
           <h1 id="signed-in-again">{ok ? "You're signed in again" : "That didn't work"}</h1>

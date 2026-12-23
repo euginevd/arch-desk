@@ -1,4 +1,4 @@
-# Runs before the server starts. When this version has changes to make to the database, it takes a
+# Runs as the database starts, before the server does. When this version has changes to make to the database, it takes a
 # backup first. If that fails, the server doesn't start and nothing is changed.
 # shellcheck source=lib.sh
 source /desk/lib.sh

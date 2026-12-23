@@ -22,7 +22,12 @@ const key = (name: string) =>
 const EnvSchema = z
   .object({
     ENVIRONMENT: z.enum(["local", "aws"]),
+    // The routes, the server's health and its metrics. Only our own machines reach this one.
     PORT: z.coerce.number().int().positive().default(8100),
+    // The pages people see, and where they're served. Without the folder, something else serves them
+    // (npm run dev).
+    PAGES_DIR: optional,
+    PAGES_PORT: z.coerce.number().int().positive().default(8080),
     DATABASE_URL: z.string().startsWith("postgres", "DATABASE_URL must be a postgres:// address"),
     ...TLS_ENV,
     ...DATA_KEY_ENV,
@@ -99,9 +104,10 @@ const EnvSchema = z
     // Any other endpoint has to be on a public address, over https (outbound.ts in the engine).
     ENDPOINT_PRIVATE_HOSTS: HOSTS_ENV,
     // How many proxies stand in front of the server, each adding who called it to X-Forwarded-For.
-    // The web container is one. Set too high, a caller can pretend to be someone else.
+    // None in Docker on one computer, and a cloud's load balancer is one. Set too high, a caller can
+    // pretend to be someone else.
     TRUSTED_PROXIES: optional
-      .transform((value) => value ?? "1")
+      .transform((value) => value ?? "0")
       .pipe(z.coerce.number<string>().int().min(0).max(5)),
     // Where uploaded designs are kept.
     FILES_DIR: z.string().min(1).default("data/files"),
