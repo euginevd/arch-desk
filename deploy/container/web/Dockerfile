@@ -56,8 +56,6 @@ COPY teams/portfolio teams/portfolio
 COPY apps/api apps/api
 # The project page, and the logo, fonts and styles it shares with the portals.
 COPY apps/home/index.html apps/home/styles.css apps/home/app.js apps/home/old-links.js /pages/
-COPY apps/home/img /pages/img
-COPY apps/home/media /pages/media
 COPY packages/ui/logo.svg /pages/ui/
 COPY packages/ui/fonts /pages/ui/fonts
 COPY packages/ui/styles /pages/ui/styles
