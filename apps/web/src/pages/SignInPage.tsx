@@ -28,12 +28,14 @@ export function SignInPage({ api, checking, problem, now, token, onSignedIn }: S
   const ids = useId();
   const portal = PORTALS[portalAt(useRoute().page)];
   const [error, setError] = useState<string | null>(null);
-  const [demoPeople, setDemoPeople] = useState<TestAccount[]>([]);
+  const [demoPeople, setDemoPeople] = useState<TestAccount[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [enrolling, setEnrolling] = useState<{ name: string } | null>(null);
   const [label, setLabel] = useState("");
   const [workLogin, setWorkLogin] = useState(false);
   const supported = browserSupportsWebAuthn();
+  // Browsers only offer passkeys over https or on localhost, so then it isn't the browser's age.
+  const insecure = !supported && !window.isSecureContext;
 
   useEffect(() => {
     if (!token) return;
@@ -72,6 +74,7 @@ export function SignInPage({ api, checking, problem, now, token, onSignedIn }: S
       },
       () => {
         // Not a demo: the server has no such page, so its button just doesn't show.
+        if (live) setDemoPeople([]);
       },
     );
     return () => {
@@ -112,8 +115,11 @@ export function SignInPage({ api, checking, problem, now, token, onSignedIn }: S
   }
 
   const demoUsers = portal.demo.flatMap(
-    (key: string) => demoPeople.find((each) => each.key === key) ?? [],
+    (key: string) => demoPeople?.find((each) => each.key === key) ?? [],
   );
+  // A demo at an insecure address has its own way in, so a passkey that can't work isn't offered.
+  // Until the server says whether it's a demo, neither is shown.
+  const hidePasskey = insecure && !token && (demoPeople === null || demoUsers.length > 0);
   const own = now ? portalsOf(now)[0] : undefined;
   const message = error ?? problem;
   // One main button: the work login where there is one, else the passkey.
@@ -203,7 +209,7 @@ export function SignInPage({ api, checking, problem, now, token, onSignedIn }: S
                       {busy === "enrol" ? "Waiting for your device…" : "Add a passkey"}
                     </Button>
                   </form>
-                ) : (
+                ) : hidePasskey ? null : (
                   <Button
                     wide
                     variant={workButton ? "secondary" : "primary"}
@@ -216,13 +222,16 @@ export function SignInPage({ api, checking, problem, now, token, onSignedIn }: S
                     {busy === "passkey" ? "Waiting for your device…" : "Sign in with a passkey"}
                   </Button>
                 )}
-                {!supported && !workButton && (
+                {!supported && !workButton && !hidePasskey && (
                   <ErrorNotice>
-                    This browser can't use passkeys. Open arch-desk in a current Chrome, Edge,
-                    Safari or Firefox.
+                    {insecure
+                      ? "Passkeys need a secure address (https). Ask whoever runs arch-desk for its https link."
+                      : "This browser can't use passkeys. Open arch-desk in a current Chrome, Edge, Safari or Firefox."}
                   </ErrorNotice>
                 )}
-                {demoUsers.length > 0 && !token && <p className="or">or</p>}
+                {demoUsers.length > 0 && !token && (!hidePasskey || workButton) && (
+                  <p className="or">or</p>
+                )}
                 {!token &&
                   demoUsers.map(({ key, name, label, company }) => (
                     <Button
