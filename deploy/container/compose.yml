@@ -113,7 +113,7 @@ services:
     stop_grace_period: 60s
 
   # What people open: the project page, the three portals at /app/, and the server behind them. It
-  # brings the database up to date as it starts, and adds the made-up data when DEMO is on.
+  # brings the database up to date as it starts. When DEMO is on, a new one gets three people.
   web:
     <<: *locked
     build:
@@ -121,11 +121,10 @@ services:
       dockerfile: deploy/container/web/Dockerfile
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-local}
-      # The whole install is a demo. An older .env has the two below instead.
+      # The whole install is a demo. An older .env has LOCAL_SIGN_IN instead.
       DEMO: ${DEMO:-false}
       PRACTICE_ANSWERS: ${PRACTICE_ANSWERS:-false}
       LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
-      SEED_DEMO: ${SEED_DEMO:-false}
       DEMO_COMPANY: ${DEMO_COMPANY:-Reef Financial Group}
       DATABASE_URL: postgresql://${POSTGRES_USER:-desk}@db:5432/${POSTGRES_DB:-desk}
       PGPASSWORD_FILE: /run/secrets/database-password
@@ -266,8 +265,11 @@ networks:
     internal: true
 
 volumes:
+  # Where the records and the files are. DATA_NAME picks another pair, which starts empty.
   database:
+    name: ${COMPOSE_PROJECT_NAME}_database${DATA_NAME:+-${DATA_NAME}}
   design-files:
+    name: ${COMPOSE_PROJECT_NAME}_design-files${DATA_NAME:+-${DATA_NAME}}
   # The keys setup made. Lose these and the backups can't be opened: docs/backups.md.
   keys:
   # A folder on another disk is safer: BACKUP_DIR in .env. docs/backups.md.
