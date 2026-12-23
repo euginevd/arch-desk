@@ -12,7 +12,10 @@ export function useLoaded<T>(load: () => Promise<T>) {
     let live = true;
     load().then(
       (loaded) => {
-        if (live) setData(loaded);
+        if (!live) return;
+        setData(loaded);
+        // An earlier try may have failed, such as a search that got no answer.
+        setError(null);
       },
       (caught: unknown) => {
         if (live) setError(problem(caught));
