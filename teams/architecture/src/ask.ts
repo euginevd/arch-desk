@@ -7,7 +7,7 @@ import {
 } from "@arch-desk/engine";
 import { type Finding, Paragraph, type Rule } from "@arch-desk/schemas";
 import { z } from "zod";
-import { ruleText } from "./review.ts";
+import { ruleText } from "./handout.ts";
 import { type Architect, architect, ARCHITECTS, type ReviewedDesign, textFor } from "./team.ts";
 
 // A person asks an architect why it raised a finding, or what would fix it (docs/experience.md 3).

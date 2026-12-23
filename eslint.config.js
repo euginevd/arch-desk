@@ -9,7 +9,7 @@ import tseslint from "typescript-eslint";
 const SCREENS = ["apps/web/**/*.{ts,tsx}", "packages/ui/**/*.{ts,tsx}"];
 
 export default defineConfig(
-  { ignores: ["**/dist", "**/coverage", "test-results", "scripts", "docs"] },
+  { ignores: ["**/dist", "**/coverage", "test-results", "scripts", "docs", "skills/*/arch-desk"] },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {

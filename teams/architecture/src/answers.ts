@@ -30,7 +30,7 @@ export interface RaisedFinding extends NewFinding {
  * What an architect hands in: an answer for every rule it was given, then the findings. Going rule
  * by rule makes it look for the design's own words before it calls anything a problem.
  */
-const HandInSchema = z.strictObject({
+export const HandInSchema = z.strictObject({
   rules: z.array(
     z.strictObject({
       rule: RuleIdSchema,

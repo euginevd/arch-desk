@@ -13,23 +13,29 @@ import type { Answer, Brief, Finding, NewFinding, Rule, Task } from "@arch-desk/
 import type { z } from "zod";
 import {
   complete,
-  type EarlierFinding,
   handInSchema,
   type Join,
   joinSchema,
   type Plan,
   planSchema,
-  type RaisedFinding,
   toAnswer,
 } from "./answers.ts";
-import { type Drafted, draftFrom } from "./draft.ts";
+import type { Drafted } from "./draft.ts";
+import {
+  briefsFrom,
+  draftedFrom,
+  joinInput,
+  type PartAnswer,
+  partInput,
+  planInput,
+  raisedIn,
+  rulesFor,
+} from "./handout.ts";
 import {
   architect,
   type Architect,
   ARCHITECTS,
   CHIEF,
-  partNames,
-  partsFor,
   type ReviewedDesign,
   textFor,
 } from "./team.ts";
@@ -101,21 +107,6 @@ const agentOf = (step: string) =>
   architect(step === PLAN || step === JOIN ? CHIEF : (step as Architect));
 const WHAT: Record<string, string> = { [PLAN]: "planning the review", [JOIN]: "writing the draft" };
 
-/** The rules as an agent reads them. */
-export const ruleText = (rules: readonly Rule[]): string =>
-  rules
-    .map((rule) =>
-      [
-        `${rule.id}: ${rule.name} (${rule.type}, ${rule.strength}, owned by ${rule.owner})`,
-        rule.text,
-        `Why: ${rule.why}`,
-        ...(rule.forProject ? [`For a project: ${rule.forProject}`] : []),
-        `Passes: ${rule.passes}`,
-        `Fails: ${rule.fails}`,
-      ].join("\n"),
-    )
-    .join("\n\n");
-
 /** One architect's review of its part. The scoring uses it too, so both run the same thing. */
 export async function reviewPart(given: {
   agent: Agent;
@@ -131,7 +122,7 @@ export async function reviewPart(given: {
     agent,
     model,
     signal,
-    input: { brief: focus, ...partsFor(name, design), rules: ruleText(rules) },
+    input: partInput({ name, design, rules, focus }),
     output: handInSchema({ rules, text: textFor(name, design) }),
   });
   return run.ok ? { ...run, answer: toAnswer(run.answer) } : run;
@@ -213,26 +204,9 @@ export async function reviewDesign(
       return saved as unknown as Json;
     },
   });
-  const chief = <T>(
-    task: string,
-    parts: { rules: string; findings?: unknown; past?: readonly string[] },
-    output: z.ZodType<T>,
-    signal: AbortSignal,
-  ) => {
+  const chief = <T>(given: Record<string, unknown>, output: z.ZodType<T>, signal: AbortSignal) => {
     const agent = architect(CHIEF);
-    return runAgent({
-      agent,
-      model: opts.modelFor(agent),
-      signal,
-      output,
-      input: {
-        task,
-        design: design.text,
-        rules: parts.rules,
-        findings: parts.findings ?? "None yet.",
-        "past-decisions": parts.past?.length ? parts.past.join("\n\n") : "None.",
-      },
-    });
+    return runAgent({ agent, model: opts.modelFor(agent), signal, output, input: given });
   };
   const planOf = (results: StepContext["results"]) =>
     (results[PLAN] as unknown as Saved<Plan>).answer;
@@ -263,12 +237,7 @@ export async function reviewDesign(
     },
     steps: [
       step(PLAN, async ({ signal }): Promise<AgentRun<Plan>> => {
-        const run = await chief(
-          "Plan the review.",
-          { rules: ruleText(rules) },
-          planSchema(rules),
-          signal,
-        );
+        const run = await chief(planInput(design, rules), planSchema(rules), signal);
         return run.ok ? { ...run, answer: complete(run.answer, rules) } : run;
       }),
       {
@@ -282,7 +251,7 @@ export async function reviewDesign(
               agent,
               name,
               design,
-              rules: rules.filter((rule) => plan.rules.includes(rule.id)),
+              rules: rulesFor(plan, rules),
               focus: plan.focus,
               model: opts.modelFor(agent),
               signal,
@@ -291,34 +260,17 @@ export async function reviewDesign(
         ),
       },
       step(JOIN, ({ results, signal }): Promise<AgentRun<Join>> => {
-        const { raised, answers } = joined(results);
-        const named = new Set([...raised, ...earlier].map((each) => each.rule));
+        const answers = answersIn(results);
         return chief(
-          "Write the decision record.",
-          {
-            rules: ruleText(rules.filter((rule) => named.has(rule.id))) || "None were broken.",
-            findings: {
-              raised,
-              checked: answers.map(({ name, answer }) => ({
-                architect: name,
-                said: answer.checked,
-              })),
-              earlier: earlier.map(
-                ({ id, title, rule, where, level, why, fix }): EarlierFinding => ({
-                  id,
-                  title,
-                  rule,
-                  where,
-                  level,
-                  why,
-                  fix,
-                  ...(claims[id] ? { projectTeamSaysItFixedThis: claims[id] } : {}),
-                }),
-              ),
-            },
-            past: input.earlier?.decisions,
-          },
-          joinSchema({ raised, earlier }),
+          joinInput({
+            design,
+            rules,
+            answers,
+            earlier,
+            claims,
+            decisions: input.earlier?.decisions,
+          }),
+          joinSchema({ raised: raisedIn(answers), earlier }),
           signal,
         );
       }),
@@ -336,45 +288,25 @@ export async function reviewDesign(
     });
     return { status: "stopped", gaps, briefs, tasks: [...tasks.values()] };
   }
-  const { raised, answers } = joined(saved);
   const join = saved[JOIN] as unknown as Saved<Join>;
   return {
     status: "drafted",
     briefs,
     tasks: [...tasks.values()],
-    ...draftFrom({
+    ...draftedFrom({
+      answers: answersIn(saved),
       join: join.answer,
-      raised,
       earlier,
-      tradeOffs: answers.flatMap(({ answer }) => answer.tradeOffs),
       draftedBy: join.agent,
       at: join.at,
     }),
   };
 }
 
-const briefsFrom = (plan: Plan, design: ReviewedDesign): Brief[] =>
-  plan.map(({ agent, rules, focus }) => ({
-    agent: architect(agent).ref,
-    design: { id: design.id, version: design.version },
-    parts: partNames(agent),
-    rules,
-    focus,
-  }));
-
-/** The four answers, with every finding named so the draft can point at it. */
-function joined(results: StepContext["results"]) {
-  const answers = ARCHITECTS.map((name) => {
+/** The four answers as the steps saved them. */
+const answersIn = (results: StepContext["results"]): PartAnswer[] =>
+  ARCHITECTS.map((name) => {
     const saved = results[name] as unknown as Saved<Answer> | undefined;
     if (!saved) throw new Error(`The ${name}'s answer is missing.`);
-    return { name, ...saved };
+    return { name, agent: saved.agent, answer: saved.answer };
   });
-  const raised = answers.flatMap(({ name, agent, answer }) =>
-    answer.findings.map((finding, i): RaisedFinding => ({
-      ref: `${name}/${String(i + 1)}`,
-      by: agent,
-      ...finding,
-    })),
-  );
-  return { answers, raised };
-}

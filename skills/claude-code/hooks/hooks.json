@@ -1,0 +1,17 @@
+{
+  "description": "Keeps each architect to its own input and answer files.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/arch-desk/bin/guard.mjs\" hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

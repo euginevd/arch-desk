@@ -11,3 +11,9 @@ teams/assurance/src/aibom/schema
 teams/assurance/traces
 .github
 deploy
+# Made by npm run skills:build.
+skills/claude-code
+skills/codex
+skills/grok-build
+.claude-plugin
+.agents

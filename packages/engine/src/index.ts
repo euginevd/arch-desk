@@ -1,5 +1,6 @@
 // The core every team shares. It never imports a team.
 export * from "./agents/index.ts";
+export * from "./data-blocks.ts";
 export * from "./design-repo.ts";
 export * from "./metered.ts";
 export * from "./model.ts";
