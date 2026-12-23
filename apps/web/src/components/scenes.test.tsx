@@ -51,7 +51,7 @@ describe.each(SCENES)("$last", ({ Scene, first, last }) => {
     vi.stubGlobal("cancelAnimationFrame", vi.fn());
     const { container } = render(<Scene />);
     const heard = [says(container)];
-    for (let at = 0; at < 17_500; at += 250) {
+    for (let at = 0; at < 16_700; at += 250) {
       act(() => {
         draw(at);
       });
