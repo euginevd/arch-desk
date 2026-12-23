@@ -128,7 +128,7 @@ There's one web app with three portals. In the demo, one made-up person works in
 | **Architect:** read what the agents found, then sign or send back | Home, Reviews, Decisions | Alex Reid, lead architect |
 | **Admin:** see how the agents do, what they cost and who did what | Overview, Agents, Standards, Security, Audit | Jordan Lee, platform administrator |
 
-The demo opens with six made-up designs, each at a different stage. This is one a named architect has signed: the decision on the right, and what the agents found on the left, each with the words it quotes and the rule it rests on.
+It starts with no designs, so every one you see has been through the whole path. This is one a named architect has signed: the decision on the right, and what the agents found on the left, each with the words it quotes and the rule it rests on.
 
 <p align="center">
   <img src="docs/screens/design-review/design-signed-1680.png" alt="A signed design in arch-desk: its diagram with a finding pinned on it and what matters, beside the signed decision and its evidence pack." width="100%">
