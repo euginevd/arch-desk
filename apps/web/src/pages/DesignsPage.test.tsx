@@ -20,41 +20,64 @@ function open(me: Me, designs: DesignSummary[], over = {}) {
   openApp(me, { designs: { list, ...over } });
   return { list, user: userEvent.setup() };
 }
-const column = async (name: string) => within(await screen.findByRole("region", { name }));
+const links = async () =>
+  within(await screen.findByRole("list", { name: "Reviews" })).getAllByRole("link");
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("the board", () => {
-  it("puts each design in its stage, with who has it and for how long", async () => {
-    open(ALEX, [aDesign(), running, noDiagram, signed, stopped]);
-    const intake = (await column("Intake 1")).getByRole("link");
-    expect(intake).toHaveAttribute("href", "#/designs/D-0003");
-    expect(intake).toHaveTextContent("Intake sent it back. Add a diagram.");
-    expect(intake).toHaveTextContent("Claims");
-    expect(intake).toHaveTextContent("Stuck 3 days");
-    const [toSign, live, stuck] = (await column("Architecture 3")).getAllByRole("link");
-    expect(toSign).toHaveTextContent("Sign2 open findings");
-    expect(toSign).toHaveTextContent("YouToday");
-    expect(live).toHaveTextContent("Live");
+describe("the reviews", () => {
+  it("lists every design, the ones that need this person first", async () => {
+    open(ALEX, [signed, running, noDiagram, aDesign(), stopped]);
+    const rows = await links();
+    expect(rows.map((row) => row.getAttribute("href"))).toEqual([
+      "#/designs/D-0001",
+      "#/designs/D-0005",
+      "#/designs/D-0002",
+      "#/designs/D-0003",
+      "#/designs/D-0004",
+    ]);
+    const [toSign, stuck, live, intake, done] = rows;
+    expect(toSign).toHaveTextContent("Medium risk");
+    expect(toSign).toHaveTextContent("Two to weigh");
+    expect(toSign).toHaveTextContent("4 days left");
+    expect(stuck).toHaveTextContent("StoppedBranch visit notes");
+    expect(stuck).toHaveTextContent("The solution architect failed twice.");
     expect(live).toHaveTextContent("AI architects1 day here");
-    expect(stuck).toHaveTextContent("Stopped");
-    expect(stuck).toHaveTextContent("Stuck today");
-    expect(screen.queryByRole("region", { name: /Testing/ })).toBeNull();
-    expect((await column("Signed 1")).getByRole("link")).toHaveTextContent("Signed 20 Dec 2026");
+    expect(intake).toHaveTextContent("Intake sent it back. Add a diagram.");
+    expect(done).toHaveTextContent("20 Dec 2026");
   });
 
-  it("shows the testing column only when it's switched on and something is in it", async () => {
-    const testing = aDesign({ id: "D-9", name: "In testing", column: "testing" });
-    open(ALEX, [testing]);
-    expect((await column("Testing 1")).getByText("In testing")).toBeVisible();
+  it("shows only whose turn it is when asked to", async () => {
+    const { user } = open(ALEX, [aDesign(), running, noDiagram, signed]);
+    for (const [name, to] of [
+      ["Waiting on you1", "D-0001"],
+      ["With the AI architects1", "D-0002"],
+      ["Back with teams1", "D-0003"],
+      ["Signed1", "D-0004"],
+    ] as const) {
+      await user.click(await screen.findByRole("button", { name }));
+      expect((await links()).map((row) => row.getAttribute("href"))).toEqual([`#/designs/${to}`]);
+    }
   });
 
-  it("has no testing column when that team is off", async () => {
-    open({ ...ALEX, features: ["architecture-team"] }, [aDesign({ column: "testing" }), signed]);
-    await column("Signed 1");
-    expect(screen.queryByRole("region", { name: /Testing/ })).toBeNull();
+  it("puts late ones first, then the most serious", async () => {
+    const serious = { high: 1, medium: 0 };
+    open(ALEX, [
+      aDesign({ id: "D-1", serious: { high: 0, medium: 0 }, openFindings: 0 }),
+      aDesign({ id: "D-2", serious }),
+      aDesign({ id: "D-3", answerIn: -1 }),
+    ]);
+    const rows = await links();
+    expect(rows.map((row) => row.getAttribute("href"))).toEqual([
+      "#/designs/D-3",
+      "#/designs/D-2",
+      "#/designs/D-1",
+    ]);
+    expect(rows[0]).toHaveTextContent("1 day late");
+    expect(rows[1]).toHaveTextContent("One to weigh, high");
+    expect(rows[2]).toHaveTextContent("Meets every must");
   });
 
   it("loads a review made in a coding agent", async () => {
@@ -110,7 +133,7 @@ it("opens one design at its own address", () => {
   open(ALEX, []);
   go("designs/D-0001");
   expect(screen.getByText("Opening the design…")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Back to designs" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Reviews", current: false })).toHaveAttribute(
     "href",
     "#/designs",
   );

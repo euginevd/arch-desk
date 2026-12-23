@@ -4,6 +4,7 @@ import {
   ErrorNotice,
   Field,
   Input,
+  LevelBadge,
   LinkButton,
   Notice,
   Textarea,
@@ -20,7 +21,9 @@ import {
   type ReviewedDesign,
 } from "../../api";
 import { day } from "../../when";
-import { dateBox, RESULT } from "./words";
+import { Paper } from "./Paper";
+import { byUrgency, dateBox, RESULT } from "./words";
+import "./sign.css";
 
 /** A condition being written. */
 export interface Row extends DesignCondition {
@@ -48,10 +51,13 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export function Conditions({
   rows,
   needed,
+  followed = false,
   onChange,
 }: {
   rows: readonly Row[];
   needed: boolean;
+  /** Says where they're followed up. */
+  followed?: boolean;
   onChange: (rows: Row[]) => void;
 }) {
   const set = (key: number, change: Partial<DesignCondition>) => {
@@ -59,7 +65,15 @@ export function Conditions({
   };
   return (
     <fieldset className="sign-conditions">
-      <legend>Conditions</legend>
+      <legend>
+        Conditions
+        {followed && (
+          <small className="not-connected">
+            <i aria-hidden="true" />
+            Jira isn&apos;t connected, so they&apos;re followed up here
+          </small>
+        )}
+      </legend>
       {rows.map((row, i) => {
         const started = Boolean(row.text || row.owner || row.dueOn) || (needed && i === 0);
         return (
@@ -154,22 +168,30 @@ function Exceptions({
   findings: readonly DesignFinding[];
   onAccept: (finding: DesignFinding) => void;
 }) {
-  const accepted = findings.filter((each) => each.status === "accepted");
+  const sorted = byUrgency(findings);
+  const accepted = sorted.filter((each) => each.status === "accepted");
   // A low finding is only advice, so there's nothing to accept.
-  const open = findings.filter((each) => each.status === "open" && each.level !== "low");
+  const open = sorted.filter((each) => each.status === "open" && each.level !== "low");
   if (!accepted.length && !open.length) return null;
   return (
     <section className="sign-exceptions" aria-labelledby="sign-exceptions">
-      <h3 id="sign-exceptions">Exceptions</h3>
+      <h2 id="sign-exceptions">
+        Risks to accept
+        {open.some((each) => each.level === "high") && (
+          <small>A high finding is fixed, or accepted until a date, before anyone signs</small>
+        )}
+      </h2>
       <ul>
         {accepted.map((each) => (
           <li key={each.id}>
+            <LevelBadge level={each.level} />
             <span>{each.title}</span>
             <small>{each.exception ? `Until ${day(each.exception.endsOn)}` : "Accepted"}</small>
           </li>
         ))}
         {open.map((each) => (
           <li key={each.id}>
+            <LevelBadge level={each.level} />
             <span>{each.title}</span>
             <LinkButton
               aria-label={`Accept until a date, ${each.id}`}
@@ -186,7 +208,15 @@ function Exceptions({
   );
 }
 
+const CHOICE = {
+  approve: "As it is, with nothing to follow up",
+  "approve-with-conditions": "They build it, and meet each one by its date",
+  "send-back": "They fix it and send a new version",
+} as const;
+
 interface SignFormProps {
+  /** What it opens on, when the person has said already. */
+  start?: DesignResult | undefined;
   api: ReviewApi;
   page: ReviewedDesign;
   /** The person's name, as it will be on the record. */
@@ -199,7 +229,7 @@ interface SignFormProps {
   onDecided: (says: string) => Promise<void>;
 }
 
-/** The decision, always beside the evidence. The server checks all of it again. */
+/** The decision, and beside it the record as it will read. The server checks all of it again. */
 export function SignForm(props: SignFormProps) {
   const { decision, review } = props.page;
   const says = decision?.says;
@@ -211,6 +241,7 @@ function Form({
   api,
   page,
   name,
+  start: picked,
   onAccept,
   reload,
   onDecided,
@@ -229,7 +260,7 @@ function Form({
   const [base, setBase] = useState(decision.revision);
   const [saved, setSaved] = useState(says);
   const [result, setResult] = useState<DesignResult>(
-    medium && says.result === "approve" ? "approve-with-conditions" : says.result,
+    picked ?? (medium && says.result === "approve" ? "approve-with-conditions" : says.result),
   );
   const [reasons, setReasons] = useState("");
   const [busy, setBusy] = useState(false);
@@ -351,193 +382,214 @@ function Form({
 
   return (
     <>
-      <form className="sign-form" aria-label="The decision" onSubmit={submit}>
-        {theirs && (
-          <Notice tone="warn" role="alert">
-            <p>
-              <b>This draft changed after you opened it.</b> Your words are still here. Nothing is
-              saved until you choose.
-            </p>
-            <details>
-              <summary>Read theirs</summary>
-              <p>{theirs.summary}</p>
-              <ul>
-                {theirs.conditions.map((each) => (
-                  <li key={each.text}>
-                    {each.text} {each.owner}, by {each.dueOn}
-                  </li>
-                ))}
-              </ul>
-            </details>
-            <span className="actions">
-              <Button variant="secondary" small onClick={takeTheirs}>
-                Use theirs
-              </Button>
-              <Button variant="secondary" small onClick={keepMine}>
-                Keep mine
-              </Button>
-            </span>
-          </Notice>
-        )}
-        <fieldset className="choices sign-choices">
-          <legend className="visually-hidden">Your decision</legend>
-          {(["approve", "approve-with-conditions", "send-back"] as const).map((each) => (
-            <label key={each}>
-              <input
-                type="radio"
-                name="result"
-                checked={result === each}
-                disabled={each === "approve" && medium}
-                onChange={() => {
-                  setResult(each);
-                }}
-              />
-              {RESULT[each]}
-              {says.result === each && <small>The agents&apos; draft</small>}
-            </label>
-          ))}
-          {medium && (
-            <p className="muted small">
-              A medium finding is open, so approving needs a condition with a date.
-            </p>
+      <form className="sign-form sign-page" aria-label="The decision" onSubmit={submit}>
+        <div className="sign-main">
+          {theirs && (
+            <Notice tone="warn" role="alert">
+              <p>
+                <b>This draft changed after you opened it.</b> Your words are still here. Nothing is
+                saved until you choose.
+              </p>
+              <details>
+                <summary>Read theirs</summary>
+                <p>{theirs.summary}</p>
+                <ul>
+                  {theirs.conditions.map((each) => (
+                    <li key={each.text}>
+                      {each.text} {each.owner}, by {each.dueOn}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+              <span className="actions">
+                <Button variant="secondary" small onClick={takeTheirs}>
+                  Use theirs
+                </Button>
+                <Button variant="secondary" small onClick={keepMine}>
+                  Keep mine
+                </Button>
+              </span>
+            </Notice>
           )}
-        </fieldset>
-        {result === "approve-with-conditions" && (
-          <Conditions
-            rows={words.conditions}
-            needed
-            onChange={(conditions) => {
-              change({ conditions });
-            }}
-          />
-        )}
-        <Exceptions findings={review.findings} onAccept={onAccept} />
-        <Field
-          label={result === "send-back" ? "What has to change, and why" : "Your reasons"}
-          hint="They go on the record, in your name."
-        >
-          <Textarea
-            rows={3}
-            maxLength={4000}
-            value={reasons}
-            onChange={(event) => {
-              setReasons(event.target.value);
-            }}
-          />
-        </Field>
+          <fieldset className="choices sign-choices">
+            <legend className="visually-hidden">Your decision</legend>
+            {(["approve", "approve-with-conditions", "send-back"] as const).map((each) => (
+              <label key={each}>
+                <input
+                  type="radio"
+                  name="result"
+                  checked={result === each}
+                  disabled={each === "approve" && medium}
+                  onChange={() => {
+                    setResult(each);
+                  }}
+                />
+                <b>{RESULT[each]}</b>{" "}
+                <small>
+                  {each === "approve" && medium
+                    ? "Not while a medium finding is open"
+                    : says.result === each
+                      ? "The Chief architect suggests this"
+                      : CHOICE[each]}
+                </small>
+              </label>
+            ))}
+          </fieldset>
+          {result === "approve-with-conditions" && (
+            <Conditions
+              rows={words.conditions}
+              needed
+              followed
+              onChange={(conditions) => {
+                change({ conditions });
+              }}
+            />
+          )}
+          <Exceptions findings={review.findings} onAccept={onAccept} />
+          <Field
+            label={result === "send-back" ? "What has to change, and why" : "Your reasons"}
+            hint={`They go on the record in your name, and ${page.submittedBy.name} sees them.`}
+          >
+            <Textarea
+              rows={4}
+              maxLength={4000}
+              value={reasons}
+              onChange={(event) => {
+                setReasons(event.target.value);
+              }}
+            />
+          </Field>
+          {!reasons && (
+            <LinkButton
+              className="sign-start"
+              onClick={() => {
+                setReasons(words.summary);
+              }}
+            >
+              Start from the Chief architect&apos;s words
+            </LinkButton>
+          )}
 
-        <details
-          className="sign-edit"
-          // A box that isn't right can't be shown while this is folded.
-          onInvalidCapture={(event) => {
-            event.currentTarget.open = true;
-          }}
-        >
-          <summary>Edit the draft&apos;s words</summary>
-          <div>
-            <Field label="Summary">
-              <Textarea
-                rows={4}
-                required
-                maxLength={4000}
-                value={words.summary}
-                onChange={(event) => {
-                  change({ summary: event.target.value });
-                }}
-              />
-            </Field>
+          <details
+            className="sign-edit"
+            // A box that isn't right can't be shown while this is folded.
+            onInvalidCapture={(event) => {
+              event.currentTarget.open = true;
+            }}
+          >
+            <summary>Edit the draft&apos;s words</summary>
+            <div>
+              <Field label="Summary">
+                <Textarea
+                  rows={4}
+                  required
+                  maxLength={4000}
+                  value={words.summary}
+                  onChange={(event) => {
+                    change({ summary: event.target.value });
+                  }}
+                />
+              </Field>
 
-            {saved.openPoints.length > 0 && (
-              <fieldset>
-                <legend>Open points</legend>
-                {saved.openPoints.map((point, i) => {
-                  const label = `${{ disagreement: "The architects disagree", "open-finding": "Still open", gap: "Missing from the review" }[point.kind]}${point.findingId ? `, ${point.findingId}` : ""}`;
-                  return (
-                    <Field key={`${point.kind} ${String(i)}`} label={label}>
+              {saved.openPoints.length > 0 && (
+                <fieldset>
+                  <legend>Open points</legend>
+                  {saved.openPoints.map((point, i) => {
+                    const label = `${{ disagreement: "The architects disagree", "open-finding": "Still open", gap: "Missing from the review" }[point.kind]}${point.findingId ? `, ${point.findingId}` : ""}`;
+                    return (
+                      <Field key={`${point.kind} ${String(i)}`} label={label}>
+                        <Textarea
+                          rows={2}
+                          required
+                          maxLength={4000}
+                          readOnly={point.kind === "gap"}
+                          value={words.openPoints[i] ?? ""}
+                          onChange={(event) => {
+                            change({
+                              openPoints: words.openPoints.map((each, n) =>
+                                n === i ? event.target.value : each,
+                              ),
+                            });
+                          }}
+                        />
+                      </Field>
+                    );
+                  })}
+                </fieldset>
+              )}
+
+              {words.tradeOffs.length > 0 && (
+                <fieldset>
+                  <legend>Trade-offs</legend>
+                  {words.tradeOffs.map((each, i) => (
+                    <Field key={i} label={`${each.option}${each.chosen ? " (chosen)" : ""}`}>
                       <Textarea
                         rows={2}
                         required
                         maxLength={4000}
-                        readOnly={point.kind === "gap"}
-                        value={words.openPoints[i] ?? ""}
+                        value={each.why}
                         onChange={(event) => {
                           change({
-                            openPoints: words.openPoints.map((each, n) =>
-                              n === i ? event.target.value : each,
+                            tradeOffs: words.tradeOffs.map((old, n) =>
+                              n === i ? { ...old, why: event.target.value } : old,
                             ),
                           });
                         }}
                       />
                     </Field>
-                  );
-                })}
-              </fieldset>
-            )}
-
-            {words.tradeOffs.length > 0 && (
-              <fieldset>
-                <legend>Trade-offs</legend>
-                {words.tradeOffs.map((each, i) => (
-                  <Field key={i} label={`${each.option}${each.chosen ? " (chosen)" : ""}`}>
-                    <Textarea
-                      rows={2}
-                      required
-                      maxLength={4000}
-                      value={each.why}
-                      onChange={(event) => {
-                        change({
-                          tradeOffs: words.tradeOffs.map((old, n) =>
-                            n === i ? { ...old, why: event.target.value } : old,
-                          ),
-                        });
-                      }}
-                    />
-                  </Field>
-                ))}
-              </fieldset>
-            )}
-          </div>
-        </details>
-
-        {blocks.length > 0 && result !== "send-back" && (
-          <Notice tone="warn" id="why-not">
-            <b>It can&apos;t be signed yet.</b>
-            {blocks.map((block) => (
-              <p key={block.reason}>{block.message}</p>
-            ))}
-          </Notice>
-        )}
-        {error && <ErrorNotice>{error}</ErrorNotice>}
-        {note && (
-          <Notice tone="good" role="status">
-            {note}
-          </Notice>
-        )}
-        <div className="sign-foot">
-          <Button
-            type="submit"
-            value="decide"
-            aria-describedby={blocked ? "why-not" : undefined}
-            disabled={
-              off ||
-              blocked ||
-              !reasons.trim() ||
-              (result === "approve-with-conditions" && !filled(words.conditions).length)
-            }
-          >
-            {result === "send-back" ? "Send back" : `Sign as ${name}`}
-          </Button>
-          {dirty && (
-            <Button type="submit" value="save" variant="secondary" disabled={off}>
-              Save the draft
-            </Button>
-          )}
-          <small>
-            {result === "send-back"
-              ? "The findings stay on the record. A new version starts again at intake."
-              : "Signing locks this record."}
-          </small>
+                  ))}
+                </fieldset>
+              )}
+            </div>
+          </details>
         </div>
+        <aside className="sign-side">
+          <Paper
+            {...{ page, name, result }}
+            id={decision.id}
+            reasons={reasons.trim()}
+            conditions={result === "approve-with-conditions" ? filled(words.conditions) : []}
+          />
+          {blocks.length > 0 && result !== "send-back" && (
+            <Notice tone="warn" id="why-not">
+              <b>It can&apos;t be signed yet.</b>
+              {blocks.map((block) => (
+                <p key={block.reason}>{block.message}</p>
+              ))}
+            </Notice>
+          )}
+          {error && <ErrorNotice>{error}</ErrorNotice>}
+          {note && (
+            <Notice tone="good" role="status">
+              {note}
+            </Notice>
+          )}
+          <div className="sign-foot">
+            <Button
+              type="submit"
+              value="decide"
+              aria-describedby={blocked ? "why-not" : undefined}
+              disabled={
+                off ||
+                blocked ||
+                !reasons.trim() ||
+                (result === "approve-with-conditions" && !filled(words.conditions).length)
+              }
+            >
+              {result === "send-back" ? "Send back" : `Sign as ${name}`}
+            </Button>
+            {dirty && (
+              <Button type="submit" value="save" variant="secondary" disabled={off}>
+                Save the draft
+              </Button>
+            )}
+            <small>
+              {result === "send-back"
+                ? "The findings stay on the record. A new version starts again at intake."
+                : "Signing locks this record."}
+            </small>
+          </div>
+        </aside>
       </form>
       {leaving !== null && (
         <Dialog

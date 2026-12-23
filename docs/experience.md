@@ -40,22 +40,23 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | Portal | Its menu | Who it's for |
 | --- | --- | --- |
 | Requester | Home, Designs | A project team |
-| Architect | Today, Designs, Go-live, Portfolio | A named architect |
+| Architect | Home, Reviews, Decisions, Go-live, Portfolio | A named architect |
 | Admin | Overview, Agents, Standards, Security, Audit | An administrator. A rules owner sees only Standards, and risk and audit sees only Audit |
 
 - **More than one role:** someone whose roles open two or three portals changes between them under the name at the top left.
 - **Another portal's address:** opens the person's own first page. A design's address opens it in whichever portal they have.
-- **Off the menu:** Decisions and Standards for an architect, Standards for a project team, and Decisions for risk and audit. Links, search and the assistant open them.
+- **Off the menu:** Standards for an architect, Standards for a project team, and Decisions for risk and audit. Links, search and the assistant open them.
 - **Search:** finds a page or a design, and words inside a design, from every page of the Architect and Admin portals. A requester has a filter on Designs instead. Anyone can ask the assistant a question across the designs they may see, such as which ones hold data overseas.
 - **Settings** is an icon at the top right of the Admin portal ([2.5](#25-settings)).
 - **Portfolio** is on the architect's menu only while Portfolio Team is switched on ([2.11](#211-portfolio)).
+- **Reviews and Decisions** are on the menu only while Architecture Team is switched on. Links to a design or a past decision still open it. Home is shared by the three teams and shows only what belongs to the ones that are on.
 - **Go-live** shows only while Assurance Team is switched on. A project team has no menu item for it: its design's page opens its part, and Home says when it's waiting on the team ([5](#5-go-live)).
 
 ### 2.1 First pages
 
 | Page | What it shows |
 | --- | --- |
-| Today, for an architect | What's most urgent, then every decision to sign, every team waiting for an answer and every exception about to end. Reviews under way, reviews stuck and decisions signed this month |
+| Home, for an architect | The next decision, asked as a question, with what the Chief architect suggests and how long is left. Then what else waits: other designs, messages from teams, go-live reviews and reviews that stopped. Beside it, the dates they set, and a standard that several designs have missed lately |
 | Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one and one to draft one. What's waiting on them, their latest three designs, and the templates |
 | Overview, for an administrator | Whether everything is running, the agents and what they're doing now, and the last seven days. No designs |
 
@@ -64,18 +65,19 @@ A rules owner opens on Standards, and risk and audit opens on Audit.
 ### 2.2 Designs
 
 - **For a requester:** the team's own designs, those in progress first. Each says where it's up to and what it needs from the team.
-- **For an architect:** a board with a column for each stage: Intake, Architecture, Testing and Signed. Testing shows only while something is in it.
-- **Card:** who's working on it, its open findings and how long it's been there. It turns amber when it's stuck, or after more than two days.
-- **Moving:** a card moves by itself when a stage finishes or someone signs. Nobody can drag one, so nobody can get a design past a signature.
-- **AI systems:** the card waits in Signed while the system is built, moves to Testing, then goes back to Signed after the go-live decision.
+- **For an architect:** the page is called Reviews. It lists every design, the ones waiting on them first: late ones, then the most serious, then the oldest. Filters show whose turn it is.
+- **Risk:** as high as the worst finding that's still open.
+- **Time:** a named architect has five working days to answer once the draft is in. The row counts down, and turns red when it's due or late.
+- **Moving:** a design moves on by itself when a stage finishes or someone signs. Nobody can move one by hand, so nobody can get a design past a signature.
 
 ### 2.3 Decisions
 
-An architect can open it. An administrator, and risk and audit, see only what's signed. It's called the Decision log.
+An architect has it on the menu. An administrator, and risk and audit, see only what's signed.
 
+- **Conditions:** what each design was signed on the promise of, the nearest date first. The named architect marks one as met and says what showed it. That's kept beside the signed record, which stays as it was. They're followed up here because no ticket system is connected.
 - **Register:** every decision, marked draft, signed or superseded. Filters cover status, system, team and who signed.
 - **Trail:** one record shows the design, the rules version, the findings, who drafted it and who signed. An old record and the one that replaced it link to each other.
-- **Exceptions:** the ones ending within a month sit at the top. The named architect asks for the fix, or extends one by 30 days, which makes a new record.
+- **Exceptions:** the ones ending within a month come next. The named architect asks for the fix, or extends one by 30 days, which makes a new record.
 - **Export:** the signed decisions as a comma-separated values (CSV) file, for risk and audit. Drafts are left out.
 
 ### 2.4 Standards
@@ -118,15 +120,15 @@ The screen to copy is `apps/dashboard/src/components/Copilot.tsx`, and decision 
 
 - **Conversation:** a named architect and the design's own team write to each other on its Messages tab, oldest first. A message can be about one finding. It can't be edited, and it never changes a finding or a decision. Agents don't read it.
 - **Unread:** a requester's Home shows the latest message they haven't read, and Designs on the menu has a small count. It's kept for each person on the server, and opening the conversation clears it.
-- **For an architect:** a team's message shows on Today, one row for each design. It goes when any architect answers, or when that person opens it.
+- **For an architect:** a team's message shows on Home, one row for each design. It goes when any architect answers, or when that person opens it.
 - **Once signed:** people can still write on the design. The signed record stays as it was.
 
 **Comments** sit on exact words in the design:
 
-- **Start:** select words on the Design tab, or use the button on a section. Then reply, resolve or reopen. Everyone who can write on the design can do all of these.
+- **Start:** select words on the Design tab, called Full design for an architect, or use the button on a section. Then reply, resolve or reopen. Everyone who can write on the design can do all of these.
 - **Kept apart:** a comment is stored beside the design, never in it, with its author, time, version and exact words.
 - **New version:** each comment is looked for again. If its words have changed, it stays by its section and says so. An older version can be read, not commented on.
-- **In Messages:** every comment shows there too, with a link to its place. Home and Today treat it like a message.
+- **In Messages:** every comment shows there too, with a link to its place. Home treats it like a message.
 
 ### 2.8 Solution designs
 
@@ -165,7 +167,14 @@ Every system the organisation runs, and the plan for what changes next. It's lai
 
 ## 3. Review page
 
-One page takes a design from start to signature:
+One page takes a design from start to signature. A named architect sees it as a brief first:
+
+- **Brief:** what the design is, what changed since the version before, and its own diagram with a numbered pin for each finding whose part is in it. Then what matters, the most serious open: why, the exact words, the standard, the suggested fix, and both sides where the architects disagree.
+- **Beside it:** what the Chief architect suggests, and how the same gap was decided in other designs.
+- **Full design, Messages and History** are the other tabs. What each agent did is in History.
+- **Signing** is a step of its own: sign, sign with conditions, or send back. The record shows beside it as it will read, and fills in as they decide.
+
+For everyone:
 
 - **Watch:** each agent's progress shows as it works.
 - **Open:** a finding opens beside the part of the design it's about, with its level, rule and evidence. A label says whether the evidence is quoted from the design or worked out by the agent.

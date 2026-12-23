@@ -249,15 +249,18 @@ async function search(page: Page) {
 /** The design that waits for a signature: the form, each tab, and one finding open beside it. */
 async function signingAndDesk(page: Page) {
   await search(page);
-  await page.goto(`${WEB}/#/designs/D-0006`);
+  await page.goto(`${WEB}/#/designs/D-0006/sign`);
   await page.getByRole("textbox", { name: "Your reasons" }).waitFor();
+  await axe(page, "signing (laptop)");
+  await page.goto(`${WEB}/#/designs/D-0006`);
+  await page.getByRole("link", { name: "Review and sign" }).waitFor();
   const tabs = page.getByRole("main").getByRole("tab");
   for (const tab of await tabs.all()) {
     await tab.click();
     await axe(page, `signing, ${await tab.innerText()} (laptop)`);
   }
   await tabs.first().click();
-  await page.getByRole("tabpanel").getByRole("button").first().click();
+  await page.getByRole("button", { name: "Ask or see more" }).first().click();
   await page.getByRole("dialog").waitFor();
   await axe(page, "one finding (laptop)");
   await page.keyboard.press("Escape");

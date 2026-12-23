@@ -23,6 +23,8 @@ export const DesignSummarySchema = z.object({
     .nullable(),
   decision: z.object({ id: z.string(), status: z.string() }).nullable(),
   openFindings: z.number(),
+  /** How many of the open ones are high or medium, once there's a draft. */
+  serious: z.object({ high: z.number(), medium: z.number() }),
   column: z.enum(["intake", "architecture", "testing", "signed"]),
   who: z.object({
     turn: z.enum(["agents", "project-team", "named-architect", "rules-owner", "nobody"]),
@@ -32,6 +34,8 @@ export const DesignSummarySchema = z.object({
   }),
   since: z.string(),
   days: z.number(),
+  /** Working days a named architect has left to answer. Below zero once it's late. */
+  answerIn: z.number().nullable(),
   stuck: z.object({ kind: z.enum(["intake", "stopped", "slow"]), reason: z.string() }).nullable(),
 });
 export type DesignSummary = z.infer<typeof DesignSummarySchema>;

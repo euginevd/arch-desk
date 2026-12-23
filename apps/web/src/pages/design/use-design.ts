@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, problem, type ReviewApi, type ReviewedDesign } from "../../api";
+import {
+  ApiError,
+  type DesignBrief,
+  problem,
+  type ReviewApi,
+  type ReviewedDesign,
+} from "../../api";
 
 /** How long between looks while the agents work, and while it's waiting on something else. */
 const WORKING_MS = 3_000;
@@ -75,4 +81,29 @@ export function useDesign(api: ReviewApi, id: string, version: number | null) {
   }, [load, every]);
 
   return { page, error, reload: load };
+}
+
+/**
+ * What an architect sees beside the design: what changed, and how the same gaps were decided. Its
+ * findings are what it's worked out from, so it loads again when those change. The page is whole
+ * without it, so a problem here says nothing.
+ */
+export function useBrief(api: ReviewApi | null, page: ReviewedDesign | null): DesignBrief | null {
+  const [brief, setBrief] = useState<DesignBrief | null>(null);
+  const [id, version] = [page?.id, page?.shown];
+  const about = page?.review?.findings.map((each) => each.id + each.status).join(" ");
+  useEffect(() => {
+    if (!api || id === undefined || version === undefined || !about) return;
+    let live = true;
+    api.brief(id, version).then(
+      (found) => {
+        if (live) setBrief(found);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, id, version, about]);
+  return brief;
 }

@@ -65,6 +65,23 @@ const ExceptionSchema = z.object({
 });
 export type Exception = z.infer<typeof ExceptionSchema>;
 
+/** A condition of a decision that still stands, and how it's going. */
+export const ConditionSchema = z.object({
+  decisionId: z.string(),
+  /** Counted from 1, in the order the record has them. */
+  n: z.number(),
+  text: z.string(),
+  owner: z.string(),
+  dueOn: z.string(),
+  design: Named,
+  team: z.string(),
+  signedBy: z.string(),
+  state: z.enum(["late", "soon", "later", "done"]),
+  daysLeft: z.number(),
+  done: z.object({ by: z.string(), at: z.string(), proof: z.string() }).nullable(),
+});
+export type ConditionRow = z.infer<typeof ConditionSchema>;
+
 const FindingSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -194,6 +211,14 @@ export function createDecisions(call: Call) {
     filters: async () => FiltersSchema.parse(await call("/decisions/filters")),
     trail: async (id: string) => TrailSchema.parse(await call(at("/decisions", id, "trail"))),
 
+    conditions: async () => z.array(ConditionSchema).parse(await call("/conditions")),
+    /** Says a condition was met, and what showed it. */
+    conditionDone: async (id: string, n: number, proof: string) => {
+      await call(at("/decisions", id, "conditions", String(n), "done"), {
+        method: "POST",
+        json: { proof },
+      });
+    },
     exceptions: async () => z.array(ExceptionSchema).parse(await call("/exceptions")),
     askForFix: async (id: string, note: string) => {
       await call(at("/exceptions", id, "ask-fix"), {

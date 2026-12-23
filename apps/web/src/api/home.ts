@@ -1,6 +1,7 @@
 /* Home, for each role the person has. A role they don't have is null. */
 import { z } from "zod";
 import { at, type Call } from "./client";
+import { ConditionSchema, Result } from "./decisions";
 import { DesignSummarySchema } from "./designs";
 import { GoLiveRowSchema } from "./testing";
 
@@ -61,21 +62,51 @@ export const TeamAsksSchema = z.object({
 });
 export type TeamAsks = z.infer<typeof TeamAsksSchema>;
 
+/** A draft to sign, with what the decision turns on. */
+const ToSignSchema = DesignSummarySchema.extend({
+  draft: z
+    .object({
+      result: Result,
+      summary: z.string(),
+      conditions: z.number(),
+      /** The most serious finding that's still open. */
+      weigh: z.string().nullable(),
+      fixed: z.array(z.string()),
+    })
+    .nullable(),
+});
+export type ToSign = z.infer<typeof ToSignSchema>;
+
+const PatternSchema = z.object({
+  rule: z.string(),
+  name: z.string(),
+  designs: z.array(DesignSchema),
+  days: z.number(),
+});
+export type Pattern = z.infer<typeof PatternSchema>;
+
 export const HomeSchema = z.object({
   projectTeam: z
     .object({ waiting: z.array(TeamTaskSchema), designs: z.array(DesignSummarySchema) })
     .nullable(),
   namedArchitect: z
     .object({
-      toSign: z.array(DesignSummarySchema),
+      /** Late first, then the most serious. */
+      toSign: z.array(ToSignSchema),
+      stopped: z.array(DesignSummarySchema),
       messages: z.array(TeamAsksSchema),
       /** Ending within 30 days, then the ones that have ended. */
       exceptions: z.array(EndingExceptionSchema),
+      /** The ones that aren't done yet, late first. */
+      conditions: z.array(ConditionSchema),
+      /** The rule the most designs have broken lately. */
+      pattern: PatternSchema.nullable(),
       /** Systems on their way to going live that wait for a named architect. */
       goLive: z.array(GoLiveRowSchema),
       figures: z.object({
         underWay: z.number(),
         stuck: z.number(),
+        withTeams: z.number(),
         exceptionsEnding: z.number(),
         signedThisMonth: z.number(),
       }),

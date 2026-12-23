@@ -134,6 +134,7 @@ describe("the board", () => {
     expect(home.namedArchitect?.figures).toEqual({
       underWay: 0,
       stuck: 2,
+      withTeams: 0,
       exceptionsEnding: 0,
       signedThisMonth: 0,
     });
@@ -202,6 +203,7 @@ describe("Home for the other roles", () => {
         alerts: [],
         engine: { running: false, hasModel: false, uptime: { percent: null, since: null } },
         model: {
+          practice: false,
           names: [expect.any(String)],
           tested: true,
           untested: expect.any(Array) as string[],
