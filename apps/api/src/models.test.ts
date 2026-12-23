@@ -119,7 +119,7 @@ describe("the Agents page", () => {
     expect((await teams())[0]?.agents[0]?.score).toBeNull();
     expect((await call(ADMIN, "PUT", "/models/choice", { model: SONNET })).status).toBe(200);
     expect((await teams())[0]?.agents[0]?.score).toEqual({
-      version: "1.0.0",
+      version: architect("chief-architect").version,
       scoredOn: "2026-12-23",
       designs: 16,
       runs: 2,

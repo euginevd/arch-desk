@@ -190,7 +190,7 @@ it("goes from a first version, sent back, to a signed second one", async () => {
   expect(trail.body).toMatchObject({
     design: { version: 2, submittedBy: "Tom Walsh" },
     rules: { version: 3 },
-    draft: { by: "chief-architect@1.0.0" },
+    draft: { by: architect("chief-architect").ref },
     signed: { by: "Alex Reid", result: "approve" },
     versions: [
       { id: first, version: 1, status: "sent-back", findings: [{ id: "F-01", status: "open" }] },
