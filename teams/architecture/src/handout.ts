@@ -1,3 +1,4 @@
+import { ruleText } from "@arch-desk/engine";
 import type { Answer, Brief, Finding, Rule } from "@arch-desk/schemas";
 import type { EarlierFinding, Join, Plan, RaisedFinding } from "./answers.ts";
 import { type Drafted, draftFrom } from "./draft.ts";
@@ -7,27 +8,14 @@ import { type Architect, architect, partNames, partsFor, type ReviewedDesign } f
 // and the skills both use it, so an agent gets the same work, and its answer the same treatment,
 // in either one.
 
+export { ruleText };
+
 /** One architect's answer, with the agent and version that gave it. */
 export interface PartAnswer {
   name: Architect;
   agent: string;
   answer: Answer;
 }
-
-/** The rules as an agent reads them. */
-export const ruleText = (rules: readonly Rule[]): string =>
-  rules
-    .map((rule) =>
-      [
-        `${rule.id}: ${rule.name} (${rule.type}, ${rule.strength}, owned by ${rule.owner})`,
-        rule.text,
-        `Why: ${rule.why}`,
-        ...(rule.forProject ? [`For a project: ${rule.forProject}`] : []),
-        `Passes: ${rule.passes}`,
-        `Fails: ${rule.fails}`,
-      ].join("\n"),
-    )
-    .join("\n\n");
 
 const chiefInput = (
   task: string,

@@ -1,0 +1,17 @@
+name: lead-planner
+version: 1.0.0
+model: claude-haiku-5-5
+tools: []
+reads:
+  - task
+  - systems
+  - totals
+  - rules
+  - findings
+  - roadmap
+  - past-decisions
+limits:
+  steps: 6
+  outputTokens: 24000
+  totalTokens: 900000
+  minutes: 6
