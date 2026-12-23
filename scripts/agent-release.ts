@@ -35,7 +35,9 @@ try {
     .flatMap((each) => each.versions)
     .find((each) => each.name === name && each.version === agent.changelog[1]?.version);
   if (before?.mainHash === agent.mainHash) {
-    console.log(`Its main work is the same as ${before.ref}'s, so that version's score still counts.`);
+    console.log(
+      `Its main work is the same as ${before.ref}'s, so that version's score still counts.`,
+    );
   }
 } catch (error) {
   console.error((error as Error).message);

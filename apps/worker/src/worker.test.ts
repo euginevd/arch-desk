@@ -17,6 +17,7 @@ import { FINDING_QUESTION } from "@arch-desk/api/questions";
 import { MODEL_TEST } from "@arch-desk/api/model-tests";
 import { GO_LIVE_REVIEW, reviews } from "@arch-desk/api/reviews";
 import { goLiveReview } from "@arch-desk/api/runner";
+import { THREAT_MODEL } from "@arch-desk/api/threat-models";
 import { cuttable, testDb } from "@arch-desk/api/testing";
 import { stubTarget } from "@arch-desk/assurance";
 import { scriptedModel, THREAT_REVIEW } from "@arch-desk/assurance/testing";
@@ -441,6 +442,7 @@ describe("the engine's settings", () => {
     expect(Object.keys(handlersFor(config, db))).toEqual([
       KIND,
       FINDING_QUESTION,
+      THREAT_MODEL,
       DESK_QUESTION,
       MODEL_TEST,
       GO_LIVE_REVIEW,

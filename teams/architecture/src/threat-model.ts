@@ -39,7 +39,9 @@ const MaestroSchema = z
 
 const Quote = Paragraph.describe("Words copied exactly from the diagram or the data.");
 const id = (letter: string) =>
-  z.string().regex(new RegExp(`^${letter}[1-9]\\d?$`), `Number them ${letter}1, ${letter}2 and on.`);
+  z
+    .string()
+    .regex(new RegExp(`^${letter}[1-9]\\d?$`), `Number them ${letter}1, ${letter}2 and on.`);
 
 const AssetSchema = z.strictObject({
   id: id("A"),

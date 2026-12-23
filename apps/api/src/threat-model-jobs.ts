@@ -204,10 +204,7 @@ export function threatModelWriter(opts: {
           design: { ...at, id: at.design.id, name: at.design.name } as ReviewedDesign,
           rules: given,
           findings,
-          model: context.meter(
-            opts.modelsFor(choice, [...SCORES, ...scores])(agent),
-            agent.name,
-          ),
+          model: context.meter(opts.modelsFor(choice, [...SCORES, ...scores])(agent), agent.name),
           signal,
         });
         if (!run.ok) {
@@ -280,15 +277,7 @@ export function threatModelWriter(opts: {
               SET status = 'done', body = $2, sha256 = $3, html = $4, agent = $5, model = $6,
                   ended_at = $7
             WHERE id = $1 AND status = 'waiting' RETURNING id`,
-          [
-            job.ref,
-            secret(body),
-            sha256(body),
-            secret(page),
-            saved.agent,
-            saved.ranOn,
-            writtenAt,
-          ],
+          [job.ref, secret(body), sha256(body), secret(page), saved.agent, saved.ranOn, writtenAt],
         );
         if (!written.length) return;
         if (after) await workedOn(tx, after, saved.agent);

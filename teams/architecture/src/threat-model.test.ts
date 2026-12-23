@@ -1,11 +1,6 @@
 // The security architect's second job, with a stand-in for its model: what code checks, how it
 // works out a level, and that the design review it was scored on hasn't moved.
-import {
-  type Agent,
-  ASI_IDS,
-  MAESTRO_LAYERS,
-  OWASP_AGENTIC,
-} from "@arch-desk/engine";
+import { type Agent, ASI_IDS, MAESTRO_LAYERS, OWASP_AGENTIC } from "@arch-desk/engine";
 import { type Finding, type Level, LEVELS, type Rule } from "@arch-desk/schemas";
 import * as good from "@arch-desk/schemas/samples";
 import { describe, expect, it } from "vitest";
@@ -117,7 +112,9 @@ describe("the threat model", () => {
   });
 
   it("works out the level from how likely it is and how bad it would be", () => {
-    const grid = LEVELS.map((likelihood) => LEVELS.map((impact) => threatLevel(likelihood, impact)));
+    const grid = LEVELS.map((likelihood) =>
+      LEVELS.map((impact) => threatLevel(likelihood, impact)),
+    );
     expect(grid).toEqual([
       ["high", "high", "medium"],
       ["high", "medium", "low"],
@@ -256,7 +253,12 @@ describe("the threat model", () => {
 
   it("covers its own open findings, and leaves fixed ones and other architects' alone", () => {
     const others: Finding = { ...good.finding, id: "F-02", raisedBy: ["domain-architect@1.3.0"] };
-    const fixed: Finding = { ...finding, id: "F-03", status: "fixed", fixedAt: "2026-12-22T00:00:00Z" };
+    const fixed: Finding = {
+      ...finding,
+      id: "F-03",
+      status: "fixed",
+      fixedAt: "2026-12-22T00:00:00Z",
+    };
     expect(findingsToModel([finding, others, fixed]).map((each) => each.id)).toEqual(["F-01"]);
   });
 

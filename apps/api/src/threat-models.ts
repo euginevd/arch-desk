@@ -177,10 +177,10 @@ export function threatModels(db: Db) {
 
 /** So a bad version of the agent is found through every decision its work is kept with. */
 export const workedOn = (db: Db, decisionId: string, agent: string) =>
-  db.query("INSERT INTO decision_agents (decision_id, ref) VALUES ($1, $2) ON CONFLICT DO NOTHING", [
-    decisionId,
-    agent,
-  ]);
+  db.query(
+    "INSERT INTO decision_agents (decision_id, ref) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+    [decisionId, agent],
+  );
 
 /**
  * The threats of one version of a design, for Assurance Team's test plan: each with its id, title,
