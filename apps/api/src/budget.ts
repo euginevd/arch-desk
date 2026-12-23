@@ -66,7 +66,7 @@ export interface Budget {
   /** US dollars a month, or null for no limit. */
   monthlyUsd: number | null;
   spentUsd: number;
-  /** The same, by kind of work: design-review, go-live-review or model-test. */
+  /** The same, by kind of work, such as design-review, desk-question or model-test. */
   spentOn: Record<string, number>;
   /** Tokens on a model with no price here. They aren't in spentUsd. */
   unpricedTokens: number;

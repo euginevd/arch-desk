@@ -1,9 +1,11 @@
-import { type Answers, standInTeam } from "@arch-desk/architecture/testing";
+import { type Answers, type Play, playing, standInTeam } from "@arch-desk/architecture/testing";
 import type { Rule } from "@arch-desk/schemas";
 import { createApp } from "./app.ts";
 import { WORK } from "./audiences.ts";
 import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
+import { DESK_QUESTION } from "./desk.ts";
+import { deskAnswerer } from "./desk-runner.ts";
 import { designReview } from "./design-runner.ts";
 import { DESIGN_REVIEW } from "./designs.ts";
 import { memoryStore } from "./files.ts";
@@ -82,14 +84,23 @@ export function workApp(db: Db, github: GitHub | null = null, apiUrl = "") {
   return { call, send };
 }
 
-/** An engine that runs until `close`. Anyone not in `answers` finds nothing wrong. */
-export function engine(db: Db, answers: () => Record<string, Answers>, rules: Rule[] = [RULE]) {
+/**
+ * An engine that runs until `close`. Anyone not in `answers` finds nothing wrong, and the assistant
+ * plays `desk`.
+ */
+export function engine(
+  db: Db,
+  answers: () => Record<string, Answers>,
+  rules: Rule[] = [RULE],
+  desk: Play = () => [],
+) {
   const modelsFor = () => standInTeam(rules, answers());
   const loop: Loop = createLoop({
     db,
     handlers: {
       [DESIGN_REVIEW]: designReview({ modelsFor }),
       [FINDING_QUESTION]: questionAnswerer({ modelsFor }),
+      [DESK_QUESTION]: deskAnswerer({ modelFor: () => playing(desk) }),
     },
     hasModel: true,
     pollMs: 10,

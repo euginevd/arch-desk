@@ -17,7 +17,7 @@ import { NotInstalled, REPO_REF } from "./github.ts";
 import { engineStatus } from "./jobs.ts";
 import { MAX_QUESTIONS, NO_ENGINE, questions } from "./questions.ts";
 import type { Worker } from "./roles.ts";
-import { BadBody, check, json, param, teamsSeen, Words } from "./work.ts";
+import { BadBody, check, json, opensDesign, param, teamsSeen, Words } from "./work.ts";
 import type { RulesDeps } from "./rules.ts";
 import { RepoNameSchema } from "./system-routes.ts";
 import type { WorkDeps } from "./work-routes.ts";
@@ -77,15 +77,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
   const said = feedback(deps.db);
   const asks = questions(deps.db);
 
-  /**
-   * Whether the person can open this design: any design for a named architect, and only their own
-   * teams' for a project team. Anyone else gets the same answer as for one that isn't there.
-   */
-  async function opens(worker: Worker, designId: string): Promise<boolean> {
-    const team = await store.teamOf(worker.orgId, designId);
-    if (team === null) return false;
-    return worker.roles.includes("named_architect") || worker.teams.some((own) => own.id === team);
-  }
+  const opens = (worker: Worker, id: string) => opensDesign(store, worker, id);
   const noDesign = (c: WorkContext) => c.json({ error: "No such design." }, 404);
 
   /** Reads what was sent, and runs intake on it. No model is called. */

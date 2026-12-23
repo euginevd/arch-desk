@@ -129,6 +129,9 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "decision.send-back": (d) => `Sent design ${text(d.design)} back`,
   "decision.sign": (d) => `Signed ${text(d.decision)} for design ${text(d.design)}: ${result(d)}`,
 
+  // Ask the desk. The question itself is only the person's to read.
+  "desk.ask": () => "Asked the desk a question",
+
   // Go-live testing
   "system.add": (d) => `Added the AI system ${text(d.name)}`,
   "system.repo.connect": (d) => `Connected ${text(d.repo)} to ${text(d.system)}`,

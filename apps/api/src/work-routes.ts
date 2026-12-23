@@ -9,6 +9,7 @@ import { WORK } from "./audiences.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
 import { decisionRoutes } from "./decision-routes.ts";
+import { deskRoutes } from "./desk-routes.ts";
 import { designRoutes } from "./design-routes.ts";
 import { DesignRefused } from "./designs.ts";
 import type { FileStore } from "./files.ts";
@@ -115,13 +116,15 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   const words = limit(1024 * 1024, "That's too long.");
   routes.use("/designs", files);
   routes.use("/designs/*", files);
-  for (const path of ["/reviews/*", "/decisions/*", "/exceptions/*"]) routes.use(path, words);
+  for (const path of ["/reviews/*", "/decisions/*", "/exceptions/*", "/desk/*"])
+    routes.use(path, words);
 
   const homeFor = home(deps.db);
   on("GET", "/home", "home.read", async (c) => c.json(await homeFor(c.get("worker"))));
 
   designRoutes(on, deps);
   decisionRoutes(on, deps);
+  deskRoutes(on, deps.db);
 
   ownPasskeyRoutes(on, deps.db);
   routes.use("/settings/*", settingsLimit);

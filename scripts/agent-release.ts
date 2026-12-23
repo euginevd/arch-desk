@@ -2,6 +2,8 @@
  * npm run agent:release -- <team>/<agent> <major|minor|patch> "what changed and why"
  * npm run agent:release -- <team>/<agent> first
  *
+ * The app's own agents are in apps/api/agents, and their team is "app": app/desk-assistant.
+ *
  * Releases the changes you've made to an agent's files as its next version. It sets the version
  * in agent.yaml, adds the line to CHANGELOG.md and keeps a copy to go back to. "first" releases
  * a new agent at the version it has. docs/architecture.md 3.1 says which level a change needs.
@@ -19,7 +21,9 @@ if (!team || !name || !["first", "major", "minor", "patch"].includes(level)) {
 }
 try {
   const agent = releaseAgent({
-    folder: fileURLToPath(new URL(`../teams/${team}`, import.meta.url)),
+    folder: fileURLToPath(
+      new URL(team === "app" ? "../apps/api/agents" : `../teams/${team}`, import.meta.url),
+    ),
     name,
     level: level as Level,
     why,

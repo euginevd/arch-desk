@@ -45,7 +45,8 @@ export const CAN = {
   "teams.manage": ["administrator"],
   "people.manage": ["administrator"],
   "models.manage": ["administrator"],
-  // What everyone can do, whatever their role.
+  // What everyone can do, whatever their role. The assistant reads only what their roles let them.
+  "desk.ask": ROLES,
   "own.workspace": ROLES,
   "own.passkeys": ROLES,
 } as const satisfies Record<string, readonly Role[]>;
