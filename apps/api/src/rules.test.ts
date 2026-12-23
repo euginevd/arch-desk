@@ -66,8 +66,7 @@ afterEach(() => db.close());
 async function setUp({ withApp = true } = {}) {
   const config = loadConfig({
     ENVIRONMENT: "local",
-    SESSION_KEY_APP: "a".repeat(64),
-    SESSION_KEY_DESK: "d".repeat(64),
+    SESSION_KEY: "s".repeat(64),
     COOKIE_SECURE: "false",
     DATABASE_URL: "postgres://not-used-in-tests",
     LOCAL_SIGN_IN: "true",

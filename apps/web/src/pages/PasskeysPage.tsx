@@ -1,0 +1,140 @@
+import {
+  Badge,
+  Button,
+  ErrorNotice,
+  LinkButton,
+  Loading,
+  Notice,
+  PageHeader,
+  Panel,
+  Table,
+} from "@arch-desk/ui";
+import { KeyRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { Passkey } from "../api";
+import type { PageProps } from "../menu";
+import { passkeyProblem } from "../passkey-problem";
+import { day } from "../when";
+
+/** How this person signs in, from the menu under their name. */
+export function PasskeysPage({ api: { session: api } }: PageProps) {
+  const [keys, setKeys] = useState<Passkey[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    api.passkeys().then(
+      (list) => {
+        if (live) setKeys(list);
+      },
+      (caught: unknown) => {
+        if (live) setError(passkeyProblem(caught));
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [api]);
+
+  async function act(key: string, work: () => Promise<Passkey[]>, done: string) {
+    setBusy(key);
+    setError(null);
+    setNote(null);
+    try {
+      setKeys(await work());
+      setNote(done);
+    } catch (caught) {
+      setError(passkeyProblem(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const add = () =>
+    act(
+      "add",
+      async () => {
+        await api.addPasskey(await api.passkeyLink());
+        return api.passkeys();
+      },
+      "Passkey added. You can sign in with it now.",
+    );
+
+  return (
+    <>
+      <PageHeader
+        title="Your passkeys"
+        line="How you sign in. Adding or removing one needs a sign-in from the last 10 minutes."
+      />
+
+      <Panel
+        title="Passkeys"
+        note={
+          keys === null
+            ? ""
+            : keys.length === 0
+              ? "None yet."
+              : keys.length === 1
+                ? "1 passkey. Add a second, on another device, so losing one doesn't lock you out."
+                : `${String(keys.length)} passkeys`
+        }
+        actions={
+          <Button disabled={busy !== null || keys === null} onClick={() => void add()}>
+            <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
+            {busy === "add" ? "Waiting for your device…" : "Add a passkey"}
+          </Button>
+        }
+      >
+        {error && <ErrorNotice>{error}</ErrorNotice>}
+        {note && (
+          <Notice tone="good" role="status">
+            {note}
+          </Notice>
+        )}
+        {keys === null ? (
+          !error && <Loading>Loading your passkeys…</Loading>
+        ) : keys.length === 0 ? null : (
+          <Table label="Your passkeys">
+            <thead>
+              <tr>
+                <th scope="col">Passkey</th>
+                <th scope="col">Added</th>
+                <th scope="col">Last used</th>
+                <th scope="col">
+                  <span className="visually-hidden">Remove</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {keys.map((k) => (
+                <tr key={k.id}>
+                  <td>
+                    {k.label || "Passkey"}
+                    {k.synced && <Badge tone="accent">Synced</Badge>}
+                  </td>
+                  <td>{day(k.addedAt)}</td>
+                  <td>{k.lastUsedAt ? day(k.lastUsedAt) : "Not yet"}</td>
+                  <td>
+                    {keys.length > 1 && (
+                      <LinkButton
+                        disabled={busy !== null}
+                        aria-label={`Remove ${k.label || "passkey"}`}
+                        onClick={() =>
+                          void act(k.id, () => api.removePasskey(k.id), "Passkey removed.")
+                        }
+                      >
+                        Remove
+                      </LinkButton>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </Panel>
+    </>
+  );
+}

@@ -6,7 +6,7 @@
  * standing in for health-assist with its gaps open. A fake GitHub serves the repository. Every
  * run starts from nothing and tears it all down. CI runs this on every pull request.
  *
- * --browser clicks the same path through the desk and the console in Chromium instead
+ * --browser clicks the same path through the web app in Chromium instead
  * (e2e/browser.ts), against the built web app (npm run build first).
  */
 import { spawn } from "node:child_process";
@@ -29,6 +29,9 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const at = process.argv.indexOf("--runs");
 const RUNS = at >= 0 ? Number(process.argv[at + 1]) : 2;
 const BROWSER = process.argv.includes("--browser");
+// The browser run's preview (preview.config.ts) reads the same two.
+const API_PORT = Number(process.env.E2E_API_PORT ?? 8100);
+const WEB = `http://127.0.0.1:${process.env.E2E_WEB_PORT ?? "5173"}`;
 const REPO_FILES = [
   "README.md",
   "AGENTS.md",
@@ -83,8 +86,7 @@ for (let run = 1; run <= RUNS; run++) {
     SEED_DEMO: "true",
     COOKIE_SECURE: "false",
     DATABASE_URL: "postgresql://unused@localhost/unused",
-    SESSION_KEY_APP: "a".repeat(64),
-    SESSION_KEY_DESK: "d".repeat(64),
+    SESSION_KEY: "s".repeat(64),
     ENDPOINT_KEY: "e".repeat(64),
     PORT: "8100",
   });
@@ -106,10 +108,12 @@ for (let run = 1; run <= RUNS; run++) {
   runner.start();
   const app = createApp(config, db, runner, github);
   const server = await new Promise<ReturnType<typeof serve>>((resolve) => {
-    // The browser run's preview forwards /api to 8100.
-    const s = serve({ fetch: app.fetch, port: BROWSER ? 8100 : 0, hostname: "127.0.0.1" }, () => {
-      resolve(s);
-    });
+    const s = serve(
+      { fetch: app.fetch, port: BROWSER ? API_PORT : 0, hostname: "127.0.0.1" },
+      () => {
+        resolve(s);
+      },
+    );
   });
   const address = server.address();
   const port = typeof address === "object" && address ? address.port : 0;
@@ -141,8 +145,8 @@ for (let run = 1; run <= RUNS; run++) {
     let missed: number;
     if (preview) {
       await drive({ ...setUp, setUpOnly: true });
-      await waitFor("http://127.0.0.1:5173/desk");
-      missed = await clickThrough("http://127.0.0.1:5173");
+      await waitFor(`${WEB}/`);
+      missed = await clickThrough(WEB);
     } else {
       missed = (await drive(setUp)).failed;
     }

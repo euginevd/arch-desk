@@ -1,0 +1,129 @@
+import { type Part, PARTS, type Task } from "@arch-desk/schemas";
+import type { ReviewStatus } from "./designs.ts";
+
+// Where a design's card sits, who has it now and whether it's stuck (docs/experience.md 2.2). All
+// of it is worked out from what's saved, so nobody can move a card by hand.
+
+export const COLUMNS = ["intake", "architecture", "testing", "signed"] as const;
+export type Column = (typeof COLUMNS)[number];
+
+export type Turn = "agents" | "project-team" | "named-architect" | "rules-owner" | "nobody";
+
+export interface Place {
+  column: Column;
+  /** Who has it now, and in words. `agents` is who's working, by name, when it's their turn. */
+  who: { turn: Turn; agents: string[]; says: string };
+  /** When it came into this column, or back to the project team. */
+  since: string;
+  /** Whole days since then. */
+  days: number;
+  /** Why it isn't moving, or null. "slow" means more than two days in one place. */
+  stuck: { kind: "intake" | "stopped" | "slow"; reason: string } | null;
+}
+
+/** What a place is worked out from. */
+export interface PlaceFacts {
+  missing: readonly Part[];
+  submittedAt: string;
+  review: {
+    status: ReviewStatus;
+    startedAt: string;
+    decidedAt: string | null;
+    tasks: readonly Pick<Task, "agent" | "status" | "step">[];
+    gaps: readonly string[];
+  } | null;
+}
+
+const DAY_MS = 86_400_000;
+/** A card turns amber after this long in one place. */
+const SLOW_MS = 2 * DAY_MS;
+
+/** "security-architect@1.0.0" as an agent's name. */
+export const agentName = (ref: string) => ref.split("@")[0] ?? ref;
+/** An agent as people say it, such as "Security architect". */
+export const agentLabel = (ref: string) => {
+  const words = agentName(ref).replaceAll("-", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+export const inWords = (items: readonly string[]) =>
+  new Intl.ListFormat("en-AU").format([...items]);
+
+/** "Add a diagram", as the card and Home say it. */
+export const toAdd = (missing: readonly Part[]) =>
+  `Add ${inWords(
+    PARTS.filter((part) => missing.includes(part)).map((part) =>
+      part === "data" ? "what data it handles" : part === "systems" ? "its systems" : `a ${part}`,
+    ),
+  )}`;
+
+function at(facts: PlaceFacts): Omit<Place, "days"> {
+  const { missing, review, submittedAt } = facts;
+  const turn = (who: Turn, says: string, agents: string[] = []) => ({ turn: who, agents, says });
+  if (!review) {
+    return missing.length
+      ? {
+          column: "intake",
+          who: turn("project-team", "Waiting on the project team."),
+          since: submittedAt,
+          stuck: { kind: "intake", reason: `Intake sent it back. ${toAdd(missing)}.` },
+        }
+      : {
+          column: "intake",
+          who: turn("rules-owner", "Waiting for rules to be published."),
+          since: submittedAt,
+          stuck: null,
+        };
+  }
+  const inReview = { column: "architecture" as const, since: review.startedAt, stuck: null };
+  const since = review.decidedAt ?? review.startedAt;
+  switch (review.status) {
+    case "sent-back":
+      return {
+        column: "intake",
+        who: turn("project-team", "Sent back. Waiting for a new version."),
+        since,
+        stuck: null,
+      };
+    case "signed":
+      return { column: "signed", who: turn("nobody", "Signed."), since, stuck: null };
+    case "drafted":
+      return { ...inReview, who: turn("named-architect", "Waiting for a named architect.") };
+    case "stopped":
+      return {
+        ...inReview,
+        who: turn("named-architect", "The review stopped. A named architect can carry it on."),
+        stuck: {
+          kind: "stopped",
+          reason: review.gaps.join(" ") || "The review stopped before it was finished.",
+        },
+      };
+    default: {
+      const agents = [
+        ...new Set(
+          review.tasks.filter((task) => task.status === "running").map((t) => agentName(t.agent)),
+        ),
+      ];
+      const names = agents.map((name) => name.replace("-architect", ""));
+      const says = agents.length
+        ? `The ${inWords(names)} ${agents.length > 1 ? "architects are" : "architect is"} working on it.`
+        : "Waiting for the architects to start.";
+      return { ...inReview, who: turn("agents", says, agents) };
+    }
+  }
+}
+
+/** Where a design is now. */
+export function placeOf(facts: PlaceFacts, now = Date.now()): Place {
+  const place = at(facts);
+  const here = Math.max(0, now - Date.parse(place.since));
+  const days = Math.floor(here / DAY_MS);
+  // A signed design has nowhere to be until its system is built, so it's never slow.
+  const slow = place.column !== "signed" && here > SLOW_MS;
+  return {
+    ...place,
+    days,
+    stuck:
+      place.stuck ??
+      (slow ? { kind: "slow", reason: `It's been here for ${String(days)} days.` } : null),
+  };
+}

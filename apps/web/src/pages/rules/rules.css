@@ -1,0 +1,216 @@
+/* ---------- Standards: where the rules come from, and a version that's waiting ---------- */
+
+.rules-strip,
+.rules-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding: 14px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.rules-strip > svg {
+  flex: none;
+}
+
+.rules-strip dl {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 14px 40px;
+  min-width: 0;
+}
+
+.rules-strip dt,
+.rules-new small,
+.rules-list small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.rules-strip dd {
+  font-size: 0.93rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.rules-strip a,
+.rules-new a {
+  font-size: 0.88rem;
+}
+
+.rules-new {
+  justify-content: space-between;
+  margin-bottom: 20px;
+  border-color: var(--acc-edge);
+  background: var(--acc-tint);
+}
+
+.rules-new.broken {
+  border-color: var(--warn-edge);
+  background: var(--warn-tint);
+}
+
+/* ---------- Standards: find a rule ---------- */
+
+.rules-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+
+.rules-bar .input {
+  width: min(100%, 260px);
+}
+
+.rules-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rules-filters button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+  cursor: pointer;
+}
+
+.rules-filters button:hover {
+  color: var(--ink);
+}
+
+.rules-filters button[aria-pressed="true"] {
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: var(--lift);
+}
+
+.rules-filters span {
+  margin-left: 3px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--soft-2);
+  color: var(--ink-2);
+  font-size: 0.76rem;
+}
+
+.rules-list {
+  margin-bottom: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.rules-list li + li {
+  border-top: 1px solid var(--line-2);
+}
+
+.rules-list a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px 150px 190px;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 13px 20px;
+  text-decoration: none;
+}
+
+.rules-list a:hover {
+  background: var(--bg-hover);
+}
+
+.rules-list a:focus-visible {
+  border-radius: var(--radius-card);
+  outline-offset: -3px;
+}
+
+.rules-none {
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  color: var(--ink-2);
+}
+
+/* ---------- The side panels: one rule, and what a version changes ---------- */
+
+.rule-name {
+  margin-top: 10px;
+}
+
+.rule-text {
+  margin-top: 10px;
+  white-space: pre-line;
+}
+
+.rule-reviews li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.rule-changes li {
+  padding: 14px 0;
+}
+
+.rule-changes li + li {
+  border-top: 1px solid var(--line-2);
+}
+
+.rule-changes b {
+  display: block;
+  margin-top: 7px;
+}
+
+.rule-changes small {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.rule-changes p {
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.rule-edit {
+  margin-top: 8px;
+}
+
+.rule-edit del {
+  color: var(--ink-3);
+}
+
+.rule-publish {
+  margin-bottom: 10px;
+}
+
+@media (max-width: 760px) {
+  .rules-list a {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .rules-list a > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .rules-meter {
+    display: none;
+  }
+}

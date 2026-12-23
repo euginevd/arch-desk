@@ -1,0 +1,234 @@
+import { Button, Dialog, ErrorNotice, Field, Input, LinkButton } from "@arch-desk/ui";
+import { useId, useState } from "react";
+import type { Link, People, Person, ProjectTeam, SettingsApi } from "../../api";
+import { useChange } from "../../use-loaded";
+
+interface PersonDialogProps {
+  api: SettingsApi;
+  /** Who to change, or null to add someone. */
+  person: Person | null;
+  teams: People["teams"];
+  roles: People["roles"];
+  onClose: () => void;
+  /** What happened, and a new sign-in link if there is one. */
+  onDone: (words: string, made?: { name: string; link: Link }) => Promise<void>;
+}
+
+const toggled = (list: readonly string[], id: string) =>
+  list.includes(id) ? list.filter((each) => each !== id) : [...list, id];
+
+/** Adds someone, or changes what they can do. The server decides what's allowed, and says why. */
+export function PersonDialog({ api, person, teams, roles, onClose, onDone }: PersonDialogProps) {
+  const form = useId();
+  const [name, setName] = useState(person?.name ?? "");
+  const [email, setEmail] = useState(person?.email ?? "");
+  const [picked, setPicked] = useState<string[]>(person?.roles ?? ["project_team"]);
+  const [on, setOn] = useState<string[]>(person?.teams ?? []);
+  const [added, setAdded] = useState<ProjectTeam[]>([]);
+  const [newTeam, setNewTeam] = useState("");
+  const [removing, setRemoving] = useState(false);
+  const { busy, error, run, setError } = useChange();
+  const onTeams = picked.includes("project_team");
+
+  async function save() {
+    if (!picked.length) {
+      setError("Pick at least one role.");
+      return;
+    }
+    const access = { roles: picked, teams: onTeams ? on : [] };
+    await run(async () => {
+      if (person) {
+        await api.changePerson(person.id, access);
+        await onDone(`${person.name}'s access is changed.`);
+      } else {
+        const made = await api.addPerson({ name: name.trim(), email: email.trim(), ...access });
+        await onDone(`${made.person.name} is added.`, { name: made.person.name, link: made });
+      }
+    });
+  }
+
+  const addTeam = () =>
+    run(async () => {
+      const team = await api.addProjectTeam(newTeam.trim());
+      setAdded([...added, team]);
+      setOn([...on, team.id]);
+      setNewTeam("");
+    });
+
+  if (person && removing) {
+    return (
+      <Dialog
+        title={`Remove ${person.name}?`}
+        onClose={onClose}
+        actions={
+          <>
+            <Button
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await api.removePerson(person.id);
+                  await onDone(`${person.name} is removed.`);
+                })
+              }
+            >
+              Remove {person.name}
+            </Button>
+            <Button
+              variant="secondary"
+              data-autofocus
+              onClick={() => {
+                setRemoving(false);
+              }}
+            >
+              Keep them
+            </Button>
+          </>
+        }
+      >
+        <p>
+          They're signed out and can't get back in. What they signed and did stays on the record.
+        </p>
+        {error && <ErrorNotice>{error}</ErrorNotice>}
+      </Dialog>
+    );
+  }
+
+  return (
+    <Dialog
+      title={person ? `Change ${person.name}` : "Add a person"}
+      onClose={onClose}
+      actions={
+        <>
+          <Button type="submit" form={form} disabled={busy}>
+            {busy ? "Saving…" : person ? "Save" : "Add and get their link"}
+          </Button>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+        </>
+      }
+    >
+      <form
+        id={form}
+        className="person-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        {!person && (
+          <>
+            <Field label="Name">
+              <Input
+                data-autofocus
+                required
+                maxLength={100}
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                }}
+              />
+            </Field>
+            <Field label="Work email">
+              <Input
+                type="email"
+                required
+                maxLength={200}
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                }}
+              />
+            </Field>
+          </>
+        )}
+        <fieldset className="checks">
+          <legend>Roles</legend>
+          {roles.map((role) => (
+            <label key={role.id}>
+              <input
+                type="checkbox"
+                checked={picked.includes(role.id)}
+                onChange={() => {
+                  setPicked(toggled(picked, role.id));
+                }}
+              />
+              <span>
+                {role.name}
+                <small>{role.does}</small>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {onTeams && (
+          <fieldset className="checks">
+            <legend>Project teams</legend>
+            {[...teams, ...added].map((team) => (
+              <label key={team.id}>
+                <input
+                  type="checkbox"
+                  checked={on.includes(team.id)}
+                  onChange={() => {
+                    setOn(toggled(on, team.id));
+                  }}
+                />
+                <span>{team.name}</span>
+              </label>
+            ))}
+            <div className="new-team">
+              <Field label="New project team" hint="They see only their own teams' designs.">
+                <Input
+                  maxLength={60}
+                  value={newTeam}
+                  onChange={(event) => {
+                    setNewTeam(event.target.value);
+                  }}
+                />
+              </Field>
+              <Button
+                variant="secondary"
+                disabled={busy || !newTeam.trim()}
+                onClick={() => void addTeam()}
+              >
+                Add team
+              </Button>
+            </div>
+          </fieldset>
+        )}
+        {error && <ErrorNotice>{error}</ErrorNotice>}
+        {person && (
+          <div className="actions">
+            <LinkButton
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  const link = await api.newLink(person.id);
+                  await onDone(`${person.name} has a new sign-in link.`, {
+                    name: person.name,
+                    link,
+                  });
+                })
+              }
+            >
+              {person.joined ? "Reset their sign-in" : "Make a new sign-in link"}
+            </LinkButton>
+            <LinkButton
+              disabled={busy}
+              onClick={() => {
+                setError(null);
+                setRemoving(true);
+              }}
+            >
+              Remove from arch-desk
+            </LinkButton>
+            {person.joined && (
+              <span className="muted small">
+                A reset makes a new link, and their old passkeys stop working.
+              </span>
+            )}
+          </div>
+        )}
+      </form>
+    </Dialog>
+  );
+}

@@ -32,7 +32,7 @@ export function packTrace(review: Review, steps: unknown[]) {
   };
 }
 
-const esc = (value: string | number | null | undefined) =>
+export const esc = (value: string | number | null | undefined) =>
   String(value ?? "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -40,7 +40,7 @@ const esc = (value: string | number | null | undefined) =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 
-const day = (iso: string) =>
+export const day = (iso: string) =>
   new Date(iso).toLocaleString("en-AU", {
     day: "numeric",
     month: "long",
@@ -51,7 +51,7 @@ const day = (iso: string) =>
     timeZoneName: "short",
   });
 
-const date = (iso: string) =>
+export const date = (iso: string) =>
   new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-AU", {
     day: "numeric",
     month: "long",
@@ -59,14 +59,14 @@ const date = (iso: string) =>
     timeZone: "UTC",
   });
 
-const table = (head: string[], rows: string[][]) =>
+export const table = (head: string[], rows: string[][]) =>
   rows.length === 0
     ? '<p class="none">None.</p>'
     : `<table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows
         .map((r) => `<tr>${r.map((cell) => `<td>${cell}</td>`).join("")}</tr>`)
         .join("")}</tbody></table>`;
 
-const count = (n: number, noun: string) => `${String(n)} ${noun}${n === 1 ? "" : "s"}`;
+export const count = (n: number, noun: string) => `${String(n)} ${noun}${n === 1 ? "" : "s"}`;
 
 const FINDING_STATUS: Record<ReviewFinding["status"], string> = {
   open: "Not triaged",
@@ -107,6 +107,34 @@ function evidenceOf(f: ReviewFinding): string {
   ];
   return parts.join("");
 }
+
+/** Every pack looks the same, whoever drafted the decision. */
+export const PACK_STYLE = `:root{--teal:#0b6b74;--ink:#111716;--ink3:#5e6866;--line:#dfe3e1;--paper:#f6f7f5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:48px 32px 64px;background:#fff}
+h1{font:400 34px/1.2 Newsreader,Georgia,serif;margin:4px 0 6px}
+h2{font:400 24px/1.25 Newsreader,Georgia,serif;margin:36px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:16px;margin:18px 0 6px}
+.eyebrow{font:500 12px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+.result{display:inline-block;margin:0;padding:4px 14px;border-radius:99px;font-weight:600;background:#e3f0f0;color:var(--teal)}
+.result-no-go{background:#f8e3e1;color:#a32b22}
+.result-go-with-conditions{background:#fbf1dc;color:#7a4f00}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}
+th{text-align:left;font:500 11.5px/1.4 "Geist Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);border-bottom:1px solid var(--line);padding:6px 8px 6px 0}
+td{vertical-align:top;border-bottom:1px solid var(--line);padding:6px 8px 6px 0}
+dl{display:grid;grid-template-columns:160px 1fr;gap:4px 16px;margin:8px 0}
+dt{color:var(--ink3)}dd{margin:0}
+code,pre{font-family:"Geist Mono",ui-monospace,monospace;font-size:12.5px}
+pre{white-space:pre-wrap;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px}
+.finding,.proposal{border:1px solid var(--line);border-radius:10px;padding:4px 16px 10px;margin:12px 0;break-inside:avoid}
+.finding p,.proposal p{margin:6px 0}
+.meta,.small,.none{color:var(--ink3);font-size:13px}
+.sev{font-size:12px;font-weight:600;text-transform:capitalize;color:#a32b22;margin-left:6px}
+.status{font-size:12px;font-weight:600;color:var(--teal);margin-left:6px}
+.signature{break-inside:avoid}
+@media print{body{background:#fff}main{padding:0;max-width:none}a{color:inherit}}
+`;
 
 /** The pack as HTML. The same input always gives the same bytes. */
 export function buildPack(input: PackInput): string {
@@ -269,32 +297,7 @@ export function buildPack(input: PackInput): string {
 <title>Evidence pack: ${esc(system)}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{--teal:#0b6b74;--ink:#111716;--ink3:#5e6866;--line:#dfe3e1;--paper:#f6f7f5}
-*{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:960px;margin:0 auto;padding:48px 32px 64px;background:#fff}
-h1{font:400 34px/1.2 Newsreader,Georgia,serif;margin:4px 0 6px}
-h2{font:400 24px/1.25 Newsreader,Georgia,serif;margin:36px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
-h3{font-size:16px;margin:18px 0 6px}
-.eyebrow{font:500 12px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
-.result{display:inline-block;margin:0;padding:4px 14px;border-radius:99px;font-weight:600;background:#e3f0f0;color:var(--teal)}
-.result-no-go{background:#f8e3e1;color:#a32b22}
-.result-go-with-conditions{background:#fbf1dc;color:#7a4f00}
-table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}
-th{text-align:left;font:500 11.5px/1.4 "Geist Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);border-bottom:1px solid var(--line);padding:6px 8px 6px 0}
-td{vertical-align:top;border-bottom:1px solid var(--line);padding:6px 8px 6px 0}
-dl{display:grid;grid-template-columns:160px 1fr;gap:4px 16px;margin:8px 0}
-dt{color:var(--ink3)}dd{margin:0}
-code,pre{font-family:"Geist Mono",ui-monospace,monospace;font-size:12.5px}
-pre{white-space:pre-wrap;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px}
-.finding,.proposal{border:1px solid var(--line);border-radius:10px;padding:4px 16px 10px;margin:12px 0;break-inside:avoid}
-.finding p,.proposal p{margin:6px 0}
-.meta,.small,.none{color:var(--ink3);font-size:13px}
-.sev{font-size:12px;font-weight:600;text-transform:capitalize;color:#a32b22;margin-left:6px}
-.status{font-size:12px;font-weight:600;color:var(--teal);margin-left:6px}
-.signature{break-inside:avoid}
-@media print{body{background:#fff}main{padding:0;max-width:none}a{color:inherit}}
-</style>
+${PACK_STYLE}</style>
 </head>
 <body>
 <main>

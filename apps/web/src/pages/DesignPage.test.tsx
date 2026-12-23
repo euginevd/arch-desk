@@ -1,0 +1,689 @@
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError, type FindingQuestions, type ReviewApi, type ReviewedDesign } from "../api";
+import { agents, decision, design, finding, HIGH_OPEN, medium, review } from "../test-utils/design";
+import { at, openApp, someone } from "../test-utils/open";
+
+const alex = someone("named_architect");
+const tom = someone("project_team");
+const scrolled = vi.fn();
+
+beforeEach(() => {
+  Element.prototype.scrollIntoView = scrolled;
+});
+afterEach(() => {
+  vi.useRealTimers();
+  scrolled.mockClear();
+});
+
+/** Opens the page. `now` can be changed later, as the server's answer would. */
+async function openPage(
+  me: typeof alex,
+  page: ReviewedDesign,
+  fakes: Partial<ReviewApi> = {},
+  path = "designs/D-1",
+) {
+  const server = { page };
+  const open = vi.fn<ReviewApi["open"]>(() => Promise.resolve({ page: server.page, tag: '"t"' }));
+  at(path);
+  openApp(me, { review: { open, ...fakes } });
+  await screen.findByRole("heading", { name: page.name, level: 1 });
+  return { server, open };
+}
+const press = (name: string | RegExp, inside: HTMLElement = document.body) => {
+  fireEvent.click(within(inside).getByRole("button", { name }));
+};
+const type = (label: string | RegExp, value: string) => {
+  fireEvent.change(screen.getByLabelText(label, { selector: "input, textarea" }), {
+    target: { value },
+  });
+};
+const openFinding = async (title = /High Customer data goes overseas/) => {
+  const beside = screen.getByRole("region", { name: "Data" });
+  fireEvent.click(within(beside).getByRole("button", { name: title }));
+  return screen.findByRole("dialog");
+};
+const ok = () => vi.fn(() => Promise.resolve());
+
+describe("watching a review", () => {
+  const running = () =>
+    design({
+      who: { says: "The security architect is working on it." },
+      decision: null,
+      review: review({
+        status: "running",
+        agents: agents().map((each) =>
+          each.name === "security-architect"
+            ? { ...each, status: "running", says: "Reading its part of the design", findings: [] }
+            : { ...each, findings: each.findings.length ? ["domain-architect/1"] : [] },
+        ),
+        findings: [
+          finding({
+            id: "domain-architect/1",
+            provisional: true,
+            raisedBy: ["domain-architect@1.0.0"],
+            reasons: [],
+          }),
+        ],
+      }),
+    });
+
+  it("shows findings as they come, and stops looking once the draft is in", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { server, open } = await openPage(alex, running());
+    expect(screen.getByText("The architects are reviewing this now.")).toBeInTheDocument();
+    expect(screen.getByText("Working")).toBeInTheDocument();
+    const panel = await openFinding();
+    expect(panel).toHaveTextContent("Just found.");
+    expect(within(panel).queryByRole("button", { name: /Ask|Accept/ })).not.toBeInTheDocument();
+
+    // The same finding stays open when it gets its number.
+    server.page = design();
+    await act(() => vi.advanceTimersByTimeAsync(3_100));
+    expect(open).toHaveBeenLastCalledWith("D-1", null, '"t"');
+    expect(screen.getByRole("dialog")).toHaveTextContent("F-01");
+    expect(screen.getByRole("button", { name: "Ask why" })).toBeInTheDocument();
+
+    const calls = open.mock.calls.length;
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(open).toHaveBeenCalledTimes(calls);
+  });
+
+  it("doesn't look while the tab is hidden, and looks when the person comes back", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { open } = await openPage(alex, running());
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    fireEvent(document, new Event("visibilitychange"));
+    const calls = open.mock.calls.length;
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    expect(open).toHaveBeenCalledTimes(calls);
+    hidden.mockReturnValue(false);
+    open.mockResolvedValueOnce(null);
+    fireEvent(document, new Event("visibilitychange"));
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    expect(open).toHaveBeenCalledTimes(calls + 1);
+    expect(screen.getByText("The architects are reviewing this now.")).toBeInTheDocument();
+    hidden.mockRestore();
+  });
+
+  it("keeps the page and says so when the server goes quiet, then carries on", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { open } = await openPage(alex, running());
+    open.mockRejectedValueOnce(new ApiError(0, "We couldn't reach the server."));
+    await act(() => vi.advanceTimersByTimeAsync(3_100));
+    expect(screen.getByText(/We lost touch with the server/)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(12_100));
+    expect(screen.queryByText(/We lost touch with the server/)).not.toBeInTheDocument();
+  });
+
+  it("says why it hasn't started", async () => {
+    const waiting = "No engine with a model is running. The review starts when one is.";
+    await openPage(
+      alex,
+      design({ waiting, decision: null, review: review({ status: "queued", findings: [] }) }),
+    );
+    expect(screen.getByText(waiting)).toBeInTheDocument();
+  });
+
+  it("lets a named architect start one that was waiting for rules", async () => {
+    const carryOn = ok();
+    await openPage(alex, design({ waiting: "No rules.", review: null, decision: null }), {
+      carryOn,
+    });
+    press("Start the review");
+    await waitFor(() => {
+      expect(carryOn).toHaveBeenCalledWith("D-1");
+    });
+  });
+});
+
+describe("a review that can't finish", () => {
+  const stopped = () =>
+    design({
+      decision: null,
+      review: review({
+        status: "stopped",
+        gaps: ["The threats weren't checked."],
+        agents: agents().map((each) =>
+          each.name === "security-architect"
+            ? { ...each, status: "failed", says: "It ran out of time." }
+            : each,
+        ),
+      }),
+    });
+
+  it("says what's missing and which agent failed, and offers no way to sign", async () => {
+    const carryOn = vi.fn(() => Promise.reject(new ApiError(409, "This review hasn't stopped.")));
+    await openPage(alex, stopped(), { carryOn });
+    expect(screen.getByRole("list", { name: "What's missing" })).toHaveTextContent(
+      "The threats weren't checked.",
+    );
+    expect(screen.getByRole("list", { name: "Who couldn't finish" })).toHaveTextContent(
+      "Security architect: It ran out of time.",
+    );
+    expect(screen.queryByRole("button", { name: /sign/i })).not.toBeInTheDocument();
+    press("Carry on the review");
+    expect(await screen.findByRole("alert")).toHaveTextContent("This review hasn't stopped.");
+  });
+
+  it("leaves carrying it on to a named architect", async () => {
+    await openPage(tom, stopped());
+    expect(screen.queryByRole("button", { name: "Carry on the review" })).not.toBeInTheDocument();
+    expect(screen.getByText("A named architect can carry it on.")).toBeInTheDocument();
+  });
+
+  it("lists what intake asked for, and takes a new version from a repo", async () => {
+    const newVersion = vi.fn(() => Promise.resolve({ version: 2, missing: ["data" as const] }));
+    await openPage(
+      tom,
+      design({
+        missing: ["diagram"],
+        add: ["Diagram: the main parts."],
+        review: null,
+        decision: null,
+        source: { kind: "repo", repo: "acme/claims", commit: "a".repeat(40), files: ["design.md"] },
+      }),
+      { newVersion },
+    );
+    expect(screen.getByText("Diagram: the main parts.")).toBeInTheDocument();
+    expect(screen.getByText("Diagram missing")).toBeInTheDocument();
+    press("Send in a new version");
+    const box = screen.getByRole("dialog");
+    type("Folder or file (optional)", "docs");
+    press("Send in version 2", box);
+    expect(await screen.findByText("Version 2 is in, but it needs its data")).toBeInTheDocument();
+    expect(newVersion).toHaveBeenCalledWith("D-1", {
+      stage: "design",
+      repo: "acme/claims",
+      branch: "main",
+      path: "docs",
+    });
+  });
+});
+
+describe("a finding", () => {
+  it("opens with its evidence labelled, its rule and each architect's reason", async () => {
+    await openPage(alex, design());
+    const panel = await openFinding();
+    for (const words of [
+      "Quoted from the design",
+      "STD-901, Data stays home (must)",
+      "Names go to another country.",
+      "Use a model at home.",
+      "Worked out by the agent",
+      "No region is named for the model.",
+    ]) {
+      expect(panel).toHaveTextContent(words);
+    }
+    await waitFor(() => {
+      expect(scrolled).toHaveBeenCalled();
+    });
+    expect(screen.getByText(/^Names and notes/)).toHaveClass("md-quoted");
+    fireEvent.keyDown(panel, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    // One about no single part sits above the rest.
+    expect(screen.getByRole("region", { name: "About the whole design" })).toHaveTextContent(
+      "No owner named",
+    );
+  });
+
+  it("is marked fixed by its own team, and stays open", async () => {
+    const claimFixed = ok();
+    const { server } = await openPage(tom, design(), { claimFixed });
+    const panel = await openFinding();
+    press("Mark as fixed", panel);
+    type("What did you change?", " It runs at home. ");
+    server.page = design({
+      review: review({
+        findings: [
+          finding({
+            claim: {
+              version: 1,
+              note: "It runs at home.",
+              by: "Tom Walsh",
+              at: "2026-12-21T01:00:00Z",
+              checked: false,
+            },
+          }),
+        ],
+      }),
+    });
+    fireEvent.submit(screen.getByRole("form", { name: "Mark as fixed" }));
+    expect(await screen.findByText(/Tom Walsh marked it fixed on version 1/)).toBeInTheDocument();
+    expect(claimFixed).toHaveBeenCalledWith("r-1", "F-01", "It runs at home.");
+    expect(within(panel).getByText("Open")).toBeInTheDocument();
+    press("Take it back");
+    await waitFor(() => {
+      expect(claimFixed).toHaveBeenLastCalledWith("r-1", "F-01", null);
+    });
+  });
+
+  it.each([
+    ["fixed", "and it's fixed"],
+    ["open", "found it's still there"],
+  ] as const)("says what the next review made of the claim: %s", async (status, words) => {
+    const claim = {
+      version: 1,
+      note: "Done.",
+      by: "Tom Walsh",
+      at: "2026-12-21T01:00:00Z",
+      checked: true,
+    };
+    await openPage(tom, design({ review: review({ findings: [finding({ status, claim })] }) }));
+    const panel = await openFinding(/Customer data goes overseas/);
+    expect(panel).toHaveTextContent(words);
+    expect(within(panel).queryByRole("button", { name: "Take it back" })).not.toBeInTheDocument();
+  });
+
+  it("is accepted until a date, in the architect's name", async () => {
+    const accept = vi.fn(() => Promise.reject(new ApiError(409, "Pick an end date after today.")));
+    await openPage(alex, design(), { accept });
+    press("Accept until a date", await openFinding());
+    type("Accept it until", "2099-03-31");
+    type("Why it's acceptable until then", "The March release fixes it.");
+    press("Accept in your name");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Pick an end date after today.");
+    expect(accept).toHaveBeenCalledWith("DR-0001", "F-01", {
+      reason: "The March release fixes it.",
+      endsOn: "2099-03-31",
+    });
+  });
+
+  it("is marked wrong only with a note", async () => {
+    const mark = ok();
+    await openPage(alex, design(), { mark });
+    press("Right or wrong?", await openFinding());
+    fireEvent.click(screen.getByRole("radio", { name: "Wrong" }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    type("What's wrong with it?", "The region is in the appendix.");
+    press("Save");
+    expect(await screen.findByText("Marked F-01 as wrong")).toBeInTheDocument();
+    expect(mark).toHaveBeenCalledWith("r-1", "F-01", {
+      right: false,
+      note: "The region is in the appendix.",
+    });
+  });
+
+  it("shows its exception and its mark", async () => {
+    const settled = finding({
+      status: "accepted",
+      exception: {
+        id: "EX-0001",
+        acceptedBy: { id: "p-alex", name: "Alex Reid" },
+        endsOn: "2027-03-31",
+        reason: "The March release fixes it.",
+        state: "ended",
+      },
+      mark: { right: true, note: "Good catch.", by: "Alex Reid", at: "2026-12-21T01:00:00Z" },
+    });
+    await openPage(alex, design({ review: review({ findings: [settled] }) }));
+    const panel = await openFinding(/Accepted Customer data/);
+    expect(panel).toHaveTextContent("By Alex Reid, until 31 Mar 2027 (ended)");
+    expect(panel).toHaveTextContent("Right, by Alex Reid");
+    expect(within(panel).queryByRole("button", { name: /Accept/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("asking an agent", () => {
+  const asked = (over: object = {}) => ({
+    id: "q-1",
+    about: "why" as const,
+    question: null,
+    agent: "security-architect",
+    status: "waiting" as const,
+    answer: null,
+    problem: null,
+    askedBy: "Tom Walsh",
+    askedAt: "2026-12-21T01:00:00Z",
+    ...over,
+  });
+  const answers = (over: Partial<FindingQuestions> = {}): FindingQuestions => ({
+    questions: [],
+    left: 10,
+    asking: { open: true, says: null },
+    ...over,
+  });
+
+  it("shows the answer when it comes, with the count left, and says it changes nothing", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const questions = vi.fn<ReviewApi["questions"]>();
+    questions
+      .mockResolvedValueOnce(answers())
+      .mockResolvedValueOnce(answers({ questions: [asked()], left: 9 }))
+      .mockResolvedValue(
+        answers({
+          left: 9,
+          questions: [asked({ status: "answered", answer: "The **region** isn't home." })],
+        }),
+      );
+    const ask = vi.fn<ReviewApi["ask"]>(() => Promise.resolve(asked()));
+    await openPage(tom, design(), { questions, ask });
+    press("Ask why", await openFinding());
+    expect(await screen.findByText(/An answer doesn't change the finding/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Who to ask"), {
+      target: { value: "security-architect" },
+    });
+    type("Or ask in your own words", "Which region?");
+    press("Ask");
+    expect(await screen.findByText("Reading the design again…")).toBeInTheDocument();
+    expect(ask).toHaveBeenCalledWith("r-1", "F-01", {
+      about: "why",
+      question: "Which region?",
+      agent: "security-architect",
+    });
+    expect(screen.getByRole("button", { name: "What would fix it?" })).toBeDisabled();
+    await act(() => vi.advanceTimersByTimeAsync(2_600));
+    expect(screen.getByText("region").tagName).toBe("STRONG");
+    expect(screen.getByText("9 questions left on this finding.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "What would fix it?" })).toBeEnabled();
+  });
+
+  it("says why nobody can answer, and when the questions are used up", async () => {
+    const questions = () =>
+      Promise.resolve(
+        answers({
+          left: 0,
+          questions: [asked({ status: "failed", problem: "The agent couldn't answer." })],
+          asking: { open: false, says: "No engine is running." },
+        }),
+      );
+    await openPage(tom, design(), { questions });
+    press("Ask why", await openFinding());
+    expect(await screen.findByText("The agent couldn't answer.")).toBeInTheDocument();
+    expect(screen.getByText("No engine is running.")).toBeInTheDocument();
+    expect(screen.getByText(/had all its questions/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Why did you raise this?" })).toBeDisabled();
+  });
+
+  it("says when the questions can't be loaded", async () => {
+    const questions = () => Promise.reject(new ApiError(404, "No such review."));
+    await openPage(tom, design(), { questions });
+    press("Ask why", await openFinding());
+    expect(await screen.findByRole("alert")).toHaveTextContent("No such review.");
+  });
+});
+
+describe("a missed problem", () => {
+  it("is recorded, then exported as a test design", async () => {
+    const recordMiss = ok();
+    const { server } = await openPage(alex, design(), { recordMiss });
+    press("Record a missed problem");
+    type("What's the problem?", "Nobody checks the summaries");
+    type("The design's exact words", "Analysts read a short summary.");
+    type("Rule it breaks (optional)", "std-902");
+    type("Why does it matter?", "A wrong one is acted on.");
+    const miss = {
+      title: "Nobody checks the summaries",
+      where: "Summary",
+      quote: "Analysts read a short summary.",
+      level: "medium" as const,
+      agent: "enterprise-architect",
+      rule: "STD-902",
+      why: "A wrong one is acted on.",
+      fix: null,
+    };
+    server.page = design({
+      review: review({
+        misses: [{ ...miss, id: "M-0001", by: "Alex Reid", at: "2026-12-21T01:00:00Z" }],
+      }),
+    });
+    fireEvent.submit(screen.getByRole("form", { name: "A missed problem" }));
+    expect(await screen.findByRole("link", { name: "Get the test design" })).toHaveAttribute(
+      "href",
+      "/api/work/misses/M-0001/export",
+    );
+    expect(recordMiss).toHaveBeenCalledWith("r-1", miss);
+    expect(screen.getByText(/rewrite it as made-up/)).toBeInTheDocument();
+  });
+
+  it("isn't for a project team", async () => {
+    await openPage(tom, design());
+    expect(screen.queryByRole("button", { name: /missed/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("the sign panel", () => {
+  it("keeps Sign off and says exactly why, but still sends back", async () => {
+    const decide = ok();
+    await openPage(
+      alex,
+      design({ decision: decision({ blocks: [{ reason: "high-open", message: HIGH_OPEN }] }) }),
+      { decide },
+    );
+    press("Review the draft");
+    type("Your reasons", "Good enough.");
+    const sign = screen.getByRole("button", { name: "Sign as Alex Reid" });
+    expect(sign).toBeDisabled();
+    expect(sign).toHaveAccessibleDescription(`It can't be signed yet. ${HIGH_OPEN}`);
+    fireEvent.click(screen.getByRole("radio", { name: /Send back/ }));
+    press("Send back", screen.getByRole("dialog"));
+    await waitFor(() => {
+      expect(decide).toHaveBeenCalledWith("DR-0001", {
+        result: "send-back",
+        reasons: "Good enough.",
+        revision: 1,
+      });
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
+  it("saves what was edited, signs that revision, then shows the record and its pack", async () => {
+    const editDraft = vi.fn(() => Promise.resolve(2));
+    const decide = ok();
+    const { server } = await openPage(alex, design(), { editDraft, decide });
+    press("Review and sign");
+    // A medium finding is open, so a plain approval isn't offered.
+    expect(screen.getByRole("radio", { name: "Approve" })).toBeDisabled();
+    type("Summary", "It's ready.");
+    type("Still open, F-02", "Nobody owns the store yet");
+    type("A shared store (chosen)", "Cheaper too.");
+    press("Remove condition 1");
+    expect(screen.getByRole("button", { name: "Sign as Alex Reid" })).toBeDisabled();
+    press("Add a condition");
+    type("Condition 1: what has to be done", "Name the owner");
+    type("Who owns it", "Head of data");
+    type("By when", "2099-02-01");
+    type("Your reasons", "The model is at home.");
+    const conditions = [{ text: "Name the owner", owner: "Head of data", dueOn: "2099-02-01" }];
+    server.page = design({
+      review: review({ status: "signed" }),
+      decision: decision({
+        status: "signed",
+        revision: 2,
+        replaces: "DR-0000",
+        says: {
+          result: "approve-with-conditions",
+          summary: "It's ready.",
+          conditions,
+          openPoints: [],
+          tradeOffs: [],
+        },
+        decided: { by: "Alex Reid", at: "2026-12-22T01:00:00Z", reasons: "The model is at home." },
+      }),
+    });
+    press("Sign as Alex Reid");
+    expect(await screen.findByRole("link", { name: "Download the evidence pack" })).toHaveAttribute(
+      "href",
+      "/api/work/decisions/DR-0001/pack",
+    );
+    expect(editDraft).toHaveBeenCalledWith("DR-0001", {
+      revision: 1,
+      summary: "It's ready.",
+      openPoints: ["Nobody owns the store yet"],
+      tradeOffs: [{ option: "A shared store", chosen: true, why: "Cheaper too." }],
+      conditions,
+    });
+    expect(decide).toHaveBeenCalledWith("DR-0001", {
+      result: "approve-with-conditions",
+      reasons: "The model is at home.",
+      conditions,
+      revision: 2,
+    });
+    expect(screen.getByText(/Signed by Alex Reid/)).toHaveTextContent("which replaced DR-0000");
+    expect(screen.queryByRole("button", { name: /sign/i })).not.toBeInTheDocument();
+  });
+
+  const changed = () =>
+    Promise.reject(new ApiError(409, "Someone changed this draft.", { reason: "changed" }));
+  const theirs = () =>
+    design({
+      decision: decision({
+        revision: 2,
+        says: {
+          result: "approve-with-conditions",
+          summary: "Priya's words.",
+          conditions: [{ text: "Hers", owner: "Priya", dueOn: "2099-01-01" }],
+          openPoints: [],
+          tradeOffs: [],
+        },
+      }),
+    });
+
+  it("keeps both people's words when someone else saved first, and asks which", async () => {
+    const editDraft = vi.fn<ReviewApi["editDraft"]>(changed);
+    const { server } = await openPage(alex, design(), { editDraft });
+    press("Review and sign");
+    type("Summary", "My words.");
+    server.page = theirs();
+    press("Save the draft");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Someone changed this draft after you opened it.");
+    expect(alert).toHaveTextContent("Priya's words.");
+    expect(screen.getByLabelText("Summary", { selector: "textarea" })).toHaveValue("My words.");
+    expect(screen.getByRole("button", { name: "Save the draft" })).toBeDisabled();
+
+    press("Keep mine");
+    editDraft.mockResolvedValueOnce(3);
+    press("Save the draft");
+    expect(await screen.findByText("Saved. It's still a draft.")).toBeInTheDocument();
+    // Their revision, and as many open points as there are now.
+    expect(editDraft).toHaveBeenLastCalledWith(
+      "DR-0001",
+      expect.objectContaining({ revision: 2, summary: "My words.", openPoints: [] }),
+    );
+  });
+
+  it("takes the other person's words when asked to", async () => {
+    const { server } = await openPage(alex, design(), { editDraft: vi.fn(changed) });
+    press("Review and sign");
+    type("Summary", "My words.");
+    server.page = theirs();
+    press("Save the draft");
+    await screen.findByRole("alert");
+    press("Use theirs");
+    expect(screen.getByLabelText("Summary", { selector: "textarea" })).toHaveValue(
+      "Priya's words.",
+    );
+  });
+
+  it("says when signing fails, and asks before it loses what was typed", async () => {
+    const decide = vi.fn(() => Promise.reject(new ApiError(403, "Sign in again to do this.")));
+    await openPage(alex, design(), { decide });
+    press("Review and sign");
+    type("Your reasons", "Fine.");
+    press("Sign as Alex Reid");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sign in again to do this.");
+    press("Close");
+    press("Keep editing");
+    expect(screen.getByLabelText("Your reasons")).toHaveValue("Fine.");
+    press("Close");
+    press("Leave");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("isn't for whoever submitted the design, nor for a project team", async () => {
+    const message = "You submitted this design, so someone else decides it.";
+    await openPage(
+      alex,
+      design({ decision: decision({ blocks: [{ reason: "own-design", message }] }) }),
+    );
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /draft|sign|send back/i })).not.toBeInTheDocument();
+  });
+
+  it("tells a project team only that there's a draft", async () => {
+    await openPage(tom, design({ decision: decision({ says: null }) }));
+    expect(screen.getByText("The draft is with a named architect.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /draft|sign|send/i })).not.toBeInTheDocument();
+  });
+});
+
+describe("versions", () => {
+  const version = (n: number) => ({ version: n, missing: [], review: null, decision: null });
+  const two = { version: 2, versions: [version(2), version(1)] };
+
+  it("sends in the next one from files", async () => {
+    const newVersion = vi.fn(() => Promise.resolve({ version: 2, missing: [] }));
+    const back = design({
+      review: review({ status: "sent-back" }),
+      decision: decision({
+        status: "sent-back",
+        decided: {
+          by: "Alex Reid",
+          at: "2026-12-22T01:00:00Z",
+          reasons: "Keep the names at home.",
+        },
+      }),
+    });
+    await openPage(tom, back, { newVersion });
+    expect(screen.getByText("Keep the names at home.")).toBeInTheDocument();
+    press("Send in a new version");
+    const file = new File(["# Design"], "design.md");
+    fireEvent.change(screen.getByLabelText("Files"), { target: { files: [file] } });
+    fireEvent.submit(screen.getByRole("form", { name: "Version 2" }));
+    expect(await screen.findByText("Version 2 is in")).toBeInTheDocument();
+    expect(newVersion).toHaveBeenCalledWith("D-1", expect.objectContaining({ stage: "design" }));
+  });
+
+  it("opens an older one to read, with nothing to change", async () => {
+    const { open } = await openPage(alex, design({ ...two, shown: 1 }), {}, "designs/D-1/1");
+    expect(open).toHaveBeenCalledWith("D-1", 1, null);
+    expect(screen.getByRole("link", { name: "See version 2" })).toHaveAttribute(
+      "href",
+      "#/designs/D-1",
+    );
+    expect(
+      screen.queryByRole("button", { name: /sign|draft|send back|missed/i }),
+    ).not.toBeInTheDocument();
+    const panel = await openFinding();
+    expect(
+      within(panel).queryByRole("button", { name: /Accept|Ask|Right/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("switches between them from the page", async () => {
+    await openPage(alex, design({ ...two, shown: 2 }));
+    fireEvent.change(screen.getByLabelText("Version"), { target: { value: "1" } });
+    await waitFor(() => {
+      expect(window.location.hash).toBe("#/designs/D-1/1");
+    });
+  });
+});
+
+describe("a design that can't be opened", () => {
+  it.each([
+    [404, "No such design.", "We can't find that design."],
+    [500, "Something went wrong.", "Something went wrong."],
+  ])("says so on a %i", async (status, message, shows) => {
+    at("designs/D-9");
+    openApp(tom, { review: { open: () => Promise.reject(new ApiError(status, message)) } });
+    expect(await screen.findByText(shows)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to designs" })).toBeInTheDocument();
+  });
+});
+
+it("draws a design with no AI in it, and only a low finding", async () => {
+  await openPage(
+    alex,
+    design({
+      aiSystem: false,
+      review: review({ findings: [{ ...medium, level: "low" }] }),
+      decision: decision({ blocks: [] }),
+    }),
+  );
+  expect(screen.getByText("Not needed. This design has no AI in it.")).toBeInTheDocument();
+  expect(screen.getByText("1 low finding, advice only")).toBeInTheDocument();
+  expect(screen.queryByText("Go-live testing", { selector: ".step" })).not.toBeInTheDocument();
+});

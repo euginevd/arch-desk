@@ -2,16 +2,18 @@ import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { migrate, postgres } from "./db.ts";
+import { startDemo } from "./demo.ts";
+import { folderStore } from "./files.ts";
 import { githubFrom } from "./github.ts";
-import { seedDemo } from "./seed.ts";
 
 const config = loadConfig(process.env);
 const db = postgres(config.DATABASE_URL);
 
-// Bring the schema up to date before serving anything; seed the demo data where asked.
+// Bring the schema up to date before serving anything.
 const applied = await migrate(db);
 if (applied.length > 0) console.log(`Migrations applied: ${applied.join(", ")}`);
-if (config.SEED_DEMO) await seedDemo(db);
+// This stops the server when the demo is on and the data is real.
+await startDemo(config, db, folderStore(config.FILES_DIR));
 
 const github = githubFrom(config);
 if (!github) console.log("No GitHub App set: repositories can't be connected until one is");

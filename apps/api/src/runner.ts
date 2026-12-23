@@ -95,6 +95,7 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
   async function run(id: string, job: JobContext): Promise<void> {
     // Every read and write goes through the lease, so a worker that lost it changes nothing.
     const data = reviews(job.db);
+    const model = job.meter(opts.model);
     const review = await data.begin(id, opts.modelId);
     if (!review) {
       await job.finish({ status: "stopped" });
@@ -157,16 +158,16 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
               asi: Object.fromEntries((await data.threats(review.id)).map((t) => [t.id, t.asi])),
               writer:
                 opts.writer === undefined
-                  ? modelWriter(opts.model, review.model ?? "unknown")
+                  ? modelWriter(model, review.model ?? "unknown")
                   : opts.writer,
             }
           : undefined;
       if (review.phase === "controls") {
-        await mapControls(job, review, prior?.steps ?? [], signal);
+        await mapControls(job, model, review, prior?.steps ?? [], signal);
         return;
       }
       if (review.phase === "retest") {
-        await retest(job, review, sources, prior?.steps ?? [], signal);
+        await retest(job, model, review, sources, prior?.steps ?? [], signal);
         return;
       }
       // The fix phase: the findings the architect confirmed.
@@ -185,7 +186,7 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
         fix,
         target: sources.target,
         repo: sources.repo,
-        model: opts.model,
+        model,
         modelId: review.model ?? "unknown",
         signal,
         budgets: opts.budgets,
@@ -256,6 +257,7 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
    */
   async function retest(
     job: JobContext,
+    model: LanguageModel,
     review: Review,
     sources: Prepared,
     prior: Step[],
@@ -305,9 +307,7 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
       plan: { fixed, engine: enginePlan(review.testPlan) },
       engineVersion: typeof version === "string" ? version : ENGINE.version,
       writer:
-        opts.writer === undefined
-          ? modelWriter(opts.model, review.model ?? "unknown")
-          : opts.writer,
+        opts.writer === undefined ? modelWriter(model, review.model ?? "unknown") : opts.writer,
       prior,
       signal,
       onEvent: (event) =>
@@ -337,6 +337,7 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
   /** Map controls: the compliance mapper maps the review to the checked control table. */
   async function mapControls(
     job: JobContext,
+    model: LanguageModel,
     review: Review,
     prior: Step[],
     signal: AbortSignal,
@@ -353,7 +354,7 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
         retest: f.retest,
       })),
       proposals: await data.proposals(review.id),
-      model: opts.model,
+      model,
       prior,
       signal,
       onEvent: (event) =>

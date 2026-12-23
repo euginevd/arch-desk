@@ -4,7 +4,7 @@ import { z } from "zod";
 // Everything the API reads from its environment, checked once at start. A bad value stops the
 // API before it serves anything, rather than failing on the first request.
 const flag = z
-  .enum(["true", "false"])
+  .enum(["true", "false", ""])
   .default("false")
   .transform((value) => value === "true");
 
@@ -22,13 +22,15 @@ const EnvSchema = z
     ENVIRONMENT: z.enum(["local", "aws"]),
     PORT: z.coerce.number().int().positive().default(8100),
     DATABASE_URL: z.string().startsWith("postgres", "DATABASE_URL must be a postgres:// address"),
-    // Adds the demo organisations and people if they aren't there. Local only.
+    // The whole install is a demo: anyone can sign in as a role, and everything in it is made up.
+    // It turns on the two below. The server won't start if there's a real organisation too (demo.ts).
+    DEMO: flag,
+    // Adds the demo's organisation, people and designs if they aren't there. Alone, it's local only.
     SEED_DEMO: flag,
-    // The demo accounts. Local only: the API refuses to start with them anywhere else.
+    // The demo's sign-in. Alone, it's local only: the API refuses to start with it anywhere else.
     LOCAL_SIGN_IN: flag,
-    // One key per audience, so a customer's session can never be read as the architect's.
-    SESSION_KEY_APP: key("SESSION_KEY_APP"),
-    SESSION_KEY_DESK: key("SESSION_KEY_DESK"),
+    // Signs every session.
+    SESSION_KEY: key("SESSION_KEY"),
     // Where the web app is served from. A state-changing request from anywhere else is refused.
     WEB_ORIGINS: z
       .string()
@@ -74,30 +76,21 @@ const EnvSchema = z
       .default("true")
       .transform((value) => value === "true"),
   })
-  .refine((env) => !env.LOCAL_SIGN_IN || env.ENVIRONMENT === "local", {
-    message: "LOCAL_SIGN_IN=true is only allowed when ENVIRONMENT=local",
+  .refine((env) => !env.LOCAL_SIGN_IN || env.DEMO || env.ENVIRONMENT === "local", {
+    message: "LOCAL_SIGN_IN=true is only allowed when ENVIRONMENT=local, or in a DEMO",
     path: ["LOCAL_SIGN_IN"],
   })
-  .refine((env) => !env.SEED_DEMO || env.ENVIRONMENT === "local", {
-    message: "SEED_DEMO=true is only allowed when ENVIRONMENT=local",
+  .refine((env) => !env.SEED_DEMO || env.DEMO || env.ENVIRONMENT === "local", {
+    message: "SEED_DEMO=true is only allowed when ENVIRONMENT=local, or in a DEMO",
     path: ["SEED_DEMO"],
   })
   .refine((env) => !env.GITHUB_APP_ID === !env.GITHUB_APP_PRIVATE_KEY, {
     message: "Set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY together, or neither",
     path: ["GITHUB_APP_PRIVATE_KEY"],
   })
-  .refine(
-    (env) =>
-      env.ENDPOINT_KEY === undefined ||
-      (env.ENDPOINT_KEY !== env.SESSION_KEY_APP && env.ENDPOINT_KEY !== env.SESSION_KEY_DESK),
-    {
-      message: "ENDPOINT_KEY must differ from the session keys",
-      path: ["ENDPOINT_KEY"],
-    },
-  )
-  .refine((env) => env.SESSION_KEY_APP !== env.SESSION_KEY_DESK, {
-    message: "SESSION_KEY_APP and SESSION_KEY_DESK must be different",
-    path: ["SESSION_KEY_DESK"],
+  .refine((env) => env.ENDPOINT_KEY !== env.SESSION_KEY, {
+    message: "ENDPOINT_KEY must differ from SESSION_KEY",
+    path: ["ENDPOINT_KEY"],
   })
   .refine((env) => env.COOKIE_SECURE || env.ENVIRONMENT === "local", {
     message: "COOKIE_SECURE=false is only allowed when ENVIRONMENT=local",
@@ -107,7 +100,10 @@ const EnvSchema = z
 export type Config = z.infer<typeof EnvSchema>;
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
-  const parsed = EnvSchema.safeParse(env);
+  // An .env from before there was one app has a key for each side. The desk's becomes the one key.
+  const SESSION_KEY = env.SESSION_KEY || env.SESSION_KEY_DESK;
+  const demo = env.DEMO === "true" ? { LOCAL_SIGN_IN: "true", SEED_DEMO: "true" } : {};
+  const parsed = EnvSchema.safeParse({ ...env, ...demo, SESSION_KEY });
   if (!parsed.success) {
     const problems = parsed.error.issues.map(
       (issue) => `${issue.path.join(".")}: ${issue.message}`,

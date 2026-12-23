@@ -1,6 +1,6 @@
-// An in-memory stand-in for the API's systems routes, for the desk's and console's tests.
+// An in-memory stand-in for the API's systems routes, for the tests.
 import { vi } from "vitest";
-import { type AiSystem, type Api, ApiError } from "../api";
+import { type AiSystem, ApiError, type TestingApi } from "../api";
 
 export const PROFILES = [{ id: "health-assist-v0", name: "health-assist v0 (claims agent)" }];
 
@@ -26,28 +26,24 @@ export function fakeSystems(list: AiSystem[], by: string) {
   };
   const done = (system: AiSystem) => Promise.resolve(structuredClone(system));
   const calls = {
-    listSystems: vi.fn(() => Promise.resolve(structuredClone(list))),
-    addSystem: vi.fn(
-      (_org: string | null, input: { org?: string; name: string; description: string }) => {
-        const system: AiSystem = {
-          ...ivy(),
-          id: `new-${String(list.length)}`,
-          orgId: input.org ?? "health-assist",
-          orgName: input.org === "bank-assist" ? "Bank Assist (sample)" : "Health Assist (sample)",
-          name: input.name,
-          description: input.description,
-        };
-        list.push(system);
-        return done(system);
-      },
-    ),
-    connectRepo: vi.fn((_org: string | null, id: string, repo: string, ref: string) => {
+    systems: vi.fn(() => Promise.resolve(structuredClone(list))),
+    addSystem: vi.fn((input: { name: string; description: string }) => {
+      const system: AiSystem = {
+        ...ivy(),
+        id: `new-${String(list.length)}`,
+        name: input.name,
+        description: input.description,
+      };
+      list.push(system);
+      return done(system);
+    }),
+    connectRepo: vi.fn((id: string, repo: string, ref: string) => {
       if (repo === "acme/not-installed") {
         return Promise.reject(
           new ApiError(
             409,
             `Install the ArcVault desk GitHub App on ${repo} first, then connect it again.`,
-            "https://github.com/apps/arcvault-desk/installations/new",
+            { installUrl: "https://github.com/apps/arcvault-desk/installations/new" },
           ),
         );
       }
@@ -55,17 +51,13 @@ export function fakeSystems(list: AiSystem[], by: string) {
       system.repo = { fullName: repo, ref, connectedAt: "2026-12-05T01:00:00.000Z" };
       return done(system);
     }),
-    removeRepo: vi.fn((_org: string | null, id: string) => {
+    removeRepo: vi.fn((id: string) => {
       const system = find(id);
       system.repo = null;
       return done(system);
     }),
     setEndpoint: vi.fn(
-      (
-        _org: string | null,
-        id: string,
-        endpoint: { baseUrl: string; profile: string; token: string },
-      ) => {
+      (id: string, endpoint: { baseUrl: string; profile: string; token: string }) => {
         const system = find(id);
         system.endpoint = {
           baseUrl: endpoint.baseUrl,
@@ -81,7 +73,7 @@ export function fakeSystems(list: AiSystem[], by: string) {
         return done(system);
       },
     ),
-    removeEndpoint: vi.fn((_org: string | null, id: string) => {
+    removeEndpoint: vi.fn((id: string) => {
       const system = find(id);
       system.endpoint = null;
       return done(system);
@@ -100,8 +92,8 @@ export function fakeSystems(list: AiSystem[], by: string) {
     }),
   };
   const api = { ...calls, profiles: vi.fn(() => Promise.resolve(PROFILES)) } satisfies Pick<
-    Api,
-    | "listSystems"
+    TestingApi,
+    | "systems"
     | "addSystem"
     | "connectRepo"
     | "removeRepo"

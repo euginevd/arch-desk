@@ -33,10 +33,14 @@ interface Section {
   body: string;
 }
 
-/** Splits markdown at its headings. A section holds the smaller sections under it. */
-function sections(text: string): Section[] {
-  const lines = text.split(/\r?\n/);
-  const found: { heading: string; level: number; from: number }[] = [];
+const LINES = /\r?\n/;
+const clean = (heading: string) => heading.replace(/[*_`]/g, "").trim();
+
+/** Every heading in some markdown. `line` is its own line, and `from` is the last line of it. */
+export function headings(
+  lines: readonly string[],
+): { heading: string; level: number; line: number; from: number }[] {
+  const found: { heading: string; level: number; line: number; from: number }[] = [];
   let fence: string | null = null;
   lines.forEach((line, i) => {
     const mark = /^\s{0,3}(```+|~~~+)/.exec(line)?.[1];
@@ -48,20 +52,28 @@ function sections(text: string): Section[] {
     if (fence) return;
     const hash = /^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
     if (hash?.[1] && hash[2]) {
-      found.push({ heading: hash[2], level: hash[1].length, from: i });
+      found.push({ heading: clean(hash[2]), level: hash[1].length, line: i, from: i });
       return;
     }
     // A line underlined with === or --- is a heading too.
     const under = /^\s{0,3}(=+|-{3,})\s*$/.exec(line)?.[1];
     const above = lines[i - 1]?.trim();
     if (under && above && !/^[|>*+-]/.test(above) && found.at(-1)?.from !== i - 1) {
-      found.push({ heading: above, level: under.startsWith("=") ? 1 : 2, from: i });
+      const level = under.startsWith("=") ? 1 : 2;
+      found.push({ heading: clean(above), level, line: i - 1, from: i });
     }
   });
+  return found;
+}
+
+/** Splits markdown at its headings. A section holds the smaller sections under it. */
+function sections(text: string): Section[] {
+  const lines = text.split(LINES);
+  const found = headings(lines);
   return found.map((each, i) => {
     const next = found.slice(i + 1).find((later) => later.level <= each.level);
     return {
-      heading: each.heading.replace(/[*_`]/g, "").trim(),
+      heading: each.heading,
       level: each.level,
       body: lines
         .slice(each.from + 1, next?.from ?? lines.length)

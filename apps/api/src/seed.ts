@@ -1,39 +1,28 @@
 import type { Db } from "./db.ts";
 
-// The demo data: two fictional organisations, synthetic people, and health-assist as the AI
-// system under review. Safe to run again: anything already there is left alone.
-export const DEMO_ORGS = [
-  { id: "health-assist", name: "Health Assist (sample)", features: ["assurance-team"] },
-  {
-    id: "bank-assist",
-    name: "Bank Assist (sample)",
-    features: ["assurance-team", "trust-page"],
-  },
-] as const;
+// The demo data: a fictional organisation, synthetic people, and health-assist as the AI system
+// under review. Safe to run again: anything already there is left alone.
+export const DEMO_ORG = {
+  id: "health-assist",
+  name: "Health Assist (sample)",
+  features: ["assurance-team"],
+} as const;
+/** A second made-up organisation that older versions added. A local database may still have it. */
+export const OLD_DEMO_ORG = { id: "bank-assist", name: "Bank Assist (sample)" } as const;
 
 export const DEMO_PEOPLE = [
-  {
-    id: "p-priya",
-    name: "Priya Natarajan",
-    email: "priya@health-assist.example",
-    architect: false,
-  },
-  { id: "p-tom", name: "Tom Walsh", email: "tom@health-assist.example", architect: false },
-  { id: "p-mei", name: "Mei Tanaka", email: "mei@health-assist.example", architect: false },
-  { id: "p-sam", name: "Sam Okafor", email: "sam@health-assist.example", architect: false },
-  { id: "p-jordan", name: "Jordan Lee", email: "jordan@health-assist.example", architect: false },
-  { id: "p-alex", name: "Alex Reid", email: "alex@arcvault.example", architect: true },
-] as const;
-
-const DEMO_MEMBERSHIPS = [
-  { personId: "p-priya", orgId: "health-assist", role: "customer_admin" },
-  { personId: "p-priya", orgId: "bank-assist", role: "customer_member" },
-  { personId: "p-tom", orgId: "health-assist", role: "customer_member" },
+  { id: "p-priya", name: "Priya Natarajan", email: "priya@health-assist.example" },
+  { id: "p-tom", name: "Tom Walsh", email: "tom@health-assist.example" },
+  { id: "p-mei", name: "Mei Tanaka", email: "mei@health-assist.example" },
+  { id: "p-sam", name: "Sam Okafor", email: "sam@health-assist.example" },
+  { id: "p-jordan", name: "Jordan Lee", email: "jordan@health-assist.example" },
+  { id: "p-alex", name: "Alex Reid", email: "alex@health-assist.example" },
 ] as const;
 
 const DEMO_ROLES = [
   { personId: "p-tom", role: "project_team" },
   { personId: "p-alex", role: "named_architect" },
+  { personId: "p-priya", role: "named_architect" },
   { personId: "p-mei", role: "rules_owner" },
   { personId: "p-sam", role: "risk_audit" },
   { personId: "p-jordan", role: "administrator" },
@@ -45,36 +34,29 @@ const DEMO_SYSTEMS = [
     orgId: "health-assist",
     name: "Ivy, the member assistant",
     description: "A fictional health insurer's AI agent and the specialist agents behind it.",
-    // Its sources (the repository and the test endpoint) are connected from the desk.
+    // Its sources (the repository and the test endpoint) are connected in Go-live testing.
   },
 ] as const;
 
 export async function seedDemo(db: Db): Promise<void> {
   await db.transaction(async (tx) => {
-    for (const org of DEMO_ORGS) {
-      const inserted = await tx.query<{ id: string }>(
-        "INSERT INTO organisations (id, name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING RETURNING id",
-        [org.id, org.name],
-      );
-      // Only a new organisation gets its starting modules: switches made since are kept.
-      if (inserted.rows.length === 0) continue;
-      for (const feature of org.features) {
-        await tx.query("INSERT INTO org_features (org_id, feature) VALUES ($1, $2)", [
-          org.id,
-          feature,
-        ]);
-      }
+    const org = DEMO_ORG;
+    const inserted = await tx.query<{ id: string }>(
+      "INSERT INTO organisations (id, name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING RETURNING id",
+      [org.id, org.name],
+    );
+    // Only a new organisation gets its starting teams and people: changes made since are kept.
+    if (inserted.rows.length === 0) return;
+    for (const feature of org.features) {
+      await tx.query("INSERT INTO org_features (org_id, feature) VALUES ($1, $2)", [
+        org.id,
+        feature,
+      ]);
     }
     for (const person of DEMO_PEOPLE) {
       await tx.query(
-        "INSERT INTO people (id, name, email, architect) VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING",
-        [person.id, person.name, person.email, person.architect],
-      );
-    }
-    for (const each of DEMO_MEMBERSHIPS) {
-      await tx.query(
-        "INSERT INTO memberships (person_id, org_id, role) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
-        [each.personId, each.orgId, each.role],
+        "INSERT INTO people (id, name, email) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING",
+        [person.id, person.name, person.email],
       );
     }
     for (const each of DEMO_ROLES) {

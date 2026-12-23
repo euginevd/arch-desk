@@ -1,0 +1,94 @@
+/* Who's signed in, how they sign in, and their own passkeys. */
+import {
+  type PublicKeyCredentialCreationOptionsJSON,
+  type PublicKeyCredentialRequestOptionsJSON,
+  startAuthentication,
+  startRegistration,
+} from "@simplewebauthn/browser";
+import { z } from "zod";
+import { at, type Call, request } from "./client";
+
+export const MeSchema = z.object({
+  name: z.string(),
+  email: z.string(),
+  /** The company's name. */
+  workspace: z.string(),
+  /** Where its logo is, if it has one. */
+  logo: z.string().nullable(),
+  roles: z.array(z.string()),
+  teams: z.array(z.object({ id: z.string(), name: z.string() })),
+  /** The add-on teams that are switched on. */
+  features: z.array(z.string()),
+  /** What their roles let them do, by the names in apps/api/src/roles.ts. */
+  can: z.array(z.string()),
+  /** This install is a demo: anyone can sign in, and everything in it is made up. */
+  demo: z.boolean().optional(),
+});
+export type Me = z.infer<typeof MeSchema>;
+
+export const TestAccountSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  name: z.string(),
+});
+export type TestAccount = z.infer<typeof TestAccountSchema>;
+
+export const PasskeySchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  synced: z.boolean(),
+  addedAt: z.string(),
+  lastUsedAt: z.string().nullable(),
+});
+export type Passkey = z.infer<typeof PasskeySchema>;
+const ChallengeSchema = z.object({ id: z.string(), options: z.looseObject({}) });
+
+export function createSession(call: Call) {
+  // Signing in isn't a call that can lose its session, so these skip that handling.
+  const post = (path: string, json: unknown = {}) => request(path, { method: "POST", json });
+  const whoami = async () => MeSchema.parse(await request("/me"));
+
+  return {
+    me: async () => MeSchema.parse(await call("/me")),
+    signOut: async () => {
+      await post("/sign-out");
+    },
+
+    // The demo's sign-in: pick a role.
+    testAccounts: async () => z.array(TestAccountSchema).parse(await request("/test-accounts")),
+    testSignIn: async (account: string) => MeSchema.parse(await post("/test-sign-in", { account })),
+
+    // Passkeys: the browser does the signing, and the server checks it.
+    async passkeySignIn(): Promise<Me> {
+      const { id, options } = ChallengeSchema.parse(await post("/passkey/start"));
+      const response = await startAuthentication({
+        optionsJSON: options as unknown as PublicKeyCredentialRequestOptionsJSON,
+      });
+      await post("/passkey/finish", { id, response });
+      return whoami();
+    },
+    /** Who a one-time link is for. */
+    enrolment: async (token: string) =>
+      z
+        .object({ name: z.string(), email: z.string() })
+        .parse(await post("/enrol/check", { token })),
+    async addPasskey(token: string, label = ""): Promise<Me> {
+      const { id, options } = ChallengeSchema.parse(await post("/enrol/start", { token }));
+      const response = await startRegistration({
+        optionsJSON: options as unknown as PublicKeyCredentialCreationOptionsJSON,
+      });
+      await post("/enrol/finish", { token, id, response, label });
+      return whoami();
+    },
+
+    // Your own passkeys
+    passkeys: async () => z.array(PasskeySchema).parse(await call("/passkeys")),
+    passkeyLink: async () =>
+      z
+        .object({ token: z.string() })
+        .parse(await call("/passkeys/link", { method: "POST", json: {} })).token,
+    removePasskey: async (id: string) =>
+      z.array(PasskeySchema).parse(await call(at("/passkeys", id), { method: "DELETE" })),
+  };
+}
+export type SessionApi = ReturnType<typeof createSession>;

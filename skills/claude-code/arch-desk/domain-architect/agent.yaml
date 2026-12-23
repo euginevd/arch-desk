@@ -1,0 +1,15 @@
+name: domain-architect
+version: 1.3.0
+model: claude-haiku-5-5
+thinking: high
+tools: []
+reads:
+  - brief
+  - data
+  - systems
+  - rules
+limits:
+  steps: 4
+  outputTokens: 48000
+  totalTokens: 900000
+  minutes: 6

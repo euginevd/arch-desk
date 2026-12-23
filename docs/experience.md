@@ -12,7 +12,7 @@ The [mock-up](mock-up/index.html) shows how the web app looks and works ([4.1](#
 
 - **Real use:** people log in and land on Home. [Architecture 7](architecture.md#7-deployment) says how each deployment option signs them in.
 - **Demo:** a test login lets anyone in without a password, and they pick a role to try. A banner says it's a demo, and everything in it is made up. Its rules come from reef-architecture, connected like any other repo.
-- **One app:** today's has a side for customers and a side for the architect. They become one, and a person's role decides what they see ([Security 2](security.md#2-access)).
+- **One app:** there's one for everybody, and a person's role decides what they see ([Security 2](security.md#2-access)).
 
 ## 2. Menu
 
@@ -150,17 +150,9 @@ This is the exact drawing, for the menu bar, the browser tab and the project pag
 
 It hasn't been checked against other companies' trade marks yet.
 
-## 5. Today's pages
+## 5. Go-live testing's pages
 
-| Today | Becomes |
-| --- | --- |
-| Home and Sign-off, both still empty | Home and Decisions |
-| Systems | Part of Designs, where each system sits with its design |
-| Actions and Evidence | Part of the review page and Decisions |
-| People | People and roles, in Settings |
-| Customers | Taken out, because each organisation runs its own copy |
-| Reports and Integrations | Wait for Reporting and Tool links (Roadmap) |
-| Essential Eight, Risk register and Trust page | Taken out, because they aren't about reviewing a design |
+The go-live review keeps its own pages, under Go-live testing in the menu, until Assurance Team's five agents take over: Reviews, Systems, Actions, Evidence and Testing agents. Then they move into Designs, the review page and Decisions.
 
 ## 6. Coding agent
 

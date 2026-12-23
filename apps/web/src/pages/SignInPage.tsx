@@ -1,45 +1,28 @@
 import { AppShell, Badge, Button, ErrorNotice, Field, Input, Loading, Notice } from "@arch-desk/ui";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { ArrowLeft, KeyRound, ShieldCheck } from "lucide-react";
-import { useEffect, useId, useState, type SubmitEvent } from "react";
-import { ApiError, type Api, type Me, type TestAccount } from "../api";
-import { LOCAL_SIGN_IN, PROJECT_URL, SIDES } from "../sides";
+import { useEffect, useId, useState } from "react";
+import { type Me, problem as inWords, type SessionApi, type TestAccount } from "../api";
+import { DemoBanner } from "../components/DemoBanner";
+import { LOCAL_SIGN_IN, PROJECT_URL } from "../local";
+import { passkeyProblem } from "../passkey-problem";
 
 interface SignInPageProps {
-  api: Api;
+  api: SessionApi;
   /** True while the app checks for an existing session: the card waits. */
   checking: boolean;
   /** Why the last check failed, when it wasn't simply "not signed in". */
   problem: string | null;
+  /** From a one-time link to add a passkey: #/enrol/<token>. It never goes in a path. */
+  token: string | null;
   onSignedIn: (me: Me) => void;
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** A one-time link to add a passkey: /desk#/enrol/<token>. The token never goes in a path. */
-const ENROL = /^#\/enrol\/([A-Za-z0-9_-]{20,100})$/;
-
-/** What went wrong with a passkey, in words. The browser's own errors are terse. */
-export function passkeyProblem(caught: unknown): string {
-  if (caught instanceof ApiError) return caught.message;
-  const name = caught instanceof Error ? caught.name : "";
-  if (name === "NotAllowedError" || name === "AbortError") {
-    return "The passkey prompt was closed or timed out. Try again when you're ready.";
-  }
-  if (name === "InvalidStateError") return "This device already has a passkey for the desk.";
-  return "The passkey didn't work. Try again.";
-}
-
-export function SignInPage({ api, checking, problem, onSignedIn }: SignInPageProps) {
-  const copy = SIDES[api.side];
+export function SignInPage({ api, checking, problem, token, onSignedIn }: SignInPageProps) {
   const ids = useId();
-  const [email, setEmail] = useState("");
-  const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<TestAccount[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
-  const [token] = useState(() =>
-    api.side === "desk" ? (ENROL.exec(window.location.hash)?.[1] ?? null) : null,
-  );
   const [enrolling, setEnrolling] = useState<{ name: string } | null>(null);
   const [label, setLabel] = useState("");
   const supported = browserSupportsWebAuthn();
@@ -60,21 +43,6 @@ export function SignInPage({ api, checking, problem, onSignedIn }: SignInPagePro
     };
   }, [api, token]);
 
-  async function passkey(work: () => Promise<Me>, key: string) {
-    setBusy(key);
-    setError(null);
-    setNote(null);
-    try {
-      const me = await work();
-      // The link is spent: take it out of the address bar and the history.
-      if (token) window.history.replaceState(null, "", "/desk#/home");
-      onSignedIn(me);
-    } catch (caught) {
-      setBusy(null);
-      setError(passkeyProblem(caught));
-    }
-  }
-
   useEffect(() => {
     if (!LOCAL_SIGN_IN) return;
     let live = true;
@@ -83,7 +51,7 @@ export function SignInPage({ api, checking, problem, onSignedIn }: SignInPagePro
         if (live) setAccounts(list);
       },
       () => {
-        // No demo accounts from the API: the box just doesn't show.
+        // No demo accounts from the server: the box just doesn't show.
       },
     );
     return () => {
@@ -91,204 +59,147 @@ export function SignInPage({ api, checking, problem, onSignedIn }: SignInPagePro
     };
   }, [api]);
 
-  // The real sign-in services aren't connected in this build yet: say so plainly.
-  function notYet(what: string) {
+  async function signIn(key: string, work: () => Promise<Me>, words: (caught: unknown) => string) {
+    setBusy(key);
     setError(null);
-    setNote(
-      `${what} isn't connected yet.${LOCAL_SIGN_IN ? " Use a demo account below for now." : ""}`,
-    );
-  }
-
-  function emailCode(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!EMAIL.test(email.trim())) {
-      setNote(null);
-      setError("Enter your work email, like you@yourorg.com.au.");
-      return;
-    }
-    notYet("Email sign-in");
-  }
-
-  async function tryAccount(account: TestAccount) {
-    setBusy(account.key);
-    setError(null);
-    setNote(null);
     try {
-      onSignedIn(await api.testSignIn(account.key));
+      const me = await work();
+      // The link is spent: take it out of the address bar and the history.
+      if (token) window.location.replace("#/home");
+      onSignedIn(me);
     } catch (caught) {
       setBusy(null);
-      setError(caught instanceof ApiError ? caught.message : "Something went wrong.");
+      setError(words(caught));
     }
   }
 
   const message = error ?? problem;
 
   return (
-    <AppShell home={`/${api.side}`} user={<span className="signin-host">{copy.host}</span>}>
-      <div className="page-glow" aria-hidden="true">
-        <span />
-        <span />
-      </div>
-      <div className="signin">
-        <a className="back" href={PROJECT_URL}>
-          <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
-          Back to the project page
-        </a>
-        <section className="signin-card" aria-labelledby={`${ids}-title`} aria-busy={checking}>
-          <p className="eyebrow">{copy.eyebrow}</p>
-          <h1 id={`${ids}-title`}>{copy.title}</h1>
-          <p className="page-line">{copy.lede}</p>
+    <>
+      {accounts.length > 0 && <DemoBanner />}
+      <AppShell home="/">
+        <div className="page-glow" aria-hidden="true">
+          <span />
+          <span />
+        </div>
+        <div className="signin">
+          <a className="back" href={PROJECT_URL}>
+            <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
+            Back to the project page
+          </a>
+          <section className="signin-card" aria-labelledby={`${ids}-title`} aria-busy={checking}>
+            <h1 id={`${ids}-title`}>Sign in to arch-desk</h1>
+            <p className="page-line">
+              Every design is checked against your organisation's own standards, and a person signs
+              each decision.
+            </p>
 
-          {checking ? (
-            <Loading>Checking your sign-in…</Loading>
-          ) : (
-            <>
-              {api.side === "app" ? (
-                <>
-                  <form className="signin-form" onSubmit={emailCode} noValidate>
-                    <Field label="Work email">
+            {checking ? (
+              <Loading>Checking your sign-in…</Loading>
+            ) : (
+              <>
+                {enrolling && token ? (
+                  <form
+                    className="signin-form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void signIn(
+                        "enrol",
+                        () => api.addPasskey(token, label.trim()),
+                        passkeyProblem,
+                      );
+                    }}
+                  >
+                    <p className="muted">
+                      Hi {enrolling.name.split(" ")[0]}. This link adds a passkey for arch-desk,
+                      once. Your device asks for your face, fingerprint or PIN.
+                    </p>
+                    <Field label="Name this passkey (optional)">
                       <Input
-                        type="email"
-                        autoComplete="username"
-                        placeholder="you@yourorg.com.au"
-                        aria-invalid={error !== null && !busy}
-                        aria-describedby={message ? `${ids}-message` : undefined}
-                        value={email}
+                        maxLength={60}
+                        placeholder="Work laptop"
+                        value={label}
                         onChange={(event) => {
-                          setEmail(event.target.value);
+                          setLabel(event.target.value);
                         }}
                       />
                     </Field>
-                    <Button wide type="submit">
-                      Email me a sign-in code
+                    <Button wide type="submit" disabled={busy !== null || !supported}>
+                      <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
+                      {busy === "enrol" ? "Waiting for your device…" : "Add a passkey"}
                     </Button>
                   </form>
-                  <p className="or">
-                    <span>or</span>
-                  </p>
+                ) : (
                   <Button
-                    variant="secondary"
                     wide
-                    onClick={() => {
-                      notYet("Passkey sign-in");
-                    }}
+                    disabled={busy !== null || !supported}
+                    onClick={() =>
+                      void signIn("passkey", () => api.passkeySignIn(), passkeyProblem)
+                    }
                   >
-                    Use a passkey
+                    <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
+                    {busy === "passkey" ? "Waiting for your device…" : "Sign in with a passkey"}
                   </Button>
-                  <Button
-                    variant="secondary"
-                    wide
-                    onClick={() => {
-                      notYet("Microsoft sign-in");
-                    }}
-                  >
-                    Sign in with Microsoft
-                  </Button>
-                </>
-              ) : (
-                <>
-                  {enrolling && token ? (
-                    <form
-                      className="signin-form"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        void passkey(() => api.addPasskey(token, label.trim()), "enrol");
-                      }}
-                    >
-                      <p className="muted">
-                        Hi {enrolling.name.split(" ")[0]}. This link adds a passkey for the desk,
-                        once. Your device asks for your face, fingerprint or PIN.
-                      </p>
-                      <Field label="Name this passkey (optional)">
-                        <Input
-                          maxLength={60}
-                          placeholder="Work laptop"
-                          value={label}
-                          onChange={(event) => {
-                            setLabel(event.target.value);
-                          }}
-                        />
-                      </Field>
-                      <Button wide type="submit" disabled={busy !== null || !supported}>
-                        <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
-                        {busy === "enrol" ? "Waiting for your device…" : "Add a passkey"}
-                      </Button>
-                    </form>
-                  ) : (
-                    <Button
-                      wide
-                      disabled={busy !== null || !supported}
-                      onClick={() => void passkey(() => api.passkeySignIn(), "passkey")}
-                    >
-                      <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
-                      {busy === "passkey" ? "Waiting for your device…" : "Sign in with a passkey"}
-                    </Button>
-                  )}
-                  {!supported && (
-                    <ErrorNotice>
-                      This browser can't use passkeys. Open the desk in a current Chrome, Edge,
-                      Safari or Firefox.
-                    </ErrorNotice>
-                  )}
-                  <Notice
-                    tone="accent"
-                    icon={<ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />}
-                  >
-                    Your passkey stays on your device: Face ID, Touch ID, Windows Hello or a
-                    security key. Every sign-in and every sign-off is written to the audit log.
-                  </Notice>
-                </>
-              )}
+                )}
+                {!supported && (
+                  <ErrorNotice>
+                    This browser can't use passkeys. Open arch-desk in a current Chrome, Edge,
+                    Safari or Firefox.
+                  </ErrorNotice>
+                )}
+                <Notice
+                  tone="accent"
+                  icon={<ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />}
+                >
+                  Your passkey stays on your device: Face ID, Touch ID, Windows Hello or a security
+                  key.
+                </Notice>
 
-              {message && <ErrorNotice id={`${ids}-message`}>{message}</ErrorNotice>}
-              {note && <Notice role="status">{note}</Notice>}
+                {message && <ErrorNotice>{message}</ErrorNotice>}
 
-              {accounts.length > 0 && (
-                <div className="demo" role="group" aria-labelledby={`${ids}-demo`}>
-                  <p id={`${ids}-demo`} className="demo-title">
-                    {accounts.length > 1 ? "Demo accounts" : "Demo account"}
-                    <Badge>Local only</Badge>
-                  </p>
-                  <ul>
-                    {accounts.map((account) => (
-                      <li key={account.key}>
-                        <span>
-                          <span className="demo-name">{account.label}</span>
-                          <span className="demo-sub">
-                            {account.name}
-                            {account.org ? `, ${account.org}` : ""}
+                {accounts.length > 0 && (
+                  <div className="demo" role="group" aria-labelledby={`${ids}-demo`}>
+                    <p id={`${ids}-demo`} className="demo-title">
+                      Or pick a role to try
+                      <Badge>Demo</Badge>
+                    </p>
+                    <ul>
+                      {accounts.map((account) => (
+                        <li key={account.key}>
+                          <span>
+                            <span className="demo-name">{account.label}</span>
+                            <span className="demo-sub">{account.name}</span>
                           </span>
-                        </span>
-                        <Button
-                          variant="secondary"
-                          disabled={busy !== null}
-                          small
-                          aria-label={`Try it as ${account.label.toLowerCase()}`}
-                          onClick={() => void tryAccount(account)}
-                        >
-                          {busy === account.key ? "Signing in…" : "Try it"}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+                          <Button
+                            variant="secondary"
+                            disabled={busy !== null}
+                            small
+                            aria-label={`Try it as ${account.label.toLowerCase()}`}
+                            onClick={() =>
+                              void signIn(account.key, () => api.testSignIn(account.key), inWords)
+                            }
+                          >
+                            {busy === account.key ? "Signing in…" : "Try it"}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="fine">Everything in the demo is made up.</p>
+                  </div>
+                )}
 
-              {api.side === "desk" && !token && (
-                <p className="fine">
-                  New device? Add its passkey from Settings on a device that's already signed in.
-                </p>
-              )}
-              {api.side === "app" && (
-                <p className="fine">
-                  Your admin invites you. If your organisation uses Microsoft Entra ID, it can
-                  connect it once and you sign in with your work account.
-                </p>
-              )}
-            </>
-          )}
-        </section>
-      </div>
-    </AppShell>
+                {!token && (
+                  <p className="fine">
+                    New here? An administrator adds you and sends you a link. For a new device, add
+                    its passkey from a device that's already signed in.
+                  </p>
+                )}
+              </>
+            )}
+          </section>
+        </div>
+      </AppShell>
+    </>
   );
 }

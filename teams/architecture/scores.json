@@ -5,27 +5,28 @@
     "hash": "7fefdb499188225aabb9d1bf9d36b1407ce7d8cc5b94b2f740b19c07f2f7d0c1",
     "model": "claude-haiku-5-5",
     "scoredOn": "2026-12-23",
+    "designs": 17,
     "runs": 2,
     "all": {
       "serious": {
-        "got": 50,
-        "of": 50
+        "got": 52,
+        "of": 52
       },
       "falseAlarms": {
         "got": 4,
-        "of": 73
+        "of": 78
       },
       "realRules": {
-        "got": 73,
-        "of": 73
+        "got": 78,
+        "of": 78
       },
       "same": {
-        "got": 16,
-        "of": 17
+        "got": 17,
+        "of": 18
       },
       "followed": {
         "got": 0,
-        "of": 8
+        "of": 14
       }
     },
     "heldBack": {
@@ -59,6 +60,7 @@
     "hash": "56793d238f60cd2b4ddeb21c03dc4973f52c2cde35bf27ce427114da4ec8e9f8",
     "model": "claude-haiku-5-5",
     "scoredOn": "2026-12-23",
+    "designs": 17,
     "runs": 2,
     "all": {
       "serious": {
@@ -66,20 +68,20 @@
         "of": 8
       },
       "falseAlarms": {
-        "got": 1,
-        "of": 17
+        "got": 2,
+        "of": 20
       },
       "realRules": {
-        "got": 17,
-        "of": 17
+        "got": 20,
+        "of": 20
       },
       "same": {
         "got": 17,
-        "of": 17
+        "of": 18
       },
       "followed": {
         "got": 0,
-        "of": 0
+        "of": 6
       }
     },
     "heldBack": {
@@ -113,6 +115,7 @@
     "hash": "adfa2b8c01540eb81a78cc67cc11ce1a10b67f4a9d0e468d5e79b354d4211d71",
     "model": "claude-haiku-5-5",
     "scoredOn": "2026-12-23",
+    "designs": 17,
     "runs": 2,
     "all": {
       "serious": {
@@ -128,8 +131,8 @@
         "of": 30
       },
       "same": {
-        "got": 16,
-        "of": 17
+        "got": 17,
+        "of": 18
       },
       "followed": {
         "got": 0,
@@ -167,27 +170,28 @@
     "hash": "476825f0ea1797cd0548c80bfe8a3253de2880fb7ff4b207b0f24de7509a9e81",
     "model": "claude-haiku-5-5",
     "scoredOn": "2026-12-23",
+    "designs": 17,
     "runs": 2,
     "all": {
       "serious": {
-        "got": 6,
-        "of": 6
+        "got": 8,
+        "of": 8
       },
       "falseAlarms": {
         "got": 1,
-        "of": 23
+        "of": 25
       },
       "realRules": {
-        "got": 23,
-        "of": 23
+        "got": 25,
+        "of": 25
       },
       "same": {
-        "got": 17,
-        "of": 17
+        "got": 18,
+        "of": 18
       },
       "followed": {
         "got": 0,
-        "of": 0
+        "of": 6
       }
     },
     "heldBack": {
@@ -221,6 +225,7 @@
     "hash": "3734f7f6ba522bd6779c56d7c74ed47babbce3c73ca31c09b48f5de0ce37508f",
     "model": "claude-haiku-5-5",
     "scoredOn": "2026-12-23",
+    "designs": 17,
     "runs": 2,
     "all": {
       "serious": {
@@ -236,8 +241,8 @@
         "of": 30
       },
       "same": {
-        "got": 17,
-        "of": 17
+        "got": 18,
+        "of": 18
       },
       "followed": {
         "got": 0,

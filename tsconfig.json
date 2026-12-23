@@ -9,6 +9,7 @@
     "packages/checks",
     "teams/architecture",
     "teams/assurance",
+    "skills",
     "eslint.config.js",
     "vitest.config.ts"
   ]

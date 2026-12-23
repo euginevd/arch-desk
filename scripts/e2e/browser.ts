@@ -1,6 +1,6 @@
 /**
- * The same review as e2e/drive.ts, clicked through the desk and the customer console in a real
- * browser (Playwright's Chromium), against the web app built and served by `vite preview`.
+ * The same review as e2e/drive.ts, clicked through the web app in a real browser, as a
+ * named architect and then a project team (Playwright's Chromium), against the web app built and served by `vite preview`.
  * e2e/local.ts --browser runs it after setting up the endpoint and repository.
  */
 import { createHash } from "node:crypto";
@@ -25,23 +25,24 @@ export async function clickThrough(web: string, log = (l: string) => console.log
     acceptDownloads: true,
   });
   const page = await context.newPage();
-  const signIn = async (p: Page, side: "app" | "desk", account: string) => {
-    await p.goto(`${web}/${side}`);
-    const res = await p.request.post(`${web}/api/${side}/test-sign-in`, {
+  // Through the API, so it works on a build made without the demo's sign-in page.
+  const signIn = async (p: Page, account: string) => {
+    const res = await p.request.post(`${web}/api/work/test-sign-in`, {
       data: { account },
       headers: { origin: web },
     });
     if (!res.ok()) throw new Error(`sign in as ${account}: ${String(res.status())}`);
-    await p.reload();
+    await p.goto(web);
+    await p.getByRole("navigation", { name: "Main" }).waitFor();
   };
   const tab = (name: string) => page.getByRole("tab", { name }).click();
   const long = { timeout: 60_000 };
 
   try {
-    await signIn(page, "desk", "architect");
-    await page.goto(`${web}/desk#/reviews`);
+    await signIn(page, "named-architect");
+    await page.getByRole("link", { name: "Go-live testing" }).click();
     await page.getByRole("button", { name: "Start review" }).click();
-    await page.waitForURL(/#\/reviews\/[0-9a-f-]{36}$/, long);
+    await page.waitForURL(/#\/testing\/reviews\/[0-9a-f-]{36}$/, long);
     const id = page.url().split("/").at(-1) ?? "";
     log(`review ${id}`);
 
@@ -103,23 +104,38 @@ export async function clickThrough(web: string, log = (l: string) => console.log
     const [download] = await Promise.all([page.waitForEvent("download"), pack.click()]);
     const bytes = await readFile(await download.path());
     const hash = createHash("sha256").update(bytes).digest("hex");
-    check(hash === recorded, "the desk's pack download matches the hash on the page");
+    check(hash === recorded, "the pack download matches the hash on the page");
 
-    // The customer sees the signed decision and downloads the same pack.
-    const customer = await context.newPage();
-    await signIn(customer, "app", "customer-admin");
-    await customer.goto(`${web}/app#/health-assist/reviews/${id}`);
-    await customer.reload();
-    await customer.getByRole("tab", { name: "Decision" }).click();
-    const theirs = customer.getByRole("link", {
-      name: "Download the evidence pack",
-    });
+    // A project team sees the signed decision, and downloads the same pack.
+    const other = await browser.newContext({ acceptDownloads: true });
+    const team = await other.newPage();
+    await signIn(team, "project-team");
+    await team.goto(`${web}/#/testing/reviews/${id}`);
+    await team.getByRole("tab", { name: "Decision" }).click();
+    const theirs = team.getByRole("link", { name: "Download the evidence pack" });
     await theirs.waitFor(long);
-    const [again] = await Promise.all([customer.waitForEvent("download"), theirs.click()]);
+    const [again] = await Promise.all([team.waitForEvent("download"), theirs.click()]);
     const same = createHash("sha256")
       .update(await readFile(await again.path()))
       .digest("hex");
-    check(same === recorded, "the customer downloads the same pack");
+    check(same === recorded, "the project team downloads the same pack");
+
+    // An administrator runs the workspace, and sees no designs or tests.
+    const admin = await (await browser.newContext()).newPage();
+    await signIn(admin, "administrator");
+    const items = await admin.getByRole("navigation", { name: "Main" }).innerText();
+    check(items.split(/\s*\n\s*/).join() === "Home,Agents", "an administrator's menu is their own");
+    await admin.getByRole("link", { name: "Settings", exact: true }).click();
+    await admin.getByRole("textbox", { name: "Company name" }).fill("Harbour Health");
+    await admin.getByRole("button", { name: "Save" }).click();
+    await admin.locator(".who-detail", { hasText: "Harbour Health" }).waitFor();
+    check(true, "a new company name shows at the top right");
+    await admin.getByRole("link", { name: "Audit log" }).click();
+    await admin
+      .getByText(/Harbour Health/)
+      .nth(1)
+      .waitFor();
+    check(true, "and the change is in the audit log");
   } catch (caught) {
     check(false, (caught as Error).message.split("\n")[0] ?? "failed");
     const shot = join(tmpdir(), "arch-desk-e2e-failure.png");

@@ -90,7 +90,7 @@ describe("the set as a whole", () => {
     expect(designsFor((d) => d.clean)).toHaveLength(3);
     expect(designsFor((d) => d.heldBack)).toHaveLength(4);
     expect(designsFor((d) => d.heldBack && d.clean)).toHaveLength(1);
-    expect(designsFor((d) => d.versions.some((v) => v.instructions.length))).toHaveLength(2);
+    expect(designsFor((d) => d.versions.some((v) => v.instructions.length))).toHaveLength(3);
     expect(new Set(latest.flatMap((v) => v.instructions.map((i) => i.place))).size).toBe(4);
   });
 });

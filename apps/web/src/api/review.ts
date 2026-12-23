@@ -1,0 +1,323 @@
+/* One design's review page: its text, the agents, the findings, and what a named architect
+   decides. The shapes are the server's, from apps/api/src/design-view.ts. */
+import { z } from "zod";
+import { at, type Call, type Seen, UNCHANGED } from "./client";
+import { OriginSchema, Result as ResultSchema } from "./decisions";
+
+const LevelSchema = z.enum(["high", "medium", "low"]);
+export type FindingLevel = z.infer<typeof LevelSchema>;
+const PersonSchema = z.object({ id: z.string(), name: z.string() });
+
+const EvidenceSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("quoted"), quote: z.string() }),
+  z.object({ kind: z.literal("worked-out"), reasoning: z.string() }),
+]);
+export type Evidence = z.infer<typeof EvidenceSchema>;
+
+const AgentSchema = z.object({
+  /** Such as "security-architect". */
+  name: z.string(),
+  label: z.string(),
+  ref: z.string().nullable(),
+  model: z.string().nullable(),
+  status: z.enum(["waiting", "running", "done", "failed"]),
+  says: z.string(),
+  checked: z.string().nullable(),
+  /** The ids of its findings. */
+  findings: z.array(z.string()),
+});
+export type ReviewAgent = z.infer<typeof AgentSchema>;
+
+const DesignFindingSchema = z.object({
+  /** F-01, or security-architect/1 while it's provisional. */
+  id: z.string(),
+  title: z.string(),
+  rule: z.string(),
+  ruleIs: z
+    .object({ name: z.string(), strength: z.enum(["must", "should"]), text: z.string() })
+    .nullable(),
+  where: z.string(),
+  /** The section it sits beside, or null for the whole design. */
+  section: z.string().nullable(),
+  evidence: EvidenceSchema,
+  level: LevelSchema,
+  why: z.string(),
+  fix: z.string(),
+  raisedBy: z.array(z.string()),
+  reasons: z.array(
+    z.object({ agent: z.string(), level: LevelSchema, why: z.string(), evidence: EvidenceSchema }),
+  ),
+  status: z.enum(["open", "fixed", "accepted"]),
+  /** True until the chief architect joins the draft. */
+  provisional: z.boolean(),
+  claim: z
+    .object({
+      version: z.number(),
+      note: z.string(),
+      by: z.string(),
+      at: z.string(),
+      /** A later version's review has looked, so `status` is the answer. */
+      checked: z.boolean(),
+    })
+    .nullable(),
+  exception: z
+    .object({
+      id: z.string(),
+      acceptedBy: PersonSchema,
+      endsOn: z.string(),
+      reason: z.string(),
+      state: z.enum(["current", "ending", "ended", "closed"]),
+    })
+    .nullable(),
+  questions: z.number(),
+  /** Only for a named architect. */
+  mark: z
+    .object({ right: z.boolean(), note: z.string().nullable(), by: z.string(), at: z.string() })
+    .nullable(),
+});
+export type DesignFinding = z.infer<typeof DesignFindingSchema>;
+
+const NewMissSchema = z.object({
+  /** null when no rule covers it. */
+  rule: z.string().nullable(),
+  level: LevelSchema,
+  agent: z.string(),
+  title: z.string(),
+  where: z.string(),
+  quote: z.string(),
+  why: z.string(),
+  fix: z.string().nullable(),
+});
+export type NewMiss = z.infer<typeof NewMissSchema>;
+const MissSchema = NewMissSchema.extend({ id: z.string(), by: z.string(), at: z.string() });
+export type Miss = z.infer<typeof MissSchema>;
+
+const DesignConditionSchema = z.object({ text: z.string(), owner: z.string(), dueOn: z.string() });
+export type DesignCondition = z.infer<typeof DesignConditionSchema>;
+
+const DraftSchema = z.object({
+  result: ResultSchema,
+  summary: z.string(),
+  conditions: z.array(DesignConditionSchema),
+  openPoints: z.array(
+    z.object({
+      kind: z.enum(["disagreement", "open-finding", "gap"]),
+      findingId: z.string().optional(),
+      text: z.string(),
+    }),
+  ),
+  tradeOffs: z.array(z.object({ option: z.string(), chosen: z.boolean(), why: z.string() })),
+});
+export type DesignDraft = z.infer<typeof DraftSchema>;
+
+const DesignDecisionSchema = z.object({
+  id: z.string(),
+  status: z.enum(["draft", "sent-back", "signed", "superseded"]),
+  /** Goes up with every change to a draft. */
+  revision: z.number(),
+  /** null for a project team until it's decided. */
+  says: DraftSchema.nullable(),
+  /** Who signed it or sent it back, when and why. */
+  decided: z.object({ by: z.string(), at: z.string(), reasons: z.string() }).nullable(),
+  replaces: z.string().nullable(),
+  replacedBy: z.string().nullable(),
+  /** Why the Sign button is off. */
+  blocks: z.array(z.object({ reason: z.string(), message: z.string() })),
+});
+export type DesignDecision = z.infer<typeof DesignDecisionSchema>;
+
+const ReviewStatusSchema = z.enum([
+  "queued",
+  "running",
+  "stopped",
+  "drafted",
+  "sent-back",
+  "signed",
+]);
+const PartSchema = z.enum(["summary", "diagram", "data", "systems"]);
+export type DesignPart = z.infer<typeof PartSchema>;
+
+const SectionSchema = z.object({
+  id: z.string(),
+  /** Empty for words before the first heading. */
+  heading: z.string(),
+  level: z.number(),
+  text: z.string(),
+});
+export type DesignSection = z.infer<typeof SectionSchema>;
+
+export const DesignPageSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  team: PersonSchema,
+  aiSystem: z.boolean(),
+  /** The latest version. `shown` is the one on the page. */
+  version: z.number(),
+  shown: z.number(),
+  submittedBy: PersonSchema,
+  submittedAt: z.string(),
+  who: z.object({ says: z.string() }),
+  missing: z.array(PartSchema),
+  /** What to add for each missing part. */
+  add: z.array(z.string()),
+  stage: z.enum(["idea", "design", "build"]),
+  source: z.discriminatedUnion("kind", [
+    z.object({ kind: z.enum(["document", "diagram"]), files: z.array(z.string()) }),
+    z.object({
+      kind: z.literal("repo"),
+      repo: z.string(),
+      commit: z.string(),
+      files: z.array(z.string()),
+    }),
+  ]),
+  sections: z.array(SectionSchema),
+  versions: z.array(
+    z.object({
+      version: z.number(),
+      missing: z.array(PartSchema),
+      review: z.object({ status: ReviewStatusSchema }).nullable(),
+      decision: z.object({ status: DesignDecisionSchema.shape.status }).nullable(),
+    }),
+  ),
+  /** Why the agents haven't started, when that isn't up to them. */
+  waiting: z.string().nullable(),
+  asking: z.object({ open: z.boolean(), says: z.string().nullable() }),
+  review: z
+    .object({
+      id: z.string(),
+      status: ReviewStatusSchema,
+      rules: z.object({ source: z.string(), version: z.number().nullable() }),
+      /** What's missing from a stopped review, one sentence each. */
+      gaps: z.array(z.string()),
+      agents: z.array(AgentSchema),
+      findings: z.array(DesignFindingSchema),
+      misses: z.array(MissSchema),
+    })
+    .nullable(),
+  decision: DesignDecisionSchema.nullable(),
+  origin: OriginSchema.optional(),
+});
+export type ReviewedDesign = z.infer<typeof DesignPageSchema>;
+
+const QuestionSchema = z.object({
+  id: z.string(),
+  about: z.enum(["why", "fix"]),
+  question: z.string().nullable(),
+  agent: z.string(),
+  status: z.enum(["waiting", "answered", "failed"]),
+  answer: z.string().nullable(),
+  problem: z.string().nullable(),
+  askedBy: z.string(),
+  askedAt: z.string(),
+});
+export type FindingQuestion = z.infer<typeof QuestionSchema>;
+const QuestionsSchema = z.object({
+  questions: z.array(QuestionSchema),
+  left: z.number(),
+  asking: z.object({ open: z.boolean(), says: z.string().nullable() }),
+});
+export type FindingQuestions = z.infer<typeof QuestionsSchema>;
+export interface NewQuestion {
+  about: "why" | "fix";
+  question?: string;
+  agent?: string;
+}
+
+/** What came of sending in a version. `missing` isn't empty when intake sent it back. */
+const ReceivedSchema = z.object({
+  version: z.number(),
+  missing: z.array(PartSchema),
+});
+export type VersionReceived = z.infer<typeof ReceivedSchema>;
+export type NewVersion = { stage: ReviewedDesign["stage"] } & (
+  { files: readonly File[] } | { repo: string; branch?: string; path?: string }
+);
+
+export interface DraftChange {
+  /** The revision the person was looking at. */
+  revision: number;
+  summary: string;
+  conditions?: DesignCondition[];
+  openPoints: string[];
+  tradeOffs: DesignDraft["tradeOffs"];
+}
+export type DesignDecide =
+  | { result: "send-back"; reasons: string; revision: number }
+  | {
+      result: "approve" | "approve-with-conditions";
+      reasons: string;
+      conditions: DesignCondition[];
+      revision: number;
+    };
+
+/** Plain links: the browser sends the session cookie and saves the file. */
+export const evidencePackUrl = (decision: string) =>
+  `/api/work${at("/decisions", decision, "pack")}`;
+export const missExportUrl = (miss: string) => `/api/work${at("/misses", miss, "export")}`;
+
+export function createReview(call: Call) {
+  const finding = (review: string, id: string, ...rest: string[]) =>
+    at("/reviews", review, "findings", id, ...rest);
+  return {
+    /** null while nothing has changed since `tag`. */
+    async open(
+      id: string,
+      version: number | null = null,
+      tag: string | null = null,
+    ): Promise<{ page: ReviewedDesign; tag: string | null } | null> {
+      const seen: Seen = { tag };
+      const query = version === null ? "" : `?version=${String(version)}`;
+      const answer = await call(`${at("/designs", id)}${query}`, { seen });
+      return answer === UNCHANGED ? null : { page: DesignPageSchema.parse(answer), tag: seen.tag };
+    },
+    carryOn: async (id: string) => {
+      await call(at("/designs", id, "carry-on"), { method: "POST", json: {} });
+    },
+    async newVersion(id: string, sent: NewVersion): Promise<VersionReceived> {
+      const path = at("/designs", id, "versions");
+      if (!("files" in sent)) {
+        return ReceivedSchema.parse(await call(path, { method: "POST", json: sent }));
+      }
+      const form = new FormData();
+      form.set("stage", sent.stage);
+      for (const file of sent.files) form.append("files", file);
+      return ReceivedSchema.parse(await call(path, { method: "POST", body: form }));
+    },
+
+    // What people say about a finding
+    claimFixed: async (review: string, id: string, note: string | null) => {
+      const json = note === null ? { fixed: false } : { fixed: true, note };
+      await call(finding(review, id, "fixed"), { method: "PUT", json });
+    },
+    questions: async (review: string, id: string) =>
+      QuestionsSchema.parse(await call(finding(review, id, "questions"))),
+    ask: async (review: string, id: string, question: NewQuestion) =>
+      QuestionSchema.parse(
+        await call(finding(review, id, "questions"), { method: "POST", json: question }),
+      ),
+    mark: async (review: string, id: string, mark: { right: boolean; note?: string }) => {
+      await call(finding(review, id, "mark"), { method: "PUT", json: mark });
+    },
+    recordMiss: async (review: string, miss: NewMiss) => {
+      await call(at("/reviews", review, "misses"), { method: "POST", json: miss });
+    },
+
+    // The decision
+    accept: async (decision: string, id: string, until: { reason: string; endsOn: string }) => {
+      await call(at("/decisions", decision, "findings", id, "accept"), {
+        method: "POST",
+        json: until,
+      });
+    },
+    /** Answers with the draft's new revision. */
+    editDraft: async (decision: string, change: DraftChange) =>
+      z
+        .object({ revision: z.number() })
+        .parse(await call(at("/decisions", decision, "draft"), { method: "PUT", json: change }))
+        .revision,
+    decide: async (decision: string, answer: DesignDecide) => {
+      await call(at("/decisions", decision, "decide"), { method: "POST", json: answer });
+    },
+  };
+}
+export type ReviewApi = ReturnType<typeof createReview>;

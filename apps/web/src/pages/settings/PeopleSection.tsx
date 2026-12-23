@@ -1,0 +1,116 @@
+import { Badge, Button, ErrorNotice, LinkButton, Loading, Panel } from "@arch-desk/ui";
+import { useState } from "react";
+import type { Link, Person } from "../../api";
+import type { PageProps } from "../../menu";
+import { useLoaded } from "../../use-loaded";
+import { PersonDialog } from "./PersonDialog";
+import { SignInLink } from "./SignInLink";
+
+/** Someone to change, or "new" for someone to add. */
+type Editing = Person | "new" | null;
+
+export function PeopleSection({ api, me, refresh }: PageProps) {
+  const { data, error, reload } = useLoaded(api.settings.people);
+  const [editing, setEditing] = useState<Editing>(null);
+  const [link, setLink] = useState<{ name: string; link: Link } | null>(null);
+  const [done, setDone] = useState("");
+
+  if (error) return <ErrorNotice>{error}</ErrorNotice>;
+  if (!data) return <Loading>Loading the people…</Loading>;
+  const roleName = (id: string) => data.roles.find((role) => role.id === id)?.name ?? id;
+  const teamName = (id: string) => data.teams.find((team) => team.id === id)?.name ?? id;
+
+  return (
+    <>
+      <Panel
+        title="People"
+        actions={
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setDone("");
+              setEditing("new");
+            }}
+          >
+            Add a person
+          </Button>
+        }
+      >
+        <p className="muted small" role="status">
+          {done}
+        </p>
+        <ul className="rows">
+          {data.people.map((person) => (
+            <li key={person.id}>
+              <span>
+                {person.name}
+                <small>
+                  {[
+                    person.email,
+                    ...person.teams.map((id) => `${teamName(id)} team`),
+                    ...(person.joined ? [] : ["no passkey yet"]),
+                  ].join(", ")}
+                </small>
+              </span>
+              <span className="row-end">
+                {person.roles.map((role) => (
+                  <Badge key={role}>{roleName(role)}</Badge>
+                ))}
+                <LinkButton
+                  aria-label={`Change ${person.name}`}
+                  onClick={() => {
+                    setDone("");
+                    setEditing(person);
+                  }}
+                >
+                  Change
+                </LinkButton>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+
+      <Panel title="What each role can do">
+        <ul className="rows">
+          {data.roles.map((role) => (
+            <li key={role.id}>
+              <span>
+                {role.name}
+                <small>{role.does}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+
+      {editing && (
+        <PersonDialog
+          api={api.settings}
+          person={editing === "new" ? null : editing}
+          teams={data.teams}
+          roles={data.roles}
+          onClose={() => {
+            setEditing(null);
+          }}
+          onDone={async (words, made) => {
+            setEditing(null);
+            setDone(words);
+            if (made) setLink(made);
+            await reload();
+            // Changing your own roles changes your own menu.
+            if (editing !== "new" && editing.email === me.email) await refresh();
+          }}
+        />
+      )}
+      {link && (
+        <SignInLink
+          {...link}
+          onClose={() => {
+            setLink(null);
+          }}
+        />
+      )}
+    </>
+  );
+}

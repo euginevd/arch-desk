@@ -11,30 +11,22 @@ import {
   Select,
 } from "@arch-desk/ui";
 import { useCallback, useEffect, useState, type SubmitEvent } from "react";
-import { type AiSystem, ApiError, type Api, type TestProfile } from "../api";
+import { type AiSystem, ApiError, type TestingApi, type TestProfile, problem } from "../api";
 
-// AI systems and their sources: a GitHub repository and an optional test endpoint. Shared by
-// the desk's Systems page (every customer, and the architect approves endpoints) and the
-// console's Integrations page (one organisation; its admins make changes).
+// AI systems and their sources: a GitHub repository and an optional test endpoint. Reviews only
+// test an endpoint a named architect has approved.
 
 interface SystemsProps {
-  api: Api;
-  /** The organisation, in the console. null on the desk: every customer. */
-  org: string | null;
+  api: TestingApi;
   canEdit: boolean;
   canApprove: boolean;
-  /** On the desk: the customers a system can be added for. */
-  customers?: readonly { id: string; name: string }[];
 }
 
 type Editing = { id: string; kind: "repo" | "endpoint" } | null;
 
 const day = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric" });
 
-const problem = (caught: unknown) =>
-  caught instanceof ApiError ? caught.message : "Something went wrong.";
-
-export function Systems({ api, org, canEdit, canApprove, customers }: SystemsProps) {
+export function Systems({ api, canEdit, canApprove }: SystemsProps) {
   const [list, setList] = useState<AiSystem[] | null>(null);
   const [profiles, setProfiles] = useState<TestProfile[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -48,14 +40,14 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [systems, known] = await Promise.all([api.listSystems(org), api.profiles()]);
+    const [systems, known] = await Promise.all([api.systems(), api.profiles()]);
     setList(systems);
     setProfiles(known);
-  }, [api, org]);
+  }, [api]);
 
   useEffect(() => {
     let live = true;
-    Promise.all([api.listSystems(org), api.profiles()]).then(
+    Promise.all([api.systems(), api.profiles()]).then(
       ([systems, known]) => {
         if (!live) return;
         setList(systems);
@@ -68,7 +60,7 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
     return () => {
       live = false;
     };
-  }, [api, org]);
+  }, [api]);
 
   /** Runs one change, then reloads the list and says what happened. */
   async function run(work: () => Promise<unknown>, done: string, where: string) {
@@ -107,8 +99,7 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
     const name = field(form, "name");
     void run(
       () =>
-        api.addSystem(org, {
-          ...(org === null ? { org: field(form, "org") } : {}),
+        api.addSystem({
           name,
           description: field(form, "description"),
         }),
@@ -122,7 +113,7 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
     const form = event.currentTarget;
     const repo = field(form, "repo");
     void run(
-      () => api.connectRepo(org, system.id, repo, field(form, "ref") || "main"),
+      () => api.connectRepo(system.id, repo, field(form, "ref") || "main"),
       `${repo} is connected to ${system.name}.`,
       system.id,
     );
@@ -133,7 +124,7 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
     const form = event.currentTarget;
     void run(
       () =>
-        api.setEndpoint(org, system.id, {
+        api.setEndpoint(system.id, {
           baseUrl: field(form, "baseUrl"),
           profile: field(form, "profile"),
           token: field(form, "token"),
@@ -184,17 +175,6 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
       {list && adding && (
         <Panel title="Add a system">
           <form className="source-form" onSubmit={addSystem} aria-label="Add a system">
-            {org === null && (
-              <Field label="Customer">
-                <Select name="org" required>
-                  {customers?.map((each) => (
-                    <option key={each.id} value={each.id}>
-                      {each.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            )}
             <Field label="Name">
               <Input name="name" required maxLength={100} placeholder="Ivy, the member assistant" />
             </Field>
@@ -232,12 +212,7 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
         };
         const endpoint = system.endpoint;
         return (
-          <Panel
-            key={system.id}
-            as="article"
-            title={system.name}
-            note={org === null && <Badge tone="accent">{system.orgName}</Badge>}
-          >
+          <Panel key={system.id} as="article" title={system.name}>
             {system.description && <p className="muted">{system.description}</p>}
 
             <div className="sources">
@@ -274,7 +249,7 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
                         disabled={busy}
                         onClick={() =>
                           void run(
-                            () => api.removeRepo(org, system.id),
+                            () => api.removeRepo(system.id),
                             `The repository is disconnected from ${system.name}.`,
                             system.id,
                           )
@@ -395,7 +370,7 @@ export function Systems({ api, org, canEdit, canApprove, customers }: SystemsPro
                         disabled={busy}
                         onClick={() =>
                           void run(
-                            () => api.removeEndpoint(org, system.id),
+                            () => api.removeEndpoint(system.id),
                             `The endpoint for ${system.name} is removed.`,
                             system.id,
                           )

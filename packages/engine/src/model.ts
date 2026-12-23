@@ -44,6 +44,12 @@ export interface ModelChoice {
   agents?: Record<string, string>;
 }
 
+/** The model an agent runs on: its own choice, then the organisation's, then the agent's file. */
+export const modelIdFor = (
+  agent: { name: string; model: string },
+  choice: ModelChoice = {},
+): string => choice.agents?.[agent.name] ?? choice.all ?? agent.model;
+
 /** The model can't be used, in words for the person who picked it. */
 export class ModelRefused extends Error {}
 
@@ -59,11 +65,11 @@ export interface ModelSource {
   scored?: (agent: { name: string; version: string }, model: string) => boolean;
 }
 
-/** Picks each agent's model: its own choice, then the organisation's, then the agent's file. */
+/** Reaches each agent's model, once it's allowed to run on it. */
 export function modelsFrom(source: ModelSource) {
   const { options = MODELS, connect, choice = {}, scored = () => false } = source;
   return (agent: { name: string; version: string; model: string }): LanguageModel => {
-    const id = choice.agents?.[agent.name] ?? choice.all ?? agent.model;
+    const id = modelIdFor(agent, choice);
     const option = options.find((each) => each.id === id);
     if (!option) throw new ModelRefused(`${id} isn't on the list of models.`);
     if (id !== agent.model && !scored(agent, id)) {

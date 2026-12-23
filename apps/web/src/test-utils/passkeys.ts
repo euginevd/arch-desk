@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import type { Passkey } from "../api";
+import { someone } from "./open";
 
 /** The API's passkey calls, faked: one passkey, adding works, removing the last is refused. */
 export function fakePasskeys() {
@@ -26,7 +27,7 @@ export function fakePasskeys() {
           lastUsedAt: null,
         },
       ];
-      return Promise.resolve({ name: "Alex Reid", email: "a@x", architect: true, memberships: [] });
+      return Promise.resolve(someone("named_architect"));
     }),
     passkeys: vi.fn(() => Promise.resolve([...list])),
     passkeyLink: vi.fn(() => Promise.resolve("t".repeat(43))),

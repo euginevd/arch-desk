@@ -1,52 +1,92 @@
-import { SITE_MODULES, SITE_PACKAGES, type SitePackageId } from "./site-packages.ts";
+import type { Db } from "./db.ts";
 
-// The one list of what the desk can switch on for a customer. Feature flags, the customer
-// console's nav, the desk's switches and the project page all follow it. A module is tagged
-// with the site package and module ids it delivers; a platform feature has no tags.
-export const FEATURES = ["assurance-team", "essential-eight", "trust-page"] as const;
+// The three teams, what each agent does, and the switches for the two add-ons. The wording is the
+// mock-up's.
+
+/** What an organisation can switch on. A row in org_features means it's on. */
+export const FEATURES = ["assurance-team", "portfolio-team"] as const;
 export type Feature = (typeof FEATURES)[number];
 
-export interface DeskModule {
-  id: Feature;
+export const isFeature = (value: string): value is Feature =>
+  FEATURES.some((each) => each === value);
+
+export interface Team {
+  id: string;
   name: string;
-  kind: "module" | "feature";
-  /** The site package this delivers, as 01 to 04. */
-  pkg: SitePackageId | null;
-  /** The site modules this delivers, as 1A, 3A... */
-  siteModules: readonly string[];
+  does: string;
+  /** Its switch. Architecture Team has none, because it's always on. */
+  feature: Feature | null;
+  /** What to know before switching it on. */
+  note: string | null;
+  agents: readonly { name: string; does: string }[];
 }
 
-export const CATALOGUE: readonly DeskModule[] = [
+export const TEAMS: readonly Team[] = [
+  {
+    id: "architecture-team",
+    name: "Architecture Team",
+    does: "The core. Reviews every design.",
+    feature: null,
+    note: null,
+    agents: [
+      { name: "Chief architect", does: "Joins the four answers into one draft decision." },
+      { name: "Enterprise architect", does: "Goals, principles and what already exists." },
+      { name: "Domain architect", does: "Business, data, application and technology standards." },
+      { name: "Solution architect", does: "Requirements, trade-offs and cost." },
+      { name: "Security architect", does: "Threat modelling, trust boundaries and controls." },
+    ],
+  },
   {
     id: "assurance-team",
     name: "Assurance Team",
-    kind: "module",
-    pkg: "01",
-    siteModules: ["1A", "3A"],
+    does: "Tests what was built, before go-live.",
+    feature: "assurance-team",
+    note: "Go-live testing runs on six earlier agents until these five are built.",
+    agents: [
+      { name: "Lead analyst", does: "Plans the tests and drafts the go-live decision." },
+      { name: "Test analyst", does: "Runs the tests and retests each fix." },
+      { name: "Remediation analyst", does: "Proposes a fix for each finding." },
+      { name: "Compliance analyst", does: "Matches the evidence to the standards." },
+      { name: "Risk analyst", does: "Checks the third-party suppliers." },
+    ],
   },
   {
-    id: "essential-eight",
-    name: "Essential Eight assessment",
-    kind: "module",
-    pkg: "04",
-    siteModules: ["4A"],
+    id: "portfolio-team",
+    name: "Portfolio Team",
+    does: "Plans across every system.",
+    feature: "portfolio-team",
+    note: "These agents aren't built yet, so switching the team on changes nothing for now.",
+    agents: [
+      { name: "Lead planner", does: "Joins the answers into one draft plan." },
+      { name: "Application planner", does: "Every application, its owner and any double-ups." },
+      { name: "Technology planner", does: "Technical debt and what is reaching end of life." },
+      { name: "Cost planner", does: "What each system costs to run and change." },
+      { name: "Roadmap planner", does: "The order of change across projects." },
+    ],
   },
-  { id: "trust-page", name: "Trust page", kind: "feature", pkg: null, siteModules: [] },
 ];
 
-/** The catalogue as the web app shows it, with the site's names beside each tag. */
-export function catalogueView() {
-  return CATALOGUE.map((each) => {
-    const pkg = SITE_PACKAGES.find((p) => p.id === each.pkg);
-    return {
-      id: each.id,
-      name: each.name,
-      kind: each.kind,
-      package: pkg ? { id: pkg.id, name: pkg.name } : null,
-      siteModules: each.siteModules.map((id) => ({
-        id,
-        name: SITE_MODULES.find((m) => m.id === id)?.name ?? id,
-      })),
-    };
+/** Switches a team on or off, and logs it. Nothing happens when it's already that way. */
+export async function setFeature(
+  db: Db,
+  change: { orgId: string; feature: Feature; on: boolean; byId: string },
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const { rows } = change.on
+      ? await tx.query(
+          `INSERT INTO org_features (org_id, feature) VALUES ($1, $2)
+           ON CONFLICT DO NOTHING RETURNING feature`,
+          [change.orgId, change.feature],
+        )
+      : await tx.query(
+          "DELETE FROM org_features WHERE org_id = $1 AND feature = $2 RETURNING feature",
+          [change.orgId, change.feature],
+        );
+    if (rows.length === 0) return;
+    await tx.query(
+      `INSERT INTO audit_log (actor_id, org_id, action, detail)
+       VALUES ($1, $2, 'module.switch', $3::jsonb)`,
+      [change.byId, change.orgId, JSON.stringify({ feature: change.feature, on: change.on })],
+    );
   });
 }

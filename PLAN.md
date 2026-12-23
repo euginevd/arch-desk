@@ -8,13 +8,13 @@ This page says what's built today, what's still planned and the order of work.
 
 | Part | Built today | Planned |
 | --- | --- | --- |
-| What it reviews | Any design, up to a draft for a person to sign. An AI system, before go-live | Screens for the design review |
+| What it reviews | Any design, up to a person's signature. An AI system, before go-live | A plan across every system |
 | Agents | Architecture Team's five, and six for the go-live review, each in its own versioned folder | Three teams of five |
-| Rules | The organisation's own, read from its Git repo, with versions to publish | Screens to connect and publish them |
+| Rules | The organisation's own, read from its Git repo, connected and published in the web app | Rules from other places |
 | Decision | A drafted decision record for each design. Go, go with conditions or no-go for an AI system. Signed records are locked | A plan for the whole organisation |
-| Sign-in | Passkeys for the architect, five roles checked by the server, and demo accounts on a local machine | Single sign-on |
-| Web app | An architect side and a customer side | One app, where a person's role decides what they see |
-| Coding agents | Nothing | The same reviews as skills |
+| Sign-in | Passkeys for the architect, five roles checked by the server, and a demo where anyone picks a role | Single sign-on |
+| Web app | One app, where a person's role decides what they see, with Ask the desk and a demo | A Portfolio page |
+| Coding agents | The same design review as skills, tested in Claude Code | Testing in Codex and Grok Build |
 | Engine | Its own container, with 10 reviews side by side | More kinds of review |
 | Where it runs | One machine, with Docker | The organisation's own cloud too |
 
@@ -93,7 +93,7 @@ One GitHub issue for each step holds what to build and its "Done when". Steps ru
 | --- | --- |
 | [ARC-13](https://github.com/euginevd/arch-desk/issues/83) | Load agents from their own folders (done) |
 | [ARC-14](https://github.com/euginevd/arch-desk/issues/84) | Choose a model (done), with a second provider ([parked](https://github.com/euginevd/arch-desk/issues/121)) |
-| [ARC-15](https://github.com/euginevd/arch-desk/issues/85) | Write the test designs (built, waiting for a person to check them) |
+| [ARC-15](https://github.com/euginevd/arch-desk/issues/85) | Write the test designs (done) |
 | [ARC-16](https://github.com/euginevd/arch-desk/issues/86) | Build the security architect (done) |
 | [ARC-17](https://github.com/euginevd/arch-desk/issues/87) | Build the domain architect (done) |
 | [ARC-18](https://github.com/euginevd/arch-desk/issues/88) | Build the solution architect (done) |
@@ -106,21 +106,21 @@ One GitHub issue for each step holds what to build and its "Done when". Steps ru
 | Step | What it does |
 | --- | --- |
 | [ARC-22](https://github.com/euginevd/arch-desk/issues/92) | Copy the design and add the logo (done) |
-| [ARC-23](https://github.com/euginevd/arch-desk/issues/93) | One app, the menu and Settings |
-| [ARC-24](https://github.com/euginevd/arch-desk/issues/94) | Build Home and Designs |
-| [ARC-25](https://github.com/euginevd/arch-desk/issues/95) | Build the review page |
-| [ARC-26](https://github.com/euginevd/arch-desk/issues/96) | Build Decisions |
-| [ARC-27](https://github.com/euginevd/arch-desk/issues/97) | Build Agents, Standards and the last Settings sections |
-| [ARC-28](https://github.com/euginevd/arch-desk/issues/98) | Build Ask the desk |
-| [ARC-29](https://github.com/euginevd/arch-desk/issues/99) | Add the demo |
-| [ARC-30](https://github.com/euginevd/arch-desk/issues/100) | Mark findings right or wrong |
+| [ARC-23](https://github.com/euginevd/arch-desk/issues/93) | One app, the menu and Settings (done) |
+| [ARC-24](https://github.com/euginevd/arch-desk/issues/94) | Build Home and Designs (done) |
+| [ARC-25](https://github.com/euginevd/arch-desk/issues/95) | Build the review page (done) |
+| [ARC-26](https://github.com/euginevd/arch-desk/issues/96) | Build Decisions (done) |
+| [ARC-27](https://github.com/euginevd/arch-desk/issues/97) | Build Agents, Standards and the last Settings sections (done) |
+| [ARC-28](https://github.com/euginevd/arch-desk/issues/98) | Build Ask the desk (done) |
+| [ARC-29](https://github.com/euginevd/arch-desk/issues/99) | Add the demo (done) |
+| [ARC-30](https://github.com/euginevd/arch-desk/issues/100) | Mark findings right or wrong (done) |
 
 ### Skills
 
 | Step | What it does |
 | --- | --- |
-| [ARC-31](https://github.com/euginevd/arch-desk/issues/101) | Package the reviews as skills |
-| [ARC-32](https://github.com/euginevd/arch-desk/issues/102) | Load a skill's draft for signing |
+| [ARC-31](https://github.com/euginevd/arch-desk/issues/101) | Package the reviews as skills (done) |
+| [ARC-32](https://github.com/euginevd/arch-desk/issues/102) | Load a skill's draft for signing (done) |
 
 ### Release
 

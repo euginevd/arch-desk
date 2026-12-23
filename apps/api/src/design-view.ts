@@ -1,0 +1,378 @@
+import { createHash } from "node:crypto";
+import { ARCHITECTS, CHIEF } from "@arch-desk/architecture";
+import { designSections, type DesignSection, sectionOf, WHAT_TO_ADD } from "@arch-desk/checks";
+import type { Finding, Rule, Task } from "@arch-desk/schemas";
+import { agentLabel, agentName } from "./board.ts";
+import { budgetOf, waitingFor } from "./budget.ts";
+import type { Db } from "./db.ts";
+import {
+  DESIGN_REVIEW,
+  type DesignReview,
+  type DesignSummary,
+  designs,
+  type ExceptionView,
+  whyNotSigned,
+} from "./designs.ts";
+import { type Claim, feedback, type Mark, type Miss } from "./feedback.ts";
+import { engineStatus } from "./jobs.ts";
+import { NO_ENGINE } from "./questions.ts";
+import type { Worker } from "./roles.ts";
+import { rules } from "./rules.ts";
+
+// Everything the review page shows for one version of a design, for the person who asked.
+
+/** One of the five agents, as its card shows it. */
+export interface AgentView {
+  /** Such as "security-architect". */
+  name: string;
+  label: string;
+  /** With its version, once it has started. */
+  ref: string | null;
+  model: string | null;
+  status: Task["status"];
+  /** One line: what it's doing, or what it found. */
+  says: string;
+  /** What it says it checked, once it's done. */
+  checked: string | null;
+  /** The ids of its findings, as they're shown now. */
+  findings: string[];
+  startedAt: string | null;
+  finishedAt: string | null;
+  tokens: number;
+}
+
+export interface FindingView extends Omit<Finding, "id"> {
+  /** F-01, or security-architect/1 while it's provisional. */
+  id: string;
+  /** True until the chief architect joins the draft. Nothing can be done to it yet. */
+  provisional: boolean;
+  /** The part of the design it sits beside, or null for the whole design. */
+  section: string | null;
+  ruleIs: Pick<Rule, "name" | "strength" | "text"> | null;
+  /**
+   * What the project team says it fixed. `checked` is true when it was said on an earlier version:
+   * this version's review has looked, so `status` is the answer.
+   */
+  claim: (Omit<Claim, "findingId"> & { checked: boolean }) | null;
+  exception: Pick<
+    ExceptionView,
+    "id" | "acceptedBy" | "acceptedAt" | "endsOn" | "reason" | "state" | "daysLeft"
+  > | null;
+  /** How many questions have been asked about it. */
+  questions: number;
+  /** Only for a named architect. */
+  mark: Omit<Mark, "findingId"> | null;
+}
+
+const count = (n: number) =>
+  n === 0 ? "No problems found" : `${String(n)} finding${n === 1 ? "" : "s"}`;
+
+function agentViews(review: DesignReview, findings: readonly FindingView[]): AgentView[] {
+  const { status, tasks, answers } = review;
+  const task = (step: string) => tasks.find((each) => each.step === step);
+  /** The status now: nothing is running once a review stops, and a retry starts clean. */
+  const statusOf = (each: Task | undefined): Task["status"] => {
+    if (!each) return "waiting";
+    if (status === "queued" && each.status !== "done") return "waiting";
+    return status !== "running" && each.status === "running" ? "waiting" : each.status;
+  };
+  const view = (name: string, own: (Task | undefined)[], says: string, now: Task["status"]) => {
+    const ran = own.flatMap((each) => each ?? []);
+    const answer = answers.find((each) => each.architect === name);
+    const last = ran.filter((each) => each.startedAt).at(-1);
+    return {
+      name,
+      label: agentLabel(name),
+      ref: last?.agent ?? null,
+      model: last?.model ?? null,
+      status: now,
+      says,
+      checked: answer?.checked ?? null,
+      findings: findings
+        .filter((each) => each.raisedBy.some((ref) => agentName(ref) === name))
+        .map((each) => each.id),
+      startedAt: ran.find((each) => each.startedAt)?.startedAt ?? null,
+      finishedAt: now === "done" ? (last?.finishedAt ?? null) : null,
+      tokens: ran.reduce((all, each) => all + each.tokens, 0),
+    };
+  };
+  const failed = (each: Task | undefined) => each?.problem ?? "It couldn't finish.";
+
+  const [plan, join] = [task("plan"), task("join")];
+  const [planning, joining] = [statusOf(plan), statusOf(join)];
+  const chief: [Task["status"], string] =
+    planning === "failed"
+      ? ["failed", failed(plan)]
+      : planning === "running"
+        ? ["running", "Planning the review"]
+        : planning === "waiting"
+          ? ["waiting", "Waiting to start"]
+          : joining === "failed"
+            ? ["failed", failed(join)]
+            : joining === "running"
+              ? ["running", "Joining the four answers"]
+              : joining === "done"
+                ? ["done", "Draft joined"]
+                : ["waiting", "Waiting for all four"];
+  return [
+    view(CHIEF, [plan, join], chief[1], chief[0]),
+    ...ARCHITECTS.map((name) => {
+      const own = task(name);
+      const now = statusOf(own);
+      const found = answers.find((each) => each.architect === name)?.found;
+      const says = {
+        waiting: "Waiting to start",
+        running: "Reading its part of the design",
+        failed: failed(own),
+        done: found === undefined ? "Finished" : count(found),
+      }[now];
+      return view(name, [own], says, now);
+    }),
+  ];
+}
+
+/** What the architects have handed over so far, before the draft replaces it. */
+const provisional = (review: DesignReview): Finding[] =>
+  review.answers.flatMap(({ architect, agent, findings }) =>
+    findings.map((finding, i): Finding => ({
+      ...finding,
+      id: `${architect}/${String(i + 1)}`,
+      raisedBy: [agent],
+      reasons: [{ agent, level: finding.level, why: finding.why, evidence: finding.evidence }],
+      status: "open",
+      fixedAt: null,
+      exceptionId: null,
+    })),
+  );
+
+export function designView(db: Db) {
+  const store = designs(db);
+  const said = feedback(db);
+
+  /**
+   * A short mark that changes whenever the page would. The web app polls with it, and nothing else
+   * is read while it stays the same.
+   */
+  async function tag(worker: Worker, id: string, version: number | undefined): Promise<string> {
+    const { rows } = await db.query<{ now: unknown }>(
+      `SELECT jsonb_build_array(
+         -- Days waited move on by themselves.
+         date_trunc('hour', now()),
+         (SELECT max(number) FROM rules_versions WHERE org_id = $1 AND status = 'published'),
+         (SELECT max(version) FROM design_versions WHERE design_id = $2),
+         (SELECT jsonb_agg(jsonb_build_array(id, status, updated_at) ORDER BY design_version)
+            FROM design_reviews WHERE design_id = $2),
+         (SELECT jsonb_agg(jsonb_build_array(id, status, revision) ORDER BY id)
+            FROM decision_records WHERE design_id = $2),
+         (SELECT jsonb_build_array(count(*), max(c.claimed_at)) FROM finding_claims c
+            JOIN design_reviews r ON r.id = c.review_id WHERE r.design_id = $2),
+         (SELECT jsonb_build_array(count(*), max(m.marked_at)) FROM finding_marks m
+            JOIN design_reviews r ON r.id = m.review_id WHERE r.design_id = $2),
+         (SELECT count(*) FROM missed_problems m
+            JOIN design_reviews r ON r.id = m.review_id WHERE r.design_id = $2),
+         (SELECT count(*) FROM finding_questions q
+            JOIN design_reviews r ON r.id = q.review_id WHERE r.design_id = $2),
+         (SELECT count(*) FROM design_exceptions WHERE design_id = $2)) AS now`,
+      [worker.orgId, id],
+    );
+    const seen = [
+      rows[0]?.now,
+      await engineStatus(db),
+      (await budgetOf(db, worker.orgId)).state,
+      worker.id,
+      worker.roles,
+      worker.teams,
+      version,
+    ];
+    return `"${createHash("sha256").update(JSON.stringify(seen)).digest("base64url").slice(0, 22)}"`;
+  }
+
+  async function findingViews(
+    review: DesignReview,
+    given: { orgId: string; sections: DesignSection[]; drafted: boolean; architect: boolean },
+  ): Promise<FindingView[]> {
+    const { orgId, sections, drafted, architect } = given;
+    const [found, used, claims, marks, exceptions, asked] = await Promise.all([
+      drafted ? store.findings(review.id) : provisional(review),
+      rules(db).version(orgId, review.rules.version ?? 0),
+      said.claims(review.designId, review.version),
+      architect ? said.marks(review.id) : [],
+      store.exceptions(orgId, { reviewId: review.id }),
+      db.query<{ finding_id: string; n: number }>(
+        `SELECT finding_id, count(*)::int AS n FROM finding_questions
+          WHERE review_id = $1 GROUP BY finding_id`,
+        [review.id],
+      ),
+    ]);
+    return found.map((finding) => {
+      const rule = used?.rules.find((each) => each.id === finding.rule);
+      const claim = claims.find((each) => each.findingId === finding.id);
+      const mark = marks.find((each) => each.findingId === finding.id);
+      // An extension has its own id, so it's found by the finding it covers.
+      const covers = exceptions.find((each) => each.findingId === finding.id);
+      return {
+        ...finding,
+        provisional: !drafted,
+        section: sectionOf(sections, finding),
+        ruleIs: rule ? { name: rule.name, strength: rule.strength, text: rule.text } : null,
+        claim: claim
+          ? {
+              version: claim.version,
+              note: claim.note,
+              by: claim.by,
+              at: claim.at,
+              checked: claim.version < review.version,
+            }
+          : null,
+        exception: covers
+          ? {
+              id: covers.id,
+              acceptedBy: covers.acceptedBy,
+              acceptedAt: covers.acceptedAt,
+              endsOn: covers.endsOn,
+              reason: covers.reason,
+              state: covers.state,
+              daysLeft: covers.daysLeft,
+            }
+          : null,
+        questions: asked.rows.find((each) => each.finding_id === finding.id)?.n ?? 0,
+        mark: mark ? { right: mark.right, note: mark.note, by: mark.by, at: mark.at } : null,
+      };
+    });
+  }
+
+  /**
+   * The record as this person may see it. What a draft says is the architect's until it's decided,
+   * so a project team only hears that there is one.
+   */
+  async function decisionView(
+    worker: Worker,
+    review: DesignReview,
+    id: string,
+    submitters: string[],
+  ) {
+    const found = await store.decision(worker.orgId, id);
+    if (!found) return null;
+    const { record, sentBack, revision, origin } = found;
+    const architect = worker.roles.includes("named_architect");
+    const draft = record.status === "draft";
+    const { result, summary, conditions, openPoints, tradeOffs, signature } = record;
+    const blocks: { reason: string; message: string }[] = [];
+    if (draft && architect) {
+      const exceptions = await store.exceptions(worker.orgId, { reviewId: review.id });
+      const stop = whyNotSigned(record, review.gaps, exceptions);
+      if (stop) blocks.push(stop);
+      if (submitters.includes(worker.id)) {
+        blocks.push({
+          reason: "own-design",
+          message: "You submitted this design, so someone else decides it.",
+        });
+      }
+    }
+    return {
+      id,
+      status: record.status,
+      revision,
+      draftedBy: record.draftedBy,
+      draftedAt: record.draftedAt,
+      says: draft && !architect ? null : { result, summary, conditions, openPoints, tradeOffs },
+      /** Who signed it or sent it back, when and why. */
+      decided: signature
+        ? { by: signature.by.name, at: signature.at, reasons: signature.reasons }
+        : sentBack,
+      replaces: record.replaces,
+      replacedBy: record.replacedBy,
+      origin,
+      /** Why the Sign button is off. Empty when this person could sign it. */
+      blocks,
+    };
+  }
+
+  return {
+    tag,
+
+    /** null when there's no such design or version. The caller has checked they may open it. */
+    async open(worker: Worker, id: string, number?: number) {
+      const { orgId } = worker;
+      const [[summary], at, versions] = await Promise.all([
+        store.list(orgId, undefined, id),
+        store.version(orgId, id, number),
+        store.versions(orgId, id),
+      ]);
+      const own = versions.find((each) => each.version === at?.version);
+      if (!summary || !at || !own) return null;
+      const architect = worker.roles.includes("named_architect");
+      const [review, files, engine, held] = await Promise.all([
+        own.review && store.review(orgId, own.review.id),
+        store.files(id, at.version),
+        engineStatus(db),
+        own.review && waitingFor(db, { kind: DESIGN_REVIEW, ref: own.review.id }),
+      ]);
+      const sections = designSections(at.text, at.parts, at.source.files);
+      const findings = review
+        ? await findingViews(review, {
+            orgId,
+            sections,
+            drafted: own.decision !== null,
+            architect,
+          })
+        : [];
+      const misses: Miss[] = review && architect ? await said.misses(orgId, review.id) : [];
+      return {
+        ...(summary satisfies DesignSummary),
+        /** Set when the version shown was reviewed in a coding agent, not here. */
+        origin: own.origin,
+        /** The version shown, which may not be the latest. The card's own facts are the latest's. */
+        shown: at.version,
+        submittedBy: at.submittedBy,
+        submittedAt: at.submittedAt,
+        missing: at.missing,
+        add: at.missing.map((part) => WHAT_TO_ADD[part]),
+        stage: at.stage,
+        source: at.source,
+        files,
+        sections,
+        versions,
+        /** Why the agents haven't started, when that isn't up to them. */
+        waiting:
+          !review && !at.missing.length
+            ? "No rules were published when this came in, so its review hasn't started."
+            : (held ??
+              (review?.status === "queued" && !(engine.running && engine.hasModel)
+                ? "No engine with a model is running. The review starts when one is."
+                : null)),
+        /** Whether an agent can answer a question now, or why not. */
+        asking: {
+          open: engine.running && engine.hasModel,
+          says: engine.hasModel ? null : NO_ENGINE,
+        },
+        review: review && {
+          id: review.id,
+          version: review.version,
+          status: review.status,
+          rules: review.rules,
+          startedAt: review.createdAt,
+          updatedAt: review.updatedAt,
+          briefs: review.briefs,
+          /** What's missing from a stopped review, one plain sentence each. */
+          gaps: review.gaps,
+          agents: agentViews(review, findings),
+          findings,
+          misses,
+        },
+        decision:
+          review && own.decision
+            ? await decisionView(
+                worker,
+                review,
+                own.decision.id,
+                versions.map((each) => each.submittedBy.id),
+              )
+            : null,
+      };
+    },
+  };
+}
+
+/** What GET /designs/:id answers. */
+export type DesignPage = NonNullable<Awaited<ReturnType<ReturnType<typeof designView>["open"]>>>;

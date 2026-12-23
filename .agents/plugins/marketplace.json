@@ -1,0 +1,17 @@
+{
+  "name": "arch-desk",
+  "plugins": [
+    {
+      "name": "arch-desk",
+      "source": {
+        "source": "local",
+        "path": "./skills/codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

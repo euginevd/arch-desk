@@ -1,6 +1,6 @@
 # Threat model
 
-arch-desk points AI agents at someone else's system, which makes it a target too. This page lists what could go wrong with arch-desk itself and the control that stops each one, with the file that holds it. It covers the go-live review, which is what's built today. The design review adds its own threats and controls as it's built.
+arch-desk points AI agents at someone else's system, which makes it a target too. This page lists what could go wrong with arch-desk itself and the control that stops each one, with the file that holds it. It covers the design review, the go-live review and Ask the desk.
 
 ## What we protect
 
@@ -34,10 +34,28 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### Someone other than the architect drives a review or signs it off
 
-- The desk audience admits architects only. Sessions last 8 hours, in an http-only, SameSite=Strict cookie (`apps/api/src/audiences.ts`, `apps/api/src/app.ts`).
-- Architects sign in with a passkey (`apps/api/src/passkeys.ts`). Signing off needs a sign-in from the last 10 minutes, or the API answers 401 with `reauth`.
-- The customer console checks organisation membership on every route. A member of another organisation gets 403. Customers see confirmed findings and approved fixes, never false positives or drafts.
-- **Open:** the customer console still uses the local demo sign-in. The API refuses to start with demo accounts outside `ENVIRONMENT=local`, so it can't be used anywhere else.
+- Each route checks the person's role in code, from one table (`apps/api/src/roles.ts`). Sessions last 8 hours, in an http-only, SameSite=Strict cookie (`apps/api/src/app.ts`).
+- People sign in with a passkey (`apps/api/src/passkeys.ts`). Signing off needs a sign-in from the last 10 minutes, or the API answers 401 with `reauth`.
+- Nobody can sign a design they submitted. Whoever loads a saved review counts as its submitter (`apps/api/src/saved-reviews.ts`).
+- The demo lets anyone pick a role, so the server won't start with it on a database that holds a real organisation (`apps/api/src/demo.ts`).
+- **Open:** a demo visitor can act as the administrator. Run a public demo with no model key, or with a small budget.
+
+### A design steers the architects
+
+- Each architect gets only its own parts of the design, marked as data, and has no tools (`teams/architecture/src/review.ts`).
+- Code works out the levels and the result from the rules. An agent can't lower a broken must rule, and the chief architect can't drop a finding.
+- An agent could still be talked out of a finding. The accuracy tests plant instructions for each architect, and following one fails the version ([Testing 3](testing.md#3-pass-marks)).
+
+### Ask the desk shows or does something it shouldn't
+
+- It looks things up as the person asking, through the same checks as the pages (`apps/api/src/desk.ts`).
+- It can't act. It fills in a card, and nothing happens until the person presses confirm. The card then calls the same route the page does.
+- It takes 50 questions from each person in 24 hours, and counts towards the monthly budget.
+
+### A saved review is changed before it's loaded
+
+- The server checks its shape and size, and works out the levels and the result again. The rules must match a published version, and the agents a released one (`apps/api/src/saved-reviews.ts`).
+- **Open:** nothing proves that a model wrote the answers in the file. The page says the review came from a coding agent, and the architect reads it before signing.
 
 ### The reviewer reads or changes more code than it should
 
@@ -67,6 +85,5 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ## Still to do
 
-- Real sign-in for the customer console.
 - A limit on how many reviews one person can start.
 - Review this page again whenever a new trust boundary is added.

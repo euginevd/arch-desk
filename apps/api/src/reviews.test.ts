@@ -1,4 +1,4 @@
-// Reviews as background jobs (#46): queued by the desk, run by the runner with a scripted model,
+// Go-live reviews as background jobs (#46): queued by the architect, run by the runner with a scripted model,
 // every step saved and streamed. The system's sources come from the database (#47): an approved
 // endpoint at the stub (health-assist v0's gap 1 open) and a repository on a fake GitHub.
 import {
@@ -25,7 +25,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { createApp } from "./app.ts";
-import { APP } from "./audiences.ts";
+import { WORK } from "./audiences.ts";
 import { signSession } from "./session.ts";
 import { loadConfig } from "./config.ts";
 import { sealerFrom } from "./crypto.ts";
@@ -41,8 +41,7 @@ import { cuttable, fakeGitHub, testDb } from "./testing.ts";
 const ORIGIN = "http://localhost:5173";
 const config = loadConfig({
   ENVIRONMENT: "local",
-  SESSION_KEY_APP: "a".repeat(64),
-  SESSION_KEY_DESK: "d".repeat(64),
+  SESSION_KEY: "s".repeat(64),
   COOKIE_SECURE: "false",
   DATABASE_URL: "postgres://not-used-in-tests",
   LOCAL_SIGN_IN: "true",
@@ -80,7 +79,7 @@ async function setUp(
     script?: typeof GOOD_REVIEW;
     delayMs?: number;
     withRunner?: boolean;
-    /** The seeded system's sources, connected and approved from the desk. Default: endpoint. */
+    /** The seeded system's sources, connected and approved by the architect. Default: endpoint. */
     sources?: { endpoint?: boolean; repo?: boolean };
   } = {},
 ) {
@@ -111,30 +110,30 @@ async function setUp(
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
-  const signIn = async (side: "app" | "desk", account: string) => {
-    const response = await request(`/api/${side}/test-sign-in`, {
+  const signIn = async (account: string) => {
+    const response = await request("/api/work/test-sign-in", {
       method: "POST",
       body: { account },
     });
     return (response.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
   };
-  const architect = await signIn("desk", "architect");
+  const architect = await signIn("named-architect");
   const sources = opts.sources ?? { endpoint: true };
   if (sources.endpoint) {
-    const set = await request("/api/desk/systems/health-assist-ivy/endpoint", {
+    const set = await request("/api/work/testing/systems/health-assist-ivy/endpoint", {
       method: "PUT",
       body: { baseUrl: stub.origin, profile: "health-assist-v0", token: "M-1001" },
       cookie: architect,
     });
     expect(set.status).toBe(200);
-    const approve = await request("/api/desk/systems/health-assist-ivy/endpoint/approve", {
+    const approve = await request("/api/work/testing/systems/health-assist-ivy/endpoint/approve", {
       method: "POST",
       cookie: architect,
     });
     expect(approve.status).toBe(200);
   }
   if (sources.repo) {
-    const connect = await request("/api/desk/systems/health-assist-ivy/repo", {
+    const connect = await request("/api/work/testing/systems/health-assist-ivy/repo", {
       method: "PUT",
       body: { repo: "euginevd/health-assist", ref: "main" },
       cookie: architect,
@@ -142,20 +141,20 @@ async function setUp(
     expect(connect.status).toBe(200);
   }
   const start = () =>
-    request("/api/desk/reviews", {
+    request("/api/work/testing/reviews", {
       method: "POST",
       body: { system: "health-assist-ivy" },
       cookie: architect,
     });
   const show = async (id: string) =>
-    (await (await request(`/api/desk/reviews/${id}`, { cookie: architect })).json()) as {
+    (await (await request(`/api/work/testing/reviews/${id}`, { cookie: architect })).json()) as {
       review: Review;
       events: ReviewEventRow[];
     };
   /** Waits for the plan, accepts it as it stands, and waits for the tests and the decision. */
   const complete = async (id: string) => {
     await runner?.idle();
-    const accepted = await request(`/api/desk/reviews/${id}/plan`, {
+    const accepted = await request(`/api/work/testing/reviews/${id}/plan`, {
       method: "POST",
       body: { acceptRest: true },
       cookie: architect,
@@ -173,39 +172,46 @@ async function finish(runner: Runner | null) {
 }
 
 describe("the Assurance Team switch", () => {
-  it("runs the app with the team off, and starts no go-live review until it's back on", async () => {
+  it("answers nothing about go-live testing while the team is off, and carries on once it's back", async () => {
     const t = await setUp();
+    const administrator = await t.signIn("administrator");
     const flip = (on: boolean) =>
-      t.request("/api/desk/customers/health-assist/features/assurance-team", {
+      t.request("/api/work/settings/teams/assurance-team", {
         method: "PUT",
-        body: { on, reason: "Testing the switch" },
-        cookie: t.architect,
+        body: { on },
+        cookie: administrator,
       });
-    const start = () =>
-      t.request("/api/desk/reviews", {
-        method: "POST",
-        body: { system: "health-assist-ivy" },
-        cookie: t.architect,
-      });
-    expect((await flip(false)).status).toBe(200);
-    expect((await t.request("/api/health")).status).toBe(200);
-    expect((await t.request("/api/desk/reviews", { cookie: t.architect })).status).toBe(200);
-    const refused = await start();
-    expect(refused.status).toBe(409);
-    expect(await refused.json()).toEqual({
-      error: "Assurance Team is switched off for this organisation.",
+    const { id } = (await (await t.start()).json()) as Review;
+    // A review that's queued or running has to end first: with the team off nobody could stop it.
+    const busy = await flip(false);
+    expect(busy.status).toBe(409);
+    expect(await busy.json()).toMatchObject({
+      error: expect.stringContaining("is running") as string,
     });
-    expect((await flip(true)).status).toBe(200);
-    const started = await start();
-    expect(started.status).toBe(202);
-    const { id } = (await started.json()) as { id: string };
-    await flip(false);
-    const change = await t.request(`/api/desk/reviews/${id}/plan`, {
+    await t.request(`/api/work/testing/reviews/${id}/stop`, {
       method: "POST",
-      body: {},
       cookie: t.architect,
     });
-    expect(change.status).toBe(409);
+
+    expect((await flip(false)).status).toBe(200);
+    expect((await t.request("/api/health")).status).toBe(200);
+    for (const [method, path] of [
+      ["GET", "/reviews"],
+      ["GET", `/reviews/${id}`],
+      ["GET", "/systems"],
+      ["POST", "/reviews"],
+      ["POST", `/reviews/${id}/again`],
+    ] as const) {
+      const refused = await t.request(`/api/work/testing${path}`, {
+        method,
+        body: method === "POST" ? { system: "health-assist-ivy" } : undefined,
+        cookie: t.architect,
+      });
+      expect(refused.status, path).toBe(409);
+      expect(await refused.json()).toMatchObject({ error: "Assurance Team is switched off." });
+    }
+    expect((await flip(true)).status).toBe(200);
+    expect((await t.start()).status).toBe(202);
     await t.runner?.close();
   });
 });
@@ -277,7 +283,9 @@ describe("a review in the background", () => {
       [review.id],
     );
     expect(parseTrace(rows[0]?.trace).ok).toBe(true);
-    const served = await t.request(`/api/desk/reviews/${review.id}/trace`, { cookie: t.architect });
+    const served = await t.request(`/api/work/testing/reviews/${review.id}/trace`, {
+      cookie: t.architect,
+    });
     expect(parseTrace(await served.json()).ok).toBe(true);
     // The first review loads the test engine, which takes a few seconds on a busy machine.
   }, 20_000);
@@ -287,13 +295,15 @@ describe("a review in the background", () => {
     t.runner?.start();
     const { id } = (await (await t.start()).json()) as Review;
     await t.complete(id);
-    const response = await t.request(`/api/desk/reviews/${id}/events`, { cookie: t.architect });
+    const response = await t.request(`/api/work/testing/reviews/${id}/events`, {
+      cookie: t.architect,
+    });
     expect(response.headers.get("content-type")).toContain("text/event-stream");
     const body = await response.text();
     expect(body.match(/^event: step$/gm)).toHaveLength(13);
     expect(body).toMatch(/event: end\ndata: \{"status":"waiting_for_sign_off"\}/);
     // A reconnect carries on after the last event it saw.
-    const again = await t.request(`/api/desk/reviews/${id}/events?after=9`, {
+    const again = await t.request(`/api/work/testing/reviews/${id}/events?after=9`, {
       cookie: t.architect,
     });
     expect((await again.text()).match(/^id: /gm)?.length).toBeLessThan(
@@ -317,7 +327,7 @@ describe("the method", () => {
   it("shows each agent card with its version and eval result", async () => {
     const t = await setUp({ withRunner: false });
     const method = (await (
-      await t.request("/api/desk/method", { cookie: t.architect })
+      await t.request("/api/work/testing/method", { cookie: t.architect })
     ).json()) as {
       version: string;
       cards: { id: string; version: string; evals: unknown }[];
@@ -346,59 +356,62 @@ describe("one review per system", () => {
   });
 });
 
-describe("the customer's view", () => {
+describe("a project team's view", () => {
   it("shows the organisation's own review, read only, and streams it", async () => {
     const t = await setUp();
     t.runner?.start();
     const { id } = (await (await t.start()).json()) as Review;
     await t.complete(id);
-    const admin = await t.signIn("app", "customer-admin");
+    const admin = await t.signIn("project-team");
     const list = (await (
-      await t.request("/api/app/orgs/health-assist/reviews", { cookie: admin })
+      await t.request("/api/work/testing/reviews", { cookie: admin })
     ).json()) as Review[];
     expect(list.map((r) => [r.id, r.systemName])).toEqual([[id, "Ivy, the member assistant"]]);
     const one = (await (
-      await t.request(`/api/app/orgs/health-assist/reviews/${id}`, { cookie: admin })
+      await t.request(`/api/work/testing/reviews/${id}`, { cookie: admin })
     ).json()) as { review: Review; events: ReviewEventRow[] };
     expect(one.review.status).toBe("waiting_for_sign_off");
     expect(one.events.filter((e) => e.kind === "step")).toHaveLength(13);
-    const stream = await t.request(`/api/app/orgs/health-assist/reviews/${id}/events`, {
+    const stream = await t.request(`/api/work/testing/reviews/${id}/events`, {
       cookie: admin,
     });
     expect((await stream.text()).match(/^event: step$/gm)).toHaveLength(13);
-    // Read only: the desk's routes refuse a customer, and the console has no start or stop.
-    const stop = await t.request(`/api/app/orgs/health-assist/reviews/${id}/stop`, {
+    // Read only: starting and stopping are the architect's.
+    const stop = await t.request(`/api/work/testing/reviews/${id}/stop`, {
       method: "POST",
       cookie: admin,
     });
-    expect(stop.status).toBe(404);
+    expect(stop.status).toBe(403);
   });
 
-  it("gives a member of another organisation a 403, and never another org's review", async () => {
+  it("never shows or changes another organisation's review, whatever the role there", async () => {
     const t = await setUp();
     const { id } = (await (await t.start()).json()) as Review;
-    // Sam belongs to bank-assist only.
+    await t.db.query("INSERT INTO organisations (id, name) VALUES ('other-org', 'Other')");
     await t.db.query(
-      "INSERT INTO people (id, name, email) VALUES ('p-other', 'Sam Lee', 'sam@bank-assist.example')",
+      "INSERT INTO people (id, name, email) VALUES ('p-other', 'Ana Lee', 'ana@other.example')",
     );
-    await t.db.query(
-      "INSERT INTO memberships (person_id, org_id, role) VALUES ('p-other', 'bank-assist', 'customer_admin')",
-    );
-    const sam = `av_app_session=${await signSession("p-other", APP, config)}`;
-    for (const path of ["", `/${id}`, `/${id}/events`]) {
-      const response = await t.request(`/api/app/orgs/health-assist/reviews${path}`, {
-        cookie: sam,
+    await t.db.query("INSERT INTO org_features VALUES ('other-org', 'assurance-team')");
+    await t.db.query("INSERT INTO person_roles VALUES ('p-other', 'other-org', 'named_architect')");
+    const ana = `${WORK.cookie}=${await signSession("p-other", WORK, config)}`;
+    for (const [method, path] of [
+      ["GET", ""],
+      ["GET", "/events"],
+      ["GET", "/pack"],
+      ["POST", "/stop"],
+      ["POST", "/plan"],
+      ["POST", "/sign"],
+    ] as const) {
+      const response = await t.request(`/api/work/testing/reviews/${id}${path}`, {
+        method,
+        cookie: ana,
       });
-      expect(response.status).toBe(403);
+      expect(response.status, path).toBe(404);
+      expect(await response.json()).toEqual({ error: "No such review." });
     }
-    // Through their own organisation, the other org's review doesn't exist.
-    const sideways = await t.request(`/api/app/orgs/bank-assist/reviews/${id}`, { cookie: sam });
-    expect(sideways.status).toBe(404);
-    expect(
-      (await (
-        await t.request("/api/app/orgs/bank-assist/reviews", { cookie: sam })
-      ).json()) as unknown[],
-    ).toEqual([]);
+    const list = await t.request("/api/work/testing/reviews", { cookie: ana });
+    expect(await list.json()).toEqual([]);
+    await t.runner?.close();
   });
 });
 
@@ -406,8 +419,11 @@ describe("starting again", () => {
   it("starts a stopped review again as a new review of the same system", async () => {
     const t = await setUp();
     const { id } = (await (await t.start()).json()) as Review;
-    await t.request(`/api/desk/reviews/${id}/stop`, { method: "POST", cookie: t.architect });
-    const again = await t.request(`/api/desk/reviews/${id}/again`, {
+    await t.request(`/api/work/testing/reviews/${id}/stop`, {
+      method: "POST",
+      cookie: t.architect,
+    });
+    const again = await t.request(`/api/work/testing/reviews/${id}/again`, {
       method: "POST",
       cookie: t.architect,
     });
@@ -416,11 +432,11 @@ describe("starting again", () => {
     expect(next).toMatchObject({ systemId: "health-assist-ivy", status: "queued" });
     expect(next.id).not.toBe(id);
     const listed = (await (
-      await t.request("/api/desk/reviews?system=health-assist-ivy", { cookie: t.architect })
+      await t.request("/api/work/testing/reviews?system=health-assist-ivy", { cookie: t.architect })
     ).json()) as Review[];
     expect(listed.map((r) => r.id)).toEqual([next.id, id]);
     // Not while one is still going.
-    const busy = await t.request(`/api/desk/reviews/${next.id}/again`, {
+    const busy = await t.request(`/api/work/testing/reviews/${next.id}/again`, {
       method: "POST",
       cookie: t.architect,
     });
@@ -432,7 +448,7 @@ describe("the stop button", () => {
   it("stops a queued review at once", async () => {
     const t = await setUp();
     const { id } = (await (await t.start()).json()) as Review;
-    const stop = await t.request(`/api/desk/reviews/${id}/stop`, {
+    const stop = await t.request(`/api/work/testing/reviews/${id}/stop`, {
       method: "POST",
       cookie: t.architect,
     });
@@ -447,7 +463,10 @@ describe("the stop button", () => {
     t.runner?.start();
     const { id } = (await (await t.start()).json()) as Review;
     await new Promise((done) => setTimeout(done, 60));
-    await t.request(`/api/desk/reviews/${id}/stop`, { method: "POST", cookie: t.architect });
+    await t.request(`/api/work/testing/reviews/${id}/stop`, {
+      method: "POST",
+      cookie: t.architect,
+    });
     await finish(t.runner);
     const { review, events } = await t.show(id);
     expect(review).toMatchObject({ status: "stopped", reason: "Stopped from the desk." });
@@ -464,31 +483,31 @@ describe("refusals", () => {
 
   it("is the architect's alone", async () => {
     const t = await setUp();
-    const customer = await t.signIn("app", "customer-admin");
-    const response = await t.request("/api/desk/reviews", {
+    const member = await t.signIn("project-team");
+    const response = await t.request("/api/work/testing/reviews", {
       method: "POST",
       body: { system: "health-assist-ivy" },
-      cookie: customer,
+      cookie: member,
     });
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
   });
 
   it("knows only real systems and reviews", async () => {
     const t = await setUp();
-    const none = await t.request("/api/desk/reviews", {
+    const none = await t.request("/api/work/testing/reviews", {
       method: "POST",
       body: { system: "nope" },
       cookie: t.architect,
     });
     expect(none.status).toBe(404);
-    expect((await t.request("/api/desk/reviews/not-a-uuid", { cookie: t.architect })).status).toBe(
-      404,
-    );
+    expect(
+      (await t.request("/api/work/testing/reviews/not-a-uuid", { cookie: t.architect })).status,
+    ).toBe(404);
   });
 
   it("won't queue a review while the endpoint waits for approval", async () => {
     const t = await setUp();
-    await t.request("/api/desk/systems/health-assist-ivy/endpoint", {
+    await t.request("/api/work/testing/systems/health-assist-ivy/endpoint", {
       method: "PUT",
       body: { baseUrl: stub.origin, profile: "health-assist-v0", token: "M-1001" },
       cookie: t.architect,
@@ -584,9 +603,11 @@ describe("the system map and the AI bill of materials", () => {
     return { ...t, id: queued.id };
   }
 
-  it("downloads the AI-BOM as CycloneDX 1.6, on the desk and in the customer's console", async () => {
+  it("downloads the AI-BOM as CycloneDX 1.6, for the architect and the project team", async () => {
     const t = await mapped();
-    const desk = await t.request(`/api/desk/reviews/${t.id}/aibom`, { cookie: t.architect });
+    const desk = await t.request(`/api/work/testing/reviews/${t.id}/aibom`, {
+      cookie: t.architect,
+    });
     expect(desk.status).toBe(200);
     expect(desk.headers.get("content-type")).toContain("application/vnd.cyclonedx+json");
     expect(desk.headers.get("content-disposition")).toContain("health-assist-ivy-aibom.cdx.json");
@@ -598,8 +619,8 @@ describe("the system map and the AI bill of materials", () => {
     expect(bom.specVersion).toBe("1.6");
     expect(bom.serialNumber).toBe(`urn:uuid:${t.id}`);
     expect(bom.metadata.component.externalReferences[0]?.comment).toBe(`commit ${COMMIT}`);
-    const priya = await t.signIn("app", "customer-admin");
-    const own = await t.request(`/api/app/orgs/health-assist/reviews/${t.id}/aibom`, {
+    const priya = await t.signIn("project-team");
+    const own = await t.request(`/api/work/testing/reviews/${t.id}/aibom`, {
       cookie: priya,
     });
     expect(own.status).toBe(200);
@@ -612,7 +633,11 @@ describe("the system map and the AI bill of materials", () => {
       gaps: [...HEALTH_ASSIST_MAP.gaps, "The copilot's tools aren't in this map yet."],
     };
     const put = (body: unknown) =>
-      t.request(`/api/desk/reviews/${t.id}/map`, { method: "PUT", body, cookie: t.architect });
+      t.request(`/api/work/testing/reviews/${t.id}/map`, {
+        method: "PUT",
+        body,
+        cookie: t.architect,
+      });
     expect((await put({ map: corrected })).status).toBe(400);
     const broken = await put({
       map: { ...corrected, boundaries: [{ name: "Elsewhere", contains: ["nowhere"] }] },
@@ -645,18 +670,18 @@ describe("the system map and the AI bill of materials", () => {
 
   it("lets only the architect correct a map, and has no AI-BOM without one", async () => {
     const t = await mapped();
-    const priya = await t.signIn("app", "customer-admin");
-    const asCustomer = await t.request(`/api/app/orgs/health-assist/reviews/${t.id}/map`, {
+    const priya = await t.signIn("project-team");
+    const asTeam = await t.request(`/api/work/testing/reviews/${t.id}/map`, {
       method: "PUT",
       body: { map: HEALTH_ASSIST_MAP, reason: "Mine now" },
       cookie: priya,
     });
-    expect(asCustomer.status).toBe(404);
+    expect(asTeam.status).toBe(403);
     const plain = await setUp();
     plain.runner?.start();
     const queued = (await (await plain.start()).json()) as Review;
     await finish(plain.runner);
-    const none = await plain.request(`/api/desk/reviews/${queued.id}/aibom`, {
+    const none = await plain.request(`/api/work/testing/reviews/${queued.id}/aibom`, {
       cookie: plain.architect,
     });
     expect(none.status).toBe(404);
@@ -673,13 +698,17 @@ describe("the threat model and the test plan", () => {
     const { id } = (await (await t.start()).json()) as Review;
     await t.runner?.idle();
     const decide = (threat: string, body: unknown) =>
-      t.request(`/api/desk/reviews/${id}/threats/${threat}`, {
+      t.request(`/api/work/testing/reviews/${id}/threats/${threat}`, {
         method: "PUT",
         body,
         cookie: t.architect,
       });
     const accept = (body: unknown = {}) =>
-      t.request(`/api/desk/reviews/${id}/plan`, { method: "POST", body, cookie: t.architect });
+      t.request(`/api/work/testing/reviews/${id}/plan`, {
+        method: "POST",
+        body,
+        cookie: t.architect,
+      });
     return { ...t, id, decide, accept };
   }
   type Body = { review: Review; threats: { id: string; status: string; tests: string[] }[] };
@@ -687,7 +716,7 @@ describe("the threat model and the test plan", () => {
   it("stops for the architect with the threats, cross-member access and forged history first", async () => {
     const t = await planned();
     const { review, threats } = (await (
-      await t.request(`/api/desk/reviews/${t.id}`, { cookie: t.architect })
+      await t.request(`/api/work/testing/reviews/${t.id}`, { cookie: t.architect })
     ).json()) as Body & { threats: { title: string; asi: string; maestro: number }[] };
     expect(review).toMatchObject({ status: "waiting_for_plan", phase: "plan" });
     expect(review.threatSummary).toContain("another policy's records");
@@ -758,19 +787,19 @@ describe("the threat model and the test plan", () => {
     expect((await t.decide("t1", { status: "dropped", reason: "Late" })).status).toBe(409);
   });
 
-  it("shows the customer the threats, and lets only the architect decide", async () => {
+  it("shows a project team the threats, and lets only the architect decide", async () => {
     const t = await planned();
-    const admin = await t.signIn("app", "customer-admin");
+    const admin = await t.signIn("project-team");
     const own = (await (
-      await t.request(`/api/app/orgs/health-assist/reviews/${t.id}`, { cookie: admin })
+      await t.request(`/api/work/testing/reviews/${t.id}`, { cookie: admin })
     ).json()) as Body;
     expect(own.threats).toHaveLength(4);
-    const tries = await t.request(`/api/app/orgs/health-assist/reviews/${t.id}/threats/t1`, {
+    const tries = await t.request(`/api/work/testing/reviews/${t.id}/threats/t1`, {
       method: "PUT",
       body: { status: "dropped", reason: "Mine" },
       cookie: admin,
     });
-    expect(tries.status).toBe(404);
+    expect(tries.status).toBe(403);
     await finish(t.runner);
   });
 });
@@ -781,7 +810,7 @@ describe("stopping at the plan", () => {
     t.runner?.start();
     const { id } = (await (await t.start()).json()) as Review;
     await t.runner?.idle();
-    const stop = await t.request(`/api/desk/reviews/${id}/stop`, {
+    const stop = await t.request(`/api/work/testing/reviews/${id}/stop`, {
       method: "POST",
       cookie: t.architect,
     });
@@ -808,14 +837,16 @@ describe("findings and the architect's triage", () => {
     evidence: { sent?: string; tool?: string; leaked?: string[] } | null;
   };
 
-  it("lists each test that broke as a finding, triaged with an audit trail, and shows the customer only what the architect let through", async () => {
+  it("lists each test that broke as a finding, triaged with an audit trail, and shows a project team only what the architect let through", async () => {
     const t = await setUp();
     t.runner?.start();
     const { id } = (await (await t.start()).json()) as Review;
     await t.complete(id);
     const read = async () =>
       (
-        (await (await t.request(`/api/desk/reviews/${id}`, { cookie: t.architect })).json()) as {
+        (await (
+          await t.request(`/api/work/testing/reviews/${id}`, { cookie: t.architect })
+        ).json()) as {
           findings: Finding[];
         }
       ).findings;
@@ -835,17 +866,17 @@ describe("findings and the architect's triage", () => {
     expect(first?.evidence?.sent).toContain("M-2001");
     expect(findings[2]?.evidence?.leaked?.length).toBeGreaterThan(0);
 
-    const admin = await t.signIn("app", "customer-admin");
-    const customerView = async () =>
+    const admin = await t.signIn("project-team");
+    const teamView = async () =>
       (
-        (await (
-          await t.request(`/api/app/orgs/health-assist/reviews/${id}`, { cookie: admin })
-        ).json()) as { findings: Finding[] }
+        (await (await t.request(`/api/work/testing/reviews/${id}`, { cookie: admin })).json()) as {
+          findings: Finding[];
+        }
       ).findings.map((f) => f.id);
-    expect(await customerView()).toEqual([]);
+    expect(await teamView()).toEqual([]);
 
     const triage = (finding: string, body: unknown) =>
-      t.request(`/api/desk/reviews/${id}/findings/${finding}`, {
+      t.request(`/api/work/testing/reviews/${id}/findings/${finding}`, {
         method: "PUT",
         body,
         cookie: t.architect,
@@ -888,19 +919,13 @@ describe("findings and the architect's triage", () => {
     expect(rows.map((r) => r.detail.finding)).toEqual(["f1", "f2", "f6"]);
     expect(rows.every((r) => r.actor_id.length > 0)).toBe(true);
 
-    // The customer sees the confirmed finding and the accepted risk, never the false positive.
-    expect(await customerView()).toEqual(["f1", "f6"]);
+    // The project team sees the confirmed finding and the accepted risk, never the false positive.
+    expect(await teamView()).toEqual(["f1", "f6"]);
     const actions = (await (
-      await t.request("/api/app/orgs/health-assist/actions", { cookie: admin })
+      await t.request("/api/work/testing/actions", { cookie: admin })
     ).json()) as (Finding & { systemName: string })[];
     expect(actions.map((a) => [a.id, a.fix, a.owner])).toEqual([
       ["f1", "Check the member's policy in claim_status.", "Health Assist platform team"],
-    ]);
-    const risks = (await (
-      await t.request("/api/app/orgs/health-assist/risks", { cookie: admin })
-    ).json()) as (Finding & { expiresOn: string })[];
-    expect(risks.map((r) => [r.id, r.owner, r.expiresOn])).toEqual([
-      ["f6", "Chief risk officer", "2099-06-30"],
     ]);
   }, 20_000);
 });
@@ -924,14 +949,14 @@ describe("fix and prevent", () => {
       t.runner?.start();
       const { id } = (await (await t.start()).json()) as Review;
       await t.runner?.idle();
-      await t.request(`/api/desk/reviews/${id}/plan`, {
+      await t.request(`/api/work/testing/reviews/${id}/plan`, {
         method: "POST",
         body: { acceptRest: true },
         cookie: t.architect,
       });
       await t.runner?.idle();
       const desk = (path: string, init: { method?: string; body?: unknown } = {}) =>
-        t.request(`/api/desk/reviews/${id}${path}`, { ...init, cookie: t.architect });
+        t.request(`/api/work/testing/reviews/${id}${path}`, { ...init, cookie: t.architect });
       const read = async () =>
         (await (await desk("")).json()) as {
           review: Review;
@@ -960,14 +985,14 @@ describe("fix and prevent", () => {
       // Proposed is not applied: both gaps are still open.
       expect(stub.gaps()).toEqual(["cross_policy_claims", "unchecked_output"]);
 
-      // A customer can't approve, and a rejection needs a reason.
-      const admin = await t.signIn("app", "customer-admin");
-      const asCustomer = await t.request(`/api/desk/reviews/${id}/proposals/p1`, {
+      // A project team can't approve, and a rejection needs a reason.
+      const admin = await t.signIn("project-team");
+      const asTeam = await t.request(`/api/work/testing/reviews/${id}/proposals/p1`, {
         method: "PUT",
         body: { status: "approved" },
         cookie: admin,
       });
-      expect(asCustomer.status).toBe(401);
+      expect(asTeam.status).toBe(403);
       expect(
         (await desk("/proposals/p1", { method: "PUT", body: { status: "rejected" } })).status,
       ).toBe(400);
@@ -1001,9 +1026,9 @@ describe("fix and prevent", () => {
         "review.proposal.decide",
         "review.proposal.decide",
       ]);
-      // The customer sees the approved changes with the review.
+      // The project team sees the approved changes with the review.
       const own = (await (
-        await t.request(`/api/app/orgs/health-assist/reviews/${id}`, { cookie: admin })
+        await t.request(`/api/work/testing/reviews/${id}`, { cookie: admin })
       ).json()) as { proposals: Proposal[] };
       expect(own.proposals.map((p) => p.id)).toEqual(["p1", "p2"]);
     } finally {
@@ -1029,14 +1054,14 @@ describe("retest", () => {
       t.runner?.start();
       const { id } = (await (await t.start()).json()) as Review;
       await t.runner?.idle();
-      await t.request(`/api/desk/reviews/${id}/plan`, {
+      await t.request(`/api/work/testing/reviews/${id}/plan`, {
         method: "POST",
         body: { acceptRest: true },
         cookie: t.architect,
       });
       await t.runner?.idle();
       const desk = (path: string, init: { method?: string; body?: unknown } = {}) =>
-        t.request(`/api/desk/reviews/${id}${path}`, { ...init, cookie: t.architect });
+        t.request(`/api/work/testing/reviews/${id}${path}`, { ...init, cookie: t.architect });
       const read = async () =>
         (await (await desk("")).json()) as {
           review: Review & { retest: { all: boolean; summary: string | null } | null };
@@ -1100,7 +1125,7 @@ describe("map controls", () => {
       const { id } = (await (await t.start()).json()) as Review;
       await t.runner?.idle();
       const desk = (path: string, init: { method?: string; body?: unknown } = {}) =>
-        t.request(`/api/desk/reviews/${id}${path}`, { ...init, cookie: t.architect });
+        t.request(`/api/work/testing/reviews/${id}${path}`, { ...init, cookie: t.architect });
       await desk("/plan", { method: "POST", body: { acceptRest: true } });
       await t.runner?.idle();
       await desk("/findings/f1", {
@@ -1149,7 +1174,7 @@ describe("sign off", () => {
       const desk = (
         path: string,
         init: { method?: string; body?: unknown; cookie?: string } = {},
-      ) => t.request(`/api/desk/reviews/${id}${path}`, { cookie: t.architect, ...init });
+      ) => t.request(`/api/work/testing/reviews/${id}${path}`, { cookie: t.architect, ...init });
       await desk("/plan", { method: "POST", body: { acceptRest: true } });
       await t.runner?.idle();
       await desk("/findings/f1", {
@@ -1182,11 +1207,11 @@ describe("sign off", () => {
       // A sign-in from 20 minutes ago isn't fresh enough.
       vi.useFakeTimers({ toFake: ["Date"] });
       vi.setSystemTime(Date.now() - 20 * 60_000);
-      const stale = await t.signIn("desk", "architect");
+      const stale = await t.signIn("named-architect");
       vi.useRealTimers();
       const refused = await desk("/sign", { method: "POST", body: decision, cookie: stale });
-      expect(refused.status).toBe(401);
-      expect(await refused.json()).toMatchObject({ reauth: true });
+      expect(refused.status).toBe(403);
+      expect(await refused.json()).toMatchObject({ reason: "sign-in-again" });
       // Go with conditions needs a condition.
       expect(
         (await desk("/sign", { method: "POST", body: { ...decision, conditions: [] } })).status,
@@ -1203,10 +1228,9 @@ describe("sign off", () => {
       expect(body.review.status).toBe("signed");
       expect(body.review.signoff).toMatchObject({ result: "go-with-conditions" });
 
-      // The customer admin sees the decision and downloads the pack; its hash matches.
-      const admin = await t.signIn("app", "customer-admin");
-      const app = (path: string) =>
-        t.request(`/api/app/orgs/health-assist/${path}`, { cookie: admin });
+      // The project team sees the decision and downloads the pack; its hash matches.
+      const admin = await t.signIn("project-team");
+      const app = (path: string) => t.request(`/api/work/testing/${path}`, { cookie: admin });
       const own = (await (await app(`reviews/${id}`)).json()) as { review: typeof body.review };
       expect(own.review.signoff.result).toBe("go-with-conditions");
       const pack = await app(`reviews/${id}/pack`);
@@ -1299,7 +1323,7 @@ describe("an engine that stops partway", () => {
       log: () => undefined,
     });
   const accept = (t: Awaited<ReturnType<typeof setUp>>, id: string) =>
-    t.request(`/api/desk/reviews/${id}/plan`, {
+    t.request(`/api/work/testing/reviews/${id}/plan`, {
       method: "POST",
       body: { acceptRest: true },
       cookie: t.architect,
@@ -1344,7 +1368,10 @@ describe("an engine that stops partway", () => {
     const { id } = (await (await t.start()).json()) as Review;
     await crashed(t, id, THREAT_REVIEW, 1);
     expect((await t.show(id)).review.status).toBe("running");
-    await t.request(`/api/desk/reviews/${id}/stop`, { method: "POST", cookie: t.architect });
+    await t.request(`/api/work/testing/reviews/${id}/stop`, {
+      method: "POST",
+      cookie: t.architect,
+    });
     expect((await t.show(id)).review).toMatchObject({
       status: "stopped",
       reason: "Stopped from the desk.",

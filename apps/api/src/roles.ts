@@ -1,3 +1,5 @@
+import type { Feature } from "./catalogue.ts";
+
 // Who can do what (docs/security.md 2). Every route behind the web app names one of these, and
 // the server checks it on every request against the roles in the database.
 export const ROLES = [
@@ -10,24 +12,67 @@ export const ROLES = [
 export type Role = (typeof ROLES)[number];
 
 export const CAN = {
+  "home.read": ROLES,
   "designs.read": ["project_team", "named_architect"],
   "designs.submit": ["project_team"],
+  // A project team loads one for its own team, a named architect for any. Whoever loads one submitted
+  // it, so someone else signs it.
+  "reviews.load": ["project_team", "named_architect"],
   "reviews.carry-on": ["named_architect"],
+  "findings.claim-fixed": ["project_team"],
+  "findings.ask": ["project_team", "named_architect"],
+  "findings.mark": ["named_architect"],
   "findings.accept": ["named_architect"],
+  "decisions.edit": ["named_architect"],
   "decisions.decide": ["named_architect"],
   "decisions.read": ["named_architect", "risk_audit"],
   "exceptions.read": ["named_architect", "risk_audit"],
+  "exceptions.ask-fix": ["named_architect"],
   "rules.read": ["project_team", "named_architect", "rules_owner"],
   "rules.versions": ["rules_owner", "administrator"],
   "rules.sync": ["rules_owner", "administrator"],
   "rules.publish": ["rules_owner"],
   "rules.connect": ["administrator"],
+  "agents.read": ["named_architect", "administrator"],
+  "models.read": ["administrator"],
+  "models.choose": ["administrator"],
+  "models.test": ["administrator"],
+  "models.budget": ["administrator"],
   "audit.read": ["risk_audit", "administrator"],
+  // Go-live testing. Its routes answer only while Assurance Team is on.
+  "testing.read": ["project_team", "named_architect"],
+  "testing.connect": ["project_team", "named_architect"],
+  "testing.run": ["named_architect"],
+  // Settings
+  "workspace.manage": ["administrator"],
+  "teams.manage": ["administrator"],
+  "people.manage": ["administrator"],
+  "models.manage": ["administrator"],
+  // What everyone can do, whatever their role. The assistant reads only what their roles let them.
+  "desk.ask": ROLES,
+  "own.workspace": ROLES,
+  "own.passkeys": ROLES,
 } as const satisfies Record<string, readonly Role[]>;
 export type Action = keyof typeof CAN;
 
 export const can = (roles: readonly Role[], action: Action): boolean =>
   (CAN[action] as readonly Role[]).some((role) => roles.includes(role));
+
+/** Everything these roles can do. The web app shows its menu from this. */
+export const allowed = (roles: readonly Role[]): Action[] =>
+  (Object.keys(CAN) as Action[]).filter((action) => can(roles, action));
+
+/** Each role in words, as Settings shows them. */
+export const ROLE_WORDS: Record<Role, { name: string; does: string }> = {
+  project_team: { name: "Project team", does: "Submits designs and answers questions" },
+  named_architect: { name: "Named architect", does: "Reviews, sends back and signs" },
+  rules_owner: { name: "Rules owner", does: "Changes the rules, then checks and publishes them" },
+  risk_audit: { name: "Risk and audit", does: "Reads signed records and the audit log" },
+  administrator: {
+    name: "Administrator",
+    does: "Manages people, models and teams. Can't open designs",
+  },
+};
 
 /** The person as the web app sees them: one workspace, their roles in it, and their teams. */
 export interface Worker {
@@ -38,4 +83,8 @@ export interface Worker {
   orgName: string;
   roles: readonly Role[];
   teams: readonly { id: string; name: string }[];
+  /** The add-on teams that are switched on. */
+  features: readonly Feature[];
+  /** The fingerprint of the organisation's logo, or null when it has none. */
+  logo: string | null;
 }

@@ -1,0 +1,13 @@
+name: solution-architect
+version: 1.3.0
+model: claude-haiku-5-5
+tools: []
+reads:
+  - brief
+  - design
+  - rules
+limits:
+  steps: 4
+  outputTokens: 32000
+  totalTokens: 900000
+  minutes: 6

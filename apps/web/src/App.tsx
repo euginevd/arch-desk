@@ -1,78 +1,114 @@
-import { ErrorBoundary, guarded } from "@arch-desk/ui";
+import { ErrorBoundary } from "@arch-desk/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createApi, isUnauthorised, type Me } from "./api";
-import { Console } from "./console/Console";
-import { Desk } from "./desk/Desk";
+import { createApi, type Me } from "./api";
+import { SignInAgain } from "./components/SignInAgain";
+import { Workspace } from "./components/Workspace";
 import { SignInPage } from "./pages/SignInPage";
-import { sideFor } from "./sides";
+import { useRoute } from "./route";
 
 type State =
   | { status: "checking" }
   | { status: "signed-out"; problem: string | null }
   | { status: "signed-in"; me: Me };
 
-interface AppProps {
-  pathname?: string;
+/** One question at a time. Everyone who asks while it's open gets the same answer. */
+function oneQuestion() {
+  let waiting: ((answer: boolean) => void)[] = [];
+  return {
+    ask: () => new Promise<boolean>((resolve) => waiting.push(resolve)),
+    answer: (answer: boolean) => {
+      const asked = waiting;
+      waiting = [];
+      for (const resolve of asked) resolve(answer);
+    },
+  };
 }
 
-export function App({ pathname = window.location.pathname }: AppProps) {
-  const side = sideFor(pathname);
+export function App() {
+  const route = useRoute();
   const [state, setState] = useState<State>({ status: "checking" });
+  const [asking, setAsking] = useState(false);
+  const [question] = useState(oneQuestion);
 
   const signedOut = useCallback(() => {
     setState({ status: "signed-out", problem: null });
   }, []);
-  // Any call the API refuses with 401 (an expired session) brings the sign-in page back.
-  const api = useMemo(() => guarded(createApi(side), signedOut, isUnauthorised), [side, signedOut]);
-
-  // The bare address opens the customer console.
-  useEffect(() => {
-    if (pathname === "/") window.history.replaceState(null, "", "/app");
-  }, [pathname]);
+  const signedIn = useCallback((me: Me) => {
+    setState({ status: "signed-in", me });
+  }, []);
+  const signInAgain = useCallback(() => {
+    setAsking(true);
+    return question.ask();
+  }, [question]);
+  const answer = (same: boolean) => {
+    setAsking(false);
+    question.answer(same);
+  };
+  const api = useMemo(
+    () => createApi({ onSignedOut: signedOut, signInAgain }),
+    [signedOut, signInAgain],
+  );
 
   useEffect(() => {
     let live = true;
-    createApi(side)
-      .me()
-      .then(
-        (me) => {
-          if (live) setState({ status: "signed-in", me });
-        },
-        (error: unknown) => {
-          if (!live) return;
-          setState({
-            status: "signed-out",
-            problem: isUnauthorised(error) ? null : "We couldn't reach the server. Try again soon.",
-          });
-        },
-      );
+    api.session.me().then(
+      (me) => {
+        if (live) signedIn(me);
+      },
+      () => {
+        // A 401 has already brought up the sign-in page. Anything else is worth saying.
+        if (!live) return;
+        setState((now) =>
+          now.status === "checking"
+            ? { status: "signed-out", problem: "We couldn't reach the server. Try again soon." }
+            : now,
+        );
+      },
+    );
     return () => {
       live = false;
     };
-  }, [side]);
+  }, [api, signedIn]);
 
+  // A one-time link opens the sign-in page, even for someone who's signed in.
+  const me = state.status === "signed-in" && route.page !== "enrol" ? state.me : null;
   useEffect(() => {
-    const where = side === "desk" ? "Architect desk" : "Customer console";
-    document.title = state.status === "signed-in" ? `${where} · arch-desk` : `Sign in · arch-desk`;
-  }, [side, state.status]);
-
-  const wayBack = <a href={side === "desk" ? "/desk" : "/app"}>go back to the start</a>;
+    if (!me) document.title = "Sign in · arch-desk";
+  }, [me]);
 
   return (
-    <ErrorBoundary wayBack={wayBack}>
-      {state.status === "signed-in" ? (
-        side === "desk" ? (
-          <Desk api={api} me={state.me} onSignedOut={signedOut} />
-        ) : (
-          <Console api={api} me={state.me} onSignedOut={signedOut} />
-        )
+    <ErrorBoundary wayBack={<a href="/">go back to the start</a>}>
+      {me ? (
+        // Someone else signing in starts afresh, so nobody sees the last person's answers.
+        <Workspace
+          key={me.email}
+          api={api}
+          me={me}
+          route={route}
+          onMe={signedIn}
+          onSignedOut={signedOut}
+        />
       ) : (
         <SignInPage
-          api={api}
+          key={route.page === "enrol" ? route.path[0] : "sign-in"}
+          api={api.session}
           checking={state.status === "checking"}
           problem={state.status === "signed-out" ? state.problem : null}
-          onSignedIn={(me) => {
-            setState({ status: "signed-in", me });
+          token={route.page === "enrol" ? (route.path[0] ?? null) : null}
+          onSignedIn={signedIn}
+        />
+      )}
+      {me && asking && (
+        <SignInAgain
+          api={api.session}
+          me={me}
+          onSignedIn={(again) => {
+            // Someone else may have signed in. Then it's their app now, and nothing runs again.
+            signedIn(again);
+            answer(again.email === me.email);
+          }}
+          onClose={() => {
+            answer(false);
           }}
         />
       )}

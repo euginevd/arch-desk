@@ -19,6 +19,14 @@ export interface Given {
 /** Returns the answer to hand over. Throw to fail the call. */
 export type Answers = (given: Given, call: number) => unknown;
 
+/** Reads a prompt, or an input file, the way a stand-in needs it. */
+export const givenIn = (system: string, prompt: string): Given => ({
+  system,
+  prompt,
+  part: (name) =>
+    new RegExp(`<(data-\\w+) name="${name}">\\n([^]*?)\\n</\\1>`).exec(prompt)?.[2] ?? "",
+});
+
 const textOf = (options: LanguageModelV4CallOptions, role: string) =>
   options.prompt
     .filter((message) => message.role === role)
@@ -29,8 +37,40 @@ const textOf = (options: LanguageModelV4CallOptions, role: string) =>
     )
     .join("\n");
 
-/** A model that hands over whatever `answers` returns, each time it's asked. */
-export function answering(answers: Answers, modelId = "stand-in"): LanguageModel {
+/** What a tool handed back to the model, newest last. */
+export interface ToolResult {
+  tool: string;
+  output: unknown;
+}
+/** One turn of a stand-in: the tools it calls. `submit` hands over its answer. */
+export type Play = (
+  given: Given,
+  results: readonly ToolResult[],
+  call: number,
+) => Promise<ToolCall[]> | ToolCall[];
+export interface ToolCall {
+  tool: string;
+  input: unknown;
+}
+
+const resultsIn = (options: LanguageModelV4CallOptions): ToolResult[] =>
+  options.prompt.flatMap((message) =>
+    message.role === "tool"
+      ? message.content.flatMap((part) =>
+          part.type === "tool-result"
+            ? [
+                {
+                  tool: part.toolName,
+                  output: "value" in part.output ? part.output.value : part.output,
+                },
+              ]
+            : [],
+        )
+      : [],
+  );
+
+/** A model that plays the turns it's given, tools and all. */
+export function playing(play: Play, modelId = "stand-in"): LanguageModel {
   let calls = 0;
   const model: LanguageModelV4 = {
     specificationVersion: "v4",
@@ -39,19 +79,17 @@ export function answering(answers: Answers, modelId = "stand-in"): LanguageModel
     supportedUrls: {},
     doGenerate: () => Promise.reject(new Error("The stand-in only streams.")),
     doStream: async (options) => {
-      const prompt = textOf(options, "user");
-      const part = (name: string) =>
-        new RegExp(`<(data-\\w+) name="${name}">\\n([^]*?)\\n</\\1>`).exec(prompt)?.[2] ?? "";
-      const given = { system: textOf(options, "system"), prompt, part };
-      const answer = await answers(given, ++calls);
+      const given = givenIn(textOf(options, "system"), textOf(options, "user"));
+      const turn = ++calls;
+      const asked = await play(given, resultsIn(options), turn);
       const parts: LanguageModelV4StreamPart[] = [
         { type: "stream-start", warnings: [] },
-        {
-          type: "tool-call",
-          toolCallId: `c${String(calls)}`,
-          toolName: "submit",
-          input: JSON.stringify({ answer }),
-        },
+        ...asked.map(({ tool, input }, i) => ({
+          type: "tool-call" as const,
+          toolCallId: `c${String(turn)}-${String(i)}`,
+          toolName: tool,
+          input: JSON.stringify(input),
+        })),
         {
           type: "finish",
           usage: {
@@ -78,6 +116,15 @@ export function answering(answers: Answers, modelId = "stand-in"): LanguageModel
   };
   return model;
 }
+
+/** A model that hands over whatever `answers` returns, each time it's asked. */
+export const answering = (answers: Answers, modelId?: string): LanguageModel =>
+  playing(
+    async (given, _results, call) => [
+      { tool: "submit", input: { answer: await answers(given, call) } },
+    ],
+    modelId,
+  );
 
 export const nothingWrong = { findings: [], checked: "Every rule in the brief.", noProblems: true };
 export const found = (...findings: NewFinding[]) => ({
@@ -107,7 +154,7 @@ export function handedIn(answer: unknown, rules: readonly string[]): unknown {
 }
 
 /** The ids of the rules an agent was given. */
-const ruleIds = (given: Given) =>
+export const ruleIds = (given: Given) =>
   [...given.part("rules").matchAll(/^([A-Z]+-\d+): /gm)].flatMap((found) => found[1] ?? []);
 
 /** A plan that gives every rule to everyone. */

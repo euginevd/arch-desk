@@ -1,0 +1,27 @@
+name: desk-assistant
+version: 1.1.0
+model: claude-haiku-5-5
+thinking: low
+tools:
+  - whats_waiting
+  - list_designs
+  - open_design
+  - read_section
+  - find_decisions
+  - open_decision
+  - list_exceptions
+  - list_rules
+  - open_rule
+  - go_live_reviews
+  - read_audit_log
+reads:
+  - question
+  - earlier
+  - page
+  - person
+  - today
+limits:
+  steps: 8
+  outputTokens: 6000
+  totalTokens: 300000
+  minutes: 2
