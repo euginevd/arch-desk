@@ -9,7 +9,6 @@ import {
   Notice,
   PageHeader,
   Skeleton,
-  Steps,
   TabPanel,
   Tabs,
   Toast,
@@ -17,6 +16,8 @@ import {
 import { ArrowLeft, ArrowRight, MessageSquare, Undo2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Api, DesignFinding, DraftsApi, Me, ReviewApi, ReviewedDesign } from "../api";
+import { Stages } from "../components/Stages";
+import { badgeOf, stagesOf } from "../design-words";
 import type { PageProps } from "../menu";
 import { go, href, useRoute } from "../route";
 import { useChange } from "../use-loaded";
@@ -41,7 +42,7 @@ import { NewVersion } from "./design/NewVersion";
 import { SignForm } from "./design/SignForm";
 import { hasThreats, Threats } from "./design/ThreatModel";
 import { useBrief, useDesign } from "./design/use-design";
-import { mayDo, now, progress, sameFinding } from "./design/words";
+import { mayDo, next, sameFinding } from "./design/words";
 
 type Tab = "brief" | "findings" | "threats" | "design" | "agents" | "messages" | "history";
 
@@ -195,8 +196,7 @@ function OneVersion(props: OneVersionProps) {
   const { review, decision } = page;
   // The panel stays on its finding when the chief reviewer gives it its number.
   const finding = opened && review?.findings.find((each) => sameFinding(opened.finding, each));
-  const { steps, current } = progress(page);
-  const { tone, says, next } = now(page, may);
+  const { tone, says } = badgeOf(page.status, may.decide);
   const rules = me.can.includes("rules.read");
   const open = (each: DesignFinding, start?: Doing) => {
     setOpened({ finding: each, ...(start && { start }) });
@@ -576,11 +576,11 @@ function OneVersion(props: OneVersionProps) {
           </p>
           <dl className="design-facts">
             <div>
-              <dt>Sent in by</dt>
+              <dt>Submitted by</dt>
               <dd>{page.submittedBy.name}</dd>
             </div>
             <div>
-              <dt>Sent in</dt>
+              <dt>Submitted</dt>
               <dd>{when(page.submittedAt)}</dd>
             </div>
             <div>
@@ -603,11 +603,11 @@ function OneVersion(props: OneVersionProps) {
             {may.latest && review?.status !== "signed" && (
               <div>
                 <dt>Who&apos;s next</dt>
-                <dd>{next}</dd>
+                <dd>{next(page, may)}</dd>
               </div>
             )}
           </dl>
-          <Steps label="Where it's up to" steps={steps} current={current} />
+          <Stages stages={stagesOf(page.status)} />
           {notes}
           <div className="design-evidence">
             <h2 className="visually-hidden">The evidence</h2>

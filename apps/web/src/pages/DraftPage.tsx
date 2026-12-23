@@ -58,7 +58,7 @@ const POLL_MS = 1000;
 const SHARED_MS = 3000;
 const TEMPLATE: Record<string, string> = {
   "privacy-assessment": "privacy assessment",
-  "exception-request": "exception request",
+  "exception-request": "architecture exception request",
 };
 
 /** #/requester/draft starts one, and #/requester/draft/<id> is one that's on the go. */
@@ -414,7 +414,10 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
       )}
       {sent && (
         <Sent
+          api={api.review}
           received={sent}
+          name={draft.name || "Untitled solution"}
+          notKnown={sections.filter(isUnknown).length}
           architect={draft.team.architect}
           onClose={() => {
             window.location.assign(href("requests", sent.id));

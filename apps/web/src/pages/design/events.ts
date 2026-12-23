@@ -9,7 +9,7 @@ export function eventsOf(page: ReviewedDesign) {
   const done = review && !["queued", "running", "stopped"].includes(review.status);
   return [
     {
-      title: `Version ${String(page.shown)} sent in by ${page.submittedBy.name}`,
+      title: `Version ${String(page.shown)} submitted by ${page.submittedBy.name}`,
       detail: when(page.submittedAt),
     },
     missing.length

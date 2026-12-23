@@ -4,6 +4,21 @@ import { type Call } from "./client";
 
 const PartSchema = z.enum(["summary", "diagram", "data", "systems"]);
 
+export const StatusSchema = z.object({
+  key: z.enum([
+    "incomplete",
+    "waiting",
+    "queued",
+    "reviewing",
+    "stopped",
+    "findings",
+    "decision",
+    "changes",
+    "signed",
+  ]),
+  says: z.string(),
+});
+
 export const DesignSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -22,7 +37,11 @@ export const DesignSummarySchema = z.object({
     })
     .nullable(),
   decision: z.object({ id: z.string(), status: z.string() }).nullable(),
+  /** Where the latest version stands, in the words every page uses. */
+  status: StatusSchema,
   openFindings: z.number(),
+  /** Open ones the project team hasn't said it fixed. */
+  toAnswer: z.number(),
   /** How many of the open ones are high or medium, once there's a draft. */
   serious: z.object({ high: z.number(), medium: z.number() }),
   column: z.enum(["intake", "architecture", "testing", "signed"]),

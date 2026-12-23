@@ -1,0 +1,96 @@
+/* How far a design has come: dots on a line, each with its name. */
+
+.stages {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.stages li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 5px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+  text-align: center;
+}
+
+/* The line into a stage is solid once the one before it is done. */
+.stages li + li::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: calc(50% + 9px);
+  width: calc(100% - 18px);
+  height: 2px;
+  background: var(--line-3);
+}
+
+.stages .is-done + li::before {
+  background: var(--ink);
+}
+
+.stages i {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line-3);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--bg);
+}
+
+.stages .is-done i {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.stages .is-now i {
+  border-color: var(--acc);
+  background: radial-gradient(circle, var(--acc) 0 3.5px, var(--bg) 4.5px);
+}
+
+.stages .is-stopped i {
+  border-color: var(--warn);
+  background: radial-gradient(circle, var(--warn) 0 3.5px, var(--bg) 4.5px);
+}
+
+.stages .is-now,
+.stages .is-stopped {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.stage-line > span {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+
+.stage-line i {
+  width: 22px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-3);
+}
+
+.stage-line .is-done {
+  background: var(--ink);
+}
+
+.stage-line .is-now {
+  background: var(--acc);
+}
+
+.stage-line .is-stopped {
+  background: var(--warn);
+}
+
+.stage-line small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}

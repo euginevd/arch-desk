@@ -10,7 +10,7 @@ export interface NavItem {
   href: string;
   /** A Lucide icon, or anything that takes the same props. */
   icon?: ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: "true" }>;
-  /** A small number beside the label. A screen reader hears what it counts too: "3 unread". */
+  /** A small number beside the label. Pointing at it, or a screen reader, says what it counts: "3 need you". */
   count?: number;
   counts?: string;
 }
@@ -104,7 +104,11 @@ export function AppShell({
                           <span className="visually-hidden">
                             , {count} {counts}
                           </span>
-                          <span className="nav-count" aria-hidden="true">
+                          <span
+                            className="nav-count"
+                            title={`${String(count)} ${counts ?? ""}`}
+                            aria-hidden="true"
+                          >
                             {count}
                           </span>
                         </>

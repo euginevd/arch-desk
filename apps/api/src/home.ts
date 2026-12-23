@@ -188,18 +188,6 @@ export function home(db: Db, practice = false, writing: string | null = null) {
 
   /** What a project team has to do next, newest first, so a design just sent back is on top. */
   async function teamTasks(orgId: string, own: DesignSummary[], teamIds: string[]) {
-    // Findings the team has already said it fixed aren't waiting on it.
-    const { rows } = await db.query<{ design_id: string; n: number }>(
-      `SELECT r.design_id, count(*)::int AS n
-         FROM design_findings f
-         JOIN design_reviews r ON r.id = f.review_id AND r.status = 'drafted'
-         JOIN designs d ON d.id = r.design_id
-        WHERE r.org_id = $1 AND d.team_id = ANY($2::text[]) AND f.status = 'open'
-          AND NOT EXISTS (SELECT 1 FROM finding_claims c
-                           WHERE c.review_id = f.review_id AND c.finding_id = f.id)
-        GROUP BY r.design_id`,
-      [orgId, teamIds],
-    );
     const tasks = own.flatMap((each): TeamTask[] => {
       const design = { id: each.id, name: each.name };
       if (!each.review && each.missing.length) {
@@ -219,23 +207,23 @@ export function home(db: Db, practice = false, writing: string | null = null) {
           {
             kind: "sent-back",
             design,
-            title: "Send a new version",
+            title: "Submit revised design",
             detail: each.openFindings
-              ? `${count(each.openFindings, "finding")} open on this version.`
-              : "The named architect sent this version back.",
+              ? `Your architect asked for changes. ${count(each.openFindings, "finding")} ${each.openFindings === 1 ? "is" : "are"} still open.`
+              : "Your architect asked for changes.",
             from: "Named architect",
             ...since(each.since),
           },
         ];
       }
-      const open = rows.find((row) => row.design_id === each.id)?.n ?? 0;
-      return each.review?.status === "drafted" && open
+      const open = each.toAnswer;
+      return open
         ? [
             {
               kind: "open-findings",
               design,
-              title: open === 1 ? "Answer the open finding" : "Answer the open findings",
-              detail: `${count(open, "finding")} open. Fix ${open === 1 ? "it" : "them"}, or ask for an exception.`,
+              title: open === 1 ? "Address the open finding" : "Address open findings",
+              detail: `${count(open, "finding")} need${open === 1 ? "s" : ""} your response. Address ${open === 1 ? "it" : "them"}, or request an exception.`,
               from: "Chief reviewer",
               ...since(each.since),
             },

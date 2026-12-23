@@ -1,3 +1,4 @@
+import { statusOf } from "../../../api/src/board";
 import type { DesignFinding, ReviewAgent, ReviewedDesign } from "../api";
 import { DesignPageSchema } from "../api/review";
 
@@ -167,6 +168,8 @@ export const threatModel = (
   ...over,
 });
 
+const DRAFTED = statusOf([], "drafted", 0);
+
 /** Drafted, and waiting for a named architect. Checked against the app's own schema. */
 export const design = (over: Partial<ReviewedDesign> = {}): ReviewedDesign =>
   DesignPageSchema.parse({
@@ -179,6 +182,8 @@ export const design = (over: Partial<ReviewedDesign> = {}): ReviewedDesign =>
     submittedBy: { id: "p-tom", name: "Sam Rivera" },
     submittedAt: "2026-12-20T01:00:00.000Z",
     who: { says: "Waiting for a named architect." },
+    status:
+      over.review === undefined ? DRAFTED : statusOf(over.missing ?? [], over.review?.status, 0),
     missing: [],
     add: [],
     stage: "design",
@@ -200,6 +205,7 @@ export const design = (over: Partial<ReviewedDesign> = {}): ReviewedDesign =>
       {
         version: 1,
         missing: [],
+        status: DRAFTED,
         review: { status: "drafted" },
         decision: { status: "draft" },
       },

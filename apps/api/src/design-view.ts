@@ -434,6 +434,8 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
         origin: own.origin,
         /** The version shown, which may not be the latest. The card's own facts are the latest's. */
         shown: at.version,
+        /** The shown version's, in the words every page uses. */
+        status: own.status,
         submittedBy: at.submittedBy,
         submittedAt: at.submittedAt,
         missing: at.missing,
