@@ -88,7 +88,9 @@ function rulesReader(
 ): RulesReader {
   return {
     async list(folder) {
-      const response = await get(`${repoUrl(fullName)}/contents/${encoded(folder)}?ref=${commit}`);
+      const response = await get(
+        `${repoUrl(fullName)}/contents${folder ? `/${encoded(folder)}` : ""}?ref=${commit}`,
+      );
       if (response.status === 404) return "missing";
       if (!response.ok) throw fail("the file list", response);
       const body: unknown = await response.json();

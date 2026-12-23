@@ -22,6 +22,8 @@ COPY packages/checks packages/checks
 COPY packages/schemas packages/schemas
 COPY teams/assurance teams/assurance
 COPY apps/api apps/api
+# Where uploaded designs go, owned by the user the server runs as.
+RUN mkdir -p /data/files && chown -R node:node /data
 WORKDIR /repo/apps/api
 USER node
 EXPOSE 8100

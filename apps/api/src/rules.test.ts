@@ -13,7 +13,7 @@ const ORIGIN = "http://localhost:5173";
 const REPO = "example-org/rules";
 const OPEN = "example-org/open-rules";
 const ORG = "health-assist";
-const AT = `/api/desk/customers/${ORG}/rules`;
+const AT = "/api/work/rules";
 const sha = (digit: string) => digit.repeat(40);
 
 const rule = (id: string, text = "Every door is locked.", type = "standard") => `---
@@ -55,6 +55,11 @@ beforeEach(async () => {
   repos[OPEN] = { ...blank, installation: null, public: true };
   gh.rawReads.length = 0;
   db = await testDb();
+  // One person who can connect, publish and read. Who can't is in work-routes.test.ts.
+  await db.query(
+    "INSERT INTO person_roles (person_id, org_id, role) VALUES ('p-jordan', $1, 'rules_owner')",
+    [ORG],
+  );
 });
 afterEach(() => db.close());
 
@@ -70,10 +75,10 @@ async function setUp({ withApp = true } = {}) {
   });
   const github = withApp ? githubApp({ ...gh, slug: "arcvault-desk" }) : null;
   const app = createApp(config, db, null, github);
-  const signedIn = await app.request("/api/desk/test-sign-in", {
+  const signedIn = await app.request("/api/work/test-sign-in", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: ORIGIN },
-    body: JSON.stringify({ account: "architect" }),
+    body: JSON.stringify({ account: "administrator" }),
   });
   const cookie = (signedIn.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
   const call = async (method: string, path: string, body?: unknown, as = cookie) => {
@@ -107,7 +112,7 @@ describe("from a change in Git to the rules a review uses", () => {
       repo: REPO,
       branch: "main",
       access: "app",
-      connectedBy: "Alex Reid",
+      connectedBy: "Jordan Lee",
       lastSyncedAt: null,
     });
     expect((await t.call("GET", "published")).status).toBe(404);
@@ -122,7 +127,7 @@ describe("from a change in Git to the rules a review uses", () => {
     expect(await t.data.inUse(ORG)).toBeNull();
 
     const published = await t.call("POST", "versions/1/publish");
-    expect(published.body).toMatchObject({ status: "published", publishedBy: "Alex Reid" });
+    expect(published.body).toMatchObject({ status: "published", publishedBy: "Jordan Lee" });
     const review = await t.data.inUse(ORG);
     expect(RulesVersionSchema.parse(review?.version)).toMatchObject({
       source: REPO,
@@ -154,7 +159,7 @@ describe("from a change in Git to the rules a review uses", () => {
     const list = (await t.call("GET", AT)).body;
     expect(list.versions).toMatchObject([
       { number: 2, status: "published" },
-      { number: 1, status: "superseded", publishedBy: "Alex Reid" },
+      { number: 1, status: "superseded", publishedBy: "Jordan Lee" },
     ]);
     // An old review can still be checked against the rules of its day.
     expect((await t.call("GET", "versions/1")).body).toMatchObject({
@@ -168,9 +173,9 @@ describe("from a change in Git to the rules a review uses", () => {
       { action: "rules.load", detail: { version: 2, status: "draft" } },
       { action: "rules.publish", detail: { version: 2, replaces: 1 } },
     ]);
-    expect((await auditOf()).every((row) => row.actor_id === "p-alex" && row.org_id === ORG)).toBe(
-      true,
-    );
+    expect(
+      (await auditOf()).every((row) => row.actor_id === "p-jordan" && row.org_id === ORG),
+    ).toBe(true);
     // Read only, and for the one repo.
     expect(gh.tokenRequests.at(-1)).toEqual({
       repositories: ["rules"],
@@ -243,7 +248,7 @@ describe("a version with a broken file", () => {
     // The database refuses it too, whatever the code does.
     await expect(
       db.query(
-        `UPDATE rules_versions SET status = 'published', published_by = 'p-alex', published_at = now()
+        `UPDATE rules_versions SET status = 'published', published_by = 'p-jordan', published_at = now()
           WHERE number = 2`,
       ),
     ).rejects.toThrow(/never changes/);
@@ -266,10 +271,10 @@ describe("what's saved", () => {
     for (const sql of [
       "UPDATE rules_versions SET rules = '[]'",
       "UPDATE rules_versions SET commit_sha = repeat('f', 40)",
-      `UPDATE rules_versions SET rules = '[]', status = 'published', published_by = 'p-alex',
+      `UPDATE rules_versions SET rules = '[]', status = 'published', published_by = 'p-jordan',
               published_at = now()`,
       "DELETE FROM rules_versions",
-      "TRUNCATE rules_versions",
+      "TRUNCATE rules_versions CASCADE",
     ]) {
       await expect(db.query(sql), sql).rejects.toThrow(/never changes/);
     }
@@ -283,9 +288,9 @@ describe("what's saved", () => {
     await t.call("POST", "sync");
     await t.call("POST", "versions/1/publish");
     expect(await t.data.inUse("bank-assist")).toBeNull();
-    const other = "/api/desk/customers/bank-assist/rules";
-    expect((await t.call("GET", other)).body).toEqual({ connection: null, versions: [] });
-    expect((await t.call("GET", `${other}/versions/1`)).status).toBe(404);
+    expect(await t.data.connection("bank-assist")).toBeNull();
+    expect(await t.data.versions("bank-assist")).toEqual([]);
+    expect(await t.data.version("bank-assist", 1)).toBeNull();
   });
 
   it("refuses a load when someone else's finished first", async () => {
@@ -293,9 +298,9 @@ describe("what's saved", () => {
     await t.connect();
     const source = await t.data.source(ORG);
     if (!source) throw new Error("Not connected");
-    await syncRules(t.deps, { orgId: ORG, byId: "p-alex" });
+    await syncRules(t.deps, { orgId: ORG, byId: "p-jordan" });
     await expect(
-      t.data.save(ORG, source, sha("b"), 0, { rules: [], problems: ["x"] }, "p-alex"),
+      t.data.save(ORG, source, sha("b"), 0, { rules: [], problems: ["x"] }, "p-jordan"),
     ).rejects.toMatchObject({ reason: "changed-meanwhile" });
     expect(await t.data.versions(ORG)).toHaveLength(1);
   });
@@ -367,10 +372,9 @@ describe("the connection", () => {
     expect((await t.data.inUse(ORG))?.version).toMatchObject({ source: REPO, version: 1 });
   });
 
-  it("needs a sign-in, a real organisation, a connected repo and a real version", async () => {
+  it("needs a sign-in, a connected repo and a real version", async () => {
     const t = await setUp();
     expect((await t.call("GET", AT, undefined, "")).status).toBe(401);
-    expect((await t.call("GET", "/api/desk/customers/nobody/rules")).status).toBe(404);
     expect((await t.call("POST", "sync")).body).toMatchObject({ reason: "not-connected" });
     for (const number of ["1", "0", "x", "99999999999"]) {
       expect((await t.call("GET", `versions/${number}`)).status).toBe(404);

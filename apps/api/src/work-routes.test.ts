@@ -1,0 +1,345 @@
+// The five roles (#82) and taking in a design (#81), through the API as the web app uses it.
+import * as good from "@arch-desk/schemas/samples";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { DESK, WORK } from "./audiences.ts";
+import { createApp } from "./app.ts";
+import { loadConfig } from "./config.ts";
+import type { Db } from "./db.ts";
+import { designs } from "./designs.ts";
+import { memoryStore } from "./files.ts";
+import { githubApp, publicGitHub } from "./github.ts";
+import { ROLES, type Role } from "./roles.ts";
+import { rules } from "./rules.ts";
+import { signSession } from "./session.ts";
+import { fakeGitHub, testDb } from "./testing.ts";
+import { sampleRules } from "./testing-designs.ts";
+import { workRoutes } from "./work-routes.ts";
+
+const ORIGIN = "http://localhost:5173";
+const ORG = "health-assist";
+const WHOLE = `# Room bookings
+
+## Summary
+Staff book meeting rooms.
+
+## Diagram
+App to database.
+
+## Data
+Names and room numbers.
+
+## Systems
+The staff calendar.
+`;
+
+let gh: Awaited<ReturnType<typeof fakeGitHub>>;
+beforeAll(async () => {
+  gh = await fakeGitHub({
+    "example-org/bookings": {
+      installation: 5,
+      refs: { main: "c".repeat(40) },
+      files: ["docs"],
+      readme: null,
+      contents: { "docs/design.md": WHOLE, "docs/logo.svg": "<svg><path/></svg>" },
+    },
+  });
+});
+afterAll(() => gh.close());
+
+let db: Db;
+beforeEach(async () => {
+  db = await testDb();
+  // A second team, so there's someone whose designs Tom can't see.
+  await db.query(
+    "INSERT INTO people (id, name, email) VALUES ('p-ana', 'Ana Silva', 'ana@example.org')",
+  );
+  await db.query(`INSERT INTO person_roles VALUES ('p-ana', '${ORG}', 'project_team')`);
+  await db.query(
+    `INSERT INTO project_teams (id, org_id, name) VALUES ('rooms', '${ORG}', 'Rooms')`,
+  );
+  await db.query("INSERT INTO project_team_members VALUES ('rooms', 'p-ana')");
+});
+afterEach(() => db.close());
+
+const env = {
+  ENVIRONMENT: "local",
+  SESSION_KEY_APP: "a".repeat(64),
+  SESSION_KEY_DESK: "d".repeat(64),
+  COOKIE_SECURE: "false",
+  DATABASE_URL: "postgres://not-used-in-tests",
+  LOCAL_SIGN_IN: "true",
+  GITHUB_API_URL: "",
+};
+function setUp() {
+  const config = loadConfig({ ...env, GITHUB_API_URL: gh.apiUrl });
+  const github = githubApp({ ...gh, slug: "arch-desk" });
+  const app = createApp(config, db, null, github, memoryStore());
+  const call = async (person: string | null, method: string, path: string, body?: unknown) => {
+    const cookie = person ? `${WORK.cookie}=${await signSession(person, WORK, config)}` : "";
+    const form = body instanceof FormData;
+    const response = await app.request(`/api/work${path}`, {
+      method,
+      headers: {
+        Origin: ORIGIN,
+        Cookie: cookie,
+        ...(form ? {} : { "Content-Type": "application/json" }),
+      },
+      body: form ? body : body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await response.text();
+    return {
+      status: response.status,
+      body: (text ? JSON.parse(text) : null) as Record<string, unknown>,
+    };
+  };
+  const send = (person: string, files: Record<string, string>, path = "/designs") => {
+    const form = new FormData();
+    form.set("name", "Room bookings");
+    form.set("aiSystem", "false");
+    for (const [name, text] of Object.entries(files)) form.append("files", new File([text], name));
+    return call(person, "POST", path, form);
+  };
+  return { app, config, github, call, send };
+}
+
+/** A draft waiting for the architect, on a design this person submitted. */
+async function draft(byId: string, status: "open" | "fixed" = "open") {
+  const store = designs(db);
+  const at = await store.submit(
+    ORG,
+    { name: "Case summaries", teamId: "claims", aiSystem: true },
+    { ...good.design, missing: [], files: [], byId },
+  );
+  const review = await store.startReview(ORG, at.id, 1, good.review.rules);
+  const finding = {
+    ...good.finding,
+    status,
+    fixedAt: status === "fixed" ? "2026-12-22T00:00:00Z" : null,
+  };
+  const { conditions, draftedBy, draftedAt, openPoints, result, summary, tradeOffs } =
+    good.decision;
+  const decision = await store.draft(review, [finding], {
+    ...{ conditions, draftedBy, draftedAt, openPoints, result, summary, tradeOffs },
+    agents: ["security-architect@1.0.0"],
+    models: ["a-model"],
+  });
+  return { design: at.id, decision };
+}
+
+const PEOPLE: Record<Role, string> = {
+  project_team: "p-tom",
+  named_architect: "p-alex",
+  rules_owner: "p-mei",
+  risk_audit: "p-sam",
+  administrator: "p-jordan",
+};
+
+describe("the five roles", () => {
+  // Written out from docs/security.md 2, not read from the code, so a change has to be made twice.
+  const ALLOWED: Record<string, Role[]> = {
+    "GET /designs": ["project_team", "named_architect"],
+    "POST /designs": ["project_team"],
+    "GET /designs/:id": ["project_team", "named_architect"],
+    "POST /designs/:id/versions": ["project_team"],
+    "GET /decisions": ["named_architect", "risk_audit"],
+    "GET /decisions/:id": ["named_architect", "risk_audit"],
+    "POST /decisions/:id/findings/:finding/accept": ["named_architect"],
+    "POST /decisions/:id/decide": ["named_architect"],
+    "GET /exceptions": ["named_architect", "risk_audit"],
+    "POST /exceptions/:id/extend": ["named_architect"],
+    "GET /audit": ["risk_audit", "administrator"],
+    "GET /rules": ["rules_owner", "administrator"],
+    "PUT /rules/connection": ["administrator"],
+    "POST /rules/sync": ["rules_owner", "administrator"],
+    "GET /rules/published": ["project_team", "named_architect", "rules_owner"],
+    "GET /rules/versions/:number": ["rules_owner", "administrator"],
+    "GET /rules/versions/:number/diff": ["rules_owner", "administrator"],
+    "POST /rules/versions/:number/publish": ["rules_owner"],
+  };
+
+  it("refuses the wrong role on every route there is", async () => {
+    const t = setUp();
+    const { listed } = workRoutes(t.config, {
+      db,
+      files: memoryStore(),
+      rules: { rules: rules(db), github: null, publicGitHub: publicGitHub({ apiUrl: gh.apiUrl }) },
+    });
+    expect(listed.map(({ method, path }) => `${method} ${path}`).sort()).toEqual(
+      Object.keys(ALLOWED).sort(),
+    );
+    for (const [route, allowed] of Object.entries(ALLOWED)) {
+      const [method = "", pattern = ""] = route.split(" ");
+      const path = pattern.replace(":number", "1").replace(/:\w+/g, "x-1");
+      expect((await t.call(null, method, path)).status, `${route}, signed out`).toBe(401);
+      for (const role of ROLES) {
+        const { status } = await t.call(
+          PEOPLE[role],
+          method,
+          path,
+          method === "GET" ? undefined : {},
+        );
+        if (allowed.includes(role)) expect(status, `${route}, ${role}`).not.toBe(403);
+        else expect(status, `${route}, ${role}`).toBe(403);
+      }
+    }
+  });
+
+  it("reads the roles again on every request", async () => {
+    const t = setUp();
+    expect((await t.call("p-tom", "GET", "/designs")).status).toBe(200);
+    await db.query("DELETE FROM person_roles WHERE person_id = 'p-tom'");
+    expect((await t.call("p-tom", "GET", "/designs")).status).toBe(401);
+    // A session from another side of the app isn't one here.
+    const token = await signSession("p-alex", DESK, t.config);
+    const response = await t.app.request("/api/work/me", {
+      headers: { Cookie: `${WORK.cookie}=${token}` },
+    });
+    expect(response.status).toBe(401);
+  });
+
+  it("shows a project team its own designs, and says another team's isn't there", async () => {
+    const t = setUp();
+    const mine = await t.send("p-tom", { "design.md": WHOLE });
+    const theirs = await t.send("p-ana", { "design.md": WHOLE });
+    const id = theirs.body.id as string;
+    expect((await t.call("p-tom", "GET", "/designs")).body).toMatchObject([{ id: mine.body.id }]);
+    expect((await t.call("p-alex", "GET", "/designs")).body).toHaveLength(2);
+    const missing = await t.call("p-tom", "GET", "/designs/D-9999");
+    expect(missing.status).toBe(404);
+    expect(await t.call("p-tom", "GET", `/designs/${id}`)).toEqual(missing);
+    expect((await t.send("p-tom", { "design.md": WHOLE }, `/designs/${id}/versions`)).status).toBe(
+      404,
+    );
+    expect((await t.call("p-ana", "GET", `/designs/${id}`)).status).toBe(200);
+  });
+
+  it("refuses signing your own design, even to a named architect", async () => {
+    const t = setUp();
+    await sampleRules(db, ORG);
+    await db.query(`INSERT INTO person_roles VALUES ('p-tom', '${ORG}', 'named_architect')`);
+    const { decision } = await draft("p-tom", "fixed");
+    const body = { result: "approve", reasons: "Looks right." };
+    const own = await t.call("p-tom", "POST", `/decisions/${decision}/decide`, body);
+    expect(own).toMatchObject({ status: 403, body: { reason: "own-design" } });
+    const other = await t.call("p-alex", "POST", `/decisions/${decision}/decide`, body);
+    expect(other).toMatchObject({ status: 200, body: { record: { status: "signed" } } });
+  });
+
+  it("needs a sign-in from the last ten minutes to sign or accept, and shows drafts only to architects", async () => {
+    const t = setUp();
+    await sampleRules(db, ORG);
+    const { decision } = await draft("p-tom");
+    expect((await t.call("p-sam", "GET", "/decisions")).body).toEqual([]);
+    expect((await t.call("p-sam", "GET", `/decisions/${decision}`)).status).toBe(404);
+    expect((await t.call("p-alex", "GET", "/decisions")).body).toHaveLength(1);
+
+    const accept = `/decisions/${decision}/findings/F-01/accept`;
+    const until = { reason: "March release.", endsOn: "2099-01-01" };
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() - 11 * 60_000 });
+    const old = `${WORK.cookie}=${await signSession("p-alex", WORK, t.config)}`;
+    vi.useRealTimers();
+    const late = await t.app.request(`/api/work${accept}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: ORIGIN, Cookie: old },
+      body: JSON.stringify(until),
+    });
+    expect(late.status).toBe(403);
+    expect(await late.json()).toMatchObject({ reason: "sign-in-again" });
+
+    const sign = () =>
+      t.call("p-alex", "POST", `/decisions/${decision}/decide`, {
+        result: "approve",
+        reasons: "Fine.",
+      });
+    expect(await sign()).toMatchObject({ status: 409, body: { reason: "high-open" } });
+    expect((await t.call("p-alex", "POST", accept, until)).status).toBe(201);
+    expect((await sign()).status).toBe(200);
+    expect((await t.call("p-sam", "GET", "/decisions")).body).toHaveLength(1);
+    const log = (await t.call("p-sam", "GET", "/audit")).body as unknown as { action: string }[];
+    expect(log.map((each) => each.action)).toContain("decision.sign");
+  });
+});
+
+describe("taking in a design", () => {
+  it("lets one with no AI in it through, and queues its review on the rules in use", async () => {
+    const t = setUp();
+    expect((await t.send("p-tom", { "design.md": WHOLE })).body).toMatchObject({
+      missing: [],
+      review: null,
+      waiting: "No rules are published yet, so the review can't start.",
+    });
+    await sampleRules(db, ORG);
+    const sent = await t.send("p-tom", { "design.md": WHOLE });
+    expect(sent).toMatchObject({ status: 201, body: { version: 1, review: { status: "queued" } } });
+    const seen = await t.call("p-alex", "GET", `/designs/${String(sent.body.id)}`);
+    expect(seen.body).toMatchObject({
+      aiSystem: false,
+      source: { kind: "document", files: ["design.md"] },
+      files: [{ name: "design.md" }],
+      review: { rules: { source: "example-org/rules", version: 3 }, findings: [] },
+    });
+  });
+
+  it("sends one with a part missing straight back, with what to add and no review", async () => {
+    const t = setUp();
+    await sampleRules(db, ORG);
+    const sent = await t.send("p-tom", { "design.md": WHOLE.replace("## Data", "## Notes") });
+    expect(sent.body).toMatchObject({
+      missing: ["data"],
+      add: ["Data: what data it handles, and how sensitive that is."],
+      review: null,
+    });
+    expect((await db.query("SELECT 1 FROM design_reviews")).rows).toEqual([]);
+    const again = await t.send(
+      "p-tom",
+      { "design.md": WHOLE },
+      `/designs/${String(sent.body.id)}/versions`,
+    );
+    expect(again.body).toMatchObject({ version: 2, missing: [], review: { status: "queued" } });
+  });
+
+  it("takes a diagram file, and says what else it needs", async () => {
+    const t = setUp();
+    const sent = await t.send("p-tom", { "flow.mmd": "flowchart LR\n App --> Database" });
+    expect(sent.body.missing).toEqual(["summary", "data", "systems"]);
+    const seen = await t.call("p-tom", "GET", `/designs/${String(sent.body.id)}`);
+    expect(seen.body.source).toMatchObject({ kind: "diagram" });
+  });
+
+  it("reads one from a repo, at one commit", async () => {
+    const t = setUp();
+    const design = { name: "Bookings", aiSystem: false, repo: "example-org/bookings" };
+    const sent = await t.call("p-tom", "POST", "/designs", design);
+    expect(sent.body).toMatchObject({ missing: [] });
+    const seen = await t.call("p-tom", "GET", `/designs/${String(sent.body.id)}`);
+    expect(seen.body.source).toEqual({
+      kind: "repo",
+      repo: "example-org/bookings",
+      commit: "c".repeat(40),
+      files: ["docs/design.md"],
+    });
+    const none = await t.call("p-tom", "POST", "/designs", { ...design, repo: "example-org/nope" });
+    expect(none.status).toBe(409);
+    const bad = await t.call("p-tom", "POST", "/designs", { ...design, path: "../secrets" });
+    expect(bad.status).toBe(400);
+  });
+
+  it("says why when it can't read what was sent", async () => {
+    const t = setUp();
+    expect((await t.send("p-tom", {})).body.error).toBe("Add at least one file.");
+    expect((await t.send("p-tom", { "photo.png": "x" })).body.error).toMatch(/can't be read/);
+    expect((await t.send("p-tom", { "a.md": "x".repeat(10_100_000) })).status).toBe(413);
+    expect((await t.send("p-tom", { "a.md": "x".repeat(400_001) })).body.error).toMatch(/too long/);
+  });
+
+  it("stays shut without the demo's sign-in", async () => {
+    const config = loadConfig({ ...env, LOCAL_SIGN_IN: "false" });
+    const app = createApp(config, db, null, null, memoryStore());
+    const signIn = await app.request("/api/work/test-sign-in", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: ORIGIN },
+      body: JSON.stringify({ account: "administrator" }),
+    });
+    expect(signIn.status).toBe(401);
+  });
+});

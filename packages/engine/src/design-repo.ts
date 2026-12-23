@@ -12,7 +12,12 @@ const USUAL = ["", "docs", "design", "docs/design", "architecture", "docs/archit
  * usual places. The caller pins the reader to a commit.
  */
 export async function readDesignRepo(reader: RepoReader, path?: string): Promise<DesignFile[]> {
-  const named = path === undefined ? null : repoPath(path);
+  let named: string | null;
+  try {
+    named = path === undefined ? null : repoPath(path);
+  } catch {
+    throw new Unreadable(`${path ?? ""} isn't a path in the repo.`);
+  }
   const paths: string[] = [];
   if (named && READABLE.test(named)) paths.push(named);
   else {

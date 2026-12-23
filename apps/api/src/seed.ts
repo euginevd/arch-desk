@@ -19,6 +19,9 @@ export const DEMO_PEOPLE = [
     architect: false,
   },
   { id: "p-tom", name: "Tom Walsh", email: "tom@health-assist.example", architect: false },
+  { id: "p-mei", name: "Mei Tanaka", email: "mei@health-assist.example", architect: false },
+  { id: "p-sam", name: "Sam Okafor", email: "sam@health-assist.example", architect: false },
+  { id: "p-jordan", name: "Jordan Lee", email: "jordan@health-assist.example", architect: false },
   { id: "p-alex", name: "Alex Reid", email: "alex@arcvault.example", architect: true },
 ] as const;
 
@@ -26,6 +29,14 @@ const DEMO_MEMBERSHIPS = [
   { personId: "p-priya", orgId: "health-assist", role: "customer_admin" },
   { personId: "p-priya", orgId: "bank-assist", role: "customer_member" },
   { personId: "p-tom", orgId: "health-assist", role: "customer_member" },
+] as const;
+
+const DEMO_ROLES = [
+  { personId: "p-tom", role: "project_team" },
+  { personId: "p-alex", role: "named_architect" },
+  { personId: "p-mei", role: "rules_owner" },
+  { personId: "p-sam", role: "risk_audit" },
+  { personId: "p-jordan", role: "administrator" },
 ] as const;
 
 const DEMO_SYSTEMS = [
@@ -66,6 +77,18 @@ export async function seedDemo(db: Db): Promise<void> {
         [each.personId, each.orgId, each.role],
       );
     }
+    for (const each of DEMO_ROLES) {
+      await tx.query(
+        "INSERT INTO person_roles (person_id, org_id, role) VALUES ($1, 'health-assist', $2) ON CONFLICT DO NOTHING",
+        [each.personId, each.role],
+      );
+    }
+    await tx.query(
+      "INSERT INTO project_teams (id, org_id, name) VALUES ('claims', 'health-assist', 'Claims') ON CONFLICT DO NOTHING",
+    );
+    await tx.query(
+      "INSERT INTO project_team_members (team_id, person_id) VALUES ('claims', 'p-tom') ON CONFLICT DO NOTHING",
+    );
     for (const system of DEMO_SYSTEMS) {
       await tx.query(
         `INSERT INTO ai_systems (id, org_id, name, description)

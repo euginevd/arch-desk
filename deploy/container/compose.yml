@@ -43,6 +43,10 @@ services:
       GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
       GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-arcvault-desk}
+      # Uploaded designs.
+      FILES_DIR: /data/files
+    volumes:
+      - design-files:/data/files
     depends_on:
       postgres: { condition: service_healthy }
     ports:
@@ -96,3 +100,4 @@ services:
 
 volumes:
   postgres-data:
+  design-files:

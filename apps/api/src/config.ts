@@ -66,6 +66,8 @@ const EnvSchema = z
       .default("arcvault-desk"),
     // Only for tests, or GitHub Enterprise.
     GITHUB_API_URL: optional.pipe(z.url().optional()),
+    // Where uploaded designs are kept.
+    FILES_DIR: z.string().min(1).default("data/files"),
     // Session cookies are Secure everywhere but plain-http localhost.
     COOKIE_SECURE: z
       .enum(["true", "false"])

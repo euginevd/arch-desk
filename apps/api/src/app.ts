@@ -25,11 +25,12 @@ import {
 } from "@arch-desk/assurance";
 import { z } from "zod";
 import { type Person, testAccounts } from "./accounts.ts";
-import { type Audience, AUDIENCES } from "./audiences.ts";
+import { type Audience, AUDIENCES, WORK } from "./audiences.ts";
 import { catalogueView, FEATURES } from "./catalogue.ts";
 import type { Config } from "./config.ts";
 import { type Sealer, sealerFrom } from "./crypto.ts";
 import type { Db } from "./db.ts";
+import { type FileStore, folderStore } from "./files.ts";
 import { type GitHub, githubFrom, publicGitHub } from "./github.ts";
 import { engineStatus } from "./jobs.ts";
 import { repo, type Repo } from "./repo.ts";
@@ -44,7 +45,7 @@ import { buildPack, packTrace, sha256 } from "./pack.ts";
 import { type Prepare, preparer } from "./prepare.ts";
 import type { Runner } from "./runner.ts";
 import { ownPasskeyRoutes, passkeyData, publicPasskeyRoutes } from "./passkeys.ts";
-import { rulesRoutes } from "./rules-routes.ts";
+import { rules } from "./rules.ts";
 import { readSessionClaims, signSession } from "./session.ts";
 import {
   AddSystemSchema,
@@ -55,6 +56,7 @@ import {
   setEndpoint,
 } from "./system-routes.ts";
 import { type System, systems, type Systems } from "./systems.ts";
+import { SIGN_FRESH_SECONDS, workRoutes } from "./work-routes.ts";
 
 interface Env {
   /** signedInAt: when this session was issued, in Unix seconds. Signing off needs a recent one. */
@@ -103,9 +105,6 @@ const SignSchema = z.strictObject({
 });
 
 const TEAM_OFF = "Assurance Team is switched off for this organisation.";
-
-/** Signing off needs a sign-in from the last ten minutes. */
-export const SIGN_FRESH_SECONDS = 10 * 60;
 
 const DecideProposalSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("approved") }),
@@ -543,10 +542,6 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       });
       return c.json(change);
     });
-
-    // The organisation's own rules: where they come from, each version, and the one in use.
-    const openRepos = publicGitHub({ apiUrl: config.GITHUB_API_URL });
-    rulesRoutes({ ...deps, routes, publicGitHub: openRepos, actor: (c) => c.get("person").id });
 
     routes.get("/changes", async (c) => c.json(await data.changes()));
 
@@ -1124,6 +1119,7 @@ export function createApp(
   db: Db,
   runner: Runner | null = null,
   github: GitHub | null = githubFrom(config),
+  files: FileStore = folderStore(config.FILES_DIR),
 ): Hono<Env> {
   const deps: Deps = {
     db,
@@ -1164,6 +1160,18 @@ export function createApp(
   for (const audience of AUDIENCES) {
     app.route(audience.prefix, audienceRoutes(audience, config, deps));
   }
+  app.route(
+    WORK.prefix,
+    workRoutes(config, {
+      db,
+      files,
+      rules: {
+        rules: rules(db),
+        github,
+        publicGitHub: publicGitHub({ apiUrl: config.GITHUB_API_URL }),
+      },
+    }).routes,
+  );
   app.notFound((c) => c.json({ error: "Not found." }, 404));
   app.onError((error, c) => {
     // A refusal the middleware raised (such as a cross-site post) keeps its own status.

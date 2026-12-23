@@ -38,6 +38,14 @@ const ACCOUNTS: Record<Audience["id"], readonly TestAccount[]> = {
     { key: "customer-admin", label: "Customer admin", personId: "p-priya" },
     { key: "customer-member", label: "Customer member", personId: "p-tom" },
   ],
+  // One for each role, so anyone trying the demo can see what each can do.
+  work: [
+    { key: "project-team", label: "Project team", personId: "p-tom" },
+    { key: "named-architect", label: "Named architect", personId: "p-alex" },
+    { key: "rules-owner", label: "Rules owner", personId: "p-mei" },
+    { key: "risk-audit", label: "Risk and audit", personId: "p-sam" },
+    { key: "administrator", label: "Administrator", personId: "p-jordan" },
+  ],
   desk: [{ key: "architect", label: "Architect", personId: "p-alex" }],
 };
 
