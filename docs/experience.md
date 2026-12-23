@@ -14,7 +14,7 @@ The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the 
 | Home changed with the person's role | Each portal has its own first page |
 | One demo user, Casey, with every role | One demo person on each portal's sign-in page: Sam, Alex and Jordan. Casey is still in the menu under your name |
 | Decisions and Standards on the architect's menu | Off it. Links, search and the assistant open them |
-| Rules connection and Audit log in Settings | On Standards and Audit, in the Admin portal |
+| Rules connection and Audit log in Settings | Connections, under Platform, and Audit log, under Governance, in the Admin portal |
 | Go-live testing on the menu | Go-live, in the Architect portal, while Assurance Team is switched on |
 | No page for what the agents wrote to a project team | Messages, inside each design. Home says what's waiting |
 | A form to send in a design | Upload one, or draft one with Desk, and see only what's missing |
@@ -41,13 +41,14 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | --- | --- | --- |
 | Requester | Home, Designs | A project team |
 | Architect | Home, Reviews, Decisions, Go-live, Portfolio | A named architect |
-| Admin | Overview, Agents, Standards, Security, Audit | An administrator. A rules owner sees only Standards, and risk and audit sees only Audit |
+| Admin | Overview, Platform, AI operations, Governance | An administrator. A rules owner sees Connections and Standards, and risk and audit sees the Decision log and Audit log |
 
 - **More than one role:** someone whose roles open two or three portals changes between them under the name at the top left.
 - **Another portal's address:** opens the person's own first page. A design's address opens it in whichever portal they have.
 - **Off the menu:** Standards for an architect, Standards for a project team, and Decisions for risk and audit. Links, search and the assistant open them.
 - **Search:** finds a page or a design, and words inside a design, from every page of the Architect and Admin portals. A requester has a filter on Designs instead. Anyone can ask the assistant a question across the designs they may see, such as which ones hold data overseas.
-- **Settings** is an icon at the top right of the Admin portal ([2.5](#25-settings)).
+- **Admin's sections** each have a second bar with their pages ([2.5](#25-admin-sections)).
+- **Library** is in the menu under a person's name, and at the bottom of a standard's page. It lists every published standard, pattern and template by topic, folded, with a search. Nobody changes anything there.
 - **Portfolio** is on the architect's menu only while Portfolio Team is switched on ([2.11](#211-portfolio)).
 - **Reviews and Decisions** are on the menu only while Architecture Team is switched on. Links to a design or a past decision still open it. Home is shared by the three teams and shows only what belongs to the ones that are on.
 - **Go-live** shows only while Assurance Team is switched on. A project team has no menu item for it: its design's page opens its part, and Home says when it's waiting on the team ([5](#5-go-live)).
@@ -92,18 +93,24 @@ An architect has it on the menu. An administrator, and risk and audit, see only 
 
 Until it's published, reviews keep using the old version. A signed decision always keeps the version it used.
 
-### 2.5 Settings
+### 2.5 Admin sections
 
-The organisation sets up its workspace here, and only an administrator opens it. A menu down the left has four sections:
+One Admin role opens all three sections for now.
 
-| Section | What it holds |
+| Section | Its pages |
 | --- | --- |
-| Workspace | The company's name and logo. The name shows under the person's own at the top right. The arch-desk name and logo stay the same |
-| Teams and agents | The teams, with each team's agents and what each one does. Architecture Team is always on, and an add-on has a switch |
-| People and roles | Add a person, change someone's roles, and see what each of the five roles can do |
-| AI model | The list of models, which one is in use, and whether each is "Accuracy tested" or "Not tested yet". Only a tested one can be switched to, and an untested one can be tested ([Architecture 6](architecture.md#6-models)). The monthly budget is here too |
+| Platform | Products, People and roles, Connections, Workspace |
+| AI operations | Agents, AI model, Accuracy, Security, Versions, Cost |
+| Governance | Standards, Templates, Decision log, Audit log |
 
-The rules connection is on Standards ([2.4](#24-standards)) and the audit log is on Audit ([2.10](#210-security-and-audit)). Old links to them still work.
+- **Products:** Architecture Team, Assurance Team and Portfolio Team each have a switch. One always stays on. Switching one off takes its pages off the menus, and its records stay.
+- **People and roles:** add a person, change someone's roles, and see what each role can do.
+- **Connections:** where the standards come from, and where a signed design can be published. GitHub is the only one built. Confluence, SharePoint and Notion say "Not connected", and uploading files says "Coming later".
+- **Workspace:** the company's name and logo. The arch-desk name and logo stay the same.
+- **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Accuracy tested". Only a tested one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.
+- **Templates:** the four templates, their versions and downloads, and the switch for copying the prompt.
+
+Links to the old addresses still work.
 
 ### 2.6 Assistant
 

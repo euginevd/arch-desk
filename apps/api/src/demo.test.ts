@@ -7,7 +7,7 @@ import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
 import type { Said } from "./conversation.ts";
 import { AML_AGENTS, DEMO_RULES } from "./demo-data.ts";
-import { inDays, loadDemoThreats, loadDemoWork, NO_MODEL, startDemo } from "./demo.ts";
+import { inDays, loadDemoAml, loadDemoThreats, loadDemoWork, NO_MODEL, startDemo } from "./demo.ts";
 import { loadDemoGoLive } from "./demo-go-live.ts";
 import { designs, type DesignSummary } from "./designs.ts";
 import { enrol } from "./enrol.ts";
@@ -359,6 +359,23 @@ describe("the demo's data", () => {
     await db.query("DELETE FROM person_roles WHERE person_id = 'p-priya'");
     expect(await loadDemoWork(db, memoryStore())).toBe(false);
     expect(await count("designs")).toBe(0);
+  });
+
+  it("gives an older demo the AML design's whole story once, and keeps what it has", async () => {
+    // A demo loaded before there was a second version.
+    await db.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.load-bank')", [ORG]);
+    await load();
+    const { rows } = await db.query<{ id: string }>("SELECT id FROM designs WHERE name = $1", [
+      AML_AGENTS.name,
+    ]);
+    expect(rows).toHaveLength(1);
+    const id = rows[0]?.id ?? "";
+    expect(await designs(db).version(ORG, id, 2)).not.toBeNull();
+    expect(await threatModels(db).current(ORG, id, 2)).not.toBeNull();
+    const before = await count("designs");
+    await load();
+    expect(await loadDemoAml(db, memoryStore())).toBe(false);
+    expect(await count("designs")).toBe(before);
   });
 
   describe("its threat model", () => {
