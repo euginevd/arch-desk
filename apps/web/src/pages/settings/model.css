@@ -1,0 +1,107 @@
+/* Settings, AI model. */
+
+.model-list > li {
+  padding: 13px 0;
+  border-top: 1px solid var(--line-2);
+}
+
+.model-list > li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.model-list > li:last-child {
+  padding-bottom: 0;
+}
+
+.model-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.model-row > :first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.model-row b {
+  font-weight: 500;
+}
+
+.model-row small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.model-row .row-end {
+  gap: 6px 10px;
+}
+
+.model-scores {
+  margin-top: 6px;
+  font-size: var(--text-small);
+}
+
+.model-scores summary {
+  width: fit-content;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.model-scores ul {
+  margin-top: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-small);
+  background: var(--bg-work);
+}
+
+.model-scores li {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  gap: 2px 14px;
+  padding: 4px 0;
+}
+
+.model-note {
+  margin: -10px 6px 24px;
+}
+
+.model-back {
+  margin-top: 8px;
+}
+
+.model-progress,
+.budget-spent {
+  margin: 8px 0;
+}
+
+.budget-kinds {
+  margin: 8px 0 14px;
+}
+
+.budget-form {
+  display: grid;
+  gap: 12px;
+}
+
+.budget-form .field {
+  width: min(100%, 380px);
+}
+
+.budget-form .notice {
+  margin: 0;
+}
+
+.dialog > p + .notice {
+  margin: 12px 0 0;
+}
+
+@media (max-width: 480px) {
+  .model-scores li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
