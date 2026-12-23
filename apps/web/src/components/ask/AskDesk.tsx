@@ -31,8 +31,7 @@ export function AskDeskButton({ desk }: { desk: DeskState }) {
       onClick={desk.open ? desk.close : desk.show}
     >
       <AssistantMark size={22} />
-      <span className="ask-pill-label">Ask the desk</span>
-      <span className="ask-tag">AI</span>
+      <span className="ask-pill-label">Ask the desk</span> <span className="ask-tag">AI</span>
     </button>
   );
 }

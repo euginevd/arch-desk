@@ -248,7 +248,7 @@ export function Running({ facts, onHandled }: RunningProps) {
   const { changes } = facts;
   return (
     <>
-      <Figures items={figuresFor(facts)} />
+      <Figures label="How arch-desk is running" items={figuresFor(facts)} />
       <ListHead title="Needs a look" waiting={look.length} />
       {look.length ? (
         <WorkRows label="Needs a look" rows={look} />

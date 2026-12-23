@@ -255,7 +255,7 @@ describe("an administrator's Home", () => {
     ],
   };
   const figures = async () =>
-    [...(await screen.findByRole("navigation", { name: "At a glance" })).children].map(
+    [...(await screen.findByRole("navigation", { name: "How arch-desk is running" })).children].map(
       (each) => each.textContent,
     );
   const health = () =>

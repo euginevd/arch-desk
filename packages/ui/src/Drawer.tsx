@@ -36,7 +36,7 @@ export function Drawer({
   const box = useRef<HTMLElement>(null);
   useOverlay(box, { onClose, trap: modal });
   const panel = (
-    <aside
+    <section
       ref={box}
       className={classes("drawer", !modal && "floating")}
       role={modal ? "dialog" : undefined}
@@ -54,7 +54,7 @@ export function Drawer({
       </header>
       <div className="drawer-body">{children}</div>
       {footer && <footer className="drawer-foot">{footer}</footer>}
-    </aside>
+    </section>
   );
   return createPortal(
     modal ? (

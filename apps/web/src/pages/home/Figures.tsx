@@ -8,9 +8,15 @@ export interface Figure {
 }
 
 /** A row of large figures, each with what it counts. */
-export function Figures({ items }: { items: readonly Figure[] }) {
+export function Figures({
+  items,
+  label = "At a glance",
+}: {
+  items: readonly Figure[];
+  label?: string;
+}) {
   return (
-    <nav className="figures" aria-label="At a glance">
+    <nav className="figures" aria-label={label}>
       {items.map(({ n, says, to, hot }) => {
         const inside = (
           <>

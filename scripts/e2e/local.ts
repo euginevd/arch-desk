@@ -82,6 +82,7 @@ for (let run = 1; run <= RUNS; run++) {
     },
   });
   const config = loadConfig({
+    WEB_ORIGINS: WEB,
     ENVIRONMENT: "local",
     LOCAL_SIGN_IN: "true",
     SEED_DEMO: "true",
@@ -141,6 +142,7 @@ for (let run = 1; run <= RUNS; run++) {
       endpoint: stub.origin,
       token: "M-1001",
       repo: { repo: "euginevd/health-assist", ref: "main" },
+      webOrigin: WEB,
       phaseSeconds: 60,
     };
     const started = Date.now();
