@@ -1,5 +1,6 @@
 import { AssistantMark, classes } from "@arch-desk/ui";
 import type { CSSProperties, ReactNode } from "react";
+import { TEAMS } from "../teams";
 import { AgentIcon } from "./AgentIcon";
 import { PersonIcon } from "./PersonIcon";
 import { fade } from "./scene-clock";
@@ -8,13 +9,7 @@ import { fade } from "./scene-clock";
 // Nothing in one shows as done before it is: each part is worked out from where the story is up to.
 
 /** The AI reviewers, in the order every picture has them. "Architect" is only for people. */
-export const REVIEWERS = [
-  ["enterprise-architect", "Enterprise reviewer"],
-  ["domain-architect", "Domain reviewer"],
-  ["solution-architect", "Solution reviewer"],
-  ["security-architect", "Security reviewer"],
-  ["chief-architect", "Chief reviewer"],
-] as const;
+export const REVIEWERS = TEAMS.architecture.agents;
 export type Reviewer = (typeof REVIEWERS)[number][0];
 
 /** A place in a picture, across and down. */
