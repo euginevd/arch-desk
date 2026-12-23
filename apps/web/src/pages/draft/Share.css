@@ -1,0 +1,21 @@
+.share {
+  display: grid;
+  margin-top: 14px;
+}
+
+.share > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-2);
+}
+
+.share li > span:not(.avatar) {
+  display: grid;
+}
+
+.share small {
+  color: var(--ink-2);
+}

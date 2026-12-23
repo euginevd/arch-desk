@@ -131,7 +131,7 @@ function All({ api, unread }: PageProps) {
   );
 }
 
-/** Drafts nobody has sent yet. Only the person who started one sees it. */
+/** Drafts nobody has sent yet. The person who started one sees it, and anyone they share it with. */
 function Unsent({ drafts }: { drafts: readonly DraftRow[] }) {
   if (!drafts.length) return null;
   return (
@@ -155,6 +155,7 @@ function Unsent({ drafts }: { drafts: readonly DraftRow[] }) {
                 <small>
                   {each.next && "Next version, "}
                   {each.next ? "last" : "Last"} changed {day(each.at)}
+                  {each.by && `, shared by ${each.by}`}
                 </small>
               </span>
             </a>

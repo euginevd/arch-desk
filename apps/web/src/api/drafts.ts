@@ -18,6 +18,8 @@ const DraftSectionSchema = z.object({
   was: z
     .object({ under: z.array(z.string()), moved: z.boolean(), reworded: z.boolean() })
     .nullable(),
+  /** Who else on the draft had the last word on it. */
+  changedBy: z.string().nullable(),
 });
 export type DraftSection = z.infer<typeof DraftSectionSchema>;
 
@@ -92,6 +94,7 @@ export const SectionChangeSchema = z.object({
 });
 export type SectionChange = z.infer<typeof SectionChangeSchema>;
 
+const NamedSchema = z.object({ id: z.string(), name: z.string() });
 const DraftSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -102,7 +105,15 @@ const DraftSchema = z.object({
   pictures: z.boolean(),
   sections: z.array(DraftSectionSchema),
   resolve: z.array(ToResolveSchema),
-  people: z.array(z.object({ id: z.string(), name: z.string() })),
+  people: z.array(NamedSchema),
+  sharing: z.object({
+    /** This person started it. Only they share it, submit it and delete it. */
+    mine: z.boolean(),
+    by: NamedSchema,
+    with: z.array(NamedSchema),
+    /** Who else could be added. */
+    others: z.array(NamedSchema),
+  }),
   /** What Desk did with the document that was sent, once it's in the template. */
   rewrite: z.object({ template: z.string().nullable(), left: z.array(LeftSchema) }).nullable(),
   /** The signed design it was started from. */
@@ -176,6 +187,8 @@ const DraftRowSchema = z.object({
   toResolve: z.number(),
   /** The next version of a design that has been sent in. */
   next: z.boolean(),
+  /** Who shared it, or null when this person started it. */
+  by: z.string().nullable(),
   at: z.string(),
 });
 export type DraftRow = z.infer<typeof DraftRowSchema>;
@@ -238,7 +251,8 @@ export function createDrafts(call: Call) {
       return DraftSchema.parse(await call(BASE, { method: "POST", body: form }));
     },
     details: (id: string, to: NewDesign) => draft(at(BASE, id), "PUT", to),
-    write: (id: string, section: string, what: Write) =>
+    /** `was` is what the section said on the page, so nobody writes over someone else's words. */
+    write: (id: string, section: string, what: Write & { was?: string | null }) =>
       draft(at(BASE, id, "sections", section), "PUT", what),
     ask: (id: string, said: string | null, section: string | null = null) =>
       draft(at(BASE, id, "ask"), "POST", { said, section }),
@@ -272,10 +286,15 @@ export function createDrafts(call: Call) {
     reuse: (id: string, design: string) => draft(at(BASE, id, "reuse"), "POST", { design }),
     choose: (id: string, heading: string, use: "mine" | "theirs") =>
       draft(at(BASE, id, "changes"), "PUT", { heading, use }),
-    /** They've said it's correct. Nothing goes without that. */
-    send: async (id: string) =>
+    /** Lets someone on the team open it and work on it, or stops them. */
+    share: async (id: string, person: string, on: boolean) =>
+      DraftSchema.parse(
+        await call(at(BASE, id, "people", person), { method: on ? "PUT" : "DELETE" }),
+      ),
+    /** They've said it's correct. `read` is when the draft they read was last changed. */
+    send: async (id: string, read: string) =>
       ReceivedSchema.parse(
-        await call(at(BASE, id, "send"), { method: "POST", json: { correct: true } }),
+        await call(at(BASE, id, "send"), { method: "POST", json: { correct: true, read } }),
       ),
     remove: async (id: string) => {
       await call(at(BASE, id), { method: "DELETE" });

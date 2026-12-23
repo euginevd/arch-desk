@@ -278,6 +278,8 @@ describe("the five roles", () => {
         "POST /drafts/:id/findings/:finding/fix",
         "POST /drafts/:id/findings/:finding/pass",
         "POST /drafts/:id/found",
+        "PUT /drafts/:id/people/:person",
+        "DELETE /drafts/:id/people/:person",
         "PUT /drafts/:id/changes",
         "POST /drafts/:id/check",
         "POST /drafts/:id/reuse",
