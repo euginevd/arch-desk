@@ -1,125 +1,187 @@
+import type { CSSProperties } from "react";
 import {
   DesignSheet,
   type Point,
+  REVIEWERS,
   SceneAgent,
   SceneFrame,
+  SceneGroup,
   SceneLabel,
   SceneMark,
   ScenePerson,
   SceneSignature,
+  SceneStep,
+  type StepState,
   swing,
   VIEW,
 } from "./scene";
 import { between, useSceneClock } from "./scene-clock";
 
-// The Architect portal's sign-in picture. Four specialists read a design at once, each sends what it
-// found to the chief, the chief drafts the decision, then Alex adds a condition and signs it.
+// The Architect portal's sign-in picture. Four specialist reviewers assess a design at once, each
+// sends what it found to the Chief, and the Chief puts the findings in one place. Then it's Alex's
+// turn: three choices, the same three as the signing page, and nothing is signed until Alex picks.
 
-const DESIGN: Point = [84, 344];
-const CHIEF: Point = [314, 344];
-const DRAFT: Point = [504, 336];
-const ALEX: Point = [676, 344];
+const TOP = 78;
+const ROW = 340;
+const DESIGN: Point = [56, ROW];
+const FINDINGS: Point = [236, ROW];
+const ALEX: Point = [428, ROW];
+const CHIEF: Point = [644, TOP];
+/** Under a reviewer's name. */
+const UNDER = 168;
 
-/** What each one finds is a line on the draft, in the same colour. */
-const SPECIALISTS = (
-  [
-    ["enterprise-architect", 116, "good"],
-    ["domain-architect", 292, "good"],
-    ["solution-architect", 468, "warn"],
-    ["security-architect", 644, "bad"],
-  ] as const
-).map(([agent, x, found], index) => ({
-  agent,
-  found,
-  at: [x, 84] as Point,
-  /** The design's way up to it, and its finding's way down to the chief. */
-  reads: swing([DESIGN[0], DESIGN[1] - 44], [x, 156]),
-  tells: swing([x, 168], [CHIEF[0], CHIEF[1] - 56]),
-  late: index * 420,
-}));
+/** What each one finds is a line of the findings, in the same colour. */
+const FOUND = ["good", "good", "warn", "warn"] as const;
+const SPECIALISTS = REVIEWERS.slice(0, 4).map(([agent], index) => {
+  const x = 84 + index * 124;
+  return {
+    agent,
+    found: FOUND[index] ?? "good",
+    at: [x, TOP] as Point,
+    /** The design's way up to it, and its finding's way across to the Chief. */
+    reads: swing([DESIGN[0], ROW - 44], [x, UNDER]),
+    tells: hang(x, CHIEF[0]),
+    late: index * 420,
+  };
+});
+const [chief] = REVIEWERS[4];
+/** The Chief's way down to the findings. */
+const WRITES = swing([CHIEF[0], UNDER], [FINDINGS[0], ROW - 66]);
+
+const CHOICES = [
+  { says: "Sign", at: [652, ROW - 42] },
+  { says: "Sign with conditions", at: [652, ROW], picked: true },
+  { says: "Send back", at: [652, ROW + 42] },
+] as const;
 
 // When each part starts, in milliseconds.
-const READS = 1000;
+const READS = 1500;
 const READ = 1500;
-const TELLS = 4400;
-const TOLD = 1200;
-const DRAFTS = 7100;
+const TELLS = 5000;
+const TOLD = 1300;
+const WRITING = 7800;
 const LINE = 420;
-const OPENS = 9500;
-const ADDS = 10_300;
-const SIGNS = 12_000;
-const SIGNED = 13_000;
-const LOOP = 16_000;
+const WRITTEN = 10_000;
+const OPENS = 11_000;
+const PICKS = 13_400;
+const SIGNS = 15_000;
+const SIGNED = 16_100;
+const LOOP = 19_600;
 
 const STEPS = [
-  { until: READS, says: "A design comes in" },
-  { until: TELLS, says: "Four specialist architects read it" },
-  { until: DRAFTS, says: "Each sends its findings to the chief" },
-  { until: OPENS, says: "The chief drafts a decision" },
-  { until: SIGNS - 200, says: "Alex reads it and adds a condition" },
-  { until: LOOP, says: "Alex signs it" },
+  { until: READS, says: "A design arrives for review" },
+  { until: TELLS, says: "Four specialist reviewers assess the design" },
+  { until: WRITING, says: "Each specialist sends its findings to the Chief reviewer" },
+  { until: WRITTEN, says: "Chief reviewer consolidates the findings" },
+  { until: PICKS, says: "Review complete. Decision required." },
+  { until: SIGNS, says: "Alex decides: sign, with conditions" },
+  { until: SIGNED, says: "Alex signs the decision" },
+  { until: LOOP, says: "Decision made and signed by Alex" },
 ];
 
 export function ReviewScene() {
-  const now = useSceneClock(LOOP, LOOP - 1);
-  const drafting = between(now, DRAFTS - 300, DRAFTS + 200);
-  const adding = between(now, ADDS, ADDS + 700);
+  const now = useSceneClock(LOOP);
+  const sheet = between(now, WRITING, WRITING + 500);
+  const picked = now >= PICKS;
+  const signed = now >= SIGNED;
+  const stateOf = (pick: boolean): StepState =>
+    !pick || !picked ? "waiting" : signed ? "done" : "now";
   return (
-    <SceneFrame now={now} steps={STEPS}>
+    <SceneFrame now={now} loop={LOOP} steps={STEPS}>
+      <svg className="scene-still" viewBox={VIEW}>
+        <path className="scene-bracket" d="M30 40V28a8 8 0 0 1 8 -8H502a8 8 0 0 1 8 8V40" />
+        <path className="scene-bracket" d="M590 40V28a8 8 0 0 1 8 -8H690a8 8 0 0 1 8 8V40" />
+      </svg>
       <svg viewBox={VIEW}>
         <path
           className="journey-path"
-          d={`M${String(CHIEF[0])} ${String(CHIEF[1])}H${String(ALEX[0])}`}
+          d={`M${String(FINDINGS[0])} ${String(ROW)}H${String(ALEX[0])}`}
         />
-        {SPECIALISTS.map(({ agent, reads, tells, late }) => {
-          const start = READS + late;
-          const read = between(now, start, start + READ);
-          const told = between(now, TELLS + late, TELLS + late + TOLD);
-          return (
-            <g key={agent}>
-              <path
-                className="scene-flow"
-                d={reads.d}
-                pathLength={1}
-                strokeDasharray="1"
-                strokeDashoffset={1 - read}
-                opacity={1 - between(now, TELLS - 400, TELLS + 200)}
-              />
-              <path
-                className="scene-flow"
-                d={tells.d}
-                pathLength={1}
-                strokeDasharray="1"
-                strokeDashoffset={1 - told}
-                opacity={1 - between(now, DRAFTS - 400, DRAFTS + 300)}
-              />
-            </g>
-          );
-        })}
-        <path
-          className="journey-trail"
-          d={`M${String(CHIEF[0])} ${String(CHIEF[1])}H${String(ALEX[0])}`}
-          pathLength={1}
-          strokeDasharray="1"
-          strokeDashoffset={1 - 0.52 * drafting - 0.48 * between(now, OPENS, ADDS)}
+        {SPECIALISTS.map(({ agent, reads, tells, late }) => (
+          <g key={agent}>
+            <Flow
+              d={reads.d}
+              drawn={between(now, READS + late, READS + late + READ)}
+              gone={between(now, TELLS - 500, TELLS)}
+            />
+            <Flow
+              d={tells.d}
+              drawn={between(now, TELLS + late, TELLS + late + TOLD)}
+              gone={between(now, WRITING - 300, WRITING + 300)}
+            />
+          </g>
+        ))}
+        <Flow
+          d={WRITES.d}
+          drawn={between(now, WRITING - 200, WRITING + 500)}
+          gone={between(now, WRITTEN, WRITTEN + 500)}
+        />
+        <Flow
+          d={`M${String(FINDINGS[0])} ${String(ROW)}H${String(ALEX[0])}`}
+          drawn={between(now, WRITTEN, OPENS)}
+          gone={0}
+        />
+        <Flow
+          d={`M${String(ALEX[0])} ${String(ROW)}H566`}
+          drawn={between(now, PICKS - 500, PICKS)}
+          gone={0}
         />
         <g transform={`translate(${DESIGN.join(" ")})`}>
           <DesignSheet />
         </g>
+        {sheet > 0 && (
+          <g
+            className="journey-page"
+            opacity={sheet}
+            transform={`translate(${FINDINGS.join(" ")})`}
+          >
+            <rect x="-46" y="-56" width="92" height="112" rx="11" />
+            {SPECIALISTS.map(({ agent, found }, index) => {
+              const y = -33 + index * 22;
+              const from = WRITING + 400 + index * LINE;
+              return (
+                <g key={agent}>
+                  <circle
+                    className={`scene-dot ${found}`}
+                    cx="-29"
+                    cy={y}
+                    r={4.5 * between(now, from, from + 200)}
+                  />
+                  <Line
+                    y={y}
+                    to={index % 2 ? 20 : 30}
+                    drawn={between(now, from + 100, from + LINE)}
+                  />
+                </g>
+              );
+            })}
+          </g>
+        )}
       </svg>
+      <SceneGroup at={[270, 20]}>Specialist reviewers</SceneGroup>
+      <SceneGroup at={[CHIEF[0], 20]}>Chief</SceneGroup>
       {SPECIALISTS.map(({ agent, at, late }) => (
-        <SceneAgent key={agent} agent={agent} at={at} lit={now >= READS + late + READ - 300} />
+        <SceneAgent key={agent} agent={agent} at={at} lit={now >= READS + late + READ - 200} />
       ))}
-      <SceneAgent
-        agent="chief-architect"
-        at={[CHIEF[0], CHIEF[1] + 27]}
-        lit={now >= TELLS + TOLD}
-      />
-      <SceneLabel at={[DESIGN[0], DESIGN[1] + 66]}>Design</SceneLabel>
-      <SceneLabel at={[DRAFT[0], DRAFT[1] + 88]} shown={drafting > 0.5}>
-        {now >= SIGNED ? "Signed decision" : "Draft decision"}
+      <SceneAgent agent={chief} at={CHIEF} lit={now >= TELLS + TOLD - 100} />
+      <SceneLabel at={[DESIGN[0], ROW + 64]}>Design</SceneLabel>
+      <SceneLabel at={[FINDINGS[0], ROW + 76]} shown={sheet === 1}>
+        Findings
       </SceneLabel>
-      <ScenePerson name="Alex" at={ALEX} signs />
+      <ScenePerson name="Alex" does="Lead architect (Decision-maker)" at={ALEX} signs />
+      <div
+        className="scene-choices"
+        style={{ "--open": between(now, OPENS, OPENS + 500).toFixed(3) } as CSSProperties}
+      >
+        {CHOICES.map((each) => (
+          <SceneStep key={each.says} at={each.at} state={stateOf("picked" in each)}>
+            {each.says}
+          </SceneStep>
+        ))}
+      </div>
+      <SceneLabel at={[CHOICES[2].at[0], ROW + 128]} shown={signed}>
+        Signed by Alex
+      </SceneLabel>
       <svg className="journey-front" viewBox={VIEW}>
         {SPECIALISTS.map(({ agent, found, tells, late }) => {
           const told = between(now, TELLS + late, TELLS + late + TOLD);
@@ -137,69 +199,52 @@ export function ReviewScene() {
             </g>
           );
         })}
-        {drafting > 0 && (
-          <g
-            className="journey-page"
-            opacity={drafting}
-            transform={`translate(${String(DRAFT[0])} ${String(DRAFT[1] + 14 * (1 - drafting))})`}
-          >
-            <rect x="-48" y="-68" width="96" height="136" rx="11" />
-            {SPECIALISTS.map(({ agent, found }, index) => {
-              const y = -48 + index * 19;
-              return (
-                <g key={agent}>
-                  <circle
-                    className={`scene-dot ${found}`}
-                    cx="-32"
-                    cy={y}
-                    r={4.5 * between(now, DRAFTS + index * LINE, DRAFTS + index * LINE + 200)}
-                  />
-                  <Line
-                    y={y}
-                    to={index % 2 ? 22 : 32}
-                    drawn={between(
-                      now,
-                      DRAFTS + 100 + index * LINE,
-                      DRAFTS + 100 + (index + 1) * LINE,
-                    )}
-                  />
-                </g>
-              );
-            })}
-            {adding > 0 && (
-              <>
-                <path className="scene-plus" opacity={adding} d="M-37 28h10M-32 23v10" />
-                <Line y={28} to={30} drawn={adding} condition />
-              </>
-            )}
-            <g transform="translate(-6 22)">
-              <SceneSignature drawn={between(now, SIGNS, SIGNED)} />
-            </g>
-            {now >= SIGNED && <SceneMark at={[48, -68]} kind="signed" />}
-          </g>
-        )}
+        <g
+          className="journey-page"
+          transform={`translate(${String(CHOICES[2].at[0] - 6)} ${String(ROW + 62)}) scale(1.4)`}
+        >
+          <SceneSignature drawn={between(now, SIGNS, SIGNED)} />
+        </g>
+        {signed && <SceneMark at={[ALEX[0] + 26, ROW - 26]} kind="signed" />}
       </svg>
     </SceneFrame>
   );
 }
 
-/** A line of the draft, as it's written. */
-function Line({
-  y,
-  to,
-  drawn,
-  condition,
-}: {
-  y: number;
-  to: number;
-  drawn: number;
-  condition?: boolean;
-}) {
-  if (drawn === 0) return null;
+/** A curve that hangs under a row of reviewers, from one to another. */
+function hang(from: number, to: number) {
+  const low = UNDER + 60;
+  return {
+    d: `M${String(from)} ${String(UNDER)}C${String(from)} ${String(low)} ${String(to)} ${String(low)} ${String(to)} ${String(UNDER)}`,
+    at: (t: number): Point => {
+      const u = 1 - t;
+      return [
+        (u ** 3 + 3 * u * u * t) * from + (3 * u * t * t + t ** 3) * to,
+        (u ** 3 + t ** 3) * UNDER + 3 * u * t * low,
+      ];
+    },
+  };
+}
+
+/** A line that's drawn as something moves along it, then goes. */
+function Flow({ d, drawn, gone }: { d: string; drawn: number; gone: number }) {
+  if (drawn === 0 || gone === 1) return null;
   return (
     <path
-      className={condition ? "scene-condition" : "journey-lines"}
-      d={`M-20 ${String(y)}h${((to + 20) * drawn).toFixed(1)}`}
+      className="scene-flow"
+      d={d}
+      pathLength={1}
+      strokeDasharray="1"
+      strokeDashoffset={1 - drawn}
+      opacity={1 - gone}
     />
+  );
+}
+
+/** A line of the findings, as it's written. */
+function Line({ y, to, drawn }: { y: number; to: number; drawn: number }) {
+  if (drawn === 0) return null;
+  return (
+    <path className="journey-lines" d={`M-17 ${String(y)}h${((to + 17) * drawn).toFixed(1)}`} />
   );
 }
