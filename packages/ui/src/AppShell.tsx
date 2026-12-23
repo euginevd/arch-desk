@@ -1,6 +1,7 @@
-import type { ComponentType, ReactNode } from "react";
+import { type ComponentType, type ReactNode, useRef } from "react";
 import { classes } from "./classes";
 import { Logo } from "./Logo";
+import { useCurrentInView } from "./useCurrentInView";
 
 export interface NavItem {
   id: string;
@@ -38,6 +39,8 @@ export function AppShell({
   user,
   children,
 }: AppShellProps) {
+  const menu = useRef<HTMLElement>(null);
+  useCurrentInView(menu, current);
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
@@ -50,7 +53,7 @@ export function AppShell({
           </a>
           {workspace}
           {nav.length > 0 && (
-            <nav className="topnav" aria-label={navLabel}>
+            <nav className="topnav" ref={menu} aria-label={navLabel}>
               <ul>
                 {nav.map(({ id, label, href, icon: Icon }) => (
                   <li key={id}>

@@ -1,8 +1,7 @@
-// A stand-in for the API's review routes and for EventSource, for the desk's and console's tests.
+// A stand-in for the API's review routes and for EventSource, for the tests.
 import { vi } from "vitest";
 import type {
   Control,
-  Api,
   Finding,
   FindingTriage,
   MapEdit,
@@ -12,6 +11,7 @@ import type {
   ReviewEvent,
   SignDecision,
   SystemMap,
+  TestingApi,
   Threat,
 } from "../api";
 
@@ -275,7 +275,7 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
         systemName: state.review.systemName,
       }));
   const calls = {
-    listReviews: vi.fn(() => Promise.resolve([structuredClone(state.review)])),
+    reviews: vi.fn(() => Promise.resolve([structuredClone(state.review)])),
     review: vi.fn(() => Promise.resolve(body())),
     correctMap: vi.fn((_id: string, map: unknown, reason: string) => {
       state.review = { ...state.review, systemMap: map as SystemMap };
@@ -422,7 +422,6 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
       },
     ),
     actions: vi.fn(() => Promise.resolve(orgFindings("confirmed"))),
-    risks: vi.fn(() => Promise.resolve(orgFindings("accepted_risk"))),
     startReview: vi.fn(() => Promise.resolve(aReview({ id: "r-new", status: "queued" }))),
     stopReview: vi.fn(() => {
       state.review = { ...state.review, stopRequested: true };
@@ -430,8 +429,8 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
     }),
     reviewAgain: vi.fn(() => Promise.resolve(aReview({ id: "r-again", status: "queued" }))),
   } satisfies Pick<
-    Api,
-    | "listReviews"
+    TestingApi,
+    | "reviews"
     | "review"
     | "correctMap"
     | "decideThreat"
@@ -445,7 +444,6 @@ export function fakeReviews(review: Review, events: ReviewEvent[] = []) {
     | "packs"
     | "decideProposal"
     | "actions"
-    | "risks"
     | "startReview"
     | "stopReview"
     | "reviewAgain"

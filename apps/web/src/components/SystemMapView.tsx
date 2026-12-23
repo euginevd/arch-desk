@@ -13,7 +13,7 @@ import { type SubmitEvent, useState } from "react";
 import {
   aibomUrl,
   ApiError,
-  type Api,
+  type TestingApi,
   type MapEdit,
   type ReviewBody,
   type SystemMap,
@@ -35,19 +35,17 @@ const day = (iso: string) =>
   new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 
 interface SystemMapViewProps {
-  api: Api;
-  org: string | null;
+  api: TestingApi;
   reviewId: string;
   map: SystemMap;
   edits: MapEdit[];
-  /** The desk: the architect can correct the map. */
+  /** A named architect can correct the map. */
   canCorrect: boolean;
   onSaved: (body: ReviewBody) => void;
 }
 
 export function SystemMapView({
   api,
-  org,
   reviewId,
   map,
   edits,
@@ -108,7 +106,7 @@ export function SystemMapView({
       }
       actions={
         <>
-          <ButtonLink variant="secondary" small href={aibomUrl(api.side, org, reviewId)} download>
+          <ButtonLink variant="secondary" small href={aibomUrl(reviewId)} download>
             <Download size={15} strokeWidth={1.75} aria-hidden="true" />
             AI-BOM
           </ButtonLink>

@@ -8,42 +8,42 @@ import {
 } from "@arch-desk/checks";
 import { readDesignRepo, type RepoReader } from "@arch-desk/engine";
 import { ConditionSchema, STAGES } from "@arch-desk/schemas";
-import { type Context, Hono } from "hono";
+import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
-import { testAccounts } from "./accounts.ts";
+import { TEST_ACCOUNTS } from "./accounts.ts";
 import { WORK } from "./audiences.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
 import { DesignRefused, designs, type Submission, sha256 } from "./designs.ts";
 import type { FileStore } from "./files.ts";
 import { NoSuchRef, NotInstalled, REPO_REF, TooManyCalls } from "./github.ts";
-import { type Action, can, type Worker } from "./roles.ts";
+import { type GoLiveDeps, goLiveRoutes } from "./go-live-routes.ts";
+import { ownPasskeyRoutes, publicPasskeyRoutes } from "./passkeys.ts";
+import { type Action, allowed, can, type Worker } from "./roles.ts";
 import { rulesRoutes } from "./rules-routes.ts";
 import type { RulesDeps } from "./rules.ts";
 import { readSessionClaims, signSession } from "./session.ts";
 import { RepoNameSchema } from "./system-routes.ts";
+import { settingsLimit, settingsRoutes } from "./settings-routes.ts";
+import {
+  BadBody,
+  check,
+  fresh,
+  json,
+  type Method,
+  type On,
+  stale,
+  type WorkContext,
+  type WorkEnv,
+} from "./work.ts";
 import { findWorker } from "./workers.ts";
 
 // What the web app asks for, for every role. Each route names one action, and the gate checks the
 // person's roles for it on every request. A route can't be added without one.
 
-interface Env {
-  /** signedInAt: when this session began, in Unix seconds. Signing needs a recent one. */
-  Variables: { worker: Worker; signedInAt: number };
-}
-export type WorkContext = Context<Env>;
-type Method = "GET" | "POST" | "PUT";
-export type On = (
-  method: Method,
-  path: string,
-  action: Action,
-  work: (c: WorkContext) => Response | Promise<Response>,
-) => void;
-
-/** Signing needs a sign-in from the last ten minutes. */
-export const SIGN_FRESH_SECONDS = 10 * 60;
+export type { On, WorkContext } from "./work.ts";
 
 const Words = (max: number) => z.string().trim().min(1).max(max);
 const NewDesignSchema = z.object({
@@ -70,26 +70,17 @@ const DecideSchema = z.discriminatedUnion("result", [
   }),
 ]);
 
-/** The body isn't right, in words for the person. */
-class BadBody extends Error {}
-const check = <T>(schema: z.ZodType<T>, value: unknown): T => {
-  const parsed = schema.safeParse(value);
-  if (parsed.success) return parsed.data;
-  const issue = parsed.error.issues[0];
-  throw new BadBody(`${issue?.path.join(".") || "The request"}: ${issue?.message ?? "not right"}`);
-};
-const json = async (c: WorkContext) => (await c.req.json().catch(() => null)) as unknown;
-
 export interface WorkDeps {
   db: Db;
   files: FileStore;
   rules: RulesDeps;
+  goLive: GoLiveDeps;
 }
 
 /** The routes, and a list of what each one needs, for the test that tries every role. */
 export function workRoutes(config: Config, deps: WorkDeps) {
   const store = designs(deps.db);
-  const routes = new Hono<Env>();
+  const routes = new Hono<WorkEnv>();
   const listed: { method: Method; path: string; action: Action }[] = [];
 
   const cookie = {
@@ -100,11 +91,15 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     maxAge: WORK.ttl,
   };
 
+  const signIn = async (c: WorkContext, worker: Worker) => {
+    setCookie(c, WORK.cookie, await signSession(worker.id, WORK, config), cookie);
+  };
+
   // The demo's sign-in: pick a role. The server won't start with it on outside a local install.
   if (config.LOCAL_SIGN_IN) {
     routes.get("/test-accounts", async (c) => {
       const people = await Promise.all(
-        testAccounts(WORK).map(async ({ key, label, personId }) => {
+        TEST_ACCOUNTS.map(async ({ key, label, personId }) => {
           const worker = await findWorker(deps.db, personId);
           return worker ? [{ key, label, name: worker.name }] : [];
         }),
@@ -113,21 +108,22 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     });
     routes.post("/test-sign-in", async (c) => {
       const { account } = check(z.object({ account: Words(64) }), await json(c));
-      const personId = testAccounts(WORK).find((each) => each.key === account)?.personId;
+      const personId = TEST_ACCOUNTS.find((each) => each.key === account)?.personId;
       const worker = personId ? await findWorker(deps.db, personId) : null;
       if (!worker) return c.json({ error: "That demo account doesn't exist." }, 404);
-      setCookie(c, WORK.cookie, await signSession(worker.id, WORK, config), cookie);
+      await signIn(c, worker);
       return c.json(me(worker));
     });
   }
+  publicPasskeyRoutes({ routes, config, db: deps.db, signIn });
   routes.post("/sign-out", (c) => {
     deleteCookie(c, WORK.cookie, { path: WORK.prefix, secure: config.COOKIE_SECURE });
     return c.body(null, 204);
   });
 
   // Everything below needs a session that names someone who still has a role.
-  routes.use("/*", async (c, next) => {
-    const session = await readSessionClaims(getCookie(c as WorkContext, WORK.cookie), WORK, config);
+  routes.use("/*", async (c: WorkContext, next) => {
+    const session = await readSessionClaims(getCookie(c, WORK.cookie), WORK, config);
     const worker = session ? await findWorker(deps.db, session.personId) : null;
     if (!session || !worker) return c.json({ error: "Sign in to continue." }, 401);
     c.set("worker", worker);
@@ -357,16 +353,10 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     );
   });
 
-  on("GET", "/audit", "audit.read", async (c) => {
-    const { rows } = await deps.db.query<{ at: Date }>(
-      `SELECT l.id::int, l.at, p.name AS by, l.action, l.detail
-         FROM audit_log l LEFT JOIN people p ON p.id = l.actor_id
-        WHERE l.org_id = $1 ORDER BY l.id DESC LIMIT 200`,
-      [c.get("worker").orgId],
-    );
-    return c.json(rows);
-  });
-
+  ownPasskeyRoutes(on, deps.db);
+  routes.use("/settings/*", settingsLimit);
+  settingsRoutes(on, deps.db);
+  goLiveRoutes(on, deps.goLive);
   rulesRoutes(on, deps.rules);
 
   routes.onError((error, c) => {
@@ -394,18 +384,17 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   return { routes, listed };
 }
 
-const me = ({ name, email, orgName, roles, teams }: Worker) => ({
+/** What the web app knows about the person. `can` decides what it shows, and never what's allowed. */
+const me = ({ name, email, orgName, roles, teams, features, logo }: Worker) => ({
   name,
   email,
   workspace: orgName,
+  logo: logo && `${WORK.prefix}/workspace/logo?v=${logo.slice(0, 12)}`,
   roles,
   teams,
+  features,
+  can: allowed(roles),
 });
-
-const fresh = (c: WorkContext) =>
-  Math.floor(Date.now() / 1000) - c.get("signedInAt") <= SIGN_FRESH_SECONDS;
-const stale = (c: WorkContext) =>
-  c.json({ error: "Sign in again to do this.", reason: "sign-in-again" }, 403);
 
 /** Intake's answer, refused when there's more than the agents can be given. */
 function whole<T extends { text: string }>(found: T): T {

@@ -2,7 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
+import type { Me } from "./api";
 import { App } from "./App";
+import { someone } from "./test-utils/open";
 
 // The browser's passkey prompt, faked: jsdom has none.
 vi.mock("@simplewebauthn/browser", () => ({
@@ -12,268 +14,216 @@ vi.mock("@simplewebauthn/browser", () => ({
 }));
 const TOKEN = "t".repeat(43);
 
-// A fake API: each side's session lives in a variable, as the cookie would.
-interface Person {
-  name: string;
-  email: string;
-  architect: boolean;
-  memberships: { org: { id: string; name: string }; role: string }[];
-}
-
-const HEALTH = { id: "health-assist", name: "Health Assist (sample)" };
-const BANK = { id: "bank-assist", name: "Bank Assist (sample)" };
-const FEATURES: Record<string, string[]> = {
-  "health-assist": ["assurance-team"],
-  "bank-assist": ["assurance-team", "trust-page"],
-};
-const ORG = HEALTH;
-const PEOPLE: Record<string, Person> = {
-  "customer-admin": {
-    name: "Priya Natarajan",
-    email: "priya@health-assist.example",
-    architect: false,
-    memberships: [
-      { org: HEALTH, role: "customer_admin" },
-      { org: BANK, role: "customer_member" },
-    ],
-  },
-  "customer-member": {
-    name: "Tom Walsh",
-    email: "tom@health-assist.example",
-    architect: false,
-    memberships: [{ org: HEALTH, role: "customer_member" }],
-  },
-  architect: {
-    name: "Alex Reid",
-    email: "alex@arcvault.example",
-    architect: true,
-    memberships: [],
-  },
-};
-
-const ACCOUNTS = {
-  app: [
-    { key: "customer-admin", label: "Customer admin", name: "Priya Natarajan", org: ORG.name },
-    { key: "customer-member", label: "Customer member", name: "Tom Walsh", org: ORG.name },
-  ],
-  desk: [{ key: "architect", label: "Architect", name: "Alex Reid", org: null }],
-};
-
-let sessions: Record<string, Person | null>;
+// A fake server: the session lives in a variable, as the cookie would.
+const JORDAN = someone("administrator");
+const TOM = someone("project_team");
+const ACCOUNTS = [
+  { key: "project-team", label: "Project team", name: TOM.name },
+  { key: "administrator", label: "Administrator", name: JORDAN.name },
+];
+let session: Me | null;
+/** Who the next passkey signs in. */
+let holder: Me;
+/** Whether the session is recent enough to change who can do what. */
+let fresh: boolean;
 let down: boolean;
-let refuseSignIn: boolean;
+let removed: string[];
 
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const signIn = (me: Me) => {
+  session = me;
+  fresh = true;
+};
+
+function serve(path: string, init?: RequestInit): Response {
+  const body = (init?.body ? JSON.parse(init.body as string) : {}) as Record<string, string>;
+  const [route = "", what = "", id = ""] = path.replace("/api/work/", "").split("/");
+  if (route === "test-accounts") return json(ACCOUNTS);
+  if (route === "test-sign-in") {
+    const me = { "project-team": TOM, administrator: JORDAN }[body.account ?? ""];
+    if (!me) return json({ error: "That demo account doesn't exist." }, 404);
+    signIn(me);
+    return json(me);
+  }
+  if (route === "passkey") {
+    if (what === "start") return json({ id: "c1", options: { challenge: "abc" } });
+    signIn(holder);
+    return json({ ok: true });
+  }
+  if (route === "enrol") {
+    if (body.token !== TOKEN)
+      return json({ error: "This link has expired or has been used." }, 404);
+    if (what === "check") return json({ name: holder.name, email: holder.email });
+    if (what === "start") return json({ id: "c2", options: { challenge: "x" } });
+    signIn(holder);
+    return json({ ok: true });
+  }
+  if (!session) return json({ error: "Sign in to continue." }, 401);
+  if (route === "me") return json(session);
+  if (route === "settings" && what === "people") {
+    if (init?.method === "DELETE") {
+      if (!fresh) return json({ error: "Sign in again first.", reason: "sign-in-again" }, 403);
+      removed.push(id);
+      return new Response(null, { status: 204 });
+    }
+    const person = { ...TOM, id: "p-tom", teams: [], joined: true };
+    return json({ people: removed.length ? [] : [person], teams: [], roles: [] });
+  }
+  return json({ error: "Not found." }, 404);
 }
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/");
-  sessions = { app: null, desk: null };
+  session = null;
+  holder = JORDAN;
+  fresh = true;
   down = false;
-  refuseSignIn = false;
+  removed = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn((input: string, init?: RequestInit) => {
-      if (down) return Promise.reject(new TypeError("offline"));
-      const [, , side = "", route = "", orgId = ""] = input.split("/");
-      if (route === "orgs") {
-        const membership = sessions[side]?.memberships.find((each) => each.org.id === orgId);
-        return Promise.resolve(
-          membership
-            ? json({ ...membership, features: FEATURES[orgId] })
-            : json({ error: "You're not a member of that organisation." }, 403),
-        );
-      }
-      if (route === "me") {
-        const person = sessions[side];
-        return Promise.resolve(
-          person ? json(person) : json({ error: "Sign in to continue." }, 401),
-        );
-      }
-      if (route === "test-accounts") {
-        return Promise.resolve(json(ACCOUNTS[side as "app" | "desk"]));
-      }
-      if (route === "test-sign-in") {
-        const { account } = JSON.parse(init?.body as string) as { account: string };
-        const person = refuseSignIn ? undefined : PEOPLE[account];
-        if (!person)
-          return Promise.resolve(json({ error: "That demo account doesn't exist." }, 404));
-        sessions[side] = person;
-        return Promise.resolve(json(person));
-      }
-      if (route === "passkey" && orgId === "start") {
-        return Promise.resolve(json({ id: "c1", options: { challenge: "abc" } }));
-      }
-      if (route === "passkey" && orgId === "finish") {
-        sessions[side] = PEOPLE.architect ?? null;
-        return Promise.resolve(json({ ok: true }));
-      }
-      if (route === "enrol") {
-        const { token } = JSON.parse(init?.body as string) as { token: string };
-        if (token !== TOKEN) {
-          return Promise.resolve(
-            json({ error: "This link has expired or has been used. Ask for a new one." }, 404),
-          );
-        }
-        if (orgId === "check") return Promise.resolve(json({ name: "Alex Reid", email: "a@x" }));
-        if (orgId === "start")
-          return Promise.resolve(json({ id: "c2", options: { challenge: "x" } }));
-        sessions[side] = PEOPLE.architect ?? null;
-        return Promise.resolve(json({ ok: true }));
-      }
-      if (route === "sign-out") {
-        sessions[side] = null;
-        return Promise.resolve(new Response(null, { status: 204 }));
-      }
-      return Promise.resolve(json({ error: "Not found." }, 404));
-    }),
+    vi.fn((path: string, init?: RequestInit) =>
+      down ? Promise.reject(new TypeError("offline")) : Promise.resolve(serve(path, init)),
+    ),
   );
 });
-
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("customer sign-in", () => {
-  it("shows the customer card and both demo accounts", async () => {
-    render(<App pathname="/app" />);
-    expect(
-      await screen.findByRole("heading", { name: "Sign in to your organisation" }),
-    ).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Try it as customer admin" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Try it as customer member" })).toBeEnabled();
+describe("signing in", () => {
+  it("offers a passkey, and each role to try in the demo", async () => {
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Sign in to arch-desk" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Sign in with a passkey" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Try it as project team" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Try it as administrator" })).toBeEnabled();
+    expect(screen.getByText("Everything in the demo is made up.")).toBeVisible();
     expect(screen.getByRole("link", { name: "Back to the project page" })).toHaveAttribute(
       "href",
       "http://localhost:5172/",
     );
-    expect(screen.getByText("app.arcvault.com.au")).toBeInTheDocument();
+    expect(document.title).toBe("Sign in · arch-desk");
   });
 
-  it("signs in a demo account, then signs out again", async () => {
+  it("signs in to the demo as a role", async () => {
     const user = userEvent.setup();
-    render(<App pathname="/app" />);
-    await user.click(await screen.findByRole("button", { name: "Try it as customer admin" }));
-    expect(await screen.findByRole("heading", { name: "Welcome, Priya" })).toHaveFocus();
-    expect(screen.getByRole("navigation", { name: "Console" })).toBeInTheDocument();
-    expect(document.title).toBe("Customer console · arch-desk");
-
-    await user.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(
-      await screen.findByRole("heading", { name: "Sign in to your organisation" }),
-    ).toBeInTheDocument();
-    expect(sessions.app).toBeNull();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Try it as project team" }));
+    expect(await screen.findByRole("heading", { name: /^Good \w+, Tom$/ })).toHaveFocus();
+    expect(screen.getByRole("navigation", { name: "Main" })).toBeVisible();
   });
 
-  it("asks for a real email before anything else", async () => {
+  it("shows the server's reason when a demo sign-in fails", async () => {
     const user = userEvent.setup();
-    render(<App pathname="/app" />);
-    await user.click(await screen.findByRole("button", { name: "Email me a sign-in code" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Enter your work email");
-    expect(screen.getByLabelText("Work email")).toHaveAttribute("aria-invalid", "true");
-
-    await user.type(screen.getByLabelText("Work email"), "sam@example.com.au");
-    await user.click(screen.getByRole("button", { name: "Email me a sign-in code" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Email sign-in isn't connected yet");
+    ACCOUNTS.push({ key: "nobody", label: "Nobody", name: "No One" });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Try it as nobody" }));
+    ACCOUNTS.pop();
+    expect(await screen.findByRole("alert")).toHaveTextContent("That demo account doesn't exist.");
   });
 
-  it("says plainly that passkeys and Microsoft aren't connected yet", async () => {
+  it("signs in with a passkey, and goes straight in with a live session", async () => {
     const user = userEvent.setup();
-    render(<App pathname="/app" />);
-    await user.click(await screen.findByRole("button", { name: "Use a passkey" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Passkey sign-in isn't connected yet");
-    await user.click(screen.getByRole("button", { name: "Sign in with Microsoft" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Microsoft sign-in isn't connected yet");
-  });
-
-  it("goes straight to the console with a live session", async () => {
-    sessions.app = PEOPLE["customer-member"] ?? null;
-    render(<App pathname="/app" />);
-    expect(await screen.findByRole("heading", { name: "Welcome, Tom" })).toBeInTheDocument();
-  });
-
-  it("says when the server can't be reached", async () => {
-    down = true;
-    render(<App pathname="/app" />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't reach the server");
-  });
-});
-
-describe("architect sign-in", () => {
-  it("shows the architect card, the passkey button and the audit note", async () => {
-    render(<App pathname="/desk" />);
-    expect(await screen.findByRole("heading", { name: "Architect sign-in" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sign in with a passkey" })).toBeEnabled();
-    expect(screen.getByText(/stays on your device/)).toBeInTheDocument();
-    expect(screen.queryByLabelText("Work email")).not.toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Try it as architect" })).toBeEnabled();
-  });
-
-  it("signs in with a passkey", async () => {
-    const user = userEvent.setup();
-    render(<App pathname="/desk" />);
+    const { unmount } = render(<App />);
     await user.click(await screen.findByRole("button", { name: "Sign in with a passkey" }));
-    expect(await screen.findByRole("heading", { name: "Welcome, Alex" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Jordan$/ })).toBeVisible();
     expect(startAuthentication).toHaveBeenCalledWith({ optionsJSON: { challenge: "abc" } });
+    unmount();
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: /Jordan$/ })).toBeVisible();
   });
 
   it("says so when the passkey prompt is closed, and lets you try again", async () => {
     const user = userEvent.setup();
     const closed = Object.assign(new Error("closed"), { name: "NotAllowedError" });
     vi.mocked(startAuthentication).mockRejectedValueOnce(closed);
-    render(<App pathname="/desk" />);
+    render(<App />);
     await user.click(await screen.findByRole("button", { name: "Sign in with a passkey" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("closed or timed out");
     expect(screen.getByRole("button", { name: "Sign in with a passkey" })).toBeEnabled();
   });
 
-  it("adds the first passkey from a one-time link, then takes the link out of the address", async () => {
+  it("says when the server can't be reached", async () => {
+    down = true;
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't reach the server");
+  });
+
+  it("comes back when the session has ended", async () => {
+    session = JORDAN;
+    render(<App />);
+    await screen.findByRole("heading", { name: /Jordan$/ });
+    session = null;
+    await userEvent.setup().click(screen.getByRole("link", { name: "Settings" }));
+    window.location.hash = "#/settings/people";
+    expect(await screen.findByRole("heading", { name: "Sign in to arch-desk" })).toBeVisible();
+  });
+});
+
+describe("a one-time link", () => {
+  it("adds the first passkey, then leaves the address bar", async () => {
     const user = userEvent.setup();
-    window.history.replaceState(null, "", `/desk#/enrol/${TOKEN}`);
-    render(<App pathname="/desk" />);
-    expect(await screen.findByText(/Hi Alex\. This link adds a passkey/)).toBeInTheDocument();
+    window.history.replaceState(null, "", `/#/enrol/${TOKEN}`);
+    render(<App />);
+    expect(await screen.findByText(/Hi Jordan\. This link adds a passkey/)).toBeVisible();
     await user.type(screen.getByLabelText("Name this passkey (optional)"), "Work laptop");
     await user.click(screen.getByRole("button", { name: "Add a passkey" }));
-    expect(await screen.findByRole("heading", { name: "Welcome, Alex" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Jordan$/ })).toBeVisible();
     expect(startRegistration).toHaveBeenCalled();
     expect(window.location.hash).toBe("#/home");
   });
 
-  it("says when a link has expired", async () => {
-    window.history.replaceState(null, "", `/desk#/enrol/${"x".repeat(43)}`);
-    render(<App pathname="/desk" />);
+  it("opens even for someone who's signed in, and says when it has expired", async () => {
+    session = TOM;
+    window.history.replaceState(null, "", `/#/enrol/${"x".repeat(43)}`);
+    render(<App />);
     expect(await screen.findByRole("alert")).toHaveTextContent("This link has expired");
-  });
-
-  it("signs the architect in to the desk, separately from the customer console", async () => {
-    const user = userEvent.setup();
-    sessions.app = PEOPLE["customer-admin"] ?? null;
-    render(<App pathname="/desk/customers" />);
-    await user.click(await screen.findByRole("button", { name: "Try it as architect" }));
-    expect(await screen.findByRole("heading", { name: "Welcome, Alex" })).toBeInTheDocument();
-    expect(screen.getAllByText("Architect desk").length).toBeGreaterThan(0);
-    expect(document.title).toBe("Architect desk · arch-desk");
-  });
-
-  it("shows the API's reason when a demo sign-in fails", async () => {
-    const user = userEvent.setup();
-    refuseSignIn = true;
-    render(<App pathname="/desk" />);
-    await user.click(await screen.findByRole("button", { name: "Try it as architect" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("That demo account doesn't exist.");
-    expect(screen.getByRole("button", { name: "Try it as architect" })).toBeEnabled();
   });
 });
 
-describe("the bare address", () => {
-  it("opens the customer console", async () => {
-    render(<App pathname="/" />);
-    expect(
-      await screen.findByRole("heading", { name: "Sign in to your organisation" }),
-    ).toBeInTheDocument();
-    expect(window.location.pathname).toBe("/app");
+describe("a change that needs a recent sign-in", () => {
+  const removeTom = async () => {
+    const user = userEvent.setup();
+    session = JORDAN;
+    fresh = false;
+    window.history.replaceState(null, "", "/#/settings/people");
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Change Tom Walsh" }));
+    await user.click(screen.getByRole("button", { name: "Remove from arch-desk" }));
+    await user.click(screen.getByRole("button", { name: "Remove Tom Walsh" }));
+    await screen.findByRole("dialog", { name: "Sign in again" });
+    expect(removed).toEqual([]);
+    return user;
+  };
+
+  it("asks for one, then carries on by itself", async () => {
+    const user = await removeTom();
+    await user.click(screen.getByRole("button", { name: "Use your passkey" }));
+    expect(await screen.findByText("Tom Walsh is removed.")).toBeVisible();
+    expect(removed).toEqual(["p-tom"]);
+  });
+
+  it("takes the demo account in the demo", async () => {
+    const user = await removeTom();
+    await user.click(await screen.findByRole("button", { name: "Use the demo account" }));
+    expect(await screen.findByText("Tom Walsh is removed.")).toBeVisible();
+  });
+
+  it("changes nothing when it's cancelled, or the prompt is closed", async () => {
+    const user = await removeTom();
+    vi.mocked(startAuthentication).mockRejectedValueOnce(new Error("no"));
+    await user.click(screen.getByRole("button", { name: "Use your passkey" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The passkey didn't work.");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sign in again first.");
+    expect(removed).toEqual([]);
+  });
+
+  it("doesn't carry on as someone else", async () => {
+    const user = await removeTom();
+    holder = TOM;
+    await user.click(screen.getByRole("button", { name: "Use your passkey" }));
+    expect(await screen.findByRole("heading", { name: "There's no page here" })).toBeVisible();
+    expect(removed).toEqual([]);
   });
 });

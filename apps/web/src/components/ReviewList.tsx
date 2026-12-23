@@ -13,11 +13,9 @@ const when = new Intl.DateTimeFormat("en-AU", {
 export function ReviewList({
   reviews,
   href,
-  showOrg,
 }: {
   reviews: readonly Review[];
   href: (id: string) => string;
-  showOrg?: (orgId: string) => string;
 }) {
   if (reviews.length === 0) return <EmptyState title="No reviews yet." />;
   return (
@@ -25,7 +23,6 @@ export function ReviewList({
       <thead>
         <tr>
           <th scope="col">System</th>
-          {showOrg && <th scope="col">Customer</th>}
           <th scope="col">Status</th>
           <th scope="col">Proposed decision</th>
           <th scope="col">Started</th>
@@ -37,7 +34,6 @@ export function ReviewList({
             <th scope="row">
               <a href={href(review.id)}>{review.systemName ?? review.systemId}</a>
             </th>
-            {showOrg && <td>{showOrg(review.orgId)}</td>}
             <td>
               <StatusBadge status={REVIEW_STATUS[review.status]}>
                 {STATUS_LABEL[review.status]}

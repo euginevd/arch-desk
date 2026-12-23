@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Audience } from "./audiences.ts";
 import type { Config } from "./config.ts";
 
-// A session is a short-lived token signed with the audience's own key, kept in an HttpOnly
+// A session is a short-lived token signed with the server's key, kept in an HttpOnly
 // cookie so page scripts can't read it. It names the person only: who they are and what they
 // can open is read from the database on every request, so a change applies at once.
 const ISSUER = "arcvault-desk";
@@ -27,7 +27,7 @@ export async function signSession(
     .sign(encoder.encode(audience.key(config)));
 }
 
-/** The person id a token names, or null when it's missing, expired, tampered or for another audience. */
+/** The person id a token names, or null when it's missing, expired, tampered or for something else. */
 export async function readSession(
   token: string | undefined,
   audience: Audience,

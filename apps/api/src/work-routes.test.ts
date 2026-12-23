@@ -1,15 +1,14 @@
 // The five roles (#82) and taking in a design (#81), through the API as the web app uses it.
 import * as good from "@arch-desk/schemas/samples";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { DESK, WORK } from "./audiences.ts";
-import { createApp } from "./app.ts";
+import { WORK } from "./audiences.ts";
+import { createApp, workDeps } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
 import { designs } from "./designs.ts";
 import { memoryStore } from "./files.ts";
-import { githubApp, publicGitHub } from "./github.ts";
+import { githubApp } from "./github.ts";
 import { ROLES, type Role } from "./roles.ts";
-import { rules } from "./rules.ts";
 import { signSession } from "./session.ts";
 import { fakeGitHub, testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
@@ -63,8 +62,7 @@ afterEach(() => db.close());
 
 const env = {
   ENVIRONMENT: "local",
-  SESSION_KEY_APP: "a".repeat(64),
-  SESSION_KEY_DESK: "d".repeat(64),
+  SESSION_KEY: "s".repeat(64),
   COOKIE_SECURE: "false",
   DATABASE_URL: "postgres://not-used-in-tests",
   LOCAL_SIGN_IN: "true",
@@ -156,15 +154,68 @@ describe("the five roles", () => {
     "GET /rules/versions/:number": ["rules_owner", "administrator"],
     "GET /rules/versions/:number/diff": ["rules_owner", "administrator"],
     "POST /rules/versions/:number/publish": ["rules_owner"],
+    // Settings (docs/experience.md 2.5)
+    "PUT /settings/workspace": ["administrator"],
+    "PUT /settings/workspace/logo": ["administrator"],
+    "DELETE /settings/workspace/logo": ["administrator"],
+    "GET /settings/teams": ["administrator"],
+    "PUT /settings/teams/:team": ["administrator"],
+    "GET /settings/people": ["administrator"],
+    "POST /settings/people": ["administrator"],
+    "PUT /settings/people/:id": ["administrator"],
+    "DELETE /settings/people/:id": ["administrator"],
+    "POST /settings/people/:id/link": ["administrator"],
+    "POST /settings/project-teams": ["administrator"],
+    // Everyone's own
+    "GET /workspace/logo": [...ROLES],
+    "GET /passkeys": [...ROLES],
+    "POST /passkeys/link": [...ROLES],
+    "DELETE /passkeys/:id": [...ROLES],
+    // Go-live testing. A project team reads it and connects systems, and the architect runs it.
+    ...Object.fromEntries(
+      [
+        "GET /testing/systems",
+        "GET /testing/profiles",
+        "POST /testing/systems",
+        "PUT /testing/systems/:system/repo",
+        "DELETE /testing/systems/:system/repo",
+        "PUT /testing/systems/:system/endpoint",
+        "DELETE /testing/systems/:system/endpoint",
+        "GET /testing/actions",
+        "GET /testing/conditions",
+        "GET /testing/packs",
+        "GET /testing/reviews",
+        "GET /testing/reviews/:id",
+        "GET /testing/reviews/:id/aibom",
+        "GET /testing/reviews/:id/pack",
+        "GET /testing/reviews/:id/pack/trace",
+        "GET /testing/reviews/:id/events",
+      ].map((route) => [route, ["project_team", "named_architect"] as Role[]]),
+    ),
+    ...Object.fromEntries(
+      [
+        "GET /testing/method",
+        "POST /testing/systems/:system/endpoint/approve",
+        "POST /testing/reviews",
+        "POST /testing/reviews/:id/again",
+        "POST /testing/reviews/:id/stop",
+        "GET /testing/reviews/:id/trace",
+        "PUT /testing/reviews/:id/threats/:threat",
+        "POST /testing/reviews/:id/plan",
+        "PUT /testing/reviews/:id/findings/:finding",
+        "POST /testing/reviews/:id/fix",
+        "POST /testing/reviews/:id/retest",
+        "POST /testing/reviews/:id/controls",
+        "PUT /testing/reviews/:id/proposals/:proposal",
+        "PUT /testing/reviews/:id/map",
+        "POST /testing/reviews/:id/sign",
+      ].map((route) => [route, ["named_architect"] as Role[]]),
+    ),
   };
 
   it("refuses the wrong role on every route there is", async () => {
     const t = setUp();
-    const { listed } = workRoutes(t.config, {
-      db,
-      files: memoryStore(),
-      rules: { rules: rules(db), github: null, publicGitHub: publicGitHub({ apiUrl: gh.apiUrl }) },
-    });
+    const { listed } = workRoutes(t.config, workDeps(t.config, db, null, null, memoryStore()));
     expect(listed.map(({ method, path }) => `${method} ${path}`).sort()).toEqual(
       Object.keys(ALLOWED).sort(),
     );
@@ -190,8 +241,9 @@ describe("the five roles", () => {
     expect((await t.call("p-tom", "GET", "/designs")).status).toBe(200);
     await db.query("DELETE FROM person_roles WHERE person_id = 'p-tom'");
     expect((await t.call("p-tom", "GET", "/designs")).status).toBe(401);
-    // A session from another side of the app isn't one here.
-    const token = await signSession("p-alex", DESK, t.config);
+    // A token signed for something else isn't a session here.
+    const other = { ...WORK, id: "desk" as "work" };
+    const token = await signSession("p-alex", other, t.config);
     const response = await t.app.request("/api/work/me", {
       headers: { Cookie: `${WORK.cookie}=${token}` },
     });
@@ -256,7 +308,7 @@ describe("the five roles", () => {
     expect((await t.call("p-alex", "POST", accept, until)).status).toBe(201);
     expect((await sign()).status).toBe(200);
     expect((await t.call("p-sam", "GET", "/decisions")).body).toHaveLength(1);
-    const log = (await t.call("p-sam", "GET", "/audit")).body as unknown as { action: string }[];
+    const log = (await t.call("p-sam", "GET", "/audit")).body.entries as { action: string }[];
     expect(log.map((each) => each.action)).toContain("decision.sign");
   });
 });

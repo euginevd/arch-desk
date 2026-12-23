@@ -1,126 +1,397 @@
 /* What only today's pages need. The colours, type and shared parts are in packages/ui/styles.
    No inline styles: the CSP refuses them. */
 
-/* ---------- The menu bar: the person, and the customer's organisation ---------- */
+/* ---------- Lists: one thing a row, a quiet line under it, and what you can do at the right ---------- */
 
-.signed-in {
+.rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line-2);
+  font-size: 0.92rem;
+}
+
+.rows li:first-child {
+  border-top: 0;
+}
+
+.rows li:last-child {
+  padding-bottom: 0;
+}
+
+.rows li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rows li > :last-child:not(:first-child) {
+  margin-left: auto;
+}
+
+.rows small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.row-end {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+/* ---------- The top right: Settings, the person and their company ---------- */
+
+.topbar-right .icon-button[aria-current="page"] {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.person {
+  position: relative;
+}
+
+.who {
   display: flex;
   align-items: center;
   gap: 9px;
+  min-height: 40px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
 }
 
-.signed-in-name {
+.who:hover,
+.who[aria-expanded="true"] {
+  background: var(--soft);
+}
+
+.who-name {
   display: flex;
   flex-direction: column;
+  max-width: 240px;
   font-size: 0.87rem;
   font-weight: 500;
   line-height: 1.25;
   white-space: nowrap;
 }
 
-.signed-in-detail {
+.who-detail {
+  overflow: hidden;
   color: var(--ink-3);
   font-size: var(--text-label);
   font-weight: 400;
-}
-
-.org-switch-wrap {
-  position: relative;
-}
-
-.org-switch {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  max-width: 260px;
-  min-height: 38px;
-  padding: 4px 10px 4px 5px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-button);
-  background: var(--bg);
-  color: var(--ink);
-  font-size: var(--text-control);
-  text-align: left;
-}
-
-.org-switch.single {
-  border-color: transparent;
-}
-
-button.org-switch {
-  cursor: pointer;
-}
-
-button.org-switch:hover {
-  border-color: var(--line-3);
-}
-
-.org-switch svg {
-  flex: none;
-  color: var(--ink-3);
-}
-
-.org-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 500;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.org-menu {
+.who:hover .who-detail,
+.who[aria-expanded="true"] .who-detail {
+  color: var(--ink-2);
+}
+
+.person-menu {
   position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 5;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 40;
   display: grid;
-  gap: 2px;
-  width: max-content;
-  min-width: 100%;
-  max-width: calc(100vw - 32px);
-  padding: 6px;
+  gap: 12px;
+  width: min(320px, calc(100vw - 32px));
+  padding: 20px 22px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-inner);
+  border-radius: var(--radius-card);
   background: var(--bg);
   box-shadow: var(--shadow);
 }
 
-.org-menu a {
+.person-menu-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px;
-  border-radius: var(--radius-small);
-  font-size: var(--text-control);
-  text-decoration: none;
+  gap: 12px;
 }
 
-.org-menu a:hover {
+.person-menu-head > span:last-child {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.person-menu a,
+.person-menu .link-button {
+  font-size: var(--text-small);
+}
+
+.person-menu h2 {
+  color: var(--ink-3);
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
+.person-menu .rows {
+  margin-top: -10px;
+}
+
+.person-menu .rows li {
+  padding: 0;
+}
+
+.person-menu .rows button {
+  width: 100%;
+  padding: 9px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.person-menu .rows button:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--line-3);
+  text-underline-offset: 3px;
+}
+
+.person-menu-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+}
+
+.workspace-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--acc-tint);
+  color: var(--acc-d);
+  font-weight: 600;
+}
+
+.workspace-tile img {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  object-fit: contain;
+}
+
+/* ---------- Settings: a menu down the left, and one section ---------- */
+
+.prefs {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+}
+
+.prefs-nav {
+  position: sticky;
+  top: calc(var(--header-h) + 22px);
+  display: grid;
+  gap: 2px;
+}
+
+.prefs-nav a {
+  padding: 9px 12px;
+  border-radius: var(--radius-small);
+  color: var(--ink-2);
+  font-size: 0.93rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.prefs-nav a:hover {
   background: var(--soft);
 }
 
-.org-menu-text {
-  display: grid;
-  flex: 1;
-  line-height: 1.3;
+.prefs-nav a[aria-current] {
+  background: var(--soft-2);
+  color: var(--ink);
+  font-weight: 500;
 }
 
-.org-menu-role {
-  color: var(--ink-3);
+.prefs-nav a:focus-visible {
+  outline-offset: -2px;
+}
+
+.prefs-title {
+  margin-bottom: 4px;
+  font: 400 var(--text-title) / 1.2 var(--font-head);
+}
+
+.prefs-title:focus {
+  outline: none;
+}
+
+.prefs-body > .panel {
+  margin: 14px 6px 24px;
+}
+
+.prefs-body > .notice,
+.prefs-body > .empty,
+.prefs-body > .loading {
+  margin-top: 14px;
+}
+
+.team-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 24px;
+  padding: 14px 6px 6px;
+}
+
+.team-cards .panel-head {
+  margin-bottom: 0;
+}
+
+.team-cards .rows {
+  margin-top: 12px;
+}
+
+.rows .agent-row {
+  flex-wrap: nowrap;
+}
+
+.rows .agent-row > :last-child:not(:first-child) {
+  margin-left: 0;
+}
+
+.team-note {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+}
+
+.workspace-form {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.workspace-form .field {
+  width: min(100%, 380px);
+}
+
+.workspace-form .notice {
+  margin: 0;
+}
+
+.workspace-logo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.person-form {
+  display: grid;
+  margin-top: 6px;
+  gap: 16px;
+}
+
+.person-form .notice {
+  margin: 0;
+}
+
+.checks {
+  display: grid;
+  gap: 8px;
+}
+
+.checks legend {
+  margin-bottom: 6px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.checks label:not([for]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--text-control);
+  cursor: pointer;
+}
+
+.checks input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  accent-color: var(--acc-d);
+}
+
+.checks small {
+  display: block;
+  color: var(--ink-2);
   font-size: var(--text-label);
 }
 
-.org-tick {
-  color: var(--acc-d);
+.new-team {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* The button lines up with the box, not with the label above it or the hint below. */
+.new-team .button {
+  align-self: start;
+  margin-top: 26px;
+}
+
+.dialog > p + .field,
+.dialog > p + .notice {
+  margin-top: 12px;
+}
+
+/* ---------- The parts of one page ---------- */
+
+.subnav {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+
+.subnav a {
+  padding: 7px 14px;
+  border-radius: var(--radius-small);
+  color: var(--ink-2);
+  font-size: 0.93rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.subnav a:hover {
+  background: var(--soft);
+}
+
+.subnav a[aria-current] {
+  background: var(--soft-2);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.subnav a:focus-visible {
+  outline-offset: -2px;
 }
 
 /* ---------- Sign-in ---------- */
-
-.signin-host {
-  color: var(--ink-3);
-  font-size: var(--text-small);
-}
 
 .page-glow {
   position: fixed;
@@ -238,6 +509,10 @@ button.org-switch:hover {
   border-radius: var(--radius-inner);
 }
 
+.demo > .fine {
+  margin-top: 10px;
+}
+
 .demo-title {
   display: flex;
   align-items: center;
@@ -308,19 +583,6 @@ button.org-switch:hover {
 
 .table code {
   font-size: 0.86rem;
-}
-
-.th-tag {
-  display: block;
-  margin-top: 2px;
-  color: var(--acc-d);
-  font-weight: 400;
-}
-
-.switch-text {
-  margin-left: 10px;
-  color: var(--ink-2);
-  font-size: var(--text-small);
 }
 
 .threat-title {
@@ -399,40 +661,7 @@ button.org-switch:hover {
   list-style: disc;
 }
 
-/* ---------- Customers ---------- */
-
-.confirm {
-  display: grid;
-  gap: 12px;
-  max-width: 560px;
-}
-
-.log li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 16px;
-  padding: 10px 0;
-  border-top: 1px solid var(--line-2);
-}
-
-.log li:first-child {
-  border-top: 0;
-}
-
-.log-why {
-  grid-column: 1;
-  color: var(--ink-2);
-  font-size: var(--text-small);
-}
-
-.log-when {
-  grid-row: 1;
-  grid-column: 2;
-  color: var(--ink-3);
-  font-size: var(--text-small);
-}
-
-/* ---------- Agents ---------- */
+/* ---------- Go-live testing: its agents ---------- */
 
 .method-line {
   margin-bottom: 10px;
@@ -461,7 +690,7 @@ button.org-switch:hover {
   margin-bottom: 0;
 }
 
-/* ---------- Systems and integrations ---------- */
+/* ---------- Systems ---------- */
 
 .workspace > .button {
   align-self: flex-start;
@@ -986,12 +1215,9 @@ button.org-switch:hover {
 /* ---------- Phones ---------- */
 
 @media (max-width: 640px) {
-  .signed-in-name {
+  /* The company's name is still in the menu under the person. */
+  .who-name {
     display: none;
-  }
-
-  .org-switch {
-    max-width: 200px;
   }
 
   .signin-card {
@@ -1034,5 +1260,18 @@ button.org-switch:hover {
 
   .step-body {
     padding-left: 14px;
+  }
+}
+
+@media (max-width: 760px) {
+  .prefs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .prefs-nav {
+    position: static;
+    display: flex;
+    overflow-x: auto;
   }
 }

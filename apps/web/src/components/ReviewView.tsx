@@ -11,8 +11,8 @@ import {
 } from "@arch-desk/ui";
 import { useCallback, useEffect, useState } from "react";
 import {
-  ApiError,
-  type Api,
+  problem,
+  type TestingApi,
   type MapEdit,
   type Review,
   type ReviewBody,
@@ -33,8 +33,8 @@ import { FixesView } from "./FixesView";
 import { ThreatModelView } from "./ThreatModelView";
 
 // One review as it runs: a status line and a timeline of steps grouped by the method (Assess,
-// Fix, Prevent, Prove), filling in live from the saved events. The desk can stop it and start
-// it again; the customer console shows the same review read only.
+// Fix, Prevent, Prove), filling in live from the saved events. A named architect
+// can stop it and start it again. A project team sees the same review, read only.
 
 const METHODS = [
   { id: "assess", label: "Assess" },
@@ -117,9 +117,6 @@ interface Item {
 
 const live = (status: Review["status"]) => status === "queued" || status === "running";
 
-const problem = (caught: unknown) =>
-  caught instanceof ApiError ? caught.message : "Something went wrong.";
-
 /** The steps so far, each with the note that came before it. */
 function itemsFrom(events: readonly ReviewEvent[]): Item[] {
   const items: Item[] = [];
@@ -138,17 +135,15 @@ function itemsFrom(events: readonly ReviewEvent[]): Item[] {
 }
 
 interface ReviewViewProps {
-  api: Api;
-  /** The organisation, in the console. null on the desk. */
-  org: string | null;
+  api: TestingApi;
   id: string;
-  /** The desk: stop, and start again. */
+  /** A named architect can stop it and start it again. */
   canControl: boolean;
   /** Opens another review, after starting this one again. */
   onOpen?: (id: string) => void;
 }
 
-export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps) {
+export function ReviewView({ api, id, canControl, onOpen }: ReviewViewProps) {
   const [review, setReview] = useState<Review | null>(null);
   const [events, setEvents] = useState<ReviewEvent[]>([]);
   const [mapEdits, setMapEdits] = useState<MapEdit[]>([]);
@@ -173,22 +168,22 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
   }, []);
 
   const load = useCallback(async () => {
-    const loaded = await api.review(org, id);
+    const loaded = await api.review(id);
     show(loaded);
     return loaded;
-  }, [api, org, id, show]);
+  }, [api, id, show]);
 
   // Load the review, then, while it runs, follow its events as they are saved.
   useEffect(() => {
     let open = true;
     let source: EventSource | null = null;
-    api.review(org, id).then(
+    api.review(id).then(
       (loaded) => {
         if (!open) return;
         show(loaded);
         if (!live(loaded.review.status)) return;
         const after = loaded.events.at(-1)?.seq ?? 0;
-        source = new EventSource(reviewEventsUrl(api.side, org, id, after));
+        source = new EventSource(reviewEventsUrl(id, after));
         const add = (kind: ReviewEvent["kind"]) => (message: MessageEvent<string>) => {
           const seq = Number(message.lastEventId);
           const data = JSON.parse(message.data) as Record<string, unknown>;
@@ -230,7 +225,7 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
       open = false;
       source?.close();
     };
-  }, [api, org, id, load, show, generation]);
+  }, [api, id, load, show, generation]);
 
   async function stop() {
     setBusy(true);
@@ -415,7 +410,6 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
         <TabPanel id="decision">
           <SignOffView
             api={api}
-            org={org}
             reviewId={review.id}
             signoff={review.signoff ?? null}
             canSign={canTriage}
@@ -432,7 +426,6 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
         <TabPanel id="map">
           <SystemMapView
             api={api}
-            org={org}
             reviewId={review.id}
             map={review.systemMap}
             edits={mapEdits}

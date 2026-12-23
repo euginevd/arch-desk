@@ -1,6 +1,6 @@
 // AI systems and their sources (#47): a GitHub repository read through the app installed on it,
 // and a test endpoint whose token is sealed and never shown again. The architect approves each
-// endpoint; a customer admin can add one from the console's Integrations page.
+// endpoint; a project team can add one, and it waits for them.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
@@ -12,8 +12,7 @@ import { fakeGitHub, testDb } from "./testing.ts";
 const ORIGIN = "http://localhost:5173";
 const BASE = {
   ENVIRONMENT: "local",
-  SESSION_KEY_APP: "a".repeat(64),
-  SESSION_KEY_DESK: "d".repeat(64),
+  SESSION_KEY: "s".repeat(64),
   COOKIE_SECURE: "false",
   DATABASE_URL: "postgres://not-used-in-tests",
   LOCAL_SIGN_IN: "true",
@@ -64,8 +63,8 @@ async function setUp(env: Partial<typeof BASE> = {}, withGitHub = true) {
     seen.push(text);
     return { status: response.status, json: () => JSON.parse(text) as unknown, text };
   };
-  const signIn = async (side: "app" | "desk", account: string) => {
-    const response = await app.request(`/api/${side}/test-sign-in`, {
+  const signIn = async (account: string) => {
+    const response = await app.request("/api/work/test-sign-in", {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: ORIGIN },
       body: JSON.stringify({ account }),
@@ -76,32 +75,31 @@ async function setUp(env: Partial<typeof BASE> = {}, withGitHub = true) {
     db,
     request,
     seen,
-    architect: await signIn("desk", "architect"),
-    admin: await signIn("app", "customer-admin"),
-    member: await signIn("app", "customer-member"),
+    architect: await signIn("named-architect"),
+    member: await signIn("project-team"),
   };
 }
 
-const IVY = "/api/desk/systems/health-assist-ivy";
+const IVY = "/api/work/testing/systems/health-assist-ivy";
 const endpoint = (baseUrl = "http://127.0.0.1:8000") => ({
   baseUrl,
   profile: "health-assist-v0",
   token: TOKEN,
 });
 
-describe("adding health-assist from the desk", () => {
+describe("adding health-assist as the architect", () => {
   it("adds a system, connects the repo and the endpoint, and approves the endpoint", async () => {
     const t = await setUp();
-    const added = await t.request("/api/desk/systems", {
+    const added = await t.request("/api/work/testing/systems", {
       method: "POST",
-      body: { org: "health-assist", name: "Health Assist", description: "Ivy and her agents." },
+      body: { name: "Health Assist", description: "Ivy and her agents." },
       cookie: t.architect,
     });
     expect(added.status).toBe(201);
     const system = added.json() as System;
     expect(system).toMatchObject({ orgId: "health-assist", repo: null, endpoint: null });
     expect(system.id).toMatch(/^health-assist-[0-9a-f]{6}$/);
-    const at = `/api/desk/systems/${system.id}`;
+    const at = `/api/work/testing/systems/${system.id}`;
 
     const repo = await t.request(`${at}/repo`, {
       method: "PUT",
@@ -244,16 +242,11 @@ describe("refusals", () => {
   it("is the architect's alone to approve", async () => {
     const t = await setUp();
     await t.request(`${IVY}/endpoint`, { method: "PUT", body: endpoint(), cookie: t.architect });
-    const asCustomer = await t.request(`${IVY}/endpoint/approve`, {
+    const asTeam = await t.request(`${IVY}/endpoint/approve`, {
       method: "POST",
-      cookie: t.admin,
+      cookie: t.member,
     });
-    expect(asCustomer.status).toBe(401);
-    const console = await t.request(
-      "/api/app/orgs/health-assist/systems/health-assist-ivy/endpoint/approve",
-      { method: "POST", cookie: t.admin },
-    );
-    expect(console.status).toBe(404);
+    expect(asTeam.status).toBe(403);
   });
 });
 
@@ -269,14 +262,14 @@ describe("the token", () => {
       const t = await setUp();
       await t.request(`${IVY}/endpoint`, { method: "PUT", body: endpoint(), cookie: t.architect });
       await t.request(`${IVY}/endpoint/approve`, { method: "POST", cookie: t.architect });
-      await t.request("/api/desk/systems", { cookie: t.architect });
-      await t.request("/api/app/orgs/health-assist/systems", { cookie: t.member });
-      await t.request("/api/app/orgs/health-assist/systems/health-assist-ivy/endpoint", {
+      await t.request("/api/work/testing/systems", { cookie: t.architect });
+      await t.request("/api/work/testing/systems", { cookie: t.member });
+      await t.request("/api/work/testing/systems/health-assist-ivy/endpoint", {
         method: "PUT",
         body: endpoint(),
-        cookie: t.admin,
+        cookie: t.member,
       });
-      await t.request("/api/app/orgs/health-assist/systems", { cookie: t.admin });
+      await t.request("/api/work/testing/systems", { cookie: t.member });
 
       const { rows: audit } = await t.db.query<{ detail: unknown }>("SELECT detail FROM audit_log");
       const { rows: stored } = await t.db.query<{ token_ciphertext: string }>(
@@ -301,71 +294,55 @@ describe("the token", () => {
   });
 });
 
-describe("the console's Integrations page", () => {
-  it("lets a member read their organisation's systems, and only theirs", async () => {
+describe("a project team's systems", () => {
+  it("lets a project team add a system and an endpoint, which waits for the architect", async () => {
     const t = await setUp();
-    const own = await t.request("/api/app/orgs/health-assist/systems", { cookie: t.member });
-    expect(own.status).toBe(200);
+    const own = await t.request("/api/work/testing/systems", { cookie: t.member });
     expect((own.json() as System[]).map((s) => s.id)).toEqual(["health-assist-ivy"]);
-    const other = await t.request("/api/app/orgs/bank-assist/systems", { cookie: t.member });
-    expect(other.status).toBe(403);
-  });
-
-  it("lets an admin add a system and an endpoint, which waits for the architect", async () => {
-    const t = await setUp();
-    const added = await t.request("/api/app/orgs/health-assist/systems", {
+    const added = await t.request("/api/work/testing/systems", {
       method: "POST",
       body: { name: "Claims triage" },
-      cookie: t.admin,
+      cookie: t.member,
     });
     expect(added.status).toBe(201);
     const { id } = added.json() as System;
-    const set = await t.request(`/api/app/orgs/health-assist/systems/${id}/endpoint`, {
+    const set = await t.request(`/api/work/testing/systems/${id}/endpoint`, {
       method: "PUT",
       body: endpoint(),
-      cookie: t.admin,
+      cookie: t.member,
     });
     expect((set.json() as System).endpoint).toMatchObject({
       status: "pending",
-      addedBy: "Priya Natarajan",
+      addedBy: "Tom Walsh",
     });
-    // The architect sees it waiting, and approves it from the desk.
-    const desk = (await t
-      .request("/api/desk/systems", { cookie: t.architect })
+    // The architect sees it waiting, and approves it.
+    const seen = (await t
+      .request("/api/work/testing/systems", { cookie: t.architect })
       .then((r) => r.json())) as System[];
-    expect(desk.find((s) => s.id === id)?.endpoint?.status).toBe("pending");
+    expect(seen.find((s) => s.id === id)?.endpoint?.status).toBe("pending");
   });
 
-  it("refuses a member's changes, and an admin's in an organisation they only belong to", async () => {
+  it("says another organisation's system isn't there, to every role", async () => {
     const t = await setUp();
-    const asMember = await t.request("/api/app/orgs/health-assist/systems", {
+    await t.db.query("INSERT INTO organisations (id, name) VALUES ('other-org', 'Other')");
+    await t.db.query(
+      "INSERT INTO ai_systems (id, org_id, name) VALUES ('other-agent', 'other-org', 'Agent')",
+    );
+    for (const cookie of [t.member, t.architect]) {
+      const list = await t.request("/api/work/testing/systems", { cookie });
+      expect((list.json() as System[]).map((s) => s.id)).toEqual(["health-assist-ivy"]);
+      const response = await t.request("/api/work/testing/systems/other-agent/endpoint", {
+        method: "PUT",
+        body: endpoint(),
+        cookie,
+      });
+      expect(response.status).toBe(404);
+    }
+    const start = await t.request("/api/work/testing/reviews", {
       method: "POST",
-      body: { name: "Nope" },
-      cookie: t.member,
-    });
-    expect(asMember.status).toBe(403);
-    // Priya is an admin of health-assist but only a member of bank-assist.
-    const elsewhere = await t.request("/api/app/orgs/bank-assist/systems", {
-      method: "POST",
-      body: { name: "Nope" },
-      cookie: t.admin,
-    });
-    expect(elsewhere.status).toBe(403);
-  });
-
-  it("won't reach another organisation's system through its own", async () => {
-    const t = await setUp();
-    const added = await t.request("/api/desk/systems", {
-      method: "POST",
-      body: { org: "bank-assist", name: "Bank agent" },
+      body: { system: "other-agent" },
       cookie: t.architect,
     });
-    const { id } = added.json() as System;
-    const response = await t.request(`/api/app/orgs/health-assist/systems/${id}/endpoint`, {
-      method: "PUT",
-      body: endpoint(),
-      cookie: t.admin,
-    });
-    expect(response.status).toBe(404);
+    expect(start.status).toBe(404);
   });
 });

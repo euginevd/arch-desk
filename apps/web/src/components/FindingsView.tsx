@@ -13,7 +13,13 @@ import {
   type Tone,
 } from "@arch-desk/ui";
 import { type SubmitEvent, useState } from "react";
-import { ApiError, type Api, type Finding, type FindingTriage, type ReviewBody } from "../api";
+import {
+  ApiError,
+  type TestingApi,
+  type Finding,
+  type FindingTriage,
+  type ReviewBody,
+} from "../api";
 
 // Findings (Assess · Test): one for each test that broke, with the evidence that decided it. The
 // architect triages each: confirm it with a fix and an owner, mark it a false positive with a
@@ -104,12 +110,12 @@ function Evidence({ finding }: { finding: Finding }) {
 }
 
 interface FindingsViewProps {
-  api: Api;
+  api: TestingApi;
   reviewId: string;
   findings: Finding[];
-  /** The desk, before sign-off. */
+  /** A named architect, before sign-off. */
   canTriage: boolean;
-  /** The desk, before sign-off, with an approved test endpoint: the tests can run again. */
+  /** A named architect, before sign-off, with an approved test endpoint: the tests can run again. */
   canRetest?: boolean;
   /** The retester is running now. */
   retesting?: boolean;

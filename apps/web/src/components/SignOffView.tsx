@@ -13,7 +13,7 @@ import {
 import { type SubmitEvent, useState } from "react";
 import {
   ApiError,
-  type Api,
+  type TestingApi,
   type DecisionResult,
   packUrl,
   type ReviewBody,
@@ -21,10 +21,11 @@ import {
   type SignOff,
 } from "../api";
 
-// Sign off (Prove, white team and the architect): the go-live decision. On the desk, the
+// Sign off (Prove, white team and the architect): the go-live decision. The
 // architect picks go, go with conditions or no-go, says why, and adds conditions, each with an
 // owner and a due date. Signing needs a sign-in from the last ten minutes, builds the evidence
-// pack and locks the review. Once signed, both sides see the decision and download the pack.
+// pack and locks the review. Once signed, everyone who can open the review sees the decision and
+// downloads the pack.
 
 export const RESULT_LABEL: Record<DecisionResult, string> = {
   go: "Go",
@@ -51,12 +52,10 @@ const day = (iso: string) =>
 type Row = { key: number; text: string; owner: string; dueOn: string };
 
 interface SignOffViewProps {
-  api: Api;
-  /** The organisation, in the console. null on the desk. */
-  org: string | null;
+  api: TestingApi;
   reviewId: string;
   signoff: SignOff | null;
-  /** The desk, while the review waits for sign-off. */
+  /** A named architect, while the review waits for sign-off. */
   canSign: boolean;
   /** What the reviewer proposed, to start the form from. */
   proposed: DecisionResult | null;
@@ -65,7 +64,6 @@ interface SignOffViewProps {
 
 export function SignOffView({
   api,
-  org,
   reviewId,
   signoff,
   canSign,
@@ -76,7 +74,6 @@ export function SignOffView({
   const [rows, setRows] = useState<Row[]>([{ key: 1, text: "", owner: "", dueOn: "" }]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [reauth, setReauth] = useState(false);
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -94,20 +91,13 @@ export function SignOffView({
     };
     setBusy(true);
     setError(null);
-    setReauth(false);
     try {
       onSaved(await api.sign(reviewId, decision));
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Something went wrong.");
-      setReauth(caught instanceof ApiError && caught.status === 401);
     } finally {
       setBusy(false);
     }
-  }
-
-  async function signInAgain() {
-    await api.signOut().catch(() => undefined);
-    window.location.reload();
   }
 
   const update = (key: number, change: Partial<Row>) => {
@@ -126,10 +116,10 @@ export function SignOffView({
         }
         actions={
           <>
-            <ButtonLink href={packUrl(api.side, org, reviewId)} download>
+            <ButtonLink href={packUrl(reviewId)} download>
               Download the evidence pack
             </ButtonLink>
-            <a className="link-button" href={packUrl(api.side, org, reviewId, true)} download>
+            <a className="link-button" href={packUrl(reviewId, true)} download>
               Raw trace
             </a>
           </>
@@ -253,12 +243,7 @@ export function SignOffView({
             </LinkButton>
           </fieldset>
         )}
-        {error && (
-          <ErrorNotice>
-            {error}{" "}
-            {reauth && <LinkButton onClick={() => void signInAgain()}>Sign in again</LinkButton>}
-          </ErrorNotice>
-        )}
+        {error && <ErrorNotice>{error}</ErrorNotice>}
         <span className="threat-actions">
           <Button type="submit" disabled={busy}>
             Sign off: {RESULT_LABEL[result]}

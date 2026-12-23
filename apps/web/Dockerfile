@@ -1,4 +1,4 @@
-# The web app: the customer console (/app) and the architect desk (/desk).
+# The web app.
 # Build from the repo root: docker build -f apps/web/Dockerfile .
 FROM node:26.13.1-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1 AS build
 WORKDIR /repo
@@ -9,7 +9,7 @@ COPY packages/ui/package.json packages/ui/
 RUN npm ci --include-workspace-root -w apps/web -w packages/ui
 COPY packages/ui packages/ui
 COPY apps/web apps/web
-# Only a local image offers the demo accounts on its sign-in pages.
+# Only a local image offers the demo accounts on its sign-in page.
 ARG VITE_LOCAL_SIGN_IN=false
 ENV VITE_LOCAL_SIGN_IN=$VITE_LOCAL_SIGN_IN
 # The project page's address for the "Back to the project page" link; empty means the local one.
