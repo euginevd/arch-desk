@@ -46,6 +46,7 @@ function AllDesigns({ api, me }: PageProps) {
     <>
       <PageHeader
         title="Designs"
+        line="Every design being worked on, from intake to signature."
         actions={
           me.can.includes("reviews.load") && (
             <Button
