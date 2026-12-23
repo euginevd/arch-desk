@@ -41,7 +41,7 @@ ${bullets(
   draft.openPoints.map((each) =>
     each.kind === "gap"
       ? plain(each.text)
-      : `${plain(each.findingId)}: ${each.kind === "disagreement" ? "The architects disagree. " : ""}${plain(each.text)}`,
+      : `${plain(each.findingId)}: ${each.kind === "disagreement" ? "The AI reviewers disagree. " : ""}${plain(each.text)}`,
   ),
   "None.",
 )}

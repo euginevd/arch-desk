@@ -135,14 +135,14 @@ export function toAnswer({ rules, findings, tradeOffs }: HandIn): Answer {
   });
 }
 
-/** Who always checks each type of rule. The chief architect adds others where they can help. */
+/** Who always checks each type of rule. The chief reviewer adds others where they can help. */
 const USUAL: Record<Rule["type"], Architect> = {
   principle: "enterprise-architect",
   standard: "domain-architect",
   pattern: "solution-architect",
 };
 
-/** What the chief architect hands out: who checks which rules, and where to look. */
+/** What the chief reviewer hands out: who checks which rules, and where to look. */
 export type Plan = { agent: Architect; rules: string[]; focus: string }[];
 
 export function planSchema(rules: readonly Rule[]) {
@@ -180,8 +180,8 @@ export function planSchema(rules: readonly Rule[]) {
 }
 
 /**
- * Makes sure nothing goes unchecked, whatever the chief architect hands out. The enterprise
- * architect always has every principle, the domain architect every standard and the solution
+ * Makes sure nothing goes unchecked, whatever the chief reviewer hands out. The enterprise
+ * architect always has every principle, the domain reviewer every standard and the solution
  * architect every pattern.
  */
 export function complete(
@@ -196,12 +196,12 @@ export function complete(
   });
 }
 
-/** A finding of the version before, for the chief architect to look for in this one. */
+/** A finding of the version before, for the chief reviewer to look for in this one. */
 export type EarlierFinding = Pick<
   Finding,
   "id" | "title" | "rule" | "where" | "level" | "why" | "fix"
 > & {
-  /** The project team's note. The name says it's a claim, because the chief architect reads it. */
+  /** The project team's note. The name says it's a claim, because the chief reviewer reads it. */
   projectTeamSaysItFixedThis?: string;
 };
 
@@ -209,7 +209,7 @@ export type EarlierFinding = Pick<
 export const highest = (findings: readonly { level: Level }[]): Level =>
   findings.reduce<Level>((level, each) => higher(level, each.level), "low");
 
-/** How the chief architect joins the four answers. Code turns it into findings and a draft. */
+/** How the chief reviewer joins the four answers. Code turns it into findings and a draft. */
 export function joinSchema(given: {
   raised: readonly RaisedFinding[];
   earlier: readonly EarlierFinding[];

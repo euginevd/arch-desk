@@ -51,7 +51,7 @@ const DesignFindingSchema = z.object({
     z.object({ agent: z.string(), level: LevelSchema, why: z.string(), evidence: EvidenceSchema }),
   ),
   status: z.enum(["open", "fixed", "accepted"]),
-  /** True until the chief architect joins the draft. */
+  /** True until the chief reviewer joins the draft. */
   provisional: z.boolean(),
   claim: z
     .object({

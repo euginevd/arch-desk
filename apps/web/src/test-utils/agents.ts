@@ -19,11 +19,11 @@ export const theTeams = (): AgentTeam[] => [
   {
     ...{ id: "architecture", name: "Architecture Team", does: "Reviews the design", state: "on" },
     agents: [
-      anAgent("chief-architect", "Chief architect", aScore()),
-      anAgent("security-architect", "Security architect", null),
+      anAgent("chief-architect", "Chief reviewer", aScore()),
+      anAgent("security-architect", "Security reviewer", null),
       anAgent(
         "domain-architect",
-        "Domain architect",
+        "Domain reviewer",
         aScore({
           found: { got: 17, of: 20, percent: 85 },
           passes: false,

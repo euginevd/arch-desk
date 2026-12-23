@@ -170,7 +170,7 @@ describe("from intake to a draft", () => {
       {
         kind: "disagreement",
         findingId: "F-02",
-        text: "The domain architect says low and the solution architect says medium. It stays medium until you decide.",
+        text: "The domain reviewer says low and the solution reviewer says medium. It stays medium until you decide.",
       },
       { kind: "disagreement", findingId: "F-01", text: "Security says this is fine." },
       { kind: "open-finding", findingId: "F-01", text: "Another one" },
@@ -239,7 +239,7 @@ describe("when an agent fails", () => {
     expect(out).not.toHaveProperty("draft");
     expect(out).toMatchObject({
       status: "stopped",
-      gaps: [expect.stringMatching(/^The security architect failed twice\. .*The model is down\./)],
+      gaps: [expect.stringMatching(/^The security reviewer failed twice\. .*The model is down\./)],
     });
     // The other three are kept, and the chief never got to write.
     expect(Object.keys(store.saved).sort()).toEqual([
@@ -346,7 +346,7 @@ describe("what code checks", () => {
     ]);
   });
 
-  it("gives the domain architect every standard, even one the chief gave to someone else", async () => {
+  it("gives the domain reviewer every standard, even one the chief gave to someone else", async () => {
     const { briefs } = await drafted({
       "chief-architect": (given) =>
         given.part("task").startsWith("Plan")
@@ -458,7 +458,7 @@ describe("while the review runs", () => {
     expect(first[0]?.tasks.find((task) => task.step === "security-architect")?.status).toBe("done");
   });
 
-  it("tells the chief architect what the project team says it fixed, as a claim", async () => {
+  it("tells the chief reviewer what the project team says it fixed, as a claim", async () => {
     const earlier: Finding = { ...good.finding, id: "F-01" };
     let given = "";
     await drafted(

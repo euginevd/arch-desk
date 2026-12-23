@@ -7,11 +7,11 @@ import { AgentIcon } from "./AgentIcon";
 import "./UploadDesign.css";
 
 const AGENTS = [
-  "chief-architect",
   "enterprise-architect",
   "domain-architect",
   "solution-architect",
   "security-architect",
+  "chief-architect",
 ];
 
 /** What happens next: the architects start, or there's something to add first. */
@@ -61,7 +61,7 @@ export function Sent({
         <Next
           icon={<ScanSearch size={16} strokeWidth={1.75} />}
           agents
-          title="Five AI architects read it"
+          title="Five AI reviewers read it"
         >
           They check it against your organisation's rules.
         </Next>

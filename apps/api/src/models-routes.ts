@@ -18,7 +18,7 @@ import { modelTests, TestRefused, TYPICAL_TEST } from "./model-tests.ts";
 import { fresh, type On, stale, type WorkContext } from "./work.ts";
 
 // Settings, AI model: the models to pick from, testing one, and the monthly budget. Nobody can
-// switch to a model until all five architects have passed on it (docs/architecture.md 6).
+// switch to a model until all five AI reviewers have passed on it (docs/architecture.md 6).
 
 const ChooseSchema = z.strictObject({
   /** null goes back to the model in each agent's own file. */
@@ -39,7 +39,7 @@ const BudgetSchema = z.strictObject({
     .nullable(),
 });
 
-const NOT_TESTED = "It hasn't passed its accuracy checks for every architect yet.";
+const NOT_TESTED = "Not every AI reviewer has met its quality threshold on it yet.";
 
 const body = async <T>(c: WorkContext, schema: z.ZodType<T>): Promise<T | null> => {
   const parsed = schema.safeParse(await c.req.json().catch(() => null));

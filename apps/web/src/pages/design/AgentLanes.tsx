@@ -95,7 +95,7 @@ export function AgentLanes({ page, onOpen }: AgentLanesProps) {
         <AgentRow
           key={agent.name}
           agent={agent}
-          // The chief architect joins the others' findings, and raises none itself.
+          // The chief reviewer joins the others' findings, and raises none itself.
           findings={review.findings.filter((each) => agent.findings.includes(each.id))}
           onOpen={onOpen}
         />

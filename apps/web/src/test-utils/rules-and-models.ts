@@ -37,8 +37,8 @@ export const aScore = (over: Partial<Score> = {}): Score => ({
 export const aModel = (id: string, name: string, over: Partial<Model> = {}): Model => ({
   ...{ id, name, keeps: null, inUse: false, isDefault: false, state: "not-tested", tested: false },
   agents: [
-    { name: "chief-architect", title: "Chief architect", version: "1.0.0", score: null },
-    { name: "domain-architect", title: "Domain architect", version: "1.0.0", score: aScore() },
+    { name: "chief-architect", title: "Chief reviewer", version: "1.0.0", score: null },
+    { name: "domain-architect", title: "Domain reviewer", version: "1.0.0", score: aScore() },
   ],
   price: { input: 2, output: 10, checkedOn: "2026-12-23" },
   estimate: { reviews: 34, tokens: { input: 1, output: 1 }, usd: 8.2, overBudget: false },

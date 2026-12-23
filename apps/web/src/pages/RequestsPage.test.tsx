@@ -35,7 +35,7 @@ it("shows where each design is up to, with what needs the team first", async () 
   });
   expect(await cards("In progress")).toEqual([
     ["#/requests/D-0003", expect.stringMatching(/Stopped at intake.*Add a diagram/)],
-    ["#/requests/D-0002", expect.stringMatching(/Live.*Two architects are reading it/)],
+    ["#/requests/D-0002", expect.stringMatching(/Live.*Two AI reviewers are reading it/)],
     ["#/requests/D-0001", expect.stringMatching(/version 2.*Waiting to be signed/)],
   ]);
   expect(await cards("Signed")).toEqual([

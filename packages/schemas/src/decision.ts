@@ -101,7 +101,7 @@ export const DecisionRecordSchema = z
       agents: z.array(AgentRefSchema).min(1),
       models: z.array(Line).min(1),
       /**
-       * The list of systems the enterprise architect was given, by the version of the rules it came
+       * The list of systems the enterprise reviewer was given, by the version of the rules it came
        * with and how many were in it. Left out when it had none.
        */
       systems: z

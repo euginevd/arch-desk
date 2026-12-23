@@ -64,7 +64,7 @@ export const SavedReviewSchema = z.strictObject({
   /** Every agent that took part, with the fingerprint of its files. */
   agents: z.array(z.strictObject({ ref: AgentRefSchema, sha256: Sha })).min(1),
   models: z.array(Line).min(1),
-  /** The last version's open findings, and what was decided. The chief architect saw both. */
+  /** The last version's open findings, and what was decided. The chief reviewer saw both. */
   earlier: z.strictObject({ findings: z.array(FindingSchema), decisions: z.array(z.string()) }),
   /** As each agent handed it in, with its verdict on every rule. */
   answers: z.strictObject({

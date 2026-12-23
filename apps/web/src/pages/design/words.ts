@@ -6,12 +6,14 @@ import { when } from "../../when";
 // What the review page says and lets this person do, worked out from what the server sent. The
 // server checks every one of these again.
 
-/** "security-architect@1.0.0" as people say it: "Security architect". */
+/** "security-architect@1.0.0" as people say it: "security reviewer". "Architect" is for people. */
+export const agentWords = (ref: string): string =>
+  (ref.split("@")[0] ?? ref).replace(/-architect$/, "-reviewer").replaceAll("-", " ");
 export const agentLabel = (ref: string): string => {
-  const words = (ref.split("@")[0] ?? ref).replaceAll("-", " ");
+  const words = agentWords(ref);
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
-/** "Domain architect and security architect". */
+/** "Domain reviewer and security reviewer". */
 export const agentList = (refs: readonly string[]) => {
   const words = list(refs.map((ref) => agentLabel(ref).toLowerCase()));
   return words.charAt(0).toUpperCase() + words.slice(1);
@@ -96,7 +98,7 @@ export interface Headline {
 
 export function headline(page: ReviewedDesign, may: May): Headline {
   const { review, decision, missing, waiting } = page;
-  const chief = "Chief architect";
+  const chief = "Chief reviewer";
   if (missing.length) {
     return {
       by: "Intake check",
@@ -118,15 +120,15 @@ export function headline(page: ReviewedDesign, may: May): Headline {
         ? { by: chief, title: "Waiting to start.", reason: waiting }
         : {
             by: chief,
-            title: "The architects are about to start.",
+            title: "The AI reviewers are about to start.",
             reason: "This page updates by itself as they work.",
           };
     case "running":
       return {
         by: chief,
-        title: "The architects are reviewing this now.",
+        title: "The AI reviewers are reviewing this now.",
         reason:
-          "Each one checks their own part and can't see the others' answers. The chief architect joins them up at the end.",
+          "Each one checks their own part and can't see the others' answers. The chief reviewer joins them up at the end.",
       };
     case "stopped":
       return {
@@ -178,7 +180,7 @@ export function progress(page: ReviewedDesign): { steps: string[]; current: numb
   return { steps, current };
 }
 
-/** Whether two are the same problem, before and after the chief architect gave it its number. */
+/** Whether two are the same problem, before and after the chief reviewer gave it its number. */
 export const sameFinding = (a: DesignFinding, b: DesignFinding) =>
   a.id === b.id ||
   (a.provisional && a.rule === b.rule && b.reasons.some((each) => a.raisedBy.includes(each.agent)));
@@ -202,9 +204,9 @@ export function now(page: ReviewedDesign, may: May): { tone: Tone; says: string;
         ? { tone: "bad", says: "Needs more", next: team }
         : { tone: "neutral", says: "Waiting", next: "A rules owner" };
     case "queued":
-      return { tone: "info", says: "In line", next: "The AI architects" };
+      return { tone: "info", says: "In line", next: "The AI reviewers" };
     case "running":
-      return { tone: "info", says: "In review", next: "The AI architects" };
+      return { tone: "info", says: "In review", next: "The AI reviewers" };
     case "stopped":
       return { tone: "bad", says: "Stopped", next: signer };
     case "drafted":

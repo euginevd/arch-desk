@@ -39,7 +39,7 @@ export type FindingStatus = (typeof FINDING_STATUSES)[number];
 /** A finding in the review record. */
 export const FindingSchema = NewFindingSchema.extend({
   id: z.string().min(1),
-  /** Who raised it. Two or more when the chief architect merged the same problem. */
+  /** Who raised it. Two or more when the chief reviewer merged the same problem. */
   raisedBy: z.array(AgentRefSchema),
   /** The person who added it, when no agent raised it. */
   addedBy: PersonRefSchema.optional(),

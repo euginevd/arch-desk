@@ -48,7 +48,7 @@ describe("the models", () => {
             price: null,
             agents: [
               {
-                ...{ name: "chief-architect", title: "Chief architect", version: "1.0.0" },
+                ...{ name: "chief-architect", title: "Chief reviewer", version: "1.0.0" },
                 score: aScore({ passes: false, misses: ["Serious problems found: 70%."] }),
               },
             ],

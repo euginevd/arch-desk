@@ -429,7 +429,7 @@ function Form({
                   {each === "approve" && medium
                     ? "Not while a medium finding is open"
                     : says.result === each
-                      ? "The Chief architect suggests this"
+                      ? "The Chief reviewer suggests this"
                       : CHOICE[each]}
                 </small>
               </label>
@@ -466,7 +466,7 @@ function Form({
                 setReasons(words.summary);
               }}
             >
-              Start from the Chief architect&apos;s words
+              Start from the Chief reviewer&apos;s words
             </LinkButton>
           )}
 
@@ -495,7 +495,7 @@ function Form({
                 <fieldset>
                   <legend>Open points</legend>
                   {saved.openPoints.map((point, i) => {
-                    const label = `${{ disagreement: "The architects disagree", "open-finding": "Still open", gap: "Missing from the review" }[point.kind]}${point.findingId ? `, ${point.findingId}` : ""}`;
+                    const label = `${{ disagreement: "The AI reviewers disagree", "open-finding": "Still open", gap: "Missing from the review" }[point.kind]}${point.findingId ? `, ${point.findingId}` : ""}`;
                     return (
                       <Field key={`${point.kind} ${String(i)}`} label={label}>
                         <Textarea

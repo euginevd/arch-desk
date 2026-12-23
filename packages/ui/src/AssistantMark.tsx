@@ -79,7 +79,7 @@ const LARGE_STEPS = steps(LARGE);
 const SMALL_STEPS = steps(SMALL);
 
 /**
- * The assistant's own mark: a spiral stair from above, five steps for the AI architects round a
+ * The assistant's own mark: a spiral stair from above, five steps for the AI reviewers round a
  * white dot for the person. It's never the logo. The steps light up once when it appears and when
  * its button is pointed at, then it stays still. Nothing in it spins.
  */

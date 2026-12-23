@@ -1,7 +1,7 @@
 import { type Finding, higher, type Level } from "@arch-desk/schemas";
 
 // The threats of a signed design, which is where the tests come from (ARC-40). Today they're the
-// security architect's findings. A full threat model of the design can be handed in as well, and
+// security reviewer's findings. A full threat model of the design can be handed in as well, and
 // then its threats come first. Nothing else in a go-live review knows which it was.
 
 /** One threat to test for. */

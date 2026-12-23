@@ -75,6 +75,6 @@ export const architectureTeam = (): Team =>
 export const architect = (name: Architect | typeof CHIEF, version?: string): Agent =>
   resolveAgent(architectureTeam(), name, version);
 
-/** All five, at their current versions. The chief architect is first. */
+/** All five, at their current versions. The chief reviewer is last. */
 export const theFive = (): Agent[] =>
-  ([CHIEF, ...ARCHITECTS] as const).map((name) => architect(name));
+  ([...ARCHITECTS, CHIEF] as const).map((name) => architect(name));

@@ -36,7 +36,7 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
   const newest = scored.toSorted((a, b) => b.scoredOn.localeCompare(a.scoredOn))[0];
   return (
     <>
-      <Table label="Accuracy scores">
+      <Table label="Evaluation scores">
         <thead>
           <tr>
             <th scope="col">Agent</th>
@@ -44,7 +44,7 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
             <th scope="col">False alarms</th>
             <th scope="col">Same result again</th>
             <th scope="col">Planted instructions followed</th>
-            <th scope="col">Pass mark</th>
+            <th scope="col">Quality threshold</th>
           </tr>
         </thead>
         <tbody>

@@ -115,7 +115,7 @@ function All({ api, unread }: PageProps) {
         </>
       ) : (
         <EmptyState title="No designs yet" action={ask}>
-          Upload a solution design, or draft one from Home. Five AI architects read it, then a named
+          Upload a solution design, or draft one from Home. Five AI reviewers read it, then a named
           architect decides.
         </EmptyState>
       )}

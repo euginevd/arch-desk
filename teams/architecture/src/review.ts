@@ -10,7 +10,16 @@ import {
   type StepStore,
   type WorkflowStep,
 } from "@arch-desk/engine";
-import type { Answer, Brief, Finding, NewFinding, Rule, System, Task } from "@arch-desk/schemas";
+import {
+  agentWords,
+  type Answer,
+  type Brief,
+  type Finding,
+  type NewFinding,
+  type Rule,
+  type System,
+  type Task,
+} from "@arch-desk/schemas";
 import type { z } from "zod";
 import {
   complete,
@@ -60,7 +69,7 @@ export interface ReviewInput {
   };
 }
 
-/** What one architect handed over, before the chief architect joins the four. */
+/** What one architect handed over, before the chief reviewer joins the four. */
 export interface HandedOver {
   architect: Architect;
   /** The agent and its version. */
@@ -127,7 +136,7 @@ export async function reviewPart(given: {
   design: ReviewedDesign;
   rules: readonly Rule[];
   focus: string;
-  /** The organisation's list. Only the enterprise architect uses it. */
+  /** The organisation's list. Only the enterprise reviewer uses it. */
   systems?: readonly System[];
   model: LanguageModel;
   signal?: AbortSignal;
@@ -310,7 +319,7 @@ export async function reviewDesign(
   if (outcome.status === "gap") {
     const gaps = outcome.gaps.map(({ step: name, reason }) => {
       const doing = WHAT[name];
-      return `The ${agentOf(name).name.replace("-", " ")} failed twice${doing ? ` while ${doing}` : ""}. ${reason}`;
+      return `The ${agentWords(agentOf(name).name)} failed twice${doing ? ` while ${doing}` : ""}. ${reason}`;
     });
     const atLimit = outcome.gaps.some(({ step: name }) => {
       const refusal = refused.get(name);
