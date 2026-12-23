@@ -1,7 +1,7 @@
 /**
  * Makes a one-time link to add a passkey, run on the server:
  *
- *   docker compose --env-file .env -f deploy/container/compose.yml exec api node src/enrol.ts --email you@example.org --name "Your Name" --company "Your Company"
+ *   docker compose --env-file .env -f deploy/container/compose.yml exec web node src/enrol.ts --email you@example.org --name "Your Name" --company "Your Company"
  *   npm run enrol -- --email you@example.org --name "Your Name" --company "Your Company"     (from apps/api, local)
  *
  * The first time, it sets up the workspace and adds the person as its administrator. They add
@@ -101,7 +101,7 @@ if (import.meta.main) {
       console.log(
         `\nA passkey link for ${made.name}, good once and for ${String(ENROL_HOURS)} hours:\n`,
       );
-      console.log(`  ${origin}/#/enrol/${made.token}\n`);
+      console.log(`  ${origin}/app/#/enrol/${made.token}\n`);
     }
   } finally {
     await db.close();

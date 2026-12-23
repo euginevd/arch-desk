@@ -6,6 +6,9 @@
     <title>arch-desk project</title>
     <meta name="description" content="AI reviews the design. You make the call." />
     <meta name="theme-color" content="#ffffff" />
+    <!-- Where the portals are. The links below use it too, and apps/home/Dockerfile can change them all. -->
+    <meta name="portals" content="/app/" />
+    <script src="old-links.js" integrity="sha384-/0EYPXHj64+u/eudS/70u5LicAJK00hFR4pvRYupzynx6DdDI6liUkim6oQ9iqB6"></script>
     <!-- ui/ is packages/ui: the logo, fonts, colours and parts the web app uses too. -->
     <link rel="icon" href="ui/logo.svg" type="image/svg+xml" />
     <link rel="preload" href="ui/fonts/PlusJakartaSans-Regular.woff2" as="font" type="font/woff2" crossorigin />
@@ -51,21 +54,21 @@
           <div class="team-in">
             <h2>Requester portal</h2>
             <p>Send in a design and follow it</p>
-            <a class="go" href="http://localhost:5173/#/requester" aria-label="Open the Requester portal"><b>Open</b><span class="go-tile"><svg aria-hidden="true"><use href="#i-arrow" /></svg></span></a>
+            <a class="go" href="/app/#/requester" aria-label="Open the Requester portal"><b>Open</b><span class="go-tile"><svg aria-hidden="true"><use href="#i-arrow" /></svg></span></a>
           </div>
         </article>
         <article class="team wash-sage">
           <div class="team-in">
             <h2>Architect portal</h2>
             <p>Today's reviews and sign-offs</p>
-            <a class="go" href="http://localhost:5173/#/home" aria-label="Open the Architect portal"><b>Open</b><span class="go-tile"><svg aria-hidden="true"><use href="#i-arrow" /></svg></span></a>
+            <a class="go" href="/app/#/home" aria-label="Open the Architect portal"><b>Open</b><span class="go-tile"><svg aria-hidden="true"><use href="#i-arrow" /></svg></span></a>
           </div>
         </article>
         <article class="team wash-sky">
           <div class="team-in">
             <h2>Admin portal</h2>
             <p>Agents, scores, cost and security</p>
-            <a class="go" href="http://localhost:5173/#/overview" aria-label="Open the Admin portal"><b>Open</b><span class="go-tile"><svg aria-hidden="true"><use href="#i-arrow" /></svg></span></a>
+            <a class="go" href="/app/#/overview" aria-label="Open the Admin portal"><b>Open</b><span class="go-tile"><svg aria-hidden="true"><use href="#i-arrow" /></svg></span></a>
           </div>
         </article>
       </section>
