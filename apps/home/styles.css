@@ -296,6 +296,22 @@ h1 em {
   transition-delay: 0.66s;
 }
 
+[data-step="2"] .d-building {
+  transition-delay: 0.25s;
+}
+
+[data-step="2"] .d-shapes {
+  transition-delay: 0.47s;
+}
+
+[data-step="2"] .d-pencil {
+  transition-delay: 0.69s;
+}
+
+[data-step="signing"] .d-compass {
+  transition-delay: 0.2s;
+}
+
 [data-step="3"] .line-back {
   fill: var(--bad-tint);
 }
@@ -304,6 +320,10 @@ h1 em {
   stroke: var(--bad);
 }
 
+/* Each reviewer gets a tick once they've finished. Security's waits for Sam's fix. */
+:is([data-step="2"], [data-step="3"], [data-step="4"], [data-step="signing"], [data-step="5"])
+  :is(.d-building, .d-shapes, .d-pencil),
+:is([data-step="signing"], [data-step="5"]) .d-compass,
 [data-step="3"] .problem,
 [data-step="4"] .fixed,
 [data-step="signing"] .fixed,
