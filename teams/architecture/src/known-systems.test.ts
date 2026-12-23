@@ -53,7 +53,7 @@ const system = (over: Partial<System>): System => ({
 
 /** Runs the agent with a stand-in, and gives back what it was handed and what it answered. */
 async function review(systems?: readonly System[]) {
-  let seen: Given | null = null;
+  const seen: Given[] = [];
   const run = await reviewPart({
     agent: architect("enterprise-architect", "1.1.0"),
     name: "enterprise-architect",
@@ -62,7 +62,7 @@ async function review(systems?: readonly System[]) {
     focus: "Look at what's new.",
     systems,
     model: answering((given) => {
-      seen = given;
+      seen.push(given);
       // It finds the double-up only when it's really been given the other store.
       const other = /^(\w+): Document store/m.exec(given.part("known-systems"))?.[1];
       return handedIn(
@@ -81,8 +81,9 @@ async function review(systems?: readonly System[]) {
       );
     }),
   });
-  if (!run.ok || !seen) throw new Error("The stand-in didn't answer");
-  return { answer: run.answer, given: seen as Given };
+  const given = seen.at(-1);
+  if (!run.ok || !given) throw new Error("The stand-in didn't answer");
+  return { answer: run.answer, given };
 }
 /** Everything the model was sent, without the mark that's new each time. */
 const sent = ({ system: words, prompt }: Given) =>
@@ -104,7 +105,7 @@ describe("the enterprise architect", () => {
     expect((await review()).answer.findings).toEqual([]);
     const { answer, given } = await review([system({})]);
     expect(answer.findings).toMatchObject([
-      { rule: "PRI-901", why: expect.stringContaining("DOC") },
+      { rule: "PRI-901", why: expect.stringContaining("DOC") as string },
     ]);
     expect(given.system).toContain("Also check the list of systems");
     expect(given.prompt.match(/name="known-systems"/g)).toHaveLength(1);

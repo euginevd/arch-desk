@@ -150,7 +150,6 @@ describe("a design's review", () => {
     await designs(db).sendBack(ORG, first?.record.id ?? "", {
       reasons: "Move the model home.",
       byId: "p-alex",
-      byName: "Alex Chen",
     });
     await designs(db).resubmit(ORG, id, submission);
     const next = await designs(db).startReview(ORG, id, 2, good.review.rules);
