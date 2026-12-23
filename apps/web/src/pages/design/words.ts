@@ -1,3 +1,4 @@
+import type { Tone } from "@arch-desk/ui";
 import type { DesignFinding, DesignPart, Me, ReviewedDesign } from "../../api";
 import { when } from "../../when";
 
@@ -128,7 +129,7 @@ export function headline(page: ReviewedDesign, may: May): Headline {
     case "sent-back":
       return {
         by: "Named architect",
-        title: "Sent back to the project team.",
+        title: may.own ? "Sent back to you." : "Sent back to the project team.",
         reason: decision?.decided?.reasons ?? "A new version starts again at intake.",
       };
     case "signed":
@@ -137,7 +138,7 @@ export function headline(page: ReviewedDesign, may: May): Headline {
         title:
           decision?.status === "superseded"
             ? "Signed, then replaced by a later decision."
-            : `Signed. ${page.aiSystem ? "The team can build it, then it's tested before go-live." : "The team can build it."}`,
+            : `Signed${decision?.says?.conditions.length ? `, with ${plural(decision.says.conditions.length, "condition")}` : ""}. The team can build it.`,
         reason: decision?.decided?.reasons ?? "",
       };
     case "drafted": {
@@ -155,59 +156,14 @@ export function headline(page: ReviewedDesign, may: May): Headline {
         "approve-with-conditions": `Approve with ${plural(conditions, "condition")}.`,
         "send-back": "Send back.",
       }[says.result];
-      return { by: chief, title: may.decide ? `${title} Your call.` : title, reason: says.summary };
+      return { by: chief, title, reason: says.summary };
     }
   }
 }
 
-export interface Check {
-  is: "pass" | "warn" | "fail";
-  says: string;
-}
-
-/** The short list beside the headline. */
-export function checks(page: ReviewedDesign): Check[] {
-  const { review, missing } = page;
-  const parts: Check[] = missing.length
-    ? (["summary", "diagram", "data", "systems"] as const).map((part) =>
-        missing.includes(part)
-          ? { is: "fail", says: `${agentLabel(PART[part])} missing` }
-          : { is: "pass", says: `${agentLabel(PART[part])} found` },
-      )
-    : [{ is: "pass", says: "Summary, diagram, data and systems are there" }];
-  if (!review) return parts;
-  const count = (level: string) =>
-    review.findings.filter((each) => each.status === "open" && each.level === level).length;
-  const accepted = review.findings.filter((each) => each.status === "accepted").length;
-  const [high, medium, low] = [count("high"), count("medium"), count("low")];
-  const joined = !["queued", "running", "stopped"].includes(review.status);
-  const { source, version } = review.rules;
-  return [
-    ...parts,
-    {
-      is: "pass",
-      says: `Rules: ${source}${version === null ? "" : `, version ${String(version)}`}`,
-    },
-    ...review.gaps
-      .map((): Check => ({ is: "fail", says: "Part of the review is missing" }))
-      .slice(0, 1),
-    ...(high
-      ? [{ is: "fail", says: plural(high, "open high finding") } as const]
-      : joined
-        ? [{ is: "pass", says: "No open high findings" } as const]
-        : []),
-    ...(medium ? [{ is: "warn", says: plural(medium, "open medium finding") } as const] : []),
-    ...(low ? [{ is: "pass", says: `${plural(low, "low finding")}, advice only` } as const] : []),
-    ...(accepted
-      ? [{ is: "warn", says: `${plural(accepted, "finding")} accepted until a date` } as const]
-      : []),
-  ];
-}
-
 /** How far it's got, for the row of steps. */
 export function progress(page: ReviewedDesign): { steps: string[]; current: number } {
-  const steps = ["Intake", "Architects", "Design signed"];
-  if (page.aiSystem) steps.push("Go-live testing", "Go-live signed");
+  const steps = ["Intake", "Architects", "Signed"];
   const status = page.review?.status;
   const current =
     !status || status === "sent-back" ? 0 : status === "drafted" ? 2 : status === "signed" ? 3 : 1;
@@ -226,3 +182,38 @@ export function dateBox(daysOn = 0): string {
   const two = (n: number) => String(n).padStart(2, "0");
   return `${String(date.getFullYear())}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
+
+/** Where it is now, and who has it next. The header says both. */
+export function now(page: ReviewedDesign, may: May): { tone: Tone; says: string; next: string } {
+  const { review, missing } = page;
+  const team = may.own ? "You" : page.team.name;
+  const signer = may.carryOn || may.decide ? "You" : "A named architect";
+  switch (review?.status) {
+    case undefined:
+      return missing.length
+        ? { tone: "bad", says: "Needs more", next: team }
+        : { tone: "neutral", says: "Waiting", next: "A rules owner" };
+    case "queued":
+      return { tone: "info", says: "In line", next: "The AI architects" };
+    case "running":
+      return { tone: "info", says: "In review", next: "The AI architects" };
+    case "stopped":
+      return { tone: "bad", says: "Stopped", next: signer };
+    case "drafted":
+      return may.decide
+        ? { tone: "warn", says: "Ready to sign", next: signer }
+        : { tone: "warn", says: "To be signed", next: signer };
+    case "sent-back":
+      return { tone: "warn", says: "Sent back", next: team };
+    case "signed":
+      return { tone: "good", says: "Signed", next: "Nobody" };
+  }
+}
+
+/** Open ones first, then the most serious. */
+const RANK = { high: 0, medium: 1, low: 2 };
+export const byUrgency = (findings: readonly DesignFinding[]) =>
+  [...findings].sort(
+    (a, b) =>
+      Number(a.status !== "open") - Number(b.status !== "open") || RANK[a.level] - RANK[b.level],
+  );

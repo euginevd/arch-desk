@@ -6,7 +6,7 @@ import { Markdown } from "./Markdown";
 import { agentLabel, at, plural } from "./words";
 
 const LOOK_MS = 2_500;
-const ASKED = { why: "Why did you raise this?", fix: "What would fix it?" };
+export const ASKED = { why: "Why did you raise this?", fix: "What would fix it?" };
 
 function Asked({ asked }: { asked: FindingQuestion }) {
   const who = agentLabel(asked.agent);

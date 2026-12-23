@@ -13,7 +13,7 @@ export function JustFinished({ items, open }: { items: Home["justFinished"]; ope
       open={open}
     >
       {items.length ? (
-        <ul className="panel home-feed" aria-label="Just finished">
+        <ul className="home-feed" aria-label="Just finished">
           {items.map((each) => (
             <li key={`${each.agent} ${each.design.id} ${String(each.version)} ${each.says}`}>
               <a className="feed-row" href={href("designs", each.design.id)}>
