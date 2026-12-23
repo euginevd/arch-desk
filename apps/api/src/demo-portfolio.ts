@@ -2,7 +2,7 @@ import { CHECKERS, draftFrom, findingsFrom, planner, ROADMAP } from "@arch-desk/
 import type { Task } from "@arch-desk/schemas";
 import { setFeature } from "./catalogue.ts";
 import type { Db } from "./db.ts";
-import { DEMO_RULES, DEMO_RULES_SOURCE } from "./demo-data.ts";
+import { DEMO_RULES, DEMO_RULES_SOURCE, OLD_RULES_SOURCE } from "./demo-data.ts";
 import { demoSystems, type PlannersSaid, theLastPlan, thePlan } from "./demo-portfolio-data.ts";
 import { sha256 } from "./designs.ts";
 import { cancel } from "./jobs.ts";
@@ -37,13 +37,15 @@ export async function loadDemoPortfolio(db: Db): Promise<boolean> {
     );
     const inUse = await rules(tx).inUse(ORG);
     if (before.length || known.length < 4) return false;
-    if (inUse?.version.source !== DEMO_RULES_SOURCE.repo) return false;
+    if (!inUse || ![DEMO_RULES_SOURCE.repo, OLD_RULES_SOURCE].includes(inUse.version.source)) {
+      return false;
+    }
     // Someone may have made plans already. Theirs stay as they are.
     if ((await portfolio(tx).list(ORG)).length) return false;
     await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.load-plan')", [ORG]);
 
     // A saved version never changes, so the list comes in a new one, with the same rules.
-    const source = { ...DEMO_RULES_SOURCE, installationId: null };
+    const source = { ...DEMO_RULES_SOURCE, repo: inUse.version.source, installationId: null };
     const list = { systems: demoSystems(), problems: [] };
     const commit = sha256(JSON.stringify([DEMO_RULES, list])).slice(0, 40);
     const after = (await rules(tx).latest(ORG))?.number ?? 0;

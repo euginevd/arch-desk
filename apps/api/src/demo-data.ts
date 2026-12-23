@@ -12,6 +12,9 @@ export const DEMO_RULES_SOURCE = {
   branch: "main",
 } as const;
 
+/** Where the demo's rules said they came from before. A demo loaded back then still says it. */
+export const OLD_RULES_SOURCE = "demo--made-up/rules";
+
 const rule = (
   id: string,
   name: string,

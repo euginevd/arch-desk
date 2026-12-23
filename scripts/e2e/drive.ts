@@ -43,7 +43,7 @@ type Json = Record<string, unknown>;
 export async function drive(opts: DriveOptions): Promise<DriveResult> {
   const started = Date.now();
   const log = opts.log ?? ((line: string) => console.log(line));
-  const name = opts.design ?? "Claim status assistant";
+  const name = opts.design ?? "Card order tracker";
   const checks: DriveResult["checks"] = [];
   const check = (ok: boolean, what: string) => {
     checks.push({ ok, what });
