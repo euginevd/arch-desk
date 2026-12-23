@@ -91,6 +91,15 @@ export const BudgetSchema = z.object({
   monthlyUsd: z.number().nullable(),
   spentUsd: z.number(),
   spentOn: z.record(z.string(), z.number()),
+  /** Dearest first. Null is a call that wasn't one agent's. */
+  spentBy: z.array(
+    z.object({
+      agent: z.string().nullable(),
+      usd: z.number(),
+      calls: z.number(),
+      tokens: z.number(),
+    }),
+  ),
   unpricedTokens: z.number(),
   state: z.enum(["none", "ok", "near", "reached"]),
   message: z.string().nullable(),

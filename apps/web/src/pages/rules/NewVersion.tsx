@@ -1,6 +1,6 @@
 import { Badge, Button, Panel } from "@arch-desk/ui";
 import type { Version } from "../../api";
-import { count } from "../rules/words";
+import { count } from "./words";
 
 /** "standards/std-1.md: The type is…" as its file and what's wrong with it. */
 function split(problem: string): { file: string | null; says: string } {

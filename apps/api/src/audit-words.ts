@@ -226,6 +226,27 @@ export interface AuditEntry {
 
 export const AUDIT_PAGE = 50;
 
+/** The log in four parts, so it can be filtered. Each action is in one, by how it starts. */
+export const AUDIT_KINDS = {
+  work: ["design.", "review.", "finding.", "miss.", "exception.", "decision.", "desk.", "system."],
+  rules: ["rules."],
+  settings: ["workspace.", "module.", "person.", "team.", "models.", "alert.", "demo."],
+  "sign-ins": ["auth."],
+} as const;
+export type AuditKind = keyof typeof AUDIT_KINDS;
+export const auditKinds = Object.keys(AUDIT_KINDS) as AuditKind[];
+
+export interface AuditFilter {
+  kind?: AuditKind | undefined;
+  /** A person's id. */
+  by?: string | undefined;
+  /** Words in what happened, or in who did it. */
+  words?: string | undefined;
+}
+/** The most rows one search reads. The page asks for older ones after that. */
+const SEARCHED = 5000;
+const BATCH = 500;
+
 /**
  * A page of the log, newest first. `next` is what to ask for after it. Sign-ins from before the
  * log named an organisation are shown when the person is in this one.
@@ -236,6 +257,81 @@ export async function auditPage(
   before: number | null,
   /** Actions to leave out. */
   without: readonly string[] = [],
+  filter: AuditFilter = {},
+): Promise<{ entries: AuditEntry[]; next: number | null }> {
+  const words = filter.words?.trim().toLowerCase();
+  if (!words) return onePage(db, orgId, before, AUDIT_PAGE, without, filter);
+  // The words are made here, from each entry's ids, so the database can't look for them.
+  const entries: AuditEntry[] = [];
+  let next = before;
+  for (let read = 0; read < SEARCHED; read += BATCH) {
+    const page = await onePage(db, orgId, next, BATCH, without, filter);
+    for (const entry of page.entries) {
+      if (!`${entry.what}\n${entry.by ?? "arch-desk"}`.toLowerCase().includes(words)) continue;
+      entries.push(entry);
+      if (entries.length === AUDIT_PAGE) return { entries, next: entry.id };
+    }
+    next = page.next;
+    if (next === null) break;
+  }
+  return { entries, next };
+}
+
+/** Everything the filter finds, newest first, up to `most`. */
+export async function auditAll(
+  db: Db,
+  orgId: string,
+  filter: AuditFilter,
+  most: number,
+): Promise<{ entries: AuditEntry[]; more: boolean }> {
+  const entries: AuditEntry[] = [];
+  let next: number | null = null;
+  do {
+    const page = await auditPage(db, orgId, next, [], filter);
+    entries.push(...page.entries);
+    next = page.next;
+  } while (next !== null && entries.length < most);
+  return { entries: entries.slice(0, most), more: next !== null || entries.length > most };
+}
+
+/** What the log can be filtered by: how many entries of each kind, and who did them. */
+export async function auditFilters(db: Db, orgId: string) {
+  const [kinds, people] = await Promise.all([
+    db.query<Record<AuditKind, number>>(
+      `SELECT ${auditKinds
+        .map(
+          (kind, at) =>
+            `count(*) FILTER (WHERE l.action LIKE ANY($${String(at + 2)}::text[]))::int AS "${kind}"`,
+        )
+        .join(", ")} FROM audit_log l WHERE ${OURS}`,
+      [orgId, ...auditKinds.map(patterns)],
+    ),
+    db.query<{ id: string; name: string }>(
+      `SELECT DISTINCT p.id, p.name FROM audit_log l JOIN people p ON p.id = l.actor_id
+        WHERE ${OURS} ORDER BY p.name, p.id`,
+      [orgId],
+    ),
+  ]);
+  return {
+    kinds: auditKinds.map((id) => ({ id, count: kinds.rows[0]?.[id] ?? 0 })),
+    people: people.rows,
+  };
+}
+
+const patterns = (kind: AuditKind) =>
+  AUDIT_KINDS[kind].map((start) => `${start.replaceAll("_", "\\_")}%`);
+
+/** This organisation's entries, with l for the log and $1 for its id. */
+const OURS = `(l.org_id = $1 OR (l.org_id IS NULL AND EXISTS (
+  SELECT 1 FROM person_roles r WHERE r.person_id = l.actor_id AND r.org_id = $1)))`;
+
+async function onePage(
+  db: Db,
+  orgId: string,
+  before: number | null,
+  size: number,
+  without: readonly string[],
+  { kind, by }: AuditFilter,
 ): Promise<{ entries: AuditEntry[]; next: number | null }> {
   const { rows } = await db.query<{
     id: string | number;
@@ -247,12 +343,12 @@ export async function auditPage(
     `SELECT l.id, l.at, p.name AS by, l.action, l.detail
        FROM audit_log l LEFT JOIN people p ON p.id = l.actor_id
       WHERE ($2::bigint IS NULL OR l.id < $2::bigint) AND l.action <> ALL($4::text[])
-        AND (l.org_id = $1 OR (l.org_id IS NULL AND EXISTS (
-              SELECT 1 FROM person_roles r WHERE r.person_id = l.actor_id AND r.org_id = $1)))
+        AND ($5::text[] IS NULL OR l.action LIKE ANY($5::text[]))
+        AND ($6::text IS NULL OR l.actor_id = $6::text) AND ${OURS}
       ORDER BY l.id DESC LIMIT $3`,
-    [orgId, before, AUDIT_PAGE + 1, without],
+    [orgId, before, size + 1, without, kind ? patterns(kind) : null, by ?? null],
   );
-  const page = rows.slice(0, AUDIT_PAGE);
+  const page = rows.slice(0, size);
   const names = await namesFor(
     db,
     orgId,
@@ -266,7 +362,7 @@ export async function auditPage(
       action: row.action,
       what: inWords(row.action, row.detail, names),
     })),
-    next: rows.length > AUDIT_PAGE ? Number(page.at(-1)?.id) : null,
+    next: rows.length > size ? Number(page.at(-1)?.id) : null,
   };
 }
 

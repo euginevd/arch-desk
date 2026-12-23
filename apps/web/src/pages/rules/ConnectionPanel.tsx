@@ -1,6 +1,5 @@
-import { Badge, Button, ButtonLink, ErrorNotice, LinkButton, Panel } from "@arch-desk/ui";
+import { Badge, Button, ErrorNotice, LinkButton, Panel } from "@arch-desk/ui";
 import type { Connection, Me } from "../../api";
-import { href } from "../../route";
 import { useChange } from "../../use-loaded";
 import { when } from "../../when";
 
@@ -49,11 +48,6 @@ export function ConnectionPanel({ connection, inUse, me, onSync, onChange }: Con
           >
             {busy ? "Reading the rules…" : "Sync now"}
           </Button>
-        )}
-        {me.can.includes("rules.read") && (
-          <ButtonLink variant="secondary" href={href("standards")}>
-            Open Standards
-          </ButtonLink>
         )}
         {onChange && <LinkButton onClick={onChange}>Change the repo</LinkButton>}
       </div>

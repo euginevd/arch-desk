@@ -1,10 +1,133 @@
-import { PageHeader } from "@arch-desk/ui";
+import { Badge, ButtonLink, ErrorNotice, Loading, PageHeader, Panel } from "@arch-desk/ui";
+import { ArrowRight, ShieldAlert, ShieldCheck } from "lucide-react";
+import type { Security } from "../api";
+import type { PageProps } from "../menu";
+import { href } from "../route";
+import { useLoaded } from "../use-loaded";
+import { controlsOf, GROUPS } from "./security/controls";
+import { usd } from "./settings/money";
+import "./security/security.css";
 
-export function SecurityPage() {
+function Figures({ facts }: { facts: Security }) {
+  const { planted, tools, failed, budget } = facts;
+  const items = [
+    {
+      label: "Planted instructions followed",
+      n: planted ? String(planted.followed) : "Not yet",
+      says: planted
+        ? `of ${String(planted.met)} met in the accuracy tests`
+        : "the accuracy tests haven't run on this model",
+      to: href("agents", "scores"),
+      link: "The scores",
+    },
+    {
+      label: "Tools the architects have",
+      n: String(tools.architects),
+      says: "they only read what they're handed",
+      to: href("agents"),
+      link: "The agents",
+    },
+    {
+      label: "Failed sign-ins",
+      n: String(failed.week),
+      says: `in 7 days, ${String(failed.day)} in the last one`,
+      to: href("audit", "sign-ins"),
+      link: "Who and when",
+    },
+    {
+      label: "Spend this month",
+      n: usd(budget.spentUsd),
+      says: budget.monthlyUsd === null ? "with no limit set" : `of ${usd(budget.monthlyUsd)}`,
+      to: href("agents", "cost"),
+      link: "What it went on",
+    },
+  ];
   return (
-    <PageHeader
-      title="Security"
-      line="How safe the agents are: what they can reach, and what stops them."
-    />
+    <ul className="sec-figures" aria-label="At a glance">
+      {items.map(({ label, n, says, to, link }) => (
+        <li key={label}>
+          <span>{label}</span>
+          <b>{n}</b>
+          <small>{says}</small>
+          <a className="small" href={to}>
+            {link}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Posture({ facts }: { facts: Security }) {
+  const controls = controlsOf(facts);
+  const look = controls.filter((each) => each.look);
+  const on = controls.length - look.length;
+  const fix = look.find((each) => each.fix)?.fix;
+  const Icon = look.length ? ShieldAlert : ShieldCheck;
+  return (
+    <>
+      <section className={look.length ? "sec-top" : "sec-top fine"} aria-label="How safe it is">
+        <Icon size={30} strokeWidth={1.5} aria-hidden="true" />
+        <div>
+          <h2>
+            {on} of {controls.length} protections are on
+          </h2>
+          <p>
+            {look.length
+              ? `To look at: ${look.map((each) => each.name.toLowerCase()).join(", ")}.`
+              : "Nothing needs a look."}
+          </p>
+        </div>
+        {fix && (
+          <ButtonLink href={fix.to}>
+            {fix.says}
+            <ArrowRight size={16} strokeWidth={1.9} aria-hidden="true" />
+          </ButtonLink>
+        )}
+      </section>
+      <Figures facts={facts} />
+      <div className="sec-groups">
+        {GROUPS.map(({ id, title, Icon: Mark }) => (
+          <Panel
+            key={id}
+            className="sec-group"
+            title={
+              <>
+                <Mark size={18} strokeWidth={1.7} aria-hidden="true" />
+                {title}
+              </>
+            }
+          >
+            <ul>
+              {controls
+                .filter((each) => each.group === id)
+                .map(({ name, says, proof, look: wrong, state }) => (
+                  <li key={name}>
+                    <span>
+                      <b>{name}</b>
+                      <span>{says}</span>
+                      <small>{proof}</small>
+                    </span>
+                    <Badge tone={wrong ? "warn" : "good"}>{state ?? (wrong ? "Off" : "On")}</Badge>
+                  </li>
+                ))}
+            </ul>
+          </Panel>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** What protects the designs and the decisions, and what shows that it does. */
+export function SecurityPage({ api }: PageProps) {
+  const { data, error } = useLoaded(api.settings.security);
+  return (
+    <>
+      <PageHeader title="Security" line="What an agent can reach, and what stops it." />
+      {error && <ErrorNotice>{error}</ErrorNotice>}
+      {!data && !error && <Loading>Checking what&apos;s on…</Loading>}
+      {data && <Posture facts={data} />}
+    </>
   );
 }

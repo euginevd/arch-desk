@@ -2,17 +2,17 @@ import { Badge, EmptyState, ErrorNotice, Loading, Panel, Toast } from "@arch-des
 import { useState } from "react";
 import type { PageProps } from "../../menu";
 import { useLoaded } from "../../use-loaded";
-import { ChangesDrawer } from "../rules/ChangesDrawer";
+import { ChangesDrawer } from "./ChangesDrawer";
 import { ConnectForm } from "./ConnectForm";
 import { ConnectionPanel } from "./ConnectionPanel";
 import { NewVersion } from "./NewVersion";
 import { VersionsPanel } from "./VersionsPanel";
 import "../facts.css";
-import "../rules/rules.css";
-import "./rules-section.css";
+import "./rules.css";
+import "./connection.css";
 
 /** The rules repo and its versions. An administrator connects it, and a rules owner publishes. */
-export function RulesSection({ api, me }: PageProps) {
+export function RulesConnection({ api, me }: PageProps) {
   const { data, error, reload } = useLoaded(api.rules.setUp);
   const [changing, setChanging] = useState(false);
   const [checking, setChecking] = useState<number | null>(null);

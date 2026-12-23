@@ -30,6 +30,7 @@ import { type Action, allowed, can, type Worker } from "./roles.ts";
 import { rulesRoutes, standardsRoutes } from "./rules-routes.ts";
 import type { RulesDeps } from "./rules.ts";
 import { endSession, hasEnded, readSessionClaims, signSession } from "./session.ts";
+import { securityRoutes } from "./security-routes.ts";
 import { settingsLimit, settingsRoutes } from "./settings-routes.ts";
 import {
   BadBody,
@@ -206,6 +207,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   signInAgainRoute(on, workLogin);
   routes.use("/settings/*", settingsLimit);
   settingsRoutes(on, deps.db);
+  securityRoutes(on, config, deps);
   goLiveRoutes(on, deps.goLive);
   rulesRoutes(on, deps.rules);
   standardsRoutes(on, deps.db, deps.rules);

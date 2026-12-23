@@ -25,6 +25,7 @@ export * from "./decisions";
 export type * from "./desk";
 export type * from "./session";
 export type * from "./settings";
+export { auditExport } from "./settings";
 export * from "./testing";
 
 export function createApi(hooks?: Hooks) {

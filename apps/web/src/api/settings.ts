@@ -71,6 +71,47 @@ export const AuditPageSchema = z.object({
 });
 export type AuditPage = z.infer<typeof AuditPageSchema>;
 
+export const AuditFiltersSchema = z.object({
+  kinds: z.array(
+    z.object({ id: z.enum(["work", "rules", "settings", "sign-ins"]), count: z.number() }),
+  ),
+  people: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+export type AuditFilters = z.infer<typeof AuditFiltersSchema>;
+export type AuditKind = AuditFilters["kinds"][number]["id"];
+export interface AuditFilter {
+  kind?: AuditKind | undefined;
+  /** A person's id. */
+  by?: string | undefined;
+  q?: string | undefined;
+}
+const auditQuery = (filter: AuditFilter & { before?: string | undefined }) => {
+  const query = new URLSearchParams(
+    Object.entries(filter).filter((each): each is [string, string] => Boolean(each[1])),
+  ).toString();
+  return query ? `?${query}` : "";
+};
+/** The file with every entry the filter finds. */
+export const auditExport = (filter: AuditFilter) => `/api/work/audit/export${auditQuery(filter)}`;
+
+/** How this server is set up, and what has happened on it. */
+export const SecuritySchema = z.object({
+  demo: z.boolean(),
+  signIn: z.enum(["demo", "passkey", "work-login"]),
+  failed: z.object({ day: z.number(), week: z.number() }),
+  sessionHours: z.number(),
+  signMinutes: z.number(),
+  sealed: z.boolean(),
+  https: z.boolean(),
+  keepDays: z.number().nullable(),
+  budget: z.object({ monthlyUsd: z.number().nullable(), spentUsd: z.number() }),
+  provider: z.object({ waiting: z.boolean(), confirmed: z.boolean() }),
+  tools: z.object({ architects: z.number(), assistant: z.number() }),
+  planted: z.object({ met: z.number(), followed: z.number() }).nullable(),
+  reviewsAnHour: z.object({ each: z.number(), all: z.number() }),
+});
+export type Security = z.infer<typeof SecuritySchema>;
+
 export interface Access {
   roles: string[];
   teams: string[];
@@ -118,10 +159,13 @@ export function createSettings(call: Call) {
         await call("/settings/project-teams", { method: "POST", json: { name } }),
       ),
 
-    audit: async (before: number | null = null) =>
+    security: async () => SecuritySchema.parse(await call("/security")),
+
+    audit: async (before: number | null = null, filter: AuditFilter = {}) =>
       AuditPageSchema.parse(
-        await call(`/audit${before === null ? "" : `?before=${String(before)}`}`),
+        await call(`/audit${auditQuery({ ...filter, before: before?.toString() })}`),
       ),
+    auditFilters: async () => AuditFiltersSchema.parse(await call("/audit/filters")),
   };
 }
 export type SettingsApi = ReturnType<typeof createSettings>;
