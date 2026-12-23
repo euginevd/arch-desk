@@ -155,6 +155,55 @@ describe("the register", () => {
   });
 });
 
+describe("the oversight view", () => {
+  const owed = () => screen.findByRole("region", { name: "What's outstanding" });
+
+  it("counts what's owed first, with nothing to decide", async () => {
+    open(someone("administrator"), {
+      conditions: () =>
+        Promise.resolve([
+          aCondition(),
+          aCondition({ n: 2, state: "late", daysLeft: -3 }),
+          aCondition({
+            n: 3,
+            state: "done",
+            done: { by: "Alex Reid", at: "2026-12-20", proof: "Seen." },
+          }),
+        ]),
+      exceptions: () =>
+        Promise.resolve([
+          anException({ state: "ending" }),
+          anException({ id: "E-0002", state: "ended", daysLeft: -2 }),
+        ]),
+    });
+    expect(await screen.findByRole("heading", { name: "Decision log" })).toBeVisible();
+    expect(screen.getByText("Oversight view")).toBeVisible();
+    await waitFor(async () => {
+      expect(await owed()).toHaveTextContent("Outstanding approval conditions21 overdue");
+    });
+    expect(await owed()).toHaveTextContent("Expiring exceptions11 exception expired");
+    expect(await owed()).toHaveTextContent("Only a named architect can sign a decision");
+    expect(screen.queryByRole("button", { name: /Mark as met/ })).toBeNull();
+  });
+
+  it("shows a real nothing as 0", async () => {
+    const none = { conditions: () => Promise.resolve([]), exceptions: () => Promise.resolve([]) };
+    open(someone("administrator"), none);
+    await waitFor(async () => {
+      expect(await owed()).toHaveTextContent(
+        "Outstanding approval conditions0Expiring exceptions0",
+      );
+    });
+  });
+
+  it("isn't there for an architect, who decides", async () => {
+    open();
+    expect(await screen.findByRole("heading", { name: "Decisions" })).toBeVisible();
+    await rowOf(/Travel claims/);
+    expect(screen.queryByText("Oversight view")).toBeNull();
+  });
+});
+
 describe("conditions", () => {
   it("lists the nearest first, and keeps what showed one was met", async () => {
     at("decisions/conditions");

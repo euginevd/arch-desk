@@ -56,7 +56,7 @@ export function ModelRow({ model, connected, busy, onSwitch, onTest }: ModelRowP
         </span>
         <span className="row-end">
           <Badge tone={tone}>{label}</Badge>
-          {model.inUse && <b className="small">{connected ? "In use" : "Picked"}</b>}
+          {model.inUse && <b className="small">{connected ? "In use" : "Configured"}</b>}
           {model.tested && !model.inUse && onSwitch && (
             <Button
               variant="secondary"

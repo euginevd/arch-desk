@@ -301,10 +301,71 @@
   margin-left: 0;
 }
 
-.team-note {
-  margin-top: 14px;
+.rows .agent-row > .badge:last-child {
+  margin-left: auto;
+}
+
+.team-cards .panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.team-on {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.team-last {
+  margin-top: 12px;
+}
+
+/* At the bottom of each card, so the three line up. */
+.team-ready {
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.team-ready h3 {
   padding-top: 12px;
   border-top: 1px solid var(--line-2);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.team-ready > p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+
+.team-ready summary {
+  width: fit-content;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.team-ready details p {
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.team-effects {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+  font-size: var(--text-control);
+}
+
+.team-effects dt {
+  font-weight: 600;
+}
+
+.team-effects dd {
+  color: var(--ink-2);
 }
 
 .workspace-form {

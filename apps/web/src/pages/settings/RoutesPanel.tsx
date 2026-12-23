@@ -2,8 +2,16 @@ import { Badge, Panel } from "@arch-desk/ui";
 import { Cloud, HardDrive, Sparkles } from "lucide-react";
 import { ConnectionState } from "../../components/ConnectionState";
 
-/** The ways to reach a model, and where a design goes on each. Only the first is connected. */
-export function RoutesPanel({ practice }: { practice: boolean }) {
+/** The ways to reach a model, and where a design goes on each. Only the first can be connected. */
+export function RoutesPanel({
+  practice,
+  writingHelp,
+}: {
+  practice: boolean;
+  /** The model that helps write a design while built-in checks review it, or null. */
+  writingHelp: string | null;
+}) {
+  const writes = practice ? writingHelp : null;
   return (
     <Panel title="How designs reach the AI">
       <ul className="conn-list">
@@ -12,12 +20,17 @@ export function RoutesPanel({ practice }: { practice: boolean }) {
           <span>
             <b>Claude direct</b>
             <small>
-              {practice
-                ? "No AI model is connected. Built-in checks in code answer instead, so nothing is sent and nothing is spent."
-                : "Designs go to Anthropic. This is the one in use."}
+              {writes
+                ? `${writes} helps people write a design, so their notes and the design they're writing go to Anthropic. Reviews don't use it: built-in checks in code answer those.`
+                : practice
+                  ? "No AI model is connected. Built-in checks in code answer instead, so nothing is sent and nothing is spent."
+                  : "Designs go to Anthropic. This is the one in use."}
             </small>
           </span>
-          <ConnectionState on={!practice} says={practice ? "Not connected" : "In use"} />
+          <ConnectionState
+            on={!practice || writes !== null}
+            says={writes ? "Writing help only" : practice ? "Not connected" : "In use"}
+          />
         </li>
         <li>
           <Cloud size={20} strokeWidth={1.6} aria-hidden="true" />

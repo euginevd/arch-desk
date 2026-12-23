@@ -1,4 +1,14 @@
-import type { Budget, Model, ModelTest, OneRule, Provider, Rule, Score, Version } from "../api";
+import type {
+  Budget,
+  Coverage,
+  Model,
+  ModelTest,
+  OneRule,
+  Provider,
+  Rule,
+  Score,
+  Version,
+} from "../api";
 
 // Made-up rules, versions, models and scores for the page tests.
 
@@ -10,9 +20,15 @@ export const aRule = (id: string, over: Partial<Rule> = {}): Rule => ({
   ...over,
 });
 
+export const aCoverage = (over: Partial<Coverage> = {}): Coverage => ({
+  ...{ supplied: 0, compliant: 0, nonCompliant: 0, unclear: 0, notAssessed: 0 },
+  ...{ findingsThisMonth: 0, findings: 0, designs: 0 },
+  ...over,
+});
+
 export const openedRule = (id: string, over: Partial<OneRule> = {}): OneRule => ({
   ...aRule(id),
-  ...{ version: 1, link: `https://git.example/${id}`, reviews: 3, brokenThisMonth: 1 },
+  ...{ version: 1, link: `https://git.example/${id}`, coverage: aCoverage(), findings: [] },
   openReviews: [],
   ...over,
 });
