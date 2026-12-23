@@ -29,11 +29,11 @@ export const TEAMS: readonly Team[] = [
     feature: "architecture-team",
     note: null,
     agents: [
-      { name: "Chief architect", does: "Joins the four answers into one draft decision." },
-      { name: "Enterprise architect", does: "Goals, principles and what already exists." },
-      { name: "Domain architect", does: "Business, data, application and technology standards." },
-      { name: "Solution architect", does: "Requirements, trade-offs and cost." },
-      { name: "Security architect", does: "Threat modelling, trust boundaries and controls." },
+      { name: "Enterprise reviewer", does: "Goals, principles and what already exists." },
+      { name: "Domain reviewer", does: "Business, data, application and technology standards." },
+      { name: "Solution reviewer", does: "Requirements, trade-offs and cost." },
+      { name: "Security reviewer", does: "Threat modelling, trust boundaries and controls." },
+      { name: "Chief reviewer", does: "Joins the four answers into one draft decision." },
     ],
   },
   {
@@ -61,7 +61,7 @@ export const TEAMS: readonly Team[] = [
     name: "Portfolio Team",
     does: "Plans across every system.",
     feature: "portfolio-team",
-    note: "The enterprise architect then checks each new design against your list of systems. Its accuracy was measured without the list, and the planners have no score yet.",
+    note: "The enterprise reviewer then checks each new design against your list of systems. Its accuracy was measured without the list, and the planners have no score yet.",
     agents: [
       { name: "Lead planner", does: "Joins the answers into one draft plan." },
       { name: "Application planner", does: "Every application, its owner and any double-ups." },

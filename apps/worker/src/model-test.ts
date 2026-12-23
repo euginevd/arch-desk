@@ -11,7 +11,7 @@ import {
   Unfinished,
 } from "@arch-desk/evals";
 
-// "Test this model": scores the five architects on one model, over every test design, and saves
+// "Test this model": scores the five AI reviewers on one model, over every test design, and saves
 // the scores. It's the same test as npm run evals:score -- --final.
 
 export interface ModelTestOptions {

@@ -24,7 +24,7 @@ import { z } from "zod";
 import { ruleText } from "./handout.ts";
 import { architect, partsFor, type ReviewedDesign, textFor } from "./team.ts";
 
-// The security architect's second job (docs/architects.md 5): a full threat model of a design it
+// The security reviewer's second job (docs/architects.md 5): a full threat model of a design it
 // has reviewed. The agent writes what it sees. Code checks that every quote is in the design, that
 // every id is a real one, and that no finding was left out. It also works out each level.
 
@@ -134,7 +134,7 @@ export function threatLevel(likelihood: Level, impact: Level): Level {
   return points >= 3 ? "high" : points === 2 ? "medium" : "low";
 }
 
-/** The findings a threat model has to cover: the security architect's own, unless they're fixed. */
+/** The findings a threat model has to cover: the security reviewer's own, unless they're fixed. */
 export const findingsToModel = (findings: readonly Finding[]): Finding[] =>
   findings.filter(
     (each) =>
@@ -226,14 +226,14 @@ export const threatsIn = (model: ThreatModel): DesignThreat[] =>
     maestro,
   }));
 
-/** The security architect set to this job, or null when the version in use can't do it. */
+/** The security reviewer set to this job, or null when the version in use can't do it. */
 export const threatModeller = (): Agent | null => forJob(architect(MODELLER), JOB);
 
 /** One threat model of one design. */
 export async function modelThreats(given: {
   agent: Agent;
   design: ReviewedDesign;
-  /** The rules the review gave the security architect. */
+  /** The rules the review gave the security reviewer. */
   rules: readonly Rule[];
   /** From findingsToModel. */
   findings: readonly Finding[];

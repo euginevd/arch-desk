@@ -103,7 +103,7 @@ function alsoWrong(review: SavedReview, ruleSet: readonly Rule[]): string[] {
   const listed = new Map(agents.map(({ ref }) => [agentName(ref), ref]));
   const five = [CHIEF, ...ARCHITECTS];
   if (agents.length !== five.length || five.some((name) => !listed.has(name))) {
-    problems.push("It doesn't name the five architects once each.");
+    problems.push("It doesn't name the five AI reviewers once each.");
   }
   const changed = agents.filter(({ ref, sha256 }) => !wasReleased(ref, sha256));
   if (changed.length) {
@@ -125,7 +125,7 @@ function alsoWrong(review: SavedReview, ruleSet: readonly Rule[]): string[] {
   });
   const whole = complete({ architects: plan }, ruleSet);
   if (whole.some((each) => each.rules.length !== new Set(planned(plan, each.agent)).size)) {
-    problems.push("The plan leaves out rules that an architect always checks.");
+    problems.push("The plan leaves out rules that a reviewer always checks.");
   }
 
   const latest = Math.max(...steps.map(([, step]) => Date.parse(step.at)));

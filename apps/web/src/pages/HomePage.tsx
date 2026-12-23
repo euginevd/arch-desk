@@ -307,7 +307,7 @@ function Serious({ id, open }: { id: string; open: Draft["open"] }) {
 /** The designs after the first. Only ones this person has to act on. */
 function Queue({ designs, signs }: { designs: readonly DesignSummary[]; signs: boolean }) {
   return (
-    <table className="rows-table queue">
+    <table className="rows-table queue" aria-labelledby="queue">
       <thead>
         <tr>
           <th scope="col">Design</th>

@@ -152,7 +152,7 @@ export type Draft = Pick<
 > & {
   agents: string[];
   models: string[];
-  /** The list of systems the enterprise architect was given, if it had one. */
+  /** The list of systems the enterprise reviewer was given, if it had one. */
   systems?: DecisionRecord["versions"]["systems"];
 };
 
@@ -772,7 +772,7 @@ export function designs(db: Db) {
         if (status === "queued" || status === "running") {
           throw new DesignRefused(
             "not-ready",
-            `The architects are still on version ${last.version}. Send a new version once they've finished.`,
+            `The AI reviewers are still on version ${last.version}. Send a new version once they've finished.`,
           );
         }
         if (status === "drafted") await takeBack(tx, orgId, id, last.version, s.byId);

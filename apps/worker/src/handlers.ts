@@ -63,7 +63,7 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
     [FINDING_QUESTION]: questionAnswerer({ modelsFor }),
     [THREAT_MODEL]: threatModelWriter({ modelsFor }),
     // The assistant stays on the model in its own file. A switch needs a score for each agent, and
-    // the scores are the five architects'.
+    // the scores are the five AI reviewers'.
     [DESK_QUESTION]: deskAnswerer({ modelFor: modelsFor({}, []) }),
     [DRAFT_TURN]: draftWriter({ modelFor: modelsFor({}, []) }),
     [DRAFT_PICTURE]: pictureReader({ modelFor: modelsFor({}, []) }),

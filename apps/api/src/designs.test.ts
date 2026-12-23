@@ -125,7 +125,7 @@ describe("signing", () => {
     expect(await refusal(approve(high.decision))).toBe("high-open");
 
     const gap = await drafted([fixed]);
-    await store.progress(gap.review.id, { gaps: ["The security architect failed twice."] });
+    await store.progress(gap.review.id, { gaps: ["The security reviewer failed twice."] });
     expect(await refusal(approve(gap.decision))).toBe("gap");
 
     const medium = await drafted([{ ...good.finding, level: "medium" }]);

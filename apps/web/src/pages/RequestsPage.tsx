@@ -115,7 +115,7 @@ function All({ api, unread }: PageProps) {
         </>
       ) : (
         <EmptyState title="No designs yet" action={ask}>
-          Upload a solution design, or draft one from Home. Five AI architects read it, then a named
+          Upload a solution design, or draft one from Home. Five AI reviewers read it, then a named
           architect decides.
         </EmptyState>
       )}
@@ -195,7 +195,7 @@ function Group({
   );
 }
 
-const STAGES = ["Sent in", "Architects", "Decision", "Signed"];
+const STAGES = ["Sent in", "AI review", "Decision", "Signed"];
 
 /** One design: where it's up to, and what it needs from the team. The whole card opens it. */
 interface CardProps {

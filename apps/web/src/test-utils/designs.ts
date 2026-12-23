@@ -39,7 +39,7 @@ export const running = aDesign({
   who: {
     turn: "agents",
     agents: ["solution-architect", "security-architect"],
-    says: "Two architects are reading it.",
+    says: "Two AI reviewers are reading it.",
   },
   days: 1,
 });

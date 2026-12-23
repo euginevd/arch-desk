@@ -89,7 +89,7 @@ describe("a design's review", () => {
     expect(decision?.record.versions.agents).toHaveLength(5);
   });
 
-  it("gives the enterprise architect the list of systems only while Portfolio Team is on", async () => {
+  it("gives the enterprise reviewer the list of systems only while Portfolio Team is on", async () => {
     const done = await submit();
     await work();
     const before = (await state(done.review.id)).decision;
@@ -133,7 +133,7 @@ describe("a design's review", () => {
     const stopped = await state(review.id);
     expect(stopped.review).toMatchObject({
       status: "stopped",
-      gaps: [expect.stringContaining("The domain architect failed twice.")],
+      gaps: [expect.stringContaining("The domain reviewer failed twice.")],
     });
     expect(stopped.decision).toBeUndefined();
     expect(stopped.job?.status).toBe("stopped");

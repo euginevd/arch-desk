@@ -48,7 +48,7 @@ export function controlsOf(facts: Security): Control[] {
   return [
     {
       group: "agents",
-      name: "No tools for the architects",
+      name: "No tools for the AI reviewers",
       says: "They read the parts they're handed and answer. No shell, no web, no files.",
       proof: `${String(tools.architects)} tools across the five`,
       look: tools.architects > 0,

@@ -17,6 +17,7 @@ const TODAY: readonly (readonly [string, string])[] = [
   ["Test that the order lookup checks", "Prove that the order lookup checks"],
   ["guides to that team, and test it before", "guides to that team, and check it before"],
   ["as data, and test it with an", "as data, and check it with an"],
+  ["The solution architect failed twice", "The solution reviewer failed twice"],
   ["practice-answers", "Built-in checks (no AI model)"],
   ["demo--bank/architecture-standards", "financial--group/architecture-standards"],
   ["demo--made-up/rules", "financial--group/architecture-standards"],

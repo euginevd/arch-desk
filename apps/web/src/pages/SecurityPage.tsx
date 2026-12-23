@@ -24,7 +24,7 @@ function Figures({ facts }: { facts: Security }) {
       link: "The scores",
     },
     {
-      label: "Tools the architects have",
+      label: "Tools the AI reviewers have",
       n: String(tools.architects),
       says: "they only read what they're handed",
       to: href("agents"),

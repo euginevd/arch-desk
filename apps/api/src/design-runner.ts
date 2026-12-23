@@ -30,7 +30,7 @@ import { rules } from "./rules.ts";
 
 /** What one design's review may use. Each agent has its own limits as well, in its agent.yaml. */
 export interface ReviewLimits {
-  /** Input plus output tokens, for all five architects together. */
+  /** Input plus output tokens, for all five AI reviewers together. */
   tokens: number;
   /** How long an engine may work on it. Time in the queue doesn't count. */
   minutes: number;
@@ -56,7 +56,7 @@ export interface DesignReviewOptions {
  * agent answers, and each agent has a limit on its tokens.
  */
 export const PDF_LIMITS = { pages: 20, bytes: 10_000_000 };
-const WORDS_ONLY = "The architects read this design's words, but not the pictures in its PDF.";
+const WORDS_ONLY = "The AI reviewers read this design's words, but not the pictures in its PDF.";
 
 /** The PDFs a version came in, or why the architects only get its words. */
 async function pdfsOf(

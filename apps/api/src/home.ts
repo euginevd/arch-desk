@@ -236,7 +236,7 @@ export function home(db: Db, practice = false) {
               design,
               title: open === 1 ? "Answer the open finding" : "Answer the open findings",
               detail: `${count(open, "finding")} open. Fix ${open === 1 ? "it" : "them"}, or ask for an exception.`,
-              from: "Chief architect",
+              from: "Chief reviewer",
               ...since(each.since),
             },
           ]

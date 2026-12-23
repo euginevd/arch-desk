@@ -202,7 +202,7 @@ describe("running the team on the designs", () => {
         modelFor: () => model,
         storeFor: () => ({ load: () => Promise.resolve({}), save: () => Promise.resolve() }),
       }),
-    ).rejects.toThrow("The chief architect failed twice while planning the review.");
+    ).rejects.toThrow("The chief reviewer failed twice while planning the review.");
   });
 });
 

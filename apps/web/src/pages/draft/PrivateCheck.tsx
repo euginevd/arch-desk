@@ -29,8 +29,8 @@ export function PrivateCheck({
         {status === "done" && (
           <p className="check-says">
             {points.length
-              ? `${count(points.length, "thing")} the architects are likely to raise. You can still submit it.`
-              : "Nothing stood out. The architects still read all of it."}
+              ? `${count(points.length, "thing")} the AI reviewers are likely to raise. You can still submit it.`
+              : "Nothing stood out. The AI reviewers still read all of it."}
           </p>
         )}
       </div>

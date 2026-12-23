@@ -1,7 +1,7 @@
 /**
  * npm run evals:score [-- --final] [--runs 2] [--only case-summary,outage-map] [--model <id>]
  *
- * Scores the five architects on the test designs with a real model. It costs money: the end of the
+ * Scores the five AI reviewers on the test designs with a real model. It costs money: the end of the
  * run says how much. The key comes from .env or the environment.
  *
  * Without --final it leaves out the held-back designs and records nothing, for working on an agent.

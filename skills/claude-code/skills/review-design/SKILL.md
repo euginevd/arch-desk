@@ -1,11 +1,11 @@
 ---
 name: review-design
-description: Reviews an architecture design against the organisation's own rules with five architects, and drafts the decision record for a named architect to sign. Use it when someone asks to review a design, an architecture document, a diagram or a folder of them.
+description: Reviews an architecture design against the organisation's own rules with five AI reviewers, and drafts the decision record for a named architect to sign. Use it when someone asks to review a design, an architecture document, a diagram or a folder of them.
 ---
 
 # Review a design
 
-Code checks the design first. Then a chief architect plans the review, four architects each check their own part, and the chief architect joins their answers into one draft. You run the command and start the agents. You don't review anything yourself.
+Code checks the design first. Then a chief reviewer plans the review, four architects each check their own part, and the chief reviewer joins their answers into one draft. You run the command and start the agents. You don't review anything yourself.
 
 The command is in this plugin. It needs Node.js 22 or later, and nothing else.
 

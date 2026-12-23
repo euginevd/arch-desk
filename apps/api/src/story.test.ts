@@ -60,7 +60,7 @@ it("goes from a first version, sent back, to a signed second one", async () => {
     (await call<DesignPage>(person, "GET", `/designs/${id}${query}`)).body;
   const homeOf = async (person: string) => (await call<Home>(person, "GET", "/home")).body;
 
-  // The solution architect waits, so the page can be read half way through.
+  // The solution reviewer waits, so the page can be read half way through.
   let letGo = () => {};
   const held = new Promise<void>((resolve) => (letGo = resolve));
   let second = false;
@@ -165,7 +165,7 @@ it("goes from a first version, sent back, to a signed second one", async () => {
   });
   expect((await homeOf("p-tom")).projectTeam?.waiting).toMatchObject([{ kind: "sent-back" }]);
 
-  // Version 2: the claim reaches the chief architect, and the review finds it fixed.
+  // Version 2: the claim reaches the chief reviewer, and the review finds it fixed.
   second = true;
   const at = await send("p-tom", design("The case summary step runs on a model at home."), {
     to: id,

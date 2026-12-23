@@ -49,7 +49,7 @@ beforeEach(() => {
       name: "Architecture Team",
       does: "Reviews every design.",
       note: null,
-      agents: [{ name: "Chief architect", does: "Joins the answers." }],
+      agents: [{ name: "Chief reviewer", does: "Joins the answers." }],
       on: true,
     },
     {
