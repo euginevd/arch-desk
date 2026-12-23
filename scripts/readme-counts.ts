@@ -33,7 +33,8 @@ const count = (path: string) =>
 
 const counts: Record<string, number> = {
   total: results.numTotalTests,
-  engine: count("/packages/engine/") + count("/packages/schemas/") + count("/teams/"),
+  engine:
+    count("/packages/engine/") + count("/packages/schemas/") + count("/teams/") + count("/evals/"),
   api: count("/apps/api/"),
   web: count("/apps/web/") + count("/packages/ui/"),
   safety: count("/safety.test.ts"),

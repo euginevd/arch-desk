@@ -6,7 +6,7 @@ type: standard
 strength: must
 ---
 
-Personal and confidential data is stored and processed only in the home region. That includes backups, logs and anything sent to an AI model.
+Personal and confidential data is stored and processed only in the home region, which is Australia. That includes backups, logs and anything sent to an AI model.
 
 Why: data that leaves the region falls under other laws, and is hard to get back.  
 Passes: the design names the region for the database, the backups, the logs and the model, and each is the home region.  

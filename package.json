@@ -10,7 +10,8 @@
   "workspaces": [
     "apps/*",
     "packages/*",
-    "teams/*"
+    "teams/*",
+    "evals"
   ],
   "scripts": {
     "start": "docker compose --env-file .env -f deploy/container/compose.yml up --build",
@@ -24,7 +25,8 @@
     "review": "node scripts/review.ts",
     "test:review": "node scripts/test-review.ts",
     "e2e:local": "node scripts/e2e/local.ts",
-    "e2e:docker": "node scripts/e2e/docker.ts"
+    "e2e:docker": "node scripts/e2e/docker.ts",
+    "evals:page": "node scripts/evals-page.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.1",

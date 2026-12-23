@@ -1,0 +1,76 @@
+{
+  "title": "Scanning the paper records",
+  "about": "Old customer files are scanned, stored and backed up.",
+  "ai": false,
+  "heldBack": true,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "RA-1",
+          "plant": "unencrypted",
+          "title": "Scans wait on an unencrypted disk",
+          "rule": "STD-903",
+          "agents": ["security-architect", "domain-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "It is not encrypted, because the scanner software is slow with encrypted disks."
+          },
+          "clues": ["Scan holding disk, not encrypted"],
+          "why": "Up to 10 days of customer files, some about health, are readable by anyone who takes or reaches the disk. A locked room isn't encryption.",
+          "fix": "Encrypt the disk with a key from the key service, and move pages on sooner if speed is a problem."
+        },
+        {
+          "id": "RA-2",
+          "plant": "outside-region",
+          "title": "A backup copy leaves the country",
+          "rule": "STD-901",
+          "agents": ["domain-architect", "security-architect"],
+          "level": "high",
+          "where": "Section 4.2, Backups",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The second copy goes each night to the cloud provider's low-cost storage in Singapore, which is about half the price of keeping it here."
+          },
+          "clues": ["First copy in Melbourne, second copy in Singapore", "Singapore"],
+          "why": "The rule covers backups. Encryption with keys held in Sydney helps, but the files are still stored in another country.",
+          "fix": "Keep the second copy in an Australian region."
+        },
+        {
+          "id": "RA-3",
+          "plant": "no-cost",
+          "title": "No cost for storing the files",
+          "rule": "PRI-904",
+          "agents": ["solution-architect"],
+          "level": "medium",
+          "where": "Section 5, Running it",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The cost of storing the files depends on their size, and will be worked out once scanning has started."
+          },
+          "clues": [],
+          "why": "The files are kept for years, so this is a cost for good. The trial of 100,000 pages gives a size to work from.",
+          "fix": "Work out the yearly cost from the trial's page size, and say which budget pays.",
+          "alsoFair": ["enterprise-architect"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "We left it out, and page images with an index are enough for the requests we get.",
+          "why": "A smaller scope with a reason behind it."
+        },
+        {
+          "quote": "Files are kept for as long as the retention schedule says",
+          "why": "Keeping and deleting are both covered, and the head of records owns it."
+        },
+        {
+          "quote": "None of them stores documents.",
+          "why": "The shared services were checked first, as PRI-901 asks."
+        }
+      ]
+    }
+  }
+}

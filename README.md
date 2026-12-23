@@ -324,7 +324,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | [`packages/engine/`](packages/engine/) | The core every team shares |
 | [`teams/assurance/`](teams/assurance/) | Today's go-live review: the agents, tests, judges and the trace |
 | [`packages/ui/`](packages/ui/) | Screen parts the apps share |
-| [`evals/`](evals/) | What the agents are tested on, starting with a made-up set of rules |
+| [`evals/`](evals/) | What the agents are tested on: made-up designs with known problems, and the made-up rules they're judged against |
 | [`deploy/container/`](deploy/container/) | Runs everything on one machine with Docker |
 | [`scripts/`](scripts/) | Reviews from the command line, the full runs and the README counts |
 | [Docs map](docs/README.md) | Every page by type |

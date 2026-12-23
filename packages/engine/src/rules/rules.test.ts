@@ -146,12 +146,11 @@ describe("a set of rules in a folder", () => {
     );
     expect(loaded.problems).toEqual([]);
     expect(loaded.rules.map((rule) => rule.id)).toEqual([
-      "PAT-901",
-      "PRI-901",
-      "PRI-902",
-      ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `STD-90${String(n)}`),
+      ...[901, 902].map((n) => `PAT-${String(n)}`),
+      ...[901, 902, 903, 904].map((n) => `PRI-${String(n)}`),
+      ...Array.from({ length: 12 }, (_, n) => `STD-${String(901 + n)}`),
     ]);
-    expect(loaded.rules.filter((rule) => rule.forProject)).toHaveLength(2);
+    expect(loaded.rules.filter((rule) => rule.forProject)).toHaveLength(4);
   });
 
   it("reads only the three folders", async () => {
