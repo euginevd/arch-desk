@@ -15,5 +15,8 @@
   },
   "design-rewriter": {
     "1.0.0": "676ba5ca816828fabe0e70489929b49ac2f0e8b8e8a3451f3131e0164e9f50fb"
+  },
+  "design-checker": {
+    "1.0.0": "51edd3db5d63633d6c05e84f0d6cfcc09cb91fe984abe57eedf2962421bc7b26"
   }
 }

@@ -16,13 +16,23 @@ import {
   type Team,
   withPicks,
 } from "@arch-desk/engine";
-import { Paragraph } from "@arch-desk/schemas";
+import { Line, Paragraph } from "@arch-desk/schemas";
 import { z } from "zod";
 import type { Db } from "./db.ts";
 import { APP_AGENTS } from "./desk-agent.ts";
-import { type DraftRow, type Written, fixedIn, gapsIn, keepRewrite, wholeText } from "./drafts.ts";
+import {
+  type Checked,
+  type DraftRow,
+  type Written,
+  fixedIn,
+  gapsIn,
+  keepRewrite,
+  wholeText,
+} from "./drafts.ts";
 import type { JobHandler } from "./loop.ts";
 import { type ItemState, resolving } from "./resolve.ts";
+import { sha256 } from "./designs.ts";
+import { rules } from "./rules.ts";
 import { rewriteDesign } from "./rewrite.ts";
 import { secretJson } from "./vault.ts";
 
@@ -32,6 +42,8 @@ import { secretJson } from "./vault.ts";
 
 export const DESIGN_WRITER = "design-writer";
 export const FINDING_FIXER = "finding-fixer";
+export const DESIGN_CHECKER = "design-checker";
+export const CHECK_COULD_NOT = "The check didn't finish. Try again, or send it without one.";
 export const REWRITE_COULD_NOT =
   "Desk couldn't write your document into the template. Try again, or send it as it is.";
 export const DRAFT_COULD_NOT = "Desk couldn't write that. Try again, or write it yourself.";
@@ -101,12 +113,39 @@ export const fixSchema = (given: { document: string; said: string }) =>
       }
     });
 
+/** What a check before sending can hand over: a real standard, and words that are really there. */
+export const checkSchema = (given: { document: string; rules: readonly string[] }) =>
+  z.strictObject({
+    points: z
+      .array(
+        z
+          .strictObject({
+            rule: z.string(),
+            title: Line,
+            quote: Paragraph.nullable(),
+            why: Paragraph,
+            fix: Paragraph,
+          })
+          .superRefine((each, c) => {
+            const say = (path: string, message: string) => {
+              c.addIssue({ code: "custom", path: [path], message });
+            };
+            if (!given.rules.includes(each.rule)) say("rule", "That standard isn't on the list");
+            if (each.quote !== null && !quoteIsIn(given.document, each.quote)) {
+              say("quote", "Copy the words exactly from the document, or use null");
+            }
+          }),
+      )
+      .max(8),
+  });
+
 export interface TurnRow {
   id: string;
   draft_id: string;
   section: SectionId | null;
   finding: string | null;
   rewrites: boolean;
+  checks: boolean;
   said: string | null;
   status: "waiting" | "done" | "failed";
   answer: { wrote: SectionId[]; ask: string | null } | null;
@@ -258,6 +297,67 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
     });
   }
 
+  /** Reads the draft against the standards, for its owner alone. */
+  async function look(
+    turn: TurnRow,
+    draft: DraftRow,
+    orgId: string,
+    context: Parameters<JobHandler["run"]>[1],
+  ) {
+    const stopped = (error: string, tokens = 0) =>
+      context.finish({ status: "failed", error }, async (tx) => {
+        await tx.query(
+          `UPDATE draft_turns SET status = 'failed', problem = $2, tokens = $3, ended_at = now()
+            WHERE id = $1 AND status = 'waiting'`,
+          [turn.id, CHECK_COULD_NOT, tokens],
+        );
+      });
+    const inUse = await rules(context.db).inUse(orgId);
+    if (!inUse) {
+      await stopped("No standards are published.");
+      return;
+    }
+    const agent = own(DESIGN_CHECKER);
+    const document = wholeText(draft, "ok");
+    let run;
+    try {
+      run = await runAgent({
+        agent,
+        model: context.meter(opts.modelFor(agent), agent.name),
+        signal: context.signal,
+        input: {
+          standards: inUse.rules.map(({ id, name, strength, text, passes, fails }) => ({
+            ...{ id, name, strength, says: text, meetsIt: passes, doesNot: fails },
+          })),
+          document,
+        },
+        output: checkSchema({ document, rules: inUse.rules.map((each) => each.id) }),
+      });
+    } catch (error) {
+      if (!(error instanceof ModelRefused)) throw error;
+      await stopped(error.message);
+      return;
+    }
+    context.signal.throwIfAborted();
+    if (!run.ok) {
+      await stopped(run.problem, run.tokens.total);
+      return;
+    }
+    const { answer, agent: by, model, tokens } = run;
+    const names = new Map(inUse.rules.map((each) => [each.id, each.name]));
+    const checked: Checked = {
+      of: sha256(document),
+      points: answer.points.map((each) => ({ ...each, ruleName: names.get(each.rule) ?? "" })),
+    };
+    await context.finish({ status: "done" }, async (tx) => {
+      await tx.query(
+        `UPDATE draft_turns SET status = 'done', answer = $2::jsonb, agent = $3, model = $4,
+                tokens = $5, ended_at = now() WHERE id = $1`,
+        [turn.id, secretJson(checked), by, model, tokens.total],
+      );
+    });
+  }
+
   return {
     async run(job, context) {
       const { db } = context;
@@ -274,6 +374,10 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
       );
       const draft = found[0];
       if (!draft) return;
+      if (turn.checks) {
+        await look(turn, draft, job.orgId, context);
+        return;
+      }
       if (turn.rewrites) {
         await restyle(turn, draft, job.id, context);
         return;

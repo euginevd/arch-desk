@@ -38,7 +38,7 @@ import { engineStatus } from "./jobs.ts";
 import { spend } from "./limits.ts";
 import { MAX_QUESTIONS, NO_ENGINE, questions } from "./questions.ts";
 import type { Worker } from "./roles.ts";
-import { BadBody, check, json, opensDesign, param, teamsSeen, Words } from "./work.ts";
+import { BadBody, check, json, opensDesign, param, SIGNED, teamsSeen, Words } from "./work.ts";
 import type { RulesDeps } from "./rules.ts";
 import { RepoNameSchema } from "./system-routes.ts";
 import type { WorkDeps } from "./work-routes.ts";
@@ -304,9 +304,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
     if (!(await opens(worker, id))) return noDesign(c);
     const number = check(VersionNumber, param(c, "version"));
     const before = (await store.versions(worker.orgId, id)).filter((each) => each.version < number);
-    const signed = before.find((each) =>
-      ["signed", "superseded"].includes(each.decision?.status ?? ""),
-    );
+    const signed = before.find((each) => each.decision && SIGNED.includes(each.decision.status));
     const from = signed ?? before[0];
     const [was, is] = await Promise.all([
       from && store.version(worker.orgId, id, from.version),

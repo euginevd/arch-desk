@@ -1,5 +1,6 @@
 import { isThereOnce, type SectionId } from "@arch-desk/checks";
-import { DESIGN_WRITER, FINDING_FIXER } from "@arch-desk/api/draft-writer";
+import { DESIGN_CHECKER, DESIGN_WRITER, FINDING_FIXER } from "@arch-desk/api/draft-writer";
+import { DESIGN_REWRITER, DESIGN_SORTER } from "@arch-desk/api/rewrite";
 import { AML_AGENTS } from "@arch-desk/api/demo-data";
 import type { Agent, LanguageModel } from "@arch-desk/engine";
 import {
@@ -222,6 +223,67 @@ function fixed(given: Given) {
   };
 }
 
+/** Which section a heading of someone's own most likely means. The first that fits wins. */
+const MEANS: readonly (readonly [SectionId, RegExp])[] = [
+  ["diagram", /diagram|architecture|components?|how it works/i],
+  ["data", /\bdata|information|records?|retention/i],
+  ["systems", /systems?|integrations?|interfaces?|\bapis?\b|depend/i],
+  ["hosting", /host|platform|infrastructure|deploy|environment|region/i],
+  ["security", /secur|access|identity|sign.?in|privacy|threat|risk/i],
+  ["availability", /availab|resilien|recover|backup|support|monitor|performance/i],
+  ["cost", /cost|budget|price|licen/i],
+  ["exceptions", /exception|waiver|dispensation/i],
+  ["decisions", /decision|option|alternative|trade/i],
+  ["summary", /summary|overview|background|introduction|purpose|scope|context|problem|solution/i],
+];
+
+/** Puts each piece where its heading says. With no heading it knows, it goes with the summary. */
+function sorted(given: Given) {
+  const all = json(given, "pieces") as { piece: number; under: string | null }[];
+  return {
+    places: all.map(({ piece, under }) => {
+      const admin = /contents|version history|change history|sign.?off|distribution/i.test(
+        under ?? "",
+      );
+      const to = MEANS.find(([, words]) => words.test(under ?? ""))?.[0] ?? "summary";
+      return {
+        ...{ first: piece, last: piece },
+        ...(admin ? { to: [], why: "front-matter" } : { to: [to], why: null }),
+      };
+    }),
+    details: { businessOwner: null, technicalOwner: null, goLive: null },
+  };
+}
+
+/** The person's own words under the template's heading. With no model, nothing is reworded. */
+function rewritten(given: Given) {
+  const all = json(given, "pieces") as { text: string }[];
+  const before = given.part("sofar");
+  return {
+    text: [before === "Nothing yet." ? "" : before, ...all.map((each) => each.text)]
+      .filter(Boolean)
+      .join("\n\n"),
+    left: [],
+  };
+}
+
+/** The same few signs the practice review looks for, before the design is sent. */
+function checked(given: Given) {
+  const text = given.part("document");
+  const rules = json(given, "standards") as { id: string; name: string }[];
+  return {
+    points: SIGNS.flatMap((sign) => {
+      const rule = rules.find((each) => sign.rule.test(each.name));
+      const quote = sentences(text).find((each) => sign.bad.test(each));
+      if (!rule || !quote || sign.answered?.test(text)) return [];
+      const { title, why, fix } = sign.finding;
+      return [
+        { rule: rule.id, title, quote, why: `Practice check, with no AI model. ${why}`, fix },
+      ];
+    }),
+  };
+}
+
 /** Which look-up answers a question to Desk. */
 function lookUp(question: string): ToolCall {
   const design = /\bD-\d+\b/i.exec(question)?.[0].toUpperCase();
@@ -291,6 +353,12 @@ export function practiceModel(agent: Agent): LanguageModel {
       return answer(written);
     case FINDING_FIXER:
       return answer(fixed);
+    case DESIGN_SORTER:
+      return answer(sorted);
+    case DESIGN_REWRITER:
+      return answer(rewritten);
+    case DESIGN_CHECKER:
+      return answer(checked);
     case "chief-architect":
       return answer(chief);
     default:

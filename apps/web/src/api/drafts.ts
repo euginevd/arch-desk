@@ -105,6 +105,27 @@ const DraftSchema = z.object({
   people: z.array(z.object({ id: z.string(), name: z.string() })),
   /** What Desk did with the document that was sent, once it's in the template. */
   rewrite: z.object({ template: z.string().nullable(), left: z.array(LeftSchema) }).nullable(),
+  /** The signed design it was started from. */
+  reused: z.object({ id: z.string(), name: z.string(), version: z.number() }).nullable(),
+  /** The last private check, or null when there hasn't been one. */
+  check: z
+    .object({
+      status: z.enum(["waiting", "done", "failed"]),
+      problem: z.string().nullable(),
+      points: z.array(
+        z.object({
+          rule: z.string(),
+          ruleName: z.string(),
+          title: z.string(),
+          quote: z.string().nullable(),
+          why: z.string(),
+          fix: z.string(),
+        }),
+      ),
+      /** The words have changed since. */
+      stale: z.boolean(),
+    })
+    .nullable(),
   /** What they changed in a copy they took away, once it's back. */
   returned: z
     .object({
@@ -245,6 +266,10 @@ export function createDrafts(call: Call) {
       ),
     putBack: (id: string, left: number, section: string) =>
       draft(at(BASE, id, "left", String(left)), "PUT", { section }),
+    /** What the reviewers are likely to raise, for this person alone. */
+    check: (id: string) => draft(at(BASE, id, "check"), "POST", {}),
+    /** Fills an empty one from a design that's been signed. */
+    reuse: (id: string, design: string) => draft(at(BASE, id, "reuse"), "POST", { design }),
     choose: (id: string, heading: string, use: "mine" | "theirs") =>
       draft(at(BASE, id, "changes"), "PUT", { heading, use }),
     /** They've said it's correct. Nothing goes without that. */

@@ -28,7 +28,7 @@ import {
 import { z } from "zod";
 import { budgetOf } from "./budget.ts";
 import type { Db } from "./db.ts";
-import { DesignRefused, type Submission } from "./designs.ts";
+import { DesignRefused, sha256, type Submission } from "./designs.ts";
 import { inputGate } from "./gate.ts";
 import { feedback } from "./feedback.ts";
 import { engineStatus, enqueue } from "./jobs.ts";
@@ -36,6 +36,7 @@ import { ASKS_NOTHING, type ProviderTerms } from "./provider-terms.ts";
 import { type ItemState, resolving, toConfirm, type ToResolve } from "./resolve.ts";
 import { DETAILS, type Rewrite, type Rewritten } from "./rewrite.ts";
 import type { Worker } from "./roles.ts";
+import { rules } from "./rules.ts";
 import { secret, secretJson } from "./vault.ts";
 
 // Solution designs on their way to a review. Files or a chat start one, code finds which sections of
@@ -57,6 +58,20 @@ export interface Written {
   by: "desk" | "person";
   /** The person has said it's right. */
   ok: boolean;
+}
+
+/** What the check before sending said, and which words it read. */
+export interface Checked {
+  of: string;
+  points: {
+    rule: string;
+    ruleName: string;
+    title: string;
+    /** The words it's about, or null when something isn't there. */
+    quote: string | null;
+    why: string;
+    fix: string;
+  }[];
 }
 
 /** An edited copy that came back: the version it was copied from, and what they changed in it. */
@@ -87,6 +102,8 @@ export interface DraftRow {
   items: Partial<Record<string, ItemState>>;
   rewrite: Rewrite | null;
   returned: Returned | null;
+  reused_id: string | null;
+  reused_version: number | null;
   /** The version of the template it's in, or null when it's in none. */
   template: string | null;
   created_at: Date;
@@ -128,6 +145,15 @@ export interface DraftView {
     /** The template's version it's in now. */
     template: string | null;
     left: { at: number; under: string | null; text: string; why: string; look: boolean }[];
+  } | null;
+  /** The signed design it was started from. */
+  reused: { id: string; name: string; version: number } | null;
+  /** The last private check. `stale` says the words have changed since. */
+  check: {
+    status: "waiting" | "done" | "failed";
+    problem: string | null;
+    points: Checked["points"];
+    stale: boolean;
   } | null;
   /** What they changed in a copy they took away, when this is one that came back. */
   returned: Returned | null;
@@ -369,7 +395,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
 
   async function view(who: Worker, id: string): Promise<DraftView> {
     const draft = await own(db, who, id);
-    const [turns, design, open, architect, items, people] = await Promise.all([
+    const [turns, design, reused, open, architect, items, people] = await Promise.all([
       db.query<{
         id: string;
         section: SectionId | null;
@@ -380,14 +406,21 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
           wrote?: SectionId[];
           ask?: string | null;
           done?: number;
-          of?: number;
+          of?: number | string;
+          points?: Checked["points"];
         } | null;
         rewrites: boolean;
+        checks: boolean;
         problem: string | null;
       }>("SELECT * FROM draft_turns WHERE draft_id = $1 ORDER BY asked_at, id", [draft.id]),
       draft.design_id
         ? db.query<{ id: string; name: string }>("SELECT id, name FROM designs WHERE id = $1", [
             draft.design_id,
+          ])
+        : null,
+      draft.reused_id
+        ? db.query<{ id: string; name: string }>("SELECT id, name FROM designs WHERE id = $1", [
+            draft.reused_id,
           ])
         : null,
       asking(who.orgId),
@@ -402,6 +435,9 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         [draft.team_id, who.id],
       ),
     ]);
+    // The check has a card of its own, so it isn't part of the conversation.
+    const checked = turns.rows.filter((row) => row.checks).at(-1);
+    turns.rows = turns.rows.filter((row) => !row.checks);
     const has = covered([asFile(draft)]);
     const sections = outlineFor(draft).map((each): DraftSection => {
       const { id: section, heading, guide, needed } = each;
@@ -453,6 +489,16 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
           look: LOOK.includes(each.why),
         })),
       },
+      reused: reused?.rows[0] ? { ...reused.rows[0], version: draft.reused_version ?? 1 } : null,
+      check: checked
+        ? {
+            status: checked.status,
+            problem: checked.problem,
+            points: checked.answer?.points ?? [],
+            stale:
+              checked.status === "done" && checked.answer?.of !== sha256(wholeText(draft, "ok")),
+          }
+        : null,
       returned: draft.returned,
       canRewrite:
         open.open &&
@@ -475,7 +521,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         problem: row.problem,
         rewrites: row.rewrites,
         progress:
-          row.status === "waiting" && row.answer?.of
+          row.status === "waiting" && typeof row.answer?.of === "number"
             ? { done: row.answer.done ?? 0, of: row.answer.of }
             : null,
       })),
@@ -915,6 +961,54 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         }
         const { rows: saved } = await tx.query<{ id: string }>(
           "INSERT INTO draft_turns (draft_id, org_id, rewrites) VALUES ($1, $2, true) RETURNING id",
+          [id, who.orgId],
+        );
+        await enqueue(tx, { orgId: who.orgId, kind: DRAFT_TURN, ref: saved[0]?.id ?? "" });
+      });
+    },
+
+    /**
+     * Fills an empty draft from a signed design. Every section is one to check, because it was right
+     * for that design, not this one. Its exceptions were for that design alone, so they stay behind.
+     */
+    reuse: (who: Worker, id: string, from: { id: string; version: number; text: string }) =>
+      change(who, id, async (tx, draft) => {
+        if (draft.body || draft.design_id || Object.keys(draft.sections).length) {
+          throw new DesignRefused("wrong", "There's something in this one already. Start another.");
+        }
+        const has = covered([{ name: "design.md", text: from.text }]);
+        const sections: DraftRow["sections"] = Object.fromEntries(
+          OUTLINE.flatMap(({ id: section }) => {
+            const text = has[section]?.trim();
+            return text && section !== "exceptions"
+              ? [[section, { text, from: null, by: "desk" as const, ok: false }]]
+              : [];
+          }),
+        );
+        await saveSections(tx, id, sections);
+        await tx.query(
+          "UPDATE solution_drafts SET reused_id = $2, reused_version = $3 WHERE id = $1",
+          [id, from.id, from.version],
+        );
+      }),
+
+    /** Asks for a private check: what the reviewers are likely to raise, for this person alone. */
+    async check(who: Worker, id: string): Promise<DraftView> {
+      const open = await asking(who.orgId);
+      if (!open.open) throw new DesignRefused("no-engine", open.says ?? NO_MODEL);
+      if (!(await rules(db).inUse(who.orgId))) {
+        throw new DesignRefused(
+          "not-ready",
+          "There are no published standards to check it against.",
+        );
+      }
+      return change(who, id, async (tx, draft) => {
+        await clearToAsk(tx, who, draft);
+        if (!wholeText(draft, "ok")) {
+          throw new DesignRefused("not-ready", "Write something first, then check it.");
+        }
+        const { rows: saved } = await tx.query<{ id: string }>(
+          "INSERT INTO draft_turns (draft_id, org_id, checks) VALUES ($1, $2, true) RETURNING id",
           [id, who.orgId],
         );
         await enqueue(tx, { orgId: who.orgId, kind: DRAFT_TURN, ref: saved[0]?.id ?? "" });

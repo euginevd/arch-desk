@@ -33,6 +33,7 @@
     "./runner": "./src/runner.ts",
     "./secret-files": "./src/secret-files.ts",
     "./systems": "./src/systems.ts",
+    "./rewrite": "./src/rewrite.ts",
     "./threat-model-jobs": "./src/threat-model-jobs.ts",
     "./threat-models": "./src/threat-models.ts",
     "./testing": "./src/testing.ts",

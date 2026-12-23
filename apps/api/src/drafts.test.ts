@@ -635,3 +635,57 @@ describe("an edited copy that comes back", () => {
     expect([other.design, other.returned]).toEqual([null, null]);
   });
 });
+
+describe("starting from a signed design", () => {
+  it("copies its words to check, never its exceptions, and only from one they can open", async () => {
+    const store = designs(db);
+    const text = `${WHOLE}\n## Exceptions\n\nOne until June.\n`;
+    await db.query("INSERT INTO project_teams (id, org_id, name) VALUES ('rooms', $1, 'Rooms')", [
+      ORG,
+    ]);
+    const signed = async (teamId: string) => {
+      const { id } = await store.submit(
+        ORG,
+        { name: "Alert triage", teamId, aiSystem: true },
+        { ...good.design, text, missing: [], files: [], byId: SAM },
+      );
+      return id;
+    };
+    const [own, theirs] = [await signed("claims"), await signed("rooms")];
+    const { id } = await start();
+    const reuse = (design: string) => call("POST", `/drafts/${id}/reuse`, { design });
+    // Not signed yet.
+    expect((await reuse(own)).status).toBe(404);
+    for (const each of [own, theirs]) await sign(each);
+    expect((await reuse(theirs)).status).toBe(404);
+    const { body } = await reuse(own);
+    expect(body.reused).toEqual({ id: own, name: "Alert triage", version: 1 });
+    expect(["summary", "systems", "exceptions"].map((each) => state(body, each))).toEqual([
+      ...["to-check", "to-check", "empty"],
+    ]);
+    expect(body.ready).toBe(false);
+    expect((await reuse(own)).status).toBe(409);
+  });
+
+  /** Signed by hand, since how that's done is tested elsewhere. */
+  async function sign(id: string) {
+    const store = designs(db);
+    const review = await store.startReview(ORG, id, 1, good.review.rules);
+    await db.query("DELETE FROM jobs WHERE kind = 'design-review'");
+    const { conditions, draftedBy, draftedAt, result, summary, tradeOffs } = good.decision;
+    await store.draft(review, [], {
+      ...{ conditions, draftedBy, draftedAt, result, summary, tradeOffs },
+      ...{ openPoints: [], agents: ["security-architect@1.0.0"], models: ["a-model"] },
+    });
+    const { rows } = await db.query<{ id: string }>(
+      "SELECT id FROM decision_records WHERE review_id = $1",
+      [review.id],
+    );
+    const signed = await call(
+      ...(["POST", `/decisions/${rows[0]?.id ?? ""}/decide`] as const),
+      { result: "approve", reasons: "It's fine." },
+      ALEX,
+    );
+    expect(signed.status).toBe(200);
+  }
+});

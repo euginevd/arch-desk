@@ -19,7 +19,17 @@ import { spend } from "./limits.ts";
 import { rewrittenByCode } from "./rewrite.ts";
 import type { Worker } from "./roles.ts";
 import { WORD_TYPE } from "./template-routes.ts";
-import { BadBody, check, json, type On, param, Words, type WorkContext } from "./work.ts";
+import {
+  BadBody,
+  check,
+  json,
+  type On,
+  opensDesign,
+  param,
+  SIGNED,
+  Words,
+  type WorkContext,
+} from "./work.ts";
 import type { WorkDeps } from "./work-routes.ts";
 
 // Solution designs that aren't sent yet: start one from files or from nothing, fill its gaps, sort
@@ -262,6 +272,27 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
     const worker = c.get("worker");
     await spend(deps.db, "drafts", worker.id);
     return c.json(await store.restyle(worker, param(c, "id")), 202);
+  });
+  // Starts from a design that's been signed, one the person can already open.
+  on("POST", "/drafts/:id/reuse", "designs.submit", async (c) => {
+    const worker = c.get("worker");
+    const { design } = check(z.strictObject({ design: z.string().max(64) }), await json(c));
+    const opens = await opensDesign(sent, worker, design);
+    const signed = opens
+      ? (await sent.versions(worker.orgId, design)).find(
+          (each) => each.decision && SIGNED.includes(each.decision.status),
+        )
+      : undefined;
+    const from = signed && (await sent.version(worker.orgId, design, signed.version));
+    if (!from?.text) return c.json({ error: "No such signed design." }, 404);
+    const { version, text } = from;
+    return c.json(await store.reuse(worker, param(c, "id"), { id: design, version, text }));
+  });
+  // For their eyes only: nobody else is told it was asked for, or what it said.
+  on("POST", "/drafts/:id/check", "designs.submit", async (c) => {
+    const worker = c.get("worker");
+    await spend(deps.db, "drafts", worker.id);
+    return c.json(await store.check(worker, param(c, "id")), 202);
   });
   // What they changed in a copy they took away: theirs, or what the latest version says.
   on("PUT", "/drafts/:id/changes", "designs.submit", async (c) => {
