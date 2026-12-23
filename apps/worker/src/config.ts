@@ -23,6 +23,16 @@ const EnvSchema = z
     ...DATA_KEY_ENV,
     // The reviewer's model. Without a key reviews wait in the queue, and the desk says why.
     ANTHROPIC_API_KEY: optional,
+    // The demo's practice answers: simple rules in code answer instead of a model, so nothing is
+    // spent and nothing leaves. It's used even when there's a key.
+    DEMO: z
+      .string()
+      .optional()
+      .transform((value) => value === "true"),
+    PRACTICE_ANSWERS: z
+      .string()
+      .optional()
+      .transform((value) => value === "true"),
     // Only when the key is scoped to a workspace.
     ANTHROPIC_WORKSPACE_ID: optional,
     REVIEW_MODEL: z.string().min(1).default(DEFAULT_MODEL),
@@ -59,6 +69,10 @@ const EnvSchema = z
     GITHUB_API_URL: optional.pipe(z.url().optional()),
     // Test endpoints on this organisation's own network. The same list as the server's.
     ENDPOINT_PRIVATE_HOSTS: HOSTS_ENV,
+  })
+  .refine((env) => !env.PRACTICE_ANSWERS || env.DEMO, {
+    message: "PRACTICE_ANSWERS=true is only allowed in a DEMO: nobody should sign on them",
+    path: ["PRACTICE_ANSWERS"],
   })
   .refine((env) => !env.GITHUB_APP_ID === !env.GITHUB_APP_PRIVATE_KEY, {
     message: "Set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY together, or neither",

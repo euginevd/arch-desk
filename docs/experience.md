@@ -71,7 +71,7 @@ A rules owner opens on Standards, and risk and audit opens on Audit.
 
 ### 2.3 Decisions
 
-An architect, and risk and audit, can open it. It's called the Decision log.
+An architect can open it. An administrator, and risk and audit, see only what's signed. It's called the Decision log.
 
 - **Register:** every decision, marked draft, signed or superseded. Filters cover status, system, team and who signed.
 - **Trail:** one record shows the design, the rules version, the findings, who drafted it and who signed. An old record and the one that replaced it link to each other.

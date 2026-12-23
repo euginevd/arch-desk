@@ -31,12 +31,14 @@ import {
 import { vaultFrom } from "@arch-desk/api/vault";
 import type { WorkerConfig } from "./config.ts";
 import { modelTest } from "./model-test.ts";
+import { practiceModel, practicePlanners } from "./practice.ts";
 
 /**
  * What this engine can run, by the kind of job. A new kind of review is one more line here. With
  * no model there's nothing it can run, so every job waits in the queue.
  */
 export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
+  if (config.PRACTICE_ANSWERS) return practiceHandlers(config);
   if (!config.ANTHROPIC_API_KEY) return {};
   const apiKey = config.ANTHROPIC_API_KEY;
   const anthropic = (id: string) =>
@@ -89,5 +91,24 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
       }),
       budgets: { maxTokens: config.REVIEW_MAX_TOKENS },
     }),
+  };
+}
+
+/**
+ * The demo with no model. Everything on a design's way to a signature is here. A go-live review and
+ * a model's test need the real thing, so those wait.
+ */
+function practiceHandlers(config: WorkerConfig): JobHandlers {
+  const modelsFor = () => practiceModel;
+  return {
+    [DESIGN_REVIEW]: designReview({
+      modelsFor,
+      files: folderStore(config.FILES_DIR, vaultFrom(config)),
+    }),
+    [FINDING_QUESTION]: questionAnswerer({ modelsFor }),
+    [THREAT_MODEL]: threatModelWriter({ modelsFor }),
+    [DESK_QUESTION]: deskAnswerer({ modelFor: practiceModel }),
+    [DRAFT_TURN]: draftWriter({ modelFor: practiceModel }),
+    [PORTFOLIO_PLAN]: portfolioPlan({ modelFor: practicePlanners() }),
   };
 }

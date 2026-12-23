@@ -67,7 +67,11 @@ describe("Audit", () => {
       "#/decisions",
     );
     unmount();
-    open({ audit: none });
+    const jordan = someone("administrator");
+    open(
+      { audit: none },
+      { ...jordan, can: jordan.can.filter((each) => each !== "decisions.read") },
+    );
     expect(await screen.findByText("Nothing has happened yet.")).toBeVisible();
     expect(screen.queryByRole("link", { name: "Decision log" })).toBeNull();
   });

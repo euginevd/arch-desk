@@ -191,12 +191,20 @@ const USUAL: Record<string, Answers> = {
 };
 
 /** The whole team. Anyone in `over` answers with that instead. */
-export function standInPlanners(over: Record<string, Answers> = {}) {
+export function standInPlanners(
+  over: Record<string, Answers> = {},
+  /** What the record says it ran on, and what it used. */
+  as: { model?: string; tokens?: { input: number; output: number } } = {},
+) {
   const models = new Map<string, LanguageModel>();
   return (agent: Agent): LanguageModel => {
     const model =
       models.get(agent.name) ??
-      answering(over[agent.name] ?? USUAL[agent.name] ?? (() => null), agent.model);
+      answering(
+        over[agent.name] ?? USUAL[agent.name] ?? (() => null),
+        as.model ?? agent.model,
+        as.tokens,
+      );
     models.set(agent.name, model);
     return model;
   };

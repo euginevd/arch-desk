@@ -1,5 +1,5 @@
-// Stand-ins for the five agents' models, for tests: each answers from a function, so a whole
-// review runs with no key and the same way every time.
+// Stand-ins for the five agents' models, for tests and the demo's practice answers: each answers
+// from a function, so a whole review runs with no key and the same way every time.
 import type {
   LanguageModelV4,
   LanguageModelV4CallOptions,
@@ -71,7 +71,11 @@ const resultsIn = (options: LanguageModelV4CallOptions): ToolResult[] =>
   );
 
 /** A model that plays the turns it's given, tools and all. */
-export function playing(play: Play, modelId = "stand-in"): LanguageModel {
+export function playing(
+  play: Play,
+  modelId = "stand-in",
+  tokens: { input: number; output: number } = { input: 900, output: 100 },
+): LanguageModel {
   let calls = 0;
   const model: LanguageModelV4 = {
     specificationVersion: "v4",
@@ -95,12 +99,12 @@ export function playing(play: Play, modelId = "stand-in"): LanguageModel {
           type: "finish",
           usage: {
             inputTokens: {
-              total: 900,
+              total: tokens.input,
               noCache: undefined,
               cacheRead: undefined,
               cacheWrite: undefined,
             },
-            outputTokens: { total: 100, text: undefined, reasoning: undefined },
+            outputTokens: { total: tokens.output, text: undefined, reasoning: undefined },
           },
           finishReason: { unified: "tool-calls", raw: undefined },
         },
@@ -119,12 +123,17 @@ export function playing(play: Play, modelId = "stand-in"): LanguageModel {
 }
 
 /** A model that hands over whatever `answers` returns, each time it's asked. */
-export const answering = (answers: Answers, modelId?: string): LanguageModel =>
+export const answering = (
+  answers: Answers,
+  modelId?: string,
+  tokens?: { input: number; output: number },
+): LanguageModel =>
   playing(
     async (given, _results, call) => [
       { tool: "submit", input: { answer: await answers(given, call) } },
     ],
     modelId,
+    tokens,
   );
 
 export const nothingWrong = { findings: [], checked: "Every rule in the brief.", noProblems: true };
