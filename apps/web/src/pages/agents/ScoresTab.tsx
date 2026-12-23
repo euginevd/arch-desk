@@ -73,6 +73,9 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
                       <Badge tone={score.passes ? "good" : "bad"}>
                         {score.passes ? "Passes" : "Misses it"}
                       </Badge>
+                      {score.version !== agent.version && (
+                        <small className="muted">Scored as version {score.version}</small>
+                      )}
                       {(score.last?.drops.length ?? 0) > 0 && (
                         <Badge tone="warn">Fell since {score.last?.version}</Badge>
                       )}

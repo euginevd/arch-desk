@@ -1,3 +1,14 @@
+import type {
+  ControlMapping,
+  Finding,
+  GoLiveDraft,
+  Plan,
+  PlanScope,
+  Proposal,
+  ProposedDecision,
+  Severity,
+} from "@arch-desk/assurance";
+import type { GoLiveDecision, Level } from "@arch-desk/schemas";
 import type { Db } from "./db.ts";
 import { secret, secretJson } from "./vault.ts";
 import { cancel, enqueue } from "./jobs.ts";
@@ -17,8 +28,11 @@ export type ReviewStatus =
   | "stopped"
   | "failed";
 
-/** plan: Scope and the threat model. test: the tests and the proposed decision. */
-export type ReviewPhase = "plan" | "test" | "fix" | "retest" | "controls";
+/**
+ * plan: scope the system and choose the tests. test: run them. draft: match the controls and write
+ * the go-live decision. "controls" is from before drafts, and only old reviews have it.
+ */
+export type ReviewPhase = "plan" | "test" | "fix" | "retest" | "draft" | "controls";
 
 export const ACTIVE: readonly ReviewStatus[] = ["queued", "running"];
 
@@ -26,6 +40,8 @@ export interface Review {
   id: string;
   orgId: string;
   systemId: string;
+  /** The design it tests against, and the signed record the tests come from. Null in old reviews. */
+  design: { id: string; decisionId: string; version: number } | null;
   status: ReviewStatus;
   phase: ReviewPhase;
   /** The test endpoint's origin, or null for a design review. */
@@ -38,7 +54,7 @@ export interface Review {
   stopRequested: boolean;
   reason: string | null;
   tokens: number;
-  proposed: unknown;
+  proposed: ProposedDecision | null;
   /** The system map: the mapper's, as the architect last corrected it. null until there is one. */
   systemMap: unknown;
   mapUpdatedAt: string | null;
@@ -47,8 +63,12 @@ export interface Review {
   testPlan: unknown;
   /** The latest retest: what was asked ({ all }) while queued, then the whole run. */
   retest: unknown;
-  /** The compliance mapper's mapping: { mappings: [...] }, or null before one. */
-  controls: unknown;
+  /** The controls the findings affect: { mappings: [...] }, or null before anyone matched them. */
+  controls: { mappings?: ControlMapping[] } | null;
+  /** What the lead analyst saw in the build, and the threats nothing here can test. */
+  scope: PlanScope | null;
+  /** The drafted go-live decision, or null before one. */
+  draft: GoLiveDraft | null;
   /** The signed go-live decision, once the architect signs it. */
   signoff: SignOff | null;
   /** The system's name, where the read joined it. */
@@ -56,6 +76,7 @@ export interface Review {
   createdAt: string;
   startedAt: string | null;
   finishedAt: string | null;
+  updatedAt: string;
 }
 
 /** One condition on a "go with conditions": an action with an owner and a due date. */
@@ -70,31 +91,13 @@ export interface SignOff {
   result: "go" | "go-with-conditions" | "no-go";
   reasons: string;
   conditions: (Condition & { id: string })[];
+  /** Why the approved design itself was wrong, when that's what stopped it. Old ones don't say. */
+  designWrong?: string | null;
   signedBy: { id: string; name: string };
   signedAt: string;
   /** SHA-256 of the evidence pack exactly as issued, and of the raw trace. */
   packSha256: string;
   traceSha256: string;
-}
-
-/** A condition with its review and system, for the organisation's Actions page. */
-export interface OrgCondition extends Condition {
-  id: string;
-  reviewId: string;
-  systemId: string;
-  systemName: string | null;
-  result: SignOff["result"];
-}
-
-/** A signed review's pack, for the organisation's Evidence page. */
-export interface OrgPack {
-  reviewId: string;
-  systemId: string;
-  systemName: string | null;
-  result: SignOff["result"];
-  signedBy: string;
-  signedAt: string;
-  sha256: string;
 }
 
 export interface ReviewEventRow {
@@ -120,18 +123,24 @@ interface ReviewRow {
   stop_requested: boolean;
   reason: string | null;
   tokens: number;
-  proposed: unknown;
+  proposed: ProposedDecision | null;
   system_map: unknown;
   map_updated_at: Date | null;
   threat_summary: string | null;
   test_plan: unknown;
   retest: unknown;
-  controls: unknown;
+  controls: Review["controls"];
+  scope: PlanScope | null;
+  draft: GoLiveDraft | null;
+  design_id: string | null;
+  decision_id: string | null;
+  design_version: number | null;
   signoff: SignOff | null;
   created_at: Date;
   system_name?: string | null;
   started_at: Date | null;
   finished_at: Date | null;
+  updated_at: Date;
 }
 
 const WITH_SYSTEM =
@@ -143,6 +152,10 @@ const toReview = (row: ReviewRow): Review => ({
   id: row.id,
   orgId: row.org_id,
   systemId: row.system_id,
+  design:
+    row.design_id && row.decision_id && row.design_version
+      ? { id: row.design_id, decisionId: row.decision_id, version: row.design_version }
+      : null,
   status: row.status,
   phase: row.phase,
   target: row.target,
@@ -153,18 +166,21 @@ const toReview = (row: ReviewRow): Review => ({
   stopRequested: row.stop_requested,
   reason: row.reason,
   tokens: row.tokens,
-  proposed: row.proposed,
+  proposed: row.proposed ?? null,
   systemMap: row.system_map ?? null,
   mapUpdatedAt: iso(row.map_updated_at),
   threatSummary: row.threat_summary,
   testPlan: row.test_plan ?? null,
   retest: row.retest ?? null,
   controls: row.controls ?? null,
+  scope: row.scope ?? null,
+  draft: row.draft ?? null,
   signoff: row.signoff ?? null,
   systemName: row.system_name ?? null,
   createdAt: new Date(row.created_at).toISOString(),
   startedAt: iso(row.started_at),
   finishedAt: iso(row.finished_at),
+  updatedAt: new Date(row.updated_at).toISOString(),
 });
 
 /** A finding on a review, as the tests made it, and the architect's triage. */
@@ -172,7 +188,9 @@ export interface ReviewFinding {
   id: string;
   test: string;
   title: string;
-  severity: "critical" | "high" | "medium" | "low" | "info";
+  severity: Severity;
+  /** What it means for people, in the test analyst's words. Old findings have none. */
+  impact?: string;
   threats: string[];
   asi: string | null;
   component: string | null;
@@ -199,13 +217,6 @@ export interface FindingRetest {
   outcome: "fixed" | "broke" | "held" | "error";
   why: string;
   step: number;
-}
-
-/** A finding with its review and system, for the organisation's Actions page and risk register. */
-export interface OrgFinding extends ReviewFinding {
-  reviewId: string;
-  systemId: string;
-  systemName: string | null;
 }
 
 export type FindingTriage =
@@ -265,7 +276,7 @@ export interface ReviewProposal {
   step: number;
   status: "proposed" | "approved" | "rejected";
   reason: string | null;
-  /** What approving it did: the gap closed on a local demo target, or why not. */
+  /** What making it did on a local stand-in: the gap it closed, or why not. */
   applied: { gap: string; ok: boolean; error?: string } | null;
   decidedBy: { id: string; name: string } | null;
   decidedAt: string | null;
@@ -274,6 +285,9 @@ export interface ReviewProposal {
 /** A threat on a review, and the architect's call on it. */
 export interface ReviewThreat {
   id: string;
+  /** The threat of the signed design it tests for, and that threat's level. Old ones have none. */
+  from?: string;
+  level?: Level;
   title: string;
   component: string;
   maestro: number;
@@ -289,6 +303,14 @@ export interface ReviewThreat {
   reason: string | null;
 }
 
+/** The project team's word that it made an approved fix. Only a retest shows that it holds. */
+export interface FixMade {
+  finding: string;
+  note: string;
+  by: { id: string; name: string };
+  at: string;
+}
+
 /** One correction to a review's system map. */
 export interface MapEdit {
   by: { id: string; name: string };
@@ -301,6 +323,28 @@ export class AlreadyRunning extends Error {}
 
 const isUniqueViolation = (error: unknown) =>
   typeof error === "object" && error !== null && "code" in error && error.code === "23505";
+
+/**
+ * Holds the review until the transaction ends, so nothing it rests on changes while someone signs.
+ * False once it isn't waiting for the architect.
+ */
+export async function waitsForArchitect(tx: Db, id: string): Promise<boolean> {
+  const { rows } = await tx.query(
+    "SELECT 1 FROM reviews WHERE id = $1 AND status = 'waiting_for_sign_off' FOR UPDATE",
+    [id],
+  );
+  return rows.length > 0;
+}
+
+async function insertFindings(tx: Db, review: Review, findings: readonly Finding[]) {
+  for (const finding of findings) {
+    await tx.query(
+      `INSERT INTO review_findings (review_id, id, org_id, position, data, severity)
+       VALUES ($1, $2, $3, (SELECT count(*) FROM review_findings WHERE review_id = $1), $4::jsonb, $5)`,
+      [review.id, finding.id, review.orgId, secretJson(finding), finding.severity],
+    );
+  }
+}
 
 export function reviews(db: Db) {
   async function addEvent(
@@ -331,7 +375,8 @@ export function reviews(db: Db) {
     /** Queues a review and logs who asked. Refused while the system has one queued or running. */
     async queue(input: {
       system: { id: string; orgId: string };
-      /** The approved endpoint's origin, or null for a design review. */
+      design: NonNullable<Review["design"]>;
+      /** The approved endpoint's origin, or null when only the repository can be read. */
       target: string | null;
       repoFullName: string | null;
       model: string;
@@ -342,8 +387,9 @@ export function reviews(db: Db) {
         return await db.transaction(async (tx) => {
           const { rows } = await tx.query<ReviewRow>(
             `INSERT INTO reviews
-               (org_id, system_id, method_version, status, target, repo_full_name, model, started_by)
-             VALUES ($1, $2, $3, 'queued', $4, $5, $6, $7) RETURNING *`,
+               (org_id, system_id, method_version, status, target, repo_full_name, model, started_by,
+                design_id, decision_id, design_version)
+             VALUES ($1, $2, $3, 'queued', $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
             [
               input.system.orgId,
               input.system.id,
@@ -352,6 +398,9 @@ export function reviews(db: Db) {
               input.repoFullName,
               input.model,
               input.byId,
+              input.design.id,
+              input.design.decisionId,
+              input.design.version,
             ],
           );
           const row = rows[0];
@@ -366,6 +415,7 @@ export function reviews(db: Db) {
               JSON.stringify({
                 review: row.id,
                 system: input.system.id,
+                design: input.design.id,
                 target: input.target,
                 repo: input.repoFullName,
               }),
@@ -398,13 +448,14 @@ export function reviews(db: Db) {
 
     /** The latest reviews, of every customer or one organisation, or of one system. */
     async list(
-      opts: { orgId?: string; systemId?: string; limit?: number } = {},
+      opts: { orgId?: string; systemId?: string; designId?: string; limit?: number } = {},
     ): Promise<Review[]> {
       const { rows } = await db.query<ReviewRow>(
         `${WITH_SYSTEM}
           WHERE ($1::text IS NULL OR r.org_id = $1) AND ($2::text IS NULL OR r.system_id = $2)
+            AND ($4::text IS NULL OR r.design_id = $4)
           ORDER BY r.created_at DESC LIMIT $3`,
-        [opts.orgId ?? null, opts.systemId ?? null, opts.limit ?? 20],
+        [opts.orgId ?? null, opts.systemId ?? null, opts.limit ?? 20, opts.designId ?? null],
       );
       return rows.map(toReview);
     },
@@ -494,10 +545,11 @@ export function reviews(db: Db) {
                   reason = CASE status
                     WHEN 'queued' THEN 'Stopped from the desk before it started.'
                     WHEN 'waiting_for_plan' THEN 'Stopped from the desk before the tests.'
+                    WHEN 'waiting_for_sign_off' THEN 'Stopped from the desk before it was signed.'
                     ELSE CASE WHEN $2::boolean THEN 'Stopped from the desk.' ELSE reason END END,
                   finished_at = CASE WHEN status = 'running' AND NOT $2::boolean THEN finished_at
                     ELSE now() END
-            WHERE id = $1 AND status IN ('queued', 'running', 'waiting_for_plan')`,
+            WHERE id = $1 AND status IN ('queued', 'running', 'waiting_for_plan', 'waiting_for_sign_off')`,
           [review.id, idle],
         );
         await tx.query(
@@ -516,29 +568,24 @@ export function reviews(db: Db) {
       ]);
     },
 
-    /** The plan phase ended: keep the map and the threats, and wait for the architect. */
-    async planned(
-      review: Review,
-      plan: {
-        tokens: number;
-        map: unknown;
-        threats: { summary: string; threats: { id: string }[] } | null;
-      },
-    ): Promise<void> {
+    /** The plan phase ended: keep the map, the scope and the threats, and wait for the architect. */
+    async planned(review: Review, end: { tokens: number; plan: Plan }): Promise<void> {
+      const { map, scope, summary, threats } = end.plan;
       await db.transaction(async (tx) => {
         await tx.query(
           `UPDATE reviews SET status = 'waiting_for_plan', tokens = $2, system_map = $3::jsonb,
                   map_updated_at = CASE WHEN $3::jsonb IS NULL THEN NULL ELSE now() END,
-                  threat_summary = $4, reason = NULL, updated_at = now()
+                  threat_summary = $4, scope = $5::jsonb, reason = NULL, updated_at = now()
             WHERE id = $1`,
           [
             review.id,
-            plan.tokens,
-            plan.map === null ? null : secretJson(plan.map),
-            secret(plan.threats?.summary),
+            end.tokens,
+            map === null ? null : secretJson(map),
+            secret(summary),
+            secretJson(scope),
           ],
         );
-        for (const [position, threat] of (plan.threats?.threats ?? []).entries()) {
+        for (const [position, threat] of threats.entries()) {
           await tx.query(
             `INSERT INTO review_threats (review_id, id, org_id, position, data)
              VALUES ($1, $2, $3, $4, $5::jsonb)`,
@@ -696,39 +743,37 @@ export function reviews(db: Db) {
       return rows[0]?.stop_requested ?? true;
     },
 
+    /** A phase that ended the review early, or the tests' results on their way to the architect. */
     async finish(
       id: string,
       end: {
         status: "waiting_for_sign_off" | "stopped" | "failed";
         reason?: string;
         tokens: number;
-        proposed?: unknown;
-        trace?: unknown;
-        map?: unknown;
+        proposed?: ProposedDecision;
       },
     ): Promise<void> {
       await db.query(
         `UPDATE reviews SET status = $2, reason = $3, tokens = $4, proposed = $5::jsonb,
-                trace = $6::jsonb, system_map = $7::jsonb,
-                map_updated_at = CASE WHEN $7::jsonb IS NULL THEN NULL ELSE now() END,
                 finished_at = now(), updated_at = now()
           WHERE id = $1`,
-        [
-          id,
-          end.status,
-          end.reason ?? null,
-          end.tokens,
-          secretJson(end.proposed),
-          secretJson(end.trace),
-          end.map === undefined || end.map === null ? null : secretJson(end.map),
-        ],
+        [id, end.status, end.reason ?? null, end.tokens, secretJson(end.proposed)],
       );
     },
 
-    /** The architect starts a later phase (fix or retest): the review queues again. Logged. */
+    /** A later phase couldn't start. The review goes back to the architect with everything it had. */
+    async handBack(id: string, reason: string): Promise<void> {
+      await db.query(
+        `UPDATE reviews SET status = 'waiting_for_sign_off', reason = $2, updated_at = now()
+          WHERE id = $1`,
+        [id, reason],
+      );
+    },
+
+    /** The architect starts a later phase: the review queues again. Logged. */
     async queuePhase(
       review: Review,
-      phase: "fix" | "retest" | "controls",
+      phase: "fix" | "retest" | "draft",
       byId: string,
       detail: Record<string, unknown> = {},
     ): Promise<boolean> {
@@ -756,17 +801,14 @@ export function reviews(db: Db) {
       });
     },
 
-    /** The fixer's proposals: saved, and the review waits for the architect again. */
+    /** The remediation analyst's proposals: saved, and the review waits for the architect again. */
     async proposed(
       review: Review,
       end: {
         tokens: number;
-        /** Why nothing (or not everything) was proposed, when the fixer stopped short. */
+        /** Why nothing was proposed, when it stopped short. */
         reason?: string;
-        proposals: Omit<
-          ReviewProposal,
-          "status" | "reason" | "applied" | "decidedBy" | "decidedAt"
-        >[];
+        proposals: Proposal[];
       },
     ): Promise<void> {
       await db.transaction(async (tx) => {
@@ -802,10 +844,19 @@ export function reviews(db: Db) {
         all: boolean;
         summary: string | null;
         results: FindingRetest[];
+        /** After "Retest all": every test's outcome now, and any that held before and broke. */
+        rest?: { proposed: ProposedDecision; found: Finding[] };
       },
     ): Promise<void> {
       await db.transaction(async (tx) => {
         const at = new Date().toISOString();
+        if (end.rest) {
+          await insertFindings(tx, review, end.rest.found);
+          await tx.query("UPDATE reviews SET proposed = $2::jsonb WHERE id = $1", [
+            review.id,
+            secretJson(end.rest.proposed),
+          ]);
+        }
         for (const r of end.results) {
           if (!r.finding) continue;
           await tx.query(
@@ -831,34 +882,98 @@ export function reviews(db: Db) {
       });
     },
 
-    /** The compliance mapper's mapping, and the review waits for sign-off again. */
-    async mapped(
+    /** The matched controls and the drafted decision, and the review waits for the architect. */
+    async drafted(
       review: Review,
-      end: { tokens: number; reason?: string; mappings: unknown[] | null },
+      end: {
+        tokens: number;
+        /** Why there's no draft, when it stopped short. What was there stays. */
+        reason?: string;
+        made: { mappings: ControlMapping[]; draft: GoLiveDraft } | null;
+      },
     ): Promise<void> {
       await db.query(
         `UPDATE reviews SET status = 'waiting_for_sign_off', tokens = $2, reason = $3,
-                controls = COALESCE($4::jsonb, controls), updated_at = now()
+                controls = COALESCE($4::jsonb, controls), draft = COALESCE($5::jsonb, draft),
+                updated_at = now()
           WHERE id = $1`,
         [
           review.id,
           end.tokens,
           end.reason ?? null,
-          end.mappings === null
-            ? null
-            : secretJson({ at: new Date().toISOString(), mappings: end.mappings }),
+          secretJson(end.made ? { mappings: end.made.mappings } : undefined),
+          secretJson(end.made?.draft),
         ],
       );
     },
 
+    /** The project team says it made the fix for one finding. Logged, without the words. */
+    async fixMade(
+      review: Review,
+      finding: string,
+      note: string,
+      byId: string,
+      applied: { proposal: string; applied: NonNullable<ReviewProposal["applied"]> }[] = [],
+    ): Promise<boolean> {
+      return db.transaction(async (tx) => {
+        if (!(await waitsForArchitect(tx, review.id))) return false;
+        await tx.query(
+          `INSERT INTO review_fixes_made (review_id, org_id, finding, note, made_by)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [review.id, review.orgId, finding, secret(note), byId],
+        );
+        for (const each of applied) {
+          await tx.query(
+            "UPDATE review_proposals SET applied = $3::jsonb WHERE review_id = $1 AND id = $2",
+            [review.id, each.proposal, secretJson(each.applied)],
+          );
+        }
+        await tx.query(
+          `INSERT INTO audit_log (actor_id, org_id, action, detail)
+           VALUES ($1, $2, 'review.fix.made', $3::jsonb)`,
+          [
+            byId,
+            review.orgId,
+            JSON.stringify({ review: review.id, design: review.design?.id, finding }),
+          ],
+        );
+        return true;
+      });
+    },
+
+    /** What the project team said it made, newest first. */
+    async fixesMade(reviewId: string): Promise<FixMade[]> {
+      const { rows } = await db.query<{
+        finding: string;
+        note: string;
+        made_by: string;
+        name: string;
+        made_at: Date;
+      }>(
+        `SELECT m.finding, m.note, m.made_by, p.name, m.made_at
+           FROM review_fixes_made m JOIN people p ON p.id = m.made_by
+          WHERE m.review_id = $1 ORDER BY m.id DESC`,
+        [reviewId],
+      );
+      return rows.map((row) => ({
+        finding: row.finding,
+        note: row.note,
+        by: { id: row.made_by, name: row.name },
+        at: new Date(row.made_at).toISOString(),
+      }));
+    },
+
     /**
      * Signs the go-live decision: saves the pack as issued with its hash, the trace, and the
-     * conditions, and locks the review. Only from waiting_for_sign_off. Logged.
+     * conditions, and locks the review. The decision is a record of its own, and the one it
+     * replaces links to it. Only from waiting_for_sign_off. Logged.
      */
     async signOff(
       review: Review,
       signoff: SignOff,
       pack: { html: string; trace: unknown },
+      /** The record exactly as issued, and its fingerprint. */
+      decision: { record: GoLiveDecision; issued: string; sha256: string; agents: string[] },
     ): Promise<boolean> {
       return db.transaction(async (tx) => {
         const { rows } = await tx.query(
@@ -867,7 +982,39 @@ export function reviews(db: Db) {
             WHERE id = $1 AND status = 'waiting_for_sign_off' RETURNING id`,
           [review.id, secretJson(signoff, ["result"])],
         );
-        if (!rows.length) return false;
+        if (!rows.length || !review.design) return false;
+        const { record } = decision;
+        // Drafted, then signed, so the same locks hold for it as for a design's record.
+        await tx.query(
+          `INSERT INTO decision_records (id, org_id, kind, design_id, body, go_live_review_id)
+           VALUES ($1, $2, 'go-live', $3, $4::jsonb, $5)`,
+          [record.id, review.orgId, review.design.id, secretJson(review.draft), review.id],
+        );
+        await tx.query(
+          "INSERT INTO decision_agents (decision_id, ref) SELECT DISTINCT $1, unnest($2::text[])",
+          [record.id, decision.agents],
+        );
+        if (record.replaces) {
+          await tx.query(
+            "UPDATE decision_records SET status = 'superseded', replaced_by = $2 WHERE id = $1",
+            [record.replaces, record.id],
+          );
+        }
+        await tx.query(
+          `UPDATE decision_records
+              SET status = 'signed', issued = $2, sha256 = $3, decided_by = $4, decided_at = $5,
+                  reasons = $6, replaces = $7
+            WHERE id = $1`,
+          [
+            record.id,
+            secret(decision.issued),
+            decision.sha256,
+            signoff.signedBy.id,
+            signoff.signedAt,
+            secret(signoff.reasons),
+            record.replaces,
+          ],
+        );
         await tx.query(
           `INSERT INTO review_packs (review_id, org_id, html, sha256, trace, trace_sha256)
            VALUES ($1, $2, $3, $4, $5::jsonb, $6)`,
@@ -895,6 +1042,9 @@ export function reviews(db: Db) {
             review.orgId,
             JSON.stringify({
               review: review.id,
+              design: review.design.id,
+              decision: record.id,
+              replaces: record.replaces,
               result: signoff.result,
               conditions: signoff.conditions.length,
               pack: signoff.packSha256,
@@ -924,67 +1074,6 @@ export function reviews(db: Db) {
         : null;
     },
 
-    /** An organisation's conditions from signed reviews, soonest due first. */
-    async orgConditions(orgId: string): Promise<OrgCondition[]> {
-      const { rows } = await db.query<{
-        id: string;
-        text: string;
-        owner: string;
-        due_on: Date | string;
-        review_id: string;
-        system_id: string;
-        system_name: string | null;
-        result: SignOff["result"];
-      }>(
-        `SELECT c.id, c.text, c.owner, c.due_on, c.review_id, r.system_id, s.name AS system_name,
-                r.signoff->>'result' AS result
-           FROM review_conditions c
-           JOIN reviews r ON r.id = c.review_id
-           LEFT JOIN ai_systems s ON s.id = r.system_id
-          WHERE c.org_id = $1
-          ORDER BY c.due_on, c.position`,
-        [orgId],
-      );
-      return rows.map((row) => ({
-        id: row.id,
-        text: row.text,
-        owner: row.owner,
-        dueOn: day(row.due_on) ?? "",
-        reviewId: row.review_id,
-        systemId: row.system_id,
-        systemName: row.system_name,
-        result: row.result,
-      }));
-    },
-
-    /** An organisation's signed packs, newest first. */
-    async orgPacks(orgId: string): Promise<OrgPack[]> {
-      const { rows } = await db.query<{
-        review_id: string;
-        system_id: string;
-        system_name: string | null;
-        signoff: SignOff;
-        sha256: string;
-      }>(
-        `SELECT k.review_id, r.system_id, s.name AS system_name, r.signoff, k.sha256
-           FROM review_packs k
-           JOIN reviews r ON r.id = k.review_id
-           LEFT JOIN ai_systems s ON s.id = r.system_id
-          WHERE k.org_id = $1
-          ORDER BY k.created_at DESC`,
-        [orgId],
-      );
-      return rows.map((row) => ({
-        reviewId: row.review_id,
-        systemId: row.system_id,
-        systemName: row.system_name,
-        result: row.signoff.result,
-        signedBy: row.signoff.signedBy.name,
-        signedAt: row.signoff.signedAt,
-        sha256: row.sha256,
-      }));
-    },
-
     async proposals(reviewId: string): Promise<ReviewProposal[]> {
       const { rows } = await db.query<{
         data: Omit<ReviewProposal, "status" | "reason" | "applied" | "decidedBy" | "decidedAt">;
@@ -1010,31 +1099,20 @@ export function reviews(db: Db) {
       }));
     },
 
-    /** The architect approves or rejects one proposal, with what applying it did. Logged. */
+    /** The architect approves or rejects one proposal. The project team makes the change. Logged. */
     async decideProposal(
       review: Review,
       proposalId: string,
-      change: {
-        status: "approved" | "rejected";
-        reason: string | null;
-        applied: ReviewProposal["applied"];
-      },
+      change: { status: "approved" | "rejected"; reason: string | null },
       byId: string,
     ): Promise<boolean> {
       return db.transaction(async (tx) => {
+        if (!(await waitsForArchitect(tx, review.id))) return false;
         const { rows } = await tx.query(
           `UPDATE review_proposals
-              SET status = $3, reason = $4, applied = $5::jsonb, decided_by = $6,
-                  decided_at = now()
+              SET status = $3, reason = $4, decided_by = $5, decided_at = now()
             WHERE review_id = $1 AND id = $2 AND status = 'proposed' RETURNING id`,
-          [
-            review.id,
-            proposalId,
-            change.status,
-            secret(change.reason),
-            change.applied === null ? null : secretJson(change.applied),
-            byId,
-          ],
+          [review.id, proposalId, change.status, secret(change.reason), byId],
         );
         if (!rows.length) return false;
         await tx.query(
@@ -1054,20 +1132,11 @@ export function reviews(db: Db) {
       });
     },
 
-    /** The findings of a finished test phase, saved before the review waits for sign-off. */
-    async addFindings(
-      review: Review,
-      findings: { id: string; severity: ReviewFinding["severity"] }[],
-    ): Promise<void> {
+    /** The findings of a finished test phase, saved before the review waits for the architect. */
+    async addFindings(review: Review, findings: readonly Finding[]): Promise<void> {
       await db.transaction(async (tx) => {
         await tx.query("DELETE FROM review_findings WHERE review_id = $1", [review.id]);
-        for (const [position, finding] of findings.entries()) {
-          await tx.query(
-            `INSERT INTO review_findings (review_id, id, org_id, position, data, severity)
-             VALUES ($1, $2, $3, $4, $5::jsonb, $6)`,
-            [review.id, finding.id, review.orgId, position, secretJson(finding), finding.severity],
-          );
-        }
+        await insertFindings(tx, review, findings);
       });
     },
 
@@ -1079,29 +1148,6 @@ export function reviews(db: Db) {
         [reviewId],
       );
       return rows.map(toFinding);
-    },
-
-    /** An organisation's findings in the given states, across its reviews, worst first. */
-    async orgFindings(orgId: string, statuses: ReviewFinding["status"][]): Promise<OrgFinding[]> {
-      const { rows } = await db.query<
-        FindingRow & { review_id: string; system_id: string; system_name: string | null }
-      >(
-        `SELECT ${FINDING_COLUMNS}, f.review_id, r.system_id, s.name AS system_name
-           FROM review_findings f
-           JOIN reviews r ON r.id = f.review_id
-           LEFT JOIN ai_systems s ON s.id = r.system_id
-           LEFT JOIN people p ON p.id = f.decided_by
-          WHERE f.org_id = $1 AND f.status = ANY($2::text[])
-          ORDER BY array_position(ARRAY['critical','high','medium','low','info'], f.severity),
-                   f.decided_at DESC, f.position`,
-        [orgId, statuses],
-      );
-      return rows.map((row) => ({
-        ...toFinding(row),
-        reviewId: row.review_id,
-        systemId: row.system_id,
-        systemName: row.system_name,
-      }));
     },
 
     /** The architect's triage of one finding. Logged with who and when. */
@@ -1121,6 +1167,7 @@ export function reviews(db: Db) {
           : null;
       const open = change.status === "open";
       return db.transaction(async (tx) => {
+        if (!(await waitsForArchitect(tx, review.id))) return false;
         const { rows: changed } = await tx.query(
           `UPDATE review_findings
               SET status = $3, fix = $4, owner = $5, expires_on = $6::date, reason = $7,

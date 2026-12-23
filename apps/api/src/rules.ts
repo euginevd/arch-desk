@@ -1,7 +1,21 @@
-import { diffRules, type LoadedRules, loadRulesFrom, type RulesDiff } from "@arch-desk/engine";
-import { type Rule, RuleSchema, type RulesVersion } from "@arch-desk/schemas";
+import {
+  diffRules,
+  type LoadedRules,
+  type LoadedSystems,
+  loadRulesFrom,
+  loadSystemsFrom,
+  type RulesDiff,
+} from "@arch-desk/engine";
+import {
+  type Rule,
+  RuleSchema,
+  type RulesVersion,
+  type System,
+  SystemSchema,
+} from "@arch-desk/schemas";
 import { z } from "zod";
 import type { Db } from "./db.ts";
+import { secretJson } from "./vault.ts";
 import {
   type GitHub,
   NoSuchRef,
@@ -34,6 +48,8 @@ export interface RulesVersionSummary {
   commit: string;
   status: RulesStatus;
   ruleCount: number;
+  /** Systems in its list, or null when it was loaded before arch-desk read them. */
+  systemCount: number | null;
   problems: string[];
   loadedBy: string;
   loadedAt: string;
@@ -49,6 +65,13 @@ export interface RulesVersionDetail extends RulesVersionSummary {
 export interface RulesInUse {
   version: RulesVersion;
   rules: Rule[];
+}
+
+/** The list of systems that came with one version of the rules. */
+export interface SystemsVersion {
+  systems: System[];
+  /** Files that couldn't be read. They're left out of the list, never guessed at. */
+  problems: string[];
 }
 
 /** Why the rules can't be connected, loaded or published, in words for the person. */
@@ -86,6 +109,7 @@ interface VersionRow {
   commit_sha: string;
   status: RulesStatus;
   rule_count: number;
+  system_count: number | null;
   problems: string[];
   loaded_by_name: string;
   loaded_at: Date;
@@ -97,7 +121,8 @@ const iso = (value: Date) => new Date(value).toISOString();
 
 const SELECT_VERSION = `
   SELECT v.number, v.repo_full_name, v.branch, v.commit_sha, v.status, v.problems,
-         jsonb_array_length(v.rules) AS rule_count, v.loaded_at, v.published_at,
+         jsonb_array_length(v.rules) AS rule_count,
+         jsonb_array_length(v.systems) AS system_count, v.loaded_at, v.published_at,
          loader.name AS loaded_by_name, publisher.name AS published_by_name
     FROM rules_versions v
     JOIN people loader ON loader.id = v.loaded_by
@@ -110,6 +135,7 @@ const toSummary = (row: VersionRow): RulesVersionSummary => ({
   commit: row.commit_sha,
   status: row.status,
   ruleCount: row.rule_count,
+  systemCount: row.system_count,
   problems: row.problems,
   loadedBy: row.loaded_by_name,
   loadedAt: iso(row.loaded_at),
@@ -201,6 +227,18 @@ export function rules(db: Db) {
     summary,
     version,
 
+    /** The list of systems read with this version. Empty when the repo has none. */
+    async systems(orgId: string, number: number): Promise<SystemsVersion> {
+      const { rows } = await db.query<{ systems: unknown; system_problems: string[] }>(
+        "SELECT systems, system_problems FROM rules_versions WHERE org_id = $1 AND number = $2",
+        [orgId, number],
+      );
+      return {
+        systems: z.array(SystemSchema).parse(rows[0]?.systems ?? []),
+        problems: rows[0]?.system_problems ?? [],
+      };
+    },
+
     async connection(orgId: string): Promise<RulesConnection | null> {
       const { rows } = await db.query<ConnectionRow>(
         `SELECT c.*, p.name AS connected_by_name
@@ -264,7 +302,7 @@ export function rules(db: Db) {
       source: Source,
       commit: string,
       after: number,
-      loaded: LoadedRules,
+      loaded: LoadedRules & { list?: LoadedSystems },
       byId: string,
     ): Promise<number> {
       return db.transaction(async (tx) => {
@@ -280,8 +318,9 @@ export function rules(db: Db) {
         const status: RulesStatus = loaded.problems.length ? "broken" : "draft";
         await tx.query(
           `INSERT INTO rules_versions
-             (org_id, number, repo_full_name, branch, commit_sha, status, rules, problems, loaded_by)
-           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9)`,
+             (org_id, number, repo_full_name, branch, commit_sha, status, rules, problems, loaded_by,
+              systems, system_problems)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10::jsonb, $11::jsonb)`,
           [
             orgId,
             number,
@@ -292,6 +331,9 @@ export function rules(db: Db) {
             JSON.stringify(loaded.rules),
             JSON.stringify(loaded.problems),
             byId,
+            // The list says what an organisation runs and where it's weak, so its words are sealed.
+            loaded.list ? secretJson(loaded.list.systems) : null,
+            secretJson(loaded.list?.problems ?? []),
           ],
         );
         await tx.query("UPDATE rules_connections SET last_synced_at = now() WHERE org_id = $1", [
@@ -305,6 +347,7 @@ export function rules(db: Db) {
           status,
           rules: loaded.rules.length,
           problems: loaded.problems.length,
+          ...(loaded.list?.systems.length && { systems: loaded.list.systems.length }),
         });
         return number;
       });
@@ -509,11 +552,16 @@ export async function syncRules(
   const last = await deps.rules.latest(input.orgId);
   return reading(source, async () => {
     const { commit, reader } = await open(deps, source);
-    if (last?.commit === commit && last.repo === source.repo) {
+    const same = last?.commit === commit && last.repo === source.repo;
+    const nothingNew = async (number: number) => {
       await deps.rules.checked(input.orgId);
-      return { number: last.number, isNew: false };
-    }
-    const loaded = await loadRulesFrom(reader);
+      return { number, isNew: false };
+    };
+    if (same && last.systemCount !== null) return nothingNew(last.number);
+    const list = await loadSystemsFrom(reader);
+    // Loaded before arch-desk read the list. With one in the repo, it's worth a new version.
+    if (same && !list.systems.length && !list.problems.length) return nothingNew(last.number);
+    const loaded = { ...(await loadRulesFrom(reader)), list };
     const number = await deps.rules.save(
       input.orgId,
       source,

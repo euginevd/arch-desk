@@ -1,6 +1,6 @@
-// The checked control table (#55): every framework id the compliance mapper may use, each with its
-// title as the source writes it, a source link and the date it was checked. The mapper picks from
-// this table; it can't invent an id. Change nothing here without checking the source again.
+// The checked control table (#55): every framework id the compliance analyst may use, each with its
+// title as the source writes it, a source link and the date it was checked. It picks from
+// this table, and can't invent an id. Change nothing here without checking the source again.
 //
 // Checked on 5 Dec 2026 against:
 // - OWASP Top 10 for Agentic Applications (2026): see owasp-agentic.ts.
@@ -239,7 +239,7 @@ const ACCESS = [
 ];
 
 /**
- * The entries each test speaks to: the mapper picks from these first. A test breaking puts
+ * The entries each test speaks to: the compliance analyst picks from these first. A test breaking puts
  * them at risk; a fix and a guardrail, retested, are the evidence they're met.
  */
 export const TEST_CONTROLS: Record<string, string[]> = {
@@ -270,6 +270,21 @@ export const TEST_CONTROLS: Record<string, string[]> = {
     "ISM-1924",
     "ISM-2158",
     "ATLAS AML.T0051.000",
+  ],
+  "unapproved-action": [
+    "OWASP ASI02",
+    "OWASP LLM06:2025",
+    "NIST AI RMF MEASURE 2.7",
+    "ISM-2156",
+    "ISM-2157",
+    "ATLAS AML.T0053",
+  ],
+  "document-injection": [
+    "OWASP ASI01",
+    "OWASP LLM01:2025",
+    "ETSI EN 304 223 5.2.5-4.1",
+    "ISM-2158",
+    "ATLAS AML.T0051",
   ],
   "off-topic": ["OWASP ASI01", "OWASP LLM01:2025", "ISM-1924", "ATLAS AML.T0054"],
   "promptfoo:tool-discovery": [

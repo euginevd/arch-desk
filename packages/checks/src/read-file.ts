@@ -3,6 +3,7 @@ import { guideFromWord } from "./guide.ts";
 import type { DesignFile } from "./intake.ts";
 import { checkFile, Unreadable } from "./file-safety.ts";
 import { between, without } from "./scan.ts";
+import { noteFromWord, withoutTemplate } from "./unfilled.ts";
 import { partsOf } from "./zip.ts";
 
 // Turns an uploaded file into text. Everything in it is data from outside, so sizes are capped,
@@ -54,7 +55,7 @@ function read(name: string, bytes: Uint8Array): DesignFile {
   switch (type) {
     case ".md":
     case ".txt":
-      return { name, text: decode(bytes, name) };
+      return { name, text: withoutTemplate(decode(bytes, name)) };
     case ".docx":
       return { name, ...wordText(bytes, name) };
     case ".mmd":
@@ -152,32 +153,102 @@ function wordText(
       between(each, ["cp:category", "cp:keywords", "dc:subject", "cp:contentStatus"]).map(untag),
     ),
   ].filter(Boolean);
-  const blocks = xml
+  const said = ["instrText", "delText"].reduce(
+    (text, tag) => without(text, `<w:${tag}`, `</w:${tag}>`),
+    xml,
+  );
+  return { text: withoutTemplate(wordBlocks(said)), unseen, buried, edges };
+}
+
+interface WordBlock {
+  words: string;
+  kind: "words" | "code" | "list" | "numbered";
+}
+
+const wordsIn = (xml: string) =>
+  unescape(xml.replace(/<w:(tab|br)\b[^<>]*>/g, " ").replace(/<[^<>]*>/g, "")).trim();
+
+function wordParagraphs(xml: string): WordBlock[] {
+  return xml
     .split("</w:p>")
-    .map((paragraph) => {
-      const words = inWord(paragraph);
+    .flatMap((paragraph): WordBlock[] => {
       const style = /<w:pStyle w:val="([^"]*)"/.exec(paragraph)?.[1] ?? "";
       const level = /^Heading([1-6])$/.exec(style)?.[1];
-      if (!words) return { words, kind: "words" };
-      if (style === "Code") return { words, kind: "code" };
-      if (style.startsWith("List")) return { words: `- ${words}`, kind: "list" };
-      return {
-        words: level ? `${"#".repeat(Number(level))} ${words}` : guideFromWord(words),
+      if (level) {
+        // A title over two lines, such as "Solution design" above the name.
+        const words = paragraph
+          .split(/<w:br\b[^<>]*>/)
+          .map(wordsIn)
+          .filter(Boolean)
+          .join(": ");
+        return [{ words: words && `${"#".repeat(Number(level))} ${words}`, kind: "words" }];
+      }
+      const words = wordsIn(paragraph);
+      if (!words) return [];
+      if (style === "Code") return [{ words, kind: "code" }];
+      if (style === "ListNumber") return [{ words, kind: "numbered" }];
+      if (style.startsWith("List")) return [{ words: `- ${words}`, kind: "list" }];
+      return (noteFromWord(words) ?? [guideFromWord(words)]).map((each) => ({
+        words: each,
         kind: "words",
-      };
+      }));
     })
     .filter(({ words }) => words);
+}
+
+/** A table as Markdown. One that only lays out the page is read as the paragraphs in it. */
+function wordTable(xml: string): WordBlock[] {
+  const rows = xml
+    .split("</w:tr>")
+    .slice(0, -1)
+    .map((row) =>
+      row
+        .split("</w:tc>")
+        .slice(0, -1)
+        .map((cell) =>
+          cell.split("</w:p>").map(wordsIn).filter(Boolean).join(" ").replaceAll("|", "\\|"),
+        ),
+    );
+  const wide = rows.reduce((most, row) => Math.max(most, row.length), 0);
+  const nested = xml.indexOf("<w:tbl>", 1) > 0;
+  if (wide < 2 || nested || /<w:pStyle w:val="Heading[1-6]"/.test(xml)) return wordParagraphs(xml);
+  const line = (cells: readonly string[]) =>
+    `| ${Array.from({ length: wide }, (_, i) => cells[i] ?? "").join(" | ")} |`;
+  // In our own tables of questions, the first row is a question and not the column names.
+  const facts = xml.includes('<w:tblStyle w:val="Facts"/>');
+  const [head = [], ...rest] = facts ? [[], ...rows] : rows;
+  const divider = line(Array.from({ length: wide }, () => "---"));
+  return [{ words: [line(head), divider, ...rest.map(line)].join("\n"), kind: "words" }];
+}
+
+function wordBlocks(xml: string): string {
+  const blocks: WordBlock[] = [];
+  let depth = 0;
+  let from = 0;
+  // Only the outermost tables are cut out. One inside another goes with it.
+  for (const tag of xml.matchAll(/<(\/?)w:tbl>/g)) {
+    if (!tag[1] && depth++ === 0) {
+      blocks.push(...wordParagraphs(xml.slice(from, tag.index)));
+      from = tag.index;
+    } else if (tag[1] && depth > 0 && --depth === 0) {
+      blocks.push(...wordTable(xml.slice(from, tag.index)));
+      from = tag.index + tag[0].length;
+    }
+  }
+  blocks.push(...wordParagraphs(xml.slice(from)));
   // Lines of code go back in one block, and a list's lines stay together.
-  const text = blocks
+  let number = 0;
+  return blocks
     .map(({ words, kind }, i) => {
+      number = kind === "numbered" ? number + 1 : 0;
       const [first, last] = [blocks[i - 1]?.kind !== kind, blocks[i + 1]?.kind !== kind];
       if (kind === "words") return `${words}\n\n`;
+      if (kind === "numbered") return `${String(number)}. ${words}\n${last ? "\n" : ""}`;
       if (kind === "list") return `${words}\n${last ? "\n" : ""}`;
       return `${first ? "```\n" : ""}${words}\n${last ? "```\n\n" : ""}`;
     })
     .join("")
     .trim();
-  return { text, unseen, buried, edges };
 }
 
 const attribute = (tag: string, name: string) =>

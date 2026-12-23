@@ -16,6 +16,7 @@ import { preview } from "vite";
 import { createApp } from "../../apps/api/src/app.ts";
 import { loadConfig } from "../../apps/api/src/config.ts";
 import { loadDemoWork } from "../../apps/api/src/demo.ts";
+import { loadDemoGoLive } from "../../apps/api/src/demo-go-live.ts";
 import { memoryStore } from "../../apps/api/src/files.ts";
 import { passkeyData } from "../../apps/api/src/passkeys.ts";
 import { testDb } from "../../apps/api/src/testing.ts";
@@ -50,6 +51,7 @@ const config = loadConfig({
 const db = await testDb();
 const files = memoryStore();
 await loadDemoWork(db, files);
+await loadDemoGoLive(db, files);
 const server = serve({
   fetch: createApp(config, db, null, null, files).fetch,
   port: API_PORT,

@@ -1,6 +1,6 @@
 import type { Part } from "@arch-desk/schemas";
 import { type DesignFile, hasWords, headings, intake, named, sections } from "./intake.ts";
-import { templateById } from "./templates.ts";
+import { type Template, templateById, templateOf, templateText } from "./templates.ts";
 
 // A solution design against its template: which sections it has, and how the missing ones go in. It
 // reads headings and calls no model. Whether a section is right is for the architects.
@@ -32,13 +32,35 @@ export interface OutlineSection {
   guide: string;
   needed: boolean;
 }
-export const OUTLINE: readonly OutlineSection[] = SECTION_IDS.map((id) => {
-  const found = templateById("solution-design")?.sections.find(
-    ({ heading }) => heading.toLowerCase() === id,
-  );
-  if (!found) throw new Error(`The solution design template has no ${id}`);
-  return { id, ...found, needed: NEEDED.includes(id) };
-});
+/** The sections one version of the solution design template asks for. */
+export const outlineOf = (template: Template): OutlineSection[] =>
+  SECTION_IDS.flatMap((id) => {
+    const found = template.sections.find(({ heading }) => heading.toLowerCase() === id);
+    return found ? [{ id, ...found, needed: NEEDED.includes(id) }] : [];
+  });
+
+const newest = ((): Template => {
+  const found = templateById("solution-design");
+  if (!found) throw new Error("There is no solution design template");
+  return found;
+})();
+/** The newest version's sections. */
+export const OUTLINE: readonly OutlineSection[] = outlineOf(newest);
+
+/** The sections a design is missing, going by the version it says it was written in. */
+export function gapsAgainstOwn(text: string): OutlineSection[] {
+  const has = covered([{ name: "design.md", text }]);
+  return outlineOf(templateOf(text) ?? newest).filter(({ id }) => has[id] === undefined);
+}
+
+const HEADING = /^#{2,3} .+$/gm;
+/** The headings one version has that an earlier one didn't, to point out when a design moves up. */
+export function addedSince(from: Template, to: Template): string[] {
+  const had = new Set(templateText(from).match(HEADING));
+  return (templateText(to).match(HEADING) ?? [])
+    .filter((heading) => !had.has(heading))
+    .map((heading) => heading.replace(/^#+ /, ""));
+}
 
 /** What each section says in these files. One that isn't there, or is empty, is left out. */
 export function covered(files: readonly DesignFile[]): Partial<Record<SectionId, string>> {

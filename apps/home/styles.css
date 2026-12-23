@@ -6,12 +6,16 @@ html {
   scroll-padding-top: 0;
 }
 
-/* The page is exactly one window tall, and the picture takes what the words leave. */
 body {
+  background: var(--bg);
+}
+
+/* The page is exactly one window tall, and the picture takes what the words leave. The footer sits
+   under it, on its own. */
+.first {
   display: flex;
   flex-direction: column;
   min-height: 100svh;
-  background: var(--bg);
 }
 
 .wrap {

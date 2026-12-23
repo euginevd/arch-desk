@@ -20,6 +20,7 @@ import type { Db } from "./db.ts";
 import { secret, secretJson } from "./vault.ts";
 import { buildDesignPack } from "./design-pack.ts";
 import { enqueue, latest, resume } from "./jobs.ts";
+import { threatModels } from "./threat-models.ts";
 import {
   type Origin,
   ORIGIN_OF_RECORD,
@@ -134,7 +135,12 @@ export interface DesignReview {
 export type Draft = Pick<
   DecisionRecord,
   "draftedBy" | "draftedAt" | "conditions" | "summary" | "openPoints" | "result" | "tradeOffs"
-> & { agents: string[]; models: string[] };
+> & {
+  agents: string[];
+  models: string[];
+  /** The list of systems the enterprise architect was given, if it had one. */
+  systems?: DecisionRecord["versions"]["systems"];
+};
 
 /** An exception, with where it stands today. */
 export interface ExceptionView extends Exception {
@@ -473,7 +479,7 @@ export function designs(db: Db) {
     const at = row.review_id ? await review(from, row.org_id, row.review_id) : null;
     const design = at && (await version(from, row.org_id, at.designId, at.version));
     if (!at || !design) throw new Error(`Decision ${row.id} has lost its review`);
-    const { agents, models, ...draft } = row.body;
+    const { agents, models, systems, ...draft } = row.body;
     const found = await findings(from, at.id);
     const open = new Set(found.filter((f) => f.status === "open").map((f) => f.id));
     const record: DecisionRecord = {
@@ -494,6 +500,7 @@ export function designs(db: Db) {
         rules: at.rules,
         agents,
         models,
+        ...(systems && { systems }),
       },
       submittedAt: design.submittedAt,
       stage: design.stage,
@@ -945,15 +952,34 @@ export function designs(db: Db) {
             [last.review_id],
           )
         : { rows: [] };
+      // The tests before go-live can show that a signed design was wrong. The next version answers it.
+      const { rows: wrong } = await db.query<{
+        id: string;
+        design_version: number;
+        signoff: { designWrong?: string | null };
+      }>(
+        `SELECT g.id, r.design_version, r.signoff
+           FROM decision_records g JOIN reviews r ON r.id = g.go_live_review_id
+          WHERE g.org_id = $1 AND g.design_id = $2 AND r.design_version < $3
+          ORDER BY g.decided_at DESC`,
+        [orgId, id, number],
+      );
       return {
         claims: Object.fromEntries(claims.rows.map((row) => [row.finding_id, row.note])),
         findings: last
           ? (await findings(db, last.review_id)).filter((each) => each.status !== "fixed")
           : [],
-        decisions: rows.map(
-          (row) =>
-            `${row.id}, on version ${row.design_version}: ${row.status.replace("-", " ")}. ${row.reasons ?? ""}`,
-        ),
+        decisions: [
+          ...wrong.flatMap(({ id: record, design_version: on, signoff }) =>
+            signoff.designWrong
+              ? `${record}, on version ${String(on)}: the tests before go-live showed the design was wrong. ${signoff.designWrong}`
+              : [],
+          ),
+          ...rows.map(
+            (row) =>
+              `${row.id}, on version ${String(row.design_version)}: ${row.status.replace("-", " ")}. ${row.reasons ?? ""}`,
+          ),
+        ],
       };
     },
 
@@ -1266,6 +1292,11 @@ export function designs(db: Db) {
             WHERE id = $1`,
           [id, input.byId, secret(input.reasons)],
         );
+        const at = await review(tx, orgId, row.review_id ?? "");
+        if (at) {
+          const place = { designId: at.designId, version: at.version, reviewId: at.id };
+          await threatModels(tx).lock(orgId, { ...place, decisionId: id }, input.byId);
+        }
         await tx.query(
           "UPDATE design_reviews SET status = 'sent-back', updated_at = now() WHERE id = $1",
           [row.review_id],
@@ -1359,6 +1390,12 @@ export function designs(db: Db) {
           sha256: sha256(issued),
           replaces,
         });
+        // What was known about the threats when it was signed. It can't be written again now.
+        const threatModel = await threatModels(tx).lock(
+          orgId,
+          { designId: at.designId, version: at.version, reviewId: at.id, decisionId: id },
+          input.byId,
+        );
         // Built now and kept as it is, so a later change can't reach it.
         const html = buildDesignPack({
           record: parsed.data,
@@ -1367,6 +1404,7 @@ export function designs(db: Db) {
           review: at,
           origin: toOrigin(row.origin),
           exceptions,
+          threatModel,
           edits: await editsOf(tx, id),
           audit: await auditOf(tx, orgId, row.design_id),
         });

@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
   AgentRefSchema,
   ConditionSchema,
+  DateSchema,
+  LevelSchema,
   Line,
   Paragraph,
   RecordStatusSchema,
@@ -63,7 +65,12 @@ function signedRules(r: Signable, c: z.RefinementCtx) {
     say("replacedBy", "Name the record that replaced it");
   if (signed && r.openPoints.some((p) => p.kind === "gap"))
     say("openPoints", "A review with a gap can't be signed");
-  if (signed && r.findings.some((f) => f.level === "high" && f.status === "open"))
+  // A no-go keeps the system out, so it can be signed with a high finding open.
+  if (
+    signed &&
+    r.result !== "no-go" &&
+    r.findings.some((f) => f.level === "high" && f.status === "open")
+  )
     say("findings", "A high finding is still open");
 }
 
@@ -93,6 +100,16 @@ export const DecisionRecordSchema = z
       rules: RulesVersionSchema,
       agents: z.array(AgentRefSchema).min(1),
       models: z.array(Line).min(1),
+      /**
+       * The list of systems the enterprise architect was given, by the version of the rules it came
+       * with and how many were in it. Left out when it had none.
+       */
+      systems: z
+        .strictObject({
+          version: z.number().int().positive(),
+          count: z.number().int().positive(),
+        })
+        .optional(),
     }),
     /** For Reporting: when the design came in, and what stage it was at. */
     submittedAt: TimeSchema,
@@ -114,17 +131,44 @@ export type DecisionRecord = z.infer<typeof DecisionRecordSchema>;
 export const GO_LIVE_RESULTS = ["go", "go-with-conditions", "no-go"] as const;
 export type GoLiveResult = (typeof GO_LIVE_RESULTS)[number];
 
+/** A test that broke, and what became of it. */
+export const GoLiveFindingSchema = z
+  .strictObject({
+    id: z.string().min(1),
+    title: Line,
+    /** The test that broke. */
+    test: Line,
+    level: LevelSchema,
+    /** The finding or threat of the signed design it was tested for, when there was one. */
+    threat: Line.nullable(),
+    what: Paragraph,
+    fix: Paragraph,
+    status: z.enum(["open", "fixed", "accepted", "false-positive"]),
+    /** The controls it affects, by their ids in `checks`. */
+    controls: z.array(Line),
+    retestedAt: TimeSchema.nullable(),
+    accepted: z.strictObject({ owner: Line, until: DateSchema, reason: Paragraph }).nullable(),
+  })
+  .refine((f) => f.status !== "accepted" || f.accepted !== null, "Say who accepted it, until when");
+export type GoLiveFinding = z.infer<typeof GoLiveFindingSchema>;
+
 /** The decision on one AI system before it goes live (docs/analysts.md 4). */
 export const GoLiveDecisionSchema = z
   .strictObject({
     ...record,
+    findings: z.array(GoLiveFindingSchema),
     kind: z.literal("go-live"),
     /** The signed design this system was built from. */
     designRecordId: z.string().min(1),
     system: Line,
+    summary: Paragraph,
+    /** Set when the approved design itself was wrong. A no-go then sends it back, saying why. */
+    designWrong: Paragraph.nullable(),
     openPoints: z.array(
       z.discriminatedUnion("kind", [
         z.strictObject({ kind: z.literal("failing-test"), test: Line, text: Paragraph }),
+        // A threat of the design no test here can show, or a test that couldn't run.
+        z.strictObject({ kind: z.literal("not-tested"), what: Line, text: Paragraph }),
         z.strictObject({ kind: z.literal("no-agent-yet"), step: Line, text: Paragraph }),
         z.strictObject({ kind: z.literal("gap"), text: Paragraph }),
       ]),
@@ -161,6 +205,12 @@ export const GoLiveDecisionSchema = z
     signedRules(r, c);
     if (r.result === "go-with-conditions" && r.conditions.length === 0)
       c.addIssue({ code: "custom", path: ["conditions"], message: "Add at least one condition" });
+    if (r.designWrong !== null && r.result !== "no-go")
+      c.addIssue({
+        code: "custom",
+        path: ["result"],
+        message: "A system whose design was wrong can't go live",
+      });
     if (r.result === "go" && r.tests.some((t) => t.outcome === "broke"))
       c.addIssue({
         code: "custom",

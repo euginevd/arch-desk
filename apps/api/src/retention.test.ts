@@ -220,6 +220,45 @@ describe("designs older than the limit", () => {
   });
 });
 
+describe("what people wrote to each other", () => {
+  const say = async (id: string, words: string) =>
+    (await app.call<{ id: string }>("p-tom", "POST", `/designs/${id}/messages`, { words })).body.id;
+  const left = async () =>
+    (await db.query<{ design_id: string }>("SELECT design_id FROM design_messages ORDER BY n")).rows
+      .map((row) => row.design_id)
+      .join(" ");
+  const older = async (id: string, days: number) => {
+    await db.exec("ALTER TABLE design_messages DISABLE TRIGGER USER");
+    await db.query(
+      "UPDATE design_messages SET written_at = written_at - make_interval(days => $2) WHERE id = $1",
+      [id, days],
+    );
+    await db.exec("ALTER TABLE design_messages ENABLE TRIGGER USER");
+  };
+
+  it("goes once it's as old as designs are kept, and never while one is being reviewed", async () => {
+    const [signed, open] = [await design(), await design("drafted")];
+    const old = await say(signed.id, "How long do you need?");
+    await app.call("p-alex", "POST", `/designs/${signed.id}/messages/read`, { upTo: old });
+    await say(signed.id, "And one from today.");
+    await older(old, 40);
+    await older(await say(open.id, "Still being reviewed."), 40);
+    expect(await after(0)).toBe(0);
+    expect(await left()).toBe(`${signed.id} ${signed.id} ${open.id}`);
+
+    await retention(db).set(ORG, 30, "p-jordan");
+    await after(0);
+    expect(await left()).toBe(`${signed.id} ${open.id}`);
+    expect((await db.query("SELECT 1 FROM message_reads")).rows).toEqual([]);
+    const { rows } = await db.query(
+      "SELECT actor_id, detail FROM audit_log WHERE action = 'design.messages-deleted'",
+    );
+    expect(rows).toEqual([
+      { actor_id: null, detail: { design: signed.id, messages: 1, days: 30 } },
+    ]);
+  });
+});
+
 describe("once a design's text has gone", () => {
   it("nobody can quote it, ask about it or start on it", async () => {
     const { id } = await design();

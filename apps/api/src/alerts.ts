@@ -42,7 +42,7 @@ const ALLOWED_WRONG =
   1 - (PASS_MARKS.find((mark) => mark.name === "Findings that aren't false alarms")?.least ?? 0.8);
 
 /** The jobs that are a review somebody waits for. */
-const REVIEWS = ["design-review", "go-live-review"];
+const REVIEWS = ["design-review", "go-live-review", "portfolio-plan"];
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
@@ -283,7 +283,9 @@ function inWords(cause: Cause): Pick<Alert, "title" | "detail" | "todo"> {
       const { trouble, design, review, version } = cause.detail;
       const what = design
         ? `The review of ${design}`
-        : `Go-live review ${(review ?? "").slice(0, 8)}`;
+        : review?.startsWith("PP-")
+          ? `Portfolio plan ${review}`
+          : `Go-live review ${(review ?? "").slice(0, 8)}`;
       return {
         title: trouble === "limit" ? `${what} stopped at a limit` : `${what} failed`,
         detail: design

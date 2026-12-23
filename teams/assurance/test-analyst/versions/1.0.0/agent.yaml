@@ -1,0 +1,16 @@
+name: test-analyst
+version: 1.0.0
+model: claude-haiku-5-5
+tools:
+  - run_test
+reads:
+  - task
+  - threats
+  - system
+  - tests
+  - results
+limits:
+  steps: 12
+  outputTokens: 8000
+  totalTokens: 400000
+  minutes: 6

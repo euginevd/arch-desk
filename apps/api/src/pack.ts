@@ -1,17 +1,30 @@
 import { createHash } from "node:crypto";
 import { type ControlResult, DECISION_LABEL, type SystemMap } from "@arch-desk/assurance";
-import type { Review, ReviewFinding, ReviewProposal, ReviewThreat, SignOff } from "./reviews.ts";
+import type { GoLiveDecision } from "@arch-desk/schemas";
+import type {
+  FixMade,
+  Review,
+  ReviewFinding,
+  ReviewProposal,
+  ReviewThreat,
+  SignOff,
+} from "./reviews.ts";
 
-// The evidence pack (#56): one self-contained HTML file the customer downloads, built once at
+// The evidence pack: one self-contained HTML file anyone can download, built once at
 // sign-off and kept exactly as issued. Its SHA-256 is recorded with the signature, so anyone can
 // check the copy they hold is the one that was signed. It prints to PDF from any browser.
 
 export interface PackInput {
   review: Review;
+  /** The decision exactly as signed, and the design it rests on. */
+  record: GoLiveDecision;
+  designName: string;
   map: SystemMap | null;
   threats: ReviewThreat[];
   findings: ReviewFinding[];
   proposals: ReviewProposal[];
+  /** What the project team said it made. */
+  made: FixMade[];
   controls: ControlResult[];
   steps: unknown[];
   signoff: Omit<SignOff, "packSha256">;
@@ -145,17 +158,34 @@ export function buildPack(input: PackInput): string {
   const shown = findings.filter((f) => f.status !== "false_positive");
   const retest = review.retest as { summary?: string | null; at?: string } | null;
 
+  const { record } = input;
   const decision = `
 <section id="decision">
   <h2>Go-live decision</h2>
   <p class="result result-${esc(signoff.result)}">${esc(DECISION_LABEL[signoff.result])}</p>
   <p>${esc(signoff.reasons)}</p>
+  <p>${esc(record.summary)}</p>
+  ${record.designWrong ? `<h3>The approved design was wrong</h3><p>${esc(record.designWrong)}</p>` : ""}
+  <dl>
+    <dt>Record</dt><dd>${esc(record.id)}${record.replaces ? `, which replaces ${esc(record.replaces)}` : ""}</dd>
+    <dt>Built from</dt><dd>${esc(input.designName)}, version ${String(review.design?.version ?? "")}, signed as ${esc(record.designRecordId)}</dd>
+  </dl>
   ${
     signoff.conditions.length
       ? `<h3>Conditions</h3>${table(
           ["Id", "Condition", "Owner", "Due"],
           signoff.conditions.map((c) => [esc(c.id), esc(c.text), esc(c.owner), esc(date(c.dueOn))]),
         )}`
+      : ""
+  }
+  ${
+    record.openPoints.length
+      ? `<h3>Still open</h3><ul>${record.openPoints
+          .map(
+            (each) =>
+              `<li>${"what" in each ? `<b>${esc(each.what)}.</b> ` : "step" in each ? `<b>${esc(each.step)}.</b> ` : ""}${esc(each.text)}</li>`,
+          )
+          .join("")}</ul>`
       : ""
   }
 </section>`;
@@ -189,12 +219,13 @@ export function buildPack(input: PackInput): string {
 
   const threatModel = `
 <section id="threats">
-  <h2>Threat model</h2>
+  <h2>The design's threats</h2>
   ${table(
-    ["Id", "Threat", "Component", "OWASP", "Likelihood", "Impact", "Status"],
+    ["Id", "Threat", "From", "Component", "OWASP", "Likelihood", "Impact", "Status"],
     threats.map((t) => [
       esc(t.id),
       esc(t.title),
+      esc(t.from ?? ""),
       `<code>${esc(t.component)}</code>`,
       esc(t.asi),
       esc(t.likelihood),
@@ -246,6 +277,14 @@ export function buildPack(input: PackInput): string {
           .join("")
       : '<p class="none">No fixes proposed.</p>'
   }
+  ${
+    input.made.length
+      ? `<h3>Made by the project team</h3>${table(
+          ["Finding", "What they changed", "By", "When"],
+          input.made.map((m) => [esc(m.finding), esc(m.note), esc(m.by.name), esc(day(m.at))]),
+        )}`
+      : ""
+  }
 </section>`;
 
   const retests = `
@@ -282,7 +321,7 @@ export function buildPack(input: PackInput): string {
 <section id="signature" class="signature">
   <h2>Signature</h2>
   <dl>
-    <dt>Signed by</dt><dd>${esc(signoff.signedBy.name)}, security architect</dd>
+    <dt>Signed by</dt><dd>${esc(signoff.signedBy.name)}, named architect</dd>
     <dt>Signed at</dt><dd>${esc(day(signoff.signedAt))}</dd>
     <dt>Decision</dt><dd>${esc(DECISION_LABEL[signoff.result])}</dd>
     <dt>Trace SHA-256</dt><dd><code>${esc(traceHash)}</code></dd>
@@ -301,9 +340,9 @@ ${PACK_STYLE}</style>
 </head>
 <body>
 <main>
-<p class="eyebrow">ArcVault desk · Evidence pack</p>
+<p class="eyebrow">arch-desk · Go-live evidence pack</p>
 <h1>${esc(system)}</h1>
-<p class="small">AI security review ${esc(review.id)}, signed ${esc(day(signoff.signedAt))}.</p>
+<p class="small">Record ${esc(record.id)}, review ${esc(review.id)}, signed ${esc(day(signoff.signedAt))}.</p>
 ${decision}
 ${scope}
 ${threatModel}

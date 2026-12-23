@@ -10,6 +10,7 @@ import {
   theFive,
 } from "@arch-desk/architecture";
 import { type Agent, MODELS } from "@arch-desk/engine";
+import { PLANNER_SCORES } from "@arch-desk/portfolio";
 import type { Db } from "./db.ts";
 import { modelTests } from "./model-tests.ts";
 
@@ -79,6 +80,7 @@ function viewOf(score: Score, scores: readonly Score[]): ScoreView {
 /** Every score that counts here: the ones that come with the release, then this organisation's. */
 export const allScores = async (db: Db, orgId: string): Promise<Score[]> => [
   ...SCORES,
+  ...PLANNER_SCORES,
   ...(await modelTests(db).scores(orgId)),
 ];
 

@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   above,
   checkFile,
+  EVERY_VERSION,
   gate,
   markingOf,
   readAnyFile,
+  templateText,
   Unsafe,
   whyNot,
   withoutStops,
+  wordFile,
 } from "./index.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
@@ -99,4 +102,21 @@ it("answers quickly on a very long document, whatever is repeated in it", () => 
     gate(each.repeat(Math.ceil(400_000 / each.length)));
   }
   expect(performance.now() - started).toBeLessThan(10_000);
+});
+
+describe("our own templates", () => {
+  it.each(EVERY_VERSION.map((each) => [`${each.id} ${each.version}`, each] as const))(
+    "%s goes through, in Markdown and in Word",
+    async (_name, template) => {
+      const text = templateText(template);
+      for (const [name, content] of [
+        ["design.md", bytes(text)],
+        ["design.docx", wordFile(text)],
+      ] as const) {
+        const read = await readAnyFile(name, content);
+        expect(gate(read.text, read.unseen, read.buried), name).toEqual([]);
+        expect(above(markingOf([read]) ?? "public", "confidential"), name).toBe(false);
+      }
+    },
+  );
 });

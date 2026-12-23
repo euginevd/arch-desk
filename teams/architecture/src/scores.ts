@@ -1,6 +1,7 @@
 import { DateSchema, Paragraph } from "@arch-desk/schemas";
 import { z } from "zod";
 import recorded from "../scores.json" with { type: "json" };
+import { architectureTeam } from "./team.ts";
 
 // The accuracy score of every agent version (docs/testing.md 3 and 4). `npm run evals:score` writes
 // scores.json, and `npm run evals:gate` stops a version that misses a mark. The app reads it too:
@@ -115,26 +116,43 @@ export interface Scored {
   name: string;
   version: string;
   hash?: string;
+  /** What its main work runs on (Agent.mainHash). Without it, only its own version's score counts. */
+  mainHash?: string;
+}
+
+/**
+ * Whether the version that was scored does the design review exactly as this one does: the same
+ * prompt, model, tools, reads and limits. A version that only adds or changes another job, such as
+ * the threat model, keeps the score that way. It's checked against the released copy, by its hash.
+ */
+function sameReview(agent: Scored, score: Score): boolean {
+  if (!agent.mainHash) return false;
+  const kept = architectureTeam().agents.get(score.agent)?.versions ?? [];
+  const scored = kept.find((each) => each.version === score.version && each.hash === score.hash);
+  return scored?.mainHash === agent.mainHash;
 }
 
 /**
  * The score that counts for this agent on this model: its own version's, or the one its patch
- * keeps. When there's more than one, the newest counts, and the last in the list on the same day.
+ * keeps, or one of a version that reviews a design the same way. When there's more than one, the
+ * newest counts, and the last in the list on the same day.
  */
 export function scoreFor(
   agent: Scored,
   model: string,
   scores: readonly Score[] = SCORES,
 ): Score | null {
-  const own = scores.filter(
+  const all = scores.filter((each) => each.agent === agent.name && each.model === model);
+  const own = all.filter(
     (each) =>
-      each.agent === agent.name &&
-      each.model === model &&
       line(each.version) === line(agent.version) &&
       (each.version !== agent.version || !agent.hash || each.hash === agent.hash),
   );
   const exact = own.filter((each) => each.version === agent.version);
-  return (exact.length ? exact : own).reduce<Score | null>(
+  const counts = [exact, own, all.filter((each) => sameReview(agent, each))].find(
+    (some) => some.length,
+  );
+  return (counts ?? []).reduce<Score | null>(
     (best, each) => (best && best.scoredOn > each.scoredOn ? best : each),
     null,
   );
@@ -174,7 +192,13 @@ export interface Gate {
 
 /** Checks every released version of an agent against the record (docs/testing.md 4). */
 export function gate(
-  agents: readonly { name: string; version: string; hash: string; model: string }[],
+  agents: readonly {
+    name: string;
+    version: string;
+    hash: string;
+    mainHash?: string;
+    model: string;
+  }[],
   scores: readonly Score[] = SCORES,
 ): Gate {
   const problems: string[] = [];
@@ -182,13 +206,13 @@ export function gate(
   for (const agent of agents) {
     const ref = `${agent.name}@${agent.version}`;
     const [major, minor, patch] = agent.version.split(".").map(Number);
-    const own = scores.find(
-      (each) =>
-        each.agent === agent.name &&
-        each.model === agent.model &&
-        (each.version === agent.version ||
-          (patch !== 0 && line(each.version) === line(agent.version))),
-    );
+    const all = scores.filter((each) => each.agent === agent.name && each.model === agent.model);
+    const own =
+      all.find(
+        (each) =>
+          each.version === agent.version ||
+          (patch !== 0 && line(each.version) === line(agent.version)),
+      ) ?? all.find((each) => sameReview(agent, each));
     if (!own) {
       problems.push(`${ref} has no score on ${agent.model}. Run npm run evals:score.`);
       continue;

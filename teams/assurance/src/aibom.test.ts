@@ -5,7 +5,7 @@ import { Ajv } from "ajv";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { toCycloneDx } from "./aibom.ts";
-import { HEALTH_ASSIST_MAP } from "./scripted-model.ts";
+import { HEALTH_ASSIST_MAP } from "./sample-map.ts";
 import { mapProblems, parseMap, SystemMapSchema, type SystemMap } from "./system-map.ts";
 
 const schema = (name: string) =>

@@ -6,13 +6,8 @@ import type { Sealer } from "./crypto.ts";
 import { type GitHub, NoSuchRef, NotInstalled, REPO_NAME, REPO_REF } from "./github.ts";
 import type { System, Systems } from "./systems.ts";
 
-// Adding a system and connecting its sources, shared by the desk (any customer) and the
-// customer console (an admin, for their own organisation). Only the desk approves an endpoint.
-
-export const AddSystemSchema = z.object({
-  name: z.string().trim().min(2, "Give the system a name.").max(100),
-  description: z.string().trim().max(500).default(""),
-});
+// Connecting what a review reads: the system's repository and its test endpoint. The project team or
+// a named architect connects one, and only a named architect approves an endpoint.
 
 /** A repository as owner/name, or its GitHub address. */
 export const RepoNameSchema = z
@@ -81,7 +76,7 @@ export async function connectRepo(c: Context, system: System, byId: string, deps
     if (error instanceof NotInstalled) {
       return c.json(
         {
-          error: `Install the ArcVault desk GitHub App on ${repo} first, then connect it again.`,
+          error: `Install the GitHub App on ${repo} first, then connect it again.`,
           installUrl: deps.github.installUrl,
         },
         409,

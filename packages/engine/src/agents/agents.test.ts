@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   AgentFilesError,
   checkReleases,
+  forJob,
   loadAgent,
   loadTeam,
   releaseAgent,
@@ -282,6 +283,84 @@ describe("upgrading an agent and putting it back", () => {
     expect(() => release("minor")).toThrow("needs a major version: it has a new tool");
     expect(() => release("major", " ")).toThrow("Say what changed");
     expect(release("major").ref).toBe("tide-checker@2.0.0");
+  });
+});
+
+describe("another job for the same agent", () => {
+  const JOBS = `jobs:
+  chart-the-moon:
+    reads:
+      - summary
+      - moon
+    limits:
+      steps: 2
+      outputTokens: 500
+      totalTokens: 5000
+      minutes: 1
+`;
+  const skill = (body = "Look up.") =>
+    `---\nname: moon-phases\ndescription: Use it for the moon.\njob: chart-the-moon\n---\n\n${body}\n`;
+  const addJob = () => {
+    write("agent.yaml", `${readFileSync(at("agent.yaml"), "utf8")}${JOBS}`);
+    write("skills/moon-phases/SKILL.md", skill());
+  };
+
+  it("leaves the main work exactly as it was, and gives the job its own parts and limits", () => {
+    const before = loadAgent(at(""));
+    addJob();
+    const now = loadAgent(at(""));
+    expect(now.system).toBe(before.system);
+    expect(now.mainHash).toBe(before.mainHash);
+    expect(now.hash).not.toBe(before.hash);
+    expect(before.jobs).toEqual({});
+    expect(forJob(before, "chart-the-moon")).toBeNull();
+    expect(forJob(now, "constructor")).toBeNull();
+    const moon = forJob(now, "chart-the-moon");
+    expect(moon).toMatchObject({
+      ref: now.ref,
+      tools: [],
+      reads: ["summary", "moon"],
+      limits: { steps: 2, minutes: 1 },
+    });
+    expect(moon?.system).toBe(
+      `${before.system}\n\n# Skill: moon-phases\n\nUse it for the moon.\n\nLook up.`,
+    );
+  });
+
+  it("gives the main work a new mark when anything it runs on changes", () => {
+    const marks = [loadAgent(at("")).mainHash];
+    for (const [from, to] of [
+      ["steps: 5", "steps: 6"],
+      ["made-up-model", "another-model"],
+      ["  - read_chart", "  - read_map"],
+      ["  - summary", "  - systems"],
+      ["model:", "thinking: high\nmodel:"],
+    ] as const) {
+      change("agent.yaml", from, to);
+      marks.push(loadAgent(at("")).mainHash);
+    }
+    change("skills/read-a-chart/SKILL.md", "at the top", "at the bottom");
+    marks.push(loadAgent(at("")).mainHash);
+    expect(new Set(marks).size).toBe(marks.length);
+  });
+
+  it("refuses a skill for a job that isn't there, and a job with no skill", () => {
+    write("skills/moon-phases/SKILL.md", skill());
+    expect(problems()).toEqual([expect.stringContaining("no job called chart-the-moon")]);
+    rmSync(at("skills/moon-phases"), { recursive: true });
+    write("agent.yaml", `${YAML}${JOBS}`);
+    expect(problems()).toEqual([expect.stringContaining("The job chart-the-moon has no skill")]);
+  });
+
+  it("needs a minor version for a new job, and a major one when a job reads more", () => {
+    release("first");
+    addJob();
+    expect(() => release("patch")).toThrow("needs a minor version: its jobs changed");
+    expect(release("minor").ref).toBe("tide-checker@1.1.0");
+    write("skills/moon-phases/SKILL.md", skill("Look up, at night."));
+    expect(release("patch").ref).toBe("tide-checker@1.1.1");
+    change("agent.yaml", "      - moon", "      - moon\n      - stars");
+    expect(() => release("minor")).toThrow("its chart-the-moon job reads more");
   });
 });
 

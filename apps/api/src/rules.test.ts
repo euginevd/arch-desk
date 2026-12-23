@@ -1,6 +1,6 @@
 // An organisation's own rules (#80): read from its Git repo, saved as numbered versions, and used
 // by reviews only once published. Every rule here is made up.
-import { RulesVersionSchema } from "@arch-desk/schemas";
+import { gapsIn, RulesVersionSchema } from "@arch-desk/schemas";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
@@ -302,6 +302,62 @@ describe("what's saved", () => {
       t.data.save(ORG, source, sha("b"), 0, { rules: [], problems: ["x"] }, "p-jordan"),
     ).rejects.toMatchObject({ reason: "changed-meanwhile" });
     expect(await t.data.versions(ORG)).toHaveLength(1);
+  });
+});
+
+describe("the list of systems", () => {
+  const TIDE =
+    "---\nname: Tide tables\ncode: TID\nowner:\nyearly-cost: 120000\n---\n\nSays when.\n";
+
+  it("loads in the same sync and version as the rules, and flags a system with no owner", async () => {
+    push(REPO, sha("b"), { ...FILES, "systems/tide.md": TIDE, "systems/bad.md": "nothing" });
+    const t = await setUp();
+    await t.connect();
+    expect((await t.call("POST", "sync")).body.version).toMatchObject({
+      number: 1,
+      // A system file that can't be read never holds up the rules.
+      status: "draft",
+      problems: [],
+      systemCount: 1,
+    });
+    const { systems, problems } = await t.data.systems(ORG, 1);
+    expect(systems).toMatchObject([{ code: "TID", owner: null, yearlyCost: 120_000 }]);
+    expect(systems.map(gapsIn)).toEqual([["owner", "endOfLife"]]);
+    expect(problems).toEqual([expect.stringContaining("systems/bad.md")]);
+    // Its words are sealed, like a design's.
+    const { rows } = await db.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM rules_versions WHERE systems::text LIKE '%Tide%'",
+    );
+    expect(rows[0]?.n).toBe(0);
+    // A later list is a new version, and the old one keeps its own.
+    push(REPO, sha("c"), { ...FILES, "systems/tide.md": TIDE.replace("owner:", "owner: Kim") });
+    await t.call("POST", "sync");
+    expect((await t.data.systems(ORG, 2)).systems[0]?.owner).toBe("Kim");
+    expect((await t.data.systems(ORG, 1)).systems[0]?.owner).toBeNull();
+    await expect(db.query("UPDATE rules_versions SET systems = '[]'")).rejects.toThrow("never");
+  });
+
+  it("works with no systems/ folder", async () => {
+    const t = await setUp();
+    await t.connect();
+    expect((await t.call("POST", "sync")).body.version).toMatchObject({ systemCount: 0 });
+    expect(await t.data.systems(ORG, 1)).toEqual({ systems: [], problems: [] });
+  });
+
+  it("reads the list for a version loaded before arch-desk did", async () => {
+    const t = await setUp();
+    await t.connect();
+    const source = await t.data.source(ORG);
+    if (!source) throw new Error("Not connected");
+    await t.data.save(ORG, source, sha("a"), 0, { rules: [], problems: ["x"] }, "p-jordan");
+    expect(await syncRules(t.deps, { orgId: ORG, byId: "p-jordan" })).toMatchObject({
+      isNew: false,
+    });
+    push(REPO, sha("a"), { ...FILES, "systems/tide.md": TIDE });
+    expect(await syncRules(t.deps, { orgId: ORG, byId: "p-jordan" })).toEqual({
+      number: 2,
+      isNew: true,
+    });
   });
 });
 

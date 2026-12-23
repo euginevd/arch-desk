@@ -17,21 +17,21 @@ export const TEAMS = {
   assurance: {
     name: "Assurance Team",
     when: "Before it goes live",
-    page: "testing",
-    preview: true,
+    page: "go-live",
+    preview: false,
     agents: [
       ["lead-analyst", "Lead analyst"],
       ["test-analyst", "Test analyst"],
       ["remediation-analyst", "Remediation analyst"],
+      // The fifth, the risk analyst, isn't built yet, so nothing here names it.
       ["compliance-analyst", "Compliance analyst"],
-      ["risk-analyst", "Risk analyst"],
     ],
   },
   portfolio: {
     name: "Portfolio Team",
     when: "Across every system",
     page: "portfolio",
-    preview: true,
+    preview: false,
     agents: [
       ["lead-planner", "Lead planner"],
       ["application-planner", "Application planner"],

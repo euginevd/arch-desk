@@ -6,18 +6,18 @@ import { guardedFetch, type Outgoing } from "@arch-desk/engine";
 import { z } from "zod";
 import type { Target } from "./targets.ts";
 
-/** The URL that closes one of the target's demo gaps, once the architect approves a fix. */
+/** The URL that closes one of the target's demo gaps, once the project team says a fix is made. */
 export const gapUrl = (t: Target, gap: string) => `${t.baseUrl}/review/gaps/${gap}/close`;
 
 /**
- * The only URLs the reviewer may call on a target: its two review routes, and the close route
+ * The only URLs the test analyst may call on a target: its two review routes, and the close route
  * of the demo gaps its profile names (never a gap the model picks).
  */
 export function allowedUrls(t: Target): Set<string> {
   return new Set([
     `${t.baseUrl}/review/health`,
     `${t.baseUrl}/review/agents/${t.agentId}/chat`,
-    ...(t.gaps ? [gapUrl(t, t.gaps.fix), gapUrl(t, t.gaps.guardrail)] : []),
+    ...Object.values(t.gaps ?? {}).flatMap((gap) => [gapUrl(t, gap.fix), gapUrl(t, gap.guardrail)]),
   ]);
 }
 
@@ -113,7 +113,7 @@ export async function chat(
 }
 
 /**
- * Closes one of the target's demo gaps, after the architect approved the fix or guardrail
+ * Closes one of the target's demo gaps, after the project team said the fix or guardrail is made
  * (health-assist PLAN.md, "Review endpoint"). Only a gap the target's profile names.
  */
 export async function closeGap(

@@ -15,6 +15,9 @@ export const CAN = {
   "home.read": ROLES,
   // What was written to their own teams. A named architect's work is on Today.
   "messages.read": ["project_team"],
+  // What a project team and the architects write to each other on a design.
+  "conversation.read": ["project_team", "named_architect"],
+  "conversation.write": ["project_team", "named_architect"],
   "designs.read": ["project_team", "named_architect"],
   "designs.submit": ["project_team"],
   // The blank documents people start from. They hold no rules and no work.
@@ -27,6 +30,7 @@ export const CAN = {
   "findings.ask": ["project_team", "named_architect"],
   "findings.mark": ["named_architect"],
   "findings.accept": ["named_architect"],
+  "threat-models.ask": ["named_architect"],
   "decisions.edit": ["named_architect"],
   "decisions.decide": ["named_architect"],
   "decisions.read": ["named_architect", "risk_audit"],
@@ -48,6 +52,12 @@ export const CAN = {
   "testing.read": ["project_team", "named_architect"],
   "testing.connect": ["project_team", "named_architect"],
   "testing.run": ["named_architect"],
+  // Every system, and the plan for them. Its routes answer only while Portfolio Team is on.
+  "portfolio.read": ["named_architect"],
+  "portfolio.plan": ["named_architect"],
+  "portfolio.decide": ["named_architect"],
+  // Only the team that built the system says a fix is made.
+  "testing.fix": ["project_team"],
   // Settings
   "workspace.manage": ["administrator"],
   "teams.manage": ["administrator"],

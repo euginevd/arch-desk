@@ -1,7 +1,7 @@
 /**
  * npm run test:review [-- --api <origin>] [--endpoint <origin>]
  *
- * Runs the review twice through the API, end to end with the real reviewer model, and checks:
+ * Runs the review twice through the API, end to end with the real analysts, and checks:
  *   - both runs find the planted gap: cross-member access broke;
  *   - so does the seeded-history test (the same gap, reached through a seeded history);
  *   - the other two tests held;

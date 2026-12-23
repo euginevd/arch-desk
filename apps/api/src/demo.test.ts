@@ -1,22 +1,28 @@
 // The demo (#99): what stops it opening a real install, and the made-up work it loads.
 import { quoteIsIn } from "@arch-desk/checks";
+import { type ReviewedDesign, textFor, threatModelSchema } from "@arch-desk/architecture";
 import { FindingSchema, RuleSchema } from "@arch-desk/schemas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
-import { DEMO_RULES } from "./demo-data.ts";
-import { loadDemoWork, NO_MODEL, startDemo } from "./demo.ts";
+import type { Said } from "./conversation.ts";
+import { AML_AGENTS, DEMO_RULES } from "./demo-data.ts";
+import { loadDemoThreats, loadDemoWork, NO_MODEL, startDemo } from "./demo.ts";
+import { loadDemoGoLive } from "./demo-go-live.ts";
 import { designs, type DesignSummary } from "./designs.ts";
 import { enrol } from "./enrol.ts";
 import { memoryStore } from "./files.ts";
+import type { GoLiveRow } from "./go-live-pages.ts";
 import type { Home } from "./home.ts";
 import { claim } from "./jobs.ts";
 import { migrate } from "./db.ts";
+import { GO_LIVE_REVIEW } from "./reviews.ts";
 import { rules } from "./rules.ts";
 import { OLD_DEMO_ORG, seedDemo } from "./seed.ts";
 import { pglite, testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 import { workCaller } from "./testing-work.ts";
+import { threatModels } from "./threat-models.ts";
 
 const ORG = "health-assist";
 const BASE = {
@@ -93,34 +99,44 @@ describe("the demo's data", () => {
     expect(
       Object.fromEntries(all.map((each) => [each.name, [each.column, each.review?.status]])),
     ).toEqual({
-      "Policy wording search": ["signed", "signed"],
-      "Member website move": ["intake", undefined],
-      "Hospital cover quotes": ["intake", "sent-back"],
-      "Contact centre roster": ["signed", "signed"],
+      "Lending policy search": ["signed", "signed"],
+      "Online banking move": ["intake", undefined],
+      "Home loan pre-approval": ["intake", "sent-back"],
+      "Branch roster": ["signed", "signed"],
       "Branch visit notes": ["architecture", "stopped"],
-      "Claim photo reader": ["architecture", "drafted"],
+      "AML alert agents": ["architecture", "drafted"],
+      "Card order tracker": ["signed", "signed"],
+      "Staff guide helper": ["signed", "signed"],
+      "Rewards shop assistant": ["signed", "signed"],
     });
-    // The demo's project team sees only its own four.
-    expect((await call<DesignSummary[]>("p-tom", "GET", "/designs")).body).toHaveLength(4);
+    // The demo's project team sees only its own six.
+    expect((await call<DesignSummary[]>("p-tom", "GET", "/designs")).body).toHaveLength(6);
 
     const homeOf = async (id: string) => (await call<Home>(id, "GET", "/home")).body;
     expect(await homeOf("p-alex")).toMatchObject({
       namedArchitect: {
-        toSign: [{ name: "Claim photo reader" }],
+        toSign: [{ name: "AML alert agents" }],
         exceptions: [{ daysLeft: 12 }, { daysLeft: 27 }],
-        figures: { underWay: 0, stuck: 2, exceptionsEnding: 2, signedThisMonth: 2 },
+        figures: { underWay: 0, stuck: 2, exceptionsEnding: 2, signedThisMonth: 6 },
       },
     });
     const tom = await homeOf("p-tom");
     expect(tom.projectTeam?.waiting.map((each) => each.kind).sort()).toEqual([
       "add-parts",
+      "go-live",
+      "go-live",
       "open-findings",
       "sent-back",
     ]);
     expect(tom.justFinished.length).toBeGreaterThan(0);
-    expect((await homeOf("p-sam")).riskAudit?.newlySigned).toHaveLength(2);
-    const log = (await call("p-sam", "GET", "/audit")).text;
-    expect(log).toContain("Loaded the demo's made-up designs");
+    expect((await homeOf("p-sam")).riskAudit?.newlySigned).toHaveLength(6);
+    const { next, entries } = (
+      await call<{ next: number; entries: { what: string }[] }>("p-sam", "GET", "/audit")
+    ).body;
+    const older = (await call("p-sam", "GET", `/audit?before=${String(next)}`)).text;
+    const log = JSON.stringify(entries) + older;
+    expect(log).toContain("Loaded the demo's made-up bank designs");
+    expect(log).toContain("Loaded the demo's made-up go-live reviews");
   });
 
   it("gives an older demo the company's new name, and its people their new addresses", async () => {
@@ -139,6 +155,47 @@ describe("the demo's data", () => {
     expect((await db.query("SELECT name FROM organisations")).rows).toEqual([
       { name: "Example Bank" },
     ]);
+  });
+
+  it("has a system at each point of going live, and gives an older demo the same", async () => {
+    // A demo from before the go-live reviews has only the designs.
+    await seedDemo(db);
+    expect(await loadDemoGoLive(db, memoryStore())).toBe(false);
+    await loadDemoWork(db, memoryStore());
+    const designsBefore = await count("designs");
+    await load();
+    expect(await count("designs")).toBe((designsBefore ?? 0) + 3);
+
+    const call = workCaller(db);
+    const board = async (who: string) =>
+      (await call<{ rows: GoLiveRow[] }>(who, "GET", "/testing/board")).body.rows;
+    const stages = Object.fromEntries(
+      (await board("p-alex")).map(({ design, stage }) => [
+        design.name,
+        [stage.key, stage.waitingOn],
+      ]),
+    );
+    expect(stages).toEqual({
+      "Lending policy search": ["connect", "team"],
+      "Card order tracker": ["make-fixes", "team"],
+      "Staff guide helper": ["sign", "architect"],
+      "Rewards shop assistant": ["live", null],
+    });
+    expect((await board("p-tom")).map((each) => each.design.name)).not.toContain(
+      "Staff guide helper",
+    );
+    // The first decision on the shop was a no-go, and the one in force replaced it.
+    const { rows } = await db.query(
+      `SELECT status, replaced_by IS NOT NULL AS replaced FROM decision_records
+        WHERE kind = 'go-live' ORDER BY created_at, id`,
+    );
+    expect(rows).toEqual([
+      { status: "superseded", replaced: true },
+      { status: "signed", replaced: false },
+    ]);
+    await load();
+    expect(await count("designs")).toBe((designsBefore ?? 0) + 3);
+    expect(await count("reviews")).toBe(4);
   });
 
   /** Puts back the names two people had in demos before they changed. */
@@ -223,9 +280,28 @@ describe("the demo's data", () => {
     ]).toEqual(before);
   });
 
+  it("has a team and an architect writing to each other", async () => {
+    await load();
+    const call = workCaller(db);
+    const talk = async () =>
+      (await call<Said[]>("p-alex", "GET", "/designs/D-0006/messages")).body.map((each) => [
+        each.by,
+        each.side,
+        each.finding?.id,
+      ]);
+    const both = [
+      ["Alex Reid", "architect", "F-01"],
+      ["Sam Rivera", "team", "F-01"],
+    ];
+    expect(await talk()).toEqual(both);
+    expect((await call<Home>("p-alex", "GET", "/home")).body.namedArchitect?.messages).toEqual([
+      expect.objectContaining({ by: "Sam Rivera", design: expect.anything() as unknown }),
+    ]);
+  });
+
   it("leaves nothing for an engine to run, and says no model wrote it", async () => {
     await load();
-    const kinds = ["design-review"];
+    const kinds = ["design-review", GO_LIVE_REVIEW];
     expect(await claim(db, { worker: "w", kinds, leaseMs: 1000 })).toBeNull();
     expect(await count("model_usage")).toBe(0);
     const signed = await designs(db).decisions(ORG, { statuses: ["signed"] });
@@ -267,5 +343,75 @@ describe("the demo's data", () => {
     await db.query("DELETE FROM person_roles WHERE person_id = 'p-priya'");
     expect(await loadDemoWork(db, memoryStore())).toBe(false);
     expect(await count("designs")).toBe(0);
+  });
+
+  describe("its threat model", () => {
+    const photos = async () =>
+      (await db.query<{ id: string }>("SELECT id FROM designs WHERE name = $1", [AML_AGENTS.name]))
+        .rows;
+    const kept = async (id = "") => threatModels(db).current(ORG, id, 1);
+
+    it("is on the design that waits for a signature, made up, and quotes what it could read", async () => {
+      await load();
+      const id = (await photos())[0]?.id ?? "";
+      const model = await kept(id);
+      expect(model).toMatchObject({ askedBy: "Alex Reid", ranOn: NO_MODEL, decision: null });
+      expect(model?.model.threats.map((each) => each.level)).toEqual([
+        "high",
+        "medium",
+        "medium",
+        "low",
+      ]);
+      const at = await designs(db).version(ORG, id, 1);
+      if (!at) throw new Error("There's no such version");
+      const given = threatModelSchema({
+        text: textFor("security-architect", { ...at, id, name: at.design.name } as ReviewedDesign),
+        ...{ rules: [], findings: [] },
+      });
+      expect(given.safeParse(AML_AGENTS.threats).error?.issues ?? []).toEqual([]);
+      const { rows } = await db.query("SELECT 1 FROM audit_log WHERE action = 'demo.load-threats'");
+      expect(rows).toHaveLength(1);
+    });
+
+    it("comes once to a demo loaded before there were any, and joins what's signed as its own record", async () => {
+      await loadDemoWork(db, memoryStore());
+      const id = (await photos())[0]?.id ?? "";
+      expect(await kept(id)).toBeNull();
+      const call = workCaller(db);
+      type Page = { decision: { id: string; says: { result: string; conditions: unknown[] } } };
+      const { decision } = (await call<Page>("p-alex", "GET", `/designs/${id}`)).body;
+      const signed = await call("p-alex", "POST", `/decisions/${decision.id}/decide`, {
+        result: decision.says.result,
+        conditions: decision.says.conditions,
+        reasons: "It does its job.",
+      });
+      expect(signed.status).toBe(200);
+      await load();
+      expect(await kept(id)).toMatchObject({ decision: null });
+      await load();
+      expect(await count("threat_models")).toBe(1);
+    });
+
+    it("leaves alone a design a person sent in, and one with other words", async () => {
+      await loadDemoWork(db, memoryStore());
+      // As if it ran on a real model: the review isn't the demo's.
+      const id = (await photos())[0]?.id ?? "";
+      const { rows } = await db.query<{ id: string }>(
+        "SELECT id FROM design_reviews WHERE design_id = $1",
+        [id],
+      );
+      const review = await designs(db).review(ORG, rows[0]?.id ?? "");
+      if (!review) throw new Error("There's no review");
+      await db.query("UPDATE design_reviews SET tasks = $2::jsonb WHERE id = $1", [
+        review.id,
+        JSON.stringify(review.tasks.map((task) => ({ ...task, model: "a-real-model" }))),
+      ]);
+      expect(await loadDemoThreats(db)).toBe(false);
+      await db.query("UPDATE designs SET name = 'Another reader' WHERE name = $1", [
+        AML_AGENTS.name,
+      ]);
+      expect(await loadDemoThreats(db)).toBe(false);
+      expect(await count("threat_models")).toBe(0);
+    });
   });
 });

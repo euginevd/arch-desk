@@ -1,4 +1,3 @@
-import { type ReviewedDesign, reviewDesign, type Score, SCORES } from "@arch-desk/architecture";
 import {
   type Agent,
   type LanguageModel,
@@ -7,6 +6,13 @@ import {
   type WorkFile,
 } from "@arch-desk/engine";
 import { isPdf, readAnyFile } from "@arch-desk/checks";
+import {
+  othersThan,
+  type ReviewedDesign,
+  reviewDesign,
+  type Score,
+  SCORES,
+} from "@arch-desk/architecture";
 import type { Task } from "@arch-desk/schemas";
 import { usedSince } from "./budget.ts";
 import type { Db } from "./db.ts";
@@ -15,6 +21,8 @@ import type { JobHandler } from "./loop.ts";
 import type { FileStore } from "./files.ts";
 import { modelChoice } from "./model-choice.ts";
 import { modelTests } from "./model-tests.ts";
+import { hasFeature } from "./catalogue.ts";
+import { inventory } from "./inventory.ts";
 import { rules } from "./rules.ts";
 
 // Runs a design's review as a job: the Architecture Team's workflow, with each agent's progress
@@ -113,6 +121,11 @@ export function designReview(opts: DesignReviewOptions): JobHandler {
         pdfs,
       };
       await store.progress(review.id, { status: "running", gaps: [], pdfNote: note });
+      // Only with Portfolio Team on. Off, the agent gets exactly what it was scored on.
+      const version = review.rules.version ?? 0;
+      const known = (await hasFeature(context.db, job.orgId, "portfolio-team"))
+        ? othersThan(design.id, (await inventory(context.db).load(job.orgId, version)).systems)
+        : [];
       const modelFor = opts.modelsFor(choice, [...SCORES, ...scores]);
       // What it used before a crash counts. Telling it to carry on starts the count again.
       let used = await usedSince(context.db, job, job.startedAt);
@@ -131,7 +144,7 @@ export function designReview(opts: DesignReviewOptions): JobHandler {
       }, limits.minutes * 60_000);
       let tasksNow: Task[] = review.tasks;
       const outcome = await reviewDesign(
-        { design, rules: ruleSet.rules, earlier },
+        { design, rules: ruleSet.rules, earlier, systems: known },
         {
           modelFor: (agent) => metered(context.meter(modelFor(agent), agent.name), count),
           store: context.store,
@@ -178,6 +191,7 @@ export function designReview(opts: DesignReviewOptions): JobHandler {
           ...outcome.draft,
           agents: unique(tasks.map((task) => task.agent)),
           models: unique(tasks.map((task) => task.model)),
+          ...(known.length && { systems: { version, count: known.length } }),
         });
       });
     },

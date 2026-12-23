@@ -1,6 +1,7 @@
 import { theFive } from "@arch-desk/architecture";
-import { METHOD } from "@arch-desk/assurance";
+import { DOES as ANALYST_DOES, theAnalysts } from "@arch-desk/assurance";
 import { type Agent, modelIdFor } from "@arch-desk/engine";
+import { DOES as PLANNER_DOES, type Planner, thePlanners } from "@arch-desk/portfolio";
 import { agentScore, allScores, doesOf, modelName, type ScoreView, titleOf } from "./accuracy.ts";
 import type { Db } from "./db.ts";
 import { deskAssistant } from "./desk-agent.ts";
@@ -28,6 +29,8 @@ export interface AgentView {
     /** What it can call. None for the five: they only read what they're handed. */
     tools: string[];
     reads: string[];
+    /** What else it can be asked to do. The accuracy tests are for its main work only. */
+    jobs: string[];
     limits: Agent["limits"];
   } | null;
 }
@@ -37,8 +40,8 @@ export interface TeamView {
   id: "architecture" | "assurance" | "portfolio" | "desk";
   name: string;
   does: string;
-  /** on: its agents are listed. off: switched off here. not-built: there's nothing to switch on. */
-  state: "on" | "off" | "not-built";
+  /** on: its agents are listed. off: switched off here. */
+  state: "on" | "off";
   agents: AgentView[];
 }
 
@@ -51,10 +54,10 @@ const released = (changelog: readonly { version: string; date: string; note: str
   return { released: { on: now?.on ?? "", why: now?.why ?? "" }, earlier };
 };
 
-const madeOf = ({ system, skills, tools, reads, limits }: Agent): AgentView["made"] => ({
+const madeOf = ({ system, skills, tools, reads, limits, jobs }: Agent): AgentView["made"] => ({
   // The skills follow the persona, each under a heading of its own (load.ts in the engine).
   persona: system.split("\n\n# Skill: ")[0] ?? "",
-  ...{ skills, tools, reads, limits },
+  ...{ skills, tools, reads, limits, jobs: Object.keys(jobs) },
 });
 
 export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
@@ -77,6 +80,7 @@ export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
       made: madeOf(desk),
     };
     const assurance = features.includes("assurance-team");
+    const portfolio = features.includes("portfolio-team");
     const teams: TeamView[] = [
       {
         id: "architecture",
@@ -102,18 +106,17 @@ export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
         name: "Assurance Team",
         does: "Tests what was built",
         state: assurance ? "on" : "off",
-        // The go-live agents all run on the one model in the server's settings. The accuracy tests
-        // are for designs, so these have no score.
+        // The analysts all run on the one model in the server's settings. Nobody has scored them yet.
         agents: assurance
-          ? METHOD.cards.map((card) => ({
-              name: card.id,
-              title: card.name,
-              does: card.job,
-              version: card.version,
-              ...released(card.changelog),
+          ? theAnalysts().map((agent) => ({
+              name: agent.name,
+              title: titleOf(agent.name),
+              does: ANALYST_DOES[agent.name as keyof typeof ANALYST_DOES],
+              version: agent.version,
+              ...released(agent.changelog),
               model: { id: deps.goLiveModel, name: modelName(deps.goLiveModel) },
               score: null,
-              made: null,
+              made: madeOf(agent),
             }))
           : [],
       },
@@ -121,8 +124,20 @@ export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
         id: "portfolio",
         name: "Portfolio Team",
         does: "Plans across every system",
-        state: "not-built",
-        agents: [],
+        state: portfolio ? "on" : "off",
+        // Each planner stays on the model in its own file until there are scores for them.
+        agents: portfolio
+          ? thePlanners().map((agent) => ({
+              name: agent.name,
+              title: titleOf(agent.name),
+              does: PLANNER_DOES[agent.name as Planner],
+              version: agent.version,
+              ...released(agent.changelog),
+              model: { id: agent.model, name: modelName(agent.model) },
+              score: agentScore(agent, agent.model, scores),
+              made: madeOf(agent),
+            }))
+          : [],
       },
       {
         id: "desk",

@@ -10,7 +10,7 @@ import {
   Timeline,
 } from "@arch-desk/ui";
 import { useCallback } from "react";
-import { decisionPackUrl, type DecisionsApi, type Trail } from "../../api";
+import { decisionPackUrl, decisionThreatModelUrl, type DecisionsApi, type Trail } from "../../api";
 import { href } from "../../route";
 import { useLoaded } from "../../use-loaded";
 import { day, when } from "../../when";
@@ -157,6 +157,20 @@ function Record({ trail, opensDesigns }: { trail: Trail; opensDesigns: boolean }
               <dt>Pack</dt>
               <dd>
                 SHA-256 <small className="mono">{signed.packSha256}</small>
+              </dd>
+            </>
+          )}
+          {trail.threatModel && (
+            <>
+              <dt>Threat model</dt>
+              <dd>
+                <a href={decisionThreatModelUrl(trail.id)} download>
+                  {trail.threatModel.id}
+                </a>
+                , {count(trail.threatModel.threats, "threat")}
+                {trail.threatModel.own &&
+                  ". Written after the decision, so it isn't part of it"}{" "}
+                <small className="mono">{trail.threatModel.sha256}</small>
               </dd>
             </>
           )}

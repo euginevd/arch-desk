@@ -9,13 +9,14 @@
     "./testing": "./src/testing.ts"
   },
   "scripts": {
-    "stub": "node src/stub.ts",
-    "check:target": "node src/check-target.ts",
-    "eval": "node src/method/eval.ts",
-    "method:lock": "node src/method/lock.ts"
+    "stub": "node src/stand-ins/health-assist.ts",
+    "stub:shop": "node src/stand-ins/shop.ts",
+    "stub:knowledge": "node src/stand-ins/knowledge.ts",
+    "check:target": "node src/check-target.ts"
   },
   "dependencies": {
     "@arch-desk/engine": "*",
+    "@arch-desk/schemas": "*",
     "@ai-sdk/provider": "4.0.40",
     "ai": "7.1.1",
     "promptfoo": "0.127.0",

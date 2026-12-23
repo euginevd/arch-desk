@@ -6,8 +6,10 @@ import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { sealer } from "./crypto.ts";
 import { githubApp } from "./github.ts";
+import type { GoLivePage } from "./go-live-pages.ts";
 import type { System } from "./systems.ts";
 import { fakeGitHub, testDb } from "./testing.ts";
+import { signDesign } from "./testing-go-live.ts";
 
 const ORIGIN = "http://localhost:5173";
 const BASE = {
@@ -90,15 +92,22 @@ const endpoint = (baseUrl = "http://127.0.0.1:8000") => ({
 describe("adding health-assist as the architect", () => {
   it("adds a system, connects the repo and the endpoint, and approves the endpoint", async () => {
     const t = await setUp();
-    const added = await t.request("/api/work/testing/systems", {
-      method: "POST",
-      body: { name: "Health Assist", description: "Ivy and her agents." },
-      cookie: t.architect,
-    });
+    const { designId } = await signDesign(t.db, "health-assist-v0", { name: "Health Assist" });
+    const add = () =>
+      t.request("/api/work/testing/systems", {
+        method: "POST",
+        body: { design: designId },
+        cookie: t.architect,
+      });
+    const added = await add();
     expect(added.status).toBe(201);
     const system = added.json() as System;
-    expect(system).toMatchObject({ orgId: "health-assist", repo: null, endpoint: null });
+    // It takes its name from the design, so nobody types it twice, and a design has one system.
+    expect(system).toMatchObject({
+      ...{ orgId: "health-assist", name: "Health Assist", designId, repo: null, endpoint: null },
+    });
     expect(system.id).toMatch(/^health-assist-[0-9a-f]{6}$/);
+    expect((await add()).json()).toMatchObject({ id: system.id });
     const at = `/api/work/testing/systems/${system.id}`;
 
     const repo = await t.request(`${at}/repo`, {
@@ -192,8 +201,7 @@ describe("refusals", () => {
     });
     expect(response.status).toBe(409);
     expect(response.json()).toEqual({
-      error:
-        "Install the ArcVault desk GitHub App on euginevd/not-installed first, then connect it again.",
+      error: "Install the GitHub App on euginevd/not-installed first, then connect it again.",
       installUrl: "https://github.com/apps/arcvault-desk/installations/new",
     });
   });
@@ -262,14 +270,19 @@ describe("the token", () => {
       const t = await setUp();
       await t.request(`${IVY}/endpoint`, { method: "PUT", body: endpoint(), cookie: t.architect });
       await t.request(`${IVY}/endpoint/approve`, { method: "POST", cookie: t.architect });
-      await t.request("/api/work/testing/systems", { cookie: t.architect });
-      await t.request("/api/work/testing/systems", { cookie: t.member });
-      await t.request("/api/work/testing/systems/health-assist-ivy/endpoint", {
+      const { designId } = await signDesign(t.db);
+      const add = { method: "POST", body: { design: designId }, cookie: t.member };
+      const { id } = (await t.request("/api/work/testing/systems", add)).json() as System;
+      const own = await t.request(`/api/work/testing/systems/${id}/endpoint`, {
         method: "PUT",
         body: endpoint(),
         cookie: t.member,
       });
-      await t.request("/api/work/testing/systems", { cookie: t.member });
+      expect(own.status).toBe(200);
+      for (const cookie of [t.member, t.architect]) {
+        await t.request("/api/work/testing/board", { cookie });
+        await t.request(`/api/work/testing/designs/${designId}`, { cookie });
+      }
 
       const { rows: audit } = await t.db.query<{ detail: unknown }>("SELECT detail FROM audit_log");
       const { rows: stored } = await t.db.query<{ token_ciphertext: string }>(
@@ -297,11 +310,10 @@ describe("the token", () => {
 describe("a project team's systems", () => {
   it("lets a project team add a system and an endpoint, which waits for the architect", async () => {
     const t = await setUp();
-    const own = await t.request("/api/work/testing/systems", { cookie: t.member });
-    expect((own.json() as System[]).map((s) => s.id)).toEqual(["health-assist-ivy"]);
+    const { designId } = await signDesign(t.db);
     const added = await t.request("/api/work/testing/systems", {
       method: "POST",
-      body: { name: "Claims triage" },
+      body: { design: designId },
       cookie: t.member,
     });
     expect(added.status).toBe(201);
@@ -316,10 +328,26 @@ describe("a project team's systems", () => {
       addedBy: "Sam Rivera",
     });
     // The architect sees it waiting, and approves it.
-    const seen = (await t
-      .request("/api/work/testing/systems", { cookie: t.architect })
-      .then((r) => r.json())) as System[];
-    expect(seen.find((s) => s.id === id)?.endpoint?.status).toBe("pending");
+    const seen = await t.request(`/api/work/testing/designs/${designId}`, { cookie: t.architect });
+    expect(seen.json() as GoLivePage).toMatchObject({
+      stage: { key: "approve-endpoint", waitingOn: "architect" },
+      system: { id, endpoint: { status: "pending" } },
+    });
+  });
+
+  it("starts only from a signed design", async () => {
+    const t = await setUp();
+    const { designId } = await signDesign(t.db);
+    await t.db.query("ALTER TABLE decision_records DISABLE TRIGGER ALL");
+    await t.db.query("DELETE FROM decision_records");
+    for (const design of [designId, "D-9999"]) {
+      const response = await t.request("/api/work/testing/systems", {
+        method: "POST",
+        body: { design },
+        cookie: t.member,
+      });
+      expect(response.status, design).toBe(404);
+    }
   });
 
   it("says another organisation's system isn't there, to every role", async () => {
@@ -329,8 +357,6 @@ describe("a project team's systems", () => {
       "INSERT INTO ai_systems (id, org_id, name) VALUES ('other-agent', 'other-org', 'Agent')",
     );
     for (const cookie of [t.member, t.architect]) {
-      const list = await t.request("/api/work/testing/systems", { cookie });
-      expect((list.json() as System[]).map((s) => s.id)).toEqual(["health-assist-ivy"]);
       const response = await t.request("/api/work/testing/systems/other-agent/endpoint", {
         method: "PUT",
         body: endpoint(),

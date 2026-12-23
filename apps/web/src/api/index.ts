@@ -6,6 +6,7 @@ import { createDesigns } from "./designs";
 import { createGate } from "./gate";
 import { createHome } from "./home";
 import { createMessages } from "./messages";
+import { createPortfolio } from "./portfolio";
 import { createReview } from "./review";
 import { createModels } from "./models";
 import { createRules } from "./rules";
@@ -23,6 +24,7 @@ export * from "./drafts";
 export * from "./gate";
 export type * from "./home";
 export type * from "./messages";
+export type * from "./portfolio";
 export type * from "./review";
 export type * from "./models";
 export type * from "./rules";
@@ -42,6 +44,7 @@ export function createApi(hooks?: Hooks) {
     gate: createGate(call),
     home: createHome(call),
     messages: createMessages(call),
+    portfolio: createPortfolio(call),
     review: createReview(call),
     agents: createAgents(call),
     models: createModels(call),

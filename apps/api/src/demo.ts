@@ -4,7 +4,9 @@ import {
   type Architect,
   CHIEF,
   type HandedOver,
+  MODELLER,
   partNames,
+  toThreatModel,
 } from "@arch-desk/architecture";
 import { type DesignFile, intake, readDesignFile } from "@arch-desk/checks";
 import type {
@@ -18,15 +20,19 @@ import type {
   Task,
 } from "@arch-desk/schemas";
 import type { Config } from "./config.ts";
+import { conversation } from "./conversation.ts";
 import type { Db } from "./db.ts";
 import * as made from "./demo-data.ts";
+import { loadDemoGoLive } from "./demo-go-live.ts";
 import { DESIGN_REVIEW, designs, type Draft, sha256, type Submission } from "./designs.ts";
+import { loadDemoPortfolio } from "./demo-portfolio.ts";
 import type { FileStore } from "./files.ts";
 import { cancel } from "./jobs.ts";
 import { log } from "./log.ts";
 import { people } from "./people.ts";
 import { rules } from "./rules.ts";
 import { DEMO_ORG, OLD_DEMO_ORG, seedDemo } from "./seed.ts";
+import { keepThreatModel } from "./threat-model-jobs.ts";
 
 // The demo (docs/experience.md 1): anyone can sign in as a role, and everything in it is made up.
 // It never shares a database with a real organisation.
@@ -67,6 +73,61 @@ export async function startDemo(
   if (!config.SEED_DEMO) return;
   await seedDemo(db, config.DEMO_COMPANY);
   if (await loadDemoWork(db, files)) log("demo-loaded");
+  // By itself, so a demo that was loaded before there were threat models gets it too.
+  if (await loadDemoThreats(db)) log("demo-threats-loaded");
+  if (await loadDemoGoLive(db, files)) log("demo-go-live-loaded");
+  if (await loadDemoPortfolio(db)) log("demo-portfolio-loaded");
+}
+
+/**
+ * Puts a finished threat model on the demo's AML alert agents, once. The design has to be the
+ * demo's own, word for word, with the review made up here. One a person sent in is never touched,
+ * and neither is one that already has a threat model. Answers whether it was added.
+ */
+export async function loadDemoThreats(db: Db): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx.query("SELECT 1 FROM organisations WHERE id = $1 FOR UPDATE", [ORG]);
+    const before = await tx.query(
+      "SELECT 1 FROM audit_log WHERE org_id = $1 AND action = 'demo.load-threats'",
+      [ORG],
+    );
+    if (before.rows.length) return false;
+    const { name, text, threats } = made.AML_AGENTS;
+    const { text: words } = intake([readDesignFile("Design.md", new TextEncoder().encode(text))]);
+    const { rows } = await tx.query<{ design: string; review: string; sha256: string; by: string }>(
+      `SELECT d.id AS design, r.id AS review, v.sha256, p.name AS by
+         FROM designs d
+         JOIN design_versions v ON v.design_id = d.id AND v.version = 1
+         JOIN design_reviews r ON r.design_id = d.id AND r.design_version = 1
+         JOIN people p ON p.id = $3
+         JOIN person_roles o ON o.person_id = p.id AND o.org_id = $1 AND o.role = 'named_architect'
+        WHERE d.org_id = $1 AND d.name = $2 AND v.sha256 = $4 AND v.text_deleted_at IS NULL
+          AND r.status IN ('drafted', 'sent-back', 'signed')
+          AND NOT EXISTS (SELECT 1 FROM threat_models t WHERE t.design_id = d.id)
+        ORDER BY d.id`,
+      [ORG, name, ALEX, sha256(words)],
+    );
+    for (const { design, review, sha256: fingerprint, by } of rows) {
+      const tasks = (await designs(tx).review(ORG, review))?.tasks ?? [];
+      if (!tasks.length || tasks.some((task) => task.model !== NO_MODEL)) continue;
+      await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.load-threats')", [
+        ORG,
+      ]);
+      const asked = await tx.query<{ id: string }>(
+        `INSERT INTO threat_models (org_id, review_id, design_id, design_version, asked_by)
+         VALUES ($1, $2, $3, 1, $4) RETURNING id`,
+        [ORG, review, design, ALEX],
+      );
+      await keepThreatModel(tx, {
+        ...{ id: asked.rows[0]?.id ?? "", orgId: ORG, reviewId: review, askedBy: by },
+        design: { id: design, name, version: 1, sha256: fingerprint },
+        model: toThreatModel(threats),
+        ...{ writtenBy: architect(MODELLER).ref, ranOn: NO_MODEL },
+      });
+      return true;
+    }
+    return false;
+  });
 }
 
 /**
@@ -81,7 +142,7 @@ export async function loadDemoWork(db: Db, files: FileStore): Promise<boolean> {
     // Held, so two servers starting together load it once.
     await tx.query("SELECT 1 FROM organisations WHERE id = $1 FOR UPDATE", [ORG]);
     const before = await tx.query(
-      "SELECT 1 FROM audit_log WHERE org_id = $1 AND action = 'demo.load'",
+      "SELECT 1 FROM audit_log WHERE org_id = $1 AND action = 'demo.load-bank'",
       [ORG],
     );
     const { rows: known } = await tx.query<{ id: string; name: string }>(
@@ -94,22 +155,18 @@ export async function loadDemoWork(db: Db, files: FileStore): Promise<boolean> {
     const inUse = await rulesInUse(tx);
     if (!inUse) return false;
     // The log is only ever added to, so this is how a later start knows.
-    await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.load')", [ORG]);
+    await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.load-bank')", [ORG]);
     const name = (id: string) => known.find((each) => each.id === id)?.name ?? id;
     await load(tx, files, inUse, name);
     return true;
   });
 }
 
-const inDays = (days: number) =>
+export const inDays = (days: number) =>
   new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
-async function load(
-  tx: Db,
-  files: FileStore,
-  inUse: InUse,
-  name: (id: string) => string,
-): Promise<void> {
+/** What the made-up designs are made with: the same code the app uses, with no model called. */
+export function demoDesigns(tx: Db, files: FileStore, inUse: InUse) {
   const store = designs(tx);
 
   const submission = async (text: string, byId: string): Promise<Submission> => {
@@ -192,6 +249,17 @@ async function load(
     });
   };
 
+  return { store, submission, start, draft };
+}
+
+async function load(
+  tx: Db,
+  files: FileStore,
+  inUse: InUse,
+  name: (id: string) => string,
+): Promise<void> {
+  const { store, submission, start, draft } = demoDesigns(tx, files, inUse);
+
   // Signed on its second version, with an exception about to end.
   const { first, second, fixed } = made.POLICY_SEARCH;
   const search = await store.submit(
@@ -202,11 +270,11 @@ async function load(
   const refused = await draft(search, {
     findings: first.findings,
     summary:
-      "Staff would find policy wording faster. But member names go overseas, and one login is shared.",
+      "Lenders would find the right rule faster. But customer names go overseas, and one login is shared.",
     result: "send-back",
   });
   await store.sendBack(ORG, refused, {
-    reasons: "Keep member names in the home region, then send it again.",
+    reasons: "Keep customer names in the home region, then send it again.",
     byId: ALEX,
   });
   const again = await store.resubmit(ORG, search.id, await submission(second.text, TOM));
@@ -248,23 +316,23 @@ async function load(
   // Sent back.
   const quotes = await store.submit(
     ORG,
-    { name: made.COVER_QUOTES.name, teamId: TEAM, aiSystem: made.COVER_QUOTES.aiSystem },
-    await submission(made.COVER_QUOTES.text, TOM),
+    { name: made.LOAN_CHECKS.name, teamId: TEAM, aiSystem: made.LOAN_CHECKS.aiSystem },
+    await submission(made.LOAN_CHECKS.text, TOM),
   );
   const quotesDraft = await draft(quotes, {
-    findings: made.COVER_QUOTES.findings,
+    findings: made.LOAN_CHECKS.findings,
     summary: "The questions are clear. But the tool turns people down with nobody checking.",
     result: "send-back",
   });
-  await store.sendBack(ORG, quotesDraft, { reasons: made.COVER_QUOTES.sentBack, byId: PRIYA });
+  await store.sendBack(ORG, quotesDraft, { reasons: made.LOAN_CHECKS.sentBack, byId: PRIYA });
 
   // Another team's, which the demo's project team can't see.
-  const { id: otherTeam } = await people(tx).addTeam(ORG, "Member services", JORDAN);
-  const { person: rosa } = await people(tx).add(
+  const { id: otherTeam } = await people(tx).addTeam(ORG, "Branches", JORDAN);
+  const { person: nina } = await people(tx).add(
     ORG,
     {
-      name: "Rosa Lim",
-      email: "rosa@demo.example",
+      name: "Nina Patel",
+      email: "nina@demo.example",
       roles: ["project_team"],
       teams: [otherTeam],
     },
@@ -273,7 +341,7 @@ async function load(
   const roster = await store.submit(
     ORG,
     { name: made.ROSTER.name, teamId: otherTeam, aiSystem: made.ROSTER.aiSystem },
-    await submission(made.ROSTER.text, rosa.id),
+    await submission(made.ROSTER.text, nina.id),
   );
   const rosterDraft = await draft(roster, {
     findings: made.ROSTER.findings,
@@ -296,7 +364,7 @@ async function load(
   const notes = await store.submit(
     ORG,
     { name: made.VISIT_NOTES.name, teamId: otherTeam, aiSystem: made.VISIT_NOTES.aiSystem },
-    await submission(made.VISIT_NOTES.text, rosa.id),
+    await submission(made.VISIT_NOTES.text, nina.id),
   );
   const stopped = await start(notes);
   const now = new Date().toISOString();
@@ -320,45 +388,39 @@ async function load(
   });
 
   // Finished, and waiting for a named architect to sign.
-  const photos = await store.submit(
+  const aml = await store.submit(
     ORG,
-    { name: made.CLAIM_PHOTOS.name, teamId: TEAM, aiSystem: made.CLAIM_PHOTOS.aiSystem },
-    await submission(made.CLAIM_PHOTOS.text, TOM),
+    { name: made.AML_AGENTS.name, teamId: TEAM, aiSystem: made.AML_AGENTS.aiSystem },
+    await submission(made.AML_AGENTS.text, TOM),
   );
-  await draft(photos, {
-    findings: made.CLAIM_PHOTOS.findings,
-    summary:
-      "The design does its job, and the member checks every field. The photo store needs an owner.",
-    result: "approve-with-conditions",
-    conditions: [
-      {
-        text: "Name an owner for the photo store, and say when photos are deleted.",
-        owner: "Head of data",
-        dueOn: inDays(30),
-      },
-    ],
-    tradeOffs: [
-      {
-        option: "The member checks what was read",
-        chosen: true,
-        why: "One more step, and a wrong amount is caught before it's sent.",
-      },
-      {
-        option: "Send the claim straight away",
-        chosen: false,
-        why: "A misread receipt gets paid.",
-      },
-    ],
+  const { findings, summary, conditions, tradeOffs, messages } = made.AML_AGENTS;
+  const waits = await draft(aml, {
+    ...{ findings, summary, tradeOffs, result: "approve-with-conditions" },
+    conditions: conditions.map(({ days, ...each }) => ({ ...each, dueOn: inDays(days) })),
   });
+  // The architect has asked about one finding, and the team has answered.
+  const { rows } = await tx.query<{ review_id: string }>(
+    "SELECT review_id FROM decision_records WHERE id = $1",
+    [waits],
+  );
+  const about = { review: rows[0]?.review_id ?? "", finding: messages.finding };
+  const say = (id: string, teams: string[], words: string) =>
+    conversation(tx).write(
+      { orgId: ORG, id, teams: teams.map((team) => ({ id: team, name: team })) },
+      aml.id,
+      { words, about },
+    );
+  await say(ALEX, [], messages.asks);
+  await say(TOM, [TEAM], messages.answers);
 }
 
-interface InUse {
+export interface InUse {
   version: RulesVersion;
   rules: Rule[];
 }
 
 /** The version people connected and published, or the made-up one when no repo is connected. */
-async function rulesInUse(tx: Db): Promise<InUse | null> {
+export async function rulesInUse(tx: Db): Promise<InUse | null> {
   const store = rules(tx);
   const now = await store.inUse(ORG);
   if (now?.rules.length) return now;

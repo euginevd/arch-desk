@@ -512,7 +512,11 @@ describe("a card to confirm", () => {
       action: { kind: "ask-fix", id: exception, words: "Before March, please." },
     }));
     const { turn } = await ask("p-alex", "Ask for the fix", play);
-    expect(turn.answer?.action).toMatchObject({ kind: "ask-fix", exception, team: "Claims" });
+    expect(turn.answer?.action).toMatchObject({
+      kind: "ask-fix",
+      exception,
+      team: "Financial crime",
+    });
     await app.call("p-alex", "POST", `/exceptions/${exception}/ask-fix`, {});
     expect((await ask("p-alex", "Ask for the fix", play)).turn.status).toBe("failed");
     // Risk and audit reads the same list, and can't ask for anything.

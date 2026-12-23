@@ -18,6 +18,8 @@ interface DecisionProps {
   onCarryOn: () => void;
   /** Asks the desk about this design. */
   onAsk?: (() => void) | undefined;
+  /** Its go-live page, once it's a signed AI system and that team is on. */
+  goLive?: string | undefined;
   /** Where a named architect signs, or sends it back. */
   children?: ReactNode;
 }
@@ -106,6 +108,7 @@ export function Decision({
   onResolve,
   onCarryOn,
   onAsk,
+  goLive,
   children,
 }: DecisionProps) {
   const { review, decision, add } = page;
@@ -200,6 +203,14 @@ export function Decision({
             </a>
           </>
         )}
+        {goLive &&
+          (may.pack ? (
+            <a className="small" href={goLive}>
+              See its go-live
+            </a>
+          ) : (
+            <ButtonLink href={goLive}>See its go-live</ButtonLink>
+          ))}
         {onAsk && review && review.status !== "queued" && review.status !== "running" && (
           <LinkButton className="small" onClick={onAsk}>
             Ask the agents why

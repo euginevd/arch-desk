@@ -15,9 +15,9 @@ The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the 
 | One demo user, Casey, with every role | One demo person on each portal's sign-in page: Sam, Alex and Jordan. Casey is still in the menu under your name |
 | Decisions and Standards on the architect's menu | Off it. Links, search and the assistant open them |
 | Rules connection and Audit log in Settings | On Standards and Audit, in the Admin portal |
+| Go-live testing on the menu | Go-live, in the Architect portal, while Assurance Team is switched on |
 | No page for what the agents wrote to a project team | Messages, inside each design. Home says what's waiting |
 | A form to send in a design | Upload one, or draft one with Desk, and see only what's missing |
-| Go-live testing on the menu | Off it until Assurance Team is built |
 
 The [mock-up](mock-up/index.html) shows the first plan. Use it for the review page and the wording, not for the menus ([4.1](#41-mock-up)).
 
@@ -40,7 +40,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | Portal | Its menu | Who it's for |
 | --- | --- | --- |
 | Requester | Home, Designs | A project team |
-| Architect | Today, Designs | A named architect |
+| Architect | Today, Designs, Go-live, Portfolio | A named architect |
 | Admin | Overview, Agents, Standards, Security, Audit | An administrator. A rules owner sees only Standards, and risk and audit sees only Audit |
 
 - **More than one role:** someone whose roles open two or three portals changes between them under the name at the top left.
@@ -48,15 +48,15 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 - **Off the menu:** Decisions and Standards for an architect, Standards for a project team, and Decisions for risk and audit. Links, search and the assistant open them.
 - **Search:** finds a page or a design, from every page of the Architect and Admin portals. A requester has a filter on Designs instead.
 - **Settings** is an icon at the top right of the Admin portal ([2.5](#25-settings)).
-- **Go-live testing** is on no menu until Assurance Team is built. A named architect can open it at `#/testing` while the team is switched on.
-- **Portfolio** joins a menu once Portfolio Team is built.
+- **Portfolio** is on the architect's menu only while Portfolio Team is switched on ([2.11](#211-portfolio)).
+- **Go-live** shows only while Assurance Team is switched on. A project team has no menu item for it: its design's page opens its part, and Home says when it's waiting on the team ([5](#5-go-live)).
 
 ### 2.1 First pages
 
 | Page | What it shows |
 | --- | --- |
+| Today, for an architect | What's most urgent, then every decision to sign, every team waiting for an answer and every exception about to end. Reviews under way, reviews stuck and decisions signed this month |
 | Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one and one to draft one. What's waiting on them, their latest three designs, and the templates |
-| Today, for an architect | What's most urgent, then every decision to sign and every exception about to end. Reviews under way, reviews stuck and decisions signed this month |
 | Overview, for an administrator | Whether everything is running, the agents and what they're doing now, and the last seven days. No designs |
 
 A rules owner opens on Standards, and risk and audit opens on Audit.
@@ -116,7 +116,10 @@ The screen to copy is `apps/dashboard/src/components/Copilot.tsx`, and decision 
 
 ### 2.7 Messages
 
-What the agents and the architects have written about a design is in the design. The page at `#/messages`, which is off the menu, has all of them for a requester's teams, newest first: a question, a finding to fix, a design sent back or a signed decision. Each one opens the design at the part it's about.
+- **Conversation:** a named architect and the design's own team write to each other on its Messages tab, oldest first. A message can be about one finding. It can't be edited, and it never changes a finding or a decision. Agents don't read it.
+- **Unread:** a requester's Home shows the latest message they haven't read, and Designs on the menu has a small count. It's kept for each person on the server, and opening the conversation clears it.
+- **For an architect:** a team's message shows on Today, one row for each design. It goes when any architect answers, or when that person opens it.
+- **Once signed:** people can still write on the design. The signed record stays as it was.
 
 ### 2.8 Solution designs
 
@@ -138,6 +141,16 @@ How a design is reviewed, then each agent by its full name, with its icon, score
 
 - **Security:** what an agent can reach and what stops it, and what shows that each control is on. Anything that's off, or worth a look, comes first. The first gate has its own part: how it scores against our own attacks, what it stopped lately, and what isn't tested.
 - **Audit:** who did what, and when. Filters cover the kind of entry and the person, and it exports as a CSV file. Nothing in it can be edited or deleted.
+
+### 2.11 Portfolio
+
+Every system the organisation runs, and the plan for what changes next. It's laid out like the review page, with the decision beside the evidence:
+
+- **The plan:** what has to be settled first, then the changes as a roadmap, left to right. Lines show what each one waits for, and it builds up in that order. A change opens beside it, with its reason, owner and date.
+- **Systems:** each one's owner, lifecycle, cost and what's flagged. A missing figure says so, and is never shown as zero.
+- **Findings and The planners:** what was found, in the list's own words, and each planner's progress while a plan is being made.
+- **Decide:** the named architect gives their reasons, then signs or sends it back. A signed plan is locked, and the next one signed replaces it. Earlier plans can still be read.
+- **Off:** when the team is switched off, the page is gone and the server refuses its requests.
 
 ## 3. Review page
 
@@ -164,7 +177,7 @@ The mock-up is the reference for building the web app. It's one HTML file, [mock
 - **It settles:** the review page, the wording and how each panel behaves. The menus and first pages have changed since ([2](#2-portals-and-menus)).
 - **It doesn't settle:** the data or the code. Its people, reviews and scores are made up. It's one plain page with no build tools, so don't extend its code. Its people have other names than the demo's.
 - **If they disagree:** this page wins.
-- **Not in it:** the three portals, sign-in, Messages, Overview, Security, connecting a rules repo for the first time, a review stopped by a failed agent, editing a draft, downloading the evidence pack, marking a finding right or wrong, the monthly budget and the Portfolio page. Build these from this page, in the same style.
+- **Not in it:** the three portals, sign-in, Messages, Overview, Security, connecting a rules repo for the first time, a review stopped by a failed agent, editing a draft, downloading the evidence pack, marking a finding right or wrong, the monthly budget and the Portfolio page, which is in [2.11](#211-portfolio). Build these from this page, in the same style.
 
 ### 4.2 Logo
 
@@ -193,9 +206,19 @@ This is the exact drawing, for the menu bar, the browser tab and the project pag
 
 It hasn't been checked against other companies' trade marks yet.
 
-## 5. Go-live testing's pages
+## 5. Go-live
 
-The go-live review keeps its own pages, at `#/testing`, until Assurance Team's five agents take over: Reviews, Systems, Actions, Evidence and Testing agents. They're off the menu, and only a named architect opens them. Then they move into Designs, the review page and Decisions.
+For a system built from a signed design. The first page shows what's waiting for the architect, then every system and its stage: connect, approve, test, fix, retest, sign, live.
+
+Each system has one review page. The evidence is in tabs, and the decision sits beside it with the one next step.
+
+| Who | What they do there |
+| --- | --- |
+| Project team | Connects what it built, makes each fix and says so, and follows the rest. Opens it from the design's page, or from Home when it's waiting on them |
+| Named architect | Approves the test endpoint, accepts the test plan, confirms the findings, approves the fixes and signs |
+
+- **The project team** sees its findings and fixes, not the architect's working.
+- **Older reviews**, from before a review started with a signed design, still open. They can only be read.
 
 ## 6. Coding agent
 

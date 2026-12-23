@@ -20,6 +20,25 @@ const signature = {
 };
 const fixed = { ...good.finding, status: "fixed", fixedAt: "2026-12-22T00:00:00Z" };
 const condition = { text: "Move the model.", owner: "Project lead", dueOn: "2027-01-31" };
+const signedGoLive = {
+  status: "signed",
+  signature,
+  findings: [
+    {
+      id: "f1",
+      title: "Someone else's case came back",
+      test: "cross-member-access",
+      level: "high",
+      threat: null,
+      what: "A case from another team came back.",
+      fix: "Check the case's team in code.",
+      status: "open",
+      controls: ["C-1"],
+      retestedAt: null,
+      accepted: null,
+    },
+  ],
+};
 const noEvidence = { ...good.finding, evidence: undefined };
 const noDiagram = { ...good.design.parts, diagram: undefined };
 
@@ -141,9 +160,24 @@ const cases: {
         { ...good.goLive, tests: [{ ...good.goLive.tests[0], outcome: "broke" }] },
         /plain go/,
       ],
+      [
+        "goes live on a design that was wrong",
+        { ...good.goLive, designWrong: "It gives the agent every customer's records." },
+        /design was wrong/,
+      ],
+      [
+        "is signed as a go with a high finding open",
+        { ...good.goLive, ...signedGoLive, result: "go-with-conditions", conditions: [condition] },
+        /high finding is still open/,
+      ],
     ],
   },
 ];
+
+it("lets a no-go be signed with a high finding open", () => {
+  const noGo = { ...good.goLive, ...signedGoLive, result: "no-go" };
+  expect(GoLiveDecisionSchema.safeParse(noGo).error).toBeUndefined();
+});
 
 for (const c of cases) {
   describe(c.name, () => {

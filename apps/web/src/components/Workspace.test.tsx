@@ -30,14 +30,14 @@ const SEES: Record<Role, Sees> = {
     portal: "Requester portal",
     menu: ["Home", "Designs"],
     first: "requester",
-    offMenu: ["messages", "standards"],
+    offMenu: ["standards"],
     settings: [],
   },
   named_architect: {
     portal: "Architect portal",
-    menu: ["Today", "Designs"],
+    menu: ["Today", "Designs", "Go-live"],
     first: "home",
-    offMenu: ["standards", "decisions", "testing"],
+    offMenu: ["standards", "decisions"],
     settings: [],
   },
   rules_owner: {
@@ -107,10 +107,10 @@ describe("who sees what", () => {
     expect(menu()).toEqual(["Standards", "Audit"]);
   });
 
-  it("hides Go-live testing while Assurance Team is off", () => {
-    at("testing");
+  it("hides Go-live while Assurance Team is off", () => {
+    at("go-live");
     openApp(someone("named_architect", { features: [] }));
-    expect(menu()).not.toContain("Go-live testing");
+    expect(menu()).not.toContain("Go-live");
     expect(screen.getByRole("heading", { name: "There's no page here" })).toBeVisible();
   });
 
@@ -133,7 +133,8 @@ describe("who sees what", () => {
   it("only asks about actions the server knows", async () => {
     const { sectionsFor } = await import("../pages/settings/sections");
     expect(sectionsFor(casey())).toHaveLength(4);
-    expect(MENU.every((page) => page.shows(casey()))).toBe(true);
+    const everyTeam = { ...casey(), features: ["assurance-team", "portfolio-team"] };
+    expect(MENU.every((page) => page.shows(everyTeam))).toBe(true);
   });
 });
 
@@ -237,7 +238,7 @@ describe("someone with every role", () => {
 
 describe("each page", () => {
   const PAGES = ROLES.flatMap((role) =>
-    MENU.filter((page) => page.id !== "testing" && page.shows(someone(role))).map(
+    MENU.filter((page) => page.shows(someone(role))).map(
       (page) => [page.id, role, page.label] as const,
     ),
   );

@@ -1,20 +1,14 @@
 {
-  "mapper": {
-    "1.0.0": "e194766d658e2fd86e0d8230fa249c0f288684ef8f75991a74bf34d1f9506444"
+  "lead-analyst": {
+    "1.0.0": "01d77ff57e6f2b9a598d0c5594ce0a78ff0238864febce58dc87067429261cf3"
   },
-  "threat-modeller": {
-    "1.0.0": "ecbd695e3a5dcd0d48ae1fe64459b7fa65fd3f7f23f4c3e1cd2ddc8b322cb694"
+  "test-analyst": {
+    "1.0.0": "31e0497ed7b0c572b1715a87ff7c0392624ce5bf011a42f5210a720b7a7c8ae2"
   },
-  "reviewer": {
-    "1.0.0": "12c4e8c67ce7cf2c19dffc8b7b4271f73ddb163c0024b63acd2e245440ebb3b8"
+  "remediation-analyst": {
+    "1.0.0": "e5e3a92c5e6e361fa23f9b3c9e6035920043780e1c79363d9f9ba24811ca75bc"
   },
-  "fixer": {
-    "1.0.0": "d85d6730dc367ee37b3c09c586c5264509d7bd62d68b18ebbb83b3a0bdbede5e"
-  },
-  "compliance-mapper": {
-    "1.0.0": "111faaa47ec36b32e4129be8d8df3a1acb4f3a1489d213c3de50f7d6642cad02"
-  },
-  "design-reviewer": {
-    "1.0.0": "d4a73562358b16a28b119166eab791f36b6efd2bdf9a4e8c2c1a8ae81926bf26"
+  "compliance-analyst": {
+    "1.0.0": "4aafaecba051e78df10fc9a53f0049b0d8393b2d53c25fe83161335c965fd8da"
   }
 }

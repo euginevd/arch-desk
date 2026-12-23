@@ -41,7 +41,7 @@
 <text x="514" y="375" font-size="14" font-weight="400" fill="#46524F" text-anchor="start">once the design is approved and built</text>
 <rect x="28" y="396" width="944" height="250" rx="10" fill="#EEF5F5" stroke="#B9D6D8" stroke-width="1.25"/>
 <text x="48" y="430" font-size="19" font-weight="700" fill="#111716" text-anchor="start">Assurance Team</text>
-<text x="48" y="452" font-size="13" font-weight="400" fill="#46524F" text-anchor="start">an add-on, built later</text>
+<text x="48" y="452" font-size="13" font-weight="400" fill="#46524F" text-anchor="start">an add-on</text>
 <rect x="316" y="418" width="368" height="82" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
 <text x="500.0" y="446.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Lead analyst</text>
 <text x="500.0" y="465.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">hands out the work, joins up the answers,</text>
@@ -54,7 +54,7 @@
 <path d="M500 500V524M150 524H850" fill="none" stroke="#0B6B74" stroke-width="2"/>
 <rect x="48" y="548" width="208" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
 <text x="152.0" y="575.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Test analyst</text>
-<text x="152.0" y="594.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">runs the attacks,</text>
+<text x="152.0" y="594.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">runs the tests,</text>
 <text x="152.0" y="612.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">retests each fix</text>
 <path d="M152 524V546" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
 <rect x="280" y="548" width="208" height="80" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
