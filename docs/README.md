@@ -26,6 +26,7 @@ One page for each part of the finished app. The [README](../README.md#status-and
 | [Security](security.md) | How arch-desk protects itself and the designs it holds |
 | [Testing](testing.md) | How we prove the agents get it right |
 | [Operations](operations.md) | How it's run once it's live |
+| [Single sign-on](single-sign-on.md) | How to set up work logins with Microsoft Entra ID, and how they behave |
 | [Decisions](decisions/README.md) | Each choice and why |
 | [Mock-up](mock-up/index.html) | How the web app looks and works. Open the file in a browser |
 
