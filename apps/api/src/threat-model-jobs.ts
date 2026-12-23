@@ -211,7 +211,7 @@ export function threatModelWriter(opts: {
           tell.limit = run.refusal.endsWith("-limit");
           throw new Error(run.problem);
         }
-        return { model: run.answer, agent: run.agent, ranOn: run.model } as unknown as Json;
+        return { model: run.answer, agent: run.agent, ranOn: run.model } satisfies Json;
       };
       let outcome: Awaited<ReturnType<typeof runWorkflow>>;
       try {

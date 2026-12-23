@@ -18,6 +18,7 @@ import { usd } from "./money";
 /** Each kind of work, in words. One that's new here shows by its own name. */
 const WORK: Record<string, string> = {
   "design-review": "Design reviews",
+  "threat-model": "Threat models",
   "go-live-review": "Go-live testing",
   "model-test": "Model tests",
   "finding-question": "Questions about findings",

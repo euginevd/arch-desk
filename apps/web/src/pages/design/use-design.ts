@@ -5,8 +5,11 @@ import { ApiError, problem, type ReviewApi, type ReviewedDesign } from "../../ap
 const WORKING_MS = 3_000;
 const WAITING_MS = 12_000;
 
-const pause = ({ review, waiting }: ReviewedDesign): number | null =>
-  review?.status === "running" || (review?.status === "queued" && !waiting)
+const pause = ({ review, waiting, threatModel }: ReviewedDesign): number | null =>
+  review?.status === "running" ||
+  (review?.status === "queued" && !waiting) ||
+  threatModel?.asked?.status === "waiting" ||
+  threatModel?.asked?.status === "running"
     ? WORKING_MS
     : waiting
       ? WAITING_MS

@@ -1,7 +1,16 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type FindingQuestions, type ReviewApi, type ReviewedDesign } from "../api";
-import { agents, decision, design, finding, HIGH_OPEN, medium, review } from "../test-utils/design";
+import {
+  agents,
+  decision,
+  design,
+  finding,
+  HIGH_OPEN,
+  medium,
+  review,
+  threatModel,
+} from "../test-utils/design";
 import { at, openApp, someone } from "../test-utils/open";
 
 const alex = someone("named_architect");
@@ -702,5 +711,87 @@ describe("a design whose words were deleted", () => {
     expect(
       within(panel).getByRole("button", { name: /Customer data goes overseas/ }),
     ).toBeVisible();
+  });
+});
+
+describe("the threat model", () => {
+  const withModel = (threat: Partial<NonNullable<ReviewedDesign["threatModel"]>>, over = {}) =>
+    design({ threatModel: { kept: null, asked: null, ask: null, ...threat }, ...over });
+  const open = { open: true, says: null };
+  const panel = () => screen.getByRole("region", { name: "Threat model" });
+
+  it("is asked for by an architect, waited for, then shown", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const askThreatModel = ok();
+    const { server } = await openPage(alex, withModel({ ask: open }), { askThreatModel });
+    expect(panel()).toHaveTextContent("how to test it");
+    server.page = withModel({
+      ask: open,
+      asked: { id: "TM-0001", status: "waiting", problem: null },
+    });
+    press("Ask for a threat model");
+    await waitFor(() => {
+      expect(panel()).toHaveTextContent("Waiting for the engine to start it.");
+    });
+    expect(askThreatModel).toHaveBeenCalledWith("D-1", 1);
+    expect(within(panel()).queryByRole("button")).not.toBeInTheDocument();
+
+    server.page = withModel({ ask: open, kept: threatModel() });
+    await act(() => vi.advanceTimersByTimeAsync(3_100));
+    expect(panel()).toHaveTextContent("2 threats");
+    expect(panel()).toHaveTextContent("It hasn't been scored for accuracy at this job yet");
+    expect(within(panel()).getByRole("link", { name: "Download" })).toHaveAttribute(
+      "href",
+      "/api/work/designs/D-1/versions/1/threat-model",
+    );
+    const list = within(panel()).getByRole("list", { name: /^Threats/ });
+    const first = list.children[0];
+    expect(first).toHaveTextContent("HighText in a case changes what the model doesT-01");
+    expect(first).toHaveTextContent("The diagram and the data show nothing.");
+    expect(first).toHaveTextContent("F-01, Customer data goes overseas Open");
+    expect(first).toHaveTextContent("ASI01, Agent Goal Hijack");
+    expect(list.children[1]).toHaveTextContent("Nothing. What's there is enough.");
+    expect(list.children[1]).not.toHaveTextContent("OWASP");
+    expect(within(panel()).getByText("1 asset, 1 trust boundary and 1 data flow")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Write it again" })).toBeEnabled();
+  });
+
+  it("says why nobody can ask, and why the last one failed", async () => {
+    await openPage(
+      alex,
+      withModel({
+        ask: { open: false, says: "No engine with a model is running." },
+        asked: { id: "TM-0001", status: "failed", problem: "It couldn't finish." },
+      }),
+    );
+    expect(screen.getByRole("button", { name: "Ask for a threat model" })).toBeDisabled();
+    expect(panel()).toHaveTextContent("No engine with a model is running.");
+    expect(panel()).toHaveTextContent("It couldn't finish.");
+  });
+
+  it.each([
+    [{ lockedWith: "DR-0001" }, "Locked with DR-0001 when the decision was made."],
+    [{ own: true }, "Written after the decision, so it's a record of its own."],
+  ])("can't be written again once it's fixed: %o", async (over, says) => {
+    await openPage(
+      alex,
+      withModel({
+        kept: threatModel(over),
+        ask: { open: false, says: "It can't be written again." },
+      }),
+    );
+    expect(panel()).toHaveTextContent(says);
+    expect(within(panel()).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("is only for reading for a project team", async () => {
+    await openPage(tom, withModel({ kept: threatModel() }));
+    expect(panel()).toHaveTextContent("Someone reads names in the logs");
+    expect(within(panel()).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("shows a project team nothing while there's none", async () => {
+    await openPage(tom, design());
+    expect(screen.queryByRole("region", { name: "Threat model" })).not.toBeInTheDocument();
   });
 });

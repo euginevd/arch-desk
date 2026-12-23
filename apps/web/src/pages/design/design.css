@@ -280,6 +280,7 @@
 /* ---------- The design's own words, with the findings beside them ---------- */
 
 .workspace > .design-text,
+.workspace > .threat-model,
 .workspace > .misses {
   flex: none;
 }
@@ -450,6 +451,96 @@
 .md .md-quoted {
   background: var(--acc-tint);
   box-shadow: 0 0 0 4px var(--acc-tint);
+}
+
+/* ---------- The threat model ---------- */
+
+.threat-model {
+  margin-bottom: 24px;
+  overflow-wrap: anywhere;
+}
+
+.threat-model > p {
+  max-width: 88ch;
+}
+
+.threat-model > p + p {
+  margin-top: 8px;
+}
+
+.threats {
+  margin-top: 14px;
+}
+
+.threats > li {
+  border-top: 1px solid var(--line-2);
+}
+
+.threat summary {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 16px;
+  align-items: start;
+  gap: 10px;
+  padding: 11px 0;
+  cursor: pointer;
+}
+
+.threat summary::-webkit-details-marker {
+  display: none;
+}
+
+.threat svg {
+  margin-top: 4px;
+  color: var(--ink-2);
+}
+
+.threat[open] svg {
+  transform: rotate(180deg);
+}
+
+.threat summary:hover {
+  color: var(--acc-d);
+}
+
+.threat summary .badge {
+  justify-self: start;
+}
+
+.threat summary small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.threat .kv {
+  grid-template-columns: 110px minmax(0, 1fr);
+  max-width: 100ch;
+  padding: 2px 0 18px 82px;
+}
+
+.threat-stops li + li {
+  margin-top: 4px;
+}
+
+.threat-parts {
+  padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+}
+
+.threat-parts > summary {
+  color: var(--ink-2);
+  font-size: var(--text-control);
+  cursor: pointer;
+}
+
+.threat-parts h3 {
+  margin: 18px 0 6px;
+}
+
+.threat-parts td,
+.threat-parts th {
+  min-width: 160px;
+  vertical-align: top;
 }
 
 /* ---------- One finding ---------- */
@@ -715,7 +806,17 @@
   }
 
   .sign-condition,
-  .pair {
+  .pair,
+  .threat .kv {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .threat .kv {
+    gap: 2px;
+    padding-left: 0;
+  }
+
+  .threat .kv dd {
+    margin-bottom: 10px;
   }
 }

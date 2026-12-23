@@ -20,6 +20,7 @@ import { FindingPanel } from "./design/FindingPanel";
 import { MissDialog, Misses } from "./design/Misses";
 import { NewVersion } from "./design/NewVersion";
 import { SignPanel } from "./design/SignPanel";
+import { ThreatModelPanel } from "./design/ThreatModel";
 import { useDesign } from "./design/use-design";
 import { Verdict } from "./design/Verdict";
 import { at, mayDo, progress, sameFinding } from "./design/words";
@@ -187,6 +188,7 @@ function OneVersion({ api, me, id, version, onAsk }: OneVersionProps) {
         }
       />
       <AgentLanes page={page} testing={me.features.includes("assurance-team")} onOpen={setOpened} />
+      <ThreatModelPanel api={api} page={page} onAsked={done} />
       <DesignText
         page={page}
         open={finding ?? null}

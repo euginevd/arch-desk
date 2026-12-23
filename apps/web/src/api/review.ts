@@ -137,6 +137,78 @@ const ReviewStatusSchema = z.enum([
 const PartSchema = z.enum(["summary", "diagram", "data", "systems"]);
 export type DesignPart = z.infer<typeof PartSchema>;
 
+const ThreatSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  /** The names of the parts of the design it's about. */
+  where: z.string(),
+  quote: z.string(),
+  how: z.string(),
+  likelihood: LevelSchema,
+  impact: LevelSchema,
+  /** Worked out by code from the two above. */
+  level: LevelSchema,
+  stops: z.array(z.object({ control: z.string(), quote: z.string() })),
+  missing: z.string().nullable(),
+  rule: z.string().nullable(),
+  findings: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string().nullable(),
+      status: z.enum(["open", "fixed", "accepted"]).nullable(),
+    }),
+  ),
+  test: z.string(),
+  /** Such as "ASI01, Agent Goal Hijack". */
+  owasp: z.string().nullable(),
+  maestro: z.string().nullable(),
+});
+export type ModelledThreat = z.infer<typeof ThreatSchema>;
+
+const KeptThreatModelSchema = z.object({
+  id: z.string(),
+  writtenBy: z.string(),
+  askedBy: z.string(),
+  writtenAt: z.string(),
+  /** The decision it was locked with. */
+  lockedWith: z.string().nullable(),
+  /** Written after the decision, so it stands alone. */
+  own: z.boolean(),
+  summary: z.string(),
+  assets: z.array(
+    z.object({ id: z.string(), name: z.string(), why: z.string(), quote: z.string() }),
+  ),
+  boundaries: z.array(
+    z.object({ id: z.string(), name: z.string(), crosses: z.string(), quote: z.string() }),
+  ),
+  flows: z.array(
+    z.object({
+      id: z.string(),
+      from: z.string(),
+      to: z.string(),
+      carries: z.string(),
+      boundary: z.string().nullable(),
+      quote: z.string(),
+    }),
+  ),
+  threats: z.array(ThreatSchema),
+});
+export type ThreatModel = z.infer<typeof KeptThreatModelSchema>;
+
+const ThreatModelSchema = z.object({
+  kept: KeptThreatModelSchema.nullable(),
+  /** One that's on its way, or that couldn't be finished. */
+  asked: z
+    .object({
+      id: z.string(),
+      status: z.enum(["waiting", "running", "failed"]),
+      problem: z.string().nullable(),
+    })
+    .nullable(),
+  /** Only for a named architect. */
+  ask: z.object({ open: z.boolean(), says: z.string().nullable() }).nullable(),
+});
+
 const SectionSchema = z.object({
   id: z.string(),
   /** Empty for words before the first heading. */
@@ -197,6 +269,8 @@ export const DesignPageSchema = z.object({
     })
     .nullable(),
   decision: DesignDecisionSchema.nullable(),
+  /** null until there's a review. */
+  threatModel: ThreatModelSchema.nullable(),
   origin: OriginSchema.optional(),
 });
 export type ReviewedDesign = z.infer<typeof DesignPageSchema>;
@@ -255,6 +329,8 @@ export type DesignDecide =
 /** Plain links: the browser sends the session cookie and saves the file. */
 export const evidencePackUrl = (decision: string) =>
   `/api/work${at("/decisions", decision, "pack")}`;
+export const threatModelUrl = (design: string, version: number) =>
+  `/api/work${at("/designs", design, "versions", String(version), "threat-model")}`;
 export const missExportUrl = (miss: string) => `/api/work${at("/misses", miss, "export")}`;
 
 export function createReview(call: Call) {
@@ -274,6 +350,10 @@ export function createReview(call: Call) {
     },
     carryOn: async (id: string) => {
       await call(at("/designs", id, "carry-on"), { method: "POST", json: {} });
+    },
+    /** The engine writes it. The page shows it when it's done. */
+    askThreatModel: async (id: string, version: number) => {
+      await call(at("/designs", id, "threat-model"), { method: "POST", json: { version } });
     },
     async newVersion(id: string, sent: NewVersion): Promise<VersionReceived> {
       const path = at("/designs", id, "versions");

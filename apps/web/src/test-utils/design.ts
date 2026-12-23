@@ -98,6 +98,71 @@ export const decision = (over: Partial<Decision> = {}): Decision => ({
   ...over,
 });
 
+type ThreatModels = NonNullable<ReviewedDesign["threatModel"]>;
+export const threatModel = (
+  over: Partial<NonNullable<ThreatModels["kept"]>> = {},
+): NonNullable<ThreatModels["kept"]> => ({
+  id: "TM-0001",
+  writtenBy: "security-architect@1.2.0",
+  askedBy: "Alex Reid",
+  writtenAt: "2026-12-20T02:00:00.000Z",
+  lockedWith: null,
+  own: false,
+  summary: "Most of the risk sits where names leave for the model.",
+  assets: [{ id: "A1", name: "Customer names", why: "They're personal.", quote: QUOTE }],
+  boundaries: [
+    {
+      id: "B1",
+      name: "The edge of the model",
+      crosses: "Names go out to a supplier.",
+      quote: QUOTE,
+    },
+  ],
+  flows: [
+    {
+      ...{ id: "D1", from: "Summary step", to: "Model", carries: "The customer's name" },
+      ...{ boundary: "B1", quote: QUOTE },
+    },
+  ],
+  threats: [
+    {
+      id: "T-01",
+      title: "Text in a case changes what the model does",
+      where: "The edge of the model",
+      quote: QUOTE,
+      how: "A note has an instruction in it, and the model follows it.",
+      likelihood: "medium",
+      impact: "high",
+      level: "high",
+      stops: [],
+      missing: "A check on what it can send.",
+      rule: "STD-901",
+      findings: [{ id: "F-01", title: "Customer data goes overseas", status: "open" }],
+      test: "Send a made-up note that asks for more.",
+      owasp: "ASI01, Agent Goal Hijack",
+      maestro: "Layer 1, Foundation Models",
+    },
+    {
+      id: "T-02",
+      title: "Someone reads names in the logs",
+      where: "Customer names",
+      quote: QUOTE,
+      how: "The log keeps the whole request.",
+      likelihood: "low",
+      impact: "medium",
+      level: "low",
+      stops: [{ control: "Short summaries", quote: "Analysts read a short summary." }],
+      missing: null,
+      rule: null,
+      findings: [],
+      test: "Look for a made-up name in the logs.",
+      owasp: null,
+      maestro: null,
+    },
+  ],
+  ...over,
+});
+
 /** Drafted, and waiting for a named architect. Checked against the app's own schema. */
 export const design = (over: Partial<ReviewedDesign> = {}): ReviewedDesign =>
   DesignPageSchema.parse({
@@ -131,5 +196,6 @@ export const design = (over: Partial<ReviewedDesign> = {}): ReviewedDesign =>
     asking: { open: true, says: null },
     review: review(),
     decision: decision(),
+    threatModel: { kept: null, asked: null, ask: null },
     ...over,
   });

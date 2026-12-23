@@ -20,7 +20,11 @@ import { createApp } from "../../apps/api/src/app.ts";
 import { loadConfig } from "../../apps/api/src/config.ts";
 import { loadDemoWork } from "../../apps/api/src/demo.ts";
 import { memoryStore } from "../../apps/api/src/files.ts";
+import { createLoop } from "../../apps/api/src/loop.ts";
 import { testDb } from "../../apps/api/src/testing.ts";
+import { threatModelWriter } from "../../apps/api/src/threat-model-jobs.ts";
+import { THREAT_MODEL } from "../../apps/api/src/threat-models.ts";
+import { standInTeam } from "../../teams/architecture/src/testing.ts";
 
 const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -66,6 +70,14 @@ const web = await preview({
     strictPort: true,
     proxy: { "/api": `http://127.0.0.1:${String(API_PORT)}` },
   },
+});
+// Starts when a page needs what an agent writes. A stand-in answers.
+const engine = createLoop({
+  db,
+  handlers: { [THREAT_MODEL]: threatModelWriter({ modelsFor: () => standInTeam([]) }) },
+  hasModel: true,
+  pollMs: 50,
+  log: () => undefined,
 });
 
 interface Broken {
@@ -180,8 +192,19 @@ try {
   await page.getByRole("button", { name: /^Ask the desk/ }).click();
   await page.waitForTimeout(400);
   await axe(page, "Ask the desk (laptop)");
+  await page.keyboard.press("Escape");
+
+  // A design with its threat model written, and everything in it open.
+  engine.start();
+  await page.goto(`${WEB}/#/designs`);
+  await page.goto(`${WEB}/#/designs/D-0006`);
+  await page.getByRole("button", { name: "Ask for a threat model" }).click();
+  await page.getByRole("list", { name: /^Threats/ }).waitFor();
+  for (const each of await page.locator(".threat-model summary").all()) await each.click();
+  await look("threat model");
 } finally {
   await browser.close();
+  await engine.close(0);
   await web.close();
   server.close();
   await db.close();

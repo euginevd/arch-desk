@@ -308,7 +308,7 @@ describe("asking for one", () => {
       ask: { open: true },
     });
     expect(await threats(id)).toBeNull();
-    delete agents[THREATS];
+    agents[THREATS] = threatModelFor;
     const good = await written(id);
     expect((await open("p-alex", id)).threatModel).toMatchObject({
       kept: { id: good },
