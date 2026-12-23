@@ -218,6 +218,8 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "miss.record": (d) => `Recorded a problem the agents missed on design ${text(d.design)}`,
   "exception.ask-fix": (d) =>
     `Asked for the fix behind exception ${text(d.exception)} on design ${text(d.design)}`,
+  "condition.done": (d) =>
+    `Closed condition ${text(d.condition)} of ${text(d.decision)} on design ${text(d.design)}`,
   "decision.edit": (d) => `Edited the draft ${text(d.decision)} for design ${text(d.design)}`,
   "decision.pack": (d) => `Made the evidence pack for ${text(d.decision)}`,
   "decision.export": (d) => `Exported ${count(d.count, "signed decision")}`,
@@ -306,6 +308,7 @@ export const AUDIT_KINDS = {
     "miss.",
     "exception.",
     "decision.",
+    "condition.",
     "plan.",
     "desk.",
     "system.",

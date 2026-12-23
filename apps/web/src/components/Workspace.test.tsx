@@ -31,7 +31,7 @@ const SEES: Record<Role, Sees> = {
   },
   named_architect: {
     portal: "Architect portal",
-    menu: ["Today", "Designs", "Go-live"],
+    menu: ["Home", "Reviews", "Decisions", "Go-live"],
     first: "home",
     opens: ["home", "designs", "go-live", "standards", "decisions"],
   },
@@ -120,7 +120,7 @@ describe("who sees what", () => {
   it("hides Go-live while Assurance Team is off", () => {
     at("go-live");
     openApp(someone("named_architect", { features: [] }));
-    expect(menu()).not.toContain("Go-live");
+    expect(menu()).toEqual(["Home"]);
     expect(screen.getByRole("heading", { name: "There's no page here" })).toBeVisible();
   });
 

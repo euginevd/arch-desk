@@ -8,6 +8,7 @@ import {
 import type { RecordStatus } from "@arch-desk/schemas";
 import { z } from "zod";
 import { type DecisionFilter, designs } from "./designs.ts";
+import { followUp } from "./follow-up.ts";
 import { decisionsCsv, register } from "./register.ts";
 import { check, decisionsSeen, fresh, json, param, SIGNED, stale, Words } from "./work.ts";
 import type { WorkDeps } from "./work-routes.ts";
@@ -29,6 +30,7 @@ const DecideSchema = z.discriminatedUnion("result", [
   }),
 ]);
 
+const ProofSchema = z.strictObject({ proof: Words(1000) });
 const AskFixSchema = z.strictObject({ note: Words(1000).optional() });
 const EditSchema = z.strictObject({
   revision: z.number().int().positive(),
@@ -65,6 +67,7 @@ const FilterSchema = z.object({
 export function decisionRoutes(on: On, deps: WorkDeps) {
   const store = designs(deps.db);
   const book = register(deps.db);
+  const after = followUp(deps.db);
   const noDecision = (c: WorkContext) => c.json({ error: "No such decision." }, 404);
 
   // Risk and audit reads what was signed. Drafts are the architect's.
@@ -167,6 +170,24 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
     }
     if (!fresh(c)) return stale(c);
     return c.json(await store.sign(orgId, id, { ...body, byId, byName }));
+  });
+
+  on("GET", "/conditions", "conditions.read", async (c) =>
+    c.json(await after.conditions(c.get("worker").orgId)),
+  );
+
+  on("POST", "/decisions/:id/conditions/:n/done", "conditions.close", async (c) => {
+    const { orgId, id: byId } = c.get("worker");
+    const { proof } = check(ProofSchema, await json(c));
+    await after.meet(orgId, param(c, "id"), Number(param(c, "n")), proof, byId);
+    return c.body(null, 204);
+  });
+
+  // What the review page shows beside a design: what changed, and how the same gaps were decided.
+  on("GET", "/designs/:id/versions/:version/brief", "decisions.decide", async (c) => {
+    const { orgId } = c.get("worker");
+    const brief = await after.brief(orgId, param(c, "id"), Number(param(c, "version")));
+    return brief ? c.json(brief) : c.json({ error: "No such design." }, 404);
   });
 
   on("GET", "/exceptions", "exceptions.read", async (c) =>

@@ -1,200 +1,335 @@
-.home-none {
-  padding: 14px 20px;
-  border: 1px dashed var(--line-3);
-  border-radius: var(--radius-card);
-  color: var(--ink-2);
-  font-size: var(--text-control);
+/* The Architect portal's Home: the next decision, what else waits, and the dates to follow up. */
+
+.desk-home {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
 }
 
-/* What needs the person, in a sentence or two, and where to start. */
-.brief {
+.desk-top {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 18px;
-  padding: 20px 22px;
-  border: 1px solid var(--acc-edge);
-  border-radius: var(--radius-card);
-  background: linear-gradient(180deg, var(--acc-tint) -60%, var(--bg));
+  grid-template-columns: minmax(0, 1fr) 420px;
+  align-items: end;
+  gap: 20px;
+  margin-bottom: 22px;
 }
 
-.brief.clear {
+.desk-top .page-head {
+  margin: 0;
+}
+
+.desk-top .ask {
+  margin: 0;
+}
+
+/* ---------- The one to decide first ---------- */
+
+.next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  overflow: hidden;
+  border: 1px solid var(--acc-edge);
+  border-radius: 22px;
+  background: linear-gradient(180deg, var(--acc-tint) -40%, var(--bg) 62%);
+  box-shadow: 0 26px 60px -44px var(--acc-d);
+}
+
+.next.clear {
+  grid-template-columns: minmax(0, 1fr);
   border-color: var(--good-edge);
   background: linear-gradient(180deg, var(--good-tint) -60%, var(--bg));
+  box-shadow: none;
 }
 
-.brief p {
-  font: 400 1.28rem/1.35 var(--font-head);
+.next-main {
+  padding: 32px 36px;
 }
 
-.brief small {
-  display: block;
-  margin-top: 4px;
-  color: var(--ink-3);
-  font: 0.77rem var(--font-body);
+.next-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  color: var(--ink-2);
+  font-size: var(--text-small);
 }
 
-/* Four figures in one card. */
-.figures {
+.next-kicker b {
+  margin-right: 14px;
+  color: var(--acc-d);
+  font-weight: 600;
+}
+
+.next-kicker span + span::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 9px 3px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+
+.next h2 {
+  max-width: 20em;
+  margin: 12px 0 20px;
+  font: 400 2.15rem/1.18 var(--font-head);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.next.clear h2 {
+  margin: 0 0 8px;
+}
+
+.next.clear p {
+  color: var(--ink-2);
+}
+
+.next-says {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 660px;
+  color: var(--ink-soft);
+}
+
+.next-says b {
+  color: var(--ink);
+}
+
+.next-says .agent-icon {
+  flex: none;
+}
+
+.next-go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 24px;
+}
+
+.next-side {
   display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  overflow: hidden;
-  margin-top: 18px;
+  align-content: center;
+  padding: 18px 30px;
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.next-side li {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 13px 0;
+  font-size: 0.92rem;
+}
+
+.next-side li + li {
+  border-top: 1px solid var(--line-2);
+}
+
+.next-side .badge {
+  justify-self: start;
+}
+
+/* ---------- The rest ---------- */
+
+.desk-cols {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 22px;
+  margin-top: 22px;
+}
+
+.desk-alone {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.desk-side {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.desk-card {
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--bg);
 }
 
-.figures > * {
+.desk-side .desk-card:first-child {
+  flex: 1;
+}
+
+.desk-card h2 {
   display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  gap: 2px;
-  padding: 14px 20px;
-  color: var(--ink);
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px 10px;
+  font-size: 1rem;
+}
+
+.desk-card h2 a {
+  margin-left: auto;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+  font-weight: 400;
+}
+
+.desk-rows a,
+.desk-dates a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 70px;
+  padding: 11px 20px;
+  color: inherit;
   text-decoration: none;
   transition: background 0.15s;
 }
 
-.figures > * + * {
-  border-left: 1px solid var(--line);
-}
-
-.figures a:hover {
+.desk-rows a:hover,
+.desk-dates a:hover {
   background: var(--bg-hover);
 }
 
-.figures a:focus-visible {
+.desk-rows a:focus-visible,
+.desk-dates a:focus-visible {
   outline-offset: -2px;
 }
 
-.figures b {
-  font: 400 1.75rem/1.15 var(--font-head);
+.desk-rows li + li,
+.desk-dates li + li {
+  border-top: 1px solid var(--line-2);
 }
 
-.figures small {
+.desk-rows a > svg {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.desk-rows .badge {
+  flex: none;
+  justify-content: center;
+  min-width: 100px;
+  text-align: center;
+}
+
+.desk-card small {
   color: var(--ink-2);
   font-size: var(--text-label);
 }
 
-.figures small::first-letter {
-  text-transform: uppercase;
+.desk-none {
+  padding: 4px 20px 18px;
+  color: var(--ink-2);
+  font-size: var(--text-control);
 }
 
-.figures .hot b {
-  color: var(--warn);
-}
-
-/* A list that can wait. It opens inside its own card. */
-.folded {
-  margin-top: 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--bg);
-}
-
-.folded summary {
+.desk-rest {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 54px;
-  padding: 0 20px;
-  border-radius: var(--radius-card);
-  list-style: none;
-  cursor: pointer;
-}
-
-.folded summary::-webkit-details-marker {
-  display: none;
-}
-
-.folded summary:hover {
-  background: var(--bg-hover);
-}
-
-.folded .home-none {
-  margin: 0 20px 18px;
-}
-
-.folded h2 {
-  font-size: 1rem;
-}
-
-.folded summary svg {
-  margin-left: auto;
-  color: var(--ink-3);
-  transition: transform 0.25s var(--ease);
-}
-
-.folded[open] summary svg {
-  transform: rotate(180deg);
-}
-
-.home-feed {
-  padding: 0 20px 8px;
-}
-
-.home-feed .agent-icon {
-  width: 28px;
-  height: 28px;
-}
-
-.home-feed li {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 20px;
+  margin-top: auto;
+  padding: 14px 20px;
   border-top: 1px solid var(--line-2);
+  color: var(--ink-2);
+  font-size: var(--text-small);
 }
 
-.feed-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px 12px;
-  padding: 9px 0;
-  color: inherit;
-  font-size: 0.92rem;
-  text-decoration: none;
+.desk-rest a {
+  color: var(--ink-2);
 }
 
-.feed-row:hover > span:nth-child(2) {
-  text-decoration: underline;
-  text-decoration-color: var(--line-3);
-  text-underline-offset: 3px;
+.noticed p {
+  padding: 0 20px;
+  color: var(--ink-soft);
+  line-height: 1.55;
 }
 
-@media (max-width: 560px) {
-  .feed-row {
-    grid-template-columns: auto minmax(0, 1fr);
+.noticed .noticed-in {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding-block: 10px 18px;
+  font-size: var(--text-small);
+}
+
+.noticed a {
+  color: var(--acc-d);
+}
+
+@media (width >= 1600px) and (height >= 1100px) {
+  .desk-top {
+    margin: 14px 0 28px;
   }
 
-  .feed-row time {
-    grid-column: 2;
+  .next-main {
+    padding: 44px 42px;
+  }
+
+  .next h2 {
+    font-size: 2.4rem;
+  }
+
+  .desk-cols,
+  .desk-side {
+    gap: 26px;
+  }
+
+  .desk-cols {
+    margin-top: 26px;
+  }
+
+  .desk-rows a,
+  .desk-dates a {
+    min-height: 82px;
   }
 }
 
-@media (width <= 720px) {
-  .brief {
-    grid-template-columns: auto minmax(0, 1fr);
+@media (width <= 1080px) {
+  .desk-top,
+  .next,
+  .desk-cols {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .brief .button {
-    grid-column: 1 / -1;
-  }
-
-  /* Two by two: the second row has a line above it. */
-  .figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-flow: row;
-  }
-
-  .figures > :last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-
-  .figures > :nth-child(odd) {
+  .next-side {
+    border-top: 1px solid var(--line);
     border-left: 0;
   }
+}
 
-  .figures > :nth-child(n + 3) {
-    border-top: 1px solid var(--line);
+@media (width <= 560px) {
+  .next-main {
+    padding: 24px 20px;
+  }
+
+  .next h2 {
+    font-size: 1.7rem;
+  }
+
+  .next-side {
+    padding: 10px 20px;
+  }
+
+  .desk-rows a {
+    flex-wrap: wrap;
+  }
+
+  .desk-rows .desk-what {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .desk-rows a > svg {
+    display: none;
   }
 }

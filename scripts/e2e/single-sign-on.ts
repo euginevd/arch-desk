@@ -15,6 +15,7 @@ import type { Page } from "playwright";
 import { preview } from "vite";
 import { createApp } from "../../apps/api/src/app.ts";
 import { loadConfig } from "../../apps/api/src/config.ts";
+import { designs } from "../../apps/api/src/designs.ts";
 import { loadDemoWork } from "../../apps/api/src/demo.ts";
 import { loadDemoGoLive } from "../../apps/api/src/demo-go-live.ts";
 import { memoryStore } from "../../apps/api/src/files.ts";
@@ -126,11 +127,17 @@ try {
   check(me.roles.join() === "named_architect", "has the role the provider gave");
 
   // ---- Signing needs a sign-in from the last ten minutes, in another window.
-  const { rows } = await db.query<{ design_id: string }>(
-    "SELECT design_id FROM decision_records WHERE status = 'draft' ORDER BY id LIMIT 1",
+  const { rows } = await db.query<{ id: string; design_id: string }>(
+    "SELECT id, design_id FROM decision_records WHERE status = 'draft' ORDER BY id LIMIT 1",
   );
   const design = rows[0]?.design_id ?? "";
-  await noor.goto(`${WEB}/#/designs/${design}`);
+  // Its high finding has to be settled before anyone signs.
+  await designs(db).acceptFinding("health-assist", rows[0]?.id ?? "", "F-03", {
+    reason: "An analyst checks every draft until then.",
+    endsOn: new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10),
+    byId: "p-alex",
+  });
+  await noor.goto(`${WEB}/#/designs/${design}/sign`);
   await noor.getByRole("textbox", { name: "Your reasons" }).fill("It does its job.");
   const sign = noor.getByRole("button", { name: "Sign as Noor Haddad" });
   await sign.click();

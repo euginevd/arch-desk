@@ -49,7 +49,7 @@ function By({ page, by }: { page: ReviewedDesign; by: string }) {
       ) : (
         <AssistantMark size={26} working={review?.status === "running"} />
       )}
-      {decision?.status === "draft" && decision.says ? `${by}'s draft` : by}
+      {decision?.status === "draft" && decision.says ? `The ${by} suggests` : by}
     </p>
   );
 }
@@ -119,8 +119,7 @@ export function Decision({
     (each) => each.status === "failed" && !named.includes(each.label.toLowerCase()),
   );
   const signed = decision?.status === "signed" || decision?.status === "superseded";
-  // While it's a draft, the form has the conditions, to change.
-  const conditions = signed || !may.decide ? (decision?.says?.conditions ?? []) : [];
+  const conditions = decision?.says?.conditions ?? [];
   const todo = may.newVersion && review?.status !== "signed";
   return (
     <aside className="decision" aria-labelledby="verdict">

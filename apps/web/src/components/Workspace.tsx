@@ -127,8 +127,8 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             current: place.page.at.join("/"),
           }
         }
-        // The requester's Home is all about the chat, and so is a draft, so a second way in isn't needed.
-        assistant={route.page !== "requester" && <AskDeskButton desk={desk} />}
+        // Both of these have the chat on the page, and so does a draft, so a second way in isn't needed.
+        assistant={!["requester", "home"].includes(route.page) && <AskDeskButton desk={desk} />}
         user={<PersonMenu api={api.session} me={me} onMe={onMe} onSignedOut={onSignedOut} />}
       >
         {page ? (

@@ -61,6 +61,8 @@ export interface Page {
   portals: readonly PortalId[];
   /** The portals whose menu has it. Search and links reach the rest. */
   bar: readonly PortalId[];
+  /** The product it belongs to. It leaves the menu while that's off, and links still open it. */
+  product?: string;
   Page: ComponentType<PageProps>;
 }
 
@@ -90,7 +92,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   },
   {
     id: "home",
-    label: "Today",
+    label: "Home",
     portals: ["architect"],
     bar: ["architect"],
     icon: House,
@@ -99,14 +101,25 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   },
   {
     id: "designs",
-    label: "Designs",
+    label: "Reviews",
     portals: ["architect"],
     bar: ["architect"],
     icon: FileText,
-    shows: (me) =>
-      opens("architect", "designs.read")(me) && me.features.includes("architecture-team"),
+    product: "architecture-team",
+    shows: opens("architect", "designs.read"),
     Page: DesignsPage,
   },
+  {
+    id: "decisions",
+    label: "Decisions",
+    portals: ["architect", "admin"],
+    bar: ["architect"],
+    icon: ClipboardCheck,
+    product: "architecture-team",
+    shows: can("decisions.read"),
+    Page: DecisionsPage,
+  },
+  // Each add-on team brings its own item while an administrator has it switched on.
   {
     id: "go-live",
     label: "Go-live",
@@ -189,20 +202,16 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     shows: opens("admin", "audit.read"),
     Page: AuditPage,
   },
-  {
-    id: "decisions",
-    label: "Decisions",
-    portals: ["architect", "admin"],
-    bar: [],
-    icon: ClipboardCheck,
-    shows: can("decisions.read"),
-    Page: DecisionsPage,
-  },
 ];
 
 /** A portal's menu, for this person. */
 export const barFor = (portal: PortalId, me: Me) =>
-  MENU.filter((page) => page.bar.includes(portal) && page.shows(me));
+  MENU.filter(
+    (page) =>
+      page.bar.includes(portal) &&
+      page.shows(me) &&
+      (!page.product || me.features.includes(page.product)),
+  );
 
 /** Where a portal opens for this person: the first thing on its menu. */
 export const firstPage = (portal: PortalId, me: Me): string =>

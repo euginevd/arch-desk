@@ -76,7 +76,7 @@ function Board({ api }: PageProps) {
 
 const HAS_IT = { architect: "Named architect", agents: "Assurance Team" };
 
-/** One system as a row. Today shows the same one. */
+/** One system as a row. Home shows the same one. */
 export function goLiveRow({ design, stage, since, decision }: GoLiveRow): Work {
   const at = stepOf(stage);
   const over = at >= STEPS.length;

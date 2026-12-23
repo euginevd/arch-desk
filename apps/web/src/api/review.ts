@@ -313,6 +313,39 @@ export const DesignPageSchema = z.object({
 });
 export type ReviewedDesign = z.infer<typeof DesignPageSchema>;
 
+/** What a named architect sees beside one version: what changed, and what was decided before. */
+const BriefSchema = z.object({
+  changes: z
+    .object({
+      /** The version it's compared with. */
+      since: z.number(),
+      sections: z.array(
+        z.object({
+          heading: z.string(),
+          before: z.string().nullable(),
+          after: z.string().nullable(),
+        }),
+      ),
+      of: z.number(),
+      fixed: z.number(),
+      fresh: z.number(),
+    })
+    .nullable(),
+  precedents: z.array(
+    z.object({
+      decisionId: z.string(),
+      design: z.object({ id: z.string(), name: z.string() }),
+      result: ResultSchema,
+      by: z.string(),
+      at: z.string(),
+      finding: z.string(),
+      rule: z.string(),
+      acceptedUntil: z.string().nullable(),
+    }),
+  ),
+});
+export type DesignBrief = z.infer<typeof BriefSchema>;
+
 /** Something a person wrote on the design, to whoever is on the other side of it. */
 const WroteSchema = z.object({
   id: z.string(),
@@ -441,6 +474,8 @@ export function createReview(call: Call) {
           changes: z.array(SectionChangeSchema),
         })
         .parse(await call(at("/designs", id, "versions", String(version), "changes"))),
+    brief: async (id: string, version: number) =>
+      BriefSchema.parse(await call(at("/designs", id, "versions", String(version), "brief"))),
     carryOn: async (id: string) => {
       await call(at("/designs", id, "carry-on"), { method: "POST", json: {} });
     },

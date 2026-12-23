@@ -86,6 +86,8 @@ export interface DemoFinding {
   why: string;
   fix: string;
   by: Architect[];
+  /** Where one of them put it differently. */
+  differs?: Partial<Record<Architect, { level: Level; why: string }>>;
 }
 
 export interface DemoVersion {
@@ -295,24 +297,48 @@ const AML_CHART = [
   "  SC --> DR",
   "  DR --> CH[Checking agent]",
   "  CH --> AN((Analyst))",
+  "  CH --> ES[Evidence store]",
   "```",
 ].join("\n");
 
-/** The lead example: it's the same system in all three portals. */
-export const AML_AGENTS = {
-  name: "AML alert agents",
-  aiSystem: true,
-  text: design("AML alert agents", {
+const AML_OVERSEAS =
+  "The drafting agent uses a model hosted overseas, and is sent the customer's name.";
+const amlDesign = (model: string) =>
+  design("AML alert agents", {
     Summary:
       "Six agents gather the evidence for each anti-money laundering (AML) alert, and draft a report or a reason to close it. An analyst makes every decision, and lodges every report by hand. Today analysts spend most of their time gathering evidence while the deadline runs. The Head of financial crime owns it.",
     Diagram: `${AML_CHART}\n\n${ALERT_PATH}`,
-    Data: `${CUSTOMERS} Card and account numbers are masked to the last four digits before any agent sees them. ${PAYMENT_WORDS} ${EVIDENCE_KEPT} ${AUSTRALIA}`,
+    Data: `${CUSTOMERS} Card and account numbers are masked to the last four digits before any agent sees them. ${PAYMENT_WORDS} ${EVIDENCE_KEPT} ${model}`,
     Systems: `Case system, core banking, customer records and sanctions screening. ${CASE_ASKS} No agent has a tool to lodge a report.`,
     Security:
       "Each agent has its own identity, and can only read what its job needs. Runs are held to a step limit. One switch sends every alert straight to the analysts.",
     "Running it":
       "It starts with retail customers and one kind of alert. If an agent fails, the alert goes to an analyst, and the draft says what's missing.",
-  }),
+  });
+const amlOverseas: DemoFinding = {
+  title: "Customer names go to a model overseas",
+  rule: { id: "STD-901", words: /region|overseas|countr|sovereign|resid/i },
+  where: "Data, drafting agent",
+  quote: AML_OVERSEAS,
+  level: "high",
+  why: "The name of someone who may be reported would leave the country with every draft.",
+  fix: "Run the drafting agent's model in the home region, like the others.",
+  by: ["domain-architect", "security-architect"],
+};
+
+/** The lead example: it's the same system in all three portals. */
+export const AML_AGENTS = {
+  name: "AML alert agents",
+  aiSystem: true,
+  /** Sent back, so the one waiting to be signed is version 2. */
+  first: {
+    text: amlDesign(AML_OVERSEAS),
+    findings: [amlOverseas],
+    summary: "An analyst makes every decision. But the drafting agent's model runs overseas.",
+    sentBack: "Good idea. Move the drafting agent's model to Australia, then send it again.",
+  },
+  text: amlDesign(AUSTRALIA),
+  fixed: amlOverseas,
   threats: AML_THREATS,
   findings: [
     {
@@ -328,12 +354,18 @@ export const AML_AGENTS = {
     {
       title: "Words in a payment could steer the agents",
       rule: { id: "STD-904", words: /instruction|untrusted|inject|outside/i },
-      where: "Data, payment references",
+      where: "Data, transactions agent",
       quote: PAYMENT_WORDS,
-      level: "medium",
+      level: "high",
       why: "Anyone can type an instruction in a payment reference, and an agent could follow it.",
       fix: "Mark payment references as data, and flag any that read like an instruction.",
-      by: ["security-architect"],
+      by: ["security-architect", "solution-architect"],
+      differs: {
+        "solution-architect": {
+          level: "medium",
+          why: "An analyst checks every draft, so a wrong one would most likely be caught.",
+        },
+      },
     },
     {
       title: "The case system keeps asking for drafts",
@@ -374,7 +406,7 @@ export const AML_AGENTS = {
   ],
   /** What the architect asked about the first finding, and what the team answered. */
   messages: {
-    finding: "F-01",
+    finding: "F-02",
     asks: "I'm close to signing this. Who should own the evidence store, and how long do you need to keep the evidence?",
     answers:
       "The Head of financial crime has said yes to owning it. We'd keep evidence for seven years after an alert is closed, the same as the reports. Is that enough for a condition, or do you want it in the design first?",
@@ -439,6 +471,11 @@ export const ROSTER = {
       by: ["solution-architect"],
     },
   ] satisfies DemoFinding[],
+  condition: {
+    text: "Show that a backup of the roster can be brought back.",
+    owner: "Head of branches",
+    days: 9,
+  },
 };
 
 export const VISIT_NOTES = {

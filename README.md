@@ -125,25 +125,25 @@ There's one web app with three portals. In the demo, one made-up person works in
 | Portal | Its menu | Demo person |
 | --- | --- | --- |
 | **Requester:** send a design in and see where it's up to | Home, Designs | Sam Rivera, solution architect |
-| **Architect:** read what the agents found, then sign or send back | Today, Designs | Alex Reid, lead architect |
+| **Architect:** read what the agents found, then sign or send back | Home, Reviews, Decisions | Alex Reid, lead architect |
 | **Admin:** see how the agents do, what they cost and who did what | Overview, Agents, Standards, Security, Audit | Jordan Lee, platform administrator |
 
 The demo opens with six made-up designs, each at a different stage. This is one a named architect has signed: the decision on the right, and what the agents found on the left, each with the words it quotes and the rule it rests on.
 
 <p align="center">
-  <img src="docs/screens/design-review/design-signed-1680.png" alt="A signed design in arch-desk: two findings, each with its quote, rule and architects, beside the signed decision and its evidence pack." width="100%">
+  <img src="docs/screens/design-review/design-signed-1680.png" alt="A signed design in arch-desk: its diagram with a finding pinned on it and what matters, beside the signed decision and its evidence pack." width="100%">
 </p>
 
 <details>
 <summary><b>More screens:</b> sign-in, and the pages of each portal</summary>
 
-| Sign-in, to the Architect portal | Today, for a named architect |
+| Sign-in, to the Architect portal | Home, for a named architect |
 | --- | --- |
-| <img src="docs/screens/design-review/sign-in-1680.png" alt="The Architect portal's sign-in page, with a button to try it as Alex."> | <img src="docs/screens/design-review/home-1680.png" alt="Today, with what is waiting on the architect."> |
+| <img src="docs/screens/design-review/sign-in-1680.png" alt="The Architect portal's sign-in page, with a button to try it as Alex."> | <img src="docs/screens/design-review/home-1680.png" alt="Home, with the next decision as a question and what else is waiting on the architect."> |
 
-| Designs | Decisions |
+| Reviews | Decisions |
 | --- | --- |
-| <img src="docs/screens/design-review/designs-1680.png" alt="The Designs board, with a column for each stage."> | <img src="docs/screens/design-review/decisions-1680.png" alt="The decision log, with exceptions that end soon at the top."> |
+| <img src="docs/screens/design-review/designs-1680.png" alt="Reviews, with the designs that need the architect first."> | <img src="docs/screens/design-review/decisions-1680.png" alt="Decisions, with the conditions to follow up at the top."> |
 
 | Home, for a requester | Overview, for an administrator |
 | --- | --- |
@@ -199,7 +199,7 @@ The last column says which controls are tested in code today, and which are plan
 | --- | --- | --- |
 | Bounded autonomy | The engine sets every step. An agent can't choose what runs next | Tested |
 | Least privilege | Each agent gets only its own tools. A repository token is read only, for one repository | Tested |
-| Untrusted input | Text from a target or a repository reaches the model marked as data | Tested, with <!-- count:safety -->7<!-- /count --> safety tests |
+| Untrusted input | Text from a target or a repository reaches the model marked as data | Tested, with <!-- count:safety -->6<!-- /count --> safety tests |
 | First gate | Code checks everything typed or uploaded before a model reads it. New wording can still get past | Tested, against 144 attacks and 60 ordinary documents |
 | Checked answers | Code checks the shape of every answer, and that every test, threat and control it names exists | Tested |
 | Human oversight | The architect accepts the test plan, confirms findings and signs on a sign-in from the last 10 minutes | Tested |

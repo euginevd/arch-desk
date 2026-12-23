@@ -78,7 +78,7 @@ describe("comments on a design", () => {
     const send = vi.fn<ReviewApi["comment"]>(() => Promise.resolve());
     send.mockRejectedValueOnce(new ApiError(409, "Version 2 has come in."));
     const api = await openPage(alex, [], { comment: send });
-    tab("Design");
+    tab(/^(Full design|Design)$/);
     fireEvent.click(await select(QUOTE));
     expect(within(data()).getByText(QUOTE)).toBeInTheDocument();
     write("Your comment", " Can we mask it? ");
@@ -99,7 +99,7 @@ describe("comments on a design", () => {
 
   it("can be on a whole section, with only a keyboard, and be let go", async () => {
     const api = await openPage(sam, []);
-    tab("Design");
+    tab(/^(Full design|Design)$/);
     press("Comment on the whole of Data");
     expect(screen.getByLabelText("Your comment")).toHaveFocus();
     press("Cancel", data());
@@ -117,7 +117,7 @@ describe("comments on a design", () => {
 
   it("show beside their section, are read by being seen, and take a reply", async () => {
     const api = await openPage(sam, [comment()]);
-    tab("Design");
+    tab(/^(Full design|Design)$/);
     const card = await within(data()).findByRole("article", { name: `Comment on: ${QUOTE}` });
     expect(card).toHaveTextContent("Alex Reid");
     await waitFor(() => {
@@ -138,7 +138,7 @@ describe("comments on a design", () => {
   it("hide once resolved, until they're asked for", async () => {
     const resolved = { by: "Sam Rivera", at: "2026-12-20T02:00:00.000Z" };
     const api = await openPage(alex, [comment({ resolved })]);
-    tab("Design");
+    tab(/^(Full design|Design)$/);
     const show = await screen.findByRole("button", { name: "Show 1 resolved comment" });
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
     fireEvent.click(show);
@@ -164,7 +164,7 @@ describe("comments on a design", () => {
       {},
       design({ version: 2, shown: 2 }),
     );
-    tab("Design");
+    tab(/^(Full design|Design)$/);
     expect(await within(data()).findByRole("article")).toHaveTextContent(
       "These words have changed since version 1.",
     );
@@ -190,12 +190,12 @@ describe("comments on a design", () => {
     await waitFor(() => {
       expect(card).toHaveFocus();
     });
-    expect(screen.getByRole("tab", { name: "Design", selected: true })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Full design", selected: true })).toBeInTheDocument();
   });
 
   it("are only for reading on an older version", async () => {
     await openPage(alex, [comment()], {}, design({ version: 2 }), "designs/D-1/1");
-    tab("Design");
+    tab(/^(Full design|Design)$/);
     await within(data()).findByRole("article");
     expect(screen.queryByRole("button", { name: /Comment on the whole/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Reply|Resolve/ })).not.toBeInTheDocument();

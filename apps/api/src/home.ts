@@ -1,9 +1,10 @@
-import type { Task } from "@arch-desk/schemas";
+import type { DesignResult, Task } from "@arch-desk/schemas";
 import { agentLabel, agentName, toAdd } from "./board.ts";
 import { comments } from "./comments.ts";
 import { conversation, type TeamAsks } from "./conversation.ts";
 import type { Db } from "./db.ts";
 import { type DesignSummary, designs, type ExceptionView, type Handed } from "./designs.ts";
+import { type ConditionView, followUp, type Pattern } from "./follow-up.ts";
 import { register, type RegisterRow } from "./register.ts";
 import { type GoLiveRow, goLivePages } from "./go-live-pages.ts";
 import type { Worker } from "./roles.ts";
@@ -40,20 +41,40 @@ export interface JustFinished {
   at: string;
 }
 
+/** A draft this person can sign, with what the decision turns on. */
+export interface ToSign extends DesignSummary {
+  draft: {
+    result: DesignResult;
+    summary: string;
+    conditions: number;
+    /** The most serious finding that's still open. */
+    weigh: string | null;
+    /** What the version before had, and this one fixed. */
+    fixed: string[];
+  } | null;
+}
+
 export interface Home {
   projectTeam: { waiting: TeamTask[]; designs: DesignSummary[] } | null;
   namedArchitect: {
     /** Drafts this person can sign. One they submitted isn't here. */
-    toSign: DesignSummary[];
+    toSign: ToSign[];
+    /** Reviews that stopped part way. A named architect can carry each one on. */
+    stopped: DesignSummary[];
     /** Teams whose last message no architect has answered, and this person hasn't opened. */
     messages: TeamAsks[];
     /** Ending within 30 days, then the ones that have ended. */
     exceptions: ExceptionView[];
+    /** Late or due within two weeks, then the rest. The ones that are done aren't here. */
+    conditions: ConditionView[];
+    /** The rule that the most designs have broken lately, when there's more than one design. */
+    pattern: Pattern | null;
     /** Systems on their way to going live that wait for a named architect. */
     goLive: GoLiveRow[];
     figures: {
       underWay: number;
       stuck: number;
+      withTeams: number;
       exceptionsEnding: number;
       signedThisMonth: number;
     };
@@ -261,9 +282,41 @@ export function home(db: Db, practice = false) {
     return [...newest.values()].sort((a, b) => a.at.localeCompare(b.at));
   }
 
+  /** Late ones first, then the most serious, then the ones with the least time left. */
+  async function toSign(orgId: string, drafted: readonly DesignSummary[]): Promise<ToSign[]> {
+    const risk = ({ serious }: DesignSummary) => (serious.high ? 0 : serious.medium ? 1 : 2);
+    const late = ({ answerIn }: DesignSummary) => ((answerIn ?? 0) < 0 ? 0 : 1);
+    const sorted = [...drafted].sort(
+      (a, b) => late(a) - late(b) || risk(a) - risk(b) || Date.parse(a.since) - Date.parse(b.since),
+    );
+    return Promise.all(
+      sorted.map(async (each) => {
+        const [found, findings] = await Promise.all([
+          each.decision && store.decision(orgId, each.decision.id),
+          each.review ? store.findings(each.review.id) : [],
+        ]);
+        const open = (level: string) =>
+          findings.find((finding) => finding.status === "open" && finding.level === level);
+        return {
+          ...each,
+          draft: found && {
+            result: found.record.result,
+            summary: found.record.summary,
+            conditions: found.record.conditions.length,
+            weigh: (open("high") ?? open("medium"))?.title ?? null,
+            fixed: findings.flatMap((finding) =>
+              finding.status === "fixed" ? [finding.title] : [],
+            ),
+          },
+        };
+      }),
+    );
+  }
+
   async function architectHome(worker: Worker, all: DesignSummary[], goLive: GoLiveRow[]) {
     const { orgId } = worker;
-    const [exceptions, signed, own, messages] = await Promise.all([
+    const after = followUp(db);
+    const [exceptions, signed, own, messages, conditions, patterns] = await Promise.all([
       store.exceptions(orgId),
       db.query<{ n: number }>(
         `SELECT count(*)::int AS n FROM decision_records
@@ -277,19 +330,28 @@ export function home(db: Db, practice = false) {
         [orgId, worker.id],
       ),
       asking(worker),
+      after.conditions(orgId),
+      after.patterns(orgId),
     ]);
     const mine = new Set(own.rows.map((row) => row.design_id));
     const ending = exceptions.filter((each) => each.state === "ending");
     return {
-      toSign: all.filter((each) => each.review?.status === "drafted" && !mine.has(each.id)),
+      toSign: await toSign(
+        orgId,
+        all.filter((each) => each.review?.status === "drafted" && !mine.has(each.id)),
+      ),
+      stopped: all.filter((each) => each.review?.status === "stopped"),
       messages,
       exceptions: [...ending, ...exceptions.filter((each) => each.state === "ended")],
+      conditions: conditions.filter((each) => each.state !== "done"),
+      pattern: patterns[0] ?? null,
       goLive: goLive.filter((each) => each.stage.waitingOn === "architect"),
       figures: {
         underWay: all.filter((each) =>
           ["queued", "running"].includes(each.review?.status ?? "none"),
         ).length,
         stuck: all.filter((each) => each.stuck).length,
+        withTeams: all.filter((each) => each.who.turn === "project-team").length,
         exceptionsEnding: ending.length,
         signedThisMonth: signed.rows[0]?.n ?? 0,
       },

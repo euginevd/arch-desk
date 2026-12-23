@@ -1,5 +1,6 @@
 import type { Tone } from "@arch-desk/ui";
 import type { DesignFinding, DesignPart, Me, ReviewedDesign } from "../../api";
+import { inWords } from "../../review-words";
 import { when } from "../../when";
 
 // What the review page says and lets this person do, worked out from what the server sent. The
@@ -28,8 +29,8 @@ export const PART: Record<DesignPart, string> = {
   systems: "systems",
 };
 export const RESULT = {
-  approve: "Approve",
-  "approve-with-conditions": "Approve with conditions",
+  approve: "Sign",
+  "approve-with-conditions": "Sign with conditions",
   "send-back": "Send back",
 } as const;
 
@@ -138,7 +139,7 @@ export function headline(page: ReviewedDesign, may: May): Headline {
         title:
           decision?.status === "superseded"
             ? "Signed, then replaced by a later decision."
-            : `Signed${decision?.says?.conditions.length ? `, with ${plural(decision.says.conditions.length, "condition")}` : ""}. The team can build it.`,
+            : `Signed${decision?.says?.conditions.length ? `, with ${inWords(decision.says.conditions.length, "condition")}` : ""}. The team can build it.`,
         reason: decision?.decided?.reasons ?? "",
       };
     case "drafted": {
@@ -152,9 +153,9 @@ export function headline(page: ReviewedDesign, may: May): Headline {
       }
       const conditions = says.conditions.length;
       const title = {
-        approve: "Approve.",
-        "approve-with-conditions": `Approve with ${plural(conditions, "condition")}.`,
-        "send-back": "Send back.",
+        approve: "Sign it.",
+        "approve-with-conditions": `Sign it, with ${inWords(conditions, "condition")}.`,
+        "send-back": "Send it back.",
       }[says.result];
       return { by: chief, title, reason: says.summary };
     }

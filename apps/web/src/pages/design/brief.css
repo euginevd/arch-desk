@@ -1,0 +1,487 @@
+/* An architect's way in to one design: its header, the brief, and what sits beside it. */
+
+.desk-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-bottom: 20px;
+}
+
+.desk-head .page-head {
+  min-width: 0;
+  margin: 0;
+}
+
+.desk-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+}
+
+.desk-head .tabs {
+  flex-wrap: nowrap;
+  gap: 2px;
+  max-width: 100%;
+  margin: 0;
+  padding: 4px;
+  overflow-x: auto;
+  border-radius: 14px;
+  background: var(--soft);
+}
+
+.desk-head .tab {
+  flex: none;
+}
+
+.desk-grid > .design-main > .notice {
+  margin-bottom: 14px;
+}
+
+.desk-tab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.desk-tab [role="tabpanel"] {
+  flex: 1;
+}
+
+.desk-tab:not(.open) [role="tabpanel"] {
+  padding: 24px 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.desk-beside {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+
+.desk-beside .decision {
+  position: static;
+  max-height: none;
+}
+
+.decide {
+  padding-bottom: 6px;
+}
+
+.decide > span {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+/* ---------- What it is, and what changed ---------- */
+
+.brief-card {
+  padding: 20px 24px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.brief-lede {
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.brief-card .chart {
+  overflow: visible; /* a pin can sit over the edge */
+  margin: 16px auto 4px;
+}
+
+.since {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.brief-lede + .since {
+  margin-top: 10px;
+}
+
+.since b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.since .link-button {
+  margin-left: auto;
+  font-size: inherit;
+}
+
+.since-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-2);
+  font-size: var(--text-small);
+}
+
+.since-list li {
+  display: grid;
+  gap: 6px;
+}
+
+.since-list b {
+  font-weight: 600;
+}
+
+.since-list del,
+.since-list ins {
+  padding: 9px 13px;
+  border-radius: var(--radius-field);
+  text-decoration: none;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.since-list del {
+  background: var(--bad-tint);
+  color: var(--ink-2);
+}
+
+.since-list ins {
+  background: var(--good-tint);
+}
+
+.chart-pin circle {
+  stroke: var(--bg);
+  stroke-width: 2.5;
+}
+
+.chart-pin text {
+  fill: var(--bg);
+  font-size: 15.5px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.chart-pin-bad circle {
+  fill: var(--bad);
+}
+
+.chart-pin-warn circle {
+  fill: var(--warn);
+}
+
+.chart-pin-good circle {
+  fill: var(--good);
+}
+
+/* ---------- What matters ---------- */
+
+.brief-head {
+  margin: 20px 0 10px;
+  font-size: 1rem;
+}
+
+.brief section:first-child .brief-head {
+  margin-top: 0;
+}
+
+.brief-head small {
+  margin-left: 8px;
+  color: var(--ink-3);
+  font-size: var(--text-label);
+  font-weight: 400;
+}
+
+.matters {
+  display: grid;
+  gap: 8px;
+}
+
+.matter {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.matter[open].matter-high {
+  border-color: var(--bad-edge);
+}
+
+.matter[open].matter-medium {
+  border-color: var(--warn-edge);
+}
+
+.matter summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 8px 20px;
+  border-radius: inherit;
+  list-style: none;
+  cursor: pointer;
+}
+
+.matter summary::-webkit-details-marker {
+  display: none;
+}
+
+.matter summary b {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.matter summary .badge {
+  flex: none;
+}
+
+.matter summary > svg {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-3);
+  transition: transform 0.2s var(--ease);
+}
+
+.matter[open] summary > svg {
+  transform: rotate(180deg);
+}
+
+.matter.shut summary b {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.pin {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  color: var(--bg);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.pin-bad {
+  background: var(--bad);
+}
+
+.pin-warn {
+  background: var(--warn);
+}
+
+.pin-good {
+  background: var(--good);
+}
+
+.pin-done {
+  background: var(--good-tint);
+  color: var(--good);
+}
+
+.matter-body {
+  display: grid;
+  gap: 14px;
+  padding: 0 20px 20px 57px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.matter-quote {
+  padding-left: 14px;
+  border-left: 3px solid var(--line-3);
+}
+
+.matter-high .matter-quote {
+  border-color: var(--bad-edge);
+}
+
+.matter-medium .matter-quote {
+  border-color: var(--warn-edge);
+}
+
+.matter-quote small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.matter-quote q {
+  color: var(--ink);
+  font: 400 1.1rem/1.4 var(--font-head);
+}
+
+.matter-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-top: 5px;
+  font-size: var(--text-label);
+}
+
+.matter-from .link-button {
+  font-size: inherit;
+}
+
+.matter-from a {
+  color: var(--acc-d);
+}
+
+.matter-fix b {
+  margin-right: 10px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.matter-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+}
+
+.matter-split > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 16px;
+}
+
+.matter-split > div + div {
+  border-left: 1px solid var(--line-2);
+}
+
+.matter-split > div > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+
+.matter-split .badge {
+  width: fit-content;
+}
+
+.matter-split .agent-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.matter-split p {
+  grid-column: 1 / -1;
+  font-size: var(--text-control);
+}
+
+.matter-body .found-by {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.matter-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.brief-low {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin: 14px 20px 0;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
+.brief-low .link-button {
+  font-size: inherit;
+}
+
+/* ---------- How the same gap was decided before ---------- */
+
+.precedents {
+  padding: 16px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.precedents h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 20px 8px;
+  font-size: var(--text-h2);
+}
+
+.precedents h2 svg {
+  color: var(--ink-3);
+}
+
+.precedents li + li {
+  border-top: 1px solid var(--line-2);
+}
+
+.precedents a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 11px 20px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.precedents a:hover {
+  background: var(--bg-hover);
+}
+
+.precedents b {
+  font-weight: 600;
+}
+
+.precedents small {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+@media (max-width: 960px) {
+  .desk-grid {
+    gap: 18px;
+  }
+
+  .desk-grid .design-main {
+    display: flex;
+  }
+
+  .desk-beside .decision {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .matter-body {
+    padding-left: 20px;
+  }
+
+  .matter-split > div + div {
+    border-top: 1px solid var(--line-2);
+    border-left: 0;
+  }
+}
