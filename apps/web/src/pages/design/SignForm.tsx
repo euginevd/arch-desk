@@ -1,8 +1,6 @@
 import {
-  AssistantMark,
   Button,
   Dialog,
-  Drawer,
   ErrorNotice,
   Field,
   Input,
@@ -10,16 +8,18 @@ import {
   Notice,
   Textarea,
 } from "@arch-desk/ui";
-import { type SubmitEvent, useState } from "react";
+import { type SubmitEvent, useEffect, useState } from "react";
 import {
   ApiError,
   type DesignCondition,
   type DesignDraft,
+  type DesignFinding,
   type DesignResult,
   problem,
   type ReviewApi,
   type ReviewedDesign,
 } from "../../api";
+import { day } from "../../when";
 import { dateBox, RESULT } from "./words";
 
 interface Row extends DesignCondition {
@@ -63,7 +63,7 @@ function Conditions({
         const started = Boolean(row.text || row.owner || row.dueOn) || (needed && i === 0);
         return (
           <div key={row.key} className="sign-condition">
-            <Field label={`Condition ${String(i + 1)}: what has to be done`} className="wide">
+            <Field label={`Condition ${String(i + 1)}`} className="wide">
               <Textarea
                 rows={2}
                 required={started}
@@ -119,52 +119,104 @@ function Conditions({
   );
 }
 
-interface SignPanelProps {
+/** Asks before a link takes the person away from words they haven't sent. */
+function useLeaving(dirty: boolean) {
+  const [to, setTo] = useState<string | null>(null);
+  useEffect(() => {
+    if (!dirty) return;
+    const click = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest("a[href^='#/']") : null;
+      const page = link?.getAttribute("href");
+      if (!page || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setTo(page);
+    };
+    const unload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    document.addEventListener("click", click, true);
+    window.addEventListener("beforeunload", unload);
+    return () => {
+      document.removeEventListener("click", click, true);
+      window.removeEventListener("beforeunload", unload);
+    };
+  }, [dirty]);
+  return { to, setTo };
+}
+
+/** Accept a finding until a date, instead of having it fixed first. Each one is a record. */
+function Exceptions({
+  findings,
+  onAccept,
+}: {
+  findings: readonly DesignFinding[];
+  onAccept: (finding: DesignFinding) => void;
+}) {
+  const accepted = findings.filter((each) => each.status === "accepted");
+  // A low finding is only advice, so there's nothing to accept.
+  const open = findings.filter((each) => each.status === "open" && each.level !== "low");
+  if (!accepted.length && !open.length) return null;
+  return (
+    <section className="sign-exceptions" aria-labelledby="sign-exceptions">
+      <h3 id="sign-exceptions">Exceptions</h3>
+      <ul>
+        {accepted.map((each) => (
+          <li key={each.id}>
+            <span>{each.title}</span>
+            <small>{each.exception ? `Until ${day(each.exception.endsOn)}` : "Accepted"}</small>
+          </li>
+        ))}
+        {open.map((each) => (
+          <li key={each.id}>
+            <span>{each.title}</span>
+            <LinkButton
+              aria-label={`Accept ${each.id} until a date`}
+              onClick={() => {
+                onAccept(each);
+              }}
+            >
+              Accept until a date
+            </LinkButton>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+interface SignFormProps {
   api: ReviewApi;
   page: ReviewedDesign;
   /** The person's name, as it will be on the record. */
   name: string;
-  /** Opened from Send back, so that's picked already. */
-  sendBack: boolean;
-  onClose: () => void;
+  /** Opens a finding, ready to accept it. */
+  onAccept: (finding: DesignFinding) => void;
   /** Reads the design again. */
   reload: () => Promise<void>;
-  /** Says what was done, and closes this. */
+  /** Says what was done. */
   onDecided: (says: string) => Promise<void>;
 }
 
-/** The draft, to edit, then sign or send back. The server checks all of it again. */
-export function SignPanel({
-  api,
-  page,
-  name,
-  sendBack,
-  onClose,
-  reload,
-  onDecided,
-}: SignPanelProps) {
-  const { decision, review } = page;
+/** The decision, always beside the evidence. The server checks all of it again. */
+export function SignForm(props: SignFormProps) {
+  const { decision, review } = props.page;
   const says = decision?.says;
   if (!decision || !says || !review) return null;
-  return (
-    <SignForm
-      {...{ api, page, name, sendBack, onClose, reload, onDecided, decision, says, review }}
-    />
-  );
+  return <Form key={decision.id} {...{ ...props, decision, says, review }} />;
 }
 
-function SignForm({
+function Form({
   api,
   page,
   name,
-  sendBack,
-  onClose,
+  onAccept,
   reload,
   onDecided,
   decision,
   says,
   review,
-}: SignPanelProps & {
+}: SignFormProps & {
   decision: NonNullable<ReviewedDesign["decision"]>;
   says: DesignDraft;
   review: NonNullable<ReviewedDesign["review"]>;
@@ -176,17 +228,12 @@ function SignForm({
   const [base, setBase] = useState(decision.revision);
   const [saved, setSaved] = useState(says);
   const [result, setResult] = useState<DesignResult>(
-    sendBack
-      ? "send-back"
-      : medium && says.result === "approve"
-        ? "approve-with-conditions"
-        : says.result,
+    medium && says.result === "approve" ? "approve-with-conditions" : says.result,
   );
   const [reasons, setReasons] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [leaving, setLeaving] = useState(false);
 
   const change = (part: Partial<Words>) => {
     setWords({ ...words, ...part });
@@ -198,8 +245,9 @@ function SignForm({
     !same(words.openPoints, start.openPoints) ||
     !same(words.tradeOffs, start.tradeOffs) ||
     !same(filled(words.conditions), filled(start.conditions));
-  /** Someone else saved after these words were loaded. */
-  const theirs = decision.revision > base ? says : null;
+  const { to: leaving, setTo: setLeaving } = useLeaving(dirty || Boolean(reasons.trim()));
+  /** The draft moved on after these words were loaded, and there are words here to lose. */
+  const theirs = decision.revision > base && dirty ? says : null;
   const { blocks } = decision;
   const blocked = result !== "send-back" && blocks.length > 0;
 
@@ -209,6 +257,8 @@ function SignForm({
     setBase(decision.revision);
     setError(null);
   };
+  // Accepting a finding moves the draft on too. With nothing typed, the new one just shows.
+  if (decision.revision > base && !dirty && !busy) useTheirs();
   const keepMine = () => {
     // An open point that's gone since can't be saved, so theirs stand when the number differs.
     if (words.openPoints.length !== says.openPoints.length) {
@@ -296,21 +346,16 @@ function SignForm({
       await onDecided(`Signed the decision for ${page.name}`);
     });
   };
-  const close = () => {
-    if (dirty || reasons.trim()) setLeaving(true);
-    else onClose();
-  };
-  const { source, version } = review.rules;
   const off = busy || theirs !== null;
 
   return (
-    <Drawer title="Sign the design decision" mark={<AssistantMark size={24} />} onClose={close}>
+    <>
       <form className="sign-form" aria-label="The decision" onSubmit={submit}>
         {theirs && (
           <Notice tone="warn" role="alert">
             <p>
-              <b>Someone changed this draft after you opened it.</b> Your words are still here.
-              Nothing is saved until you choose.
+              <b>This draft changed after you opened it.</b> Your words are still here. Nothing is
+              saved until you choose.
             </p>
             <details>
               <summary>Read theirs</summary>
@@ -333,84 +378,8 @@ function SignForm({
             </span>
           </Notice>
         )}
-        <dl className="kv">
-          <dt>Design</dt>
-          <dd>
-            {page.name}, version {page.shown}
-          </dd>
-          <dt>Rules</dt>
-          <dd>
-            {source}
-            {version !== null && `, version ${String(version)}`}
-          </dd>
-          <dt>Agents</dt>
-          <dd>All five, versions recorded</dd>
-        </dl>
-
-        <Field label="Summary">
-          <Textarea
-            rows={4}
-            required
-            maxLength={4000}
-            value={words.summary}
-            onChange={(event) => {
-              change({ summary: event.target.value });
-            }}
-          />
-        </Field>
-
-        {saved.openPoints.length > 0 && (
-          <fieldset>
-            <legend>Open points</legend>
-            {saved.openPoints.map((point, i) => {
-              const label = `${{ disagreement: "The architects disagree", "open-finding": "Still open", gap: "Missing from the review" }[point.kind]}${point.findingId ? `, ${point.findingId}` : ""}`;
-              return (
-                <Field key={`${point.kind} ${String(i)}`} label={label}>
-                  <Textarea
-                    rows={2}
-                    required
-                    maxLength={4000}
-                    readOnly={point.kind === "gap"}
-                    value={words.openPoints[i] ?? ""}
-                    onChange={(event) => {
-                      change({
-                        openPoints: words.openPoints.map((each, n) =>
-                          n === i ? event.target.value : each,
-                        ),
-                      });
-                    }}
-                  />
-                </Field>
-              );
-            })}
-          </fieldset>
-        )}
-
-        {words.tradeOffs.length > 0 && (
-          <fieldset>
-            <legend>Trade-offs</legend>
-            {words.tradeOffs.map((each, i) => (
-              <Field key={i} label={`${each.option}${each.chosen ? " (chosen)" : ""}`}>
-                <Textarea
-                  rows={2}
-                  required
-                  maxLength={4000}
-                  value={each.why}
-                  onChange={(event) => {
-                    change({
-                      tradeOffs: words.tradeOffs.map((old, n) =>
-                        n === i ? { ...old, why: event.target.value } : old,
-                      ),
-                    });
-                  }}
-                />
-              </Field>
-            ))}
-          </fieldset>
-        )}
-
-        <fieldset className="choices">
-          <legend>Your decision</legend>
+        <fieldset className="choices sign-choices">
+          <legend className="visually-hidden">Your decision</legend>
           {(["approve", "approve-with-conditions", "send-back"] as const).map((each) => (
             <label key={each}>
               <input
@@ -441,9 +410,10 @@ function SignForm({
             }}
           />
         )}
+        <Exceptions findings={review.findings} onAccept={onAccept} />
         <Field
           label={result === "send-back" ? "What has to change, and why" : "Your reasons"}
-          hint="Needed before you decide. They go on the record, in your name."
+          hint="They go on the record, in your name."
         >
           <Textarea
             rows={3}
@@ -455,7 +425,80 @@ function SignForm({
           />
         </Field>
 
-        {blocks.length > 0 && (
+        <details
+          className="sign-edit"
+          // A box that isn't right can't be shown while this is folded.
+          onInvalidCapture={(event) => {
+            event.currentTarget.open = true;
+          }}
+        >
+          <summary>Edit the draft&apos;s words</summary>
+          <div>
+            <Field label="Summary">
+              <Textarea
+                rows={4}
+                required
+                maxLength={4000}
+                value={words.summary}
+                onChange={(event) => {
+                  change({ summary: event.target.value });
+                }}
+              />
+            </Field>
+
+            {saved.openPoints.length > 0 && (
+              <fieldset>
+                <legend>Open points</legend>
+                {saved.openPoints.map((point, i) => {
+                  const label = `${{ disagreement: "The architects disagree", "open-finding": "Still open", gap: "Missing from the review" }[point.kind]}${point.findingId ? `, ${point.findingId}` : ""}`;
+                  return (
+                    <Field key={`${point.kind} ${String(i)}`} label={label}>
+                      <Textarea
+                        rows={2}
+                        required
+                        maxLength={4000}
+                        readOnly={point.kind === "gap"}
+                        value={words.openPoints[i] ?? ""}
+                        onChange={(event) => {
+                          change({
+                            openPoints: words.openPoints.map((each, n) =>
+                              n === i ? event.target.value : each,
+                            ),
+                          });
+                        }}
+                      />
+                    </Field>
+                  );
+                })}
+              </fieldset>
+            )}
+
+            {words.tradeOffs.length > 0 && (
+              <fieldset>
+                <legend>Trade-offs</legend>
+                {words.tradeOffs.map((each, i) => (
+                  <Field key={i} label={`${each.option}${each.chosen ? " (chosen)" : ""}`}>
+                    <Textarea
+                      rows={2}
+                      required
+                      maxLength={4000}
+                      value={each.why}
+                      onChange={(event) => {
+                        change({
+                          tradeOffs: words.tradeOffs.map((old, n) =>
+                            n === i ? { ...old, why: event.target.value } : old,
+                          ),
+                        });
+                      }}
+                    />
+                  </Field>
+                ))}
+              </fieldset>
+            )}
+          </div>
+        </details>
+
+        {blocks.length > 0 && result !== "send-back" && (
           <Notice tone="warn" id="why-not">
             <b>It can&apos;t be signed yet.</b>
             {blocks.map((block) => (
@@ -469,12 +512,7 @@ function SignForm({
             {note}
           </Notice>
         )}
-        <p className="muted small">
-          {result === "send-back"
-            ? "The draft and its findings stay on the record. A new version starts again at intake."
-            : "Once you sign, this record is locked. A later change makes a new one. Signing needs a sign-in from the last 10 minutes."}
-        </p>
-        <div className="actions">
+        <div className="sign-foot">
           <Button
             type="submit"
             value="decide"
@@ -488,25 +526,39 @@ function SignForm({
           >
             {result === "send-back" ? "Send back" : `Sign as ${name}`}
           </Button>
-          <Button type="submit" value="save" variant="secondary" disabled={off || !dirty}>
-            Save the draft
-          </Button>
+          {dirty && (
+            <Button type="submit" value="save" variant="secondary" disabled={off}>
+              Save the draft
+            </Button>
+          )}
+          <small>
+            {result === "send-back"
+              ? "The findings stay on the record. A new version starts again at intake."
+              : "Signing locks this record."}
+          </small>
         </div>
       </form>
-      {leaving && (
+      {leaving !== null && (
         <Dialog
           title="Leave without saving?"
           onClose={() => {
-            setLeaving(false);
+            setLeaving(null);
           }}
           actions={
             <>
-              <Button onClick={onClose}>Leave</Button>
+              <Button
+                onClick={() => {
+                  setLeaving(null);
+                  window.location.hash = leaving;
+                }}
+              >
+                Leave
+              </Button>
               <Button
                 variant="secondary"
                 data-autofocus
                 onClick={() => {
-                  setLeaving(false);
+                  setLeaving(null);
                 }}
               >
                 Keep editing
@@ -517,6 +569,6 @@ function SignForm({
           <p>What you&apos;ve changed here isn&apos;t saved.</p>
         </Dialog>
       )}
-    </Drawer>
+    </>
   );
 }

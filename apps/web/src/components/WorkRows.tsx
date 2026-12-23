@@ -95,27 +95,25 @@ export function WorkRows({
   );
 }
 
-/** How far a design has come. An AI system has go-live testing after its design is signed. */
+/** How far a design has come: intake, the architects, then signed. */
 export function Strip({
   at,
-  aiSystem,
   says = true,
 }: {
   at: Standing;
-  aiSystem: boolean;
   /** Off where the words around it already say the stage. */
   says?: boolean;
 }) {
   return (
     <>
       <span className="strip" aria-hidden="true">
-        {Array.from({ length: aiSystem ? 5 : 3 }, (_, step) => (
+        {Array.from({ length: 3 }, (_, step) => (
           <i
             key={step}
             className={
               step < at.stage
                 ? "strip-done"
-                : step > at.stage || at.stage > 2
+                : step > at.stage
                   ? undefined
                   : at.stopped
                     ? "strip-stopped"
@@ -137,11 +135,11 @@ export function designRow(design: DesignSummary, signs: boolean, page = "designs
     href: href(page, design.id),
     id: design.id,
     title: design.name,
-    sub: `${design.aiSystem ? "AI system: design and go-live" : "Design only"}, ${design.team.name}`,
+    sub: `${design.team.name}${design.aiSystem ? ", AI system" : ""}`,
     why: at.why,
     by: at.by,
     agent: /^(Intake|Architecture|Chief)/.test(at.by),
     badge: at.badge,
-    stage: <Strip at={at} aiSystem={design.aiSystem} />,
+    stage: <Strip at={at} />,
   };
 }

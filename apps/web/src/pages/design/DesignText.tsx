@@ -1,10 +1,10 @@
-import { Badge, Button, Notice, Panel, StatusBadge } from "@arch-desk/ui";
+import { Badge, Notice } from "@arch-desk/ui";
 import { memo } from "react";
 import type { DesignFinding, DesignSection, ReviewedDesign } from "../../api";
 import { day } from "../../when";
 import { FindingButton } from "./AgentLanes";
 import { Markdown } from "./Markdown";
-import { agentLabel, list, plural } from "./words";
+import { agentLabel, list } from "./words";
 
 export const sectionId = (id: string) => `design-${id}`;
 
@@ -68,38 +68,16 @@ interface DesignTextProps {
   /** The finding that's open, to mark its words. */
   open: DesignFinding | null;
   onOpen: (finding: DesignFinding) => void;
-  /** Records a problem the agents missed. Left out when this person can't. */
-  onMissed?: () => void;
 }
 
 /** The design's own words, with each finding beside the part it's about. */
-export function DesignText({ page, open, onOpen, onMissed }: DesignTextProps) {
+export function DesignText({ page, open, onOpen }: DesignTextProps) {
   const findings = page.review?.findings ?? [];
   const known = new Set(page.sections.map((each) => each.id));
   const whole = findings.filter((each) => !each.section || !known.has(each.section));
   return (
-    <Panel
-      className="design-text"
-      title="The design"
-      note={
-        <>
-          {from(page)}
-          {findings.length > 0 && (
-            <StatusBadge status="open">
-              {plural(findings.filter((f) => f.status === "open").length, "open finding")}
-            </StatusBadge>
-          )}
-        </>
-      }
-      actions={
-        onMissed &&
-        !page.textDeleted && (
-          <Button variant="secondary" small onClick={onMissed}>
-            Record a missed problem
-          </Button>
-        )
-      }
-    >
+    <section className="design-text" aria-label="The design">
+      <p className="design-from">{from(page)}</p>
       {page.textDeleted && (
         <Notice tone="info">
           The design&apos;s words and files were deleted on {day(page.textDeleted.at)}, because your
@@ -138,6 +116,6 @@ export function DesignText({ page, open, onOpen, onMissed }: DesignTextProps) {
           </section>
         );
       })}
-    </Panel>
+    </section>
   );
 }

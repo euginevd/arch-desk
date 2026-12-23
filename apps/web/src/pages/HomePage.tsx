@@ -1,18 +1,6 @@
-import {
-  Button,
-  EmptyState,
-  ErrorNotice,
-  Loading,
-  Notice,
-  PageHeader,
-  Skeleton,
-} from "@arch-desk/ui";
-import { type ReactNode, useState } from "react";
-import type { Home, Me } from "../api";
-import { AskBox } from "../components/AskBox";
-import { SubmitDesign } from "../components/SubmitDesign";
-import { designRow, ListHead, WorkRows } from "../components/WorkRows";
-import { count, isMoving } from "../design-words";
+import { ErrorNotice, Loading, PageHeader, Skeleton } from "@arch-desk/ui";
+import type { Home } from "../api";
+import { ListHead, WorkRows } from "../components/WorkRows";
 import { greeting } from "../greeting";
 import type { PageProps } from "../menu";
 import { href } from "../route";
@@ -20,186 +8,66 @@ import { useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
 import { Brief } from "./home/Brief";
 import { type Figure, Figures } from "./home/Figures";
-import { Folded } from "./home/Folded";
 import { JustFinished } from "./home/JustFinished";
-import { signedRow, waitingRows } from "./home/waiting";
+import { waitingRows } from "./home/waiting";
 import "./HomePage.css";
 
-const sendsDesigns = (me: Me) => me.can.includes("designs.submit");
-const asks = (me: Me) => me.can.includes("designs.read");
-
-/** What the page is for, when there's no brief to say it. */
-function lineFor(me: Me): string | undefined {
-  return me.roles.every((role) => role === "risk_audit")
-    ? "The latest decisions, and who signed them."
-    : undefined;
-}
+/** With this many waiting or fewer, there's room to show what the agents finished too. */
+const LITTLE = 4;
 
 /** The Architect portal's first page: what needs this person today. */
-export function HomePage({ api, me, onAsk }: PageProps) {
+export function HomePage({ api, me }: PageProps) {
   const { data: home, error, reload } = useLoaded(api.home.get);
-  const [sending, setSending] = useState<{ from: "files" | "repo"; files: File[] } | null>(null);
-  const moving =
-    Boolean(home?.namedArchitect?.figures.underWay) ||
-    (home?.projectTeam?.designs.some(isMoving) ?? false);
-  usePoll(reload, moving);
-  const sends = sendsDesigns(me);
-  const askBox = asks(me) && (
-    <AskBox
-      prompt={
-        sends
-          ? "What do you need reviewed? Drop in a design, or ask a question."
-          : "What do you want to know? Ask about a design, a rule or a decision."
-      }
-      onAsk={onAsk}
-      onFiles={
-        sends
-          ? (files) => {
-              setSending({ from: "files", files });
-            }
-          : undefined
-      }
-      onRepo={
-        sends
-          ? () => {
-              setSending({ from: "repo", files: [] });
-            }
-          : undefined
-      }
-    />
-  );
+  const today = home?.namedArchitect;
+  usePoll(reload, Boolean(today?.figures.underWay));
   return (
     <>
-      <PageHeader {...greeting(me.name)} line={lineFor(me)} />
-      {sends && !me.teams.length && !me.roles.includes("named_architect") && (
-        // As when someone's first sign-in is with their work login.
-        <Notice>
-          You're not on a project team yet, so there are no designs here to see. Ask an
-          administrator to add you to one.
-        </Notice>
-      )}
+      <PageHeader {...greeting(me.name)} />
       {error ? (
+        <ErrorNotice>{error}</ErrorNotice>
+      ) : !home ? (
         <>
-          <ErrorNotice>{error}</ErrorNotice>
-          {askBox}
-        </>
-      ) : home ? (
-        <Work
-          home={home}
-          askBox={askBox}
-          onSend={() => {
-            setSending({ from: "files", files: [] });
-          }}
-        />
-      ) : (
-        <>
-          <Loading>Loading what's waiting…</Loading>
+          <Loading>Loading what&apos;s waiting…</Loading>
           <Skeleton rows={4} />
         </>
-      )}
-      {sending && (
-        <SubmitDesign
-          api={api.designs}
-          me={me}
-          {...sending}
-          onSent={() => void reload().catch(() => undefined)}
-          onClose={() => {
-            setSending(null);
-          }}
-        />
+      ) : (
+        today && <Today today={today} finished={home.justFinished} />
       )}
     </>
   );
 }
 
-interface WorkProps {
-  home: Home;
-  /** Sits over the lists, for someone who can ask. */
-  askBox: ReactNode;
-  onSend: () => void;
-}
-
-/** Each part shows for the roles the server answered for. */
-function Work({ home, askBox, onSend }: WorkProps) {
-  const { projectTeam, namedArchitect, rulesOwner, riskAudit } = home;
-  const waiting = waitingRows(home);
+function Today({
+  today,
+  finished,
+}: {
+  today: NonNullable<Home["namedArchitect"]>;
+  finished: Home["justFinished"];
+}) {
+  const waiting = waitingRows(today);
   return (
     <>
-      {(projectTeam ?? namedArchitect ?? rulesOwner) && <Brief home={home} waiting={waiting} />}
-      {namedArchitect && <Figures items={figuresFor(namedArchitect.figures)} />}
-      {askBox}
-      {(projectTeam ?? namedArchitect ?? rulesOwner) && (
-        <>
-          <ListHead
-            title="Waiting on you"
-            waiting={waiting.length}
-            {...(waiting.length > 1 && { note: "most urgent first" })}
-          />
-          {waiting.length ? (
-            <WorkRows label="Waiting on you" rows={waiting} firstUp />
-          ) : (
-            <p className="home-none">
-              Nothing is waiting on you.
-              {rulesOwner && !projectTeam && !namedArchitect && (
-                <>
-                  {" "}
-                  <a href={href("standards")}>See the rules in use</a>.
-                </>
-              )}
-            </p>
-          )}
-        </>
+      <Brief today={today} first={waiting[0]} />
+      <Figures items={figuresFor(today.figures)} />
+      <ListHead
+        title="Waiting on you"
+        waiting={waiting.length}
+        {...(waiting.length > 1 && { note: "most urgent first" })}
+      />
+      {waiting.length ? (
+        <WorkRows label="Waiting on you" rows={waiting} firstUp />
+      ) : (
+        <p className="home-none">Designs to sign and exceptions about to end show up here.</p>
       )}
-      {projectTeam && (
-        <Folded
-          title="Your designs"
-          says={count(projectTeam.designs.length, "design")}
-          open={!waiting.length}
-        >
-          {projectTeam.designs.length ? (
-            <WorkRows
-              label="Your designs"
-              rows={projectTeam.designs.map((each) => designRow(each, false))}
-            />
-          ) : (
-            <EmptyState
-              title="You haven't sent in a design yet."
-              action={
-                <Button variant="secondary" onClick={onSend}>
-                  Send in a design
-                </Button>
-              }
-            >
-              The architects review it, and a named architect decides.
-            </EmptyState>
-          )}
-        </Folded>
-      )}
-      {(projectTeam ?? namedArchitect) && (
-        <JustFinished items={home.justFinished} open={!waiting.length} />
-      )}
-      {riskAudit && (
-        <Folded
-          title="Newly signed"
-          says={count(riskAudit.newlySigned.length, "decision")}
-          open={!waiting.length}
-        >
-          {riskAudit.newlySigned.length ? (
-            <WorkRows label="Newly signed" rows={riskAudit.newlySigned.map(signedRow)} />
-          ) : (
-            <p className="home-none">No decision has been signed yet.</p>
-          )}
-        </Folded>
-      )}
+      <JustFinished items={finished} open={waiting.length <= LITTLE} />
     </>
   );
 }
 
-/** A named architect's four figures (docs/experience.md 2.1). */
+/** What the brief above them doesn't say already. */
 const figuresFor = ({
   underWay,
   stuck,
-  exceptionsEnding,
   signedThisMonth,
 }: NonNullable<Home["namedArchitect"]>["figures"]): Figure[] => [
   {
@@ -212,11 +80,6 @@ const figuresFor = ({
     says: stuck === 1 ? "review stuck" : "reviews stuck",
     to: href("designs"),
     hot: stuck > 0,
-  },
-  {
-    n: exceptionsEnding,
-    says: `${exceptionsEnding === 1 ? "exception" : "exceptions"} ending within a month`,
-    to: href("decisions"),
   },
   {
     n: signedThisMonth,
