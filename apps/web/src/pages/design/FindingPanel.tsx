@@ -134,8 +134,8 @@ export function FindingPanel({
         <h2>{finding.title}</h2>
         {provisional && (
           <p className="muted small">
-            Just found. The chief architect hasn&apos;t joined it to the draft yet, so nothing can
-            be done to it.
+            Just found. The chief reviewer hasn&apos;t joined it to the draft yet, so nothing can be
+            done to it.
           </p>
         )}
         <dl className="kv">
@@ -188,7 +188,7 @@ export function FindingPanel({
         </dl>
         {reasons.length > 1 && (
           <details className="reasons">
-            <summary>How each architect put it</summary>
+            <summary>How each reviewer put it</summary>
             {reasons.map((each) => (
               <div key={each.agent}>
                 <p>

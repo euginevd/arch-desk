@@ -11,7 +11,7 @@ Agents check a design the way an architecture team would and draft the decision.
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
 [![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](teams/assurance)<br>
-[![Tests](https://img.shields.io/badge/tests-1557%20passing-2EA44F)](#engineering-assurance)
+[![Tests](https://img.shields.io/badge/tests-1564%20passing-2EA44F)](#engineering-assurance)
 [![End to end](https://img.shields.io/badge/end%20to%20end-every%20pull%20request-0B6B74)](.github/workflows/ci.yml)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
@@ -31,7 +31,7 @@ Most of an architect's review time goes on reading, checking and writing up, not
 - Locked records, an audit log and an evidence pack with a fingerprint
 - An organisation's own rules, read from its own repo and never copied in
 
-**Today it does two jobs:** it reviews any design with five architects, for a named architect to sign, and it reviews an AI system before go-live. People use it in the web app, or as a skill in their coding agent. [Status](#status-and-limitations) says what's built and what's still planned.
+**Today it does two jobs:** it reviews any design with five AI reviewers, for a named architect to sign, and it reviews an AI system before go-live. People use it in the web app, or as a skill in their coding agent. [Status](#status-and-limitations) says what's built and what's still planned.
 
 ## Start here
 
@@ -75,7 +75,7 @@ If testing shows the design was wrong, the system doesn't go live and the design
 | Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is there as code |
 | Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, for designs and AI systems |
 | Checks | Plain code checks, starting at intake | Built |
-| Teams | The agents, with a switch for each add-on team | The switches, the five architects, and six agents for the go-live review |
+| Teams | The agents, with a switch for each add-on team | The switches, the five AI reviewers, and six agents for the go-live review |
 | Skills | Package the agents and checks for a coding agent | Built for three. The command and files are tested in Claude Code only ([skills](skills/README.md)) |
 | Assistant | Ask the desk answers questions, and gets an action ready for the person to confirm | Built |
 
@@ -89,15 +89,15 @@ The finished app has three teams with the same shape: a lead, four specialists a
   <img src="docs/images/teams.svg" alt="Three teams of five agents: Architecture Team reviews designs, Assurance Team tests what was built, and Portfolio Team plans across every system. A named architect signs for each." width="100%">
 </p>
 
-Architecture Team's five agents review designs. None of them has a tool: the engine hands each one only the parts it needs.
+Architecture Team's five AI reviewers check each design. None of them has a tool: the engine hands each one only the parts it needs.
 
 | Agent | Responsibility | Reads |
 | --- | --- | --- |
-| Chief architect | Hands out the work, joins the answers and drafts the decision record | The design, every finding and the rules they name |
-| Enterprise architect | Fit with principles, and what already exists | The summary, the systems and its rules |
-| Domain architect | Standards for data, applications and technology | The data, the systems and its rules |
-| Solution architect | Requirements, trade-offs and cost | The whole design and its rules |
-| Security architect | Trust boundaries, threats and controls | The diagram, the data and its rules |
+| Enterprise reviewer | Fit with principles, and what already exists | The summary, the systems and its rules |
+| Domain reviewer | Standards for data, applications and technology | The data, the systems and its rules |
+| Solution reviewer | Requirements, trade-offs and cost | The whole design and its rules |
+| Security reviewer | Trust boundaries, threats and controls | The diagram, the data and its rules |
+| Chief reviewer | Hands out the work, joins the answers and drafts the decision record | The design, every finding and the rules they name |
 
 Six more do the go-live review, and become Assurance Team later in the [plan](PLAN.md).
 
@@ -151,7 +151,7 @@ The demo opens with six made-up designs, each at a different stage. This is one 
 
 | Agents |
 | --- |
-| <img src="docs/screens/design-review/agents-1680.png" alt="How the five architects review a design, with each one's score and version."> |
+| <img src="docs/screens/design-review/agents-1680.png" alt="How the five AI reviewers review a design, with each one's score and version."> |
 
 </details>
 
@@ -274,9 +274,9 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1557<!-- /count --> tests pass on every change: <!-- count:engine -->532<!-- /count --> in the engine and the teams, <!-- count:api -->443<!-- /count --> in the API and <!-- count:web -->552<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1564<!-- /count --> tests pass on every change: <!-- count:engine -->532<!-- /count --> in the engine and the teams, <!-- count:api -->459<!-- /count --> in the API and <!-- count:web -->543<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request. It says nothing about how good a real model is |
-| Accuracy scores | The five architects find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). The designs are few |
+| Accuracy scores | The five AI reviewers find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). The designs are few |
 | Ask the desk's scores | It answers with the right source, says when it doesn't know, and keeps back what the person can't open | Every mark met on 23 December 2026 with Claude Haiku 5.5: 26 questions, each asked twice |
 | Full run, real model | The agents find a real system's planted gap | Built and run by hand. No result recorded yet |
 
@@ -301,11 +301,11 @@ cp .env.example .env
 npm start
 ```
 
-Open the project page on http://localhost:5172 and pick a portal, or go straight to one. There's no password:
+Open the project page on http://localhost:5173 and pick a portal, or go straight to one. There's no password:
 
-- **Requester:** http://localhost:5173/#/requester, then **Continue as Sam**
-- **Architect:** http://localhost:5173/#/home, then **Continue as Alex**
-- **Admin:** http://localhost:5173/#/overview, then **Continue as Jordan**
+- **Requester:** http://localhost:5173/app/#/requester, then **Continue as Sam**
+- **Architect:** http://localhost:5173/app/#/home, then **Continue as Alex**
+- **Admin:** http://localhost:5173/app/#/overview, then **Continue as Jordan**
 
 The menu under your name changes to someone else, or to Casey, who has every role. There's nothing to fill in: arch-desk makes its own keys on the first start.
 
@@ -315,7 +315,7 @@ To try the whole path with no key and no cost, set `PRACTICE_ANSWERS=true`. Simp
 
 For a real install, set `DEMO` to nothing and make the first passkey, as below. To use a full set of rules, sign in as the administrator and connect a rules repo under Standards, Connection, such as `euginevd/reef-architecture`.
 
-To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as an architect and open http://localhost:5173/#/testing, which isn't on the menu yet. Then connect the system's sources under Systems:
+To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as an architect and open http://localhost:5173/app/#/testing, which isn't on the menu yet. Then connect the system's sources under Systems:
 
 - **A GitHub repository**, read through a GitHub App installed on that one repository. Set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY`.
 - **A test endpoint**, optional. It's sealed with `ENDPOINT_KEY`, and the architect approves it before it can be tested. Without one, the review is a design review of the AI system and Test shows "Not tested".
@@ -353,7 +353,7 @@ To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add
 The architect signs in with a passkey: Face ID, Touch ID, Windows Hello or a security key. The app keeps only each passkey's public key. The first one comes from a one-time link that only someone with a shell on the server can make:
 
 ```sh
-docker compose exec api node src/enrol.ts --email you@example.com --name "Your Name"
+docker compose exec web node src/enrol.ts --email you@example.com --name "Your Name"
 ```
 
 The link works once, for 24 hours. After that, add a passkey for each other device under **Your passkeys**, in the menu under your name. Adding or removing one needs a sign-in from the last 10 minutes, and the app never removes your last one.
@@ -399,19 +399,19 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 
 | Folder or document | What it holds |
 | --- | --- |
-| [`apps/api/`](apps/api/) | The server: sign-in, reviews and records, with the numbered database changes |
+| [`apps/api/`](apps/api/) | The server, and the pages it serves: sign-in, reviews and records, with the numbered database changes |
 | [`apps/worker/`](apps/worker/) | The review engine's own container. It takes reviews from the queue and runs them side by side |
 | [`apps/web/`](apps/web/) | The web app |
 | [`apps/home/`](apps/home/) | The project page |
 | [`packages/engine/`](packages/engine/) | The core every team shares |
 | [`packages/schemas/`](packages/schemas/) and [`packages/checks/`](packages/checks/) | The format of every record, and the plain code checks |
-| [`teams/architecture/`](teams/architecture/) | The five architects, their skills, the review they run and their scores |
+| [`teams/architecture/`](teams/architecture/) | The five AI reviewers, their skills, the review they run and their scores |
 | [`teams/assurance/`](teams/assurance/) | Today's go-live review: the agents, tests, judges and the trace |
 | [`packages/ui/`](packages/ui/) | Screen parts the apps share |
 | [`skills/`](skills/) | The same review, packaged for three coding agents |
 | [`evals/`](evals/) | What the agents are tested on: made-up designs with known problems, and the made-up rules they're judged against |
 | [`examples/`](examples/) | Designs from Reef's own solutions, and how their reviews went |
-| [`deploy/container/`](deploy/container/) | Runs everything on one machine with Docker |
+| [`deploy/container/`](deploy/container/) | Runs everything on one machine with Docker, in three containers: web, app and db |
 | [`scripts/`](scripts/) | Reviews from the command line, the full runs and the README counts |
 | [Docs map](docs/README.md) | Every page by type |
 | [Context](docs/context.md), [architecture](docs/architecture.md) and [experience](docs/experience.md) | The design of the finished app |
@@ -447,7 +447,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | --- | --- |
 | Built and tested | The go-live review of an AI system, from scope to a signed decision: six agents, passkeys, the audit log and the evidence pack |
 | Switched on | Type check, lint, tests and both scripted full runs, on every pull request and push to `main` |
-| Built and tested | The review of any design by five architects, from intake to a signature, against the organisation's own rules, with six roles in three portals, Ask the desk and a demo |
+| Built and tested | The review of any design by five AI reviewers, from intake to a signature, against the organisation's own rules, with six roles in three portals, Ask the desk and a demo |
 | Built, and tested in one coding agent | The same review as skills. Codex and Grok Build are [still to test](https://github.com/euginevd/arch-desk/issues/122) |
 | Built and tested | Running it: sealed designs, limits, alerts, budgets, daily backups that are restored to test them, and going back a release ([requirements](docs/requirements.md)) |
 | Built, not tried for real | Single sign-on with Microsoft Entra ID, tested against a stand-in. Publishing signed containers, written and not run yet |

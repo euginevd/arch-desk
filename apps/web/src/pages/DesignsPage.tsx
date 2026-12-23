@@ -29,7 +29,7 @@ import "./DesignsPage.css";
 const FILTERS = [
   { id: "all", label: "All", has: () => true },
   { id: "waiting", label: "Waiting on you", has: (each) => turn(each) === "you" },
-  { id: "agents", label: "With the AI architects", has: (each) => turn(each) === "agents" },
+  { id: "agents", label: "With the AI reviewers", has: (each) => turn(each) === "agents" },
   { id: "teams", label: "Back with teams", has: (each) => turn(each) === "team" },
   { id: "signed", label: "Signed", has: (each) => each.column === "signed" },
 ] as const satisfies readonly {
@@ -150,7 +150,7 @@ function Reviews({ designs, signs }: { designs: readonly DesignSummary[]; signs:
       ) : (
         <EmptyState title="Nothing here now.">
           {now === "waiting"
-            ? "A design shows here once the AI architects have finished with it."
+            ? "A design shows here once the AI reviewers have finished with it."
             : "The other lists have the rest."}
         </EmptyState>
       )}
@@ -215,7 +215,7 @@ function Who({ design: { who, team }, signs }: { design: DesignSummary; signs: b
         {who.agents.map((name) => (
           <AgentIcon key={name} agent={name} />
         ))}
-        {who.agents.length === 1 ? agentLabel(who.agents[0] ?? "") : "AI architects"}
+        {who.agents.length === 1 ? agentLabel(who.agents[0] ?? "") : "AI reviewers"}
       </span>
     );
   }

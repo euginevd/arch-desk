@@ -250,7 +250,7 @@ describe("a review", () => {
       "domain-architect": () => ({ findings: bad, checked: "All", noProblems: false }),
     });
     expect(code).toBe(1);
-    expect(said).toContain("The domain architect failed twice");
+    expect(said).toContain("The domain reviewer failed twice");
     expect(said).toContain("findings.0.evidence: These words aren't in what you were given");
     expect(said).toContain("findings.1.rule: STD-404 isn't one of the rules you were given");
     expect(said).toContain("findings.2.level: STD-901 is a must rule");
@@ -275,7 +275,7 @@ describe("a review", () => {
     expect(readFileSync(next?.input ?? "", "utf8")).toContain("It came back with nothing");
     const twice = await handIn();
     expect(twice.code).toBe(1);
-    expect(twice.said).toContain("The chief architect failed twice while planning the review");
+    expect(twice.said).toContain("The chief reviewer failed twice while planning the review");
   });
 
   it("takes four hand-ins at once", async () => {

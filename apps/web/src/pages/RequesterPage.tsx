@@ -87,11 +87,8 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
           <section className="hello-needs" aria-labelledby="needs-you">
             <div className="hello-head">
               <h2 id="needs-you">Needs your attention</h2>
-              {waiting.length > 0 && (
-                <a href={href("requests")}>
-                  See {items > 1 ? "all " : ""}
-                  {count(items, "item")}
-                </a>
+              {waiting.length > 0 && items > 1 && (
+                <a href={href("requests")}>See all {count(items, "item")}</a>
               )}
             </div>
             {first && <ToDo {...first} />}
@@ -250,7 +247,7 @@ function AskedOfYou({ ask, onAnswer }: { ask: Asked; onAnswer: (words: string) =
 
 const lower = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
 
-/** Their latest few, submitted or still being written. The one said above isn't said twice. */
+/** Their latest few, submitted or still being written. With more to show, the one said above isn't said twice. */
 function Mine({
   work: { designs, waiting },
   drafts,
@@ -261,10 +258,11 @@ function Mine({
   said: string | undefined;
 }) {
   const task = (id: string) => waiting.find((each) => each.design.id === id);
+  const few = drafts.length + designs.length <= SHOWN;
   const rows = [
     ...drafts.map((each) => ({ at: each.at, id: each.id, row: <Unsent draft={each} /> })),
     ...designs
-      .filter((each) => each.id !== said)
+      .filter((each) => few || each.id !== said)
       .map((each) => ({
         at: each.submittedAt,
         id: each.id,
@@ -273,7 +271,29 @@ function Mine({
   ]
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, SHOWN);
-  if (!rows.length) return null;
+  if (!rows.length) {
+    return (
+      <>
+        <div className="hello-head">
+          <h2>How a review works</h2>
+        </div>
+        <ol className="hello-first">
+          <li>
+            <b>Submit your design</b>
+            <small>Upload what you have, or let Desk draft it with you.</small>
+          </li>
+          <li>
+            <b>AI review</b>
+            <small>Five AI reviewers check it against your organisation's standards.</small>
+          </li>
+          <li>
+            <b>Human decision</b>
+            <small>A named architect approves it, or asks for changes.</small>
+          </li>
+        </ol>
+      </>
+    );
+  }
   return (
     <>
       <div className="hello-head">

@@ -71,8 +71,7 @@ export function createApp(
   files?: FileStore,
 ): Hono {
   const app = new Hono();
-  // The web container adds the same ones (apps/web/nginx.conf). These are for a call that comes here
-  // without it, and nothing here is a page, so nothing in an answer may load or run.
+  // Nothing here is a page (those are in pages.ts), so nothing in an answer may load or run.
   app.use(
     "*",
     secureHeaders({

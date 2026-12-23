@@ -57,7 +57,7 @@ export async function approvedDesign(
     // Old text is deleted when the organisation says so. The record, and its threats, stay.
     text: version && !version.textDeletedAt ? version.text : null,
     // The threat helper's full model of the design goes here once it's saved. Until then the tests
-    // come from the security architect's findings (design-threats.ts).
+    // come from the security reviewer's findings (design-threats.ts).
     threatModel: null,
   };
 }

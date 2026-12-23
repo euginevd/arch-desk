@@ -414,7 +414,10 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
       )}
       {sent && (
         <Sent
+          api={api.review}
           received={sent}
+          name={draft.name || "Untitled solution"}
+          notKnown={sections.filter(isUnknown).length}
           architect={draft.team.architect}
           onClose={() => {
             window.location.assign(href("requests", sent.id));
@@ -473,7 +476,7 @@ function Confirm({
       <p>
         {rewrite
           ? "This version is the official design from here. Your own file stays attached as the original."
-          : "This is the version the architects read."}
+          : "This is the version the AI reviewers read."}
       </p>
       {look > 0 && (
         <Notice tone="warn">
@@ -483,8 +486,8 @@ function Confirm({
       )}
       {unknown > 0 && (
         <Notice>
-          {count(unknown, "section")} {unknown === 1 ? "says" : "say"} "Not known yet". The
-          architects will see that.
+          {count(unknown, "section")} {unknown === 1 ? "says" : "say"} "Not known yet". The AI
+          reviewers will see that.
         </Notice>
       )}
       {!design && (
@@ -499,7 +502,7 @@ function Confirm({
           />
           <span>
             This solution uses AI
-            <small>Change this if it's wrong. The architects see it with your design.</small>
+            <small>Change this if it's wrong. The AI reviewers see it with your design.</small>
           </span>
         </label>
       )}
@@ -674,7 +677,7 @@ function Talk({
                 changes into the next version.
               </p>
               <p>
-                Check them on the right, then submit it. All the architects read it again.
+                Check them on the right, then submit it. All the AI reviewers read it again.
                 {draft.resolve.length > 0 && " The findings from last time are below them."}
               </p>
             </>

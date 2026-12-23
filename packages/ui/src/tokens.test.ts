@@ -112,7 +112,7 @@ describe("the design's own files", () => {
   });
 
   it("pins the project page's own files by their hashes", () => {
-    for (const file of ["styles.css", "app.js"]) {
+    for (const file of ["styles.css", "app.js", "old-links.js"]) {
       const hash = createHash("sha384")
         .update(read(`../../../apps/home/${file}`))
         .digest("base64");

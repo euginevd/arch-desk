@@ -52,7 +52,7 @@ const DesignFindingSchema = z.object({
     z.object({ agent: z.string(), level: LevelSchema, why: z.string(), evidence: EvidenceSchema }),
   ),
   status: z.enum(["open", "fixed", "accepted"]),
-  /** True until the chief architect joins the draft. */
+  /** True until the chief reviewer joins the draft. */
   provisional: z.boolean(),
   claim: z
     .object({
@@ -249,6 +249,8 @@ export const DesignPageSchema = z.object({
   who: z.object({ says: z.string() }),
   /** Where the version shown stands. */
   status: StatusSchema,
+  /** Working days a named architect has left to answer the latest version, while it's theirs. */
+  answerIn: z.number().nullable().default(null),
   missing: z.array(PartSchema),
   /** What to add for each missing part. */
   add: z.array(z.string()),

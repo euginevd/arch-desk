@@ -174,11 +174,11 @@ describe("Drawer", () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     render(
-      <Drawer title="Security architect" onClose={onClose}>
+      <Drawer title="Security reviewer" onClose={onClose}>
         Customer data leaves Australia.
       </Drawer>,
     );
-    const drawer = screen.getByRole("dialog", { name: "Security architect" });
+    const drawer = screen.getByRole("dialog", { name: "Security reviewer" });
     expect(drawer).toHaveFocus();
     await user.tab();
     await user.tab();

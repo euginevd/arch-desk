@@ -14,20 +14,19 @@ x-locked: &locked
   pids_limit: 200
   restart: unless-stopped
 
-# The backup image does four jobs. This is what they share.
-x-backup: &backup
+# The database's image does three jobs. This is what they share.
+x-db: &db
   <<: *locked
   build:
     context: ../..
-    dockerfile: deploy/container/backup/Dockerfile
+    dockerfile: deploy/container/db/Dockerfile
   tmpfs:
     - /tmp:mode=1777,size=64m
-    # The database's image keeps a volume here. This one never uses it.
+    # The image it's made from keeps a volume here. This one never uses it.
     - /var/lib/postgresql/data:size=1m
   mem_limit: 512m
 
-x-backup-settings: &backup-settings
-  PGHOST: postgres
+x-db-settings: &db-settings
   PGUSER: ${POSTGRES_USER:-desk}
   PGDATABASE: ${POSTGRES_DB:-desk}
   PGPASSWORD_FILE: /run/secrets/database-password
@@ -70,7 +69,7 @@ x-keys:
 services:
   # Runs once, then stops. Makes any key that .env doesn't give, and keeps it in the keys volume.
   setup:
-    <<: *backup
+    <<: *db
     command: [setup]
     restart: "no"
     network_mode: none
@@ -84,59 +83,42 @@ services:
     volumes:
       - keys:/keys
 
-  # The database. Only the containers on the data network can reach it.
-  postgres:
-    <<: *locked
-    image: postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
-    # The image starts as root to hand over to this user. Starting as it needs none of that.
-    user: "999:999"
+  # The database, with its daily backup beside it. Each backup is restored into a scratch database to
+  # show it works: docs/backups.md. When a new version will change the database, it's backed up
+  # before this is healthy, and so before the server starts. Only the data network can reach it.
+  db:
+    <<: *db
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-desk}
-      POSTGRES_PASSWORD_FILE: /run/secrets/database-password
-      POSTGRES_DB: ${POSTGRES_DB:-desk}
+      <<: *db-settings
+      # In UTC. 16:00 is 2 am in Sydney, or 3 am in summer.
+      BACKUP_AT: ${BACKUP_AT:-16:00}
     volumes:
-      - postgres-data:/var/lib/postgresql/data
-      - *database-password
-    tmpfs:
-      - /tmp:mode=1777,size=64m
-      - /var/run/postgresql:uid=999,gid=999,mode=2775,size=1m
-    shm_size: 128m
-    mem_limit: 1g
-    networks: [data]
-    depends_on:
-      setup: { condition: service_completed_successfully }
-    # Time to write everything down before it stops.
-    stop_grace_period: 60s
-    healthcheck:
-      # Over the network, so it isn't healthy until the first start's own restart is done.
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 5s
-      retries: 20
-      start_period: 60s
-      start_interval: 1s
-
-  # Runs before the server starts. When this version will change the database, it's backed up first.
-  before-upgrade:
-    <<: *backup
-    command: [before-upgrade]
-    restart: "no"
-    environment: *backup-settings
-    volumes:
+      - database:/database
       - ${BACKUP_DIR:-backups}:/backups
+      - scratch:/scratch
       - design-files:/data/files:ro
       - *database-password
       - *backup-key
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+      - /var/run/postgresql:uid=1000,gid=1000,mode=0700,size=1m
+      - /var/lib/postgresql/data:size=1m
+    shm_size: 128m
+    mem_limit: 2g
     networks: [data]
     depends_on:
-      postgres: { condition: service_healthy }
+      # Started again when a key changes.
+      setup: { condition: service_completed_successfully, restart: true }
+    # Time to write everything down before it stops.
+    stop_grace_period: 60s
 
-  # The server: sign-in, sessions and the routes behind the web app. It brings the database up to
-  # date as it starts, and adds the made-up data when DEMO is on. Only the web app reaches it.
-  api:
+  # What people open: the project page, the three portals at /app/, and the server behind them. It
+  # brings the database up to date as it starts, and adds the made-up data when DEMO is on.
+  web:
     <<: *locked
     build:
       context: ../..
-      dockerfile: apps/api/Dockerfile
+      dockerfile: deploy/container/web/Dockerfile
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-local}
       # The whole install is a demo. An older .env has the two below instead.
@@ -145,7 +127,7 @@ services:
       LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
       SEED_DEMO: ${SEED_DEMO:-false}
       DEMO_COMPANY: ${DEMO_COMPANY:-Reef Financial Group}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-desk}@postgres:5432/${POSTGRES_DB:-desk}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-desk}@db:5432/${POSTGRES_DB:-desk}
       PGPASSWORD_FILE: /run/secrets/database-password
       SESSION_KEY_FILE: /run/secrets/session-key
       # Seals each test endpoint's token.
@@ -159,8 +141,8 @@ services:
       DATABASE_CA: ${DATABASE_CA:-}
       # Test endpoints on your own network.
       ENDPOINT_PRIVATE_HOSTS: ${ENDPOINT_PRIVATE_HOSTS:-}
-      # Proxies in front of the server. The web container is one.
-      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-1}
+      # Proxies in front of the server, such as a load balancer. Here there are none.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-0}
       # The domain people's passkeys belong to. Empty: the web app's host.
       PASSKEY_RP_ID: ${PASSKEY_RP_ID:-}
       # Single sign-on. Empty: passkeys only (docs/single-sign-on.md).
@@ -192,22 +174,25 @@ services:
     tmpfs: ["/tmp:mode=1777,size=64m"]
     mem_limit: 768m
     networks: [web, data]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:8080"
+      # Where the project page used to be. It sends people to the one above.
+      - "127.0.0.1:${HOME_PORT:-5172}:8081"
     depends_on:
-      postgres: { condition: service_healthy }
-      before-upgrade: { condition: service_completed_successfully }
+      db: { condition: service_healthy }
       # Started again when a key changes.
       setup: { condition: service_completed_successfully, restart: true }
 
   # The review engine: takes jobs from the queue and runs them side by side. It opens no port. The
-  # model key is here and nowhere else.
-  worker:
+  # model key is here and nowhere else. It reads what people upload, so it can't reach a backup.
+  app:
     <<: *locked
     build:
       context: ../..
-      dockerfile: apps/worker/Dockerfile
+      dockerfile: deploy/container/app/Dockerfile
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-local}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-desk}@postgres:5432/${POSTGRES_DB:-desk}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-desk}@db:5432/${POSTGRES_DB:-desk}
       PGPASSWORD_FILE: /run/secrets/database-password
       DATA_KEY_OLD: ${DATA_KEY_OLD:-}
       # The database is in the container next door. One anywhere else needs verify, which uses TLS and
@@ -245,71 +230,25 @@ services:
     tmpfs: ["/tmp:mode=1777,size=128m"]
     mem_limit: 2g
     networks: [data, out]
-    # The API migrates the database, so the queue is there once it's healthy.
+    # The server brings the database up to date, so the queue is there once it's healthy.
     depends_on:
-      api: { condition: service_healthy }
+      web: { condition: service_healthy }
       # Started again when a key changes.
       setup: { condition: service_completed_successfully, restart: true }
     # Longer than WORKER_GRACE_SECONDS, so work that can't finish is handed back first.
     stop_grace_period: 60s
 
-  # The web app.
-  web:
-    <<: *locked
-    build:
-      context: ../..
-      dockerfile: apps/web/Dockerfile
-    tmpfs: ["/tmp:mode=1777,size=64m"]
-    mem_limit: 128m
-    networks: [web]
-    depends_on:
-      api: { condition: service_healthy }
-    ports:
-      - "127.0.0.1:${WEB_PORT:-5173}:8080"
-
-  # The project page: what arch-desk is, in one screen, and the way in.
-  home:
-    <<: *locked
-    build:
-      context: ../..
-      dockerfile: apps/home/Dockerfile
-    tmpfs: ["/tmp:mode=1777,size=16m"]
-    mem_limit: 64m
-    networks: [page]
-    ports:
-      - "127.0.0.1:${HOME_PORT:-5172}:8080"
-
-  # Backs up the database and the uploaded files every day, and restores each backup into a scratch
-  # database to show it works. docs/backups.md has the commands.
-  backup:
-    <<: *backup
-    environment:
-      <<: *backup-settings
-      # In UTC. 16:00 is 2 am in Sydney, or 3 am in summer.
-      BACKUP_AT: ${BACKUP_AT:-16:00}
-    volumes:
-      - ${BACKUP_DIR:-backups}:/backups
-      - scratch:/scratch
-      - design-files:/data/files:ro
-      - *database-password
-      - *backup-key
-    networks: [data]
-    mem_limit: 1g
-    # Not the server, so a backup can still be made when that won't start.
-    depends_on:
-      postgres: { condition: service_healthy }
-      # Started again when a key changes.
-      setup: { condition: service_completed_successfully, restart: true }
-
   # Only runs when it's asked for: docker compose run --rm restore. It's the one that can write the
   # uploaded files, and it refuses an install that isn't empty.
   restore:
-    <<: *backup
+    <<: *db
     profiles: [restore]
     entrypoint: [bash, /desk/run.sh, restore]
     command: [latest]
     restart: "no"
-    environment: *backup-settings
+    environment:
+      <<: *db-settings
+      PGHOST: db
     volumes:
       - ${BACKUP_DIR:-backups}:/backups
       - design-files:/data/files
@@ -317,18 +256,17 @@ services:
       - *backup-key
     networks: [data]
     depends_on:
-      postgres: { condition: service_healthy }
+      db: { condition: service_healthy }
 
 # Who can talk to whom. The database's network has no way out.
 networks:
   web:
-  page:
   out:
   data:
     internal: true
 
 volumes:
-  postgres-data:
+  database:
   design-files:
   # The keys setup made. Lose these and the backups can't be opened: docs/backups.md.
   keys:

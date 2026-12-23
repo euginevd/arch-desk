@@ -73,6 +73,8 @@ const SORTS = [
 ] as const;
 type Sort = (typeof SORTS)[number]["id"];
 
+/** With this many or fewer, they can all be seen at once, so there's nothing to search or sort. */
+const FEW = 3;
 type View = "cards" | "list";
 const VIEW = "arch-desk.designs-view";
 /** The view they left it in. A browser can refuse to keep it. */
@@ -200,53 +202,55 @@ function All({ api, unread }: PageProps) {
         </>
       ) : all.length ? (
         <>
-          <div className="mine-bar" role="group" aria-label="Find a design">
-            <Input
-              type="search"
-              aria-label="Search designs"
-              placeholder="Search designs"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-              }}
-            />
-            <Select
-              aria-label="Status"
-              value={status}
-              onChange={(event) => {
-                setStatus(event.target.value);
-              }}
-            >
-              {statuses.map(({ id, says, n }) => (
-                <option key={id} value={id}>
-                  {says} ({n})
-                </option>
-              ))}
-            </Select>
-            <label className="mine-sort">
-              Sort by
-              <Select
-                value={sort}
+          {all.length > FEW && (
+            <div className="mine-bar" role="group" aria-label="Find a design">
+              <Input
+                type="search"
+                aria-label="Search designs"
+                placeholder="Search designs"
+                value={search}
                 onChange={(event) => {
-                  setSort(SORTS.find(({ id }) => id === event.target.value)?.id ?? "attention");
+                  setSearch(event.target.value);
+                }}
+              />
+              <Select
+                aria-label="Status"
+                value={status}
+                onChange={(event) => {
+                  setStatus(event.target.value);
                 }}
               >
-                {SORTS.map(({ id, label }) => (
+                {statuses.map(({ id, says, n }) => (
                   <option key={id} value={id}>
-                    {label}
+                    {says} ({n})
                   </option>
                 ))}
               </Select>
-            </label>
-            <span className="mine-views">
-              <IconButton label="Cards" aria-pressed={view === "cards"} onClick={pick("cards")}>
-                <LayoutGrid size={17} strokeWidth={1.75} aria-hidden="true" />
-              </IconButton>
-              <IconButton label="List" aria-pressed={view === "list"} onClick={pick("list")}>
-                <List size={17} strokeWidth={1.75} aria-hidden="true" />
-              </IconButton>
-            </span>
-          </div>
+              <label className="mine-sort">
+                Sort by
+                <Select
+                  value={sort}
+                  onChange={(event) => {
+                    setSort(SORTS.find(({ id }) => id === event.target.value)?.id ?? "attention");
+                  }}
+                >
+                  {SORTS.map(({ id, label }) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              <span className="mine-views">
+                <IconButton label="Cards" aria-pressed={view === "cards"} onClick={pick("cards")}>
+                  <LayoutGrid size={17} strokeWidth={1.75} aria-hidden="true" />
+                </IconButton>
+                <IconButton label="List" aria-pressed={view === "list"} onClick={pick("list")}>
+                  <List size={17} strokeWidth={1.75} aria-hidden="true" />
+                </IconButton>
+              </span>
+            </div>
+          )}
           <p className={shown.length ? "visually-hidden" : "muted"} role="status">
             {!shown.length
               ? "No designs match. Try fewer words, or another status."
@@ -270,7 +274,7 @@ function All({ api, unread }: PageProps) {
           )}
         </>
       ) : (
-        <EmptyState title="No designs yet" action={start}>
+        <EmptyState title="No designs yet" action={<span className="mine-start">{start}</span>}>
           Upload a solution design, or draft one with Desk. Five AI reviewers read it, then a named
           architect decides.
         </EmptyState>

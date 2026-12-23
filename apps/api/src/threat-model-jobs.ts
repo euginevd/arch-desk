@@ -17,6 +17,7 @@ import {
   ModelRefused,
   runWorkflow,
 } from "@arch-desk/engine";
+import { agentWords } from "@arch-desk/schemas";
 import { budgetOf } from "./budget.ts";
 import type { Db } from "./db.ts";
 import { DesignRefused, designs, sha256, TEXT_GONE } from "./designs.ts";
@@ -33,7 +34,7 @@ import { secret } from "./vault.ts";
 // Asking for a threat model of a reviewed design, and the job that writes it. The model's key is
 // with the engine, so the server only queues it.
 
-const COULD_NOT = "The security architect couldn't finish it. Ask again.";
+const COULD_NOT = "The security reviewer couldn't finish it. Ask again.";
 const STEP = "threat-model";
 const REVIEWED = ["drafted", "sent-back", "signed"];
 
@@ -75,7 +76,7 @@ export function threatModelJobs(db: Db, terms: Pick<ProviderTerms, "stop"> = ASK
     }
     const latest = await store.latest(orgId, designId, version);
     if (latest?.status === "waiting" || latest?.status === "running") {
-      return { reason: "not-ready", message: "The security architect is already writing one." };
+      return { reason: "not-ready", message: "The security reviewer is already writing one." };
     }
     return at.gone ? { reason: "not-ready", message: TEXT_GONE } : null;
   }
@@ -85,7 +86,7 @@ export function threatModelJobs(db: Db, terms: Pick<ProviderTerms, "stop"> = ASK
     if (!threatModeller()) {
       return {
         reason: "not-ready",
-        message: `The ${MODELLER.replace("-", " ")} in use here is an earlier version, and can't write one.`,
+        message: `The ${agentWords(MODELLER)} in use here is an earlier version, and can't write one.`,
       };
     }
     const { running, hasModel } = await engineStatus(db);
@@ -292,7 +293,7 @@ export function threatModelWriter(opts: {
         return stop(
           why,
           tell.limit
-            ? "The security architect reached its limit before it finished. Ask again, or split the design up."
+            ? "The security reviewer reached its limit before it finished. Ask again, or split the design up."
             : COULD_NOT,
         );
       }

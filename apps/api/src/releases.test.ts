@@ -62,7 +62,7 @@ describe("a release's number", () => {
       "utf8",
     );
     const found = [...text.matchAll(/ARCH_DESK_VERSION:-([^}]+)\}/g)].map((each) => each[1]);
-    expect(found).toHaveLength(5);
+    expect(found).toHaveLength(3);
     expect(new Set(found)).toEqual(new Set([VERSION]));
   });
 });

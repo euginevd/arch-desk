@@ -57,7 +57,7 @@ export interface AgentView {
 export interface FindingView extends Omit<Finding, "id"> {
   /** F-01, or security-architect/1 while it's provisional. */
   id: string;
-  /** True until the chief architect joins the draft. Nothing can be done to it yet. */
+  /** True until the chief reviewer joins the draft. Nothing can be done to it yet. */
   provisional: boolean;
   /** The part of the design it sits beside, or null for the whole design. */
   section: string | null;

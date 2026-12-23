@@ -50,7 +50,7 @@ export const medium = finding({
 
 const agent = (name: string, over: Partial<ReviewAgent> = {}): ReviewAgent => ({
   name,
-  label: name.charAt(0).toUpperCase() + name.slice(1).replace("-", " "),
+  label: name.charAt(0).toUpperCase() + name.slice(1).replace("-architect", " reviewer"),
   ref: `${name}@1.0.0`,
   model: "a-model",
   status: "done",

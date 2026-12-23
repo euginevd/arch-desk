@@ -19,12 +19,12 @@ export function eventsOf(page: ReviewedDesign) {
       ? [
           {
             title: done
-              ? "The architects reviewed it"
+              ? "The AI reviewers reviewed it"
               : review.status === "stopped"
                 ? "The review stopped"
                 : review.status === "running"
-                  ? "The architects are reviewing it"
-                  : "In line for the architects",
+                  ? "The AI reviewers are reviewing it"
+                  : "In line for the AI reviewers",
             detail: `Against ${review.rules.source}${review.rules.version === null ? "" : `, version ${String(review.rules.version)}`}`,
           },
         ]
@@ -38,7 +38,7 @@ export function eventsOf(page: ReviewedDesign) {
           },
         ]
       : []),
-    ...(done ? [{ title: "The chief architect drafted the decision" }] : []),
+    ...(done ? [{ title: "The chief reviewer drafted the decision" }] : []),
     ...accepted.map(({ title, exception }) => ({
       title: `${exception?.acceptedBy.name ?? "Someone"} accepted "${title}"`,
       detail: exception ? `Until ${day(exception.endsOn)}` : undefined,

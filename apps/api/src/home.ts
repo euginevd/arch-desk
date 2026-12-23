@@ -219,7 +219,7 @@ export function home(db: Db, practice = false) {
               design,
               title: open === 1 ? "Address the open finding" : "Address open findings",
               detail: `${count(open, "finding")} need${open === 1 ? "s" : ""} your response. Address ${open === 1 ? "it" : "them"}, or request an exception.`,
-              from: "Chief architect",
+              from: "Chief reviewer",
               ...since(each.since),
             },
           ]

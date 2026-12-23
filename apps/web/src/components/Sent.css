@@ -1,0 +1,137 @@
+/* The box after a design is submitted: where it is now, down three steps. */
+
+.sent-which {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.sent-which b {
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.sent-which span,
+.sent-steps small,
+.sent-after {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.sent-add {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding-left: 18px;
+  list-style: disc;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+.sent-steps {
+  display: grid;
+  margin-top: 18px;
+}
+
+.sent-steps > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 13px;
+  min-height: 34px;
+  padding-bottom: 14px;
+}
+
+.sent-steps > li > div {
+  padding-top: 5px;
+}
+
+.sent-steps > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 34px;
+  bottom: 0;
+  left: 16px;
+  width: 2px;
+  background: var(--soft-2);
+}
+
+.sent-steps b {
+  display: block;
+  font-weight: 500;
+}
+
+.sent-dot {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--ink-2);
+}
+
+.sent-step-done .sent-dot {
+  background: var(--good-tint);
+  color: var(--good);
+}
+
+.sent-step-now .sent-dot {
+  background: var(--acc-tint);
+  color: var(--acc-d);
+}
+
+.sent-agents {
+  display: grid;
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.sent-agents li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+.sent-agents li > span:last-child {
+  margin-left: auto;
+  font-size: var(--text-label);
+}
+
+.sent-agents .agent-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.sent-agents .sent-waiting .agent-icon {
+  opacity: 0.45;
+}
+
+.sent-agents :is(.sent-running, .sent-done) {
+  color: var(--ink);
+}
+
+.sent-agents .sent-running > span:last-child {
+  color: var(--acc-d);
+  font-weight: 500;
+}
+
+.sent-agents .sent-done > span:last-child {
+  color: var(--good);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sent-agents .sent-running .agent-icon {
+    animation: sent-reading 1.6s ease-in-out infinite;
+  }
+
+  @keyframes sent-reading {
+    50% {
+      opacity: 0.55;
+    }
+  }
+}

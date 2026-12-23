@@ -43,7 +43,7 @@ describe("Overview", () => {
     working: ["chief-architect"],
     activity: [
       {
-        ...{ agent: "chief-architect", label: "Chief architect", says: "Drafting D-0006" },
+        ...{ agent: "chief-architect", label: "Chief reviewer", says: "Drafting D-0006" },
         ...{ version: 1, at: daysAgo(0), working: true },
       },
     ],
@@ -76,7 +76,7 @@ describe("Overview", () => {
       "People7with access",
     ]);
     expect(stands()).toHaveTextContent(
-      "Everything is running.Every architect passes its accuracy checks. Reviews use rules version 2.",
+      "Everything is running.Every AI reviewer meets its quality threshold. Reviews use rules version 2.",
     );
     expect(within(stands()).queryByRole("link")).toBeNull();
     expect(screen.getByRole("region", { name: "Last 7 days" })).toHaveTextContent(
@@ -101,10 +101,10 @@ describe("Overview", () => {
       agents: { teams: () => Promise.resolve(theTeams()) },
     });
     const team = await screen.findByRole("list", { name: "The agent team" });
-    const chief = within(team).getByRole("link", { name: /Chief architect/ });
+    const chief = within(team).getByRole("link", { name: /Chief reviewer/ });
     expect(chief).toHaveAttribute("href", "#/agents/chief-architect");
     expect(chief).toHaveTextContent("Working");
-    const security = within(team).getByRole("link", { name: /Security architect/ });
+    const security = within(team).getByRole("link", { name: /Security reviewer/ });
     expect(security).toHaveTextContent("Idle");
     expect(security).toHaveTextContent("Not scored");
     expect(within(team).getAllByRole("link")).toHaveLength(3);

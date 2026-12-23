@@ -103,14 +103,22 @@ export async function migrate(db: Db): Promise<string[]> {
   for (const file of files) {
     if (done.has(file)) continue;
     const sql = await readFile(new URL(file, MIGRATIONS), "utf8");
-    await db.transaction(async (tx) => {
+    const made = await db.transaction(async (tx) => {
+      // Two servers can start at once. The second waits here, then sees it's done.
+      await tx.query("SELECT pg_advisory_xact_lock(hashtext('arch-desk/migrate'))");
+      const { rows: already } = await tx.query(
+        "SELECT 1 FROM schema_migrations WHERE version = $1",
+        [file],
+      );
+      if (already.length) return false;
       await tx.exec(sql);
       await tx.query("INSERT INTO schema_migrations (version, goes_back) VALUES ($1, $2)", [
         file,
         GOES_BACK.test(sql),
       ]);
+      return true;
     });
-    applied.push(file);
+    if (made) applied.push(file);
   }
   return applied;
 }

@@ -1,3 +1,4 @@
+import { APP } from "../../local";
 import { Button, Dialog, Field, Input } from "@arch-desk/ui";
 import { useState } from "react";
 import type { Link } from "../../api";
@@ -15,7 +16,7 @@ export function SignInLink({
   onClose: () => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const address = `${window.location.origin}/${href("enrol", link.token)}`;
+  const address = `${window.location.origin}${APP}${href("enrol", link.token)}`;
   const copy = () => {
     navigator.clipboard.writeText(address).then(
       () => {

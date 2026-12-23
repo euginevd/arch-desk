@@ -104,7 +104,7 @@ export function Brief(props: BriefProps) {
         )}
         {!findings.length && (
           <EmptyState title="No problems found.">
-            Every architect checked its part against the standards.
+            Every AI reviewer checked its part against the standards.
           </EmptyState>
         )}
         {low.length > 0 && (

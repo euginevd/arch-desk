@@ -128,7 +128,7 @@ describe("the board", () => {
     const review = await designs(db).startReview(ORG, two.id, 1, good.review.rules);
     await designs(db).progress(review.id, {
       status: "stopped",
-      gaps: ["The security architect failed twice."],
+      gaps: ["The security reviewer failed twice."],
     });
     const home = (await app.call<Home>("p-alex", "GET", "/home")).body;
     expect(home.namedArchitect?.figures).toEqual({
@@ -141,9 +141,9 @@ describe("the board", () => {
     const page = (await app.call<DesignPage>("p-alex", "GET", `/designs/${two.id}`)).body;
     expect(page.stuck).toEqual({
       kind: "stopped",
-      reason: "The security architect failed twice.",
+      reason: "The security reviewer failed twice.",
     });
-    expect(page.review?.gaps).toEqual(["The security architect failed twice."]);
+    expect(page.review?.gaps).toEqual(["The security reviewer failed twice."]);
     // Each project team's Home has only its own.
     const ana = (await app.call<Home>("p-ana", "GET", "/home")).body;
     expect(ana.projectTeam?.designs.map((each) => each.id)).toEqual([two.id]);
@@ -660,7 +660,7 @@ describe("feedback on the agents", () => {
       body: { reason: "wrong" },
     });
     expect((await record({ rule: "STD-999" })).status).toBe(409);
-    // Its words are in a part the enterprise architect is never given.
+    // Its words are in a part the enterprise reviewer is never given.
     expect((await record({ agent: "enterprise-architect" })).status).toBe(409);
     expect(await record({})).toMatchObject({ status: 201, body: { rule: null, by: "Alex Reid" } });
     expect((await app.call("p-alex", "GET", "/misses")).body).toHaveLength(1);

@@ -244,7 +244,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "threat-model.ask": (d) =>
     `Asked for a threat model of ${text(d.design)}, version ${text(d.version)}`,
   "threat-model.write": (d) =>
-    `The security architect wrote ${text(d.threatModel)}, a threat model of ${text(d.design)}, version ${text(d.version)}, with ${count(d.threats, "threat")}`,
+    `The security reviewer wrote ${text(d.threatModel)}, a threat model of ${text(d.design)}, version ${text(d.version)}, with ${count(d.threats, "threat")}`,
   "threat-model.lock": (d) => `Locked ${text(d.threatModel)} with decision ${text(d.decision)}`,
   "desk.ask": () => "Asked the desk a question",
 

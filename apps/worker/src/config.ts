@@ -37,7 +37,7 @@ const EnvSchema = z
     ANTHROPIC_WORKSPACE_ID: optional,
     REVIEW_MODEL: z.string().min(1).default(DEFAULT_MODEL),
     // The most one design's review may use before it stops and says why: input plus output tokens
-    // for all five architects, and minutes.
+    // for all five AI reviewers, and minutes.
     DESIGN_REVIEW_MAX_TOKENS: z.coerce.number().int().positive().default(REVIEW_LIMITS.tokens),
     DESIGN_REVIEW_MAX_MINUTES: z.coerce
       .number()

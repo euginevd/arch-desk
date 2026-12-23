@@ -6,7 +6,6 @@
  * organisation's provider. The app is on localhost and the provider on 127.0.0.1, so the browser
  * treats them as two sites, and its cookie rules are the real ones. No model is called.
  */
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +18,7 @@ import { designs } from "../../apps/api/src/designs.ts";
 import { loadDemoWork } from "../../apps/api/src/demo.ts";
 import { loadDemoGoLive } from "../../apps/api/src/demo-go-live.ts";
 import { memoryStore } from "../../apps/api/src/files.ts";
+import { PAGE_HEADERS } from "../../apps/api/src/pages.ts";
 import { passkeyData } from "../../apps/api/src/passkeys.ts";
 import { testDb } from "../../apps/api/src/testing.ts";
 import { fakeProvider } from "../../apps/api/src/testing-provider.ts";
@@ -58,10 +58,6 @@ const server = serve({
   port: API_PORT,
   hostname: "127.0.0.1",
 });
-const nginx = readFileSync(join(root, "nginx.conf"), "utf8");
-const headers = Object.fromEntries(
-  [...nginx.matchAll(/add_header (\S+) "(.+)" always;/g)].map((m) => [m[1] ?? "", m[2] ?? ""]),
-);
 const web = await preview({
   root,
   logLevel: "error",
@@ -69,7 +65,7 @@ const web = await preview({
     host: "127.0.0.1",
     port: WEB_PORT,
     strictPort: true,
-    headers,
+    headers: PAGE_HEADERS,
     proxy: { "/api": `http://127.0.0.1:${String(API_PORT)}` },
   },
 });
@@ -110,14 +106,14 @@ const says = (page: Page, words: string | RegExp) =>
 try {
   // ---- A new person, let in on a sign-in from this morning.
   const noor = await someone();
-  await noor.goto(`${WEB}/#/decisions`);
+  await noor.goto(`${WEB}/app/#/decisions`);
   await noor.getByRole("button", { name: "Sign in with your work login" }).waitFor();
   await shot(noor, "sign-in");
   provider.twist({ claims: { auth_time: Math.floor(Date.now() / 1000) - 4 * 3600 } });
   await workLogin(noor, "Noor Haddad");
   await noor.getByRole("navigation", { name: "Main" }).waitFor();
   provider.twist({});
-  check(noor.url() === `${WEB}/#/decisions`, "signs in, and lands on the page they wanted");
+  check(noor.url() === `${WEB}/app/#/decisions`, "signs in, and lands on the page they wanted");
   const cookies = await noor.context().cookies(`${WEB}/api/work/me`);
   check(
     cookies.some((c) => c.name === "ad_session" && c.sameSite === "Strict" && c.httpOnly),
@@ -137,7 +133,7 @@ try {
     endsOn: new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10),
     byId: "p-alex",
   });
-  await noor.goto(`${WEB}/#/designs/${design}/sign`);
+  await noor.goto(`${WEB}/app/#/designs/${design}/sign`);
   await noor.getByRole("textbox", { name: "Your reasons" }).fill("It does its job.");
   const sign = noor.getByRole("button", { name: "Sign as Noor Haddad" });
   await sign.click();
@@ -190,12 +186,12 @@ try {
   // ---- Someone who's already here, through their own one-time link.
   const { token } = await passkeyData(db).enrol({ id: "p-sam", orgId: "health-assist" }, null);
   const nia = await someone();
-  await nia.goto(`${WEB}/#/enrol/${token}`);
+  await nia.goto(`${WEB}/app/#/enrol/${token}`);
   await nia.getByText(/This link adds a passkey/).waitFor();
   await shot(nia, "one-time-link");
   await workLogin(nia, "Nia Okafor");
   await nia.getByRole("navigation", { name: "Main" }).waitFor();
-  await nia.goto(`${WEB}/#/settings/people`);
+  await nia.goto(`${WEB}/app/#/settings/people`);
   const row = nia.getByRole("listitem").filter({ hasText: "nia.okafor@example.org" });
   await row.waitFor();
   check(

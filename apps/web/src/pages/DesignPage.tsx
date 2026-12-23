@@ -194,7 +194,7 @@ function OneVersion(props: OneVersionProps) {
   // A team can send a new version before anyone decides, so it's said rather than swapped in.
   const newer = version === null && page.version > (first ?? page.version);
   const { review, decision } = page;
-  // The panel stays on its finding when the chief architect gives it its number.
+  // The panel stays on its finding when the chief reviewer gives it its number.
   const finding = opened && review?.findings.find((each) => sameFinding(opened.finding, each));
   const { tone, says } = badgeOf(page.status, may.decide);
   const rules = me.can.includes("rules.read");
@@ -334,7 +334,7 @@ function OneVersion(props: OneVersionProps) {
           <History page={page} base={base} />
           {architect && review && (
             <section className="history-versions" aria-labelledby="agents-work">
-              <h3 id="agents-work">What each AI architect did</h3>
+              <h3 id="agents-work">What each AI reviewer did</h3>
               <AgentLanes page={page} onOpen={open} />
             </section>
           )}

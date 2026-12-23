@@ -120,6 +120,40 @@
   font-size: var(--text-control);
 }
 
+/* Before their first design: what happens to one. */
+.hello-first {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 28px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  counter-reset: first;
+}
+
+.hello-first li {
+  counter-increment: first;
+}
+
+.hello-first b {
+  display: block;
+  font-weight: 500;
+}
+
+.hello-first b::before {
+  margin-right: 8px;
+  color: var(--acc-d);
+  content: counter(first);
+}
+
+.hello-first small {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
 .hello-designs {
   overflow: hidden;
   border: 1px solid var(--line);

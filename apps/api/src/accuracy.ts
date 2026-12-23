@@ -11,6 +11,7 @@ import {
 } from "@arch-desk/architecture";
 import { type Agent, MODELS } from "@arch-desk/engine";
 import { PLANNER_SCORES } from "@arch-desk/portfolio";
+import { agentWords } from "@arch-desk/schemas";
 import type { Db } from "./db.ts";
 import { modelTests } from "./model-tests.ts";
 
@@ -93,9 +94,9 @@ export const agentScore = (
   return score && viewOf(score, scores);
 };
 
-/** Such as "Security architect", from security-architect. */
+/** Such as "Security reviewer", from security-architect. */
 export const titleOf = (name: string): string =>
-  `${name.charAt(0).toUpperCase()}${name.slice(1).replaceAll("-", " ")}`;
+  agentWords(name).replace(/^./, (first) => first.toUpperCase());
 
 export const modelName = (id: string): string => MODELS.find((each) => each.id === id)?.name ?? id;
 
@@ -105,7 +106,7 @@ export interface ModelStanding {
   agents: { name: string; title: string; version: string; score: ScoreView | null }[];
 }
 
-/** Where a model stands: it's tested only when all five architects passed on it. */
+/** Where a model stands: it's tested only when all five AI reviewers passed on it. */
 export function standingOf(model: string, scores: readonly Score[]): ModelStanding {
   const agents = theFive().map((agent) => ({
     name: agent.name,
