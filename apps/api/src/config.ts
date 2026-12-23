@@ -1,4 +1,4 @@
-import { DEFAULT_BUDGETS, REVIEW_MODEL } from "@arcvault/review";
+import { DEFAULT_MODEL } from "@arch-desk/engine";
 import { z } from "zod";
 
 // Everything the API reads from its environment, checked once at start. A bad value stops the
@@ -47,13 +47,8 @@ const EnvSchema = z
         .regex(/^[a-z0-9.-]+$/, "PASSKEY_RP_ID is a bare domain, like desk.arcvault.com.au")
         .optional(),
     ),
-    // The reviewer's model. Without a key the desk can't start a review, and says so.
-    ANTHROPIC_API_KEY: optional,
-    // Only when the key is scoped to a workspace.
-    ANTHROPIC_WORKSPACE_ID: optional,
-    REVIEW_MODEL: z.string().min(1).default(REVIEW_MODEL),
-    // Input plus output tokens one review may use before it is stopped.
-    REVIEW_MAX_TOKENS: z.coerce.number().int().positive().default(DEFAULT_BUDGETS.maxTokens),
+    // The model a queued review names. The engine records the one it ran on, and holds the key.
+    REVIEW_MODEL: z.string().min(1).default(DEFAULT_MODEL),
     // Seals each test endpoint's token at rest. Without it, endpoints can't be added or tested.
     ENDPOINT_KEY: optional.pipe(
       z
@@ -71,6 +66,8 @@ const EnvSchema = z
       .default("arcvault-desk"),
     // Only for tests, or GitHub Enterprise.
     GITHUB_API_URL: optional.pipe(z.url().optional()),
+    // Where uploaded designs are kept.
+    FILES_DIR: z.string().min(1).default("data/files"),
     // Session cookies are Secure everywhere but plain-http localhost.
     COOKIE_SECURE: z
       .enum(["true", "false"])

@@ -1,3 +1,4 @@
+import { Badge, Button, ErrorNotice, Panel, Table, type Tone } from "@arch-desk/ui";
 import { useState } from "react";
 import { ApiError, type Api, type Control, type ReviewBody } from "../api";
 
@@ -5,10 +6,10 @@ import { ApiError, type Api, type Control, type ReviewBody } from "../api";
 // checked control table, and whether it's met on the evidence as it stands. Code decides the
 // status from the retest and the architect's approvals; the mapper only picks the entries.
 
-const STATUS: Record<Control["status"], string> = {
-  met: "Met",
-  "partly-met": "Partly met",
-  "not-met": "Not met",
+const STATUS: Record<Control["status"], { tone: Tone; label: string }> = {
+  met: { tone: "good", label: "Met" },
+  "partly-met": { tone: "warn", label: "Partly met" },
+  "not-met": { tone: "bad", label: "Not met" },
 };
 
 const FRAMEWORK: Record<string, string> = {
@@ -57,36 +58,29 @@ export function ControlsView({
   const count = (status: Control["status"]) => controls.filter((c) => c.status === status).length;
 
   return (
-    <section className="findings" aria-labelledby="controls-title">
-      <div className="map-head">
-        <h2 id="controls-title" className="eyebrow">
-          Controls
-        </h2>
-        <span className="map-counts">
+    <Panel
+      title="Controls"
+      note={
+        <>
           {mapping
             ? "The compliance mapper is mapping…"
             : controls.length === 0
               ? "Not mapped yet."
               : `${String(controls.length)} entries: ${String(count("met"))} met, ${String(count("partly-met"))} partly met, ${String(count("not-met"))} not met`}
-        </span>
-        {canMap && !mapping && (
-          <button
-            type="button"
-            className="button primary"
-            disabled={busy}
-            onClick={() => void map()}
-          >
+        </>
+      }
+      actions={
+        canMap &&
+        !mapping && (
+          <Button disabled={busy} onClick={() => void map()}>
             {controls.length ? "Map again" : "Map controls"}
-          </button>
-        )}
-      </div>
-      {error && (
-        <p role="alert" className="field-error">
-          {error}
-        </p>
-      )}
+          </Button>
+        )
+      }
+    >
+      {error && <ErrorNotice>{error}</ErrorNotice>}
       {controls.length > 0 && (
-        <table className="threat-table controls-table">
+        <Table label="Controls and their evidence" className="controls-table">
           <thead>
             <tr>
               <th scope="col">Entry</th>
@@ -109,14 +103,14 @@ export function ControlsView({
                   </span>
                 </td>
                 <td>
-                  <span className={`threat-status control-${c.status}`}>{STATUS[c.status]}</span>
+                  <Badge tone={STATUS[c.status].tone}>{STATUS[c.status].label}</Badge>
                 </td>
                 <td className="control-evidence">{c.evidence.join(" ")}</td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
-    </section>
+    </Panel>
   );
 }

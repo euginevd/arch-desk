@@ -22,28 +22,31 @@ import {
   ThreatSchema,
   toCycloneDx,
   type PlannedThreat,
-} from "@arcvault/review";
+} from "@arch-desk/assurance";
 import { z } from "zod";
-import { type Person, testAccounts } from "./accounts.js";
-import { type Audience, AUDIENCES } from "./audiences.js";
-import { catalogueView, FEATURES } from "./catalogue.js";
-import type { Config } from "./config.js";
-import { type Sealer, sealer } from "./crypto.js";
-import type { Db } from "./db.js";
-import { type GitHub, githubApp } from "./github.js";
-import { repo, type Repo } from "./repo.js";
+import { type Person, testAccounts } from "./accounts.ts";
+import { type Audience, AUDIENCES, WORK } from "./audiences.ts";
+import { catalogueView, FEATURES } from "./catalogue.ts";
+import type { Config } from "./config.ts";
+import { type Sealer, sealerFrom } from "./crypto.ts";
+import type { Db } from "./db.ts";
+import { type FileStore, folderStore } from "./files.ts";
+import { type GitHub, githubFrom, publicGitHub } from "./github.ts";
+import { engineStatus } from "./jobs.ts";
+import { repo, type Repo } from "./repo.ts";
 import {
   AlreadyRunning,
   type Review,
   type ReviewFinding,
   reviews,
   type Reviews,
-} from "./reviews.js";
-import { buildPack, packTrace, sha256 } from "./pack.js";
-import { type Prepare, preparer } from "./prepare.js";
-import type { Runner } from "./runner.js";
-import { ownPasskeyRoutes, passkeyData, publicPasskeyRoutes } from "./passkeys.js";
-import { readSessionClaims, signSession } from "./session.js";
+} from "./reviews.ts";
+import { buildPack, packTrace, sha256 } from "./pack.ts";
+import { type Prepare, preparer } from "./prepare.ts";
+import type { Runner } from "./runner.ts";
+import { ownPasskeyRoutes, passkeyData, publicPasskeyRoutes } from "./passkeys.ts";
+import { rules } from "./rules.ts";
+import { readSessionClaims, signSession } from "./session.ts";
 import {
   AddSystemSchema,
   connectRepo,
@@ -51,8 +54,9 @@ import {
   removeEndpoint,
   removeRepo,
   setEndpoint,
-} from "./system-routes.js";
-import { type System, systems, type Systems } from "./systems.js";
+} from "./system-routes.ts";
+import { type System, systems, type Systems } from "./systems.ts";
+import { SIGN_FRESH_SECONDS, workRoutes } from "./work-routes.ts";
 
 interface Env {
   /** signedInAt: when this session was issued, in Unix seconds. Signing off needs a recent one. */
@@ -100,8 +104,7 @@ const SignSchema = z.strictObject({
     .default([]),
 });
 
-/** Signing off needs a sign-in from the last ten minutes. */
-export const SIGN_FRESH_SECONDS = 10 * 60;
+const TEAM_OFF = "Assurance Team is switched off for this organisation.";
 
 const DecideProposalSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("approved") }),
@@ -162,26 +165,13 @@ interface Deps {
   sealer: Sealer | null;
   /** null when the API has no GitHub App: repositories can't be connected. */
   github: GitHub | null;
-  /** null when the API has no model key: reviews can't start. */
+  /** An engine in this process, for tests. Null in production, where it has its own container. */
   runner: Runner | null;
+  /** Why a review can't start now, or null when an engine with a model is running. */
+  noEngine: () => Promise<string | null>;
   /** The review's sources, as the runner reads them: for applying an approved fix. */
   prepare: Prepare;
 }
-
-/** The GitHub App from the settings, if they name one. */
-export function githubFrom(config: Config): GitHub | null {
-  return config.GITHUB_APP_ID && config.GITHUB_APP_PRIVATE_KEY
-    ? githubApp({
-        appId: config.GITHUB_APP_ID,
-        privateKey: config.GITHUB_APP_PRIVATE_KEY,
-        slug: config.GITHUB_APP_SLUG,
-        apiUrl: config.GITHUB_API_URL,
-      })
-    : null;
-}
-
-export const sealerFrom = (config: Config): Sealer | null =>
-  config.ENDPOINT_KEY ? sealer(config.ENDPOINT_KEY) : null;
 
 /**
  * Server-sent events: each saved event once, in order, then the stream ends when the review has.
@@ -298,7 +288,7 @@ async function traceDownload(c: Context<Env>, reviewData: Reviews, review: Revie
 }
 
 function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<Env> {
-  const { data, reviewData, runner } = deps;
+  const { data, reviewData, runner, noEngine } = deps;
   const routes = new Hono<Env>();
 
   const cookieOptions = {
@@ -605,6 +595,18 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       }),
     );
 
+    // Go-live reviews are Assurance Team's work. With the team off for an organisation, nothing
+    // new starts or changes, and what's already recorded can still be read.
+    routes.use("/reviews/:id/*", async (c, next) => {
+      if (c.req.method !== "GET" && !c.req.path.endsWith("/stop")) {
+        const review = await reviewData.review(c.req.param("id"));
+        if (review && !(await data.features(review.orgId)).includes("assurance-team")) {
+          return c.json({ error: TEAM_OFF }, 409);
+        }
+      }
+      await next();
+    });
+
     routes.get("/reviews", async (c) =>
       c.json(await reviewData.list({ systemId: c.req.query("system") || undefined })),
     );
@@ -613,9 +615,11 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
     const queueReview = async (c: Context<Env>, systemId: string) => {
       const system = await deps.systems.get(systemId);
       if (!system) return c.json({ error: "No such system." }, 404);
-      if (!runner) {
-        return c.json({ error: "Reviews can't run yet: the API has no model key." }, 503);
+      if (!(await data.features(system.orgId)).includes("assurance-team")) {
+        return c.json({ error: TEAM_OFF }, 409);
       }
+      const down = await noEngine();
+      if (down) return c.json({ error: down }, 503);
       if (system.endpoint?.status === "pending") {
         return c.json(
           {
@@ -644,7 +648,7 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
           methodVersion: METHOD.version,
           byId: c.get("person").id,
         });
-        runner.nudge();
+        runner?.nudge();
         return c.json({ ...review, systemName: system.name }, 202);
       } catch (error) {
         if (error instanceof AlreadyRunning) {
@@ -737,9 +741,8 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       if (review.status !== "waiting_for_plan") {
         return c.json({ error: "This review isn't waiting for its plan." }, 409);
       }
-      if (!runner) {
-        return c.json({ error: "Reviews can't run yet: the API has no model key." }, 503);
-      }
+      const down = await noEngine();
+      if (down) return c.json({ error: down }, 503);
       const body = AcceptPlanSchema.safeParse(await c.req.json().catch(() => ({})));
       if (!body.success) return c.json({ error: "Send acceptRest as true or false." }, 400);
       const byId = c.get("person").id;
@@ -759,7 +762,7 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       threats = await reviewData.threats(review.id);
       const plan = testPlan(threats as PlannedThreat[], TEST_IDS);
       await reviewData.acceptPlan(review, plan, byId);
-      runner.nudge();
+      runner?.nudge();
       const saved = await reviewData.review(review.id);
       return c.json(saved ? await reviewBody(reviewData, saved) : null, 202);
     });
@@ -802,7 +805,8 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
     routes.post("/reviews/:id/fix", async (c) => {
       const review = await reviewData.review(c.req.param("id"));
       if (!review) return c.json({ error: "No such review." }, 404);
-      if (!runner) return c.json({ error: "Reviews can't run: the API has no model key." }, 503);
+      const down = await noEngine();
+      if (down) return c.json({ error: down }, 503);
       if (review.status !== "waiting_for_sign_off") {
         return c.json({ error: "Fixes are drafted after the tests and before sign-off." }, 409);
       }
@@ -824,7 +828,7 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
       await reviewData.queuePhase(review, "fix", c.get("person").id, {
         findings: todo.map((f) => f.id),
       });
-      runner.nudge();
+      runner?.nudge();
       const saved = await reviewData.review(review.id);
       return c.json(saved ? await reviewBody(reviewData, saved) : null, 202);
     });
@@ -834,7 +838,8 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
     routes.post("/reviews/:id/retest", async (c) => {
       const review = await reviewData.review(c.req.param("id"));
       if (!review) return c.json({ error: "No such review." }, 404);
-      if (!runner) return c.json({ error: "Reviews can't run: the API has no model key." }, 503);
+      const down = await noEngine();
+      if (down) return c.json({ error: down }, 503);
       if (review.status !== "waiting_for_sign_off") {
         return c.json({ error: "Retest runs after the tests and before sign-off." }, 409);
       }
@@ -854,7 +859,7 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
         all,
         findings: findings.map((f) => f.id),
       });
-      runner.nudge();
+      runner?.nudge();
       const saved = await reviewData.review(review.id);
       return c.json(saved ? await reviewBody(reviewData, saved) : null, 202);
     });
@@ -978,12 +983,13 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
     routes.post("/reviews/:id/controls", async (c) => {
       const review = await reviewData.review(c.req.param("id"));
       if (!review) return c.json({ error: "No such review." }, 404);
-      if (!runner) return c.json({ error: "Reviews can't run: the API has no model key." }, 503);
+      const down = await noEngine();
+      if (down) return c.json({ error: down }, 503);
       if (review.status !== "waiting_for_sign_off") {
         return c.json({ error: "Controls are mapped after the tests and before sign-off." }, 409);
       }
       await reviewData.queuePhase(review, "controls", c.get("person").id);
-      runner.nudge();
+      runner?.nudge();
       const saved = await reviewData.review(review.id);
       return c.json(saved ? await reviewBody(reviewData, saved) : null, 202);
     });
@@ -1113,6 +1119,7 @@ export function createApp(
   db: Db,
   runner: Runner | null = null,
   github: GitHub | null = githubFrom(config),
+  files: FileStore = folderStore(config.FILES_DIR),
 ): Hono<Env> {
   const deps: Deps = {
     db,
@@ -1122,6 +1129,14 @@ export function createApp(
     sealer: sealerFrom(config),
     github,
     runner,
+    noEngine: async () => {
+      if (runner) return null;
+      const engine = await engineStatus(db);
+      if (engine.hasModel) return null;
+      return engine.running
+        ? "Reviews can't run yet: the review engine has no model key."
+        : "Reviews can't run yet: the review engine isn't running.";
+    },
     prepare: preparer({ systems: systems(db), sealer: sealerFrom(config), github }),
   };
   const app = new Hono<Env>();
@@ -1145,6 +1160,18 @@ export function createApp(
   for (const audience of AUDIENCES) {
     app.route(audience.prefix, audienceRoutes(audience, config, deps));
   }
+  app.route(
+    WORK.prefix,
+    workRoutes(config, {
+      db,
+      files,
+      rules: {
+        rules: rules(db),
+        github,
+        publicGitHub: publicGitHub({ apiUrl: config.GITHUB_API_URL }),
+      },
+    }).routes,
+  );
   app.notFound((c) => c.json({ error: "Not found." }, 404));
   app.onError((error, c) => {
     // A refusal the middleware raised (such as a cross-site post) keeps its own status.

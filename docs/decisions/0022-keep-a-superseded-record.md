@@ -1,0 +1,11 @@
+# 0022. Keep a superseded record
+
+**Status:** agreed, 23 December 2026
+
+## Decision
+
+A design that testing shows was wrong goes back, and its old record is kept as superseded ([Architecture 2](../architecture.md#2-flow)).
+
+## Why
+
+Nothing gets deleted, so the audit trail stays whole.

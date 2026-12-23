@@ -1,0 +1,15 @@
+{
+  "name": "@arch-desk/evals",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The made-up designs the architects are scored on, with the problems planted in each one.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@arch-desk/engine": "*",
+    "@arch-desk/schemas": "*",
+    "zod": "4.6.7"
+  }
+}

@@ -1,5 +1,4 @@
-import { useFocusHeading } from "@arcvault/web-core/useFocusHeading";
-import { LoaderCircle } from "lucide-react";
+import { Button, ErrorNotice, Field, Loading, PageHeader, Select } from "@arch-desk/ui";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { type AiSystem, ApiError, type Api, type Review } from "../api";
 import { ReviewList } from "../components/ReviewList";
@@ -13,7 +12,6 @@ const reviewHref = (id: string) => `${deskHref("reviews")}/${id}`;
 
 /** One review's timeline, live. */
 function OneReview({ api, id }: { api: Api; id: string }) {
-  const heading = useFocusHeading();
   const [name, setName] = useState<string | null>(null);
   useEffect(() => {
     let open = true;
@@ -29,14 +27,7 @@ function OneReview({ api, id }: { api: Api; id: string }) {
   }, [api, id]);
   return (
     <>
-      <header className="page-head">
-        <p className="eyebrow">
-          <a href={deskHref("reviews")}>Reviews</a>
-        </p>
-        <h1 ref={heading} tabIndex={-1}>
-          {name ?? "Review"}
-        </h1>
-      </header>
+      <PageHeader eyebrow={<a href={deskHref("reviews")}>Reviews</a>} title={name ?? "Review"} />
       <ReviewView
         key={id}
         api={api}
@@ -53,7 +44,6 @@ function OneReview({ api, id }: { api: Api; id: string }) {
 
 /** Every review, and Start review: pick the system. */
 function AllReviews({ api }: { api: Api }) {
-  const heading = useFocusHeading();
   const [reviews, setReviews] = useState<Review[] | null>(null);
   const [systems, setSystems] = useState<AiSystem[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -97,33 +87,27 @@ function AllReviews({ api }: { api: Api }) {
 
   return (
     <>
-      <header className="page-head">
-        <p className="eyebrow">Architect desk</p>
-        <h1 ref={heading} tabIndex={-1}>
-          Reviews
-        </h1>
-        <p className="page-lede">
-          Start a review of an AI system and watch each step arrive. Each one waits for your
-          sign-off.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Architect desk"
+        title="Reviews"
+        line="Start a review of an AI system and watch each step arrive. Each one waits for your sign-off."
+      />
 
       {reviews && (
         <form className="start-review" onSubmit={(event) => void start(event)}>
-          <label>
-            System
-            <select name="system" disabled={ready.length === 0}>
+          <Field label="System">
+            <Select name="system" disabled={ready.length === 0}>
               {ready.map((system) => (
                 <option key={system.id} value={system.id}>
                   {system.name} ({system.orgName})
                 </option>
               ))}
-            </select>
-          </label>
-          <button type="submit" className="button primary" disabled={busy || ready.length === 0}>
+            </Select>
+          </Field>
+          <Button type="submit" disabled={busy || ready.length === 0}>
             {busy ? "Starting…" : "Start review"}
-          </button>
-          <p className="source-help">
+          </Button>
+          <p className="field-hint">
             {ready.length === 0 ? (
               <>
                 No system is ready: connect a repository or approve an endpoint on{" "}
@@ -135,17 +119,8 @@ function AllReviews({ api }: { api: Api }) {
           </p>
         </form>
       )}
-      {error && (
-        <p role="alert" className="field-error">
-          {error}
-        </p>
-      )}
-      {!reviews && !error && (
-        <p role="status" className="checking">
-          <LoaderCircle className="spin" size={16} strokeWidth={1.75} aria-hidden="true" />
-          Loading reviews…
-        </p>
-      )}
+      {error && <ErrorNotice>{error}</ErrorNotice>}
+      {!reviews && !error && <Loading>Loading reviews…</Loading>}
       {reviews && (
         <ReviewList
           reviews={reviews}

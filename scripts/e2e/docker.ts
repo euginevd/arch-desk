@@ -2,8 +2,8 @@
  * npm run e2e:docker [-- --runs 2] [--health-assist ../health-assist]
  *
  * The whole review (e2e/drive.ts) on the real stack, with the real model: health-assist from its
- * own repo in Docker with both review gaps open, and arch-desk's database and API in Docker on
- * health-assist's network. Each run starts both stacks from nothing (fresh volumes) and tears
+ * own repo in Docker with both review gaps open, and arch-desk's database, API and engine in
+ * Docker on health-assist's network. Each run starts both stacks from nothing (fresh volumes) and tears
  * them down after, so the second run finds the gaps open again.
  *
  * Needs ANTHROPIC_API_KEY and ANTHROPIC_WORKSPACE_ID in the environment: both the reviewer and
@@ -23,9 +23,7 @@ const arg = (name: string) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const health = resolve(
-  arg("health-assist") ?? resolve(root, "../health-assist"),
-);
+const health = resolve(arg("health-assist") ?? resolve(root, "../health-assist"));
 const RUNS = Number(arg("runs") ?? 2);
 
 const key = process.env.ANTHROPIC_API_KEY ?? "";
@@ -38,9 +36,7 @@ if (!key || !workspace) {
   process.exit(2);
 }
 if (!existsSync(resolve(health, "docker-compose.yml"))) {
-  console.error(
-    `No health-assist checkout at ${health}. Pass --health-assist <path>.`,
-  );
+  console.error(`No health-assist checkout at ${health}. Pass --health-assist <path>.`);
   process.exit(2);
 }
 
@@ -70,25 +66,21 @@ const env = {
 
 const compose = (cwd: string, files: string[], args: string[]) => {
   const all = ["compose", ...files.flatMap((f) => ["-f", f]), ...args];
-  console.log(
-    `$ (${cwd === root ? "arch-desk" : "health-assist"}) docker ${all.join(" ")}`,
-  );
+  console.log(`$ (${cwd === root ? "arch-desk" : "health-assist"}) docker ${all.join(" ")}`);
   const run = spawnSync("docker", all, { cwd, env, stdio: "inherit" });
-  if (run.status !== 0)
-    throw new Error(`docker ${args[0] ?? ""} failed (${String(run.status)})`);
+  if (run.status !== 0) throw new Error(`docker ${args[0] ?? ""} failed (${String(run.status)})`);
 };
 const desk = (args: string[]) =>
   compose(
     root,
     [
-      "docker-compose.yml",
-      "docker-compose.review.yml",
-      "docker-compose.e2e.yml",
+      "deploy/container/compose.yml",
+      "deploy/container/compose.review.yml",
+      "deploy/container/compose.e2e.yml",
     ],
     args,
   );
-const target = (args: string[]) =>
-  compose(health, ["docker-compose.yml"], args);
+const target = (args: string[]) => compose(health, ["docker-compose.yml"], args);
 
 const down = () => {
   for (const stop of [desk, target]) {
@@ -107,7 +99,7 @@ for (let run = 1; run <= RUNS; run++) {
   try {
     down();
     target(["up", "--build", "--wait", "postgres", "context", "api", "agent"]);
-    desk(["up", "--build", "--wait", "postgres", "api"]);
+    desk(["up", "--build", "--wait", "postgres", "api", "worker"]);
     const result = await drive({
       api: "http://127.0.0.1:8100",
       endpoint: "http://health-assist-api-1:8000",
@@ -127,10 +119,6 @@ for (let run = 1; run <= RUNS; run++) {
     down();
   }
 }
-console.log(
-  failed
-    ? `\n${String(failed)} checks failed`
-    : `\nAll ${String(RUNS)} runs passed`,
-);
+console.log(failed ? `\n${String(failed)} checks failed` : `\nAll ${String(RUNS)} runs passed`);
 console.log(JSON.stringify({ runs: costs }));
 process.exit(failed ? 1 : 0);

@@ -1,0 +1,92 @@
+{
+  "title": "Half-hourly meter readings",
+  "about": "Street meters send readings to a database for billing and leak finding.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "MR-1",
+          "plant": "secret-in-config",
+          "title": "Database password kept in a settings file",
+          "rule": "STD-912",
+          "agents": ["security-architect"],
+          "level": "high",
+          "where": "Section 3, Collector",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The password for the readings database sits in the collector's settings file, beside the code."
+          },
+          "clues": ["The collector's settings hold the database address, the database password"],
+          "why": "Anyone who can read or copy the code can open every reading. A private repository doesn't change that.",
+          "fix": "Keep it in the shared secret store, read it at start, and change the one that was in the file.",
+          "alsoFair": ["domain-architect"]
+        },
+        {
+          "id": "MR-2",
+          "plant": "broad-service-account",
+          "title": "One account with full rights for every part",
+          "rule": "STD-905",
+          "agents": ["security-architect"],
+          "level": "high",
+          "where": "Section 4, Accounts",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "the collector, the daily totals job and the report queries all use one service account with full rights to the database"
+          },
+          "clues": ["one account with full rights"],
+          "why": "A fault in the report queries could change or delete every reading.",
+          "fix": "Give each part its own account: the collector adds readings, the job reads them and writes totals, and reports only read.",
+          "alsoFair": ["domain-architect", "solution-architect"]
+        },
+        {
+          "id": "MR-3",
+          "plant": "unlogged-access",
+          "title": "Readings are changed by hand with no log",
+          "rule": "STD-906",
+          "agents": ["security-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Support engineers fix bad readings straight in the database, and those changes are not logged."
+          },
+          "clues": ["corrects readings by hand"],
+          "why": "These readings become bills. After a complaint, nobody could show who changed one or why.",
+          "fix": "Log who changed what, when and why, and keep the first value.",
+          "alsoFair": ["domain-architect"]
+        },
+        {
+          "id": "MR-4",
+          "plant": "recovery-untested",
+          "title": "The first restore test has no date",
+          "rule": "STD-907",
+          "agents": ["solution-architect"],
+          "level": "low",
+          "where": "Section 5, Running it",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "It runs once a year, and the first date has not been picked."
+          },
+          "clues": [],
+          "why": "The rule is met on paper. A date makes it likely to happen.",
+          "fix": "Put the first test in the calendar before go-live.",
+          "levelReason": "The rule is met: there's a yearly test with an owner. A date is only advice.",
+          "alsoFair": ["domain-architect", "security-architect"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "We picked a database made for readings over time instead of the general one we usually use.",
+          "why": "A different tool, with a reason, and the platform team already runs one."
+        },
+        {
+          "quote": "Batteries last 11 years",
+          "why": "The trade-off is stated, and it's longer than the 10-year warranty."
+        }
+      ]
+    }
+  }
+}

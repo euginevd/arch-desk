@@ -4,7 +4,6 @@ import {
   type EngineWriter,
   type Finding,
   findingsFrom,
-  type LanguageModel,
   modelWriter,
   parseMap,
   runControlMapping,
@@ -12,69 +11,95 @@ import {
   runReview,
   type Step,
   StepSchema,
-} from "@arcvault/review";
-import { type Prepared, type Prepare, Refused } from "./prepare.js";
-import type { Review, ReviewFinding, Reviews } from "./reviews.js";
+} from "@arch-desk/assurance";
+import type { LanguageModel } from "@arch-desk/engine";
+import type { Db } from "./db.ts";
+import type { JobContext, JobHandler, Loop } from "./loop.ts";
+import { createLoop } from "./loop.ts";
+import { type Prepared, type Prepare, Refused } from "./prepare.ts";
+import {
+  GO_LIVE_REVIEW,
+  type Review,
+  type ReviewFinding,
+  type Reviews,
+  reviews,
+} from "./reviews.ts";
 
-// The job runner: takes queued reviews from the database one at a time and runs each outside
-// the request that queued it. Each note and trace step is saved as it happens, so the desk can
-// stream it, and the stop button is checked while the review runs.
+// Runs one phase of a go-live review as a job. Each note and trace step is saved as it happens, so
+// the desk can stream it, and the stop button is checked while the review runs. A phase that loses
+// its worker starts again from its beginning; the phases before it are never redone.
 
-export interface RunnerOptions {
-  data: Reviews;
+export interface GoLiveOptions {
   model: LanguageModel;
+  /** The model's name, for the record. Default: the one the review was queued with. */
+  modelId?: string;
   /** Reads the review's sources from the database: an approved endpoint and the repository. */
   prepare: Prepare;
   budgets: Partial<Budgets>;
   /** Writes the test engine's messages. Default: the review's own model. */
   writer?: EngineWriter | null;
-  /** How often to look for queued work and for the stop button, in milliseconds. */
+  /** How often to look for the stop button, in milliseconds. */
   pollMs?: number;
   log?: (message: string) => void;
 }
 
-export interface Runner {
-  start(): void;
-  /** Look for queued work now, rather than at the next poll. */
-  nudge(): void;
-  /** Finishes the review in hand, then stops taking work. */
-  close(): Promise<void>;
-  /** Resolves once nothing is queued or running. For tests. */
-  idle(): Promise<void>;
+export interface RunnerOptions extends GoLiveOptions {
+  db: Db;
 }
 
-export function createRunner(opts: RunnerOptions): Runner {
+export type Runner = Pick<Loop, "start" | "nudge" | "close" | "idle">;
+
+/** The go-live reviews' own engine, in process: for tests and the model-free run. */
+export const createRunner = (opts: RunnerOptions): Runner =>
+  createLoop({
+    db: opts.db,
+    handlers: { [GO_LIVE_REVIEW]: goLiveReview(opts) },
+    hasModel: true,
+    pollMs: opts.pollMs,
+    log: opts.log,
+  });
+
+/** A phase's last word: its status, with the reason when there is one. */
+interface PhaseEnd {
+  status: "waiting_for_plan" | "waiting_for_sign_off" | "stopped" | "failed";
+  reason?: string;
+  decision?: string;
+}
+
+export function goLiveReview(opts: GoLiveOptions): JobHandler {
   const pollMs = opts.pollMs ?? 1000;
   const log =
     opts.log ??
     ((message: string) => {
       console.log(message);
     });
-  const state = { running: false };
-  const live = () => state.running;
-  let loop: Promise<void> | null = null;
-  let wake: (() => void) | null = null;
-  let idleWaiters: (() => void)[] = [];
 
-  const sleep = () =>
-    new Promise<void>((resolve) => {
-      const timer = setTimeout(done, pollMs);
-      function done() {
-        clearTimeout(timer);
-        wake = null;
-        resolve();
-      }
-      wake = done;
-    });
+  /** Saves how the phase ended, its last event and the job's own end together, or none of it. */
+  const end = (
+    job: JobContext,
+    review: Review,
+    last: PhaseEnd,
+    save: (data: Reviews) => Promise<void>,
+  ) =>
+    job.finish(
+      last.status === "stopped" || last.status === "failed"
+        ? { status: last.status, error: last.reason }
+        : { status: "done" },
+      async (tx) => {
+        const data = reviews(tx);
+        await save(data);
+        await data.addEvent(review, "status", last);
+      },
+    );
 
-  async function run(review: Review): Promise<void> {
-    const { data } = opts;
-    const say = (
-      kind: "note" | "step" | "status",
-      payload: unknown,
-      agent: { id: string; version: string } | null = null,
-    ) => data.addEvent(review, kind, payload, agent);
-    await say("status", { status: "running" });
+  async function run(id: string, job: JobContext): Promise<void> {
+    // Every read and write goes through the lease, so a worker that lost it changes nothing.
+    const data = reviews(job.db);
+    const review = await data.begin(id, opts.modelId);
+    if (!review) {
+      await job.finish({ status: "stopped" });
+      return;
+    }
 
     let sources: Prepared;
     try {
@@ -88,20 +113,25 @@ export function createRunner(opts: RunnerOptions): Runner {
           `Review ${review.id} couldn't start: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
-      await data.finish(review.id, { status: "failed", reason, tokens: 0 });
-      await say("status", { status: "failed", reason });
+      if (job.signal.aborted) throw error;
+      await job.finish({ status: "failed", error: reason }, (tx) =>
+        reviews(tx).fail(review, reason),
+      );
       return;
     }
 
     const stop = new AbortController();
-    const watch = setInterval(() => {
-      void data.stopRequested(review.id).then(
+    const signal = AbortSignal.any([job.signal, stop.signal]);
+    const look = () =>
+      data.stopRequested(review.id).then(
         (asked) => {
           if (asked) stop.abort();
         },
         () => undefined,
       );
-    }, pollMs);
+    // Asked before a restart, it's there already.
+    await look();
+    const watch = setInterval(() => void look(), pollMs);
 
     try {
       // A test phase carries on from the plan: its steps and the map as the architect left it.
@@ -132,11 +162,11 @@ export function createRunner(opts: RunnerOptions): Runner {
             }
           : undefined;
       if (review.phase === "controls") {
-        await mapControls(review, prior?.steps ?? [], stop.signal);
+        await mapControls(job, review, prior?.steps ?? [], signal);
         return;
       }
       if (review.phase === "retest") {
-        await retest(review, sources, prior?.steps ?? [], stop.signal);
+        await retest(job, review, sources, prior?.steps ?? [], signal);
         return;
       }
       // The fix phase: the findings the architect confirmed.
@@ -157,69 +187,64 @@ export function createRunner(opts: RunnerOptions): Runner {
         repo: sources.repo,
         model: opts.model,
         modelId: review.model ?? "unknown",
-        signal: stop.signal,
+        signal,
         budgets: opts.budgets,
         onEvent: (event) =>
           event.kind === "note"
-            ? say("note", { text: event.text }, event.agent)
-            : say("step", event.step, event.agent),
+            ? data.addEvent(review, "note", { text: event.text }, event.agent)
+            : data.addEvent(review, "step", event.step, event.agent),
       });
       if (outcome.status === "proposed") {
-        await data.proposed(review, {
-          tokens: review.tokens + outcome.tokens,
-          // A reason only when a confirmed finding got no proposal.
-          ...(outcome.reason.startsWith("Proposals wait") ? { reason: outcome.reason } : {}),
-          proposals: outcome.proposals,
-        });
-        await say("status", { status: "waiting_for_sign_off" });
+        await end(job, review, { status: "waiting_for_sign_off" }, (tx) =>
+          tx.proposed(review, {
+            tokens: review.tokens + outcome.tokens,
+            // A reason only when a confirmed finding got no proposal.
+            ...(outcome.reason.startsWith("Proposals wait") ? { reason: outcome.reason } : {}),
+            proposals: outcome.proposals,
+          }),
+        );
       } else if (review.phase === "fix") {
         // A fixer that stopped or failed leaves the review where it was, saying why.
         const reason =
           outcome.status === "stopped" || outcome.status === "failed"
             ? `The fixer didn't finish: ${outcome.reason}`
             : "The fixer didn't finish.";
-        await data.proposed(review, {
-          tokens: review.tokens + outcome.tokens,
-          reason,
-          proposals: [],
-        });
-        await say("status", { status: "waiting_for_sign_off", reason });
+        await end(job, review, { status: "waiting_for_sign_off", reason }, (tx) =>
+          tx.proposed(review, { tokens: review.tokens + outcome.tokens, reason, proposals: [] }),
+        );
       } else if (outcome.status === "planned") {
-        await data.planned(review, {
-          tokens: outcome.tokens,
-          map: outcome.map,
-          threats: outcome.threats,
-        });
-        await say("status", { status: "waiting_for_plan" });
+        await end(job, review, { status: "waiting_for_plan" }, (tx) =>
+          tx.planned(review, {
+            tokens: outcome.tokens,
+            map: outcome.map,
+            threats: outcome.threats,
+          }),
+        );
       } else if (outcome.status === "decided") {
         // One finding for each test that broke, linked to the accepted threats behind it.
-        const threats = await data.threats(review.id);
-        await data.addFindings(
+        const { decision, trace, map } = outcome;
+        const findings = findingsFrom(decision, trace.steps, await data.threats(review.id));
+        await end(
+          job,
           review,
-          findingsFrom(outcome.decision, outcome.trace.steps, threats),
+          { status: "waiting_for_sign_off", decision: decision.result },
+          async (tx) => {
+            await tx.addFindings(review, findings);
+            await tx.finish(review.id, {
+              status: "waiting_for_sign_off",
+              tokens: review.tokens + outcome.tokens,
+              proposed: decision,
+              trace,
+              map,
+            });
+          },
         );
-        await data.finish(review.id, {
-          status: "waiting_for_sign_off",
-          tokens: review.tokens + outcome.tokens,
-          proposed: outcome.decision,
-          trace: outcome.trace,
-          map: outcome.map,
-        });
-        await say("status", { status: "waiting_for_sign_off", decision: outcome.decision.result });
       } else {
-        await data.finish(review.id, {
-          status: outcome.status,
-          reason: outcome.reason,
-          tokens: outcome.tokens,
-        });
-        await say("status", { status: outcome.status, reason: outcome.reason });
+        const { status, reason, tokens } = outcome;
+        await end(job, review, { status, reason }, (tx) =>
+          tx.finish(review.id, { status, reason, tokens }),
+        );
       }
-    } catch (error) {
-      // A database error mid-review: record what we can.
-      const reason = "The review hit an error in the API.";
-      log(`Review ${review.id} failed: ${error instanceof Error ? error.message : String(error)}`);
-      await data.finish(review.id, { status: "failed", reason, tokens: 0 }).catch(() => undefined);
-      await say("status", { status: "failed", reason }).catch(() => undefined);
     } finally {
       clearInterval(watch);
     }
@@ -230,12 +255,13 @@ export function createRunner(opts: RunnerOptions): Runner {
    * the same plan and engine version. The review goes back to the architect either way.
    */
   async function retest(
+    job: JobContext,
     review: Review,
     sources: Prepared,
     prior: Step[],
     signal: AbortSignal,
   ): Promise<void> {
-    const { data } = opts;
+    const data = reviews(job.db);
     const asked = review.retest as { all?: unknown } | null;
     const all = asked?.all === true;
     const back = async (
@@ -244,18 +270,15 @@ export function createRunner(opts: RunnerOptions): Runner {
       summary: string | null,
       results: Parameters<Reviews["retested"]>[1]["results"],
     ) => {
-      await data.retested(review, {
-        tokens: review.tokens + tokens,
-        ...(reason ? { reason } : {}),
-        all,
-        summary,
-        results,
-      });
-      await data.addEvent(
-        review,
-        "status",
-        { status: "waiting_for_sign_off", ...(reason ? { reason } : {}) },
-        null,
+      const why = reason ? { reason } : {};
+      await end(job, review, { status: "waiting_for_sign_off", ...why }, (tx) =>
+        tx.retested(review, {
+          tokens: review.tokens + tokens,
+          ...why,
+          all,
+          summary,
+          results,
+        }),
       );
     };
     if (!sources.target) {
@@ -312,8 +335,13 @@ export function createRunner(opts: RunnerOptions): Runner {
   }
 
   /** Map controls: the compliance mapper maps the review to the checked control table. */
-  async function mapControls(review: Review, prior: Step[], signal: AbortSignal): Promise<void> {
-    const { data } = opts;
+  async function mapControls(
+    job: JobContext,
+    review: Review,
+    prior: Step[],
+    signal: AbortSignal,
+  ): Promise<void> {
+    const data = reviews(job.db);
     const outcome = await runControlMapping({
       findings: (await data.findings(review.id)).map((f) => ({
         id: f.id,
@@ -335,67 +363,19 @@ export function createRunner(opts: RunnerOptions): Runner {
     });
     const reason =
       outcome.status === "mapped" ? null : `The compliance mapper didn't finish: ${outcome.reason}`;
-    await data.mapped(review, {
-      tokens: review.tokens + outcome.tokens,
-      ...(reason ? { reason } : {}),
-      mappings: outcome.status === "mapped" ? outcome.mappings : null,
-    });
-    await data.addEvent(
-      review,
-      "status",
-      { status: "waiting_for_sign_off", ...(reason ? { reason } : {}) },
-      null,
+    const why = reason ? { reason } : {};
+    await end(job, review, { status: "waiting_for_sign_off", ...why }, (tx) =>
+      tx.mapped(review, {
+        tokens: review.tokens + outcome.tokens,
+        ...why,
+        mappings: outcome.status === "mapped" ? outcome.mappings : null,
+      }),
     );
   }
 
-  async function work(): Promise<void> {
-    while (live()) {
-      let review: Review | null = null;
-      try {
-        review = await opts.data.claimNext();
-      } catch (error) {
-        log(
-          `The runner couldn't read the queue: ${error instanceof Error ? error.message : String(error)}`,
-        );
-      }
-      if (review) {
-        await run(review);
-        continue;
-      }
-      const waiters = idleWaiters;
-      idleWaiters = [];
-      for (const resolve of waiters) resolve();
-      if (live()) await sleep();
-    }
-  }
-
   return {
-    start() {
-      if (state.running) return;
-      state.running = true;
-      loop = opts.data.recover().then(
-        (failed) => {
-          if (failed > 0)
-            log(`${String(failed)} review(s) left running at the last stop marked failed`);
-          return work();
-        },
-        () => work(),
-      );
-    },
-    nudge() {
-      wake?.();
-    },
-    async close() {
-      state.running = false;
-      wake?.();
-      await loop;
-    },
-    idle() {
-      return new Promise((resolve) => {
-        idleWaiters.push(resolve);
-        wake?.();
-      });
-    },
+    run: (job, context) => run(job.ref, context),
+    failed: (tx, job, reason) => reviews(tx).fail({ id: job.ref, orgId: job.orgId }, reason),
   };
 }
 

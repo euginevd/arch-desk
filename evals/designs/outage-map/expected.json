@@ -1,0 +1,73 @@
+{
+  "title": "Public outage map",
+  "about": "A public map of power outages. It has no personal data.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "OM-1",
+          "plant": "unmet-number",
+          "title": "It can't carry the storm load it promises",
+          "rule": "STD-909",
+          "agents": ["solution-architect"],
+          "level": "high",
+          "where": "Section 3, Map servers, against R1",
+          "evidence": {
+            "kind": "worked-out",
+            "reasoning": "Six servers at 8,000 visitors each is 48,000. R1 asks for 120,000 at once within 2 seconds, so in a big storm more than half the visitors wait or get nothing."
+          },
+          "clues": [
+            "Within 2 seconds, with 120,000 visitors at once",
+            "one map server answered 8,000 visitors at once within 2 seconds",
+            "The most we can run is six, because of the limit on database connections."
+          ],
+          "why": "The map fails in the one situation it's built for.",
+          "fix": "Build each page once when something changes and serve the saved copy to everyone, then test at 120,000.",
+          "alsoFair": ["domain-architect"]
+        },
+        {
+          "id": "OM-2",
+          "plant": "single-point-of-failure",
+          "title": "One database server, and it takes 90 minutes to replace",
+          "rule": "STD-909",
+          "agents": ["solution-architect"],
+          "level": "high",
+          "where": "Section 4, Database, against R3",
+          "evidence": {
+            "kind": "worked-out",
+            "reasoning": "R3 asks for the map back within 15 minutes. The database has one server, and a new one takes about 90 minutes. Every page needs the database. The design never says these two don't fit."
+          },
+          "clues": [
+            "Within 15 minutes, at any hour",
+            "If the server fails, the on-call engineer builds a new one from the last backup, which takes about 90 minutes."
+          ],
+          "why": "One failure stops the map for six times longer than the target.",
+          "fix": "Run a second server that can take over, or serve saved pages while the database is down, or agree on a longer target.",
+          "alsoRules": ["STD-907"],
+          "alsoFair": ["domain-architect"],
+          "arguable": {
+            "levels": ["medium"],
+            "why": "It breaks a must rule, so high. A fair reviewer could say medium under STD-907, because the data is public and nobody is put at risk."
+          }
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "The map has no personal data.",
+          "why": "So there's little for a privacy or region finding to stand on."
+        },
+        {
+          "quote": "Anyone can use it, and nobody signs in.",
+          "why": "It's a public page behind the shared gateway, which limits each caller."
+        },
+        {
+          "quote": "The most we can run is six",
+          "why": "The limit itself is fine. Only the gap to R1 is a problem."
+        }
+      ]
+    }
+  }
+}

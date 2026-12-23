@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api, Me, Org } from "../api";
@@ -39,15 +39,15 @@ const TOM: Me = {
 };
 
 const TOM_ORGS: Record<string, Org> = {
-  "health-assist": { org: HEALTH, role: "customer_member", features: ["ai-security-review"] },
+  "health-assist": { org: HEALTH, role: "customer_member", features: ["assurance-team"] },
 };
 
 const ORGS: Record<string, Org> = {
-  "health-assist": { org: HEALTH, role: "customer_admin", features: ["ai-security-review"] },
+  "health-assist": { org: HEALTH, role: "customer_admin", features: ["assurance-team"] },
   "bank-assist": {
     org: BANK,
     role: "customer_member",
-    features: ["ai-security-review", "trust-page"],
+    features: ["assurance-team", "trust-page"],
   },
 };
 
@@ -119,7 +119,10 @@ afterEach(() => {
 describe("the console", () => {
   it("opens the first organisation's Home with its nav", async () => {
     render(<Console api={fakeApi()} me={PRIYA} onSignedOut={vi.fn()} />);
-    expect(await screen.findByRole("heading", { name: "Welcome, Priya" })).toHaveFocus();
+    const heading = await screen.findByRole("heading", { name: "Welcome, Priya" });
+    await waitFor(() => {
+      expect(heading).toHaveFocus();
+    });
     expect(window.location.hash).toBe("#/health-assist/home");
     expect(navLinks()).toEqual([
       "Home",

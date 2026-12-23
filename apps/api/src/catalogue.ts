@@ -1,9 +1,9 @@
-import { SITE_MODULES, SITE_PACKAGES, type SitePackageId } from "./site-packages.js";
+import { SITE_MODULES, SITE_PACKAGES, type SitePackageId } from "./site-packages.ts";
 
 // The one list of what the desk can switch on for a customer. Feature flags, the customer
 // console's nav, the desk's switches and the project page all follow it. A module is tagged
 // with the site package and module ids it delivers; a platform feature has no tags.
-export const FEATURES = ["ai-security-review", "essential-eight", "trust-page"] as const;
+export const FEATURES = ["assurance-team", "essential-eight", "trust-page"] as const;
 export type Feature = (typeof FEATURES)[number];
 
 export interface DeskModule {
@@ -18,8 +18,8 @@ export interface DeskModule {
 
 export const CATALOGUE: readonly DeskModule[] = [
   {
-    id: "ai-security-review",
-    name: "AI security review",
+    id: "assurance-team",
+    name: "Assurance Team",
     kind: "module",
     pkg: "01",
     siteModules: ["1A", "3A"],

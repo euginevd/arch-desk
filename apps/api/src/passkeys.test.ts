@@ -1,9 +1,9 @@
 // The architect's real sign-in: a passkey added through a one-time link, then used to sign in.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "./app.js";
-import { loadConfig } from "./config.js";
-import { passkeyData } from "./passkeys.js";
-import { softPasskey, testDb } from "./testing.js";
+import { createApp } from "./app.ts";
+import { loadConfig } from "./config.ts";
+import { passkeyData } from "./passkeys.ts";
+import { softPasskey, testDb } from "./testing.ts";
 
 const ORIGIN = "http://localhost:5173";
 const config = loadConfig({

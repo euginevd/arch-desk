@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" role="img" aria-labelledby="t d" font-family="Geist, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title id="t">A new team or a new job arrives at each stage</title><desc id="d">First: Architecture Team’s design review. Next: threat modelling, AI assurance and compliance mapping. Later: third-party risk and the application portfolio.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0B6B74"/></marker></defs>
+<rect width="1000" height="560" fill="#F6F7F5"/>
+<text x="28" y="44" font-size="26" font-weight="700" fill="#111716" text-anchor="start">A new team or a new job arrives at each stage</text>
+<text x="28" y="70" font-size="15" font-weight="400" fill="#46524F" text-anchor="start">What each team can do, in three stages</text>
+<text x="180" y="104" font-size="16" font-weight="600" fill="#111716" text-anchor="middle">1. First</text>
+<text x="500" y="104" font-size="16" font-weight="600" fill="#111716" text-anchor="middle">2. Next</text>
+<text x="820" y="104" font-size="16" font-weight="600" fill="#111716" text-anchor="middle">3. Later</text>
+<rect x="28" y="120" width="944" height="116" rx="10" fill="#E3F0F0" stroke="#0B6B74" stroke-width="2"/>
+<rect x="28" y="252" width="944" height="186" rx="10" fill="#EEF5F5" stroke="#B9D6D8" stroke-width="1.25"/>
+<rect x="28" y="454" width="944" height="82" rx="10" fill="#EEF5F5" stroke="#B9D6D8" stroke-width="1.25"/>
+<text x="44" y="144" font-size="15" font-weight="700" fill="#111716" text-anchor="start">Architecture Team</text>
+<text x="956" y="144" font-size="13" font-weight="400" fill="#46524F" text-anchor="end">the core, always on</text>
+<text x="44" y="276" font-size="15" font-weight="700" fill="#111716" text-anchor="start">Assurance Team</text>
+<text x="956" y="276" font-size="13" font-weight="400" fill="#46524F" text-anchor="end">an add-on, each organisation switches it on</text>
+<text x="44" y="474" font-size="15" font-weight="700" fill="#111716" text-anchor="start">Portfolio Team</text>
+<text x="956" y="474" font-size="13" font-weight="400" fill="#46524F" text-anchor="end">a second add-on, switched on the same way</text>
+<rect x="44" y="164" width="272" height="56" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="180.0" y="188.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Design review</text>
+<text x="180.0" y="207.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">any design, to a signed decision</text>
+<rect x="364" y="164" width="272" height="56" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="500.0" y="188.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Threat modelling</text>
+<text x="500.0" y="207.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">what could go wrong</text>
+<rect x="364" y="296" width="272" height="56" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="500.0" y="320.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">AI assurance</text>
+<text x="500.0" y="339.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">go-live testing</text>
+<rect x="364" y="366" width="272" height="56" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="500.0" y="390.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Compliance mapping</text>
+<text x="500.0" y="409.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">which rules it meets</text>
+<rect x="684" y="296" width="272" height="56" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="820.0" y="320.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Third-party risk</text>
+<text x="820.0" y="339.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">suppliers the system relies on</text>
+<rect x="684" y="484" width="272" height="46" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
+<text x="820.0" y="503.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Application portfolio</text>
+<text x="820.0" y="522.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">apps and technical debt</text>
+<text x="180" y="360" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">starts in the second stage</text>
+<text x="180" y="512" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">starts in the third stage</text>
+</svg>

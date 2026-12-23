@@ -1,0 +1,19 @@
+{
+  "name": "@arch-desk/engine",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The core: runs a review. Every team uses it, and it never depends on one.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "4.0.115",
+    "@ai-sdk/provider": "4.0.40",
+    "@arch-desk/checks": "*",
+    "@arch-desk/schemas": "*",
+    "ai": "7.1.1",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  }
+}

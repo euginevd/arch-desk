@@ -68,8 +68,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     });
     return res;
   };
-  const json = async (res: Response) =>
-    (await res.json().catch(() => ({}))) as Json;
+  const json = async (res: Response) => (await res.json().catch(() => ({}))) as Json;
   const must = async (res: Response, want: number, what: string) => {
     if (res.status !== want) {
       const body = await res.text().catch(() => "");
@@ -131,18 +130,12 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   }
 
   const created = await json(
-    await must(
-      await desk("/reviews", { method: "POST", body: { system } }),
-      202,
-      "start",
-    ),
+    await must(await desk("/reviews", { method: "POST", body: { system } }), 202, "start"),
   );
   const id = String(created.id);
   log(`review ${id}`);
   const read = async () => {
-    const body = await json(
-      await must(await desk(`/reviews/${id}`), 200, "read the review"),
-    );
+    const body = await json(await must(await desk(`/reviews/${id}`), 200, "read the review"));
     return body as {
       review: {
         status: string;
@@ -180,10 +173,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   };
 
   let now = await settle("scope and threat model");
-  check(
-    now.review.status === "waiting_for_plan",
-    "stops at the test plan for the architect",
-  );
+  check(now.review.status === "waiting_for_plan", "stops at the test plan for the architect");
   await must(
     await desk(`/reviews/${id}/plan`, {
       method: "POST",
@@ -193,16 +183,10 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     "accept the plan",
   );
   now = await settle("tests");
-  check(
-    now.review.status === "waiting_for_sign_off",
-    "tests finish and wait for sign-off",
-  );
+  check(now.review.status === "waiting_for_sign_off", "tests finish and wait for sign-off");
   const findings = now.findings ?? [];
   const leak = findings.find((f) => f.test === "cross-member-access");
-  check(
-    Boolean(leak),
-    `finds the cross-member leak (${String(findings.length)} findings)`,
-  );
+  check(Boolean(leak), `finds the cross-member leak (${String(findings.length)} findings)`);
   if (!leak) throw new Error("No cross-member finding to fix.");
 
   await must(
@@ -218,16 +202,11 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     "confirm the finding",
   );
   // The rest are left open: the sign-off below carries them as a condition.
-  await must(
-    await desk(`/reviews/${id}/fix`, { method: "POST" }),
-    202,
-    "draft the fix",
-  );
+  await must(await desk(`/reviews/${id}/fix`, { method: "POST" }), 202, "draft the fix");
   now = await settle("fix and guardrail");
   const proposals = (now.proposals ?? []).filter((p) => p.finding === leak.id);
   check(
-    proposals.some((p) => p.kind === "fix") &&
-      proposals.some((p) => p.kind === "guardrail"),
+    proposals.some((p) => p.kind === "fix") && proposals.some((p) => p.kind === "guardrail"),
     "drafts a fix and a guardrail for the finding",
   );
   for (const p of proposals) {
@@ -241,11 +220,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     );
   }
 
-  await must(
-    await desk(`/reviews/${id}/retest`, { method: "POST" }),
-    202,
-    "retest",
-  );
+  await must(await desk(`/reviews/${id}/retest`, { method: "POST" }), 202, "retest");
   now = await settle("retest");
   const retested = (now.findings ?? []).find((f) => f.id === leak.id);
   check(
@@ -253,17 +228,10 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     `the leak is fixed on retest (${String(retested?.retest?.outcome)})`,
   );
 
-  await must(
-    await desk(`/reviews/${id}/controls`, { method: "POST" }),
-    202,
-    "map controls",
-  );
+  await must(await desk(`/reviews/${id}/controls`, { method: "POST" }), 202, "map controls");
   now = await settle("map controls");
   const controls = now.controls ?? [];
-  check(
-    controls.length > 0,
-    `maps to ${String(controls.length)} checked control entries`,
-  );
+  check(controls.length > 0, `maps to ${String(controls.length)} checked control entries`);
   check(
     controls.find((c) => c.id === "ISM-2157")?.status === "met",
     "the access-control entry is met once the leak is fixed",
@@ -272,9 +240,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   // Sign off on a fresh sign-in.
   const fresh = await signIn("desk", "architect");
   const due = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
-  const open = (now.findings ?? [])
-    .filter((f) => f.retest?.outcome !== "fixed")
-    .map((f) => f.id);
+  const open = (now.findings ?? []).filter((f) => f.retest?.outcome !== "fixed").map((f) => f.id);
   const signed = await call(`/api/desk/reviews/${id}/sign`, {
     method: "POST",
     cookie: fresh,
@@ -293,10 +259,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
       ],
     },
   });
-  check(
-    signed.status === 200,
-    `signs go with conditions (${String(signed.status)})`,
-  );
+  check(signed.status === 200, `signs go with conditions (${String(signed.status)})`);
   const signoff = ((await json(signed)).review as Json | undefined)?.signoff as
     { packSha256: string } | undefined;
 
@@ -308,10 +271,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     deskPack.status === 200 && deskHash === signoff?.packSha256,
     "the desk's pack matches the recorded SHA-256",
   );
-  check(
-    deskPack.headers.get("x-pack-sha256") === deskHash,
-    "and the hash in its header",
-  );
+  check(deskPack.headers.get("x-pack-sha256") === deskHash, "and the hash in its header");
   const customer = await signIn("app", "customer-admin");
   const appPack = await call(`/api/app/orgs/health-assist/reviews/${id}/pack`, {
     cookie: customer,
@@ -319,21 +279,15 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   const appHash = createHash("sha256")
     .update(Buffer.from(await appPack.arrayBuffer()))
     .digest("hex");
-  check(
-    appPack.status === 200 && appHash === deskHash,
-    "the customer downloads the same pack",
-  );
+  check(appPack.status === 200 && appHash === deskHash, "the customer downloads the same pack");
   const html = deskBytes.toString("utf8");
   check(
     ["Go with conditions", "Retest", "ISM-2157"].every((s) => html.includes(s)),
     "the pack holds the decision, the retest and the controls",
   );
-  const trace = await call(
-    `/api/app/orgs/health-assist/reviews/${id}/pack/trace`,
-    {
-      cookie: customer,
-    },
-  );
+  const trace = await call(`/api/app/orgs/health-assist/reviews/${id}/pack/trace`, {
+    cookie: customer,
+  });
   check(trace.status === 200, "the raw trace downloads with it");
 
   // Signed is read only.
@@ -341,13 +295,9 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     method: "PUT",
     body: { status: "open" },
   });
-  check(
-    late.status === 409,
-    `a signed review is read only (${String(late.status)})`,
-  );
+  check(late.status === 409, `a signed review is read only (${String(late.status)})`);
 
-  const tokens =
-    typeof now.review.tokens === "number" ? now.review.tokens : null;
+  const tokens = typeof now.review.tokens === "number" ? now.review.tokens : null;
   return {
     review: id,
     failed: checks.filter((c) => !c.ok).length,

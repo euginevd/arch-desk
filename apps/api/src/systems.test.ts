@@ -2,12 +2,12 @@
 // and a test endpoint whose token is sealed and never shown again. The architect approves each
 // endpoint; a customer admin can add one from the console's Integrations page.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createApp } from "./app.js";
-import { loadConfig } from "./config.js";
-import { sealer } from "./crypto.js";
-import { githubApp } from "./github.js";
-import type { System } from "./systems.js";
-import { fakeGitHub, testDb } from "./testing.js";
+import { createApp } from "./app.ts";
+import { loadConfig } from "./config.ts";
+import { sealer } from "./crypto.ts";
+import { githubApp } from "./github.ts";
+import type { System } from "./systems.ts";
+import { fakeGitHub, testDb } from "./testing.ts";
 
 const ORIGIN = "http://localhost:5173";
 const BASE = {

@@ -1,0 +1,54 @@
+# Security
+
+*This page describes the finished app. The [README](../README.md#status-and-limitations) says what's built today.*
+
+How arch-desk protects itself and the designs it holds. Finding threats in someone's design is the security architect's job (Architects).
+
+What's called today's or built is in the repo now. The rest is *proposed*, apart from what's in [Decisions 1](decisions/README.md).
+
+## 1. Assets
+
+What has to be protected, most important first:
+
+1. **Designs and the list of systems:** they show how an organisation's systems work, and where they're weak.
+2. **Decisions:** nobody gets to fake or quietly change one.
+3. **Systems under test:** a test must not harm them, or reach anything else.
+4. **Secrets:** model keys, repo access and test sign-ins.
+
+## 2. Access
+
+Each role gets this:
+
+| Role | Can see | Can do |
+| --- | --- | --- |
+| Project team | Its own designs and reviews, and the rules | Submit, answer questions, send a new version |
+| Named architect | Every design in the organisation, and its portfolio plan | Review, send back, sign, and accept a finding until a set date |
+| Rules owner | The rules, their history and the repo they come from | Change the rules in Git, then check and publish each version |
+| Risk and audit | Signed records, evidence and the audit log | Read only |
+| Administrator | Everything in Settings ([Experience 2.5](experience.md#25-settings)) and how the app is running, but no designs | Manage them |
+
+- Nobody signs a design they submitted. Signing also needs a fresh sign-in from the last 10 minutes, which is today's rule.
+
+## 3. Threats
+
+| Threat | What stops it | Today |
+| --- | --- | --- |
+| A design or a repo carries planted instructions | It reaches the model marked as data, and code checks every answer has the right shape and points at something real | Built |
+| An agent reaches something it shouldn't | The engine checks every tool call in code. The agent has no open internet, and calls only approved addresses | Built for test targets |
+| The wrong person signs | Roles, passkeys and an audit entry for every sign-off | Built. Single sign-on is new |
+| The assistant does something the person didn't mean | It has only that person's access, and nothing is signed or sent until they confirm it | New |
+| The demo's test login is left on in a real install | The server won't start with it on, unless the whole install is set up as a demo with its own made-up data | Built for a local machine. An online demo is new |
+| A design leaks through the AI model | The provider agrees not to keep designs or train on them | New |
+| A secret leaks | Secrets are sealed when stored, and never put in a prompt or a log | Built |
+| Someone floods it with reviews | A limit for each person and for the whole app | New |
+| A release is tampered with | Container images are signed, and list what's inside them | New |
+
+## 4. Confidentiality
+
+- **Encryption:** designs and records are encrypted when stored and when sent. In Self-hosted, the organisation can use its own key.
+- **Logs:** they hold IDs, never the text of a design.
+- **Deletion:** the organisation sets how long uploaded designs are kept. The signed record stays, with a fingerprint of the design.
+
+## 5. Higher rules
+
+When Reef uses arch-desk, the group's own rules apply to it too (reef-architecture, standards/), mainly the ones on identity, data and keys, AI agents and suppliers. Any other organisation applies its own.

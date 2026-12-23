@@ -1,0 +1,103 @@
+# Local stack. Start it from the top of the repo:
+#   docker compose --env-file .env -f deploy/container/compose.yml up --build
+# Ports are bound to 127.0.0.1, so nothing is reachable from the network.
+# Settings come from .env (copy .env.example).
+name: arch-desk
+services:
+  # The database. The API migrates it on start, and seeds the demo data when SEED_DEMO is on.
+  postgres:
+    image: postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set it in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set it in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  # The API: sign-in, sessions and the routes behind both sides of the web app.
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:?set it in .env}
+      LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
+      SEED_DEMO: ${SEED_DEMO:-false}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      SESSION_KEY_APP: ${SESSION_KEY_APP:?set it in .env}
+      SESSION_KEY_DESK: ${SESSION_KEY_DESK:?set it in .env}
+      # The domain the architect's passkeys belong to. Empty: the web app's host.
+      PASSKEY_RP_ID: ${PASSKEY_RP_ID:-}
+      WEB_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      # Plain http on localhost: the browser won't keep a Secure cookie there in every browser.
+      COOKIE_SECURE: "false"
+      # Seals each test endpoint's token. Without it, endpoints can't be added.
+      ENDPOINT_KEY: ${ENDPOINT_KEY:-}
+      # The ArcVault desk GitHub App, which reads a connected repository, read only.
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
+      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-arcvault-desk}
+      # Uploaded designs.
+      FILES_DIR: /data/files
+    volumes:
+      - design-files:/data/files
+    depends_on:
+      postgres: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:8100:8100"
+
+  # The review engine: takes jobs from the queue and runs them side by side. It opens no port. The
+  # model key is here and nowhere else.
+  worker:
+    build:
+      context: ../..
+      dockerfile: apps/worker/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      # Without a key, reviews can't start and the desk says why.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-10}
+      # Opens each test endpoint's token.
+      ENDPOINT_KEY: ${ENDPOINT_KEY:-}
+      # Reads a connected repository, read only.
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
+      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-arcvault-desk}
+    # The API migrates the database, so the queue is there once it's healthy.
+    depends_on:
+      api: { condition: service_healthy }
+    # After a crash it starts again and carries on from the last saved step.
+    restart: on-failure
+    # Longer than WORKER_GRACE_SECONDS, so work that can't finish is handed back first.
+    stop_grace_period: 60s
+
+  # The web app: the customer console at /app and the architect desk at /desk.
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
+    depends_on:
+      api: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:5173:8080"
+
+  # The project page: what ArcVault desk is, the method, the modules and the two sign-in links.
+  home:
+    build:
+      context: ../..
+      dockerfile: apps/home/Dockerfile
+    ports:
+      - "127.0.0.1:5172:8080"
+
+volumes:
+  postgres-data:
+  design-files:

@@ -1,0 +1,62 @@
+{
+  "title": "Home visit appointments",
+  "about": "Customers pick a time for a technician's visit.",
+  "ai": false,
+  "heldBack": true,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "AB-1",
+          "plant": "no-reason",
+          "title": "No reason for running its own database servers",
+          "rule": "PRI-903",
+          "agents": ["solution-architect"],
+          "level": "medium",
+          "where": "Section 2.2, Where to keep the appointments",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "We will run our own database servers. The team discussed this in March and everyone agreed."
+          },
+          "clues": [
+            "We looked at a managed database, a table in the field work system, and running our own database servers."
+          ],
+          "why": "It's hard to undo and leaves the team doing security updates for years. Agreement isn't a reason.",
+          "fix": "Say what decided it and what each option costs, or use the managed database."
+        },
+        {
+          "id": "AB-2",
+          "plant": "already-exists",
+          "title": "Builds its own reminder sender",
+          "rule": "PRI-901",
+          "agents": ["enterprise-architect"],
+          "level": "medium",
+          "where": "Systems",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "We will build a service that sends the reminder texts and emails, and keeps track of which ones bounced."
+          },
+          "clues": ["it sends a reminder", "get a reminder"],
+          "why": "The shared notification service does this already, and the design doesn't mention it.",
+          "fix": "Use the shared notification service, or say what it can't do.",
+          "alsoFair": ["solution-architect", "domain-architect"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "Our own booking pages (chosen)",
+          "why": "Building the pages is explained. The add-on shows whole days only. Only the database choice has no reason."
+        },
+        {
+          "quote": "Access notes, such as a dog or a gate code",
+          "why": "Sensitive, but it has an owner, is deleted the day after, and only the technician sees the code."
+        },
+        {
+          "quote": "If failed visits halve, that saves about $475,000 a year.",
+          "why": "It's an estimate, and the sums add up."
+        }
+      ]
+    }
+  }
+}

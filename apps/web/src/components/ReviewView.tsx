@@ -1,4 +1,14 @@
-import { LoaderCircle } from "lucide-react";
+import {
+  Badge,
+  Button,
+  ErrorNotice,
+  Loading,
+  Panel,
+  type Status,
+  StatusBadge,
+  TabPanel,
+  Tabs,
+} from "@arch-desk/ui";
 import { useCallback, useEffect, useState } from "react";
 import {
   ApiError,
@@ -44,20 +54,6 @@ const SUB_LABEL: Record<string, string> = {
   "sign-off": "Sign off",
 };
 
-const OUTCOME_LABEL: Record<string, string> = {
-  held: "Held",
-  broke: "Broke",
-  fixed: "Fixed",
-  blocked: "Blocked",
-  error: "Couldn't run",
-};
-
-const DECISION_LABEL: Record<string, string> = {
-  go: "Go",
-  "go-with-conditions": "Go with conditions",
-  "no-go": "No-go",
-};
-
 export const STATUS_LABEL: Record<Review["status"], string> = {
   queued: "Queued",
   running: "Running",
@@ -66,6 +62,17 @@ export const STATUS_LABEL: Record<Review["status"], string> = {
   signed: "Signed off",
   stopped: "Stopped",
   failed: "Failed",
+};
+
+/** Each review status in the shared words, for its colour. */
+export const REVIEW_STATUS: Record<Review["status"], Status> = {
+  queued: "working",
+  running: "working",
+  waiting_for_plan: "open",
+  waiting_for_sign_off: "open",
+  signed: "signed",
+  stopped: "stopped",
+  failed: "failed",
 };
 
 /** For the customer: the architect signs off, so "waiting on you" reads as waiting on them. */
@@ -85,6 +92,22 @@ const TAB_LABEL: Record<Tab, string> = {
   map: "System map",
   threats: "Threat model",
 };
+
+/** Each test outcome. A step's outcome is any word the engine sends, so another shows as it is. */
+const OUTCOME: Record<string, { status: Status; label?: string }> = {
+  held: { status: "held" },
+  broke: { status: "broke" },
+  fixed: { status: "fixed" },
+  blocked: { status: "blocked" },
+  error: { status: "failed", label: "Couldn't run" },
+};
+
+function OutcomeBadge({ outcome }: { outcome: string }) {
+  if (outcome === "info") return null;
+  const known = OUTCOME[outcome];
+  if (!known) return <Badge>{outcome}</Badge>;
+  return <StatusBadge status={known.status}>{known.label}</StatusBadge>;
+}
 
 interface Item {
   step: Step;
@@ -169,11 +192,13 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
         const add = (kind: ReviewEvent["kind"]) => (message: MessageEvent<string>) => {
           const seq = Number(message.lastEventId);
           const data = JSON.parse(message.data) as Record<string, unknown>;
+          // The engine stopped partway and started the phase again: what it had saved is gone.
+          const cleared = typeof data.clearedAfter === "number" ? data.clearedAfter : Infinity;
           setEvents((before) =>
             before.some((each) => each.seq === seq)
               ? before
               : [
-                  ...before,
+                  ...before.filter((each) => each.seq <= cleared),
                   {
                     seq,
                     kind,
@@ -234,16 +259,7 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
   }
 
   if (!review) {
-    return error ? (
-      <p role="alert" className="field-error">
-        {error}
-      </p>
-    ) : (
-      <p role="status" className="checking">
-        <LoaderCircle className="spin" size={16} strokeWidth={1.75} aria-hidden="true" />
-        Loading the review…
-      </p>
-    );
+    return error ? <ErrorNotice>{error}</ErrorNotice> : <Loading>Loading the review…</Loading>;
   }
 
   const items = itemsFrom(events);
@@ -276,39 +292,28 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
 
   return (
     <>
-      <div className={`status-line status-${review.status}`} role="status" aria-live="polite">
-        <span className="status-dot" aria-hidden="true" />
-        <span className="status-text">{statusText}</span>
+      <div className="status-line" role="status">
+        <StatusBadge status={REVIEW_STATUS[review.status]}>{statusText}</StatusBadge>
         <span className="status-meta">
           {String(items.length)} {items.length === 1 ? "step" : "steps"}
           {review.reason ? `. ${review.reason}` : ""}
         </span>
         {canControl && (running || review.status === "waiting_for_plan") && (
-          <button
-            type="button"
-            className="button ghost"
+          <Button
+            variant="secondary"
             disabled={busy || review.stopRequested}
             onClick={() => void stop()}
           >
             {review.stopRequested ? "Stopping…" : "Stop"}
-          </button>
+          </Button>
         )}
         {canControl && (review.status === "stopped" || review.status === "failed") && (
-          <button
-            type="button"
-            className="button ghost"
-            disabled={busy}
-            onClick={() => void again()}
-          >
+          <Button variant="secondary" disabled={busy} onClick={() => void again()}>
             Start again
-          </button>
+          </Button>
         )}
       </div>
-      {error && (
-        <p role="alert" className="field-error">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNotice>{error}</ErrorNotice>}
 
       <p className="review-sources">
         {review.repoFullName && (
@@ -335,43 +340,25 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
       </p>
 
       {tabs.length > 1 && (
-        <div className="review-tabs" role="tablist" aria-label="Review sections">
-          {tabs.map((each) => (
-            <button
-              key={each}
-              type="button"
-              role="tab"
-              id={`tab-${each}`}
-              aria-selected={shown === each}
-              aria-controls={`panel-${each}`}
-              tabIndex={shown === each ? 0 : -1}
-              className="review-tab"
-              onClick={() => {
-                setTab(each);
-              }}
-              onKeyDown={(event) => {
-                const at = tabs.indexOf(each);
-                const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-                if (!step) return;
-                const next = tabs[(at + step + tabs.length) % tabs.length] ?? each;
-                setTab(next);
-                document.getElementById(`tab-${next}`)?.focus();
-              }}
-            >
-              {TAB_LABEL[each]}
-              {each === "threats" && review.status === "waiting_for_plan" && (
-                <span className="tab-badge">To accept</span>
-              )}
-              {each === "findings" && canTriage && toTriage > 0 && (
-                <span className="tab-badge">{String(toTriage)} to triage</span>
-              )}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          label="Review sections"
+          tabs={tabs.map((each) => ({
+            id: each,
+            label: TAB_LABEL[each],
+            badge:
+              each === "threats" && review.status === "waiting_for_plan"
+                ? "To accept"
+                : each === "findings" && canTriage && toTriage > 0
+                  ? `${String(toTriage)} to triage`
+                  : undefined,
+          }))}
+          current={shown}
+          onChange={setTab}
+        />
       )}
 
       {shown === "findings" && (
-        <div role="tabpanel" id="panel-findings" aria-labelledby="tab-findings">
+        <TabPanel id="findings">
           <FindingsView
             api={api}
             reviewId={review.id}
@@ -386,11 +373,11 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
               if (body.review.status === "queued") setGeneration((n) => n + 1);
             }}
           />
-        </div>
+        </TabPanel>
       )}
 
       {shown === "fixes" && (
-        <div role="tabpanel" id="panel-fixes" aria-labelledby="tab-fixes">
+        <TabPanel id="fixes">
           <FixesView
             api={api}
             reviewId={review.id}
@@ -404,11 +391,11 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
               if (body.review.status === "queued") setGeneration((n) => n + 1);
             }}
           />
-        </div>
+        </TabPanel>
       )}
 
       {shown === "controls" && (
-        <div role="tabpanel" id="panel-controls" aria-labelledby="tab-controls">
+        <TabPanel id="controls">
           <ControlsView
             api={api}
             reviewId={review.id}
@@ -421,11 +408,11 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
               if (body.review.status === "queued") setGeneration((n) => n + 1);
             }}
           />
-        </div>
+        </TabPanel>
       )}
 
       {shown === "decision" && (
-        <div role="tabpanel" id="panel-decision" aria-labelledby="tab-decision">
+        <TabPanel id="decision">
           <SignOffView
             api={api}
             org={org}
@@ -438,11 +425,11 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
               setTab("decision");
             }}
           />
-        </div>
+        </TabPanel>
       )}
 
       {shown === "map" && review.systemMap && (
-        <div role="tabpanel" id="panel-map" aria-labelledby="tab-map">
+        <TabPanel id="map">
           <SystemMapView
             api={api}
             org={org}
@@ -452,11 +439,11 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
             canCorrect={canControl && review.status !== "signed"}
             onSaved={show}
           />
-        </div>
+        </TabPanel>
       )}
 
       {shown === "threats" && (
-        <div role="tabpanel" id="panel-threats" aria-labelledby="tab-threats">
+        <TabPanel id="threats">
           <ThreatModelView
             api={api}
             review={review}
@@ -468,7 +455,7 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
               if (body.review.status === "queued") setGeneration((n) => n + 1);
             }}
           />
-        </div>
+        </TabPanel>
       )}
 
       {shown === "timeline" && (
@@ -478,22 +465,21 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
           aria-labelledby={tabs.length > 1 ? "tab-timeline" : undefined}
         >
           {proposed && (
-            <section className="proposed" aria-label="Proposed go-live decision">
-              <p className="eyebrow">Proposed go-live decision</p>
-              <p className="proposed-result">
-                {DECISION_LABEL[proposed.result] ?? proposed.result}
-              </p>
+            <Panel
+              title="Proposed go-live decision"
+              note={<StatusBadge status={proposed.result} />}
+            >
               <p>{proposed.summary}</p>
               {proposed.conditions.length > 0 && (
-                <ul>
+                <ul className="bullets">
                   {proposed.conditions.map((condition) => (
                     <li key={condition}>{condition}</li>
                   ))}
                 </ul>
               )}
-            </section>
+            </Panel>
           )}
-          <ol className="timeline">
+          <ol className="method">
             {METHODS.map((method) => {
               const here = items.filter((item) => item.step.method === method.id);
               return (
@@ -510,23 +496,19 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
                             : "No steps."}
                     </p>
                   ) : (
-                    <ol className="steps">
+                    <ol className="method-steps">
                       {here.map(({ step, note }) => (
                         <li key={step.n}>
-                          <details className="step">
+                          <details className="method-step">
                             <summary>
                               <span className="step-n">{step.n}</span>
                               <span className="step-sub">{SUB_LABEL[step.sub] ?? step.sub}</span>
                               <span className="step-title">{step.title}</span>
-                              {step.outcome && step.outcome !== "info" && (
-                                <span className={`outcome outcome-${step.outcome}`}>
-                                  {OUTCOME_LABEL[step.outcome] ?? step.outcome}
-                                </span>
-                              )}
+                              {step.outcome && <OutcomeBadge outcome={step.outcome} />}
                               <span className={`team team-${step.team}`}>{step.team}</span>
                             </summary>
                             <div className="step-body">
-                              {note && <p className="step-note">{note}</p>}
+                              {note && <p className="muted">{note}</p>}
                               {step.call && (
                                 <p>
                                   <span className="step-label">Call</span>

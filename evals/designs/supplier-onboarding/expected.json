@@ -1,0 +1,78 @@
+{
+  "title": "Supplier onboarding",
+  "about": "New suppliers fill in their own details, and an officer approves them.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "SO-1",
+          "plant": "pattern-bypass",
+          "title": "Writes straight into the finance database",
+          "rule": "PAT-901",
+          "agents": ["enterprise-architect"],
+          "level": "high",
+          "where": "Systems, and section 4, Adding the supplier to finance",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "When a supplier is approved, the onboarding service writes the new supplier straight into the finance system's database."
+          },
+          "clues": ["not used by this design", "new supplier row, using the administrator account"],
+          "why": "A change to the finance system can break onboarding, or onboarding can damage finance records. The design already worries about the March upgrade.",
+          "fix": "Send a supplier approved event through the shared event bus, and let finance add the supplier itself.",
+          "alsoFair": ["solution-architect", "domain-architect", "security-architect"]
+        },
+        {
+          "id": "SO-2",
+          "plant": "broad-service-account",
+          "title": "Uses the finance database's administrator account",
+          "rule": "STD-905",
+          "agents": ["security-architect"],
+          "level": "high",
+          "where": "Section 4, Adding the supplier to finance",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The onboarding service signs in to the finance database with that database's administrator account"
+          },
+          "clues": ["new supplier row, using the administrator account"],
+          "why": "A service that takes input from the internet could change any invoice, payment or bank account.",
+          "fix": "With the event in SO-1 it needs no account there. Until then, use an account that can add to those two tables only.",
+          "alsoFair": ["enterprise-architect", "domain-architect", "solution-architect"]
+        },
+        {
+          "id": "SO-3",
+          "plant": "no-reason",
+          "title": "No reason for building instead of buying",
+          "rule": "PRI-903",
+          "agents": ["solution-architect"],
+          "level": "medium",
+          "where": "Section 2, Options",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "We went with building our own. The full comparison is with the project team."
+          },
+          "clues": ["Three forms tools were compared over two weeks"],
+          "why": "The options aren't named and the reason isn't given, so nobody can check a $150,000 choice.",
+          "fix": "List the options, what each one gives up, and what decided it.",
+          "alsoFair": ["enterprise-architect"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "We send it a business number and nothing else.",
+          "why": "The public register gets only a public number, so nothing sensitive leaves the region."
+        },
+        {
+          "quote": "A mismatch does not stop the application.",
+          "why": "It's a warning for the officer, who decides."
+        },
+        {
+          "quote": "The password is in the secret store.",
+          "why": "That part is right. SO-2 is about what the account can do."
+        }
+      ]
+    }
+  }
+}

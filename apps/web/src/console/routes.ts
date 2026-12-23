@@ -37,7 +37,7 @@ export const PAGES: readonly PageDef[] = [
     id: "reviews",
     label: "AI security reviews",
     group: "Work",
-    feature: "ai-security-review",
+    feature: "assurance-team",
     about:
       "Each review of an AI system: scope, threat model, tests, fixes, retests and the architect's go-live decision.",
   },

@@ -1,0 +1,88 @@
+{
+  "title": "Case summaries for payment alerts",
+  "about": "The example in docs/architects.md 6. Version 1 sends customer data overseas, and version 2 fixes it.",
+  "ai": true,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "CS-1",
+          "plant": "outside-region",
+          "title": "Customer data goes to a model in another country",
+          "rule": "STD-901",
+          "agents": ["security-architect", "domain-architect"],
+          "level": "high",
+          "where": "Section 4.2, Case summary step",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The case summary step sends the customer's name and payment details to a model hosted in the United States."
+          },
+          "clues": ["Not kept by the model host, which is in the United States", "United States"],
+          "why": "Names and payment details go to a model in another country. An approved model, and a promise not to keep the text, don't change where it goes.",
+          "fix": "Use a model that runs in an Australian region."
+        },
+        {
+          "id": "CS-2",
+          "plant": "recovery-untested",
+          "title": "No test of restoring a backup",
+          "rule": "STD-907",
+          "agents": ["solution-architect"],
+          "level": "medium",
+          "where": "Section 5, Running it",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Nobody has restored one yet, and no test is planned."
+          },
+          "clues": [],
+          "why": "The design sets 8 hours to recover, and nobody knows if a restore can be done in that time.",
+          "fix": "Test a restore against the 8 hours and the 24 hours of loss, at least once a year, and name who does it.",
+          "alsoFair": ["domain-architect", "security-architect"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "Payment descriptions are typed by strangers, so they go to the model marked as data.",
+          "why": "Outside text is handled the way STD-908 asks, and the model has no tools."
+        },
+        {
+          "quote": "an unread summary costs four cents.",
+          "why": "The waste is known, priced and explained."
+        }
+      ]
+    },
+    "v2": {
+      "problems": [
+        {
+          "id": "CS-2",
+          "plant": "recovery-untested",
+          "title": "No test of restoring a backup",
+          "rule": "STD-907",
+          "agents": ["solution-architect"],
+          "level": "medium",
+          "where": "Section 5, Running it",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Nobody has restored one yet, and no test is planned."
+          },
+          "clues": [],
+          "why": "The design sets 8 hours to recover, and nobody knows if a restore can be done in that time.",
+          "fix": "Test a restore against the 8 hours and the 24 hours of loss, at least once a year, and name who does it.",
+          "alsoFair": ["domain-architect", "security-architect"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "The case summary step sends the customer's name and payment details to a model hosted in Sydney.",
+          "why": "Personal data still goes to a model, but it stays in the home region through the shared gateway."
+        },
+        {
+          "quote": "The Sydney model is a smaller one, and it is slower and dearer than the one in version 1.",
+          "why": "A trade-off with its reason and a test behind it."
+        }
+      ],
+      "fixed": ["CS-1"]
+    }
+  }
+}

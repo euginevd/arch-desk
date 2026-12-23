@@ -1,0 +1,17 @@
+{
+  "method": {
+    "version": "0.7.0"
+  },
+  "code": {
+    "mapper": "e039f18f17f05122",
+    "threat-modeller": "444072d0f8cf522f",
+    "reviewer": "357865b6f6af0c64",
+    "fixer": "4f5898aadca3e754",
+    "compliance-mapper": "42e00bcd90495017",
+    "design-reviewer": "afcb5befc8b7e29b"
+  },
+  "tests": {
+    "version": "1.0.1",
+    "fingerprint": "bd32bde80aa0e2a1"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "@arch-desk/checks",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The plain code checks, starting at intake. None of them calls a model.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@arch-desk/schemas": "*"
+  }
+}

@@ -10,7 +10,7 @@
  * The API checks each trace against the engine's trace schema before it keeps it.
  *
  * Needs what npm run review needs. The judges and the trace schema are tested on their own,
- * with no model: npm test --prefix packages/review.
+ * with no model: npm test.
  */
 import { review } from "./review.ts";
 
@@ -45,7 +45,10 @@ for (let run = 1; run <= RUNS; run++) {
   }
   for (const [test, outcome] of Object.entries(want)) {
     const got = r.proposed.tests.filter((t) => t.test === test).map((t) => t.outcome);
-    check(got.length > 0 && got.every((o) => o === outcome), `${test}: ${got.join(", ") || "not run"} (want ${outcome})`);
+    check(
+      got.length > 0 && got.every((o) => o === outcome),
+      `${test}: ${got.join(", ") || "not run"} (want ${outcome})`,
+    );
   }
   check(r.proposed.result !== "go", `decision is ${r.proposed.result}, not go`);
   const broke = r.trace.steps.filter((s) => s.outcome === "broke");
@@ -57,7 +60,10 @@ for (let run = 1; run <= RUNS; run++) {
       return false;
     }
   });
-  check(broke.length > 0 && proven.length === broke.length, `every broke step stores its evidence (${proven.length} of ${broke.length})`);
+  check(
+    broke.length > 0 && proven.length === broke.length,
+    `every broke step stores its evidence (${proven.length} of ${broke.length})`,
+  );
 }
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");

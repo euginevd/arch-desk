@@ -94,8 +94,8 @@ function fakeApi(): Api {
     modules: vi.fn(() =>
       Promise.resolve([
         {
-          id: "ai-security-review",
-          name: "AI security review",
+          id: "assurance-team",
+          name: "Assurance Team",
           kind: "module" as const,
           package: { id: "01", name: "Cloud and AI security assessment" },
           siteModules: [
@@ -136,13 +136,13 @@ function go(hash: string) {
 beforeEach(() => {
   window.history.replaceState(null, "", "/desk");
   data = {
-    features: ["ai-security-review", "essential-eight", "trust-page"],
+    features: ["assurance-team", "essential-eight", "trust-page"],
     customers: [
-      { id: "health-assist", name: "Health Assist (sample)", features: ["ai-security-review"] },
+      { id: "health-assist", name: "Health Assist (sample)", features: ["assurance-team"] },
       {
         id: "bank-assist",
         name: "Bank Assist (sample)",
-        features: ["ai-security-review", "trust-page"],
+        features: ["assurance-team", "trust-page"],
       },
     ],
   };
@@ -220,7 +220,7 @@ describe("customers and module switches", () => {
       screen.getByRole("switch", { name: "Essential Eight assessment for Health Assist (sample)" }),
     ).not.toBeChecked();
     expect(screen.getByText("No changes yet.")).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: /AI security review/ })).toHaveTextContent(
+    expect(screen.getByRole("columnheader", { name: /Assurance Team/ })).toHaveTextContent(
       "01 · 1A · 3A",
     );
   });
@@ -456,6 +456,24 @@ describe("reviews", () => {
 
     await user.click(screen.getByRole("button", { name: "Stop" }));
     expect(reviews.calls.stopReview).toHaveBeenCalledWith("r-1");
+  });
+
+  it("drops the steps of a phase that started again, so none shows twice", async () => {
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    expect(await screen.findByText("Running")).toBeInTheDocument();
+    const source = FakeEventSource.last;
+    act(() => {
+      source?.emit("status", 1, { status: "running" });
+      source?.emit("step", 2, scopeStep);
+      source?.emit("step", 3, testStep);
+    });
+    expect(screen.getByText("2 steps")).toBeInTheDocument();
+    act(() => {
+      source?.emit("status", 4, { status: "running", clearedAfter: 1 });
+      source?.emit("step", 5, scopeStep);
+    });
+    expect(screen.getByText("1 step")).toBeInTheDocument();
   });
 
   it("starts a stopped review again", async () => {
@@ -715,8 +733,8 @@ describe("retest", () => {
     render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
     await user.click(await screen.findByRole("tab", { name: /Findings/ }));
     const findings = await screen.findByRole("region", { name: "Findings" });
-    expect(within(findings).getByText("Fixed on retest")).toHaveClass("retest-fixed");
-    expect(within(findings).getByText("Still broke on retest")).toHaveClass("retest-broke");
+    expect(within(findings).getByText("Fixed on retest")).toHaveClass("badge-good");
+    expect(within(findings).getByText("Still broke on retest")).toHaveClass("badge-bad");
     expect(within(findings).getByText(/Retest: 1 fixed, 1 not fixed\.$/)).toBeVisible();
     await user.click(within(findings).getByRole("button", { name: "Retest all" }));
     expect(reviews.calls.retest).toHaveBeenCalledWith("r-1", true);
@@ -737,7 +755,7 @@ describe("controls", () => {
       "href",
       "https://www.cyber.gov.au/ism/oscal",
     );
-    expect(within(controls).getByText("Partly met")).toHaveClass("control-partly-met");
+    expect(within(controls).getByText("Partly met")).toHaveClass("badge-warn");
     expect(within(controls).getByText(/Fixed on retest: f1 \(step 19\)/)).toBeVisible();
     await user.click(within(controls).getByRole("button", { name: "Map again" }));
     expect(reviews.calls.mapControls).toHaveBeenCalledWith("r-1");

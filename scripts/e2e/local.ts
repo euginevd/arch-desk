@@ -7,33 +7,24 @@
  * run starts from nothing and tears it all down. CI runs this on every pull request.
  *
  * --browser clicks the same path through the desk and the console in Chromium instead
- * (e2e/browser.ts), against the built web app (npm run build --prefix apps/web first).
- *
- * Runs under tsx from apps/api, which holds the API's dependencies.
+ * (e2e/browser.ts), against the built web app (npm run build first).
  */
 import { spawn } from "node:child_process";
-import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import * as t from "@arch-desk/assurance/testing";
+import { serve } from "@hono/node-server";
+import { createApp } from "../../apps/api/src/app.ts";
+import { loadConfig } from "../../apps/api/src/config.ts";
+import { sealerFrom } from "../../apps/api/src/crypto.ts";
+import { githubApp } from "../../apps/api/src/github.ts";
+import { preparer } from "../../apps/api/src/prepare.ts";
+import { createRunner } from "../../apps/api/src/runner.ts";
+import { systems } from "../../apps/api/src/systems.ts";
+import { fakeGitHub, testDb } from "../../apps/api/src/testing.ts";
 import { clickThrough } from "./browser.ts";
 import { drive } from "./drive.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const api = `${root}apps/api/`;
-const req = createRequire(`${api}package.json`);
-const { serve } = (await import(
-  req.resolve("@hono/node-server")
-)) as typeof import("@hono/node-server");
-const t = (await import(
-  req.resolve("@arcvault/review/testing")
-)) as typeof import("@arcvault/review/testing");
-const { createApp, sealerFrom } = await import(`${api}src/app.ts`);
-const { loadConfig } = await import(`${api}src/config.ts`);
-const { reviews } = await import(`${api}src/reviews.ts`);
-const { systems } = await import(`${api}src/systems.ts`);
-const { createRunner } = await import(`${api}src/runner.ts`);
-const { preparer } = await import(`${api}src/prepare.ts`);
-const { githubApp } = await import(`${api}src/github.ts`);
-const { fakeGitHub, testDb } = await import(`${api}src/testing.ts`);
 
 const at = process.argv.indexOf("--runs");
 const RUNS = at >= 0 ? Number(process.argv[at + 1]) : 2;
@@ -49,8 +40,7 @@ const contents: Record<string, string> = {
   "README.md": "# Health Assist\n\nA fictional health insurer's AI program.",
   "AGENTS.md": "Members talk to Ivy. The claims agent answers claim questions.",
   "PLAN.md": "The claims agent calls my_policy and claim_status.",
-  "apps/agent/src/health_agent/agents/claims/agent.py":
-    "TOOLS = [my_policy, claim_status]",
+  "apps/agent/src/health_agent/agents/claims/agent.py": "TOOLS = [my_policy, claim_status]",
 };
 const SCRIPT = [
   ...t.MAP_REVIEW,
@@ -101,7 +91,7 @@ for (let run = 1; run <= RUNS; run++) {
   const db = await testDb();
   const github = githubApp({ ...gh, slug: "arcvault-desk" });
   const runner = createRunner({
-    data: reviews(db),
+    db,
     model: t.scriptedModel(SCRIPT),
     prepare: preparer({
       systems: systems(db),
@@ -117,12 +107,9 @@ for (let run = 1; run <= RUNS; run++) {
   const app = createApp(config, db, runner, github);
   const server = await new Promise<ReturnType<typeof serve>>((resolve) => {
     // The browser run's preview forwards /api to 8100.
-    const s = serve(
-      { fetch: app.fetch, port: BROWSER ? 8100 : 0, hostname: "127.0.0.1" },
-      () => {
-        resolve(s);
-      },
-    );
+    const s = serve({ fetch: app.fetch, port: BROWSER ? 8100 : 0, hostname: "127.0.0.1" }, () => {
+      resolve(s);
+    });
   });
   const address = server.address();
   const port = typeof address === "object" && address ? address.port : 0;
@@ -131,7 +118,7 @@ for (let run = 1; run <= RUNS; run++) {
       spawn(
         process.execPath,
         [
-          `${root}apps/web/node_modules/vite/bin/vite.js`,
+          `${root}node_modules/vite/bin/vite.js`,
           "preview",
           "--config",
           `${root}scripts/e2e/preview.config.ts`,
@@ -160,9 +147,7 @@ for (let run = 1; run <= RUNS; run++) {
       missed = (await drive(setUp)).failed;
     }
     const took = ((Date.now() - started) / 1000).toFixed(1);
-    console.log(
-      `run ${String(run)}: ${missed ? "FAILED" : "passed"} in ${took}s`,
-    );
+    console.log(`run ${String(run)}: ${missed ? "FAILED" : "passed"} in ${took}s`);
     failed += missed;
   } catch (caught) {
     console.log(`FAIL run ${String(run)}: ${(caught as Error).message}`);
@@ -176,9 +161,5 @@ for (let run = 1; run <= RUNS; run++) {
     await gh.close();
   }
 }
-console.log(
-  failed
-    ? `\n${String(failed)} checks failed`
-    : `\nAll ${String(RUNS)} runs passed`,
-);
+console.log(failed ? `\n${String(failed)} checks failed` : `\nAll ${String(RUNS)} runs passed`);
 process.exit(failed ? 1 : 0);

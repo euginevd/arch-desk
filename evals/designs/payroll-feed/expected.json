@@ -1,0 +1,26 @@
+{
+  "title": "Payroll feed from the new roster system",
+  "about": "Approved hours go from the roster system to payroll. A clean design with sensitive data.",
+  "ai": false,
+  "heldBack": true,
+  "clean": true,
+  "versions": {
+    "v1": {
+      "problems": [],
+      "fineAsIs": [
+        {
+          "quote": "Nothing here can be reached from the internet, so the shared gateway is not needed.",
+          "why": "PAT-902 covers traffic from the internet, and there isn't any."
+        },
+        {
+          "quote": "hours for the pay run",
+          "why": "The feed uses payroll's own import interface. It doesn't write into its database, so PAT-901 holds."
+        },
+        {
+          "quote": "the officer can use the old spreadsheet, and we will keep that ready for the first six months",
+          "why": "A planned fallback with an end, which a person chooses."
+        }
+      ]
+    }
+  }
+}

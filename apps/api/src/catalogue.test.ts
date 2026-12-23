@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CATALOGUE } from "./catalogue.js";
-import { SITE_MODULES, SITE_PACKAGES } from "./site-packages.js";
+import { CATALOGUE } from "./catalogue.ts";
+import { SITE_MODULES, SITE_PACKAGES } from "./site-packages.ts";
 
 const projectPage = readFileSync(new URL("../../home/index.html", import.meta.url), "utf8");
 

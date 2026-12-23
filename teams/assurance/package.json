@@ -1,0 +1,24 @@
+{
+  "name": "@arch-desk/assurance",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Assurance Team: tests an AI system before it goes live. An add-on.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "stub": "node src/stub.ts",
+    "check:target": "node src/check-target.ts",
+    "eval": "node src/method/eval.ts",
+    "method:lock": "node src/method/lock.ts"
+  },
+  "dependencies": {
+    "@arch-desk/engine": "*",
+    "@ai-sdk/provider": "4.0.40",
+    "ai": "7.1.1",
+    "promptfoo": "0.127.0",
+    "zod": "4.6.7"
+  }
+}

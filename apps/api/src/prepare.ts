@@ -1,8 +1,9 @@
-import { buildTarget, isProfileId, PROFILES, type RepoScope, type Target } from "@arcvault/review";
-import type { Sealer } from "./crypto.js";
-import type { GitHub } from "./github.js";
-import type { Review } from "./reviews.js";
-import type { Systems } from "./systems.js";
+import { buildTarget, isProfileId, PROFILES, type Target } from "@arch-desk/assurance";
+import type { RepoScope } from "@arch-desk/engine";
+import type { Sealer } from "./crypto.ts";
+import type { GitHub } from "./github.ts";
+import type { Review } from "./reviews.ts";
+import type { Systems } from "./systems.ts";
 
 // What a review reads, gathered from the database just before it runs: the target, built only
 // from an approved endpoint, and the repository at the commit its ref points to now.
@@ -39,7 +40,7 @@ export function preparer(deps: {
         throw new Refused(`The endpoint's test profile isn't one this method knows.`);
       }
       if (!deps.sealer)
-        throw new Refused("The API has no ENDPOINT_KEY to open the endpoint's token.");
+        throw new Refused("The engine has no ENDPOINT_KEY to open the endpoint's token.");
       target = buildTarget({
         name: `${PROFILES[endpoint.profile].name} at ${new URL(endpoint.baseUrl).host}`,
         baseUrl: endpoint.baseUrl,
@@ -53,7 +54,7 @@ export function preparer(deps: {
       if (sources.repo?.fullName !== review.repoFullName) {
         throw new Refused("The repository was disconnected after the review was queued.");
       }
-      if (!deps.github) throw new Refused("The API isn't set up for GitHub yet.");
+      if (!deps.github) throw new Refused("The engine isn't set up for GitHub yet.");
       try {
         repo = await deps.github.scope(
           sources.repo.fullName,

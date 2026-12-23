@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createApp } from "./app.js";
-import { APP, DESK } from "./audiences.js";
-import { loadConfig } from "./config.js";
-import { signSession } from "./session.js";
-import { migrate } from "./db.js";
-import { seedDemo } from "./seed.js";
-import { testDb } from "./testing.js";
+import { createApp } from "./app.ts";
+import { APP, DESK } from "./audiences.ts";
+import { loadConfig } from "./config.ts";
+import { signSession } from "./session.ts";
+import { migrate } from "./db.ts";
+import { seedDemo } from "./seed.ts";
+import { testDb } from "./testing.ts";
 
 const ORIGIN = "http://localhost:5173";
 const BASE = {
@@ -158,12 +158,12 @@ describe("organisations", () => {
     expect(await health.json()).toEqual({
       org: { id: "health-assist", name: "Health Assist (sample)" },
       role: "customer_admin",
-      features: ["ai-security-review"],
+      features: ["assurance-team"],
     });
     const bank = await app.request("/api/app/orgs/bank-assist", { headers: { Cookie: cookie } });
     expect(await bank.json()).toMatchObject({
       role: "customer_member",
-      features: ["ai-security-review", "trust-page"],
+      features: ["assurance-team", "trust-page"],
     });
   });
 
@@ -204,14 +204,14 @@ describe("module switches in the desk", () => {
       headers: { Cookie: await signIn("/api/desk", "architect") },
     });
     expect(await response.json()).toEqual({
-      features: ["ai-security-review", "essential-eight", "trust-page"],
+      features: ["assurance-team", "essential-eight", "trust-page"],
       customers: [
         {
           id: "bank-assist",
           name: "Bank Assist (sample)",
-          features: ["ai-security-review", "trust-page"],
+          features: ["assurance-team", "trust-page"],
         },
-        { id: "health-assist", name: "Health Assist (sample)", features: ["ai-security-review"] },
+        { id: "health-assist", name: "Health Assist (sample)", features: ["assurance-team"] },
       ],
     });
   });
@@ -221,7 +221,7 @@ describe("module switches in the desk", () => {
     const fresh = createApp(config, own);
     const desk = await signIn("/api/desk", "architect");
     const response = await fresh.request(
-      "/api/desk/customers/health-assist/features/ai-security-review",
+      "/api/desk/customers/health-assist/features/assurance-team",
       {
         method: "PUT",
         headers: { "Content-Type": "application/json", Origin: ORIGIN, Cookie: desk },
@@ -232,7 +232,7 @@ describe("module switches in the desk", () => {
     expect(await response.json()).toMatchObject({
       by: "Alex Reid",
       orgId: "health-assist",
-      feature: "ai-security-review",
+      feature: "assurance-team",
       on: false,
       reason: "Paused while the contract is renewed",
     });

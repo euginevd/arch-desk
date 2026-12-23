@@ -1,0 +1,80 @@
+{
+  "title": "Member rewards",
+  "about": "Members earn points in the app and swap them for bill credits.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "LR-1",
+          "plant": "duplicate-record",
+          "title": "A second copy of each member's details",
+          "rule": "STD-910",
+          "agents": ["domain-architect", "enterprise-architect"],
+          "level": "medium",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The rewards service keeps its own profile with these details, and members can change them in the rewards tab."
+          },
+          "clues": [
+            "This is separate from the shared customer record, which has its own copy.",
+            "new, with its own member profiles"
+          ],
+          "why": "There would be two addresses for one person, both can change, and nothing brings them together.",
+          "fix": "Keep the customer's id only, read the details from the shared customer record, and send changes there.",
+          "alsoRules": ["PRI-901"],
+          "arguable": {
+            "levels": ["high"],
+            "why": "It's a should rule, and the copy is encrypted in Sydney with tight access, so medium fits. A fair reviewer could say high, because it makes a new store of personal details for 310,000 people that isn't needed."
+          }
+        },
+        {
+          "id": "LR-2",
+          "plant": "no-owner",
+          "title": "Points history has no owner",
+          "rule": "STD-902",
+          "agents": ["domain-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Points history belongs to the business as a whole."
+          },
+          "clues": ["so we have not tied it to one role"],
+          "why": "It shows how people pay their bills. Nobody can say yes or no when another team asks for it.",
+          "fix": "Name one role that owns it and decides who uses it and for how long."
+        },
+        {
+          "id": "LR-3",
+          "plant": "already-exists",
+          "title": "Builds its own message sender",
+          "rule": "PRI-901",
+          "agents": ["enterprise-architect"],
+          "level": "medium",
+          "where": "Systems",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The rewards team will build a small service that sends email and text messages, with its own templates and its own list of people who opted out."
+          },
+          "clues": ["monthly points message by email or text"],
+          "why": "The shared notification service does this already. The design doesn't mention it. A second opt-out list means people who said stop may still get messages.",
+          "fix": "Use the shared notification service, or say why it doesn't fit.",
+          "alsoFair": ["solution-architect", "domain-architect"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "Swapping points for a bill credit up to $50 happens straight away.",
+          "why": "It isn't a decision about anyone. The member asks, and the amount comes from a fixed table."
+        },
+        {
+          "quote": "We have to run it",
+          "why": "Building over buying is explained, with both prices."
+        }
+      ]
+    }
+  }
+}

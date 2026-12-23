@@ -1,14 +1,12 @@
 import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import { isoCBOR } from "@simplewebauthn/server/helpers";
 import { PGlite } from "@electric-sql/pglite";
-import type { Db } from "./db.js";
-import { migrate } from "./db.js";
-import { seedDemo } from "./seed.js";
+import type { Db } from "./db.ts";
+import { migrate } from "./db.ts";
+import { seedDemo } from "./seed.ts";
 
-// A fresh in-process Postgres for each test that needs one: migrated and seeded, the same SQL
-// as production.
-export function pglite(): Db {
-  const pg = new PGlite();
+/** An empty in-process Postgres, or one that starts from a saved copy. */
+export function pglite(pg = new PGlite()): Db {
   const wrap = (client: Pick<PGlite, "query" | "exec">): Pick<Db, "query" | "exec"> => ({
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller names its row type
     async query<T>(sql: string, params: unknown[] = []) {
@@ -35,16 +33,55 @@ export function pglite(): Db {
   return db;
 }
 
+/**
+ * A fresh in-process Postgres for each test that needs one: migrated and seeded, the same SQL as
+ * production. Each worker migrates once and copies that, because migrating takes over a second.
+ */
 export async function testDb(): Promise<Db> {
-  const db = pglite();
-  await migrate(db);
-  await seedDemo(db);
-  return db;
+  saved ??= (async () => {
+    const pg = new PGlite();
+    const db = pglite(pg);
+    await migrate(db);
+    await seedDemo(db);
+    const copy = await pg.dumpDataDir("none");
+    await db.close();
+    return copy;
+  })();
+  return pglite(new PGlite({ loadDataDir: await saved }));
+}
+let saved: Promise<Blob> | undefined;
+
+/**
+ * The same database, until it's cut. After that every query fails, so whatever was using it can
+ * neither save nor clean up: what a killed worker leaves behind.
+ */
+export function cuttable(db: Db): { db: Db; cut: () => void } {
+  let gone = false;
+  const alive = <T>(work: () => Promise<T>) =>
+    gone ? Promise.reject(new Error("The connection was cut.")) : work();
+  return {
+    db: {
+      query: (sql, params) => alive(() => db.query(sql, params)),
+      exec: (sql) => alive(() => db.exec(sql)),
+      transaction: (work) => alive(() => db.transaction(work)),
+      close: () => Promise.resolve(),
+    },
+    cut: () => {
+      gone = true;
+    },
+  };
 }
 
 /** A repository the fake GitHub serves. */
 export interface FakeRepo {
-  installation: number;
+  /** The app's installation on it, or null when the app isn't installed. */
+  installation: number | null;
+  /** Anyone can read it, with no token. */
+  public?: boolean;
+  /** GitHub refuses calls with no token, as it does after too many. */
+  limited?: boolean;
+  /** Paths in `contents` that are links, not files. */
+  links?: string[];
   refs: Record<string, string>;
   files: string[];
   readme: string | null;
@@ -64,6 +101,7 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
   const pem = privateKey.export({ type: "pkcs1", format: "pem" }).toString();
   const tokens = new Map<string, string>();
   const tokenRequests: unknown[] = [];
+  const rawReads: string[] = [];
 
   const server = createServer((req, res) => {
     const send = (status: number, body: unknown, raw = false): true => {
@@ -89,7 +127,9 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
         if (install?.[1]) {
           if (!(await asApp())) return send(401, { message: "Bad credentials" });
           const repo = repos[install[1]];
-          return repo ? send(200, { id: repo.installation }) : send(404, { message: "Not Found" });
+          return repo?.installation
+            ? send(200, { id: repo.installation })
+            : send(404, { message: "Not Found" });
         }
         const access = /^\/app\/installations\/(\d+)\/access_tokens$/.exec(url.pathname);
         if (access?.[1] && req.method === "POST") {
@@ -106,13 +146,28 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
           tokens.set(token, entry[0]);
           return send(201, { token });
         }
+        // The host GitHub serves public files from. It takes no token.
+        const raw = /^\/raw\/([^/]+\/[^/]+)\/([0-9a-f]{40})\/(.+)$/.exec(url.pathname);
+        if (raw?.[1] && raw[3]) {
+          rawReads.push(raw[3]);
+          const repo = repos[raw[1]];
+          const text = repo?.contents?.[decodeURIComponent(raw[3])];
+          return repo?.public && Object.values(repo.refs)[0] === raw[2] && text !== undefined
+            ? send(200, text, true)
+            : send(404, "404: Not Found", true);
+        }
         const read = /^\/repos\/([^/]+\/[^/]+)\/(commits\/(.+)|contents(?:\/(.+))?|readme)$/.exec(
           url.pathname,
         );
         if (read?.[1]) {
           const name = read[1];
           const repo = repos[name];
-          if (!repo || tokens.get(auth) !== name) return send(404, { message: "Not Found" });
+          if (repo?.limited && !auth) {
+            res.setHeader("X-RateLimit-Remaining", "0");
+            return send(403, { message: "API rate limit exceeded" });
+          }
+          if (!repo || (tokens.get(auth) !== name && (auth || !repo.public)))
+            return send(404, { message: "Not Found" });
           if (read[3]) {
             const ref = decodeURIComponent(read[3]);
             const sha = repo.refs[ref] ?? (Object.values(repo.refs).includes(ref) ? ref : null);
@@ -136,7 +191,11 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
             }
             return send(
               200,
-              [...names].map(([name, type]) => ({ name, type })),
+              [...names].map(([name, type]) => ({
+                name,
+                type: repo.links?.includes(`${at}/${name}`) ? "symlink" : type,
+                size: Buffer.byteLength(files[`${at}/${name}`] ?? ""),
+              })),
             );
           }
           if (read[2] === "contents") {
@@ -162,6 +221,8 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
     privateKey: pem,
     /** What each repository token was asked for. */
     tokenRequests,
+    /** Each file read from the public file host, which is at apiUrl + "/raw". */
+    rawReads,
     close: () =>
       new Promise<void>((done) => {
         server.close(() => {

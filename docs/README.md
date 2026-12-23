@@ -6,20 +6,39 @@ Every document and screen set in this repo, by type.
 
 | Page | What it holds |
 | --- | --- |
-| [PLAN.md](../PLAN.md) | The goal, the research, the method, the teams, the trace format, the milestones and the risks. It wins where other pages disagree |
-| [CLAUDE.md](../CLAUDE.md) | Words to use and working rules for coding agents |
-| [Issues and milestones](https://github.com/euginevd/arch-desk/milestones) | All pending work. Each issue has a "Done when" line |
+| [PLAN.md](../PLAN.md) | What's built today, what's planned and the steps |
+| [AGENTS.md](../AGENTS.md) | Rules for people and coding agents |
+| [Issues](https://github.com/euginevd/arch-desk/issues) | All pending work. Each step's issue has a "Done when" line |
 
-## Security
+## The design
+
+One page for each part of the finished app. The [README](../README.md#status-and-limitations) says what's built today.
+
+| Page | What it holds |
+| --- | --- |
+| [Context](context.md) | What arch-desk is for, what's in and out, and where it sits |
+| [Roadmap](roadmap.md) | The three stages, and what each team can do in them |
+| [Architecture](architecture.md) | The teams, the parts, the records, the rules, the models and where it runs |
+| [Experience](experience.md) | How people use it, screen by screen, and in a coding agent |
+| [Architects](architects.md) | Architecture Team, which reviews designs |
+| [Analysts](analysts.md) | Assurance Team, which tests AI systems before go-live |
+| [Planners](planners.md) | Portfolio Team, which plans across every system |
+| [Security](security.md) | How arch-desk protects itself and the designs it holds |
+| [Testing](testing.md) | How we prove the agents get it right |
+| [Operations](operations.md) | How it's run once it's live |
+| [Decisions](decisions/README.md) | Each choice and why |
+| [Mock-up](mock-up/index.html) | How the web app looks and works. Open the file in a browser |
+
+## Security today
 
 | Page | What it holds |
 | --- | --- |
 | [The reviewer's threat model](threat-model.md) | What could go wrong with the reviewer itself, and the control and file that stop each one |
-| [Safety tests](../packages/review/src/safety.test.ts) | Planted instructions in the target's replies and repository files that must not change an outcome |
+| [Safety tests](../teams/assurance/src/safety.test.ts) | Planted instructions in the target's replies and repository files that must not change an outcome |
 
 ## Screens
 
-Screenshots of the desk and the customer console at each step, mostly at 1366, 1440 and 1680 pixels wide.
+Screenshots of today's web app at each step of the go-live review, mostly at 1366, 1440 and 1680 pixels wide.
 
 | Folder | Shows |
 | --- | --- |
@@ -28,7 +47,7 @@ Screenshots of the desk and the customer console at each step, mostly at 1366, 1
 | [threat-model](screens/threat-model/) | The proposed test plan and the finished threat model |
 | [review-page](screens/review-page/) | The review page, live and finished, and the reviews list |
 | [review-fit](screens/review-fit/) | The timeline and findings layout |
-| [findings](screens/findings/) | Findings with their evidence, and the customer's risk and actions views |
+| [findings](screens/findings/) | Findings with their evidence, and the project's own risk and actions views |
 | [fixes](screens/fixes/) | Drafted fixes and guardrails |
 | [retest](screens/retest/) | Retest outcomes |
 | [controls](screens/controls/) | The control mapping |

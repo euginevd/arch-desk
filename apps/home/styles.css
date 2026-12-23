@@ -1,216 +1,268 @@
-/* ArcVault desk project page. The site's calm light theme (arcvault.com.au) with the desk's
-   tokens: cool off-white page, green-tinted ink, teal used sparingly, near-black actions.
-   Contrast: ink, ink-2 and ink-3 meet 4.5:1 on --page, --card and --side. No inline styles:
-   the CSP refuses them. */
+/* What only the project page needs. The colours, type and shared parts are in
+   packages/ui/styles, served as ui/styles. No inline styles: the CSP refuses them. */
 
-@font-face { font-family: "Geist"; src: url("fonts/Geist-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Geist"; src: url("fonts/Geist-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "Geist"; src: url("fonts/Geist-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "Geist"; src: url("fonts/Geist-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Geist Mono"; src: url("fonts/GeistMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Newsreader"; src: url("fonts/Newsreader-Display-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-
-:root {
-  --page: #f6f7f5;
-  --side: #eef1ef;
-  --card: #ffffff;
-  --line: #e1e6e3;
-  --line-2: #ebeeec;
-  --edge: #c9d1cd;
-  --ink: #111716;
-  --ink-2: #3a4341;
-  --ink-3: #5c6663;
-  --teal: #0b6b74;
-  --teal-tint: #e3f0f0;
-  --teal-edge: #cfe3e3;
-  --sage-tint: #eaf4ee;
-  --action: #111716;
-  --action-hover: #2a3130;
-  --ok: #1d6b43; --ok-tint: #e5f2ea; --ok-dot: #2e9b5f;
-  --soon: #855a00; --soon-tint: #fbf1da; --soon-dot: #b27d08;
-  --bad: #a32b22; --bad-tint: #fbe9e6; --bad-dot: #d2453a;
-
-  --font-sans: "Geist", system-ui, sans-serif;
-  --font-serif: "Newsreader", Georgia, serif;
-  --font-mono: "Geist Mono", ui-monospace, monospace;
-  --radius: 14px;
-  --nav-h: 72px;
-  --pad-x: clamp(20px, 3.8vw, 64px);
-  --ease: cubic-bezier(0.16, 1, 0.3, 1);
-
-  color-scheme: light;
+html {
+  scroll-behavior: smooth;
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-
-html { scroll-behavior: smooth; }
-
-body {
-  margin: 0;
-  background: var(--page);
-  color: var(--ink);
-  font: 15px/1.55 var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-}
-
-a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--edge); }
-a:hover { text-decoration-color: var(--ink-2); }
-:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
-
-h1, h2, h3, p, ol, ul { margin: 0; }
-ol, ul { padding: 0; list-style: none; }
-
-.skip { position: absolute; left: 12px; top: -48px; padding: 8px 12px; border-radius: 8px; background: var(--action); color: #fff; z-index: 10; }
-.skip:focus { top: 12px; }
-
-.eyebrow {
-  font: 400 11.5px/1.4 var(--font-mono);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-.serif { font-family: var(--font-serif); font-weight: 400; letter-spacing: -0.02em; }
-.small { font-size: 13px; color: var(--ink-2); }
-
-/* ---------- Nav ---------- */
-
-.nav {
-  position: sticky; top: 0; z-index: 5;
-  height: var(--nav-h);
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-  padding: 0 var(--pad-x);
-  background: rgb(246 247 245 / 90%);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--line);
-}
-.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; justify-self: start; }
-.mark { width: 28px; height: 23px; flex: none; }
-.word { display: inline-flex; align-items: baseline; gap: 6px; font-size: 19px; line-height: 1; letter-spacing: -0.035em; white-space: nowrap; }
-.word b { font-weight: 700; }
-.word span { font-weight: 400; color: var(--ink-2); letter-spacing: -0.01em; }
-.links { display: flex; gap: 30px; font-size: 14.5px; color: var(--ink-2); }
-.links a { text-decoration: none; padding: 10px 0; }
-.links a:hover { color: var(--ink); }
-
-/* ---------- Buttons, chips, cards ---------- */
-
-.btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  height: 44px; padding: 0 18px; border-radius: 10px;
-  font: 500 14px/1 var(--font-sans); text-decoration: none; white-space: nowrap;
-  transition: background 0.2s var(--ease), border-color 0.2s var(--ease);
-}
-.btn.primary { background: var(--action); color: #fff; box-shadow: inset 0 -1px 0 var(--teal); }
-.btn.primary:hover { background: var(--action-hover); }
-.btn.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--edge); }
-.btn.secondary:hover { border-color: var(--ink-3); }
-.btn.small-btn { height: 38px; }
-.btn[aria-disabled="true"] { cursor: default; }
-.btn.is-soon { background: var(--side); color: var(--ink-2); border: 1px dashed var(--edge); box-shadow: none; }
-
-.chip {
-  display: inline-flex; align-items: center; gap: 6px; justify-self: end; align-self: center; width: fit-content;
-  padding: 3px 10px; border-radius: 100px; font-size: 12px; font-weight: 500; line-height: 1.5;
-}
-.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; }
-.chip.ok { background: var(--ok-tint); color: var(--ok); }
-.chip.ok::before { background: var(--ok-dot); }
-.chip.soon { background: var(--soon-tint); color: var(--soon); }
-.chip.soon::before { background: var(--soon-dot); }
-.chip.bad { background: var(--bad-tint); color: var(--bad); }
-.chip.bad::before { background: var(--bad-dot); }
-
-.tag { padding: 2px 8px; border-radius: 6px; background: var(--teal-tint); color: var(--teal); font: 400 11px/1.5 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
-
-/* The double-ring card: a white gap and a faint outer ring, drawn with shadows. */
-.ring {
-  margin: 6px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--card);
-  box-shadow: 0 0 0 5px var(--card), 0 0 0 6px var(--line), 0 1px 2px rgb(17 23 22 / 4%);
-}
-
-.card { padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
-.card h3 { margin: 6px 0 4px; font: 400 22px/1.2 var(--font-serif); letter-spacing: -0.02em; }
-.card p { color: var(--ink-2); font-size: 14px; }
-.card.later { background: transparent; border-style: dashed; border-color: var(--edge); }
-.num { font: 400 12px/1.4 var(--font-mono); color: var(--teal); }
-
-/* ---------- Layout: one screen under the nav on a large monitor ---------- */
+/* ---------- Layout: one screen under the menu bar on a large monitor ---------- */
 
 main {
-  min-height: calc(100svh - var(--nav-h));
-  padding: clamp(28px, 3.2vh, 40px) var(--pad-x) clamp(32px, 4.8vh, 60px);
-  display: grid; grid-template-rows: auto auto 1fr; gap: clamp(28px, 3vh, 38px);
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: clamp(24px, 3vh, 38px);
+  max-width: var(--page-width);
+  min-height: calc(100svh - var(--header-h) - 1px);
+  margin: 0 auto;
+  padding: clamp(24px, 3.2vh, 40px) 28px clamp(28px, 4vh, 48px);
 }
 
-.hero { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: clamp(32px, 3.4vw, 56px); align-items: center; }
-.hero h1 { margin-top: 10px; font: 400 clamp(38px, 3.4vw, 56px)/1.04 var(--font-serif); letter-spacing: -0.02em; text-wrap: balance; }
-.lede { margin-top: 18px; max-width: 620px; font-size: clamp(16px, 1.1vw, 18px); color: var(--ink-2); }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.hero {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  align-items: center;
+  gap: 48px;
+}
 
-.run { padding: 20px 22px; display: flex; flex-direction: column; gap: 6px; }
-.run-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.run-head h2 { font-size: 15px; font-weight: 600; }
-.steps li { display: grid; grid-template-columns: 96px 1fr auto; gap: 12px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line-2); font-size: 14px; }
-.steps li:first-child { border-top: 0; }
+.hero h1 {
+  margin-top: 8px;
+  font-size: clamp(36px, 3.2vw, 50px);
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: 620px;
+  margin-top: 16px;
+  color: var(--ink-2);
+  font-size: 1.1rem;
+}
+
+.hero .actions {
+  margin-top: 20px;
+}
+
+/* ---------- The example review ---------- */
+
+.run {
+  display: grid;
+  gap: 8px;
+  margin: 6px;
+}
+
+.run-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.run-steps li {
+  display: grid;
+  grid-template-columns: 74px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line-2);
+}
+
+.run-steps li:first-child {
+  border-top: 0;
+}
+
 .signoff {
-  margin-top: 6px; padding: 14px 16px; border-radius: var(--radius);
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  border: 1px solid var(--teal-edge);
-  background:
-    radial-gradient(90% 160% at 0 0, var(--teal-tint), rgb(227 240 240 / 0%) 60%),
-    radial-gradient(70% 140% at 100% 100%, var(--sage-tint), rgb(234 244 238 / 0%) 55%),
-    var(--card);
-  background-size: 140% 140%;
-  animation: glow 30s ease-in-out infinite alternate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--acc-edge);
+  border-radius: var(--radius-inner);
+  background: linear-gradient(120deg, var(--acc-tint), var(--bg) 70%);
 }
-.signoff-title { display: flex; align-items: center; gap: 8px; }
-.signoff-title .serif { font-size: 20px; }
-.note { font-size: 12px; color: var(--ink-3); }
 
-#method .eyebrow, #modules .eyebrow:first-child { margin-bottom: 14px; }
-.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.signoff-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
 
-.lower { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; }
-.doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.door { padding: 18px 22px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.door h2 { font: 400 26px/1.15 var(--font-serif); letter-spacing: -0.02em; }
-.door p:not(.eyebrow):not(.url) { color: var(--ink-2); font-size: 14px; }
-.door.open { margin: 6px; border: 1px dashed var(--edge); border-radius: 18px; }
-.url { font: 400 12.5px/1.4 var(--font-mono); color: var(--ink-3); }
+.serif {
+  font-family: var(--font-head);
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.signoff p.small {
+  color: var(--ink-2);
+}
+
+.signoff .button {
+  cursor: default;
+}
+
+.note {
+  color: var(--ink-3);
+  font-size: var(--text-label);
+}
+
+/* ---------- The method, the modules and the ways in ---------- */
+
+main h2.eyebrow {
+  margin-bottom: 12px;
+}
+
+.grid4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.card {
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.card.later {
+  border-style: dashed;
+  border-color: var(--line-3);
+  background: none;
+}
+
+.card h3,
+.door h2 {
+  font: 400 1.4rem/1.2 var(--font-head);
+  letter-spacing: -0.02em;
+}
+
+.card h3 {
+  margin: 4px 0;
+}
+
+.card p:not(.eyebrow),
+.door p:not(.eyebrow, .url) {
+  color: var(--ink-2);
+  font-size: 0.93rem;
+}
+
+.num {
+  color: var(--acc-d);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+}
+
+.lower {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.doors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.door {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 6px;
+  padding: 18px 22px;
+}
+
+.door.open {
+  border: 1px dashed var(--line-3);
+  border-radius: var(--radius-card);
+}
+
+.door .button {
+  margin-top: 6px;
+}
+
+.url {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+}
+
+/* ---------- Footer ---------- */
 
 .foot {
-  display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-  padding: 28px var(--pad-x);
-  background: var(--ink); color: #c2ccc9; font-size: 13px;
+  background: var(--ink);
+  color: var(--line-3);
+  font-size: 0.88rem;
 }
-.foot a { color: #eef2f0; text-decoration-color: #5c6663; }
+
+.foot > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 32px 28px;
+}
+
+.foot a:focus-visible {
+  outline-color: var(--bg);
+}
 
 /* ---------- Motion ---------- */
 
-.rise { animation: rise 0.9s var(--ease) both; }
-.d1 { animation-delay: 0.12s; }
-@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
-@keyframes glow { to { background-position: 100% 100%; } }
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .rise, .signoff { animation: none; }
+.rise {
+  animation: page-in 0.9s var(--ease) both;
+}
+
+.d1 {
+  animation-delay: 0.12s;
 }
 
 /* ---------- Smaller screens: stack, and let the page scroll ---------- */
 
 @media (max-width: 1100px) {
-  .hero { grid-template-columns: 1fr; }
-  .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .doors { grid-template-columns: 1fr 1fr; }
-  .door.open { grid-column: 1 / -1; }
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .grid4,
+  .doors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .door.open {
+    grid-column: 1 / -1;
+  }
 }
+
 @media (max-width: 760px) {
-  .nav { grid-template-columns: 1fr; }
-  .links { display: none; }
-  .grid4, .doors { grid-template-columns: 1fr; }
-  .steps li { grid-template-columns: 1fr auto; }
-  .steps li > .eyebrow { grid-column: 1 / -1; }
+  main {
+    padding-inline: 16px;
+  }
+
+  .topnav {
+    display: none;
+  }
+
+  .grid4,
+  .doors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .run-steps li {
+    grid-template-columns: 1fr auto;
+  }
+
+  .run-steps li > .eyebrow {
+    grid-column: 1 / -1;
+  }
+
+  .foot > div {
+    padding-inline: 16px;
+  }
 }

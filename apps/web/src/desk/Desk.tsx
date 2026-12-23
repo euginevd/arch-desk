@@ -1,7 +1,7 @@
-import { useFocusHeading } from "@arcvault/web-core/useFocusHeading";
+import { AppShell, EmptyState, PageHeader } from "@arch-desk/ui";
 import { useState } from "react";
 import type { Api, Me } from "../api";
-import { Sidebar } from "../components/Sidebar";
+import { SignedIn } from "../components/SignedIn";
 import { AgentsPage } from "./AgentsPage";
 import { CustomersPage } from "./CustomersPage";
 import { ReviewsPage } from "./ReviewsPage";
@@ -16,41 +16,34 @@ interface DeskProps {
 }
 
 function EmptyPage({ page, me }: { page: DeskPage; me: Me }) {
-  const heading = useFocusHeading();
   const first = me.name.split(" ")[0] ?? me.name;
   return (
     <>
-      <header className="page-head">
-        <p className="eyebrow">Architect desk</p>
-        <h1 ref={heading} tabIndex={-1}>
-          {page.id === "home" ? `Welcome, ${first}` : page.label}
-        </h1>
-        {page.id === "home" && (
-          <p className="page-lede">
-            Every customer, the agents&apos; drafts, module switches and sign-off.
-          </p>
-        )}
-      </header>
-      <section className="empty" aria-label="Coming soon">
-        <p className="eyebrow">Coming soon</p>
-        <p className="empty-text">{page.about}</p>
-      </section>
+      <PageHeader
+        eyebrow="Architect desk"
+        title={page.id === "home" ? `Welcome, ${first}` : page.label}
+        line={
+          page.id === "home"
+            ? "Every customer, the agents' drafts, module switches and sign-off."
+            : undefined
+        }
+      />
+      <EmptyState title="Coming soon">{page.about}</EmptyState>
     </>
   );
 }
 
 function Missing() {
-  const heading = useFocusHeading();
   return (
-    <header className="page-head">
-      <p className="eyebrow">Architect desk</p>
-      <h1 ref={heading} tabIndex={-1}>
-        There&apos;s no page here
-      </h1>
-      <p className="page-lede">
-        <a href={deskHref("home")}>Go to Home</a>.
-      </p>
-    </header>
+    <PageHeader
+      eyebrow="Architect desk"
+      title="There's no page here"
+      line={
+        <>
+          <a href={deskHref("home")}>Go to Home</a>.
+        </>
+      }
+    />
   );
 }
 
@@ -70,44 +63,40 @@ export function Desk({ api, me, onSignedOut }: DeskProps) {
   }
 
   return (
-    <div className="console">
-      <a className="skip" href="#main">
-        Skip to content
-      </a>
-      <Sidebar
-        home={deskHref("home")}
-        label="Desk"
-        groups={(["Work", "Desk"] as const).map((group) => ({
-          title: group,
-          items: DESK_PAGES.filter((each) => each.group === group).map((each) => ({
-            id: each.id,
-            label: each.label,
-            href: deskHref(each.id),
-            icon: each.icon,
-          })),
-        }))}
-        current={current}
-        user={{ name: me.name, role: "Architect" }}
-        leaving={leaving}
-        onSignOut={() => void signOut()}
-      />
-      <main className="console-main" id="main">
-        {!page ? (
-          <Missing />
-        ) : page.id === "customers" ? (
-          <CustomersPage api={api} />
-        ) : page.id === "reviews" ? (
-          <ReviewsPage api={api} id={route.id} />
-        ) : page.id === "systems" ? (
-          <SystemsPage api={api} />
-        ) : page.id === "agents" ? (
-          <AgentsPage api={api} />
-        ) : page.id === "settings" ? (
-          <SettingsPage api={api} />
-        ) : (
-          <EmptyPage key={page.id} page={page} me={me} />
-        )}
-      </main>
-    </div>
+    <AppShell
+      home={deskHref("home")}
+      navLabel="Desk"
+      nav={DESK_PAGES.map((each) => ({
+        id: each.id,
+        label: each.label,
+        href: deskHref(each.id),
+        icon: each.icon,
+      }))}
+      current={current}
+      user={
+        <SignedIn
+          name={me.name}
+          detail="Architect"
+          leaving={leaving}
+          onSignOut={() => void signOut()}
+        />
+      }
+    >
+      {!page ? (
+        <Missing />
+      ) : page.id === "customers" ? (
+        <CustomersPage api={api} />
+      ) : page.id === "reviews" ? (
+        <ReviewsPage api={api} id={route.id} />
+      ) : page.id === "systems" ? (
+        <SystemsPage api={api} />
+      ) : page.id === "agents" ? (
+        <AgentsPage api={api} />
+      ) : page.id === "settings" ? (
+        <SettingsPage api={api} />
+      ) : (
+        <EmptyPage key={page.id} page={page} me={me} />
+      )}
+    </AppShell>
   );
 }

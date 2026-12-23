@@ -1,7 +1,7 @@
 import { jwtVerify, SignJWT } from "jose";
 import { z } from "zod";
-import type { Audience } from "./audiences.js";
-import type { Config } from "./config.js";
+import type { Audience } from "./audiences.ts";
+import type { Config } from "./config.ts";
 
 // A session is a short-lived token signed with the audience's own key, kept in an HttpOnly
 // cookie so page scripts can't read it. It names the person only: who they are and what they
