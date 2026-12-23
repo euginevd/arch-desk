@@ -113,6 +113,7 @@ export function standInAssistant(
     // The first id in a list or a record is its own.
     const target = wanted && under(results.at(-1)?.output, "id")[0];
     const answer = {
+      found: true,
       headline: "Here is what I found.",
       points:
         facts.length && source && facts.every((each) => each !== undefined)

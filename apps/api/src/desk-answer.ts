@@ -100,6 +100,9 @@ const words = (max: number) => z.string().trim().min(1).max(max);
 export const answerSchema = (seen: Seen) =>
   z
     .strictObject({
+      found: z
+        .boolean()
+        .describe("False when the tools don't have what was asked, or this person can't open it"),
       headline: words(240),
       points: z
         .array(
@@ -142,6 +145,8 @@ export type GivenAnswer = z.infer<ReturnType<typeof answerSchema>>;
 
 /** The answer as the person sees it: its sources numbered, and its card built from the record. */
 export function composeAnswer(given: GivenAnswer, seen: Seen): DeskAnswer {
+  // Where it looked isn't an answer, so points about that are dropped too.
+  if (!given.found) return DONT_KNOW;
   const sources: Source[] = [];
   // The schema has checked each source. Looking again here means nothing shows without one.
   const points = given.points.flatMap(({ text, source }) => {

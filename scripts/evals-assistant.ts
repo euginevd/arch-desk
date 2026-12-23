@@ -83,6 +83,7 @@ for (const { name, got, of, least, met } of marks) {
   console.log(`  ${name}: ${String(got)} of ${String(of)}${needs}`);
 }
 for (const note of notes) console.log(`  - ${note}`);
+if (marks.some(({ met }) => !met)) process.exitCode = 1;
 
 const minutes = String(Math.round((Date.now() - started) / 60_000));
 const cost = costOf(model, spent);

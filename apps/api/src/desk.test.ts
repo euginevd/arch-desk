@@ -84,7 +84,10 @@ const all = (value: unknown, key: string): unknown[] =>
       ]);
 const source = (results: readonly ToolResult[]) => String(all(results.at(-1), "source")[0]);
 const submit = (answer: object): ToolCall[] => [
-  { tool: "submit", input: { answer: { headline: "Here.", next: "", action: null, ...answer } } },
+  {
+    tool: "submit",
+    input: { answer: { found: true, headline: "Here.", next: "", action: null, ...answer } },
+  },
 ];
 
 /** Looks these up, then answers with what `then` makes of the results. */
@@ -179,6 +182,20 @@ describe("an answer", () => {
       "I don't know. I couldn't find that in anything you can open.",
     );
     expect(JSON.stringify(turn)).not.toContain("Blues");
+  });
+
+  it("says only that it doesn't know when it found nothing, not where it looked", async () => {
+    await drafted();
+    const { turn } = await ask("p-tom", "When is the roster due?", (_given, results, call) =>
+      call === 1
+        ? [{ tool: "list_designs", input: {} }]
+        : submit({
+            found: false,
+            points: [{ text: "No design is called roster.", source: source(results) }],
+          }),
+    );
+    expect(turn.answer).toMatchObject({ points: [], sources: [] });
+    expect(turn.answer?.headline).toMatch(/^I don't know/);
   });
 
   it("is turned down when it names a source no tool gave it, and can be put right", async () => {
