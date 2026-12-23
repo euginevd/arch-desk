@@ -31,11 +31,13 @@ import { cancel } from "./jobs.ts";
 import { log } from "./log.ts";
 import { people } from "./people.ts";
 import { rules } from "./rules.ts";
-import { DEMO_ORG, OLD_DEMO_ORG, seedDemo } from "./seed.ts";
+import { DEMO_ORG, OLD_DEMO_ORG, seedDemo, startEmpty } from "./seed.ts";
 import { keepThreatModel } from "./threat-model-jobs.ts";
+import { today } from "./today.ts";
 
-// The demo (docs/experience.md 1): anyone can sign in as a role, and everything in it is made up.
-// It never shares a database with a real organisation.
+// The demo (docs/experience.md 1): anyone can sign in as a role. It starts empty, with one person for
+// each portal, and never shares a database with a real organisation. The designs in here are only
+// for the automated checks, which turn on SEED_DEMO. They never go in an install people use.
 
 /** Named on every seeded review, where another names the model it ran on. */
 export const NO_MODEL = "No AI model";
@@ -52,10 +54,11 @@ const [TEAM, TOM, ALEX, PRIYA, MEI, JORDAN] = [
 
 /**
  * Before the server starts: stops it if the demo's sign-in would open a real organisation, then
- * loads the made-up data where that's asked for. It's safe to run on every start.
+ * adds what a new one needs. It's safe to run on every start.
  */
 export async function startDemo(
-  config: Pick<Config, "LOCAL_SIGN_IN" | "SEED_DEMO"> & Partial<Pick<Config, "DEMO_COMPANY">>,
+  config: Pick<Config, "LOCAL_SIGN_IN" | "SEED_DEMO"> &
+    Partial<Pick<Config, "DEMO" | "DEMO_COMPANY">>,
   db: Db,
   files: FileStore,
 ): Promise<void> {
@@ -70,7 +73,10 @@ export async function startDemo(
         "Turn off DEMO, LOCAL_SIGN_IN and SEED_DEMO, or give the demo a database of its own.",
     );
   }
-  if (!config.SEED_DEMO) return;
+  if (!config.SEED_DEMO) {
+    if (config.DEMO && (await startEmpty(db, config.DEMO_COMPANY))) log("demo-started-empty");
+    return;
+  }
   await seedDemo(db, config.DEMO_COMPANY);
   if (await loadDemoWork(db, files)) log("demo-loaded");
   const again = await loadDemoAml(db, files);
@@ -218,11 +224,7 @@ export async function loadDemoAml(db: Db, files: FileStore): Promise<boolean> {
   });
 }
 
-export const inDays = (days: number) =>
-  // In Sydney, where the days left are counted.
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(
-    Date.now() + days * 86_400_000,
-  );
+export const inDays = today;
 
 /** What the made-up designs are made with: the same code the app uses, with no model called. */
 export function demoDesigns(tx: Db, files: FileStore, inUse: InUse) {

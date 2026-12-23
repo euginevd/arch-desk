@@ -39,7 +39,7 @@ Each role gets this:
 | An agent reaches something it shouldn't | The engine checks every tool call in code. The agent has no open internet, and calls only approved addresses | Built |
 | The wrong person signs | Roles, passkeys and an audit entry for every sign-off | Built. Single sign-on is built as code, and not tried on a real tenant yet |
 | The assistant does something the person didn't mean | It has only that person's access, and nothing is signed or sent until they confirm it | Built |
-| The demo's sign-in is left on in a real install | The server won't start with it on, unless the whole install is set up as a demo with its own made-up data | Built. Anyone who can open a demo can sign in as anyone, so put one online with no model key, or a small monthly budget |
+| The demo's sign-in is left on in a real install | The server won't start with it on, unless the whole install is set up as a demo with a database of its own | Built. Anyone who can open a demo can sign in as anyone, so put one online with no model key, or a small monthly budget |
 | A design leaks through the AI model | The provider agrees not to keep designs or train on them | An administrator has to confirm the terms before a real design goes to the model. The agreement itself is between the organisation and the provider |
 | A secret leaks | Secrets are sealed when stored, and never put in a prompt or a log | Built |
 | A design is uploaded with a password or someone's details in it | Code looks for them first, and the AI gets nothing until they're taken out or called a false alarm, which goes in the audit log | Built. It finds common shapes, not everything |

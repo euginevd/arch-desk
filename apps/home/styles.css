@@ -1,4 +1,5 @@
-/* The project page: what it is, the three ways in, and one design's way through. White papers on the
+/* The project page: what it is, one design's way through as a film, and
+   the three ways in. White papers on the
    app's own background, with teal as an accent only. Colours are packages/ui's tokens, never raw
    values. index.html pins this file by its hash. */
 
@@ -49,42 +50,29 @@ svg use {
   gap: 11px;
 }
 
-.wm {
-  display: grid;
-  gap: 4px;
-  line-height: 1;
-}
-
-.wm b {
-  font-size: 19px;
+.home-brand b {
+  font-size: 21px;
   letter-spacing: -0.6px;
 }
 
-.wm small {
-  color: var(--ink-3);
-  font-size: 12.5px;
-}
-
+/* One centred column: what it is, the film, and the ways in. */
 main {
   display: flex;
   flex: 1;
   flex-direction: column;
+  align-items: center;
   justify-content: space-between;
-  gap: 40px;
-  padding: 64px 0 60px;
+  gap: 24px;
+  padding: 34px 0 60px;
 }
 
-/* What it is, and the three ways in beside it. */
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 460px;
-  align-items: center;
-  gap: 32px 64px;
+.pitch {
+  text-align: center;
 }
 
 h1 {
-  font-size: clamp(2.5rem, 4.7vw, 5.2rem);
-  line-height: 1.03;
+  font-size: clamp(2.4rem, 4.8vw, 5.2rem);
+  line-height: 1.04;
 }
 
 h1 em {
@@ -92,41 +80,443 @@ h1 em {
 }
 
 .lede {
-  max-width: 35em;
-  text-wrap: balance;
-  margin-top: 22px;
+  margin-top: 18px;
   color: var(--ink-2);
-  font-size: 17.5px;
-  line-height: 1.6;
+  font-size: 18px;
+  text-wrap: balance;
+}
+
+/* Sized from the window's height, so the whole page fits without scrolling. */
+.story {
+  width: clamp(300px, (100svh - 640px) * 1120 / 440, var(--page-width));
+  max-width: 100%;
+  margin: 0;
+}
+
+.film {
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: radial-gradient(70% 90% at 50% 40%, var(--bg), var(--bg-work));
+  box-shadow: var(--shadow);
+}
+
+.film svg {
+  display: block;
+  width: 100%;
+}
+
+.film path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.paper {
+  fill: var(--bg);
+  stroke: var(--line);
+  filter: drop-shadow(0 14px 18px rgb(16 23 22 / 10%));
+}
+
+.film text {
+  fill: var(--ink-2);
+  font-size: 16.5px;
+}
+
+.film .title {
+  fill: var(--ink);
+  font: 400 23.5px var(--font-head);
+  letter-spacing: -0.01em;
+}
+
+.film .under,
+.reader text {
+  text-anchor: middle;
+}
+
+.film .words {
+  stroke: var(--soft-2);
+  stroke-width: 6;
+  transition:
+    stroke 0.25s,
+    opacity 0.25s;
+}
+
+.wires {
+  stroke: var(--line-3);
+  stroke-width: 1.5;
+}
+
+.boxes rect {
+  fill: var(--bg);
+  stroke: var(--acc);
+  stroke-width: 1.5;
+}
+
+.line-back {
+  fill: transparent;
+  transition: fill 0.25s;
+}
+
+.film .track {
+  stroke: var(--acc-edge);
+  stroke-width: 2;
+  stroke-dasharray: 1 8;
+}
+
+.trail,
+.found-it {
+  stroke: var(--acc);
+  stroke-width: 2.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition:
+    stroke-dashoffset 0.6s var(--ease),
+    opacity 0.2s,
+    stroke 0.25s;
+}
+
+/* AI reviewers are dark tiles. */
+.tile {
+  fill: var(--ink);
+}
+
+.reader use {
+  color: var(--acc-light);
+}
+
+.reader > * {
+  transition:
+    fill 0.25s,
+    color 0.25s;
+}
+
+.mark {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.mark circle {
+  fill: var(--good-dot);
+  stroke: var(--bg);
+  stroke-width: 3;
+}
+
+.mark path {
+  stroke: var(--bg);
+  stroke-width: 2.4;
+}
+
+.problem circle {
+  fill: var(--bad);
+}
+
+.empty {
+  fill: transparent;
+  stroke: var(--line-3);
+  stroke-dasharray: 5 6;
+  transition: opacity 0.25s;
+}
+
+.decision,
+.draft,
+.final,
+.version-1,
+.version-2 {
+  transition: opacity 0.25s;
+}
+
+/* The condition stays amber: it's still open. */
+.open-back {
+  fill: var(--warn-tint);
+}
+
+.open-dot {
+  fill: var(--warn);
+}
+
+.film .open-words {
+  stroke: var(--warn-edge);
+  stroke-width: 6;
+}
+
+.film .rule {
+  stroke: var(--line-3);
+}
+
+.film .signature {
+  stroke: var(--acc-d);
+  stroke-width: 2.8;
+  /* The long gap keeps the pen's round tip from showing before Alex signs. */
+  stroke-dasharray: 1 2;
+}
+
+/* What's drawn at each step. Nothing looks finished before it is. */
+[data-step="1"] .design {
+  animation: arrive 0.5s var(--ease) both;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-36px);
+  }
+}
+
+:is([data-step="1"] .reader, :is([data-step="2"], [data-step="3"], [data-step="4"]) .r-compass)
+  .tile {
+  fill: var(--line-3);
+}
+
+:is([data-step="1"] .reader, :is([data-step="2"], [data-step="3"], [data-step="4"]) .r-compass)
+  use {
+  color: var(--bg);
+}
+
+:is([data-step="2"], [data-step="3"], [data-step="4"], [data-step="signing"], [data-step="5"])
+  .to-readers {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+.playing[data-step="2"] .to-readers {
+  transition-duration: 0.8s, 0.2s, 0.25s;
+  transition-timing-function: linear;
+}
+
+[data-step="2"] .r-shapes > * {
+  transition-delay: 0.22s;
+}
+
+[data-step="2"] .r-pencil > * {
+  transition-delay: 0.44s;
+}
+
+[data-step="2"] .r-shield > * {
+  transition-delay: 0.66s;
+}
+
+[data-step="3"] .line-back {
+  fill: var(--bad-tint);
+}
+
+[data-step="3"] .line {
+  stroke: var(--bad);
+}
+
+[data-step="3"] .problem,
+[data-step="4"] .fixed,
+[data-step="signing"] .fixed,
+[data-step="5"] .fixed {
+  opacity: 1;
+}
+
+:is([data-step="3"], [data-step="4"]) .found-it {
+  stroke: var(--bad);
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+[data-step="4"] .found-it {
+  stroke: var(--good-dot);
+}
+
+/* Sam's new line comes first, and turns green once it's been read again. */
+:is([data-step="4"], [data-step="signing"], [data-step="5"]) .line-back {
+  fill: var(--good-tint);
+}
+
+:is([data-step="4"], [data-step="signing"], [data-step="5"]) .line {
+  stroke: var(--good-dot);
+}
+
+[data-step="4"] :is(.line-back, .line, .found-it, .mark) {
+  transition-delay: 0.4s;
+}
+
+:is([data-step="1"], [data-step="2"], [data-step="3"]) .version-2,
+:is([data-step="4"], [data-step="signing"], [data-step="5"]) .version-1,
+:is([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"]) .decision,
+:is([data-step="signing"], [data-step="5"]) .empty,
+[data-step="signing"] .final,
+[data-step="5"] .draft {
+  opacity: 0;
+}
+
+:is([data-step="signing"], [data-step="5"]) .to-decision {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+.playing[data-step="signing"] :is(.decision, .empty) {
+  transition-delay: 0.3s;
+}
+
+:is([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"]) .signature {
+  stroke-dashoffset: 1.05;
+}
+
+[data-step="signing"] .signature {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.6s 0.65s ease-in-out;
+}
+
+/* The player: what's happening in one line, and the steps under it. */
+.player {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.player[hidden] {
+  display: none;
+}
+
+.pill {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+  width: min(540px, 100%);
+  padding: 7px;
+  border-radius: 26px;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.pill p {
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.pill p span {
+  display: block;
+  animation: page-in 0.2s var(--ease) both;
+}
+
+.pill button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--bg);
+  cursor: pointer;
+}
+
+.pill #hold {
+  background: var(--acc-d);
+}
+
+.pill button:hover {
+  background: var(--acc);
+}
+
+.pill button:focus-visible {
+  outline-color: var(--acc-light);
+}
+
+.pill svg {
+  width: 15px;
+  height: 15px;
+}
+
+.player ol {
+  display: flex;
+  gap: 6px;
+}
+
+.player li button {
+  position: relative;
+  display: block;
+  width: 46px;
+  height: 24px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.player li button::before,
+.player li button::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-3);
+}
+
+.player li button:hover::before {
+  background: var(--acc);
+}
+
+.player li button::after {
+  background: var(--acc-d);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.player li button[aria-current]::after {
+  transform: none;
+}
+
+.playing li button[aria-current]::after {
+  animation: fill 0.6s linear both;
+}
+
+.playing li:nth-child(2) button[aria-current]::after {
+  animation-duration: 1s;
+}
+
+.playing li:nth-child(3) button[aria-current]::after {
+  animation-duration: 1.1s;
+}
+
+.playing li:nth-child(4) button[aria-current]::after {
+  animation-duration: 2.3s;
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* The ways in: one quiet row. */
+nav[aria-label="The three portals"] {
+  width: 100%;
 }
 
 .doors {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--bg);
-}
-
-.doors li + li {
-  border-top: 1px solid var(--line-2);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .doors a {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 17px 20px;
+  gap: 14px;
+  padding: 15px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
   text-decoration: none;
-  transition: background 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.3s;
 }
 
 .doors a:hover {
-  background: var(--acc-tint);
-}
-
-.doors a:focus-visible {
-  outline-offset: -4px;
-  border-radius: var(--radius-card);
+  border-color: var(--acc-edge);
+  box-shadow: var(--shadow);
 }
 
 /* People are light circles, AI agents are dark tiles, as they are in the app. */
@@ -175,840 +565,66 @@ h1 em {
   transform: translateX(3px);
 }
 
-/* The story: the design, the architects who read it, and the decision. */
-.story {
-  margin: 0;
-}
-
-.story-name {
-  margin-bottom: 18px;
-  color: var(--ink-2);
-  font-size: 16px;
-  font-weight: 500;
-}
-
-.desk {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.36fr) minmax(0, 1.06fr) minmax(0, 1.12fr);
-  align-items: center;
-  gap: 60px;
-}
-
-.desk p,
-.desk h3 {
-  font-size: 16px;
-}
-
-.desk p {
-  color: var(--ink-2);
-}
-
-.desk h2 {
-  font: 400 1.75rem / 1.15 var(--font-head);
-  letter-spacing: -0.015em;
-}
-
-.paper {
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--bg);
-  box-shadow: var(--shadow);
-}
-
-.design {
-  padding: 34px 38px 36px;
-  transition: transform 0.9s var(--ease);
-}
-
-.design h3 {
-  margin-top: 20px;
-}
-
-.paper-top p {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 12px;
-  margin-top: 4px;
-  color: var(--ink-3);
-}
-
-.diagram > svg {
-  display: block;
-  width: 100%;
-  margin-top: 8px;
-}
-
-.diagram path {
-  fill: none;
-  stroke: var(--line-3);
-  stroke-width: 1.3;
-}
-
-.diagram rect {
-  fill: var(--bg-work);
-  stroke: var(--line-3);
-  transition:
-    fill 0.5s,
-    stroke 0.5s;
-}
-
-.diagram text {
-  fill: var(--ink);
-  font-size: 12px;
-  text-anchor: middle;
-}
-
-/* The words before and after the fix share one place. */
-.swap {
-  display: grid;
-}
-
-.swap > span {
-  grid-area: 1 / 1;
-  transition: opacity 0.6s;
-}
-
-.line {
-  margin: 0 -6px;
-}
-
-.line mark {
-  padding: 3px 6px;
-  border-radius: 5px;
-  background: transparent;
-  color: inherit;
-  box-decoration-break: clone;
-  transition:
-    background 0.5s,
-    color 0.5s;
-}
-
-.line .now mark {
-  background: var(--acc-tint);
-}
-
-.now,
-.final,
-.reading {
-  opacity: 0;
-}
-
-.draft,
-.final {
-  transition: opacity 0.5s;
-}
-
-/* The five AI architects. */
-.team h3 {
-  margin-bottom: 20px;
-  color: var(--ink-2);
-  font-weight: 500;
-}
-
-.readers {
-  display: grid;
-  gap: 34px;
-}
-
-.reader {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  align-items: center;
-  column-gap: 14px;
-}
-
-.reader b {
-  align-self: end;
-  font-size: 16.5px;
-  line-height: 1.35;
-}
-
-.tile {
-  display: grid;
-  grid-row: 1 / 3;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: var(--ink);
-  color: var(--acc-light);
-}
-
-.tile svg {
-  width: 23px;
-  height: 23px;
-}
-
-.says {
-  display: grid;
-  align-self: start;
-  min-height: 1.4em;
-  color: var(--ink-2);
-  font-size: 15px;
-  line-height: 1.4;
-}
-
-.found {
-  grid-area: 1 / 1;
-  transition: opacity 0.5s;
-}
-
-.found::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 7px;
-  border-radius: 50%;
-  background: var(--good-dot);
-}
-
-.found.high::before {
-  background: var(--bad);
-}
-
-.found.medium::before {
-  background: var(--warn);
-}
-
-.found.reading::before {
-  background: var(--line-3);
-}
-
-.found.low::before {
-  background: var(--ink-3);
-}
-
-/* The finding, then the decision, in one place. */
-.right {
-  display: grid;
-}
-
-.right > * {
-  grid-area: 1 / 1;
-  padding: 30px 30px 28px;
-  transition:
-    opacity 0.6s,
-    transform 0.8s var(--ease),
-    border-color 0.6s;
-}
-
-.right h2 {
-  text-wrap: balance;
-}
-
-.right h2 + p {
-  margin-top: 10px;
-}
-
-.right h3 {
-  margin-top: 18px;
-}
-
-.finding {
-  align-self: center;
-  z-index: 1;
-  border-color: var(--bad-edge);
-  border-radius: var(--radius-card);
-}
-
-.chip {
-  display: inline-block;
-  margin-bottom: 10px;
-  padding: 2px 11px;
-  border-radius: var(--radius-pill);
-  background: var(--bad-tint);
-  color: var(--bad);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.chip.fine {
-  background: var(--good-tint);
-  color: var(--good);
-}
-
-.level {
-  justify-items: start;
-}
-
-.chip.open {
-  margin: 0 0 0 6px;
-  background: var(--warn-tint);
-  color: var(--warn);
-}
-
-.next {
-  margin-top: 18px;
-}
-
-.next .now {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--good);
-}
-
-.version {
-  text-align: right;
-}
-
-.tick {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--good-dot);
-  color: var(--bg);
-}
-
-.tick svg {
-  width: 13px;
-  height: 13px;
-}
-
-.decision {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.waiting {
-  position: absolute;
-  inset: 30px;
-  opacity: 0;
-  transition: opacity 0.5s;
-}
-
-.decided {
-  transition: opacity 0.7s 0.3s;
-}
-
-.desk .kind {
-  margin-bottom: 4px;
-  color: var(--ink-3);
-}
-
-.desk .by {
-  margin-top: 4px;
-  color: var(--ink-2);
-  font-size: 15px;
-}
-
-.sign {
-  margin-top: 26px;
-}
-
-.sign svg {
-  display: block;
-  width: 170px;
-  margin-bottom: -4px;
-}
-
-.sign path {
-  fill: none;
-  stroke: var(--acc-d);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-}
-
-.sign svg + p {
-  padding-top: 9px;
-  border-top: 1px solid var(--line-3);
-}
-
-.sign b {
-  color: var(--ink);
-}
-
-/* The lines between them, drawn by app.js. */
-.threads {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.threads path {
-  fill: none;
-  stroke: var(--acc-edge);
-  stroke-width: 2;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  opacity: 0;
-  transition:
-    stroke-dashoffset 1s var(--ease),
-    opacity 0.5s,
-    stroke 0.5s;
-}
-
-/* 1: only the design is here. */
-[data-step="1"] .design {
-  animation: arrive 1s var(--ease) both;
-}
-
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translate(-40px, 16px) rotate(-1.5deg);
-  }
-}
-
-[data-step="1"] .tile,
-[data-step="1"] .reader b {
-  opacity: 0.35;
-}
-
-[data-step="1"] .found,
-:is([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"]) .r-compass .found,
-:is([data-step="1"], [data-step="2"], [data-step="3"]) .fixed,
-:is([data-step="2"], [data-step="4"], [data-step="signing"], [data-step="5"]) .high {
-  opacity: 0;
-}
-
-.tile,
-.reader b {
-  transition: opacity 0.5s;
-}
-
-:is([data-step="2"], [data-step="3"], [data-step="4"]) .r-compass :is(.tile, b) {
-  opacity: 0.35;
-}
-
-/* 2: four read it, and three say what they found. The security reviewer is still reading. */
-[data-step="2"] .reads {
-  stroke-dashoffset: 0;
-  opacity: 1;
-}
-
-[data-step="2"] .reading {
-  opacity: 1;
-  transition-delay: 0.7s;
-}
-
-[data-step="2"] :is(.r-building, .r-shapes, .r-pencil) .reading {
-  animation: read 0.4s 2s both;
-}
-
-[data-step="2"] .found:is(.medium, .fine, .low) {
-  transition-delay: 2.3s;
-}
-
-[data-step="2"] .r-shapes .reading {
-  animation-delay: 2.7s;
-}
-
-[data-step="2"] .r-shapes .found.fine {
-  transition-delay: 3s;
-}
-
-[data-step="2"] .r-pencil .reading {
-  animation-delay: 3.4s;
-}
-
-[data-step="2"] .r-pencil .found.low {
-  transition-delay: 3.7s;
-}
-
-@keyframes read {
-  to {
-    opacity: 0;
-  }
-}
-
-:is([data-step="1"], [data-step="2"]) .finding {
-  opacity: 0;
-  transform: translateX(-30px);
-}
-
-:is([data-step="signing"], [data-step="5"]) .finding {
-  opacity: 0;
-  transform: translateX(30px);
-}
-
-:is([data-step="1"], [data-step="2"]) .decision {
-  border-style: dashed;
-  border-color: var(--line-3);
-  background: transparent;
-  box-shadow: none;
-}
-
-:is([data-step="3"], [data-step="4"]) .decision {
-  opacity: 0;
-}
-
-:is([data-step="1"], [data-step="2"]) .waiting {
-  opacity: 1;
-}
-
-:not([data-step="signing"], [data-step="5"]) > .desk :is(.decided, .sign) {
-  opacity: 0;
-}
-
-/* 3: the line that's wrong, and why. */
-[data-step="3"] .line .was mark {
-  background: var(--bad-tint);
-  color: var(--bad);
-}
-
-[data-step="3"] .touched {
-  fill: var(--bad-tint);
-  stroke: var(--bad);
-}
-
-:is([data-step="3"], [data-step="4"]) .found-it {
-  stroke: var(--bad);
-  stroke-dashoffset: 0;
-  opacity: 1;
-}
-
-/* Alex sends it back once it's been read. */
-.playing[data-step="3"] .next .was {
-  transition-delay: 2.4s;
-}
-
-:is([data-step="1"], [data-step="2"]) .next .was {
-  opacity: 0;
-}
-
-/* 4: Sam's new line. */
-:is([data-step="4"], [data-step="signing"], [data-step="5"]) .was {
-  opacity: 0;
-}
-
-:is([data-step="4"], [data-step="signing"], [data-step="5"]) .now {
-  opacity: 1;
-}
-
-:is([data-step="4"], [data-step="signing"], [data-step="5"]) .now mark {
-  background: var(--good-tint);
-  color: var(--good);
-}
-
-[data-step="4"] .found-it {
-  stroke: var(--good-dot);
-}
-
-/* The reviewer reads the new line before it says it's fixed. */
-[data-step="4"] :is(.high, .fixed, .level span, .next span) {
-  transition-delay: 1.6s;
-}
-
-[data-step="4"] :is(.found-it, .finding, .now mark) {
-  transition-delay: 1.6s;
-}
-
-[data-step="4"] .finding {
-  border-color: var(--good-edge);
-}
-
-/* The chief reviewer suggests a decision, then Alex signs. */
-:is([data-step="signing"], [data-step="5"]) .drafts {
-  stroke-dashoffset: 0;
-  opacity: 1;
-}
-
-.playing[data-step="signing"] .decision {
-  transition-delay: 0.8s;
-}
-
-.playing[data-step="signing"] .drafts {
-  transition-delay: 0.8s;
-}
-
-:not([data-step="signing"], [data-step="5"]) > .desk .sign path {
-  stroke-dashoffset: 1;
-}
-
-[data-step="signing"] .sign path {
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset 1.6s 3.6s ease-in-out;
-}
-
-/* 5: signed. Only now does it say so. */
-[data-step="5"] .final {
-  opacity: 1;
-}
-
-[data-step="5"] .draft {
-  opacity: 0;
-}
-
-/* What's happening. Each step is a button, and its line fills while it's on. */
-.rail {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 34px;
-}
-
-.hold {
-  display: grid;
-  flex: none;
-  grid-auto-flow: column;
-  place-content: center;
-  place-items: center;
-  gap: 8px;
-  min-width: 96px;
-  height: 42px;
-  padding: 0 14px;
-  border: 1px solid var(--line-3);
-  border-radius: var(--radius-pill);
-  background: var(--bg);
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.hold:hover {
-  background: var(--acc-tint);
-}
-
-.rail[hidden] {
-  display: none;
-}
-
-.hold svg {
-  width: 15px;
-  height: 15px;
-}
-
-.rail ol {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-  margin-left: 14px;
-}
-
-.rail li button {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  min-height: 42px;
-  padding: 9px 0 0;
-  border: 0;
-  border-radius: 0 0 8px 8px;
-  background: none;
-  color: var(--ink-2);
-  font-size: 15.5px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.number {
-  display: grid;
-  place-items: center;
-  width: 25px;
-  height: 25px;
-  border: 1px solid var(--line-3);
-  border-radius: 50%;
-  background: var(--bg);
-  font-size: 13.5px;
-}
-
-[aria-current] .number {
-  border-color: var(--acc-d);
-  background: var(--acc-d);
-  color: var(--bg);
-}
-
-.rail li button::before,
-.rail li button::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--line-3);
-}
-
-.rail li button::after {
-  background: var(--acc-d);
-  transform: scaleX(0);
-  transform-origin: left;
-}
-
-.rail li button:hover::before {
-  background: var(--acc);
-}
-
-.rail li button:hover,
-.rail li button[aria-current] {
-  color: var(--ink);
-}
-
-.rail li button[aria-current] {
-  font-weight: 600;
-}
-
-.rail li button[aria-current]::after {
-  transform: none;
-}
-
-.playing .rail li button[aria-current]::after {
-  animation: fill 3s linear both;
-}
-
-.playing .rail li:nth-child(2) button[aria-current]::after {
-  animation-duration: 4.8s;
-}
-
-.playing .rail li:nth-child(3) button[aria-current]::after {
-  animation-duration: 5.2s;
-}
-
-.playing .rail li:nth-child(4) button[aria-current]::after {
-  animation-duration: 10s;
-}
-
-.playing .rail li:nth-child(5) button[aria-current]::after {
-  animation-duration: 8s;
-}
-
-@keyframes fill {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-/* Shorter screens: trim the spacing, then, on the shortest, leave out the
-   diagram and the decision's summary. */
-@media (height <= 1100px) and (width > 1020px) {
+/* Shorter screens: trim the spacing before the film. */
+@media (height <= 1000px) and (width > 720px) {
   .top {
-    padding: 12px 0;
+    padding: 12px 0 0;
   }
 
   main {
-    gap: 16px;
+    gap: 14px;
     padding: 0 0 22px;
   }
 
   h1 {
-    font-size: clamp(2.5rem, 3.9vw, 4rem);
+    font-size: clamp(2.4rem, 3.7vw, 3.7rem);
   }
 
   .lede {
-    margin-top: 10px;
+    margin-top: 8px;
+    font-size: 17px;
   }
 
-  .doors a {
-    padding: 9px 18px;
+  .story {
+    width: clamp(300px, (100svh - 440px) * 1120 / 440, 1120px);
   }
 
-  .desk p,
-  .desk h3 {
-    font-size: 15px;
-    line-height: 1.45;
-  }
-
-  .desk {
-    grid-template-columns: minmax(0, 1.42fr) minmax(0, 1.1fr) minmax(0, 1.1fr);
-    gap: 48px;
-  }
-
-  .story-name {
-    margin-bottom: 8px;
-    font-size: 15px;
-  }
-
-  .design {
-    padding: 18px 28px;
-  }
-
-  .design h3 {
-    margin-top: 9px;
-  }
-
-  .team h3 {
-    margin-bottom: 12px;
-  }
-
-  .readers {
-    gap: 14px;
-  }
-
-  .right > * {
-    padding: 22px 26px;
-  }
-
-  .waiting {
-    inset: 22px 26px;
-  }
-
-  .right h3 {
+  .player {
+    gap: 2px;
     margin-top: 12px;
   }
 
-  .sign {
-    margin-top: 10px;
-  }
-
-  .rail {
-    margin-top: 16px;
+  .doors a {
+    padding: 9px 16px;
   }
 }
 
-@media (height <= 860px) and (width > 1020px) {
-  .diagram,
-  .decided h2 + p {
-    display: none;
-  }
-}
-
-/* Narrow screens: one thing under another, and the page just scrolls. */
-@media (width <= 1020px) {
+@media (width <= 720px) {
   .wrap {
-    width: min(620px, 100% - 32px);
+    width: calc(100% - 32px);
   }
 
-  .hero,
-  .desk {
+  main {
+    gap: 32px;
+  }
+
+  /* The line under the film says it all, so the small words in it go. */
+  .film {
+    border-radius: 16px;
+  }
+
+  .film .under,
+  .reader text {
+    display: none;
+  }
+
+  .pill p {
+    font-size: 14.5px;
+  }
+
+  .doors {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .desk {
-    gap: 28px;
-  }
-
-  .threads {
-    display: none;
-  }
-
-  .design {
-    padding: 24px 22px;
-  }
-
-  .rail {
-    display: none;
-  }
-
-  .right {
-    gap: 20px;
-  }
-
-  .right > * {
-    grid-area: auto;
-    padding: 24px 22px;
-  }
-
-  .desk .finding {
-    opacity: 1;
-    transform: none;
+    gap: 10px;
   }
 }
 
