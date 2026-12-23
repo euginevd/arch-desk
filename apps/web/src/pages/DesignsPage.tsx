@@ -13,7 +13,7 @@ import type { DesignSummary } from "../api";
 import { AgentIcon } from "../components/AgentIcon";
 import { LoadReview } from "../components/LoadReview";
 import { PersonIcon } from "../components/PersonIcon";
-import { count, isMoving, standing } from "../design-words";
+import { badgeOf, count, isMoving } from "../design-words";
 import type { PageProps } from "../menu";
 import { capital, inWords, RiskBadge, TimeLeft } from "../review-words";
 import { href } from "../route";
@@ -84,7 +84,7 @@ function AllDesigns({ api, me }: PageProps) {
         </>
       ) : !designs.length ? (
         <EmptyState title="No designs yet.">
-          Each one shows here once a project team sends it in.
+          Each one shows here once a project team submits it.
         </EmptyState>
       ) : (
         <Reviews designs={designs} signs={me.can.includes("decisions.decide")} />
@@ -160,15 +160,13 @@ function Reviews({ designs, signs }: { designs: readonly DesignSummary[]; signs:
 
 function Row({ design, signs }: { design: DesignSummary; signs: boolean }) {
   const { stuck, days, review, column, answerIn } = design;
-  const { badge } = standing(design, signs);
+  const badge = badgeOf(design.status, signs);
   const signed = column === "signed";
   return (
     <a className="review-row" href={href("designs", design.id)}>
       <span className="review-state">
         {review?.status === "drafted" ? (
           <RiskBadge design={design} />
-        ) : review?.status === "stopped" ? (
-          <Badge tone="bad">Stopped</Badge>
         ) : (
           <Badge tone={badge.tone}>{badge.says}</Badge>
         )}

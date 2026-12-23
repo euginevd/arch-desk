@@ -17,7 +17,7 @@ import {
   type Task,
 } from "@arch-desk/schemas";
 import { z } from "zod";
-import { type Place, placeOf } from "./board.ts";
+import { type Place, placeOf, statusOf } from "./board.ts";
 import type { Db } from "./db.ts";
 import { rules } from "./rules.ts";
 import { secret, secretJson } from "./vault.ts";
@@ -76,6 +76,11 @@ export interface Submission {
 
 export type ReviewStatus = "queued" | "running" | "stopped" | "drafted" | "sent-back" | "signed";
 
+/** Whether a signed record came with conditions. It's sealed in the database, so SQL can't look. */
+const hasConditions = (issued: string | null) =>
+  issued !== null &&
+  (JSON.parse(issued) as { result?: string }).result === "approve-with-conditions";
+
 /** What an architect handed over, as the review keeps it. */
 export interface Handed extends HandedOver {
   /** How many findings it had. The findings themselves go once the draft replaces them. */
@@ -102,6 +107,8 @@ export interface DesignSummary extends Place {
   origin: Origin | null;
   /** While the review runs, this counts what the architects have found so far. */
   openFindings: number;
+  /** Open ones the project team hasn't said it fixed, while the decision is a draft. */
+  toAnswer: number;
   /** How many of the open ones are high or medium, once there's a draft. */
   serious: { high: number; medium: number };
 }
@@ -782,6 +789,8 @@ export function designs(db: Db) {
           decision_status: DecisionRecord["status"] | null;
           decided_at: Date | null;
           open_findings: number;
+          to_answer: number;
+          issued: string | null;
           high: number;
           medium: number;
           origin: OriginRow | null;
@@ -798,6 +807,11 @@ export function designs(db: Db) {
                     AND f.status = 'open' AND f.level = 'high') AS high,
                 (SELECT count(*)::int FROM design_findings f WHERE f.review_id = r.id
                     AND f.status = 'open' AND f.level = 'medium') AS medium,
+                (SELECT count(*)::int FROM design_findings f WHERE f.review_id = r.id
+                    AND f.status = 'open' AND r.status = 'drafted'
+                    AND NOT EXISTS (SELECT 1 FROM finding_claims c
+                                     WHERE c.review_id = f.review_id AND c.finding_id = f.id)) AS to_answer,
+                k.issued,
                 ${ORIGIN_OF_REVIEW}
            FROM designs d
            JOIN project_teams t ON t.id = d.team_id
@@ -833,11 +847,14 @@ export function designs(db: Db) {
         openFindings: row.decision_id
           ? row.open_findings
           : (row.answers ?? []).reduce((all, each) => all + each.found, 0),
+        toAnswer: row.to_answer,
         serious: { high: row.high, medium: row.medium },
         ...placeOf({
           architect: row.architect,
           missing: row.missing,
           submittedAt: iso(row.submitted_at),
+          toAnswer: row.to_answer,
+          withConditions: hasConditions(row.issued),
           review:
             row.review_status && row.review_started
               ? {
@@ -875,10 +892,17 @@ export function designs(db: Db) {
         review_status: ReviewStatus | null;
         decision_id: string | null;
         decision_status: DecisionRecord["status"] | null;
+        to_answer: number;
+        issued: string | null;
         origin: OriginRow | null;
       }>(
         `SELECT v.version, p.id AS by_id, p.name AS by, v.submitted_at, v.missing, r.id AS review_id,
                 r.status AS review_status, k.id AS decision_id, k.status AS decision_status,
+                (SELECT count(*)::int FROM design_findings f WHERE f.review_id = r.id
+                    AND f.status = 'open' AND r.status = 'drafted'
+                    AND NOT EXISTS (SELECT 1 FROM finding_claims c
+                                     WHERE c.review_id = f.review_id AND c.finding_id = f.id)) AS to_answer,
+                k.issued,
                 ${ORIGIN_OF_REVIEW}
            FROM design_versions v
            JOIN people p ON p.id = v.submitted_by
@@ -892,6 +916,12 @@ export function designs(db: Db) {
         submittedBy: { id: row.by_id, name: row.by },
         submittedAt: iso(row.submitted_at),
         missing: row.missing,
+        status: statusOf(
+          row.missing,
+          row.review_status ?? undefined,
+          row.to_answer,
+          hasConditions(row.issued),
+        ),
         review:
           row.review_id && row.review_status
             ? { id: row.review_id, status: row.review_status }

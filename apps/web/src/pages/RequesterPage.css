@@ -7,7 +7,7 @@
   align-items: start;
   gap: 48px;
   width: 100%;
-  margin: auto;
+  margin: 8px auto auto;
 }
 
 .hello h1 {
@@ -23,24 +23,41 @@
 
 /* The templates start level with the ask box's column, under the greeting. */
 .hello .templates {
-  margin-top: 60px;
+  margin-top: 64px;
 }
 
 .hello-news {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 22px;
   padding: 13px 16px 13px 13px;
-  border: 1px solid var(--warn-edge);
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--bg);
   text-decoration: none;
   transition: border-color 0.2s;
 }
 
+.hello-news + .hello-news {
+  margin-top: 10px;
+}
+
 .hello-news:hover {
+  border-color: var(--acc-edge);
+}
+
+/* Amber is the team's own work. A message from a person has their initials, and no colour. */
+.hello-news.needs {
+  border-color: var(--warn-edge);
+}
+
+.hello-news.needs:hover {
   border-color: var(--warn);
+}
+
+.hello-news > .avatar {
+  width: 35px;
+  height: 35px;
 }
 
 .hello-news > svg:first-child {
@@ -48,6 +65,11 @@
   box-sizing: content-box;
   padding: 9px;
   border-radius: 11px;
+  background: var(--soft-2);
+  color: var(--ink-2);
+}
+
+.hello-news.needs > svg:first-child {
   background: var(--warn-tint);
   color: var(--warn);
 }
@@ -58,7 +80,7 @@
 
 .hello-news small {
   display: block;
-  color: var(--warn);
+  color: var(--ink-2);
   font-size: var(--text-label);
 }
 
@@ -74,13 +96,18 @@
 
 .hello .ask {
   margin: 22px 0 0;
+  box-shadow: 0 6px 18px -14px rgb(16 23 22 / 30%);
+}
+
+.hello .ask:focus-within {
+  box-shadow: 0 0 0 4px var(--acc-glow);
 }
 
 .hello-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin: 36px 0 10px;
+  margin: 32px 0 10px;
 }
 
 .hello-head h2 {
@@ -106,7 +133,7 @@
 
 .hello-designs a {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 96px 236px 15px;
+  grid-template-columns: minmax(0, 1fr) 166px 222px 15px;
   align-items: center;
   gap: 20px;
   padding: 14px 18px;
@@ -127,8 +154,9 @@
   font-weight: 500;
 }
 
-.hello-name small {
-  color: var(--ink-3);
+.hello-name small,
+.hello-step {
+  color: var(--ink-2);
   font-size: var(--text-label);
 }
 
@@ -163,7 +191,7 @@
     gap: 4px 12px;
   }
 
-  .hello-designs .strip {
+  .hello-designs :is(.stage-line, .hello-step) {
     display: none;
   }
 
@@ -188,7 +216,7 @@
   }
 
   .hello .templates {
-    margin-top: 0;
+    margin-top: 54px;
     padding-top: 16px;
   }
 
@@ -197,7 +225,6 @@
   }
 
   .hello-news {
-    margin-top: 14px;
     padding-block: 9px;
   }
 
@@ -211,7 +238,7 @@
   }
 
   .hello-head {
-    margin: 20px 0 8px;
+    margin: 16px 0 8px;
   }
 
   .hello-designs a {
@@ -227,6 +254,24 @@
   .workspace:has(> .hello) {
     padding-block: 14px 18px;
   }
+
+  /* The mark sits beside the greeting, not above it. */
+  .hello-start > .assistant-mark {
+    float: left;
+    margin-right: 14px;
+  }
+
+  .hello h1 {
+    margin-top: 0;
+  }
+
+  .hello-line {
+    clear: left;
+  }
+
+  .hello .templates {
+    margin-top: 0;
+  }
 }
 
 .hello-words {
@@ -238,7 +283,6 @@
 
 .hello-news.asked {
   align-items: flex-start;
-  border-color: var(--line);
 }
 
 .hello-news.asked > div {

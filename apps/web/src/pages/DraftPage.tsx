@@ -58,7 +58,7 @@ const POLL_MS = 1000;
 const SHARED_MS = 3000;
 const TEMPLATE: Record<string, string> = {
   "privacy-assessment": "privacy assessment",
-  "exception-request": "exception request",
+  "exception-request": "architecture exception request",
 };
 
 /** #/requester/draft starts one, and #/requester/draft/<id> is one that's on the go. */

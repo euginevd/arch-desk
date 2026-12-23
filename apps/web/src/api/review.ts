@@ -2,6 +2,7 @@
    decides. The shapes are the server's, from apps/api/src/design-view.ts. */
 import { z } from "zod";
 import { at, type Call, type Seen, UNCHANGED } from "./client";
+import { StatusSchema } from "./designs";
 import { SectionChangeSchema } from "./drafts";
 import { OriginSchema, Result as ResultSchema } from "./decisions";
 
@@ -246,6 +247,8 @@ export const DesignPageSchema = z.object({
   submittedBy: PersonSchema,
   submittedAt: z.string(),
   who: z.object({ says: z.string() }),
+  /** Where the version shown stands. */
+  status: StatusSchema,
   missing: z.array(PartSchema),
   /** What to add for each missing part. */
   add: z.array(z.string()),
@@ -295,6 +298,7 @@ export const DesignPageSchema = z.object({
     z.object({
       version: z.number(),
       missing: z.array(PartSchema),
+      status: StatusSchema,
       review: z.object({ status: ReviewStatusSchema }).nullable(),
       decision: z.object({ status: DesignDecisionSchema.shape.status }).nullable(),
     }),

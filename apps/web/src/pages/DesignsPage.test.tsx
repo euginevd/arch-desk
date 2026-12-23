@@ -42,7 +42,7 @@ describe("the reviews", () => {
     expect(toSign).toHaveTextContent("Medium risk");
     expect(toSign).toHaveTextContent("Two to weigh");
     expect(toSign).toHaveTextContent("4 days left");
-    expect(stuck).toHaveTextContent("StoppedBranch visit notes");
+    expect(stuck).toHaveTextContent("Review interruptedBranch visit notes");
     expect(stuck).toHaveTextContent("The solution architect failed twice.");
     expect(live).toHaveTextContent("AI architects1 day here");
     expect(intake).toHaveTextContent("Intake sent it back. Add a diagram.");

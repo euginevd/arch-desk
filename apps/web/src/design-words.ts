@@ -1,123 +1,115 @@
 import type { Tone } from "@arch-desk/ui";
-import type { DesignSummary, TeamTask } from "./api";
+import type { DesignSummary, DraftRow, TeamTask, Unread } from "./api";
 
-// What a design's card and its row say about where it is.
+// Where a design stands, and what it needs. The status and its words come from the server
+// (board.ts), so a card, a row, the design's own page and an export can't say different things.
 
-const list = new Intl.ListFormat("en-AU");
 export const count = (n: number, noun: string) => `${String(n)} ${noun}${n === 1 ? "" : "s"}`;
 
-const PART: Record<DesignSummary["missing"][number], string> = {
-  summary: "a summary",
-  diagram: "a diagram",
-  data: "what data it handles",
-  systems: "its systems",
+type Status = DesignSummary["status"];
+
+/** Amber is only for when this person has to act. */
+const TONE: Record<Status["key"], Tone> = {
+  incomplete: "warn",
+  waiting: "neutral",
+  queued: "info",
+  reviewing: "info",
+  // The review failed, which says nothing about how risky the design is.
+  stopped: "neutral",
+  findings: "warn",
+  decision: "info",
+  changes: "warn",
+  signed: "good",
 };
+/** `decides` is true for someone who can decide it, so theirs says so. */
+export const badgeOf = ({ key, says }: Status, decides = false): { tone: Tone; says: string } =>
+  decides && (key === "decision" || key === "findings")
+    ? { tone: "warn", says: "Awaiting your decision" }
+    : { tone: TONE[key], says };
+
+export interface Stage {
+  name: string;
+  state: "done" | "now" | "stopped" | "next";
+}
+
+/**
+ * The stages a version goes through. One that's back with the project team has a stage of its own
+ * after the AI review, so it keeps what's been done and nothing looks further along than it is.
+ */
+export function stagesOf({ key }: Pick<Status, "key">): Stage[] {
+  const back = key === "findings" || key === "changes";
+  const names = [
+    ...["Submitted", "AI review"],
+    ...(back ? ["Your response"] : []),
+    ...["Human decision", "Signed"],
+  ];
+  const at = key === "incomplete" ? 0 : back || key === "decision" ? 2 : key === "signed" ? 4 : 1;
+  return names.map((name, i) => ({
+    name,
+    state:
+      i < at
+        ? "done"
+        : i > at
+          ? "next"
+          : key === "stopped" || key === "incomplete"
+            ? "stopped"
+            : "now",
+  }));
+}
 
 /** Agents are at work on it, so it can change by itself. */
 export const isMoving = (design: DesignSummary) =>
   design.review?.status === "queued" || design.review?.status === "running";
 
-/** What a design needs from the person's team, short enough for a row: "2 findings to answer". */
-export function needs(task: TeamTask, design: DesignSummary): string {
-  switch (task.kind) {
-    case "open-findings":
-      return task.title === "Answer the open finding"
-        ? "1 finding to answer"
-        : `${count(design.openFindings, "finding")} to answer`;
-    case "sent-back":
-      return "Sent back for a new version";
-    default:
-      return task.title;
-  }
+/** What a design needs from the person's team, on one line. */
+export const needs = (task: TeamTask, { toAnswer }: Pick<DesignSummary, "toAnswer">): string =>
+  task.kind === "open-findings"
+    ? `${count(toAnswer, "finding")} require${toAnswer === 1 ? "s" : ""} your response`
+    : task.title;
+/** The line under it. */
+export const howTo = (task: TeamTask, { toAnswer }: Pick<DesignSummary, "toAnswer">): string =>
+  task.kind === "open-findings"
+    ? `Address ${toAnswer === 1 ? "it" : "them"}, or request an exception.`
+    : task.detail;
+
+/** What's left to do on a draft. */
+export const draftNeeds = ({ toResolve, left }: DraftRow): string =>
+  toResolve
+    ? `${count(toResolve, "finding")} to address`
+    : left
+      ? `${count(left, "section")} remaining`
+      : "Ready to submit";
+
+/** "D-0023 · Version 2" */
+export const refOf = ({ id, version }: Pick<DesignSummary, "id" | "version">) =>
+  `${id} · Version ${String(version)}`;
+
+export interface NeedsYou {
+  design: DesignSummary;
+  tasks: TeamTask[];
+  messages: Unread[];
 }
 
-export interface Standing {
-  /** What's happening, and whose turn it is. */
-  why: string;
-  by: string;
-  /** The stage it's at, from 0. The strip fills up to it. */
-  stage: number;
-  stageSays: string;
-  stopped?: boolean;
-  badge: { tone: Tone; says: string };
-}
-
-/** `signs` is true for someone who can sign it. */
-export function standing(design: DesignSummary, signs: boolean): Standing {
-  const { review, missing, days, openFindings } = design;
-  const stuck = days ? `Stuck ${count(days, "day")}` : "Stuck";
-  const architect = design.team.architect;
-  const open = openFindings ? `, ${count(openFindings, "open finding")}` : "";
-  switch (review?.status) {
-    case undefined:
-      return missing.length
-        ? {
-            why: `Missing ${list.format(missing.map((part) => PART[part]))}`,
-            by: "Intake check",
-            stage: 0,
-            stageSays: "Stopped at intake",
-            stopped: true,
-            badge: { tone: "bad", says: stuck },
-          }
-        : {
-            why: "Waiting for rules to be published",
-            by: "Rules owner",
-            stage: 0,
-            stageSays: "At intake",
-            badge: { tone: "neutral", says: "Waiting" },
-          };
-    case "queued":
-      return {
-        why: "Next in line for the architects",
-        by: "Architecture Team",
-        stage: 1,
-        stageSays: "Waiting to start",
-        badge: { tone: "info", says: "In line" },
-      };
-    case "running":
-      return {
-        why: "The architects are on it now",
-        by: `Architecture Team${open}`,
-        stage: 1,
-        stageSays: "Architects at work",
-        badge: { tone: "info", says: "Live" },
-      };
-    case "stopped":
-      return {
-        why: "The review stopped",
-        by: `${architect ?? "A named architect"} can carry it on`,
-        stage: 1,
-        stageSays: "Stopped part way",
-        stopped: true,
-        badge: { tone: "bad", says: stuck },
-      };
-    case "drafted":
-      return {
-        why: signs
-          ? "Decision ready for you"
-          : architect
-            ? `With ${architect} for sign-off`
-            : "Waiting to be signed",
-        by: `Chief architect${open}`,
-        stage: 2,
-        stageSays: "Architects done",
-        badge: { tone: "warn", says: signs ? "Sign" : "To sign" },
-      };
-    case "sent-back":
-      return {
-        why: "Sent back for a new version",
-        by: `Named architect${open}`,
-        stage: 0,
-        stageSays: "Back with the project team",
-        badge: { tone: "warn", says: "Sent back" },
-      };
-    case "signed":
-      return {
-        why: "The design is signed",
-        by: "Named architect",
-        stage: 3,
-        stageSays: "Design signed",
-        badge: { tone: "good", says: "Signed" },
-      };
-  }
+/**
+ * The designs that need this person: something to do, or a message they haven't read. Home, the
+ * menu's number and the Designs page all count these. The most serious come first, then the oldest.
+ */
+export function needingYou(
+  team: { waiting: readonly TeamTask[]; designs: readonly DesignSummary[] } | null | undefined,
+  unread: readonly Unread[],
+): NeedsYou[] {
+  const all = (team?.designs ?? []).map((design) => ({
+    design,
+    tasks: team?.waiting.filter((each) => each.design.id === design.id) ?? [],
+    messages: unread.filter((each) => each.design.id === design.id),
+  }));
+  return all
+    .filter(({ tasks, messages }) => tasks.length + messages.length > 0)
+    .sort(
+      (a, b) =>
+        Number(b.tasks.length > 0) - Number(a.tasks.length > 0) ||
+        b.design.serious.high - a.design.serious.high ||
+        b.design.serious.medium - a.design.serious.medium ||
+        a.design.since.localeCompare(b.design.since),
+    );
 }

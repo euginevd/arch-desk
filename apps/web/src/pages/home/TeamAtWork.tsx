@@ -111,7 +111,7 @@ export function TeamAtWork({ agents, facts }: { agents: AgentDetails[] | null; f
             ))}
           </ul>
         ) : (
-          <p className="muted small">Nothing yet. It fills up once a design is sent in.</p>
+          <p className="muted small">Nothing yet. It fills up once a design is submitted.</p>
         )}
       </Panel>
     </>

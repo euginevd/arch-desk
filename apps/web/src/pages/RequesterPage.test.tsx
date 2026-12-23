@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import type { Asked, DraftRow, Home, TeamTask } from "../api";
-import { aDesign, aHome, noDiagram, signed } from "../test-utils/designs";
+import { aDesign, aHome, noDiagram, running, signed } from "../test-utils/designs";
 import { aDraft, aDraftRow, anAsk, templates } from "../test-utils/drafts";
 import { at, openApp, someone } from "../test-utils/open";
 
@@ -43,12 +43,14 @@ function open(
 
 it("says what's waiting on them, then their latest three", async () => {
   open(
-    { waiting: [task], designs: [aDesign(), noDiagram, signed] },
+    { waiting: [task], designs: [aDesign(), running, noDiagram, signed] },
     { drafts: [aDraftRow({ left: 2, at: "2027-01-01T00:00:00.000Z" })] },
   );
-  const next = await screen.findByRole("link", { name: /^Waiting on you/ });
+  const next = await screen.findByRole("link", {
+    name: /^Information needed · D-0003 · Version 1/,
+  });
   expect(next).toHaveAttribute("href", "#/requests/D-0003");
-  const rows = within(await screen.findByRole("list", { name: "Your designs" }));
+  const rows = within(await screen.findByRole("list", { name: "Your solution designs" }));
   const links = rows.getAllByRole("link").map((each) => each.getAttribute("href"));
   // The one that's waiting is said above, so it isn't here again.
   expect(links).toHaveLength(3);
@@ -104,7 +106,6 @@ it("has the templates to download, and the prompt to copy only while it's allowe
 it("asks the desk an idea, and tells someone on no team who can help", async () => {
   const { user } = open(undefined, { me: { ...SAM, teams: [] } });
   expect(screen.getByText(/You're not on a project team yet/)).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "Stop the questions changing" }));
   await user.click(screen.getByRole("button", { name: "What's our standard for cloud hosting?" }));
   expect(await screen.findByRole("complementary", { name: "Ask the desk" })).toBeVisible();
 });

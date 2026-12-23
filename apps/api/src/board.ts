@@ -9,7 +9,59 @@ export type Column = (typeof COLUMNS)[number];
 
 export type Turn = "agents" | "project-team" | "named-architect" | "rules-owner" | "nobody";
 
+/**
+ * Where a version of a design stands, in the words every page, export and answer uses. "findings" is
+ * the project team's turn: the AI review has finished, and it raised things they haven't answered.
+ */
+export const STATUS = {
+  incomplete: "Information needed",
+  waiting: "Waiting for standards",
+  queued: "AI review queued",
+  reviewing: "AI review in progress",
+  stopped: "Review interrupted",
+  findings: "Findings to address",
+  decision: "Awaiting decision",
+  changes: "Changes requested",
+  signed: "Approved",
+} as const;
+export type StatusKey = keyof typeof STATUS;
+export interface Status {
+  key: StatusKey;
+  says: string;
+}
+
+/**
+ * `toAnswer` is how many open findings the team hasn't said it fixed. `withConditions` is what a signed
+ * record says.
+ */
+export function statusOf(
+  missing: readonly Part[],
+  review: ReviewStatus | undefined,
+  toAnswer: number,
+  withConditions = false,
+): Status {
+  const key = ((): StatusKey => {
+    switch (review) {
+      case undefined:
+        return missing.length ? "incomplete" : "waiting";
+      case "running":
+        return "reviewing";
+      case "drafted":
+        return toAnswer ? "findings" : "decision";
+      case "sent-back":
+        return "changes";
+      default:
+        return review;
+    }
+  })();
+  return {
+    key,
+    says: key === "signed" && withConditions ? "Approved with conditions" : STATUS[key],
+  };
+}
+
 export interface Place {
+  status: Status;
   column: Column;
   /** Who has it now, and in words. `agents` is who's working, by name, when it's their turn. */
   who: { turn: Turn; agents: string[]; says: string };
@@ -36,6 +88,10 @@ export interface PlaceFacts {
     tasks: readonly Pick<Task, "agent" | "status" | "step">[];
     gaps: readonly string[];
   } | null;
+  /** Open findings the project team hasn't said it fixed. */
+  toAnswer?: number;
+  /** It was signed with conditions. */
+  withConditions?: boolean;
 }
 
 const DAY_MS = 86_400_000;
@@ -75,8 +131,8 @@ export const toAdd = (missing: readonly Part[]) =>
     ),
   )}`;
 
-function at(facts: PlaceFacts): Omit<Place, "days" | "answerIn"> {
-  const { missing, review, submittedAt } = facts;
+function at(facts: PlaceFacts): Omit<Place, "status" | "days" | "answerIn"> {
+  const { missing, review, submittedAt, toAnswer = 0 } = facts;
   const architect = facts.architect ?? "a named architect";
   const turn = (who: Turn, says: string, agents: string[] = []) => ({ turn: who, agents, says });
   if (!review) {
@@ -100,14 +156,22 @@ function at(facts: PlaceFacts): Omit<Place, "days" | "answerIn"> {
     case "sent-back":
       return {
         column: "intake",
-        who: turn("project-team", "Sent back. Waiting for a new version."),
+        who: turn("project-team", "Changes requested. Waiting for a revised design."),
         since,
         stuck: null,
       };
     case "signed":
       return { column: "signed", who: turn("nobody", "Signed."), since, stuck: null };
     case "drafted":
-      return { ...inReview, who: turn("named-architect", `With ${architect} for sign-off.`) };
+      return {
+        ...inReview,
+        who: turn(
+          "named-architect",
+          toAnswer
+            ? `The project team has ${String(toAnswer)} finding${toAnswer === 1 ? "" : "s"} to address before ${architect} decides.`
+            : `Waiting for ${architect} to decide.`,
+        ),
+      };
     case "stopped":
       return {
         ...inReview,
@@ -144,6 +208,12 @@ export function placeOf(facts: PlaceFacts, now = Date.now()): Place {
   const slow = place.column !== "signed" && here > SLOW_MS;
   return {
     ...place,
+    status: statusOf(
+      facts.missing,
+      facts.review?.status,
+      facts.toAnswer ?? 0,
+      facts.withConditions,
+    ),
     days,
     answerIn:
       facts.review?.status === "drafted"

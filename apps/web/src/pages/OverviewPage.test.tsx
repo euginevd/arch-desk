@@ -80,7 +80,7 @@ describe("Overview", () => {
     );
     expect(within(stands()).queryByRole("link")).toBeNull();
     expect(screen.getByRole("region", { name: "Last 7 days" })).toHaveTextContent(
-      "Designs sent in6Signed2SpentUS$1.50",
+      "Designs submitted6Signed2SpentUS$1.50",
     );
     expect(health()).toEqual([
       "Review engineRunning, with a model. Up 99.5%Working",

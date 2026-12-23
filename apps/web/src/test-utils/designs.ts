@@ -1,27 +1,33 @@
+import { statusOf } from "../../../api/src/board";
 import type { DesignSummary, Home, Received } from "../api";
 
 /** A design with its decision drafted. Change what a test is about. */
-export const aDesign = (over: Partial<DesignSummary> = {}): DesignSummary => ({
-  id: "D-0001",
-  name: "Claim photo reader",
-  team: { id: "claims", name: "Claims", architect: null },
-  aiSystem: true,
-  version: 1,
-  submittedBy: { id: "p-tom", name: "Sam Rivera" },
-  submittedAt: "2026-12-20T01:00:00.000Z",
-  missing: [],
-  review: { id: "R-0001", status: "drafted" },
-  decision: { id: "DR-0001", status: "draft" },
-  openFindings: 2,
-  serious: { high: 0, medium: 2 },
-  column: "architecture",
-  who: { turn: "named-architect", agents: [], says: "Waiting for a named architect." },
-  since: "2026-12-20T01:00:00.000Z",
-  days: 0,
-  answerIn: 4,
-  stuck: null,
-  ...over,
-});
+export const aDesign = (over: Partial<DesignSummary> = {}): DesignSummary => {
+  const design: Omit<DesignSummary, "status"> & Partial<DesignSummary> = {
+    id: "D-0001",
+    name: "Claim photo reader",
+    team: { id: "claims", name: "Claims", architect: null },
+    aiSystem: true,
+    version: 1,
+    submittedBy: { id: "p-tom", name: "Sam Rivera" },
+    submittedAt: "2026-12-20T01:00:00.000Z",
+    missing: [],
+    review: { id: "R-0001", status: "drafted" },
+    decision: { id: "DR-0001", status: "draft" },
+    openFindings: 2,
+    toAnswer: 0,
+    serious: { high: 0, medium: 2 },
+    column: "architecture",
+    who: { turn: "named-architect", agents: [], says: "Waiting for a named architect." },
+    since: "2026-12-20T01:00:00.000Z",
+    days: 0,
+    answerIn: 4,
+    stuck: null,
+    ...over,
+  };
+  const { missing, review, toAnswer } = design;
+  return { status: statusOf(missing, review?.status, toAnswer), ...design };
+};
 
 export const running = aDesign({
   id: "D-0002",

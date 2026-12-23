@@ -19,7 +19,7 @@ function Week({ week }: Pick<NonNullable<Home["administrator"]>, "week">) {
       <h2>Last {week.days} days</h2>
       <dl>
         <div>
-          <dt>Designs sent in</dt>
+          <dt>Designs submitted</dt>
           <dd>{week.sentIn}</dd>
         </div>
         <div>

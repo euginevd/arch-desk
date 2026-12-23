@@ -4935,11 +4935,11 @@ var require_compose_scalar = __commonJS({
 var require_util_empty_scalar_position = __commonJS({
   "node_modules/yaml/dist/compose/util-empty-scalar-position.js"(exports) {
     "use strict";
-    function emptyScalarPosition(offset, before, pos) {
-      if (before) {
-        pos ?? (pos = before.length);
+    function emptyScalarPosition(offset, before2, pos) {
+      if (before2) {
+        pos ?? (pos = before2.length);
         for (let i = pos - 1; i >= 0; --i) {
-          let st = before[i];
+          let st = before2[i];
           switch (st.type) {
             case "space":
             case "comment":
@@ -4947,10 +4947,10 @@ var require_util_empty_scalar_position = __commonJS({
               offset -= st.source.length;
               continue;
           }
-          st = before[++i];
+          st = before2[++i];
           while (st?.type === "space") {
             offset += st.source.length;
-            st = before[++i];
+            st = before2[++i];
           }
           break;
         }
@@ -5028,10 +5028,10 @@ var require_compose_node = __commonJS({
         node2.srcToken = token;
       return node2;
     }
-    function composeEmptyNode(ctx, offset, before, pos, { spaceBefore, comment, anchor: anchor2, tag, end }, onError) {
+    function composeEmptyNode(ctx, offset, before2, pos, { spaceBefore, comment, anchor: anchor2, tag, end }, onError) {
       const token = {
         type: "scalar",
-        offset: utilEmptyScalarPosition.emptyScalarPosition(offset, before, pos),
+        offset: utilEmptyScalarPosition.emptyScalarPosition(offset, before2, pos),
         indent: -1,
         source: ""
       };
@@ -12236,10 +12236,10 @@ function partPattern(schema) {
   const own3 = schema._zod.pattern?.source;
   const inner = def.innerType ?? schema._zod.innerType;
   if (inner) {
-    const before = inner._zod.pattern?.source;
+    const before2 = inner._zod.pattern?.source;
     const after2 = partPattern(inner);
-    if (own3 && before && after2 && after2 !== before) {
-      return own3.replace(cleanRegex(before), () => cleanRegex(after2));
+    if (own3 && before2 && after2 && after2 !== before2) {
+      return own3.replace(cleanRegex(before2), () => cleanRegex(after2));
     }
     return own3;
   }
@@ -20257,7 +20257,7 @@ var TEMPLATES = [
   {
     id: "solution-design",
     name: "Solution design",
-    about: "The one document a review needs",
+    about: "Prepare a design for architecture review",
     file: "SD",
     version: "1.0",
     details: [
@@ -20442,10 +20442,10 @@ var TEMPLATES = [
   },
   {
     id: "decision-record",
-    name: "Decision record",
+    name: "Architecture decision record",
     about: "One choice, and why it was made",
     file: "Decision",
-    version: "1.0",
+    version: "1.1",
     details: ["Status", "Date", "Who decided", "Who was asked", "Solution design it belongs to"],
     sections: [
       {
@@ -20590,10 +20590,10 @@ var TEMPLATES = [
   },
   {
     id: "exception-request",
-    name: "Exception request",
+    name: "Architecture exception request",
     about: "When a design can't meet a standard yet",
     file: "Exception",
-    version: "1.0",
+    version: "1.1",
     details: ["Date", "Who's asking", "Business owner", "Solution design it belongs to"],
     sections: [
       {
@@ -20654,7 +20654,12 @@ var TEMPLATES = [
     ]
   }
 ];
-var EARLIER = [];
+var before = (id2, was) => TEMPLATES.filter((each) => each.id === id2).map((each) => ({ ...each, ...was }));
+var EARLIER = [
+  // Only the name changed.
+  ...before("decision-record", { name: "Decision record", version: "1.0" }),
+  ...before("exception-request", { name: "Exception request", version: "1.0" })
+];
 var EVERY_VERSION = [...TEMPLATES, ...EARLIER];
 var templateById = (id2, version2) => EVERY_VERSION.find((each) => each.id === id2 && (!version2 || each.version === version2));
 var templateText = (template) => [
@@ -21300,7 +21305,7 @@ var FONT_TABLE = `${HEAD}<w:fonts ${W} ${R}><w:font w:name="${HEADINGS}"><w:altN
 var SETTINGS = `${HEAD}<w:settings ${W}><w:embedTrueTypeFonts/><w:defaultTabStop w:val="720"/><w:characterSpacingControl w:val="doNotCompress"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat><w:themeFontLang w:val="en-AU"/></w:settings>`;
 var fonts = (name) => `<w:rFonts w:ascii="${name}" w:hAnsi="${name}" w:eastAsia="${name}" w:cs="${name}"/>`;
 var letters = (size, colour, { bold = false, family = "" } = {}) => `${family && fonts(family)}${bold ? "<w:b/>" : '<w:b w:val="0"/>'}<w:color w:val="${colour}"/><w:sz w:val="${String(size)}"/><w:szCs w:val="${String(size)}"/>`;
-var space = (before, after2, line = 276) => `<w:spacing w:before="${String(before)}" w:after="${String(after2)}" w:line="${String(line)}" w:lineRule="auto"/>`;
+var space = (before2, after2, line = 276) => `<w:spacing w:before="${String(before2)}" w:after="${String(after2)}" w:line="${String(line)}" w:lineRule="auto"/>`;
 var edge = (side, colour, size = 4, gap = 0, kind = "single") => `<w:${side} w:val="${kind}" w:sz="${String(size)}" w:space="${String(gap)}" w:color="${colour}"/>`;
 var fill = (colour) => `<w:shd w:val="clear" w:color="auto" w:fill="${colour}"/>`;
 var paragraph = (id2, name, own3, words2, next = "") => `<w:style w:type="paragraph" ${/^(heading|List)/.test(name) ? "" : 'w:customStyle="1" '}w:styleId="${id2}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/>${next && `<w:next w:val="${next}"/>`}<w:qFormat/><w:pPr>${own3}</w:pPr><w:rPr>${words2}</w:rPr></w:style>`;
@@ -24086,13 +24091,13 @@ async function savedBefore(folder) {
 async function versionOf(folder, sha2562) {
   const saved = await savedBefore(folder);
   const same = saved[0]?.design.sha256 === sha2562;
-  const before = saved.slice(same ? 1 : 0);
-  const [last] = before;
+  const before2 = saved.slice(same ? 1 : 0);
+  const [last] = before2;
   return {
     version: (saved[0]?.design.version ?? 0) + (same ? 0 : 1),
     earlier: {
       findings: last?.findings.filter((each) => each.status !== "fixed") ?? [],
-      decisions: before.map(
+      decisions: before2.map(
         (each) => `Version ${String(each.design.version)}: drafted "${DESIGN_RESULT_LABEL[each.draft.result]}" in a coding agent. Nobody has signed it.`
       )
     }
