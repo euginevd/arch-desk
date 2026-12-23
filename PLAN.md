@@ -8,11 +8,11 @@ This page says what's built today, what's still planned and the order of work.
 
 | Part | Built today | Planned |
 | --- | --- | --- |
-| What it reviews | An AI system, before go-live | Any design: a document, a diagram or a repo |
-| Agents | Six, in the engine's code | Three teams of five, each agent in its own versioned folder |
-| Rules | A fixed table of published controls | The organisation's own principles, standards and patterns, read from its Git repo |
-| Decision | Go, go with conditions or no-go | A decision record for each design too, and a plan for the whole organisation |
-| Sign-in | Passkeys for the architect, and demo accounts on a local machine | Five roles, and single sign-on |
+| What it reviews | An AI system, before go-live. Any design can be sent in and checked for its four parts | Agents that review any design |
+| Agents | Six, each in its own versioned folder | Three teams of five |
+| Rules | The organisation's own, read from its Git repo, with versions to publish | Screens to connect and publish them |
+| Decision | Go, go with conditions or no-go. Signed design records are stored and locked | Agents that draft a decision record for each design, and a plan for the whole organisation |
+| Sign-in | Passkeys for the architect, five roles checked by the server, and demo accounts on a local machine | Single sign-on |
 | Web app | An architect side and a customer side | One app, where a person's role decides what they see |
 | Coding agents | Nothing | The same reviews as skills |
 | Engine | Its own container, with 10 reviews side by side | The same, for design reviews too |
@@ -70,30 +70,30 @@ One GitHub issue for each step holds what to build and its "Done when". Steps ru
 
 | Step | What it does |
 | --- | --- |
-| [ARC-01](https://github.com/euginevd/arch-desk/issues/71) | Clean up |
-| [ARC-02](https://github.com/euginevd/arch-desk/issues/72) | Move the code into the new folders |
-| [ARC-03](https://github.com/euginevd/arch-desk/issues/73) | Write the docs |
-| [ARC-04](https://github.com/euginevd/arch-desk/issues/74) | Check the full history for keys and private notes |
+| [ARC-01](https://github.com/euginevd/arch-desk/issues/71) | Clean up (done) |
+| [ARC-02](https://github.com/euginevd/arch-desk/issues/72) | Move the code into the new folders (done) |
+| [ARC-03](https://github.com/euginevd/arch-desk/issues/73) | Write the docs (done) |
+| [ARC-04](https://github.com/euginevd/arch-desk/issues/74) | Check the full history for keys and private notes (done) |
 
 ### Core
 
 | Step | What it does |
 | --- | --- |
-| [ARC-06](https://github.com/euginevd/arch-desk/issues/76) | Split the core from Assurance Team |
-| [ARC-07](https://github.com/euginevd/arch-desk/issues/77) | Define the formats |
-| [ARC-08](https://github.com/euginevd/arch-desk/issues/78) | Store designs, findings, exceptions and records |
-| [ARC-09](https://github.com/euginevd/arch-desk/issues/79) | Give the engine its own container |
-| [ARC-10](https://github.com/euginevd/arch-desk/issues/80) | Load rules from a Git repo or a folder |
-| [ARC-11](https://github.com/euginevd/arch-desk/issues/81) | Take in any design |
-| [ARC-12](https://github.com/euginevd/arch-desk/issues/82) | Add the five roles |
+| [ARC-06](https://github.com/euginevd/arch-desk/issues/76) | Split the core from Assurance Team (done) |
+| [ARC-07](https://github.com/euginevd/arch-desk/issues/77) | Define the formats (done) |
+| [ARC-08](https://github.com/euginevd/arch-desk/issues/78) | Store designs, findings, exceptions and records (done) |
+| [ARC-09](https://github.com/euginevd/arch-desk/issues/79) | Give the engine its own container (done) |
+| [ARC-10](https://github.com/euginevd/arch-desk/issues/80) | Load rules from a Git repo or a folder (done) |
+| [ARC-11](https://github.com/euginevd/arch-desk/issues/81) | Take in any design (done) |
+| [ARC-12](https://github.com/euginevd/arch-desk/issues/82) | Add the five roles (done) |
 
 ### Agents
 
 | Step | What it does |
 | --- | --- |
-| [ARC-13](https://github.com/euginevd/arch-desk/issues/83) | Load agents from their own folders |
+| [ARC-13](https://github.com/euginevd/arch-desk/issues/83) | Load agents from their own folders (done) |
 | [ARC-14](https://github.com/euginevd/arch-desk/issues/84) | Choose a model, with a second provider |
-| [ARC-15](https://github.com/euginevd/arch-desk/issues/85) | Write the test designs |
+| [ARC-15](https://github.com/euginevd/arch-desk/issues/85) | Write the test designs (built, waiting for a person to check them) |
 | [ARC-16](https://github.com/euginevd/arch-desk/issues/86) | Build the security architect |
 | [ARC-17](https://github.com/euginevd/arch-desk/issues/87) | Build the domain architect |
 | [ARC-18](https://github.com/euginevd/arch-desk/issues/88) | Build the solution architect |
@@ -105,7 +105,7 @@ One GitHub issue for each step holds what to build and its "Done when". Steps ru
 
 | Step | What it does |
 | --- | --- |
-| [ARC-22](https://github.com/euginevd/arch-desk/issues/92) | Copy the design and add the logo |
+| [ARC-22](https://github.com/euginevd/arch-desk/issues/92) | Copy the design and add the logo (done) |
 | [ARC-23](https://github.com/euginevd/arch-desk/issues/93) | One app, the menu and Settings |
 | [ARC-24](https://github.com/euginevd/arch-desk/issues/94) | Build Home and Designs |
 | [ARC-25](https://github.com/euginevd/arch-desk/issues/95) | Build the review page |

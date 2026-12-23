@@ -379,12 +379,12 @@ describe("the customer's view", () => {
     const { id } = (await (await t.start()).json()) as Review;
     // Sam belongs to bank-assist only.
     await t.db.query(
-      "INSERT INTO people (id, name, email) VALUES ('p-sam', 'Sam Lee', 'sam@bank-assist.example')",
+      "INSERT INTO people (id, name, email) VALUES ('p-other', 'Sam Lee', 'sam@bank-assist.example')",
     );
     await t.db.query(
-      "INSERT INTO memberships (person_id, org_id, role) VALUES ('p-sam', 'bank-assist', 'customer_admin')",
+      "INSERT INTO memberships (person_id, org_id, role) VALUES ('p-other', 'bank-assist', 'customer_admin')",
     );
-    const sam = `av_app_session=${await signSession("p-sam", APP, config)}`;
+    const sam = `av_app_session=${await signSession("p-other", APP, config)}`;
     for (const path of ["", `/${id}`, `/${id}/events`]) {
       const response = await t.request(`/api/app/orgs/health-assist/reviews${path}`, {
         cookie: sam,
