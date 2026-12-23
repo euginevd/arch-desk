@@ -1,29 +1,44 @@
-import { ErrorNotice, Loading, PageHeader, Skeleton } from "@arch-desk/ui";
-import type { Home } from "../api";
-import { ListHead, WorkRows } from "../components/WorkRows";
+import {
+  AssistantMark,
+  Badge,
+  ButtonLink,
+  ErrorNotice,
+  Loading,
+  PageHeader,
+  Skeleton,
+} from "@arch-desk/ui";
+import { ArrowRight } from "lucide-react";
+import type { ReactNode } from "react";
+import type { Home, ToSign } from "../api";
+import { AgentIcon } from "../components/AgentIcon";
+import { AskBox } from "../components/AskBox";
+import { DateTile } from "../components/DateTile";
 import { greeting } from "../greeting";
 import type { PageProps } from "../menu";
+import { capital, inWords, question, RiskBadge, TimeLeft } from "../review-words";
 import { href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { POLL_MS, usePoll } from "../use-poll";
-import { Brief } from "./home/Brief";
-import { type Figure, Figures } from "./home/Figures";
-import { JustFinished } from "./home/JustFinished";
-import { waitingRows } from "./home/waiting";
+import { ago } from "../when";
+import { toneOf } from "./go-live/words";
 import "./HomePage.css";
 
-/** With little waiting on a tall window, there's room to show what the agents finished too. */
-const hasRoom = (waiting: number) => !waiting || (waiting <= 4 && window.innerHeight >= 1000);
+type Work = NonNullable<Home["namedArchitect"]>;
+/** Home is short. Reviews and Decisions have the rest. */
+const [ROWS, DATES] = [5, 4];
 
-/** The Architect portal's first page: what needs this person today. */
-export function HomePage({ api, me }: PageProps) {
+/** The Architect portal's first page: the next decision, then what else waits on this person. */
+export function HomePage({ api, me, onAsk }: PageProps) {
   const { data: home, error, reload } = useLoaded(api.home.get);
-  const today = home?.namedArchitect;
+  const work = home?.namedArchitect;
   // A team can write at any time. Agents at work are worth a closer look.
-  usePoll(reload, Boolean(today), today?.figures.underWay ? POLL_MS : 30_000);
+  usePoll(reload, Boolean(work), work?.figures.underWay ? POLL_MS : 30_000);
   return (
-    <>
-      <PageHeader {...greeting(me.name)} />
+    <div className="desk-home">
+      <div className="desk-top">
+        <PageHeader {...greeting(me.name)} line={work && lineFor(work)} />
+        <AskBox prompt="Ask about any design or past decision" onAsk={onAsk} />
+      </div>
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>
       ) : !home ? (
@@ -32,61 +47,260 @@ export function HomePage({ api, me }: PageProps) {
           <Skeleton rows={4} />
         </>
       ) : (
-        today && <Today today={today} finished={home.justFinished} />
+        work && <Waiting work={work} />
       )}
-    </>
+    </div>
   );
 }
 
-function Today({
-  today,
-  finished,
-}: {
-  today: NonNullable<Home["namedArchitect"]>;
-  finished: Home["justFinished"];
-}) {
-  const waiting = waitingRows(today);
+/** "Six designs are waiting on you. Three are quick." */
+function lineFor({ toSign }: Work): string {
+  if (!toSign.length) return "No designs are waiting for your decision.";
+  const quick = toSign.filter(({ serious }) => !serious.high && !serious.medium).length;
+  const all = `${capital(inWords(toSign.length, "design"))} ${toSign.length === 1 ? "is" : "are"} waiting on you.`;
+  return quick && quick < toSign.length
+    ? `${all} ${capital(inWords(quick))} ${quick === 1 ? "is" : "are"} quick.`
+    : all;
+}
+
+function Waiting({ work }: { work: Work }) {
+  const [next, ...rest] = work.toSign;
+  const rows = rowsFor(work, rest);
+  const { underWay, withTeams } = work.figures;
   return (
     <>
-      <Brief today={today} first={waiting[0]} />
-      <Figures items={figuresFor(today.figures)} />
-      <ListHead
-        title="Waiting on you"
-        waiting={waiting.length}
-        {...(waiting.length > 1 && { note: "most urgent first" })}
-      />
-      {waiting.length ? (
-        <WorkRows label="Waiting on you" rows={waiting} firstUp />
+      {next ? (
+        <Next design={next} />
       ) : (
-        <p className="home-none">
-          Designs to sign, messages from teams and exceptions about to end show up here.
-        </p>
+        <section className="next clear" aria-label="Your next decision">
+          <div className="next-main">
+            <h2>Nothing needs your decision right now.</h2>
+            <p>A design shows here once the architects have finished with it.</p>
+          </div>
+        </section>
       )}
-      <JustFinished items={finished} open={hasRoom(waiting.length)} />
+      <div className="desk-cols">
+        <section className="desk-card" aria-labelledby="then">
+          <h2 id="then">
+            {next ? "Then these" : "Waiting on you"}
+            {rows.length > 0 && <span className="list-count">{rows.length}</span>}
+          </h2>
+          {rows.length ? (
+            <ul className="desk-rows" aria-label="Waiting on you">
+              {rows.slice(0, ROWS).map(({ key, to, badge, title, sub, end }) => (
+                <li key={key}>
+                  <a href={to}>
+                    {badge}
+                    <span className="desk-what">
+                      <b>{title}</b>
+                      <small>{sub}</small>
+                    </span>
+                    {end}
+                    <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="desk-none">
+              Messages from teams and reviews that need a hand show up here too.
+            </p>
+          )}
+          <p className="desk-rest">
+            <span>
+              {underWay} with the AI architects, {withTeams} back with their teams
+            </span>
+            <a href={href("designs")}>See all reviews</a>
+          </p>
+        </section>
+        <div className="desk-side">
+          <FollowUp work={work} />
+          {work.pattern && <Noticed pattern={work.pattern} />}
+        </div>
+      </div>
     </>
   );
 }
 
-/** What the brief above them doesn't say already. */
-const figuresFor = ({
-  underWay,
-  stuck,
-  signedThisMonth,
-}: NonNullable<Home["namedArchitect"]>["figures"]): Figure[] => [
-  {
-    n: underWay,
-    says: underWay === 1 ? "review under way" : "reviews under way",
-    to: href("designs"),
-  },
-  {
-    n: stuck,
-    says: stuck === 1 ? "review stuck" : "reviews stuck",
-    to: href("designs"),
-    hot: stuck > 0,
-  },
-  {
-    n: signedThisMonth,
-    says: `${signedThisMonth === 1 ? "decision" : "decisions"} signed this month`,
-    to: href("decisions"),
-  },
-];
+const SUGGESTS = {
+  approve: "The Chief architect suggests signing it.",
+  "approve-with-conditions": "The Chief architect suggests signing it, with conditions.",
+  "send-back": "The Chief architect suggests sending it back.",
+} as const;
+
+/** The one to decide first, as a question. */
+function Next({ design }: { design: ToSign }) {
+  const { draft, serious, team, name, version, answerIn } = design;
+  return (
+    <section className="next" aria-label="Your next decision">
+      <div className="next-main">
+        <p className="next-kicker">
+          <b>Decide this first</b>
+          <span>{team.name}</span>
+          <span>Version {version}</span>
+        </p>
+        <h2>{draft ? question(name, draft.result, draft.conditions) : name}</h2>
+        {draft && (
+          <div className="next-says">
+            <AgentIcon agent="chief-architect" />
+            <p>
+              <b>{SUGGESTS[draft.result]}</b> {draft.summary}
+            </p>
+          </div>
+        )}
+        <div className="next-go">
+          <ButtonLink href={href("designs", design.id)}>
+            Open the decision
+            <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+          </ButtonLink>
+          <TimeLeft days={answerIn} />
+        </div>
+      </div>
+      <ul className="next-side">
+        <li>
+          <RiskBadge design={design} />
+          <span>{draft?.weigh ?? "It meets every must"}</span>
+        </li>
+        {serious.high + serious.medium > 1 && (
+          <li>
+            <Badge tone="warn">{serious.high + serious.medium} to weigh</Badge>
+            <span>Each one has a suggested fix</span>
+          </li>
+        )}
+        {draft && draft.fixed.length > 0 && (
+          <li>
+            <Badge tone="good">{draft.fixed.length} fixed</Badge>
+            <span>{draft.fixed[0]}</span>
+          </li>
+        )}
+      </ul>
+    </section>
+  );
+}
+
+interface Row {
+  key: string;
+  to: string;
+  badge: ReactNode;
+  title: string;
+  sub: string;
+  end?: ReactNode;
+}
+
+/** Everything else that waits on them: designs to sign first, then the rest. */
+function rowsFor(work: Work, toSign: readonly ToSign[]): Row[] {
+  return [
+    ...toSign.map((each) => ({
+      key: each.id,
+      to: href("designs", each.id),
+      badge: <RiskBadge design={each} />,
+      title: each.name,
+      sub: each.draft?.weigh ?? "Meets every must, with nothing to weigh",
+      end: <TimeLeft days={each.answerIn} />,
+    })),
+    ...work.messages.map((each) => ({
+      key: `message ${each.id}`,
+      to: each.comment
+        ? href("designs", each.design.id, "comments", each.comment)
+        : href("designs", each.design.id, "messages", each.id),
+      badge: <Badge tone="info">Message</Badge>,
+      title: `${each.by} ${each.comment ? "commented on" : "wrote about"} ${each.design.name}`,
+      sub: start(each.words),
+      end: <small>{ago(each.at)}</small>,
+    })),
+    ...work.goLive.map(({ design, stage }) => ({
+      key: `go-live ${design.id}`,
+      to: href("go-live", design.id),
+      badge: <Badge tone={toneOf(stage)}>Go-live</Badge>,
+      title: design.name,
+      sub: stage.says,
+    })),
+    ...work.stopped.map((each) => ({
+      key: `stopped ${each.id}`,
+      to: href("designs", each.id),
+      badge: <Badge tone="bad">Stopped</Badge>,
+      title: each.name,
+      sub: each.stuck?.reason ?? "The review stopped. You can carry it on.",
+    })),
+  ];
+}
+
+/** The words, cut at a space when there are many. */
+const start = (words: string, most = 90) =>
+  words.length <= most ? words : `${words.slice(0, most).replace(/\s+\S*$/, "")}…`;
+
+/** The dates they set: conditions to be met, and gaps they accepted until then. */
+function FollowUp({ work: { conditions, exceptions } }: { work: Work }) {
+  const dates = [
+    ...conditions.map((each) => ({
+      key: `${each.decisionId} ${String(each.n)}`,
+      to: href("decisions", "conditions"),
+      on: each.dueOn,
+      late: each.state === "late",
+      title: each.text,
+      sub: `${each.design.name}. ${each.owner}`,
+    })),
+    ...exceptions.map((each) => ({
+      key: each.id,
+      to: href("decisions", each.id),
+      on: each.endsOn,
+      late: each.state === "ended",
+      title: each.title,
+      sub: `${each.designName}. ${each.state === "ended" ? "Accepted until then, and it's still open" : "Accepted until then"}`,
+    })),
+  ].sort((a, b) => a.on.localeCompare(b.on));
+  return (
+    <section className="desk-card" aria-labelledby="follow-up">
+      <h2 id="follow-up">
+        Dates you set
+        <a href={href("decisions", "conditions")}>
+          {dates.length > DATES ? `All ${String(dates.length)}` : "See all"}
+        </a>
+      </h2>
+      {dates.length ? (
+        <ul className="desk-dates" aria-label="Dates you set">
+          {dates.slice(0, DATES).map(({ key, to, on, late, title, sub }) => (
+            <li key={key}>
+              <a href={to}>
+                <DateTile on={on} late={late} />
+                <span className="desk-what">
+                  <b>{title}</b>
+                  <small>{sub}</small>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="desk-none">Conditions show here once you&apos;ve signed with some.</p>
+      )}
+    </section>
+  );
+}
+
+/** The same gap in several designs. It's usually cheaper to fix once, at the start. */
+function Noticed({
+  pattern: { rule, name, designs, days },
+}: {
+  pattern: NonNullable<Work["pattern"]>;
+}) {
+  return (
+    <section className="desk-card noticed" aria-labelledby="noticed">
+      <h2 id="noticed">
+        <AssistantMark size={24} />
+        Desk noticed
+      </h2>
+      <p>
+        {capital(inWords(designs.length, "design"))} in the last {days} days missed the same
+        standard, <a href={href("standards", rule)}>{name}</a>.
+      </p>
+      <p className="noticed-in">
+        {designs.map((each) => (
+          <a key={each.id} href={href("designs", each.id)}>
+            {each.name}
+          </a>
+        ))}
+      </p>
+    </section>
+  );
+}

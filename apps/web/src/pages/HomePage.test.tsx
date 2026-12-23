@@ -1,143 +1,124 @@
 import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { Home, Me } from "../api";
+import type { Home, Me, ToSign } from "../api";
+import { aCondition } from "../test-utils/decisions";
 import { aDesign, aHome } from "../test-utils/designs";
 import { aRow, aStage } from "../test-utils/go-live";
 import { at, openApp, someone } from "../test-utils/open";
 
+type Work = NonNullable<Home["namedArchitect"]>;
+
+const work = (over: Partial<Work> = {}): Work => ({
+  toSign: [],
+  stopped: [],
+  messages: [],
+  exceptions: [],
+  conditions: [],
+  pattern: null,
+  goLive: [],
+  figures: { underWay: 0, stuck: 0, withTeams: 0, exceptionsEnding: 0, signedThisMonth: 0 },
+  ...over,
+});
+const toSign = (over: Partial<ToSign> = {}): ToSign => ({
+  ...aDesign(),
+  draft: {
+    result: "approve-with-conditions",
+    summary: "It does its job.",
+    conditions: 2,
+    weigh: "Words in a payment could steer the agents",
+    fixed: ["Drafting runs in Sydney"],
+  },
+  ...over,
+});
 function open(me: Me, home: Partial<Home>) {
   at("home");
-  const get = vi.fn(() => Promise.resolve(aHome(home)));
-  openApp(me, { home: { get } });
-  return { get, user: userEvent.setup() };
+  openApp(me, { home: { get: vi.fn(() => Promise.resolve(aHome(home))) } });
 }
-const rows = async (name: string) =>
+const links = async (name: string) =>
   within(await screen.findByRole("list", { name }))
     .getAllByRole("link")
     .map((row) => ({ to: row.getAttribute("href"), says: row.textContent }));
 
 const ALEX = someone("named_architect");
-const NONE = { underWay: 0, stuck: 0, exceptionsEnding: 0, signedThisMonth: 0 };
 
 describe("a named architect's Home", () => {
-  const exception = {
-    id: "E-0001",
-    designId: "D-0004",
-    designName: "Policy wording search",
-    title: "One login is shared",
-    rule: "STD-901",
-    endsOn: "2027-01-04",
-    state: "ending" as const,
-    daysLeft: 12,
-    fixAsked: null,
-  };
-
-  it("lists decisions to sign, then exceptions about to end, with three figures", async () => {
-    open(ALEX, {
-      namedArchitect: {
-        toSign: [aDesign()],
-        messages: [],
-        goLive: [],
-        exceptions: [
-          exception,
-          { ...exception, id: "E-0002", daysLeft: 0 },
-          {
-            ...exception,
-            id: "E-0003",
-            state: "ended",
-            daysLeft: -2,
-            fixAsked: { by: "Priya Natarajan" },
-          },
-        ],
-        figures: { underWay: 1, stuck: 1, exceptionsEnding: 1, signedThisMonth: 1 },
-      },
+  it("opens on the next decision as a question, with what else waits under it", async () => {
+    const quick = toSign({
+      id: "D-0002",
+      name: "Branch roster",
+      serious: { high: 0, medium: 0 },
+      draft: null,
     });
-    const waiting = await rows("Waiting on you");
-    expect(waiting[0]).toEqual({
-      to: "#/designs/D-0001",
-      says: expect.stringContaining("Decision ready for you") as string,
-    });
-    expect(waiting[1]?.to).toBe("#/decisions/E-0001");
-    expect(waiting[1]?.says).toContain("Allowed until 4 Jan 202712 days");
-    expect(waiting[2]?.says).toContain("Ends today");
-    expect(waiting[3]?.says).toContain("Priya Natarajan asked for the fix");
-    expect(waiting[3]?.says).toContain("An exception has ended");
-    const figures = within(screen.getByRole("navigation", { name: "At a glance" }));
-    expect(figures.getAllByRole("link").map((each) => each.textContent)).toEqual([
-      "1 review under way",
-      "1 review stuck",
-      "1 decision signed this month",
-    ]);
-  });
-
-  it("shows a team that's waiting for an answer, and opens what it wrote", async () => {
-    const words = `Is that enough for a condition? ${"We can change it. ".repeat(20)}`;
-    const message = {
-      ...{ id: "m-2", design: { id: "D-0006", name: "Claim photo reader" }, team: "Claims" },
-      ...{ by: "Sam Rivera", words, finding: "F-01", comment: null, at: new Date().toISOString() },
-    };
-    open(ALEX, {
-      namedArchitect: {
-        toSign: [],
-        messages: [message],
-        goLive: [],
-        exceptions: [],
-        figures: NONE,
-      },
-    });
-    const [row] = await rows("Waiting on you");
-    expect(row?.to).toBe("#/designs/D-0006/messages/m-2");
-    expect(row?.says).toMatch(/Sam Rivera wrote to you.*Claim photo reader, Claims.*About F-01/);
-    expect(row?.says).toContain("Is that enough for a condition?");
-    expect(row?.says.length).toBeLessThan(260);
-    expect(screen.getByText(/One team is waiting for your answer/)).toBeVisible();
-  });
-
-  it("lists a go-live review that waits on them, and opens it", async () => {
-    const goLive = [aRow("D-7", "Shop assistant", aStage("sign", "architect", "Sign it"))];
-    open(ALEX, {
-      namedArchitect: { toSign: [], messages: [], exceptions: [], goLive, figures: NONE },
-    });
-    const [row] = await rows("Waiting on you");
-    expect(row?.to).toBe("#/go-live/D-7");
-    expect(row?.says).toContain("Sign it");
-  });
-
-  it("says so when nothing waits, and opens what the agents finished", async () => {
-    open(ALEX, {
-      namedArchitect: { toSign: [], messages: [], exceptions: [], goLive: [], figures: NONE },
-      justFinished: [
-        {
-          agent: "intake",
-          label: "Intake check",
-          says: "sent Member website move back",
-          design: { id: "D-0003", name: "Member website move" },
-          version: 1,
-          at: new Date().toISOString(),
-        },
-      ],
-    });
-    expect(await screen.findByText("Nothing needs you right now.")).toBeVisible();
-    expect(screen.queryByRole("link", { name: /Start with/ })).toBeNull();
-    expect(screen.getByRole("link", { name: "0 reviews stuck" })).not.toHaveClass("hot");
-    expect((await rows("Just finished"))[0]).toEqual({
-      to: "#/designs/D-0003",
-      says: expect.stringContaining("Intake check sent Member website move back") as string,
-    });
-  });
-
-  it("folds what the agents finished when plenty waits, and starts with the first", async () => {
-    const toSign = ["1", "2", "3", "4", "5"].map((n) => aDesign({ id: `D-000${n}` }));
-    open(ALEX, {
-      namedArchitect: { toSign, messages: [], exceptions: [], goLive: [], figures: NONE },
-    });
-    expect(await screen.findByText(/Five designs are ready for you to sign/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "Start with D-0001" })).toHaveAttribute(
+    open(ALEX, { namedArchitect: work({ toSign: [toSign(), quick] }) });
+    const next = within(await screen.findByRole("region", { name: "Your next decision" }));
+    expect(
+      next.getByRole("heading", { name: "Can Claim photo reader go ahead with two conditions?" }),
+    ).toBeVisible();
+    expect(next.getByRole("link", { name: "Open the decision" })).toHaveAttribute(
       "href",
       "#/designs/D-0001",
     );
-    expect(screen.getByText("Just finished").closest("details")).not.toHaveAttribute("open");
+    expect(next.getByText("Medium risk")).toBeVisible();
+    expect(next.getByText("4 days left")).toBeVisible();
+    expect(screen.getByText("Two designs are waiting on you. One is quick.")).toBeVisible();
+    const [row] = await links("Waiting on you");
+    expect(row?.to).toBe("#/designs/D-0002");
+    expect(row?.says).toContain("Low risk");
+  });
+
+  it("lists messages, go-live reviews and stopped reviews that wait on them", async () => {
+    open(ALEX, {
+      namedArchitect: work({
+        messages: [
+          {
+            ...{ id: "m-2", design: { id: "D-0006", name: "Claim photo reader" }, team: "Claims" },
+            ...{ by: "Sam Rivera", words: `Is that enough? ${"We can change it. ".repeat(20)}` },
+            ...{ finding: "F-01", comment: null, at: new Date().toISOString() },
+          },
+        ],
+        goLive: [aRow("D-7", "Shop assistant", aStage("sign", "architect", "Sign it"))],
+        stopped: [
+          aDesign({ id: "D-0008", stuck: { kind: "stopped", reason: "It failed twice." } }),
+        ],
+      }),
+    });
+    expect(await screen.findByText("Nothing needs your decision right now.")).toBeVisible();
+    const [message, goLive, stopped] = await links("Waiting on you");
+    expect(message?.to).toBe("#/designs/D-0006/messages/m-2");
+    expect(message?.says).toContain("Is that enough?");
+    expect(message?.says.length).toBeLessThan(200);
+    expect(goLive?.to).toBe("#/go-live/D-7");
+    expect(stopped?.says).toContain("It failed twice.");
+  });
+
+  it("shows the dates they set, the nearest first, and a gap several designs share", async () => {
+    open(ALEX, {
+      namedArchitect: work({
+        conditions: [aCondition()],
+        exceptions: [
+          {
+            ...{ id: "E-0001", designId: "D-0004", designName: "Policy wording search" },
+            ...{ title: "One login is shared", rule: "STD-901", endsOn: "2027-01-04" },
+            ...{ state: "ended" as const, daysLeft: -1, fixAsked: null },
+          },
+        ],
+        pattern: {
+          rule: "STD-903",
+          name: "Untrusted words",
+          days: 90,
+          designs: [
+            { id: "D-1", name: "One" },
+            { id: "D-2", name: "Two" },
+          ],
+        },
+      }),
+    });
+    const dates = await links("Dates you set");
+    expect(dates.map((each) => each.to)).toEqual(["#/decisions/E-0001", "#/decisions/conditions"]);
+    expect(dates[0]?.says).toContain("Late, was due 4 Jan 2027");
+    expect(screen.getByRole("region", { name: "Desk noticed" })).toHaveTextContent(
+      "Two designs in the last 90 days missed the same standard, Untrusted words.",
+    );
   });
 
   it("shows the server's reason when it can't load", async () => {

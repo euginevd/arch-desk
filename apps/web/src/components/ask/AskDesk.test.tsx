@@ -60,7 +60,7 @@ const ask = async (user: ReturnType<typeof userEvent.setup>, words = "What needs
 };
 
 beforeEach(() => {
-  at("home");
+  at("designs");
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -76,7 +76,7 @@ describe("the panel", () => {
     expect(screen.getByRole("heading", { name: "Ask the desk anything" })).toBeVisible();
     expect(box()).toHaveFocus();
 
-    screen.getByRole("link", { name: "Today" }).focus();
+    screen.getByRole("link", { name: "Reviews" }).focus();
     await user.keyboard("{Escape}");
     expect(box()).toBeVisible();
     await user.click(box());
@@ -115,7 +115,7 @@ describe("the panel", () => {
       desk: { ask: asks, open: () => new Promise(() => undefined) },
     });
     await ask(user);
-    expect(asks).toHaveBeenCalledWith({ question: "What needs me today?", page: "home" });
+    expect(asks).toHaveBeenCalledWith({ question: "What needs me today?", page: "designs" });
     expect(await screen.findByText("One design needs you today.")).toBeVisible();
     expect(screen.getByText("Travel claims").tagName).toBe("STRONG");
     const looked = screen.getByText("Looked up").closest<HTMLElement>(".ask-step");
@@ -137,7 +137,7 @@ describe("the panel", () => {
     expect(asks).toHaveBeenLastCalledWith({
       question: "Sign Travel claims",
       conversation: "c-1",
-      page: "home",
+      page: "designs",
     });
   });
 
@@ -243,7 +243,7 @@ describe("the panel", () => {
     expect(asks).toHaveBeenLastCalledWith({
       question: "What needs me today?",
       conversation: "c-1",
-      page: "home",
+      page: "designs",
     });
   });
 
@@ -544,11 +544,11 @@ describe("the words", () => {
 });
 
 describe("a page that asks", () => {
-  // Home's box is another part, so this stands in for it.
+  // Home's box is another part, so another page stands in for it.
   it("opens the panel with the question already asked, in a new conversation", async () => {
     const { MENU } = await import("../../menu");
-    const home = MENU.find((page) => page.id === "home");
-    if (!home) throw new Error("No Home");
+    const home = MENU.find((page) => page.id === "designs");
+    if (!home) throw new Error("No page");
     const before = home.Page;
     let opened = 0;
     home.Page = function Asks({ onAsk }) {
@@ -581,8 +581,8 @@ describe("a page that asks", () => {
       await screen.findByRole("button", { name: "Sign as Alex Reid" });
       await user.click(screen.getByRole("button", { name: "Ask it, 1" }));
       expect(asks.mock.calls).toEqual([
-        [{ question: "What is stuck?", page: "home" }],
-        [{ question: "What is stuck?", page: "home" }],
+        [{ question: "What is stuck?", page: "designs" }],
+        [{ question: "What is stuck?", page: "designs" }],
       ]);
       // Confirming something reads the page behind again.
       await user.click(await screen.findByRole("button", { name: "Sign as Alex Reid" }));

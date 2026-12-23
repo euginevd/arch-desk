@@ -99,6 +99,8 @@ export interface DesignSummary extends Place {
   origin: Origin | null;
   /** While the review runs, this counts what the architects have found so far. */
   openFindings: number;
+  /** How many of the open ones are high or medium, once there's a draft. */
+  serious: { high: number; medium: number };
 }
 
 export interface DesignVersion {
@@ -768,6 +770,8 @@ export function designs(db: Db) {
           decision_status: DecisionRecord["status"] | null;
           decided_at: Date | null;
           open_findings: number;
+          high: number;
+          medium: number;
           origin: OriginRow | null;
         }
       >(
@@ -778,6 +782,10 @@ export function designs(db: Db) {
                 k.id AS decision_id, k.status AS decision_status, k.decided_at,
                 (SELECT count(*)::int FROM design_findings f
                   WHERE f.review_id = r.id AND f.status = 'open') AS open_findings,
+                (SELECT count(*)::int FROM design_findings f WHERE f.review_id = r.id
+                    AND f.status = 'open' AND f.level = 'high') AS high,
+                (SELECT count(*)::int FROM design_findings f WHERE f.review_id = r.id
+                    AND f.status = 'open' AND f.level = 'medium') AS medium,
                 ${ORIGIN_OF_REVIEW}
            FROM designs d
            JOIN project_teams t ON t.id = d.team_id
@@ -813,6 +821,7 @@ export function designs(db: Db) {
         openFindings: row.decision_id
           ? row.open_findings
           : (row.answers ?? []).reduce((all, each) => all + each.found, 0),
+        serious: { high: row.high, medium: row.medium },
         ...placeOf({
           architect: row.architect,
           missing: row.missing,

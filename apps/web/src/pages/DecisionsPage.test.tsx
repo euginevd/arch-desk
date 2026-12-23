@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type DecisionsApi, type Me } from "../api";
-import { anException, aRow, aTrail, fakeDecisions } from "../test-utils/decisions";
+import { aCondition, anException, aRow, aTrail, fakeDecisions } from "../test-utils/decisions";
 import { at, go, openApp, someone } from "../test-utils/open";
 
 const ALEX = someone("named_architect");
@@ -135,6 +135,42 @@ describe("the register", () => {
     await user.click(screen.getByRole("link", { name: /E-0001/ }));
     const drawer = await screen.findByRole("dialog", { name: "Exception" });
     expect(within(drawer).queryByRole("button", { name: /Ask|Extend/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("conditions", () => {
+  it("lists the nearest first, and keeps what showed one was met", async () => {
+    at("decisions/conditions");
+    const user = userEvent.setup();
+    const late = aCondition({ n: 2, text: "Test a restore", state: "late", daysLeft: -2 });
+    const done = aCondition({
+      ...{ n: 3, text: "Name an owner", state: "done" },
+      done: { by: "Alex Reid", at: "2026-12-20T01:00:00Z", proof: "It's in the register." },
+    });
+    const { conditionDone, trail } = open(ALEX, {
+      conditions: () => Promise.resolve([late, aCondition(), done]),
+    });
+    const list = within(await screen.findByRole("list", { name: "Conditions" }));
+    expect(list.getAllByRole("listitem")[0]).toHaveTextContent("2 days late");
+    expect(list.queryByText("Name an owner")).toBeNull();
+    // The address is this page, not a record.
+    expect(trail).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Show 1 met" }));
+    expect(list.getByText(/It's in the register/)).toBeInTheDocument();
+
+    await user.click(list.getByRole("button", { name: "Mark as met: Test a restore" }));
+    const box = within(screen.getByRole("dialog", { name: "Mark as met" }));
+    expect(box.getByRole("button", { name: "Mark as met" })).toBeDisabled();
+    await user.type(box.getByRole("textbox"), "It ran on Monday. ");
+    await user.click(box.getByRole("button", { name: "Mark as met" }));
+    expect(conditionDone).toHaveBeenCalledWith("DR-0002", 2, "It ran on Monday.");
+    expect(await screen.findByText("Marked as met for Policy search.")).toBeInTheDocument();
+  });
+
+  it("are only for reading by risk and audit", async () => {
+    open(someone("risk_audit"));
+    await screen.findByRole("list", { name: "Conditions" });
+    expect(screen.queryByRole("button", { name: /Mark as met/ })).toBeNull();
   });
 });
 

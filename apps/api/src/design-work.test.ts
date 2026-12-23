@@ -134,6 +134,7 @@ describe("the board", () => {
     expect(home.namedArchitect?.figures).toEqual({
       underWay: 0,
       stuck: 2,
+      withTeams: 0,
       exceptionsEnding: 0,
       signedThisMonth: 0,
     });

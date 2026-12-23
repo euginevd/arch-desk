@@ -86,7 +86,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   },
   {
     id: "home",
-    label: "Today",
+    label: "Home",
     portals: ["architect"],
     bar: ["architect"],
     icon: House,
@@ -95,13 +95,23 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   },
   {
     id: "designs",
-    label: "Designs",
+    label: "Reviews",
     portals: ["architect"],
     bar: ["architect"],
     icon: FileText,
     shows: opens("architect", "designs.read"),
     Page: DesignsPage,
   },
+  {
+    id: "decisions",
+    label: "Decisions",
+    portals: ["architect", "admin"],
+    bar: ["architect"],
+    icon: ClipboardCheck,
+    shows: can("decisions.read"),
+    Page: DecisionsPage,
+  },
+  // Each add-on team brings its own item while an administrator has it switched on.
   {
     id: "go-live",
     label: "Go-live",
@@ -165,15 +175,6 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     icon: ScrollText,
     shows: opens("admin", "audit.read"),
     Page: AuditPage,
-  },
-  {
-    id: "decisions",
-    label: "Decisions",
-    portals: ["architect", "admin"],
-    bar: [],
-    icon: ClipboardCheck,
-    shows: can("decisions.read"),
-    Page: DecisionsPage,
   },
 ];
 

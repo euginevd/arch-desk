@@ -7,7 +7,7 @@ import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
 import type { Said } from "./conversation.ts";
 import { AML_AGENTS, DEMO_RULES } from "./demo-data.ts";
-import { loadDemoThreats, loadDemoWork, NO_MODEL, startDemo } from "./demo.ts";
+import { inDays, loadDemoThreats, loadDemoWork, NO_MODEL, startDemo } from "./demo.ts";
 import { loadDemoGoLive } from "./demo-go-live.ts";
 import { designs, type DesignSummary } from "./designs.ts";
 import { enrol } from "./enrol.ts";
@@ -115,7 +115,21 @@ describe("the demo's data", () => {
     const homeOf = async (id: string) => (await call<Home>(id, "GET", "/home")).body;
     expect(await homeOf("p-alex")).toMatchObject({
       namedArchitect: {
-        toSign: [{ name: "AML alert agents" }],
+        toSign: [
+          {
+            name: "AML alert agents",
+            version: 2,
+            serious: { high: 1, medium: 1 },
+            answerIn: 5,
+            draft: {
+              conditions: 2,
+              weigh: "Words in a payment could steer the agents",
+              fixed: ["Customer names go to a model overseas"],
+            },
+          },
+        ],
+        conditions: [{ state: "soon", design: { name: "Branch roster" } }, {}, {}],
+        pattern: { rule: "STD-903" },
         exceptions: [{ daysLeft: 12 }, { daysLeft: 27 }],
         figures: { underWay: 0, stuck: 2, exceptionsEnding: 2, signedThisMonth: 6 },
       },
@@ -290,8 +304,8 @@ describe("the demo's data", () => {
         each.finding?.id,
       ]);
     const both = [
-      ["Alex Reid", "architect", "F-01"],
-      ["Sam Rivera", "team", "F-01"],
+      ["Alex Reid", "architect", "F-02"],
+      ["Sam Rivera", "team", "F-02"],
     ];
     expect(await talk()).toEqual(both);
     expect((await call<Home>("p-alex", "GET", "/home")).body.namedArchitect?.messages).toEqual([
@@ -349,7 +363,7 @@ describe("the demo's data", () => {
     const photos = async () =>
       (await db.query<{ id: string }>("SELECT id FROM designs WHERE name = $1", [AML_AGENTS.name]))
         .rows;
-    const kept = async (id = "") => threatModels(db).current(ORG, id, 1);
+    const kept = async (id = "") => threatModels(db).current(ORG, id, 2);
 
     it("is on the design that waits for a signature, made up, and quotes what it could read", async () => {
       await load();
@@ -362,7 +376,7 @@ describe("the demo's data", () => {
         "medium",
         "low",
       ]);
-      const at = await designs(db).version(ORG, id, 1);
+      const at = await designs(db).version(ORG, id, 2);
       if (!at) throw new Error("There's no such version");
       const given = threatModelSchema({
         text: textFor("security-architect", { ...at, id, name: at.design.name } as ReviewedDesign),
@@ -380,6 +394,13 @@ describe("the demo's data", () => {
       const call = workCaller(db);
       type Page = { decision: { id: string; says: { result: string; conditions: unknown[] } } };
       const { decision } = (await call<Page>("p-alex", "GET", `/designs/${id}`)).body;
+      const accepted = await call(
+        "p-alex",
+        "POST",
+        `/decisions/${decision.id}/findings/F-03/accept`,
+        { reason: "It's tested before the pilot.", endsOn: inDays(40) },
+      );
+      expect(accepted.status).toBe(201);
       const signed = await call("p-alex", "POST", `/decisions/${decision.id}/decide`, {
         result: decision.says.result,
         conditions: decision.says.conditions,
@@ -397,7 +418,7 @@ describe("the demo's data", () => {
       // As if it ran on a real model: the review isn't the demo's.
       const id = (await photos())[0]?.id ?? "";
       const { rows } = await db.query<{ id: string }>(
-        "SELECT id FROM design_reviews WHERE design_id = $1",
+        "SELECT id FROM design_reviews WHERE design_id = $1 ORDER BY design_version DESC",
         [id],
       );
       const review = await designs(db).review(ORG, rows[0]?.id ?? "");

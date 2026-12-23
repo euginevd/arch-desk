@@ -1,8 +1,24 @@
 import { useId } from "react";
 import { BOX, type Flowchart as Chart, twoLines } from "./chart-layout";
 
+/** A finding's number, put on the box it's about. */
+export interface Pin {
+  n: number;
+  tone: "bad" | "warn" | "good";
+  /** Where the finding says it is. The box whose name is in it gets the pin. */
+  about: string;
+}
+
+/** Each pin with its box. One that names no box has no place in the picture. */
+const placed = (pins: readonly Pin[], boxes: Chart["boxes"]) =>
+  pins.flatMap((pin) => {
+    const about = pin.about.toLowerCase();
+    const box = boxes.find((each) => about.includes(each.label.toLowerCase()));
+    return box ? [{ ...pin, box }] : [];
+  });
+
 /** A design's own flowchart, drawn. What it shows is said in words too, for a screen reader. */
-export function Flowchart({ chart }: { chart: Chart }) {
+export function Flowchart({ chart, pins = [] }: { chart: Chart; pins?: readonly Pin[] }) {
   const id = useId();
   const { boxes, arrows, width, height } = chart;
   const says = arrows
@@ -83,6 +99,19 @@ export function Flowchart({ chart }: { chart: Chart }) {
                   {line}
                 </tspan>
               ))}
+            </text>
+          </g>
+        );
+      })}
+      {placed(pins, boxes).map(({ n, tone, box }, i, all) => {
+        // Two on one box sit side by side.
+        const before = all.slice(0, i).filter((each) => each.box === box).length;
+        const [x, y] = [box.x + BOX.width - 6 - before * 34, box.y];
+        return (
+          <g key={n} className={`chart-pin chart-pin-${tone}`}>
+            <circle cx={x} cy={y} r={15.5} />
+            <text x={x} y={y + 5.5}>
+              {n}
             </text>
           </g>
         );

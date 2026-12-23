@@ -94,20 +94,26 @@ export async function loadDemoThreats(db: Db): Promise<boolean> {
     if (before.rows.length) return false;
     const { name, text, threats } = made.AML_AGENTS;
     const { text: words } = intake([readDesignFile("Design.md", new TextEncoder().encode(text))]);
-    const { rows } = await tx.query<{ design: string; review: string; sha256: string; by: string }>(
-      `SELECT d.id AS design, r.id AS review, v.sha256, p.name AS by
+    const { rows } = await tx.query<{
+      design: string;
+      version: number;
+      review: string;
+      sha256: string;
+      by: string;
+    }>(
+      `SELECT d.id AS design, v.version, r.id AS review, v.sha256, p.name AS by
          FROM designs d
-         JOIN design_versions v ON v.design_id = d.id AND v.version = 1
-         JOIN design_reviews r ON r.design_id = d.id AND r.design_version = 1
+         JOIN design_versions v ON v.design_id = d.id AND v.sha256 = $4
+         JOIN design_reviews r ON r.design_id = d.id AND r.design_version = v.version
          JOIN people p ON p.id = $3
          JOIN person_roles o ON o.person_id = p.id AND o.org_id = $1 AND o.role = 'named_architect'
-        WHERE d.org_id = $1 AND d.name = $2 AND v.sha256 = $4 AND v.text_deleted_at IS NULL
+        WHERE d.org_id = $1 AND d.name = $2 AND v.text_deleted_at IS NULL
           AND r.status IN ('drafted', 'sent-back', 'signed')
           AND NOT EXISTS (SELECT 1 FROM threat_models t WHERE t.design_id = d.id)
         ORDER BY d.id`,
       [ORG, name, ALEX, sha256(words)],
     );
-    for (const { design, review, sha256: fingerprint, by } of rows) {
+    for (const { design, version, review, sha256: fingerprint, by } of rows) {
       const tasks = (await designs(tx).review(ORG, review))?.tasks ?? [];
       if (!tasks.length || tasks.some((task) => task.model !== NO_MODEL)) continue;
       await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.load-threats')", [
@@ -115,12 +121,12 @@ export async function loadDemoThreats(db: Db): Promise<boolean> {
       ]);
       const asked = await tx.query<{ id: string }>(
         `INSERT INTO threat_models (org_id, review_id, design_id, design_version, asked_by)
-         VALUES ($1, $2, $3, 1, $4) RETURNING id`,
-        [ORG, review, design, ALEX],
+         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+        [ORG, review, design, version, ALEX],
       );
       await keepThreatModel(tx, {
         ...{ id: asked.rows[0]?.id ?? "", orgId: ORG, reviewId: review, askedBy: by },
-        design: { id: design, name, version: 1, sha256: fingerprint },
+        design: { id: design, name, version, sha256: fingerprint },
         model: toThreatModel(threats),
         ...{ writtenBy: architect(MODELLER).ref, ranOn: NO_MODEL },
       });
@@ -203,19 +209,28 @@ export function demoDesigns(tx: Db, files: FileStore, inUse: InUse) {
   ) => {
     const review = await start(at);
     const now = new Date().toISOString();
-    const raised = written.findings.map((each) => ({ by: each.by, finding: asNew(each, inUse) }));
+    const as = (each: made.DemoFinding) => ({
+      ...{ by: each.by, differs: each.differs, finding: asNew(each, inUse) },
+    });
+    const raised = written.findings.map(as);
     const findings = [
       // A fixed one keeps the number it had, so it comes first.
-      ...(written.fixed ? [{ by: written.fixed.by, finding: asNew(written.fixed, inUse) }] : []),
+      ...(written.fixed ? [as(written.fixed)] : []),
       ...raised,
-    ].map(({ by, finding }, i): Finding => {
+    ].map(({ by, differs, finding }, i): Finding => {
       const { level, why, evidence } = finding;
       const fixed = written.fixed !== undefined && i === 0;
       return {
         ...finding,
         id: `F-${String(i + 1).padStart(2, "0")}`,
         raisedBy: by.map((each) => architect(each).ref),
-        reasons: by.map((each) => ({ agent: architect(each).ref, level, why, evidence })),
+        reasons: by.map((each) => ({
+          agent: architect(each).ref,
+          level,
+          why,
+          evidence,
+          ...differs?.[each],
+        })),
         status: fixed ? "fixed" : "open",
         fixedAt: fixed ? now : null,
         exceptionId: null,
@@ -353,9 +368,10 @@ async function load(
     endsOn: inDays(27),
     byId: PRIYA,
   });
+  const { days: due, ...condition } = made.ROSTER.condition;
   await store.sign(ORG, rosterDraft, {
-    result: "approve",
-    conditions: [],
+    result: "approve-with-conditions",
+    conditions: [{ ...condition, dueOn: inDays(due) }],
     reasons: "It's safer than the spreadsheet, and the one gap has an end date.",
     byId: PRIYA,
     byName: name(PRIYA),
@@ -388,14 +404,22 @@ async function load(
   });
 
   // Finished, and waiting for a named architect to sign.
-  const aml = await store.submit(
+  const { first: sent } = made.AML_AGENTS;
+  const { id: amlId } = await store.submit(
     ORG,
     { name: made.AML_AGENTS.name, teamId: TEAM, aiSystem: made.AML_AGENTS.aiSystem },
-    await submission(made.AML_AGENTS.text, TOM),
+    await submission(sent.text, TOM),
   );
+  const amlRefused = await draft(
+    { id: amlId, version: 1 },
+    { findings: sent.findings, summary: sent.summary, result: "send-back" },
+  );
+  await store.sendBack(ORG, amlRefused, { reasons: sent.sentBack, byId: ALEX });
+  const aml = await store.resubmit(ORG, amlId, await submission(made.AML_AGENTS.text, TOM));
   const { findings, summary, conditions, tradeOffs, messages } = made.AML_AGENTS;
   const waits = await draft(aml, {
     ...{ findings, summary, tradeOffs, result: "approve-with-conditions" },
+    fixed: made.AML_AGENTS.fixed,
     conditions: conditions.map(({ days, ...each }) => ({ ...each, dueOn: inDays(days) })),
   });
   // The architect has asked about one finding, and the team has answered.

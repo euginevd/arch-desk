@@ -19,6 +19,8 @@ export interface Place {
   days: number;
   /** Why it isn't moving, or null. "slow" means more than two days in one place. */
   stuck: { kind: "intake" | "stopped" | "slow"; reason: string } | null;
+  /** Working days left for a named architect to answer. Below zero once it's late. null when it isn't with one. */
+  answerIn: number | null;
 }
 
 /** What a place is worked out from. */
@@ -39,6 +41,21 @@ export interface PlaceFacts {
 const DAY_MS = 86_400_000;
 /** A card turns amber after this long in one place. */
 const SLOW_MS = 2 * DAY_MS;
+/** A named architect answers within this many working days of the draft. */
+export const ANSWER_DAYS = 5;
+
+/** The date in Sydney, where the desk works, as midnight UTC. */
+const dateOf = (time: number) =>
+  Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(time));
+/** Monday to Friday, after `from` and up to `to`. Public holidays count, as nobody keeps a list of them. */
+function workingDays(from: number, to: number): number {
+  let days = 0;
+  for (let at = from + DAY_MS; at <= to; at += DAY_MS) {
+    const day = new Date(at).getUTCDay();
+    if (day !== 0 && day !== 6) days++;
+  }
+  return days;
+}
 
 /** "security-architect@1.0.0" as an agent's name. */
 export const agentName = (ref: string) => ref.split("@")[0] ?? ref;
@@ -58,7 +75,7 @@ export const toAdd = (missing: readonly Part[]) =>
     ),
   )}`;
 
-function at(facts: PlaceFacts): Omit<Place, "days"> {
+function at(facts: PlaceFacts): Omit<Place, "days" | "answerIn"> {
   const { missing, review, submittedAt } = facts;
   const architect = facts.architect ?? "a named architect";
   const turn = (who: Turn, says: string, agents: string[] = []) => ({ turn: who, agents, says });
@@ -128,6 +145,10 @@ export function placeOf(facts: PlaceFacts, now = Date.now()): Place {
   return {
     ...place,
     days,
+    answerIn:
+      facts.review?.status === "drafted"
+        ? ANSWER_DAYS - workingDays(dateOf(Date.parse(place.since)), dateOf(now))
+        : null,
     stuck:
       place.stuck ??
       (slow ? { kind: "slow", reason: `It's been here for ${String(days)} days.` } : null),

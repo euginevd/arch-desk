@@ -35,9 +35,9 @@ const SEES: Record<Role, Sees> = {
   },
   named_architect: {
     portal: "Architect portal",
-    menu: ["Today", "Designs", "Go-live"],
+    menu: ["Home", "Reviews", "Decisions", "Go-live"],
     first: "home",
-    offMenu: ["standards", "decisions"],
+    offMenu: ["standards"],
     settings: [],
   },
   rules_owner: {

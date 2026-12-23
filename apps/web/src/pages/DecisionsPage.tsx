@@ -28,6 +28,7 @@ import type { PageProps } from "../menu";
 import { go, href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { day } from "../when";
+import { Conditions } from "./decisions/Conditions";
 import { DecisionDrawer } from "./decisions/DecisionDrawer";
 import { ExceptionDrawer } from "./decisions/ExceptionDrawer";
 import { daysLeft, ResultBadge, STATUS } from "./decisions/words";
@@ -168,6 +169,7 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
   const register = useLoaded(useCallback(() => api.list(filter), [api, filter]));
   const facts = useLoaded(api.filters);
   const exceptions = useLoaded(api.exceptions);
+  const conditions = useLoaded(api.conditions);
 
   useEffect(() => {
     const q = words.trim().slice(0, 100);
@@ -183,7 +185,8 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
     setFilter((now) => ({ ...now, ...change }));
   };
   const refresh = () => {
-    for (const each of [register, facts, exceptions]) each.reload().catch(() => undefined);
+    for (const each of [register, facts, exceptions, conditions])
+      each.reload().catch(() => undefined);
   };
   const clear = () => {
     setWords("");
@@ -196,7 +199,8 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
   const reader = !can("decisions.decide");
   // Drafts aren't for everyone, so nobody sees a tab that's always empty for them.
   const tabs = reader ? TABS.filter((tab) => tab !== "draft" && tab !== "sent-back") : TABS;
-  const id = path[0];
+  // #/decisions/conditions is this page, at the dates to follow up.
+  const id = path[0] === "conditions" ? undefined : path[0];
   const open = exceptions.data?.find((each) => each.id === id);
   // An exception opens at its own address here too, once the list says it's one.
   const recordId =
@@ -207,8 +211,8 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
   return (
     <>
       <PageHeader
-        title="Decision log"
-        line="What was decided, who signed it and why."
+        title="Decisions"
+        line="What was decided, who signed it, and what still has to happen."
         actions={
           <ButtonLink
             variant="secondary"
@@ -221,6 +225,18 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
           </ButtonLink>
         }
       />
+      {conditions.error && <ErrorNotice>Conditions: {conditions.error}</ErrorNotice>}
+      {conditions.data && (
+        <Conditions
+          api={api}
+          list={conditions.data}
+          closes={can("conditions.close")}
+          onDone={(words) => {
+            setSays(words);
+            refresh();
+          }}
+        />
+      )}
       {exceptions.error && <ErrorNotice>Exceptions: {exceptions.error}</ErrorNotice>}
       {exceptions.data && <Exceptions list={exceptions.data} />}
 

@@ -104,8 +104,8 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
           ...(id === "requests" && unread.length > 0 && { count: unread.length, counts: "unread" }),
         }))}
         current={route.page}
-        // The requester's Home is all about the chat, and so is a draft, so a second way in isn't needed.
-        assistant={route.page !== "requester" && <AskDeskButton desk={desk} />}
+        // Both of these have the chat on the page, and so does a draft, so a second way in isn't needed.
+        assistant={!["requester", "home"].includes(route.page) && <AskDeskButton desk={desk} />}
         user={
           <>
             {portal === "admin" && SETTINGS.shows(me) && (

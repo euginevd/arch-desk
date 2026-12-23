@@ -13,7 +13,7 @@ export type Role = (typeof ROLES)[number];
 
 export const CAN = {
   "home.read": ROLES,
-  // What was written to their own teams. A named architect's work is on Today.
+  // What was written to their own teams. A named architect's work is on Home.
   "messages.read": ["project_team"],
   // What a project team and the architects write to each other on a design.
   "conversation.read": ["project_team", "named_architect"],
@@ -35,6 +35,8 @@ export const CAN = {
   "decisions.decide": ["named_architect"],
   // An administrator and risk and audit read only what's signed.
   "decisions.read": ["named_architect", "risk_audit", "administrator"],
+  "conditions.read": ["named_architect", "risk_audit", "administrator"],
+  "conditions.close": ["named_architect"],
   "exceptions.read": ["named_architect", "risk_audit", "administrator"],
   "exceptions.ask-fix": ["named_architect"],
   "rules.read": ["project_team", "named_architect", "rules_owner", "administrator"],

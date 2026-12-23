@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import type {
   CheckedReview,
+  ConditionRow,
   DecisionRow,
   DecisionsApi,
   Exception,
@@ -57,6 +58,21 @@ export const anException = (over: Partial<Exception> = {}): Exception => ({
   state: "ending",
   daysLeft: 12,
   fixAsked: null,
+  ...over,
+});
+
+export const aCondition = (over: Partial<ConditionRow> = {}): ConditionRow => ({
+  decisionId: "DR-0002",
+  n: 1,
+  text: "Move the evidence store to its own account.",
+  owner: "Sam Rivera",
+  dueOn: "2027-01-10",
+  design: { id: "D-0001", name: "Policy search" },
+  team: "Claims",
+  signedBy: "Alex Reid",
+  state: "later",
+  daysLeft: 18,
+  done: null,
   ...over,
 });
 
@@ -145,6 +161,8 @@ export const fakeDecisions = (over: Partial<DecisionsApi> = {}) => ({
     }),
   ),
   exceptions: vi.fn<DecisionsApi["exceptions"]>(() => Promise.resolve([anException()])),
+  conditions: vi.fn<DecisionsApi["conditions"]>(() => Promise.resolve([aCondition()])),
+  conditionDone: vi.fn<DecisionsApi["conditionDone"]>(() => Promise.resolve()),
   trail: vi.fn<DecisionsApi["trail"]>(() => Promise.resolve(aTrail())),
   askForFix: vi.fn<DecisionsApi["askForFix"]>(() => Promise.resolve()),
   extend: vi.fn<DecisionsApi["extend"]>(() =>
