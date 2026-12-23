@@ -76,10 +76,16 @@ export async function endSession(db: Db, token: string | undefined, config: Conf
   );
 }
 
-/** Whether someone signed out of this session. */
-export async function hasEnded(db: Db, token: string | undefined): Promise<boolean> {
-  const { rows } = await db.query("SELECT 1 FROM ended_sessions WHERE sha256 = $1", [
-    fingerprint(token ?? ""),
-  ]);
+/** Whether someone signed out of this session, or had their sign-in reset after it began. */
+export async function hasEnded(
+  db: Db,
+  token: string | undefined,
+  { personId, signedInAt }: { personId: string; signedInAt: number },
+): Promise<boolean> {
+  const { rows } = await db.query(
+    `SELECT 1 FROM ended_sessions WHERE sha256 = $1
+     UNION ALL SELECT 1 FROM people WHERE id = $2 AND sessions_from > to_timestamp($3)`,
+    [fingerprint(token ?? ""), personId, signedInAt],
+  );
   return rows.length > 0;
 }

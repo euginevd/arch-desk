@@ -167,3 +167,58 @@ describe("a quote", () => {
     expect(quoteIsIn(design, quote)).toBe(found);
   });
 });
+
+// One server answers everyone, so one strange file can't be allowed to hold it up.
+describe("a file made to be slow or huge", () => {
+  const bytes = (text: string) => new TextEncoder().encode(text);
+  const quickly = (work: () => void) => {
+    const start = performance.now();
+    try {
+      work();
+    } catch (error) {
+      if (!(error instanceof Unreadable)) throw error;
+    }
+    expect(performance.now() - start).toBeLessThan(3000);
+  };
+  const big = 9_000_000;
+  const small = 390_000;
+  const full = (part: string, size: number) => part.repeat(Math.floor(size / part.length));
+
+  it("is read or turned away in seconds, whatever it repeats", () => {
+    for (const [name, part] of [
+      ["a.svg", "<text>"],
+      ["a.svg", "<text "],
+      ["a.svg", "<text>a</text><title>"],
+      ["a.svg", "<"],
+      ["a.drawio", "<mxCell "],
+      ["a.drawio", "<diagram>"],
+      ["a.drawio", '<mxCell value="&lt;'],
+      ["a.md", "<!--"],
+      ["a.md", "# "],
+    ] as const) {
+      quickly(() => intake([readDesignFile(name, bytes(full(part, big)))]));
+    }
+  });
+
+  it("has its headings found in seconds too, up to the longest design there can be", () => {
+    for (const text of [
+      `# Data\n\n${full("<!--", small)}`,
+      `# Data ${" ".repeat(small)}x`,
+      `# Data ${"#".repeat(small)}x`,
+      full("# a\n", small),
+      full("###### a\n\n", small),
+    ]) {
+      quickly(() => intake([readDesignFile("a.md", bytes(text))]));
+    }
+  });
+
+  it("can't unpack to more than its share, however many pages it has", () => {
+    const page = deflateRawSync(Buffer.alloc(9_000_000, "a")).toString("base64");
+    const file = bytes(`<mxfile>${`<diagram>${page}</diagram>`.repeat(50)}</mxfile>`);
+    expect(() => readDesignFile("bomb.drawio", file)).toThrow(/can't be read/);
+  });
+
+  it("is turned away when it's longer than a design can be", () => {
+    expect(() => readDesignFile("long.md", bytes("a ".repeat(300_000)))).toThrow(/too long/);
+  });
+});

@@ -123,7 +123,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   routes.use("/*", async (c: WorkContext, next) => {
     const token = getCookie(c, WORK.cookie);
     const claims = await readSessionClaims(token, WORK, config);
-    const session = claims && !(await hasEnded(deps.db, token)) ? claims : null;
+    const session = claims && !(await hasEnded(deps.db, token, claims)) ? claims : null;
     const worker = session ? await findWorker(deps.db, session.personId) : null;
     if (!session || !worker) return c.json({ error: "Sign in to continue." }, 401);
     c.set("worker", worker);

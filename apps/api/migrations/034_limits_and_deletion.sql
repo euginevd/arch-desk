@@ -14,6 +14,8 @@ CREATE TABLE ended_sessions (
   sha256 text PRIMARY KEY CHECK (sha256 ~ '^[0-9a-f]{64}$'),
   until timestamptz NOT NULL
 );
+-- Someone who lost a device has their sign-in reset. Every session from before then ends too.
+ALTER TABLE people ADD COLUMN sessions_from timestamptz;
 
 -- Work that's done once a day, whichever server gets to it first.
 CREATE TABLE daily_jobs (

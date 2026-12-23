@@ -1,4 +1,5 @@
 import { type Design, type Part, PARTS } from "@arch-desk/schemas";
+import { without } from "./scan.ts";
 
 // Intake: does a design have the four things a review needs? It looks for a heading for each one
 // and something under it. Whether they're right is for the architects. No model is called.
@@ -36,6 +37,14 @@ interface Section {
 const LINES = /\r?\n/;
 const clean = (heading: string) => heading.replace(/[*_`]/g, "").trim();
 
+/** A heading without the marks that can close it. Read from the end, so its length doesn't matter. */
+function unhashed(heading: string): string {
+  const words = heading.trimEnd();
+  let end = words.length;
+  while (end > 1 && words[end - 1] === "#") end--;
+  return words.slice(0, end).trimEnd();
+}
+
 /** Every heading in some markdown. `line` is its own line, and `from` is the last line of it. */
 export function headings(
   lines: readonly string[],
@@ -50,9 +59,14 @@ export function headings(
       return;
     }
     if (fence) return;
-    const hash = /^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    const hash = /^\s{0,3}(#{1,6})\s+(\S.*)$/.exec(line);
     if (hash?.[1] && hash[2]) {
-      found.push({ heading: clean(hash[2]), level: hash[1].length, line: i, from: i });
+      found.push({
+        heading: clean(unhashed(hash[2])),
+        level: hash[1].length,
+        line: i,
+        from: i,
+      });
       return;
     }
     // A line underlined with === or --- is a heading too.
@@ -71,7 +85,9 @@ function sections(text: string): Section[] {
   const lines = text.split(LINES);
   const found = headings(lines);
   return found.map((each, i) => {
-    const next = found.slice(i + 1).find((later) => later.level <= each.level);
+    let at = i + 1;
+    while ((found[at]?.level ?? 0) > each.level) at++;
+    const next = found[at];
     return {
       heading: each.heading,
       level: each.level,
@@ -99,8 +115,7 @@ function fits(heading: string, part: Part): number {
 
 /** Headings with nothing under them but more headings don't count as an answer. */
 const hasWords = (body: string) =>
-  body
-    .replace(/<!--[\s\S]*?-->/g, "")
+  without(body, "<!--", "-->")
     .split(/\r?\n/)
     .some((line) => /[\p{L}\p{N}]/u.test(line) && !/^\s{0,3}#{1,6}\s/.test(line));
 

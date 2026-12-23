@@ -1,5 +1,6 @@
 import { inflateRawSync } from "node:zlib";
 import type { DesignFile } from "./intake.ts";
+import { between, without } from "./scan.ts";
 
 // Turns an uploaded file into text. Everything in it is data from outside, so sizes are capped,
 // nothing in it runs, and nothing it links to is fetched.
@@ -7,6 +8,9 @@ import type { DesignFile } from "./intake.ts";
 /** What a design can be sent in as. */
 export const DESIGN_FILE_TYPES = [".md", ".txt", ".docx", ".mmd", ".drawio", ".svg"] as const;
 export const DESIGN_LIMITS = { files: 20, bytes: 10_000_000, text: 400_000 } as const;
+
+/** The most any one file may unpack to, all its pages together. */
+const UNPACKED = 20_000_000;
 
 /** The file can't be read, in words for the person who sent it. */
 export class Unreadable extends Error {}
@@ -20,6 +24,21 @@ const decode = (bytes: Uint8Array, name: string) => {
 };
 
 export function readDesignFile(name: string, bytes: Uint8Array): DesignFile {
+  const found = read(name, bytes);
+  // Half a character, or none, can't be stored. A file can spell either one out.
+  const file = {
+    ...found,
+    text: found.text.replaceAll("\0", "").replace(/\p{Surrogate}/gu, "\ufffd"),
+  };
+  if (file.text.length > DESIGN_LIMITS.text) {
+    throw new Unreadable(
+      `${name} is too long to review as one design. Send only the design itself.`,
+    );
+  }
+  return file;
+}
+
+function read(name: string, bytes: Uint8Array): DesignFile {
   const type = /\.[a-z]+$/.exec(name.toLowerCase())?.[0] ?? "";
   switch (type) {
     case ".md":
@@ -55,7 +74,7 @@ const unescape = (text: string) =>
     return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : "";
   });
 const untag = (html: string) =>
-  unescape(unescape(html).replace(/<[^>]*>/g, " "))
+  unescape(unescape(html).replace(/<[^<>]*>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 
@@ -80,7 +99,7 @@ function wordText(bytes: Uint8Array, name: string): string {
         xml =
           method === 0
             ? packed.toString("utf8")
-            : inflateRawSync(packed, { maxOutputLength: 20_000_000 }).toString("utf8");
+            : inflateRawSync(packed, { maxOutputLength: UNPACKED }).toString("utf8");
       } catch {
         throw broken();
       }
@@ -93,11 +112,11 @@ function wordText(bytes: Uint8Array, name: string): string {
     .split("</w:p>")
     .map((paragraph) => {
       const words = unescape(
-        paragraph
-          .replace(/<w:(tab|br)\b[^>]*\/>/g, " ")
+        ["instrText", "delText"]
+          .reduce((text, tag) => without(text, `<w:${tag}`, `</w:${tag}>`), paragraph)
+          .replace(/<w:(tab|br)\b[^<>]*>/g, " ")
           .replace(/<\/w:tc>/g, " | ")
-          .replace(/<w:(instrText|delText)\b[\s\S]*?<\/w:\1>/g, "")
-          .replace(/<[^>]*>/g, ""),
+          .replace(/<[^<>]*>/g, ""),
       ).trim();
       const level = /<w:pStyle w:val="Heading([1-6])"/.exec(paragraph)?.[1];
       return words && level ? `${"#".repeat(Number(level))} ${words}` : words;
@@ -112,18 +131,20 @@ const attribute = (tag: string, name: string) =>
 /** A draw.io file as lines: each box by its words, and each arrow as "from to to". */
 function drawioText(xml: string, name: string): string {
   // A page can be squashed: base64 of deflated, URL-encoded XML.
-  const pages = [...xml.matchAll(/<diagram\b[^>]*>([^<]+)<\/diagram>/g)].map(([, packed = ""]) => {
+  let room = UNPACKED;
+  const pages = [...xml.matchAll(/<diagram\b[^<>]*>([^<]+)<\/diagram>/g)].map(([, packed = ""]) => {
     try {
       const open = inflateRawSync(Buffer.from(packed.trim(), "base64"), {
-        maxOutputLength: 20_000_000,
+        maxOutputLength: Math.max(1, room),
       });
+      room -= open.length;
       return decodeURIComponent(open.toString("latin1"));
     } catch {
       throw new Unreadable(`${name} has a page that can't be read. Save it uncompressed.`);
     }
   });
   const cells = [
-    ...(pages.join("\n") + xml).matchAll(/<(?:mxCell|object|UserObject)\b[^>]*>/g),
+    ...(pages.join("\n") + xml).matchAll(/<(?:mxCell|object|UserObject)\b[^<>]*>/g),
   ].map(([tag]) => ({
     id: attribute(tag, "id"),
     label: untag(attribute(tag, "value") || attribute(tag, "label")),
@@ -142,9 +163,7 @@ function drawioText(xml: string, name: string): string {
 
 /** An SVG's words. Its lines and shapes don't say what connects to what, so only words count. */
 function svgText(xml: string, name: string): string {
-  const lines = [...xml.matchAll(/<(text|title|desc)\b[^>]*>([\s\S]*?)<\/\1>/g)]
-    .map(([, , inside = ""]) => untag(inside))
-    .filter(Boolean);
+  const lines = between(xml, ["text", "title", "desc"]).map(untag).filter(Boolean);
   if (!lines.length) {
     throw new Unreadable(`${name} has no words in it. Send the diagram with its text as text.`);
   }

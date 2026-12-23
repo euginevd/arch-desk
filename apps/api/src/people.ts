@@ -226,6 +226,8 @@ export function people(db: Db) {
         await find(orgId, id, tx);
         await tx.query("DELETE FROM enrolments WHERE person_id = $1 AND used_at IS NULL", [id]);
         const gone = await tx.query("DELETE FROM passkeys WHERE person_id = $1 RETURNING id", [id]);
+        // A lost device may still be signed in.
+        await tx.query("UPDATE people SET sessions_from = now() WHERE id = $1", [id]);
         if (gone.rows.length) {
           const detail = { person: id, passkeys: gone.rows.length };
           await keys.audit({ orgId, actorId: byId }, "person.reset", detail, tx);
