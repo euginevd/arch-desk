@@ -1,10 +1,10 @@
+import { flowchart } from "@arch-desk/diagrams";
 import { Badge, Button, EmptyState, LevelBadge, LinkButton, StatusBadge } from "@arch-desk/ui";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import type { DesignBrief, DesignFinding, ReviewedDesign } from "../../api";
 import { AgentIcon } from "../../components/AgentIcon";
 import { day } from "../../when";
-import { flowchart } from "./chart-layout";
 import { EvidenceWords, FoundBy, RuleLink } from "./FindingList";
 import type { Doing } from "./FindingPanel";
 import { Flowchart, type Pin } from "./Flowchart";

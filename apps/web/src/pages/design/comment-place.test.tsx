@@ -24,11 +24,11 @@ const TEXT = [
   "Sydney again.",
 ].join("\n");
 
-function open() {
+function open(drawn = true) {
   const { container } = render(
     <div>
       <h3>Data</h3>
-      <Markdown text={TEXT} />
+      <Markdown text={TEXT} drawn={drawn} />
     </div>,
   );
   return container.firstElementChild ?? container;
@@ -95,9 +95,14 @@ describe("words someone selects", () => {
 
   it("are nothing in a diagram, or with no letters in them", () => {
     const element = open();
-    const range = document.createRange();
-    range.selectNodeContents(element.querySelector("pre") ?? element);
-    expect(pickedIn(element, range)).toBeNull();
+    for (const [shown, diagram] of [
+      [element, "svg"],
+      [open(false), "pre"],
+    ] as const) {
+      const range = document.createRange();
+      range.selectNodeContents(shown.querySelector(diagram) ?? shown);
+      expect(pickedIn(shown, range)).toBeNull();
+    }
     expect(rangeOf(element, "...", 0)).toBeNull();
     expect(lettersOf("É-2, ﬁ").letters).toBe(letters("É-2, ﬁ"));
   });

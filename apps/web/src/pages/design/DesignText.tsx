@@ -78,6 +78,30 @@ const Section = memo(function Section({
   );
 });
 
+/** The facts the design states in its tables, so nobody has to look for them. */
+export function Facts({ facts }: { facts: ReviewedDesign["facts"] }) {
+  const { owner, technicalOwner, hosting, overseas, sensitivity, systems } = facts;
+  const rows = [
+    ["Business owner", owner],
+    ["Technical owner", technicalOwner],
+    ["Runs in", hosting],
+    ["Data overseas", overseas?.says],
+    ["Data sensitivity", sensitivity.join(", ")],
+    ["Systems", systems.join(", ")],
+  ].filter((row): row is [string, string] => Boolean(row[1]));
+  if (!rows.length) return null;
+  return (
+    <dl className="design-facts" aria-label="Key facts">
+      {rows.map(([name, says]) => (
+        <div key={name}>
+          <dt>{name}</dt>
+          <dd>{says}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 interface DesignTextProps {
   page: ReviewedDesign;
   /** The finding that's open, to mark its words. */
@@ -239,6 +263,7 @@ export function DesignText({ page, open, onOpen, comments: given }: DesignTextPr
         </p>
       )}
       {comments.error && <ErrorNotice>{comments.error}</ErrorNotice>}
+      <Facts facts={page.facts} />
       {page.textDeleted && (
         <Notice tone="info">
           The design&apos;s words and files were deleted on {day(page.textDeleted.at)}, because your

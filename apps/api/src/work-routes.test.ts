@@ -149,6 +149,7 @@ describe("the five roles", () => {
     "POST /alerts/:id/handled": ["administrator"],
     "GET /designs": ["project_team", "named_architect"],
     "POST /designs": ["project_team"],
+    "POST /designs/search": ["project_team", "named_architect"],
     "GET /designs/:id": ["project_team", "named_architect"],
     "GET /designs/:id/versions/:version/files/:sha256": ["project_team", "named_architect"],
     "POST /designs/:id/versions": ["project_team"],

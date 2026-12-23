@@ -72,8 +72,27 @@ function body(source: DesignSource, fields: Partial<NewDesign> = {}) {
   return { body: form };
 }
 
+const SearchSchema = z.object({
+  found: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      team: z.string(),
+      version: z.number(),
+      hits: z.array(z.object({ section: z.string(), heading: z.string(), snippet: z.string() })),
+    }),
+  ),
+  leftOut: z.number(),
+  searched: z.number(),
+  textGone: z.number(),
+});
+/** The designs these words are in, and where. */
+export type DesignSearch = z.infer<typeof SearchSchema>;
+
 export function createDesigns(call: Call) {
   return {
+    search: async (words: string) =>
+      SearchSchema.parse(await call("/designs/search", { method: "POST", json: { words } })),
     list: async () => z.array(DesignSummarySchema).parse(await call("/designs")),
     submit: async (design: NewDesign, source: DesignSource) =>
       ReceivedSchema.parse(await call("/designs", { method: "POST", ...body(source, design) })),
