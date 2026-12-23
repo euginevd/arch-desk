@@ -130,7 +130,7 @@ export function engine(
 export const past = (db: Db, days: number) =>
   db.query(
     `UPDATE design_reviews SET created_at = created_at - $1 * interval '1 day'
-      WHERE status NOT IN ('signed', 'sent-back')`,
+      WHERE status NOT IN ('signed', 'sent-back', 'rejected')`,
     [days],
   );
 

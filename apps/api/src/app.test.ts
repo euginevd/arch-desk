@@ -81,6 +81,7 @@ describe("demo sign-in", () => {
         "reviews.load",
         "findings.claim-fixed",
         "findings.ask",
+        "conditions.evidence",
         "rules.read",
         "testing.read",
         "testing.connect",

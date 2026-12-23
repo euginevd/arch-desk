@@ -253,7 +253,7 @@ async function signingAndDesk(page: Page) {
   await page.getByRole("textbox", { name: "Your reasons" }).waitFor();
   await axe(page, "signing (laptop)");
   await page.goto(`${WEB}/app/#/designs/D-0006`);
-  await page.getByRole("link", { name: "Review and sign" }).waitFor();
+  await page.getByRole("link", { name: "Review and decide" }).waitFor();
   const tabs = page.getByRole("main").getByRole("tab");
   for (const tab of await tabs.all()) {
     await tab.click();

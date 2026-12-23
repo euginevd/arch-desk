@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { statusOf } from "../../../api/src/board";
 import {
   ApiError,
+  type DecisionsApi,
   type Draft,
   type DraftsApi,
   type FindingQuestions,
@@ -11,6 +12,7 @@ import {
   type Standards,
   type Wrote,
 } from "../api";
+import { aCondition, fakeDecisions } from "../test-utils/decisions";
 import {
   agents,
   decision,
@@ -44,11 +46,16 @@ async function openPage(
   fakes: Partial<ReviewApi> = {},
   path = "designs/D-1",
   drafts: Partial<DraftsApi> = {},
+  decisions: Partial<DecisionsApi> = {},
 ) {
   const server = { page };
   const open = vi.fn<ReviewApi["open"]>(() => Promise.resolve({ page: server.page, tag: '"t"' }));
   at(path);
-  const { unmount } = openApp(me, { review: { open, ...fakes }, drafts });
+  const { unmount } = openApp(me, {
+    review: { open, ...fakes },
+    drafts,
+    decisions: fakeDecisions(decisions),
+  });
   const title = path.endsWith("/sign") ? "Your decision" : page.name;
   await screen.findByRole("heading", { name: title, level: 1 });
   return { server, open, unmount };
@@ -509,8 +516,8 @@ describe("the decision", () => {
     const sign = screen.getByRole("button", { name: "Sign as Alex Reid" });
     expect(sign).toBeDisabled();
     expect(sign).toHaveAccessibleDescription(`It can't be signed yet. ${HIGH_OPEN}`);
-    fireEvent.click(screen.getByRole("radio", { name: /Send back/ }));
-    press("Send back");
+    fireEvent.click(screen.getByRole("radio", { name: /Request changes/ }));
+    press("Request changes");
     await waitFor(() => {
       expect(decide).toHaveBeenCalledWith("DR-0001", {
         result: "send-back",
@@ -518,7 +525,77 @@ describe("the decision", () => {
         revision: 1,
       });
     });
-    expect(await screen.findByText("Sent Case summaries back to the project team")).toBeVisible();
+    expect(await screen.findByText("Requested changes to Case summaries")).toBeVisible();
+  });
+
+  it("rejects one that shouldn't go ahead, with a reason, whatever is still open", async () => {
+    const decide = ok();
+    await openPage(
+      alex,
+      design({ decision: decision({ blocks: [{ reason: "high-open", message: HIGH_OPEN }] }) }),
+      { decide },
+      SIGN,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: /^Reject/ }));
+    const sign = screen.getByRole("button", { name: "Reject and sign as Alex Reid" });
+    expect(sign).toBeDisabled();
+    expect(screen.queryByText(HIGH_OPEN)).toBeNull();
+    type("Why it shouldn't go ahead", "We already have one of these.");
+    fireEvent.click(sign);
+    await waitFor(() => {
+      expect(decide).toHaveBeenCalledWith("DR-0001", {
+        result: "reject",
+        reasons: "We already have one of these.",
+        revision: 1,
+      });
+    });
+    expect(await screen.findByText("Rejected Case summaries, signed in your name")).toBeVisible();
+  });
+
+  it("shows the team a rejected design and why, with no revised design to submit", async () => {
+    const decided = { by: "Alex Reid", at: "2026-12-21T01:00:00Z", reasons: "We have one." };
+    await openPage(
+      sam,
+      design({
+        review: review({ status: "rejected" }),
+        decision: decision({ status: "rejected", decided }),
+      }),
+      {},
+      "requests/D-1",
+    );
+    const verdict = await screen.findByRole("complementary");
+    expect(verdict).toHaveTextContent("Rejected by Alex Reid");
+    expect(verdict).toHaveTextContent("We have one.");
+    expect(screen.queryByRole("button", { name: /revised design|Address/ })).toBeNull();
+  });
+
+  it("follows an approved design's conditions, and takes the team's evidence", async () => {
+    const giveEvidence = vi.fn(() => Promise.resolve());
+    const followed = aCondition({ decisionId: "DR-0001", text: "Test a restore" });
+    await openPage(
+      sam,
+      design({
+        review: review({ status: "signed" }),
+        decision: decision({
+          status: "signed",
+          decided: { by: "Alex Reid", at: "2026-12-21T01:00:00Z", reasons: "Fine." },
+        }),
+      }),
+      {},
+      "requests/D-1",
+      {},
+      { conditionsOf: () => Promise.resolve([followed]), giveEvidence },
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Add evidence: Test a restore" }));
+    type(/What was done/, "It ran on Monday.");
+    type("Where it's kept", " CHG-1204 ");
+    press("Submit evidence");
+    await waitFor(() => {
+      expect(giveEvidence).toHaveBeenCalledWith("DR-0001", 1, {
+        note: "It ran on Monday.",
+        reference: "CHG-1204",
+      });
+    });
   });
 
   it("saves what was edited, signs that revision, then shows the record and its pack", async () => {
@@ -526,7 +603,7 @@ describe("the decision", () => {
     const decide = ok();
     const { server } = await openPage(alex, design(), { editDraft, decide }, SIGN);
     // A medium finding is open, so a plain approval isn't offered.
-    expect(screen.getByRole("radio", { name: /^Sign Not while a medium/ })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /^Approve Not while a medium/ })).toBeDisabled();
     type("Summary", "It's ready.");
     type("Still open, F-02", "Nobody owns the store yet");
     type("A shared store (chosen)", "Cheaper too.");
@@ -572,7 +649,7 @@ describe("the decision", () => {
       conditions,
       revision: 2,
     });
-    expect(screen.getByText(/Signed by Alex Reid/)).toHaveTextContent("which replaced DR-0000");
+    expect(screen.getByText(/Signed by Alex Reid/)).toHaveTextContent("which superseded DR-0000");
     expect(screen.queryByRole("button", { name: /sign/i })).not.toBeInTheDocument();
   });
 
@@ -740,11 +817,11 @@ describe("the brief", () => {
       "href",
       "#/decisions/DR-0009",
     );
-    expect(screen.getByRole("link", { name: "Send back" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Request changes" })).toHaveAttribute(
       "href",
       "#/designs/D-1/sign/send-back",
     );
-    fireEvent.click(screen.getByRole("link", { name: "Review and sign" }));
+    fireEvent.click(screen.getByRole("link", { name: "Review and decide" }));
     expect(await screen.findByRole("heading", { name: "Your decision" })).toBeInTheDocument();
   });
 
@@ -754,7 +831,7 @@ describe("the brief", () => {
     expect(screen.getByRole("list", { name: "Findings" })).toBeInTheDocument();
     unmount();
     await openPage(alex, design({ version: 2 }), down, "designs/D-1/1");
-    expect(screen.queryByRole("link", { name: "Review and sign" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Review and decide" })).toBeNull();
   });
 });
 
@@ -1178,9 +1255,9 @@ describe("reviewing it", () => {
   it("recommends a decision, and can't sign", async () => {
     const recommend = vi.fn<ReviewApi["recommend"]>(() => Promise.resolve());
     await openPage(noah, design(), { recommend });
-    expect(screen.queryByRole("link", { name: /Review and sign/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Review and decide/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Accept until a date" })).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "Send back" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Request changes" }));
     type("Why", " Mask the references first. ");
     press("Send to the approver");
     await screen.findByText("Sent to the approver");
@@ -1230,7 +1307,7 @@ describe("reviewing it", () => {
     for (const path of ["designs/D-1", SIGN]) {
       const { unmount } = await openPage(alex, page, {}, path);
       const box = screen.getByRole("region", { name: "What reviewers say" });
-      expect(box).toHaveTextContent("Noah Williams recommends signing");
+      expect(box).toHaveTextContent("Noah Williams recommends approving it");
       expect(box).toHaveTextContent("Good to go.");
       unmount();
     }

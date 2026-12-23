@@ -486,10 +486,15 @@ describe("the register", () => {
       const lines = csv.text.trimEnd().split("\r\n");
       expect(lines).toHaveLength(2);
       expect(lines[0]).toBe(
-        "system,decision,result,signed by,signed on,team,rules version,agents,status,reviewed in,note",
+        "record,design,design id,design version,business domain,outcome,record status,signatory,signed on,rationale,conditions,exceptions,superseded by,standards version,AI team,agents,reviewed in,note,record SHA-256,evidence pack SHA-256",
       );
       expect(lines[1]).toMatch(
-        /^"'=HYPERLINK\(""http:\/\/x"",""y""\)",Design,Approve with conditions,Alex Reid,\d{4}-\d\d-\d\d,Architecture Team,3,[a-z@0-9. -]+,Signed,arch-desk,$/,
+        /^DR-\d+,"'=HYPERLINK\(""http:\/\/x"",""y""\)",D-\d+,1,[^,]+,Approved with conditions,Signed,Alex Reid,\d{4}-\d\d-\d\d,/,
+      );
+      // Why, what's still owed and by whom, and the prints that show nothing was changed.
+      expect(lines[1]).toMatch(/1\. .+ Owner: .+\. Due: \d{4}-\d\d-\d\d\. Outstanding\./);
+      expect(lines[1]).toMatch(
+        /,Architecture Team,[a-z@0-9. -]+,arch-desk,,[0-9a-f]{64},[0-9a-f]{64}$/,
       );
     }
     expect(
@@ -601,10 +606,33 @@ describe("exceptions", () => {
       { kind: "fix-asked", from: "Alex Reid", detail: "Before March, please." },
     ]);
     expect((await app.call<Home>("p-ana", "GET", "/home")).body.projectTeam?.waiting).toEqual([]);
+    const own = (person: string) =>
+      app.call("p-alex", "PUT", `/exceptions/${exception}/owner`, { person });
+    // Whoever approved the exception can't own its risk as well.
+    expect((await own("p-alex")).status).toBe(409);
+    expect((await own("p-nobody")).status).toBe(404);
+    expect((await own("p-tom")).status).toBe(204);
     await app.call("p-alex", "POST", `/exceptions/${exception}/extend`, { reason: "It slipped." });
     expect(await all()).toMatchObject([
       { extends: exception, fixAsked: { by: "Alex Reid", note: "Before March, please." } },
     ]);
+  });
+
+  it("close once the gap is fixed, with what showed it, and only after the signature", async () => {
+    const { decision } = await drafted([good.finding]);
+    const { exception } = (await accept(decision)).body;
+    const close = () =>
+      app.call("p-alex", "POST", `/exceptions/${exception}/close`, { reason: "Each has a login." });
+    expect((await close()).status).toBe(409);
+    await sign(decision, { result: "approve", conditions: [] });
+    expect((await close()).status).toBe(204);
+    expect((await close()).status).toBe(409);
+    expect(await all()).toMatchObject([
+      { state: "closed", closed: { by: "Alex Reid", reason: "Each has a login." } },
+    ]);
+    const csv = (await app.call("p-alex", "GET", "/decisions/export")).text;
+    expect(csv).toContain("Risk owner: not named.");
+    expect(csv).toContain("Each has a login.");
   });
 
   it("don't cover a signature once they've ended", async () => {

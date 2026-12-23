@@ -390,7 +390,12 @@ describe("a card to confirm", () => {
   const { decision, design, revision, words } = SIGN;
   const back = { decision, design, revision, words };
   it.each<[DeskAction, string, string, string]>([
-    [{ ...back, kind: "send-back" }, "Send Travel claims back?", "Send it back", "Sent back"],
+    [
+      { ...back, kind: "send-back" },
+      "Request changes to Travel claims?",
+      "Request changes",
+      "Changes requested",
+    ],
     [
       {
         kind: "ask-fix",

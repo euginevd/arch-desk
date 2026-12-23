@@ -7,12 +7,15 @@ export const STATUS: Record<RecordStatus, string> = {
   "sent-back": "Closed",
   signed: "Signed",
   superseded: "Superseded",
+  // Rejecting is signed like any other decision. That it was rejected is its outcome.
+  rejected: "Signed",
 };
 
 export const RESULT = {
   approve: { tone: "good", label: "Approved" },
   "approve-with-conditions": { tone: "warn", label: "Approved with conditions" },
   "send-back": { tone: "warn", label: "Changes requested" },
+  reject: { tone: "bad", label: "Rejected" },
 } as const;
 
 /** The outcome. An old record's is grey, because it isn't in force. */

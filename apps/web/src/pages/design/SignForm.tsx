@@ -211,7 +211,8 @@ function Exceptions({
 const CHOICE = {
   approve: "As it is, with nothing to follow up",
   "approve-with-conditions": "They build it, and meet each one by its date",
-  "send-back": "They fix it and send a new version",
+  "send-back": "They change it and submit a revised design",
+  reject: "It doesn't go ahead. It takes no revised design",
 } as const;
 
 interface SignFormProps {
@@ -281,7 +282,9 @@ function Form({
   /** The draft moved on after these words were loaded, and there are words here to lose. */
   const theirs = decision.revision > base && dirty ? says : null;
   const { blocks } = decision;
-  const blocked = result !== "send-back" && blocks.length > 0;
+  // Going ahead has to wait for these. Asking for changes or rejecting doesn't.
+  const goesAhead = result === "approve" || result === "approve-with-conditions";
+  const blocked = goesAhead && blocks.length > 0;
 
   const takeTheirs = () => {
     setWords(wordsOf(says));
@@ -366,10 +369,14 @@ function Form({
       return;
     }
     void run(async () => {
-      if (result === "send-back") {
+      if (result === "send-back" || result === "reject") {
         const revision = await save();
         await api.decide(decision.id, { result, reasons: reasons.trim(), revision });
-        await onDecided(`Sent ${page.name} back to the project team`);
+        await onDecided(
+          result === "reject"
+            ? `Rejected ${page.name}, signed in your name`
+            : `Requested changes to ${page.name}`,
+        );
         return;
       }
       const conditions = result === "approve" ? [] : filled(words.conditions);
@@ -413,27 +420,29 @@ function Form({
           )}
           <fieldset className="choices sign-choices">
             <legend className="visually-hidden">Your decision</legend>
-            {(["approve", "approve-with-conditions", "send-back"] as const).map((each) => (
-              <label key={each}>
-                <input
-                  type="radio"
-                  name="result"
-                  checked={result === each}
-                  disabled={each === "approve" && medium}
-                  onChange={() => {
-                    setResult(each);
-                  }}
-                />
-                <b>{RESULT[each]}</b>{" "}
-                <small>
-                  {each === "approve" && medium
-                    ? "Not while a medium finding is open"
-                    : says.result === each
-                      ? "The Chief reviewer suggests this"
-                      : CHOICE[each]}
-                </small>
-              </label>
-            ))}
+            {(["approve", "approve-with-conditions", "send-back", "reject"] as const).map(
+              (each) => (
+                <label key={each}>
+                  <input
+                    type="radio"
+                    name="result"
+                    checked={result === each}
+                    disabled={each === "approve" && medium}
+                    onChange={() => {
+                      setResult(each);
+                    }}
+                  />
+                  <b>{RESULT[each]}</b>{" "}
+                  <small>
+                    {each === "approve" && medium
+                      ? "Not while a medium finding is open"
+                      : says.result === each
+                        ? "The Chief reviewer suggests this"
+                        : CHOICE[each]}
+                  </small>
+                </label>
+              ),
+            )}
           </fieldset>
           {result === "approve-with-conditions" && (
             <Conditions
@@ -445,9 +454,15 @@ function Form({
               }}
             />
           )}
-          <Exceptions findings={review.findings} onAccept={onAccept} />
+          {result !== "reject" && <Exceptions findings={review.findings} onAccept={onAccept} />}
           <Field
-            label={result === "send-back" ? "What has to change, and why" : "Your reasons"}
+            label={
+              result === "send-back"
+                ? "What has to change, and why"
+                : result === "reject"
+                  ? "Why it shouldn't go ahead"
+                  : "Your reasons"
+            }
             hint={`They go on the record in your name, and ${page.submittedBy.name} sees them.`}
           >
             <Textarea
@@ -459,7 +474,7 @@ function Form({
               }}
             />
           </Field>
-          {!reasons && (
+          {!reasons && result !== "reject" && (
             <LinkButton
               className="sign-start"
               onClick={() => {
@@ -550,7 +565,7 @@ function Form({
             reasons={reasons.trim()}
             conditions={result === "approve-with-conditions" ? filled(words.conditions) : []}
           />
-          {blocks.length > 0 && result !== "send-back" && (
+          {blocked && (
             <Notice tone="warn" id="why-not">
               <b>It can&apos;t be signed yet.</b>
               {blocks.map((block) => (
@@ -576,7 +591,11 @@ function Form({
                 (result === "approve-with-conditions" && !filled(words.conditions).length)
               }
             >
-              {result === "send-back" ? "Send back" : `Sign as ${name}`}
+              {result === "send-back"
+                ? "Request changes"
+                : result === "reject"
+                  ? `Reject and sign as ${name}`
+                  : `Sign as ${name}`}
             </Button>
             {dirty && (
               <Button type="submit" value="save" variant="secondary" disabled={off}>
@@ -585,7 +604,7 @@ function Form({
             )}
             <small>
               {result === "send-back"
-                ? "The findings stay on the record. A new version starts again at intake."
+                ? "The findings stay on the record. The revised design starts again at intake."
                 : "Signing locks this record."}
             </small>
           </div>

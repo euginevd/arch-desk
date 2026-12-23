@@ -523,15 +523,15 @@ function cardWords(action: DeskAction, name: string) {
       };
     case "send-back":
       return {
-        title: `Send ${system} back?`,
+        title: `Request changes to ${system}?`,
         body: (
           <>
-            This records <strong>Send back</strong> in your name. The project team changes the
-            design and submits it again.
+            This records <strong>Changes requested</strong> in your name. The project team changes
+            the design and submits it again.
           </>
         ),
         label: "What the team will read",
-        button: "Send it back",
+        button: "Request changes",
       };
     case "ask-fix":
       return {
@@ -553,7 +553,7 @@ function doneWords(action: DeskAction): { title: string; detail: string } {
     case "sign":
       return { title: "Signed", detail: `${action.design.name}, ${RESULT[action.result]}` };
     case "send-back":
-      return { title: "Sent back", detail: action.design.name };
+      return { title: "Changes requested", detail: action.design.name };
     case "ask-fix":
       return { title: "Asked for the fix", detail: `${action.team}, on ${action.design.name}` };
   }

@@ -38,6 +38,7 @@ export const RECOMMENDATION: Record<DesignResult, string> = {
   approve: "The Chief reviewer recommends approval.",
   "approve-with-conditions": "The Chief reviewer recommends approval with conditions.",
   "send-back": "The Chief reviewer recommends changes.",
+  reject: "The Chief reviewer recommends rejecting it.",
 };
 
 /** "4 working days left". */

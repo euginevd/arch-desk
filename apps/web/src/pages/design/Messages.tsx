@@ -72,7 +72,9 @@ function done({ review, decision }: ReviewedDesign, onOpen: Open): Said[] {
       key: "decided",
       at: decided.at,
       who: decided.by,
-      does: decision.status === "sent-back" ? "sent it back" : "signed it",
+      does:
+        { "sent-back": "requested changes", rejected: "rejected it" }[decision.status as string] ??
+        "signed it",
       words: <p>{decided.reasons}</p>,
     });
   }

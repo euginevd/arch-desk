@@ -222,8 +222,18 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "miss.record": (d) => `Recorded a problem the agents missed on design ${text(d.design)}`,
   "exception.ask-fix": (d) =>
     `Asked for the fix behind exception ${text(d.exception)} on design ${text(d.design)}`,
+  "condition.owner": (d) =>
+    `Named ${text(d.owner)} as accountable for condition ${text(d.condition)} of ${text(d.decision)}`,
+  "condition.evidence": (d) =>
+    `Gave evidence for condition ${text(d.condition)} of ${text(d.decision)} on design ${text(d.design)}`,
+  "condition.ask-more": (d) =>
+    `Asked for more evidence on condition ${text(d.condition)} of ${text(d.decision)}`,
+  "exception.owner": (d) =>
+    `Named ${text(d.owner)} as the risk owner of exception ${text(d.exception)}`,
+  "exception.close": (d) =>
+    `Closed exception ${text(d.exception)} on design ${text(d.design)}, because its gap is fixed`,
   "condition.done": (d) =>
-    `Closed condition ${text(d.condition)} of ${text(d.decision)} on design ${text(d.design)}`,
+    `Confirmed condition ${text(d.condition)} of ${text(d.decision)} on design ${text(d.design)}`,
   "decision.recommend": (d) =>
     `Recommended an answer on ${text(d.decision)} for design ${text(d.design)}: ${result(d)}`,
   "decision.edit": (d) => `Edited the draft ${text(d.decision)} for design ${text(d.design)}`,
@@ -231,6 +241,8 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "decision.export": (d) => `Exported ${count(d.count, "signed decision")}`,
   "exception.extend": (d) => `Extended exception ${text(d.extends)} until ${day(d.endsOn)}`,
   "decision.send-back": (d) => `Sent design ${text(d.design)} back`,
+  "decision.reject": (d) =>
+    `Rejected design ${text(d.design)}, and signed ${text(d.decision)} to say so`,
   "decision.sign": (d) => `Signed ${text(d.decision)} for design ${text(d.design)}: ${result(d)}`,
 
   // Portfolio plans
