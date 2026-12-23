@@ -60,3 +60,4 @@ The owner agreed all of these on 22 and 23 December 2026. Smaller choices are ma
 | [0052](0052-keep-one-source-for-each-design.md) | Keep one source for each design |
 | [0053](0053-redraw-pictures-as-text.md) | Redraw pictures as text |
 | [0054](0054-run-three-containers.md) | Run three containers: web, app and db |
+| [0055](0055-let-a-model-help-write-before-it-reviews.md) | Let a model help write before it reviews |

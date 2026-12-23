@@ -83,6 +83,8 @@ export const ModelsSchema = z.object({
   providers: z.array(ProviderSchema),
   /** The demo answers with simple rules in code, so no model is called. */
   practice: z.boolean(),
+  /** The model that still writes in a draft then, or null. */
+  writingHelp: z.string().nullable().default(null),
   /** The one being tested now. */
   testing: ModelTestSchema.nullable(),
 });

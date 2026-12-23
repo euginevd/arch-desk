@@ -22,7 +22,9 @@ await checkDataKey(db, vault);
 const hasModel = config.PRACTICE_ANSWERS || config.ANTHROPIC_API_KEY !== undefined;
 if (config.PRACTICE_ANSWERS) {
   log("engine-practice", {
-    says: "PRACTICE_ANSWERS is on: no model is called, and nothing is spent",
+    says: config.WRITING_HELP
+      ? "PRACTICE_ANSWERS is on, and WRITING_HELP too: only the design writer calls a model"
+      : "PRACTICE_ANSWERS is on: no model is called, and nothing is spent",
   });
 } else if (!hasModel) {
   log("engine-no-model", { says: "No ANTHROPIC_API_KEY: reviews wait until one is set" });
@@ -33,6 +35,8 @@ const loop = createLoop({
   handlers: handlersFor(config, db),
   hasModel,
   concurrency: config.WORKER_CONCURRENCY,
+  // Someone may be waiting on the page for a paragraph, so it looks often.
+  pollMs: 250,
   onCheckIn: markAlive,
 });
 loop.start();

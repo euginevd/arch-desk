@@ -175,6 +175,7 @@ const DraftSchema = z.object({
   next: z.string().nullable(),
   also: z.array(z.object({ template: z.string(), why: z.string() })),
   asking: z.object({ open: z.boolean(), says: z.string().nullable() }),
+  writingHelp: z.boolean().default(false),
   ready: z.boolean(),
   updatedAt: z.string(),
 });

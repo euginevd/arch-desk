@@ -36,7 +36,7 @@ export interface SecurityView {
   keepDays: number | null;
   budget: { monthlyUsd: number | null; spentUsd: number };
   /** Whether someone has to confirm what the AI model's provider keeps before anything is sent. */
-  provider: { waiting: boolean; confirmed: boolean };
+  provider: { waiting: boolean; confirmed: boolean; writingHelp: string | null };
   /** What each kind of agent can call. */
   tools: { architects: number; assistant: number };
   /** Times the five met a planted instruction in their accuracy tests. Null: not tested yet. */
@@ -49,9 +49,15 @@ interface SecurityDeps {
   db: Db;
   provider: Provider | null;
   terms: ProviderTerms;
+  /** The model that writes in a draft while the reviews run on rules in code. */
+  writing: string | null;
 }
 
-export function securityRoutes(on: On, config: Config, { db, provider, terms }: SecurityDeps) {
+export function securityRoutes(
+  on: On,
+  config: Config,
+  { db, provider, terms, writing }: SecurityDeps,
+) {
   const kept = retention(db);
   on("GET", "/security", "workspace.manage", async (c) => {
     const { orgId } = c.get("worker");
@@ -85,6 +91,7 @@ export function securityRoutes(on: On, config: Config, { db, provider, terms }: 
       provider: {
         waiting: providers.some((each) => each.needed),
         confirmed: providers.length > 0 && providers.every((each) => each.confirmed),
+        writingHelp: writing,
       },
       tools: {
         architects: agents.reduce((total, agent) => total + agent.tools.length, 0),

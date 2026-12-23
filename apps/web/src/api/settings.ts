@@ -108,7 +108,11 @@ export const SecuritySchema = z.object({
   https: z.boolean(),
   keepDays: z.number().nullable(),
   budget: z.object({ monthlyUsd: z.number().nullable(), spentUsd: z.number() }),
-  provider: z.object({ waiting: z.boolean(), confirmed: z.boolean() }),
+  provider: z.object({
+    waiting: z.boolean(),
+    confirmed: z.boolean(),
+    writingHelp: z.string().nullable().default(null),
+  }),
   tools: z.object({ architects: z.number(), assistant: z.number() }),
   planted: z.object({ met: z.number(), followed: z.number() }).nullable(),
   reviewsAnHour: z.object({ each: z.number(), all: z.number() }),

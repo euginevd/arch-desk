@@ -3,6 +3,12 @@
 import { createLoop, type Loop } from "@arch-desk/api/loop";
 import { startDemo } from "@arch-desk/api/demo";
 import { AML_AGENTS } from "@arch-desk/api/demo-data";
+import {
+  DESIGN_CHECKER,
+  DESIGN_WRITER,
+  designWriter,
+  FINDING_FIXER,
+} from "@arch-desk/api/draft-writer";
 import type { DraftView } from "@arch-desk/api/drafts";
 import { engineStatus } from "@arch-desk/api/jobs";
 import { memoryStore } from "@arch-desk/api/files";
@@ -10,7 +16,7 @@ import { testDb } from "@arch-desk/api/testing";
 import { workApp } from "@arch-desk/api/testing-work";
 import { afterEach, expect, it, vi } from "vitest";
 import { loadConfig } from "./config.ts";
-import { handlersFor } from "./handlers.ts";
+import { handlersFor, writerFor } from "./handlers.ts";
 import { PRACTICE, SAYS } from "./practice.ts";
 
 const env = {
@@ -66,6 +72,21 @@ it("writes a design into the template, checks it in private and sends it", async
   expect(looked.check?.points.map((each) => each.title)).toContain("Nobody owns the stored data");
   // It's Sam's alone.
   expect((await call("p-alex", "GET", `/drafts/${draft.id}`)).status).toBe(403);
+});
+
+it("hands the real model to the design writer alone, and only when it's switched on", () => {
+  const key = { ANTHROPIC_API_KEY: "not-a-key" };
+  const on = (over: object, name: string) => {
+    const model = writerFor(loadConfig({ ...env, ...over }))({ ...designWriter(), name });
+    return typeof model === "string" ? model : model.modelId;
+  };
+  const help = { ...key, WRITING_HELP: "true" };
+  expect(on(help, DESIGN_WRITER)).toBe(designWriter().model);
+  for (const name of [FINDING_FIXER, DESIGN_CHECKER, "design-rewriter", "security-architect"]) {
+    expect(on(help, name)).toBe(PRACTICE);
+  }
+  expect(on(key, DESIGN_WRITER)).toBe(PRACTICE);
+  expect(() => loadConfig({ ...env, WRITING_HELP: "true" })).toThrow(/needs ANTHROPIC_API_KEY/);
 });
 
 it("is only for a demo", () => {
