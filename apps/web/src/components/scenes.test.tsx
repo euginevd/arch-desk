@@ -1,5 +1,5 @@
 import { act, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { TEAMS } from "../teams";
 import { JourneyScene } from "./JourneyScene";
 import { ModelScene } from "./ModelScene";
@@ -17,7 +17,7 @@ const says = (box: HTMLElement) => box.querySelector(".scene-says")?.textContent
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe.each(SCENES)("$last", ({ Scene, first, last }) => {
@@ -40,23 +40,25 @@ describe.each(SCENES)("$last", ({ Scene, first, last }) => {
     expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
   });
 
-  describe("moving", () => {
-    beforeEach(() => {
-      vi.useFakeTimers();
-      reducedMotion(false);
+  it("tells the story in order, then starts again", () => {
+    reducedMotion(false);
+    vi.spyOn(performance, "now").mockReturnValue(0);
+    let draw: FrameRequestCallback = () => undefined;
+    vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback) => {
+      draw = next;
+      return 1;
     });
-    it("tells the story in order, then starts again", () => {
-      const { container } = render(<Scene />);
-      const heard = [says(container)];
-      for (let at = 0; at < 17_500; at += 250) {
-        act(() => {
-          vi.advanceTimersByTime(250);
-        });
-        const now = says(container);
-        if (now !== heard.at(-1)) heard.push(now);
-      }
-      expect(heard).toHaveLength(7);
-      expect([heard[0], heard[5], heard[6]]).toEqual([first, last, first]);
-    });
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    const { container } = render(<Scene />);
+    const heard = [says(container)];
+    for (let at = 0; at < 17_500; at += 250) {
+      act(() => {
+        draw(at);
+      });
+      const now = says(container);
+      if (now !== heard.at(-1)) heard.push(now);
+    }
+    expect(heard).toHaveLength(7);
+    expect([heard[0], heard[5], heard[6]]).toEqual([first, last, first]);
   });
 });
