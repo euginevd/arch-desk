@@ -13,7 +13,7 @@ describe("addresses", () => {
     });
     // Two sections of Settings that have a page of their own now.
     expect(parseRoute("#/settings/audit")).toEqual({ page: "audit", path: [] });
-    expect(parseRoute("#/settings/rules")).toEqual({ page: "standards", path: ["connection"] });
+    expect(parseRoute("#/settings/rules")).toEqual({ page: "connections", path: [] });
     expect(href("designs", "a/b")).toBe("#/designs/a%2Fb");
   });
 

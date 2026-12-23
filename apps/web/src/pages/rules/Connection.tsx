@@ -12,7 +12,11 @@ import "./rules.css";
 import "./connection.css";
 
 /** The rules repo and its versions. An administrator connects it, and a rules owner publishes. */
-export function RulesConnection({ api, me }: PageProps) {
+export function RulesConnection({
+  api,
+  me,
+  onChanged,
+}: PageProps & { onChanged?: () => Promise<unknown> }) {
   const { data, error, reload } = useLoaded(api.rules.setUp);
   const [changing, setChanging] = useState(false);
   const [checking, setChecking] = useState<number | null>(null);
@@ -31,7 +35,7 @@ export function RulesConnection({ api, me }: PageProps) {
       installUrl={installUrl}
       onConnect={async (repo, branch) => {
         const made = await api.rules.connect(repo, branch);
-        await reload();
+        await Promise.all([reload(), onChanged?.()]);
         setChanging(false);
         setDone(`Connected ${made.repo}. Sync it to load its rules.`);
       }}

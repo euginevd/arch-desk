@@ -1,8 +1,8 @@
 import { AppShell, PageHeader } from "@arch-desk/ui";
-import { SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { adminPlace, adminSections } from "../admin";
 import type { Api, Me } from "../api";
-import { barFor, firstPage, MENU, pageFor, SETTINGS } from "../menu";
+import { barFor, firstPage, MENU, pageFor } from "../menu";
 import { href, type Route } from "../route";
 import { PORTAL_IDS, type PortalId, PORTALS, portalsOf } from "../portals";
 import { useUnread } from "../use-unread";
@@ -42,9 +42,12 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   const [picked, setPicked] = useState<PortalId>(portals[0] ?? "architect");
   const portal = !page || page.portals.includes(picked) ? picked : (page.portals[0] ?? picked);
   if (portal !== picked) setPicked(portal);
-  const searchable = [...MENU, SETTINGS].filter(
-    (each) => each.portals.includes(portal) && each.shows(me),
-  );
+  const sections = portal === "admin" ? adminSections(me) : [];
+  const place = page && portal === "admin" ? adminPlace(sections, route) : undefined;
+  const searchable =
+    portal === "admin"
+      ? sections.flatMap(({ pages }) => pages.map(({ label, at }) => ({ id: at.join("/"), label })))
+      : MENU.filter((each) => each.portals.includes(portal) && each.shows(me));
   // Someone who came in by another portal's door goes to their own. A design has a page in two.
   const twin = twinOf(route);
   const instead = page
@@ -74,9 +77,10 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   const inbox = portal === "requester" && me.can.includes("messages.read");
   const { unread, look: onRead } = useUnread(api.messages.list, inbox);
 
+  const title = place?.page.label ?? page?.label ?? "No page here";
   useEffect(() => {
-    document.title = `${page?.label ?? "No page here"} · ${PORTALS[portal].name}`;
-  }, [page, portal]);
+    document.title = `${title} · ${PORTALS[portal].name}`;
+  }, [title, portal]);
 
   return (
     <>
@@ -100,29 +104,32 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             />
           )
         }
-        nav={barFor(portal, me).map(({ id, label, icon }) => ({
-          ...{ id, label, icon, href: href(id) },
-          ...(id === "requests" && unread.length > 0 && { count: unread.length, counts: "unread" }),
-        }))}
-        current={route.page}
+        nav={
+          portal === "admin"
+            ? sections.map(({ id, label, icon, pages: [first] }) => ({
+                ...{ id, label, icon },
+                href: href(...(first?.at ?? [])),
+              }))
+            : barFor(portal, me).map(({ id, label, icon }) => ({
+                ...{ id, label, icon, href: href(id) },
+                ...(id === "requests" &&
+                  unread.length > 0 && { count: unread.length, counts: "unread" }),
+              }))
+        }
+        current={place?.section.id ?? route.page}
+        pages={
+          place && {
+            label: place.section.label,
+            items: place.section.pages.map(({ label, at }) => ({
+              ...{ id: at.join("/"), label },
+              href: href(...at),
+            })),
+            current: place.page.at.join("/"),
+          }
+        }
         // The requester's Home is all about the chat, and so is a draft, so a second way in isn't needed.
         assistant={route.page !== "requester" && <AskDeskButton desk={desk} />}
-        user={
-          <>
-            {portal === "admin" && SETTINGS.shows(me) && (
-              <a
-                className="icon-button"
-                href={href(SETTINGS.id)}
-                aria-label={SETTINGS.label}
-                title={SETTINGS.label}
-                aria-current={route.page === SETTINGS.id ? "page" : undefined}
-              >
-                <SlidersHorizontal size={18} strokeWidth={1.75} aria-hidden="true" />
-              </a>
-            )}
-            <PersonMenu api={api.session} me={me} onMe={onMe} onSignedOut={onSignedOut} />
-          </>
-        }
+        user={<PersonMenu api={api.session} me={me} onMe={onMe} onSignedOut={onSignedOut} />}
       >
         {page ? (
           // Someone else signing in starts every page afresh.

@@ -1,5 +1,5 @@
 // The shared parts. Styles come from "@arch-desk/ui/styles.css", once, in the app's entry file.
-export { AppShell, type NavItem } from "./AppShell";
+export { AppShell, type NavItem, type PageBar } from "./AppShell";
 export { AssistantMark } from "./AssistantMark";
 export { Avatar, initials } from "./Avatar";
 export { Badge, type Level, LevelBadge, type Status, StatusBadge, type Tone } from "./Badge";

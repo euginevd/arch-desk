@@ -56,7 +56,7 @@ const SIGNS: readonly Sign[] = [
     by: "security-architect",
     bad: /\b(as (they were )?typed|free text|as written by)\b/i,
     answered: /\b(treated|marked|handled) as data\b/i,
-    rule: /input is data|instruction/i,
+    rule: /input is data|instruction|prompt injection/i,
     finding: {
       title: "Words from outside could steer the agents",
       where: "Data",
@@ -92,7 +92,7 @@ const SIGNS: readonly Sign[] = [
   {
     by: "security-architect",
     bad: /\b(shared|one) (login|password|account)\b/i,
-    rule: /own login|own identity|one sign-in/i,
+    rule: /own login|own identity|sign-in|single sign/i,
     finding: {
       title: "People share one login",
       where: "Security",
@@ -180,7 +180,7 @@ const chief = (given: Given) =>
         const n = join.groups.length;
         const found =
           n === 0
-            ? "It found none of the few problems it looks for."
+            ? "It found none of the few problems it looks for, which isn't the same as finding nothing wrong."
             : `It found ${n === 1 ? "one problem" : `${String(n)} problems`}: ${join.groups
                 .map((each) => each.title.charAt(0).toLowerCase() + each.title.slice(1))
                 .join("; ")}.`;

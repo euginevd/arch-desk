@@ -19,16 +19,9 @@ export interface Section {
 
 const SECTIONS: readonly Section[] = [
   {
-    id: "workspace",
-    label: "Workspace",
-    line: "Your company's name and logo, as people here see them. The arch-desk name and logo stay the same.",
-    needs: "workspace.manage",
-    Section: WorkspaceSection,
-  },
-  {
     id: "teams",
-    label: "Teams and agents",
-    line: "Which teams are on, and the agents in each one.",
+    label: "Products",
+    line: "Turn each one on or off. One that's off leaves the menus and keeps its records.",
     needs: "teams.manage",
     Section: TeamsSection,
   },
@@ -38,6 +31,13 @@ const SECTIONS: readonly Section[] = [
     line: "Who can use arch-desk, and what each person can do. Nobody can sign a design they submitted.",
     needs: "people.manage",
     Section: PeopleSection,
+  },
+  {
+    id: "workspace",
+    label: "Workspace",
+    line: "Your company's name and logo, as people here see them. The arch-desk name and logo stay the same.",
+    needs: "workspace.manage",
+    Section: WorkspaceSection,
   },
   {
     id: "model",

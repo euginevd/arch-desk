@@ -71,9 +71,7 @@ describe("Agents", () => {
   });
 
   it("compares every agent's scores", async () => {
-    const { user } = open();
-    await user.click(await screen.findByRole("tab", { name: "Scores" }));
-    expect(window.location.hash).toBe("#/agents/scores");
+    open("agents/scores");
     expect(await row(/^Chief architect/)).toHaveTextContent("Passes");
     const domain = await row(/^Domain architect/);
     expect(domain).toHaveTextContent("85%17 of 20");

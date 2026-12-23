@@ -180,16 +180,18 @@ export function settingsRoutes(on: On, db: Db) {
     );
     return TEAMS.map(({ feature, ...team }) => ({
       ...team,
-      always: feature === null,
-      on: feature === null || rows.some((row) => row.feature === feature),
+      on: rows.some((row) => row.feature === feature),
     }));
   };
   on("GET", "/settings/teams", "teams.manage", async (c) => c.json(await teams(c)));
 
   on("PUT", "/settings/teams/:team", "teams.manage", async (c) => {
     const feature = FEATURES.find((each) => each === c.req.param("team"));
-    if (!feature) return c.json({ error: "No such team, or it's always on." }, 404);
+    if (!feature) return c.json({ error: "No such product." }, 404);
     const body = check(SwitchSchema, await json(c));
+    if (!body.on && !(await teams(c)).some((each) => each.on && each.id !== feature)) {
+      return c.json({ error: "One product has to stay on. Turn on another one first." }, 409);
+    }
     // With the team off nobody could stop a test that's running, so it has to end first.
     if (feature === "assurance-team" && !body.on) {
       const { rows } = await db.query(

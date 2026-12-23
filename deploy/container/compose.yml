@@ -141,6 +141,7 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-local}
       # The whole install is a demo. An older .env has the two below instead.
       DEMO: ${DEMO:-false}
+      PRACTICE_ANSWERS: ${PRACTICE_ANSWERS:-false}
       LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
       SEED_DEMO: ${SEED_DEMO:-false}
       DEMO_COMPANY: ${DEMO_COMPANY:-Reef Financial Group}

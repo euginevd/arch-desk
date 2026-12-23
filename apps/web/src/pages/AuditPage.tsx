@@ -14,7 +14,7 @@ import { Download, LockKeyhole } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { auditExport, type AuditFilter, type AuditKind, type AuditPage as Page } from "../api";
 import type { PageProps } from "../menu";
-import { go, href } from "../route";
+import { go } from "../route";
 import { useChange, useLoaded } from "../use-loaded";
 import { when } from "../when";
 import "./audit/audit.css";
@@ -48,7 +48,7 @@ function Entries({ entries }: Pick<Page, "entries">) {
 }
 
 /** Who did what, newest first. #/audit/<kind> opens one kind. There's no way to change an entry. */
-export function AuditPage({ api, me, path }: PageProps) {
+export function AuditPage({ api, path }: PageProps) {
   const kind = isKind(path[0]) ? path[0] : undefined;
   const [by, setBy] = useState("");
   const [typed, setTyped] = useState("");
@@ -86,7 +86,7 @@ export function AuditPage({ api, me, path }: PageProps) {
   return (
     <>
       <PageHeader
-        title="Audit"
+        title="Audit log"
         line="Who did what, and when."
         actions={
           <ButtonLink variant="secondary" href={auditExport(filter)} download="audit-log.csv">
@@ -95,14 +95,6 @@ export function AuditPage({ api, me, path }: PageProps) {
           </ButtonLink>
         }
       />
-      {me.can.includes("decisions.read") && (
-        <nav className="au-tabs" aria-label="Records">
-          <a href={href("audit")} aria-current="page">
-            Audit log
-          </a>
-          <a href={href("decisions")}>Decision log</a>
-        </nav>
-      )}
       <p className="au-lock">
         <LockKeyhole size={15} strokeWidth={1.8} aria-hidden="true" />
         {filters.data && `${total.toLocaleString("en-AU")} entries. `}The database refuses to change

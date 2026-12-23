@@ -67,7 +67,7 @@ describe("demo sign-in", () => {
       logo: null,
       roles: ["project_team"],
       teams: [{ id: "claims", name: "Financial crime" }],
-      features: ["assurance-team"],
+      features: ["architecture-team", "assurance-team"],
       can: [
         "home.read",
         "messages.read",

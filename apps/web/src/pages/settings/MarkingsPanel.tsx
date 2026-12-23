@@ -29,34 +29,37 @@ export function MarkingsPanel({ api }: { api: GateApi }) {
       </p>
       {loadError && <ErrorNotice>{loadError}</ErrorNotice>}
       {!data && !loadError && <Loading>Loading the markings…</Loading>}
-      {data &&
-        Object.entries(data.limits).map(([route, highest]) => (
-          <Field
-            key={route}
-            label={ROUTES[route] ?? route}
-            hint={route === data.inUse ? "In use now." : "Not connected."}
-          >
-            <Select
-              value={highest}
-              disabled={busy}
-              onChange={(event) => {
-                const next = MARKINGS.find((each) => each === event.target.value);
-                if (!next) return;
-                setDone("");
-                void run(async () => {
-                  set(await api.setMarking(route, next));
-                  setDone("Saved. It counts for anything sent from now on.");
-                });
-              }}
+      {data && (
+        <div className="markings">
+          {Object.entries(data.limits).map(([route, highest]) => (
+            <Field
+              key={route}
+              label={ROUTES[route] ?? route}
+              hint={route === data.inUse ? "In use now." : "Not connected."}
             >
-              {MARKINGS.map((each) => (
-                <option key={each} value={each}>
-                  {WORDS[each]}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        ))}
+              <Select
+                value={highest}
+                disabled={busy}
+                onChange={(event) => {
+                  const next = MARKINGS.find((each) => each === event.target.value);
+                  if (!next) return;
+                  setDone("");
+                  void run(async () => {
+                    set(await api.setMarking(route, next));
+                    setDone("Saved. It counts for anything sent from now on.");
+                  });
+                }}
+              >
+                {MARKINGS.map((each) => (
+                  <option key={each} value={each}>
+                    {WORDS[each]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ))}
+        </div>
+      )}
       {error && <ErrorNotice>{error}</ErrorNotice>}
       <p className="muted small" role="status">
         {done}

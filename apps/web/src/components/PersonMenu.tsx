@@ -2,7 +2,7 @@ import { Avatar, useEscape } from "@arch-desk/ui";
 import { Check } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Me, SessionApi, TestAccount } from "../api";
-import { firstPage } from "../menu";
+import { firstPage, LIBRARY } from "../menu";
 import { portalsOf } from "../portals";
 import { go, href } from "../route";
 import { WorkspaceTile } from "./WorkspaceTile";
@@ -150,6 +150,11 @@ export function PersonMenu({ api, me, onMe, onSignedOut }: PersonMenuProps) {
             </>
           )}
           <div className="person-menu-foot">
+            {LIBRARY.shows(me) && (
+              <a href={href(LIBRARY.id)} onClick={close}>
+                {LIBRARY.label}
+              </a>
+            )}
             {me.workLogin ? (
               <span className="muted small">Signed in with your work login</span>
             ) : (

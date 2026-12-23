@@ -1,10 +1,9 @@
-import { EmptyState, ErrorNotice, Loading, PageHeader, TabPanel, Tabs, Toast } from "@arch-desk/ui";
+import { ButtonLink, EmptyState, ErrorNotice, Loading, PageHeader, Toast } from "@arch-desk/ui";
 import { useState } from "react";
 import type { PageProps } from "../menu";
-import { go } from "../route";
+import { go, href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { ChangesDrawer } from "./rules/ChangesDrawer";
-import { RulesConnection } from "./rules/Connection";
 import { RuleDrawer } from "./rules/RuleDrawer";
 import { RuleList } from "./rules/RuleList";
 import { TopStrip, Waiting } from "./rules/TopStrip";
@@ -16,7 +15,7 @@ function InUse({ api, me, path }: PageProps) {
   const { data, error, reload } = useLoaded(api.rules.standards);
   const [checking, setChecking] = useState<number | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const rule = path[0] === "connection" ? undefined : path[0];
+  const rule = path[0];
 
   return (
     <>
@@ -38,7 +37,7 @@ function InUse({ api, me, path }: PageProps) {
           <EmptyState title={data.repo ? "No rules in use yet." : "No rules yet."}>
             {data.repo
               ? "No review can start until a rules owner publishes the first version."
-              : "They come from your Git repo, once an administrator connects it under Connection."}
+              : "They come from your Git repo, once an administrator connects it under Connections."}
           </EmptyState>
         ))}
       {rule && (
@@ -76,41 +75,23 @@ function InUse({ api, me, path }: PageProps) {
   );
 }
 
-const TABS = [
-  { id: "rules", label: "Rules in use" },
-  { id: "connection", label: "Connection" },
-] as const;
-
-/** #/standards/connection is the rules repo and its versions. #/standards/<rule> opens one rule. */
+/** The rules in use, and any new version to check. #/standards/<rule> opens one. */
 export function StandardsPage(props: PageProps) {
-  // Only an administrator and a rules owner deal with the repo. Everyone else just reads the rules.
-  const connects = props.me.can.includes("rules.versions");
-  const tab = connects && props.path[0] === "connection" ? "connection" : "rules";
   return (
     <>
       <PageHeader
         title="Standards"
         line="The principles, standards and patterns every design is checked against."
+        actions={
+          // Only an administrator and a rules owner deal with where they come from.
+          props.me.can.includes("rules.versions") && (
+            <ButtonLink variant="secondary" href={href("connections")}>
+              Where they come from
+            </ButtonLink>
+          )
+        }
       />
-      {connects ? (
-        <>
-          <Tabs
-            label="Standards"
-            tabs={TABS}
-            current={tab}
-            onChange={(id) => {
-              go(...(id === "connection" ? ["standards", id] : ["standards"]));
-            }}
-          />
-          <div>
-            <TabPanel id={tab}>
-              {tab === "connection" ? <RulesConnection {...props} /> : <InUse {...props} />}
-            </TabPanel>
-          </div>
-        </>
-      ) : (
-        <InUse {...props} />
-      )}
+      <InUse {...props} />
     </>
   );
 }

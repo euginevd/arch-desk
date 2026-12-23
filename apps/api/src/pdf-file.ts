@@ -186,9 +186,7 @@ export async function pdfFile(
       content: content(markdown, drawn),
       // A heading at the foot of a page goes to the next one, with its words.
       pageBreakBefore: (node, { getFollowingNodesOnPage }) =>
-        node.headlineLevel !== undefined &&
-        Number(node.headlineLevel) > 1 &&
-        getFollowingNodesOnPage().length === 0,
+        (node.headlineLevel ?? 0) > 1 && getFollowingNodesOnPage().length === 0,
     })
     .getBuffer();
   return new Uint8Array(made);
