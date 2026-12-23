@@ -197,7 +197,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     log("change", { ...(trace ? { trace } : {}), ...design, org: orgId, person, ...did });
   }
 
-  const homeFor = home(deps.db);
+  const homeFor = home(deps.db, config.DEMO && config.PRACTICE_ANSWERS);
   on("GET", "/home", "home.read", async (c) => c.json(await homeFor(c.get("worker"))));
 
   on("POST", "/alerts/:id/handled", "alerts.handle", async (c) => {

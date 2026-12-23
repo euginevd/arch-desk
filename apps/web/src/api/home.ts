@@ -161,6 +161,8 @@ export const HomeSchema = z.object({
       alerts: z.array(AlertSchema),
       engine: z.object({ running: z.boolean(), hasModel: z.boolean(), uptime: UptimeSchema }),
       model: z.object({
+        /** Rules in code answer instead, so no model is used. */
+        practice: z.boolean(),
         names: z.array(z.string()),
         tested: z.boolean(),
         untested: z.array(z.string()),
