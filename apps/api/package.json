@@ -12,12 +12,17 @@
     "./github": "./src/github.ts",
     "./jobs": "./src/jobs.ts",
     "./loop": "./src/loop.ts",
+    "./budget": "./src/budget.ts",
+    "./model-choice": "./src/model-choice.ts",
+    "./model-tests": "./src/model-tests.ts",
     "./prepare": "./src/prepare.ts",
     "./questions": "./src/questions.ts",
     "./reviews": "./src/reviews.ts",
     "./runner": "./src/runner.ts",
     "./systems": "./src/systems.ts",
-    "./testing": "./src/testing.ts"
+    "./testing": "./src/testing.ts",
+    "./testing-designs": "./src/testing-designs.ts",
+    "./testing-work": "./src/testing-work.ts"
   },
   "scripts": {
     "dev": "node --watch --env-file-if-exists=../../.env src/server.ts",

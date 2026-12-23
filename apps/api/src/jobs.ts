@@ -1,4 +1,5 @@
 import type { Json, StepStore } from "@arch-desk/engine";
+import { heldByBudget } from "./budget.ts";
 import type { Db } from "./db.ts";
 
 // The engine's queue. The server adds jobs and workers claim them, each with a lease. Everything a
@@ -108,7 +109,10 @@ export async function latest(db: Db, work: { kind: string; ref: string }): Promi
   return rows[0] ? toJob(rows[0]) : null;
 }
 
-/** Takes the oldest queued job of these kinds, so two workers never take the same one. */
+/**
+ * Takes the oldest queued job of these kinds, so two workers never take the same one. New work
+ * stays in the queue while its organisation's monthly budget is used up.
+ */
 export async function claim(
   db: Db,
   by: { worker: string; kinds: string[]; leaseMs: number },
@@ -117,7 +121,8 @@ export async function claim(
     `UPDATE jobs SET status = 'running', worker = $1, attempts = attempts + 1,
             lease_until = now() + $2 * interval '1 millisecond',
             started_at = COALESCE(started_at, now())
-      WHERE id = (SELECT id FROM jobs WHERE status = 'queued' AND kind = ANY($3::text[])
+      WHERE id = (SELECT id FROM jobs j WHERE status = 'queued' AND kind = ANY($3::text[])
+                     AND NOT ${heldByBudget("j")}
                    ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
       RETURNING *`,
     [by.worker, by.leaseMs, by.kinds],
@@ -287,4 +292,13 @@ export async function engineStatus(db: Db): Promise<{ running: boolean; hasModel
     [SEEN_SECONDS],
   );
   return { running: (rows[0]?.n ?? 0) > 0, hasModel: rows[0]?.models ?? false };
+}
+
+/** Why the engine can't take this work now, or null when one with a model is running. */
+export async function noEngine(db: Db, what = "Reviews can't run yet"): Promise<string | null> {
+  const engine = await engineStatus(db);
+  if (engine.hasModel) return null;
+  return engine.running
+    ? `${what}: the review engine has no model key.`
+    : `${what}: the review engine isn't running.`;
 }

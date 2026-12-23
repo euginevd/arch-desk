@@ -228,6 +228,7 @@ describe("the release gate", () => {
     hash,
     model: "a-model",
     scoredOn: "2026-12-23",
+    designs: 16,
     runs: 2,
     all: full,
     heldBack: full,

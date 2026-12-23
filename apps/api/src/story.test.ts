@@ -1,5 +1,6 @@
 // The made-up example in docs/architects.md 6, through the API as the web app uses it: a first
 // version with a problem, sent back, fixed in the second, and signed.
+import { architect } from "@arch-desk/architecture";
 import { type Answers, found, joinByRule, planFor } from "@arch-desk/architecture/testing";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import type { Db } from "./db.ts";
@@ -207,7 +208,7 @@ it("goes from a first version, sent back, to a signed second one", async () => {
   for (const words of [
     "The case summary step runs on a model at home.",
     sha256(design("The case summary step runs on a model at home.").trim()),
-    "security-architect@1.0.0",
+    architect("security-architect").ref,
     "example-org/rules, version 3",
     "Sent the design back",
     "Signed the decision",

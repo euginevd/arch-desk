@@ -7,6 +7,7 @@ import type { Db } from "./db.ts";
 import { designReview } from "./design-runner.ts";
 import { DESIGN_REVIEW } from "./designs.ts";
 import { memoryStore } from "./files.ts";
+import type { GitHub } from "./github.ts";
 import { createLoop, type Loop } from "./loop.ts";
 import { FINDING_QUESTION, questionAnswerer } from "./questions.ts";
 import { signSession } from "./session.ts";
@@ -23,7 +24,7 @@ export interface Answered<T> {
   headers: Headers;
 }
 
-export function workApp(db: Db) {
+export function workApp(db: Db, github: GitHub | null = null, apiUrl = "") {
   const config = loadConfig({
     ENVIRONMENT: "local",
     SESSION_KEY_APP: "a".repeat(64),
@@ -31,8 +32,9 @@ export function workApp(db: Db) {
     COOKIE_SECURE: "false",
     DATABASE_URL: "postgres://not-used-in-tests",
     LOCAL_SIGN_IN: "true",
+    ...(apiUrl && { GITHUB_API_URL: apiUrl }),
   });
-  const app = createApp(config, db, null, null, memoryStore());
+  const app = createApp(config, db, null, github, memoryStore());
 
   async function call<T = Record<string, unknown>>(
     person: string,
@@ -103,3 +105,8 @@ export const past = (db: Db, days: number) =>
       WHERE status NOT IN ('signed', 'sent-back')`,
     [days],
   );
+
+/** For tests that only call the API: the same app, with a GitHub of their own. */
+export function workCaller(db: Db, github: GitHub | null = null, apiUrl = "") {
+  return workApp(db, github, apiUrl).call;
+}

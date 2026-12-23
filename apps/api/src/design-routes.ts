@@ -9,8 +9,9 @@ import {
 import { readDesignRepo, type RepoReader } from "@arch-desk/engine";
 import { LevelSchema, Line, Paragraph, RuleIdSchema, STAGES } from "@arch-desk/schemas";
 import { z } from "zod";
+import { waitingFor } from "./budget.ts";
 import { designView } from "./design-view.ts";
-import { DesignRefused, designs, type Submission, sha256 } from "./designs.ts";
+import { DESIGN_REVIEW, DesignRefused, designs, type Submission, sha256 } from "./designs.ts";
 import { feedback } from "./feedback.ts";
 import { NotInstalled, REPO_REF } from "./github.ts";
 import { engineStatus } from "./jobs.ts";
@@ -158,8 +159,10 @@ export function designRoutes(on: On, deps: WorkDeps) {
       return c.json({ ...saved, missing: [], add: [], review: null, waiting }, 201);
     }
     const review = await store.startReview(orgId, saved.id, saved.version, inUse.version);
+    // Queued either way. Over the monthly budget it waits there, and the person hears why.
+    const waiting = await waitingFor(deps.db, { kind: DESIGN_REVIEW, ref: review.id });
     return c.json(
-      { ...saved, missing: [], add: [], review: { id: review.id, status: review.status } },
+      { ...saved, missing: [], add: [], review: { id: review.id, status: review.status }, waiting },
       201,
     );
   }

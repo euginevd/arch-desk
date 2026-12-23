@@ -5,15 +5,19 @@ import {
   askAboutFinding,
   type Architect,
   type ReviewedDesign,
+  type Score,
+  SCORES,
 } from "@arch-desk/architecture";
 import { type Agent, type LanguageModel, type ModelChoice, ModelRefused } from "@arch-desk/engine";
 import { FindingSchema } from "@arch-desk/schemas";
 import { z } from "zod";
+import { budgetOf } from "./budget.ts";
 import type { Db } from "./db.ts";
 import { DesignRefused, designs } from "./designs.ts";
 import { engineStatus, enqueue } from "./jobs.ts";
 import type { JobHandler } from "./loop.ts";
 import { modelChoice } from "./model-choice.ts";
+import { modelTests } from "./model-tests.ts";
 import { rules } from "./rules.ts";
 
 // Questions to an agent about a finding (docs/experience.md 3). The model key is with the engine,
@@ -99,6 +103,12 @@ export function questions(db: Db) {
     ): Promise<Question> {
       const { running, hasModel } = await engineStatus(db);
       if (!running || !hasModel) throw new DesignRefused("no-engine", NO_ENGINE);
+      if ((await budgetOf(db, orgId)).state === "reached") {
+        throw new DesignRefused(
+          "not-ready",
+          "This month's AI budget is used up, so agents can't answer until next month.",
+        );
+      }
       return db.transaction(async (tx) => {
         // Held, so two questions at once can't both slip under the limit.
         const { rows: found } = await tx.query<{ body: unknown; design_id: string }>(
@@ -160,7 +170,7 @@ const AgentSchema = z.enum(ARCHITECTS);
 
 /** Answers one question. A question isn't worth a second try, so a failure is only recorded. */
 export function questionAnswerer(opts: {
-  modelsFor: (choice: ModelChoice) => (agent: Agent) => LanguageModel;
+  modelsFor: (choice: ModelChoice, scores: readonly Score[]) => (agent: Agent) => LanguageModel;
 }): JobHandler {
   const fail = (tx: Db, id: string, tokens = 0) =>
     tx.query(
@@ -180,11 +190,12 @@ export function questionAnswerer(opts: {
       const store = designs(db);
       const review = await store.review(job.orgId, asked.review_id);
       if (!review) throw new Error(`Question ${job.ref} has lost its review`);
-      const [at, used, found, choice] = await Promise.all([
+      const [at, used, found, choice, scores] = await Promise.all([
         store.version(job.orgId, review.designId, review.version),
         rules(db).version(job.orgId, review.rules.version ?? 0),
         store.findings(review.id),
         modelChoice(db, job.orgId),
+        modelTests(db).scores(job.orgId),
       ]);
       const finding = found.find((each) => each.id === asked.finding_id);
       if (!at || !finding) throw new Error(`Question ${job.ref} has lost its finding`);
@@ -197,7 +208,8 @@ export function questionAnswerer(opts: {
           finding,
           rule: used?.rules.find((rule) => rule.id === finding.rule) ?? null,
           design: { ...at, id: at.design.id, name: at.design.name } as ReviewedDesign,
-          modelFor: opts.modelsFor(choice),
+          modelFor: (agent) =>
+            context.meter(opts.modelsFor(choice, [...SCORES, ...scores])(agent), agent.name),
           signal: context.signal,
         });
       } catch (error) {

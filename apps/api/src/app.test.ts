@@ -67,8 +67,11 @@ describe("demo sign-in", () => {
       teams: [{ id: "claims", name: "Claims" }],
       features: ["assurance-team"],
       can: [
+        "home.read",
         "designs.read",
         "designs.submit",
+        "findings.claim-fixed",
+        "findings.ask",
         "rules.read",
         "testing.read",
         "testing.connect",

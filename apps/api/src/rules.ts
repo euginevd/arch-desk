@@ -124,6 +124,16 @@ interface Source {
   installationId: number | null;
 }
 
+/** What a version changes, with the rules themselves, so a person can read before and after. */
+export interface RulesChanges {
+  /** The version it's compared with: the one in use, or null when none is. */
+  from: number | null;
+  to: number;
+  added: Rule[];
+  changed: { before: Rule; after: Rule }[];
+  removed: Rule[];
+}
+
 export function rules(db: Db) {
   const audit = (
     tx: Db,
@@ -165,11 +175,8 @@ export function rules(db: Db) {
   }
 
   async function version(orgId: string, number: number): Promise<RulesVersionDetail | null> {
-    const { rows } = await db.query<VersionRow>(
-      `${SELECT_VERSION} WHERE v.org_id = $1 AND v.number = $2`,
-      [orgId, number],
-    );
-    return rows[0] ? withRules(orgId, toSummary(rows[0])) : null;
+    const found = await summary(orgId, number);
+    return found && withRules(orgId, found);
   }
 
   async function withRules(orgId: string, summary: RulesVersionSummary) {
@@ -180,8 +187,18 @@ export function rules(db: Db) {
     return { ...summary, rules: z.array(RuleSchema).parse(rows[0]?.rules) };
   }
 
+  /** One version, without its rules. */
+  async function summary(orgId: string, number: number): Promise<RulesVersionSummary | null> {
+    const { rows } = await db.query<VersionRow>(
+      `${SELECT_VERSION} WHERE v.org_id = $1 AND v.number = $2`,
+      [orgId, number],
+    );
+    return rows[0] ? toSummary(rows[0]) : null;
+  }
+
   return {
     latest: (orgId: string) => latest(db, orgId),
+    summary,
     version,
 
     async connection(orgId: string): Promise<RulesConnection | null> {
@@ -374,6 +391,32 @@ export function rules(db: Db) {
       };
     },
 
+    /** What this version changes in the rules in use, or null when there's no such version. */
+    async changes(orgId: string, to: number): Promise<RulesChanges | null> {
+      const [after, inUse] = await Promise.all([version(orgId, to), this.inUse(orgId)]);
+      if (!after) return null;
+      if (after.status === "broken") {
+        throw new RulesRefused(
+          "broken",
+          `Version ${String(to)} has problems, so it can't be compared.`,
+        );
+      }
+      const before = inUse?.rules ?? [];
+      const diff = diffRules(before, after.rules);
+      const pick = (from: Rule[], ids: string[]) => from.filter((rule) => ids.includes(rule.id));
+      const old = new Map(before.map((rule) => [rule.id, rule]));
+      return {
+        from: inUse?.version.version ?? null,
+        to,
+        added: pick(after.rules, diff.added),
+        changed: pick(after.rules, diff.changed).flatMap((rule) => {
+          const was = old.get(rule.id);
+          return was ? [{ before: was, after: rule }] : [];
+        }),
+        removed: pick(before, diff.removed),
+      };
+    },
+
     /** The rule ids that differ between two versions, or null when either isn't there. */
     async diff(orgId: string, from: number, to: number): Promise<RulesDiff | null> {
       const [before, after] = await Promise.all([version(orgId, from), version(orgId, to)]);
@@ -398,6 +441,8 @@ export interface RulesDeps {
   /** null when the server has no GitHub App. Public repos still work. */
   github: GitHub | null;
   publicGitHub: PublicGitHub;
+  /** Where people open a repo in a browser. Default: GitHub itself. */
+  webUrl?: string;
 }
 
 /** Turns GitHub's answer into one for the person. */

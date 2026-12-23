@@ -1,11 +1,13 @@
 import { METHOD, methodView } from "@arch-desk/assurance";
 import { z } from "zod";
+import { waitingFor } from "./budget.ts";
 import type { Sealer } from "./crypto.ts";
+import type { Db } from "./db.ts";
 import type { GitHub } from "./github.ts";
 import { goLiveSteps } from "./go-live-steps.ts";
 import { aibom, packDownload, reviewBody, streamEvents, traceDownload } from "./go-live-view.ts";
 import type { Prepare } from "./prepare.ts";
-import { AlreadyRunning, type Review, type Reviews } from "./reviews.ts";
+import { AlreadyRunning, GO_LIVE_REVIEW, type Review, type Reviews } from "./reviews.ts";
 import { type Action, can } from "./roles.ts";
 import type { Runner } from "./runner.ts";
 import {
@@ -27,6 +29,7 @@ const StartReviewSchema = z.object({ system: z.string().min(1).max(100) });
 const TEAM_OFF = "Assurance Team is switched off.";
 
 export interface GoLiveDeps {
+  db: Db;
   reviewData: Reviews;
   systems: Systems;
   /** null when the API has no ENDPOINT_KEY: endpoints can't be added. */
@@ -204,7 +207,11 @@ export function goLiveRoutes(on: On, deps: GoLiveDeps) {
   });
 
   read("/reviews/:id", async (c, review) =>
-    c.json(await reviewBody(reviewData, review, can(c.get("worker").roles, "testing.run"))),
+    c.json({
+      ...(await reviewBody(reviewData, review, can(c.get("worker").roles, "testing.run"))),
+      // Why it hasn't started, when it's waiting for the monthly budget.
+      waiting: await waitingFor(deps.db, { kind: GO_LIVE_REVIEW, ref: review.id }),
+    }),
   );
   read("/reviews/:id/aibom", (c, review) => Promise.resolve(aibom(c, review)));
   read("/reviews/:id/pack", (c, review) => packDownload(c, reviewData, review));

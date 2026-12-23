@@ -3,8 +3,10 @@ import { ARCHITECTS, CHIEF } from "@arch-desk/architecture";
 import { designSections, type DesignSection, sectionOf, WHAT_TO_ADD } from "@arch-desk/checks";
 import type { Finding, Rule, Task } from "@arch-desk/schemas";
 import { agentLabel, agentName } from "./board.ts";
+import { budgetOf, waitingFor } from "./budget.ts";
 import type { Db } from "./db.ts";
 import {
+  DESIGN_REVIEW,
   type DesignReview,
   type DesignSummary,
   designs,
@@ -176,6 +178,7 @@ export function designView(db: Db) {
     const seen = [
       rows[0]?.now,
       await engineStatus(db),
+      (await budgetOf(db, worker.orgId)).state,
       worker.id,
       worker.roles,
       worker.teams,
@@ -298,10 +301,11 @@ export function designView(db: Db) {
       const own = versions.find((each) => each.version === at?.version);
       if (!summary || !at || !own) return null;
       const architect = worker.roles.includes("named_architect");
-      const [review, files, engine] = await Promise.all([
+      const [review, files, engine, held] = await Promise.all([
         own.review && store.review(orgId, own.review.id),
         store.files(id, at.version),
         engineStatus(db),
+        own.review && waitingFor(db, { kind: DESIGN_REVIEW, ref: own.review.id }),
       ]);
       const sections = designSections(at.text, at.parts, at.source.files);
       const findings = review
@@ -330,9 +334,10 @@ export function designView(db: Db) {
         waiting:
           !review && !at.missing.length
             ? "No rules were published when this came in, so its review hasn't started."
-            : review?.status === "queued" && !(engine.running && engine.hasModel)
-              ? "No engine with a model is running. The review starts when one is."
-              : null,
+            : (held ??
+              (review?.status === "queued" && !(engine.running && engine.hasModel)
+                ? "No engine with a model is running. The review starts when one is."
+                : null)),
         /** Whether an agent can answer a question now, or why not. */
         asking: {
           open: engine.running && engine.hasModel,

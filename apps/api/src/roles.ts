@@ -30,8 +30,12 @@ export const CAN = {
   "rules.sync": ["rules_owner", "administrator"],
   "rules.publish": ["rules_owner"],
   "rules.connect": ["administrator"],
-  "audit.read": ["risk_audit", "administrator"],
   "agents.read": ["named_architect", "administrator"],
+  "models.read": ["administrator"],
+  "models.choose": ["administrator"],
+  "models.test": ["administrator"],
+  "models.budget": ["administrator"],
+  "audit.read": ["risk_audit", "administrator"],
   // Go-live testing. Its routes answer only while Assurance Team is on.
   "testing.read": ["project_team", "named_architect"],
   "testing.connect": ["project_team", "named_architect"],

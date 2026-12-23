@@ -1,7 +1,9 @@
 import { z } from "zod";
-import { REPO_REF } from "./github.ts";
+import type { Db } from "./db.ts";
+import { gitHubWeb, REPO_REF } from "./github.ts";
 import { connectRules, type RulesDeps, RulesRefused, syncRules } from "./rules.ts";
 import { RepoNameSchema } from "./system-routes.ts";
+import { ruleUse } from "./rule-use.ts";
 import type { On, WorkContext } from "./work.ts";
 
 // The rules connection and its versions. Each route names what the person needs to be able to do.
@@ -38,7 +40,8 @@ export function rulesRoutes(on: On, deps: RulesDeps) {
 
   const noVersion = (c: WorkContext) => c.json({ error: "No such version." }, 404);
 
-  // Where the rules come from, and every version without its rules.
+  // Where the rules come from, and every version without its rules. Both are empty before the
+  // first connection. installUrl is where to let the GitHub App read a private repo.
   on(
     "GET",
     "/rules",
@@ -47,6 +50,8 @@ export function rulesRoutes(on: On, deps: RulesDeps) {
       c.json({
         connection: await store.connection(org(c)),
         versions: await store.versions(org(c)),
+        inUse: (await store.inUse(org(c)))?.version.version ?? null,
+        installUrl: deps.github?.installUrl ?? null,
       }),
     ),
   );
@@ -111,6 +116,19 @@ export function rulesRoutes(on: On, deps: RulesDeps) {
     }),
   );
 
+  // What this version would add, change and remove, with each rule's words, compared with what's
+  // in use now. It works for the first version too.
+  on(
+    "GET",
+    "/rules/versions/:number/changes",
+    "rules.versions",
+    answer(async (c) => {
+      const number = numberOf(c.req.param("number"));
+      const changes = number && (await store.changes(org(c), number));
+      return changes ? c.json(changes) : noVersion(c);
+    }),
+  );
+
   on(
     "POST",
     "/rules/versions/:number/publish",
@@ -122,4 +140,78 @@ export function rulesRoutes(on: On, deps: RulesDeps) {
       return c.json(await store.version(org(c), number));
     }),
   );
+}
+
+/** The Standards page: the rules in use, and how reviews have gone against each one. */
+export function standardsRoutes(on: On, db: Db, deps: RulesDeps) {
+  const store = deps.rules;
+  const use = ruleUse(db);
+
+  on("GET", "/standards", "rules.read", async (c) => {
+    const { orgId } = c.get("worker");
+    const [connection, inUse, latest, counts] = await Promise.all([
+      store.connection(orgId),
+      store.inUse(orgId),
+      store.latest(orgId),
+      use.counts(orgId),
+    ]);
+    const published = inUse?.version.version
+      ? await store.summary(orgId, inUse.version.version)
+      : null;
+    const newer = latest && latest.number > (published?.number ?? 0) ? latest : null;
+    const changes = newer?.status === "draft" ? await store.changes(orgId, newer.number) : null;
+    return c.json({
+      // The repo the rules in use came from, or the one connected before any are.
+      repo: published?.repo ?? connection?.repo ?? null,
+      branch: published?.branch ?? connection?.branch ?? null,
+      lastSyncedAt: connection?.lastSyncedAt ?? null,
+      inUse: published && {
+        number: published.number,
+        commit: published.commit,
+        publishedBy: published.publishedBy,
+        publishedAt: published.publishedAt,
+      },
+      // A newer version, not in use yet. A broken one can't be published until it's fixed in Git.
+      waiting: newer && {
+        number: newer.number,
+        status: newer.status,
+        loadedBy: newer.loadedBy,
+        loadedAt: newer.loadedAt,
+        problems: newer.problems.length,
+        added: changes?.added.length ?? null,
+        changed: changes?.changed.length ?? null,
+        removed: changes?.removed.length ?? null,
+      },
+      rules: (inUse?.rules ?? []).map(({ id, name, owner, type, strength, text }) => ({
+        ...{ id, name, owner, type, strength, text },
+        reviews: counts.get(id)?.reviews ?? 0,
+        brokenThisMonth: counts.get(id)?.broken ?? 0,
+      })),
+    });
+  });
+
+  on("GET", "/standards/:rule", "rules.read", async (c) => {
+    const { orgId, roles, teams } = c.get("worker");
+    const inUse = await store.inUse(orgId);
+    const rule = inUse?.rules.find((each) => each.id === c.req.param("rule"));
+    if (!inUse || !rule) return c.json({ error: "No such rule in use." }, 404);
+    const counts = (await use.counts(orgId)).get(rule.id);
+    // A named architect opens any design, and a project team only its own. A rules owner opens
+    // none, so there the list is null.
+    const all = roles.includes("named_architect");
+    const some = roles.includes("project_team");
+    const file = rule.path.split("/").map(encodeURIComponent).join("/");
+    return c.json({
+      ...rule,
+      version: inUse.version.version,
+      // The file as it was when this version loaded.
+      link: `${deps.webUrl ?? gitHubWeb()}/${inUse.version.source}/blob/${inUse.version.commit ?? ""}/${file}`,
+      reviews: counts?.reviews ?? 0,
+      brokenThisMonth: counts?.broken ?? 0,
+      openReviews:
+        all || some
+          ? await use.open(orgId, rule.id, all ? undefined : teams.map((team) => team.id))
+          : null,
+    });
+  });
 }

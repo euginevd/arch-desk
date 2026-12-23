@@ -107,7 +107,7 @@ export function handedIn(answer: unknown, rules: readonly string[]): unknown {
 }
 
 /** The ids of the rules an agent was given. */
-const ruleIds = (given: Given) =>
+export const ruleIds = (given: Given) =>
   [...given.part("rules").matchAll(/^([A-Z]+-\d+): /gm)].flatMap((found) => found[1] ?? []);
 
 /** A plan that gives every rule to everyone. */

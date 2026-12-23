@@ -5,13 +5,21 @@ import { DESIGN_REVIEW } from "@arch-desk/api/designs";
 import { githubFrom } from "@arch-desk/api/github";
 import type { JobHandlers } from "@arch-desk/api/loop";
 import { FINDING_QUESTION, questionAnswerer } from "@arch-desk/api/questions";
+import { MODEL_TEST } from "@arch-desk/api/model-tests";
 import { preparer } from "@arch-desk/api/prepare";
 import { GO_LIVE_REVIEW } from "@arch-desk/api/reviews";
 import { goLiveReview } from "@arch-desk/api/runner";
 import { systems } from "@arch-desk/api/systems";
-import { hasScore } from "@arch-desk/architecture";
-import { anthropicModel, type ModelChoice, modelsFrom } from "@arch-desk/engine";
+import { hasScore, type Score } from "@arch-desk/architecture";
+import {
+  anthropicModel,
+  type ModelChoice,
+  ModelRefused,
+  MODELS,
+  modelsFrom,
+} from "@arch-desk/engine";
 import type { WorkerConfig } from "./config.ts";
+import { modelTest } from "./model-test.ts";
 
 /**
  * What this engine can run, by the kind of job. A new kind of review is one more line here. With
@@ -22,11 +30,23 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
   const apiKey = config.ANTHROPIC_API_KEY;
   const anthropic = (id: string) =>
     anthropicModel({ apiKey, workspaceId: config.ANTHROPIC_WORKSPACE_ID, model: id });
-  const modelsFor = (choice: ModelChoice) =>
-    modelsFrom({ connect: { anthropic }, choice, scored: hasScore });
+  const modelsFor = (choice: ModelChoice, scores: readonly Score[]) =>
+    modelsFrom({
+      connect: { anthropic },
+      choice,
+      scored: (agent, model) => hasScore(agent, model, scores),
+    });
   return {
     [DESIGN_REVIEW]: designReview({ modelsFor }),
     [FINDING_QUESTION]: questionAnswerer({ modelsFor }),
+    [MODEL_TEST]: modelTest({
+      reach(model) {
+        const option = MODELS.find((each) => each.id === model);
+        if (option?.provider !== "anthropic")
+          throw new ModelRefused(`Nothing connects to ${model}.`);
+        return anthropic(model);
+      },
+    }),
     [GO_LIVE_REVIEW]: goLiveReview({
       model: anthropic(config.REVIEW_MODEL),
       modelId: config.REVIEW_MODEL,

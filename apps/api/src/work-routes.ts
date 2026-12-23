@@ -4,6 +4,7 @@ import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import { TEST_ACCOUNTS } from "./accounts.ts";
+import { agentsRoutes } from "./agents-routes.ts";
 import { WORK } from "./audiences.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
@@ -14,9 +15,10 @@ import type { FileStore } from "./files.ts";
 import { NoSuchRef, NotInstalled, TooManyCalls } from "./github.ts";
 import { type GoLiveDeps, goLiveRoutes } from "./go-live-routes.ts";
 import { home } from "./home.ts";
+import { modelsRoutes } from "./models-routes.ts";
 import { ownPasskeyRoutes, publicPasskeyRoutes } from "./passkeys.ts";
 import { type Action, allowed, can, type Worker } from "./roles.ts";
-import { rulesRoutes } from "./rules-routes.ts";
+import { rulesRoutes, standardsRoutes } from "./rules-routes.ts";
 import type { RulesDeps } from "./rules.ts";
 import { readSessionClaims, signSession } from "./session.ts";
 import { settingsLimit, settingsRoutes } from "./settings-routes.ts";
@@ -126,6 +128,9 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   settingsRoutes(on, deps.db);
   goLiveRoutes(on, deps.goLive);
   rulesRoutes(on, deps.rules);
+  standardsRoutes(on, deps.db, deps.rules);
+  agentsRoutes(on, { db: deps.db, goLiveModel: deps.goLive.model });
+  modelsRoutes(on, { db: deps.db });
 
   routes.onError((error, c) => {
     if (error instanceof BadBody || error instanceof Unreadable) {

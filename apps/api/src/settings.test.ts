@@ -341,12 +341,13 @@ describe("the audit log", () => {
     const files = readdirSync(import.meta.dirname).filter(
       (name) => name.endsWith(".ts") && !/\.test\.ts$|^(roles|testing|audit-words)/.test(name),
     );
+    const NOT_ACTIONS = /\.(json|com|org_id)$/;
     const logged = files.flatMap((name) =>
       [
         ...readFileSync(`${import.meta.dirname}/${name}`, "utf8").matchAll(
           /["'`]([a-z]+(?:\.[a-z_-]+)+)["'`]/g,
         ),
-      ].flatMap(([, action = ""]) => (action in CAN ? [] : [action])),
+      ].flatMap(([, action = ""]) => (action in CAN || NOT_ACTIONS.test(action) ? [] : [action])),
     );
     // These are built from the phase's name in reviews.ts.
     for (const phase of ["fix", "retest", "controls"]) logged.push(`review.${phase}.start`);

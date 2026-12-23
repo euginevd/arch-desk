@@ -13,6 +13,7 @@ import {
 } from "@arch-desk/api/jobs";
 import { createLoop, type JobHandler, type Loop, type LoopOptions } from "@arch-desk/api/loop";
 import { FINDING_QUESTION } from "@arch-desk/api/questions";
+import { MODEL_TEST } from "@arch-desk/api/model-tests";
 import { GO_LIVE_REVIEW, reviews } from "@arch-desk/api/reviews";
 import { goLiveReview } from "@arch-desk/api/runner";
 import { cuttable, testDb } from "@arch-desk/api/testing";
@@ -436,7 +437,12 @@ describe("the engine's settings", () => {
     const db = await testDb();
     expect(handlersFor(loadConfig({ ...env, ANTHROPIC_API_KEY: "" }), db)).toEqual({});
     const config = loadConfig({ ...env, ANTHROPIC_API_KEY: "not-a-key" });
-    expect(Object.keys(handlersFor(config, db))).toEqual([KIND, FINDING_QUESTION, GO_LIVE_REVIEW]);
+    expect(Object.keys(handlersFor(config, db))).toEqual([
+      KIND,
+      FINDING_QUESTION,
+      MODEL_TEST,
+      GO_LIVE_REVIEW,
+    ]);
   });
 
   it("is healthy only while it keeps checking in", () => {

@@ -92,6 +92,12 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "team.add": (d) => `Added the project team ${text(d.name)}`,
   "models.choose": (d) =>
     d.all ? `Chose ${text(d.all)} as the AI model` : "Changed which AI model the agents use",
+  "models.budget": (d) =>
+    typeof d.monthlyUsd === "number"
+      ? `Set the monthly AI budget to US$${text(d.monthlyUsd)}`
+      : "Took away the monthly AI budget",
+  "models.test": (d) => `Started an accuracy test of ${text(d.model)}`,
+  "models.test-stop": (d) => `Stopped accuracy test ${short(d.test)}`,
 
   // Rules
   "rules.connect": (d) => `Connected the rules to ${text(d.repo)}, branch ${text(d.branch)}`,
@@ -106,6 +112,19 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "review.carry-on": (d) => `Told the review of design ${text(d.design)} to carry on`,
   "finding.accept": (d) =>
     `Accepted finding ${text(d.finding)} on ${text(d.decision)} until ${day(d.endsOn)}`,
+  "finding.claim-fixed": (d) =>
+    `Said finding ${text(d.finding)} on design ${text(d.design)} is fixed`,
+  "finding.unclaim-fixed": (d) =>
+    `Took back that finding ${text(d.finding)} on design ${text(d.design)} is fixed`,
+  "finding.ask": (d) =>
+    `Asked an agent about finding ${text(d.finding)} on design ${text(d.design)}`,
+  "finding.mark": (d) =>
+    `Marked finding ${text(d.finding)} on design ${text(d.design)} as ${d.right ? "right" : "wrong"}`,
+  "miss.record": (d) => `Recorded a problem the agents missed on design ${text(d.design)}`,
+  "exception.ask-fix": (d) =>
+    `Asked for the fix behind exception ${text(d.exception)} on design ${text(d.design)}`,
+  "decision.edit": (d) => `Edited the draft ${text(d.decision)} for design ${text(d.design)}`,
+  "decision.pack": (d) => `Made the evidence pack for ${text(d.decision)}`,
   "exception.extend": (d) => `Extended exception ${text(d.extends)} until ${day(d.endsOn)}`,
   "decision.send-back": (d) => `Sent design ${text(d.design)} back`,
   "decision.sign": (d) => `Signed ${text(d.decision)} for design ${text(d.design)}: ${result(d)}`,

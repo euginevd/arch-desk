@@ -7,8 +7,8 @@ import type { Config } from "./config.ts";
 import { sealerFrom } from "./crypto.ts";
 import type { Db } from "./db.ts";
 import { type FileStore, folderStore } from "./files.ts";
-import { type GitHub, githubFrom, publicGitHub } from "./github.ts";
-import { engineStatus } from "./jobs.ts";
+import { type GitHub, githubFrom, gitHubWeb, publicGitHub } from "./github.ts";
+import { noEngine } from "./jobs.ts";
 import { preparer } from "./prepare.ts";
 import { reviews } from "./reviews.ts";
 import { rules } from "./rules.ts";
@@ -32,21 +32,16 @@ export function workDeps(
       rules: rules(db),
       github,
       publicGitHub: publicGitHub({ apiUrl: config.GITHUB_API_URL }),
+      webUrl: gitHubWeb(config.GITHUB_API_URL),
     },
     goLive: {
+      db,
       reviewData: reviews(db),
       systems: systems(db),
       sealer,
       github,
       runner,
-      noEngine: async () => {
-        if (runner) return null;
-        const engine = await engineStatus(db);
-        if (engine.hasModel) return null;
-        return engine.running
-          ? "Reviews can't run yet: the review engine has no model key."
-          : "Reviews can't run yet: the review engine isn't running.";
-      },
+      noEngine: () => (runner ? Promise.resolve(null) : noEngine(db)),
       prepare: preparer({ systems: systems(db), sealer, github }),
       model: config.REVIEW_MODEL,
     },
