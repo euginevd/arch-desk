@@ -166,7 +166,7 @@ describe("the five roles", () => {
     "PUT /decisions/:id/draft": ["named_architect"],
     "POST /decisions/:id/findings/:finding/accept": ["named_architect"],
     "POST /decisions/:id/decide": ["named_architect"],
-    "GET /exceptions": ["named_architect", "risk_audit"],
+    "GET /exceptions": ["named_architect", "risk_audit", "administrator"],
     "POST /exceptions/:id/extend": ["named_architect"],
     "POST /exceptions/:id/ask-fix": ["named_architect"],
     "PUT /reviews/:review/findings/:finding/fixed": ["project_team"],

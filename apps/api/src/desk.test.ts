@@ -279,7 +279,10 @@ describe("what it can read", () => {
       ],
       rules_owner: ["p-mei", ["list_rules"]],
       risk_audit: ["p-sam", ["find_decisions", "list_exceptions", "read_audit_log"]],
-      administrator: ["p-jordan", ["list_rules", "read_audit_log"]],
+      administrator: [
+        "p-jordan",
+        ["find_decisions", "list_exceptions", "list_rules", "read_audit_log"],
+      ],
     } satisfies Record<Role, [string, string[]]>;
     for (const [role, [person, can]] of Object.entries(roles)) {
       for (const tool of [

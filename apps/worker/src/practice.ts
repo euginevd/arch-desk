@@ -22,7 +22,7 @@ import { standInPlanners } from "@arch-desk/portfolio/testing";
 // says so, and the record names this instead of a model. It never runs outside a demo.
 
 /** What the record has where a model's name goes. */
-export const PRACTICE = "practice-answers";
+export const PRACTICE = "Practice answers (no AI model)";
 export const SAYS = "Practice review, with no AI model.";
 
 /** One thing the practice review looks for in a design. */

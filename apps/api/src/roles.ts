@@ -35,7 +35,7 @@ export const CAN = {
   "decisions.decide": ["named_architect"],
   // An administrator and risk and audit read only what's signed.
   "decisions.read": ["named_architect", "risk_audit", "administrator"],
-  "exceptions.read": ["named_architect", "risk_audit"],
+  "exceptions.read": ["named_architect", "risk_audit", "administrator"],
   "exceptions.ask-fix": ["named_architect"],
   "rules.read": ["project_team", "named_architect", "rules_owner", "administrator"],
   "rules.versions": ["rules_owner", "administrator"],
