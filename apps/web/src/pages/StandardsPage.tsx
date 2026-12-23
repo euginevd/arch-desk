@@ -81,12 +81,12 @@ export function StandardsPage(props: PageProps) {
     <>
       <PageHeader
         title="Standards"
-        line="The principles, standards and patterns every design is checked against."
+        line="What every design is checked against, and how designs measure up. A signed decision keeps the version it was reviewed with."
         actions={
-          // Only an administrator and a rules owner deal with where they come from.
+          // Only an administrator and a rules owner deal with the source.
           props.me.can.includes("rules.versions") && (
             <ButtonLink variant="secondary" href={href("connections")}>
-              Where they come from
+              Standards source
             </ButtonLink>
           )
         }

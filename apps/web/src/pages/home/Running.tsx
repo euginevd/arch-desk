@@ -131,16 +131,21 @@ function healthOf({ engine, model, rules, inUse, speed, signIn, backups, alerts 
     {
       name: "AI model",
       to: href("settings", "model"),
-      ...(model.practice || (engine.running && !engine.hasModel)
-        ? { detail: `Configured for ${names}`, tone: "warn", says: "Not connected" }
-        : !engine.running
-          ? { detail: `Configured for ${names}`, tone: "neutral", says: "Not known" }
-          : {
-              detail: `${names}, ${model.tested ? "evaluated" : "not evaluated"}`,
-              ...(model.tested
-                ? { tone: "good", says: "Connected" }
-                : { tone: "warn", says: "Not evaluated" }),
-            }),
+      ...(engine.running && model.practice && model.writingHelp
+        ? {
+            detail: `${model.writingHelp}, for writing only`,
+            ...{ tone: "warn", says: "Writing help only" },
+          }
+        : (model.practice && !model.writingHelp) || (engine.running && !engine.hasModel)
+          ? { detail: `Configured for ${names}`, tone: "warn", says: "Not connected" }
+          : !engine.running
+            ? { detail: `Configured for ${names}`, tone: "neutral", says: "Not known" }
+            : {
+                detail: `${names}, ${model.tested ? "evaluated" : "not evaluated"}`,
+                ...(model.tested
+                  ? { tone: "good", says: "Connected" }
+                  : { tone: "warn", says: "Not evaluated" }),
+              }),
     },
     {
       name: "Review engine",
@@ -165,7 +170,9 @@ function healthOf({ engine, model, rules, inUse, speed, signIn, backups, alerts 
         : "No repo yet",
       ...(rules
         ? inUse
-          ? { tone: "good", says: "Connected" }
+          ? rules.syncFailed
+            ? { tone: "warn", says: "Last sync failed" }
+            : { tone: "good", says: "Connected" }
           : { tone: "warn", says: "Nothing published" }
         : { tone: "warn", says: "Not connected" }),
     },
@@ -230,13 +237,15 @@ function Standing({
     ? next.title
     : [
         "Platform operational",
-        ...(model.practice ? ["AI model not connected"] : []),
+        ...(model.practice
+          ? [model.writingHelp ? "AI model on writing help only" : "AI model not connected"]
+          : []),
         ...others.map(({ name, says: state }) => `${name.toLowerCase()} ${state.toLowerCase()}`),
       ].join(" · ");
   const why = next?.blocks
     ? `${next.sub}. Next: ${lower(next.why)}.`
     : model.practice
-      ? "Built-in rule checks are answering reviews. Model-powered reviews are unavailable."
+      ? `${model.writingHelp ? `${model.writingHelp} helps people write their designs. ` : ""}Built-in rule checks are answering reviews. Model-powered reviews are unavailable.`
       : `Reviews are model-powered, on ${model.names.join(", ")}${inUse ? `, against standards version ${String(inUse.number)}` : ""}.`;
   return (
     <section

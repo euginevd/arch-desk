@@ -35,7 +35,11 @@ export interface RulesConnection {
   access: "app" | "public";
   connectedBy: string;
   connectedAt: string;
+  /** The last sync that worked. */
   lastSyncedAt: string | null;
+  /** The last sync anyone started, and why it failed. A null problem means it worked. */
+  lastTriedAt: string | null;
+  lastProblem: string | null;
 }
 
 export type RulesStatus = "draft" | "broken" | "published" | "superseded";
@@ -100,6 +104,8 @@ interface ConnectionRow {
   connected_by_name: string;
   connected_at: Date;
   last_synced_at: Date | null;
+  last_tried_at: Date | null;
+  last_problem: string | null;
 }
 
 interface VersionRow {
@@ -118,6 +124,10 @@ interface VersionRow {
 }
 
 const iso = (value: Date) => new Date(value).toISOString();
+
+const SYNCED = `
+  UPDATE rules_connections SET last_synced_at = now(), last_tried_at = now(), last_problem = NULL
+   WHERE org_id = $1`;
 
 const SELECT_VERSION = `
   SELECT v.number, v.repo_full_name, v.branch, v.commit_sha, v.status, v.problems,
@@ -255,6 +265,8 @@ export function rules(db: Db) {
         connectedBy: row.connected_by_name,
         connectedAt: iso(row.connected_at),
         lastSyncedAt: row.last_synced_at ? iso(row.last_synced_at) : null,
+        lastTriedAt: row.last_tried_at ? iso(row.last_tried_at) : null,
+        lastProblem: row.last_problem,
       };
     },
 
@@ -277,7 +289,8 @@ export function rules(db: Db) {
            ON CONFLICT (org_id) DO UPDATE
              SET repo_full_name = EXCLUDED.repo_full_name, branch = EXCLUDED.branch,
                  installation_id = EXCLUDED.installation_id, connected_by = EXCLUDED.connected_by,
-                 connected_at = now(), last_synced_at = NULL`,
+                 connected_at = now(), last_synced_at = NULL,
+                 last_tried_at = NULL, last_problem = NULL`,
           [orgId, source.repo, source.branch, source.installationId, byId],
         );
         await audit(tx, byId, orgId, "rules.connect", {
@@ -291,9 +304,15 @@ export function rules(db: Db) {
 
     /** Notes that the repo was checked and had nothing new. */
     async checked(orgId: string): Promise<void> {
-      await db.query("UPDATE rules_connections SET last_synced_at = now() WHERE org_id = $1", [
-        orgId,
-      ]);
+      await db.query(SYNCED, [orgId]);
+    },
+
+    /** Notes a sync that didn't work. What was loaded before stays in use. */
+    async failed(orgId: string, problem: string): Promise<void> {
+      await db.query(
+        "UPDATE rules_connections SET last_tried_at = now(), last_problem = $2 WHERE org_id = $1",
+        [orgId, problem],
+      );
     },
 
     /** Saves what was loaded as the next version. `after` is the newest version before the load. */
@@ -336,9 +355,7 @@ export function rules(db: Db) {
             secretJson(loaded.list?.problems ?? []),
           ],
         );
-        await tx.query("UPDATE rules_connections SET last_synced_at = now() WHERE org_id = $1", [
-          orgId,
-        ]);
+        await tx.query(SYNCED, [orgId]);
         // The log holds ids and counts, never a rule's text.
         await audit(tx, byId, orgId, "rules.load", {
           version: number,
@@ -550,7 +567,7 @@ export async function syncRules(
   const source = await deps.rules.source(input.orgId);
   if (!source) throw new RulesRefused("not-connected", "Connect a rules repo first.");
   const last = await deps.rules.latest(input.orgId);
-  return reading(source, async () => {
+  const work = reading(source, async () => {
     const { commit, reader } = await open(deps, source);
     const same = last?.commit === commit && last.repo === source.repo;
     const nothingNew = async (number: number) => {
@@ -572,4 +589,14 @@ export async function syncRules(
     );
     return { number, isNew: true };
   });
+  try {
+    return await work;
+  } catch (error) {
+    // Someone else's sync got in first, which isn't a failure to read the repo.
+    if (!(error instanceof RulesRefused && error.reason === "changed-meanwhile")) {
+      const says = error instanceof RulesRefused ? error.message : "The repo couldn't be read.";
+      await deps.rules.failed(input.orgId, says);
+    }
+    throw error;
+  }
 }

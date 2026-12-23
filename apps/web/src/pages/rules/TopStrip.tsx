@@ -1,28 +1,69 @@
-import { Button } from "@arch-desk/ui";
+import { Badge, Button } from "@arch-desk/ui";
 import { GitBranch } from "lucide-react";
 import type { Me, Standards } from "../../api";
 import { href } from "../../route";
 import { when } from "../../when";
-import { changed, count } from "./words";
+import { changed, count, short, syncState } from "./words";
 
-/** Where the rules come from, the version in use and the last sync. */
+/** The standards source: its repo, the exact commit in use, and how the last sync went. */
 export function TopStrip({ standards }: { standards: Standards }) {
-  const { repo, inUse, lastSyncedAt } = standards;
+  const { repo, repoLink, branch, inUse, lastSyncedAt, lastTriedAt, lastProblem } = standards;
+  const { tone, says } = syncState(standards);
   return (
-    <section className="rules-strip" aria-label="Where the rules come from">
+    <section className="rules-strip" aria-label="Standards source">
       <GitBranch size={18} strokeWidth={1.75} aria-hidden="true" />
       <dl>
         <div>
-          <dt>Repo</dt>
-          <dd className="mono">{repo}</dd>
+          <dt>Repository</dt>
+          <dd>
+            {repoLink ? (
+              <a href={repoLink} target="_blank" rel="noreferrer">
+                {repo}
+              </a>
+            ) : (
+              repo
+            )}
+            {branch && <small>Branch {branch}</small>}
+          </dd>
         </div>
         <div>
           <dt>In use</dt>
-          <dd>{inUse ? `Version ${String(inUse.number)}` : "None yet"}</dd>
+          <dd>
+            {inUse ? `Version ${String(inUse.number)}` : "None yet"}
+            {inUse && (
+              <small>
+                Commit{" "}
+                <a className="mono" href={inUse.commitLink} target="_blank" rel="noreferrer">
+                  {short(inUse.commit)}
+                </a>
+              </small>
+            )}
+          </dd>
+        </div>
+        {inUse?.publishedAt && (
+          <div>
+            <dt>Published</dt>
+            <dd>
+              {when(inUse.publishedAt)}
+              {inUse.publishedBy && <small>By {inUse.publishedBy}</small>}
+            </dd>
+          </div>
+        )}
+        <div>
+          <dt>Last successful sync</dt>
+          <dd>{lastSyncedAt ? when(lastSyncedAt) : "Not yet"}</dd>
         </div>
         <div>
-          <dt>Last synced</dt>
-          <dd>{lastSyncedAt ? when(lastSyncedAt) : "Not yet"}</dd>
+          <dt>Sync status</dt>
+          <dd>
+            <Badge tone={tone}>{says}</Badge>
+            {lastProblem && (
+              <small>
+                {lastTriedAt && `${when(lastTriedAt)}. `}
+                {lastProblem}
+              </small>
+            )}
+          </dd>
         </div>
       </dl>
     </section>

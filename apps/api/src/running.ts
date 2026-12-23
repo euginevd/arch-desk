@@ -64,7 +64,13 @@ export interface AdministratorHome {
     ran: { by: string; at: string } | null;
   };
   /** Where the rules come from, or null before a repo is connected. */
-  rules: { repo: string; branch: string; lastSyncedAt: string | null } | null;
+  rules: {
+    repo: string;
+    branch: string;
+    lastSyncedAt: string | null;
+    /** The last sync anyone started didn't work. */
+    syncFailed: boolean;
+  } | null;
   /** The version reviews use, or null when none is published. */
   inUse: { number: number; publishedAt: string | null } | null;
   signIn: { failedToday: number };
@@ -300,6 +306,7 @@ export async function administratorHome(
       repo: connection.repo,
       branch: connection.branch,
       lastSyncedAt: connection.lastSyncedAt,
+      syncFailed: connection.lastProblem !== null,
     },
     inUse: inUse ? { number: inUse.number, publishedAt: inUse.publishedAt } : null,
     signIn: { failedToday },

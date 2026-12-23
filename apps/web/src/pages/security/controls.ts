@@ -45,6 +45,7 @@ const SIGN_IN: Record<Security["signIn"], Pick<Control, "says" | "look" | "state
 export function controlsOf(facts: Security): Control[] {
   const { planted, tools, failed, keepDays, budget, provider, reviewsAnHour } = facts;
   const settings = href("settings", "model");
+  const writes = provider.writingHelp;
   return [
     {
       group: "agents",
@@ -158,11 +159,13 @@ export function controlsOf(facts: Security): Control[] {
       group: "data",
       name: "The AI provider's terms",
       says: "Nothing goes to the model until an administrator confirms what its provider keeps.",
-      proof: provider.confirmed
-        ? "Confirmed"
-        : provider.waiting
-          ? "Waiting for you"
-          : "No AI model is connected",
+      proof: `${
+        provider.confirmed
+          ? "Confirmed"
+          : provider.waiting
+            ? "Waiting for you"
+            : "No AI model is connected"
+      }${writes ? `. ${writes} helps write designs, and built-in checks review them` : ""}`,
       look: !provider.confirmed,
       ...(!provider.confirmed && {
         state: provider.waiting ? "Confirm" : "Not needed",

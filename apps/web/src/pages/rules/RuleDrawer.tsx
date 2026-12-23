@@ -3,8 +3,10 @@ import { useCallback } from "react";
 import type { OneRule, RulesApi } from "../../api";
 import { href } from "../../route";
 import { useLoaded } from "../../use-loaded";
+import { day } from "../../when";
 import { RuleLine, RuleWords } from "./RuleWords";
-import { count, times, TYPE } from "./words";
+import { STATUS } from "../decisions/words";
+import { assessed, count, outcomes, TYPE } from "./words";
 
 function OpenReviews({ reviews }: { reviews: NonNullable<OneRule["openReviews"]> }) {
   if (!reviews.length) return "No open review";
@@ -13,14 +15,49 @@ function OpenReviews({ reviews }: { reviews: NonNullable<OneRule["openReviews"]>
       {reviews.map(({ id, design, broken }) => (
         <li key={id}>
           <a href={href("designs", design.id)}>{design.name}</a>
-          {broken && <Badge tone="warn">Breaks it</Badge>}
+          {broken && <Badge tone="warn">Non-compliant</Badge>}
         </li>
       ))}
     </ul>
   );
 }
 
+/** Every finding against the rule, with the record it's on, so a pattern can be followed up. */
+function Findings({ rule: { coverage, findings } }: { rule: OneRule }) {
+  const { findings: all, findingsThisMonth, designs } = coverage;
+  if (!all) return "0";
+  // One finding can be on the records of two versions of a design.
+  const seen = new Set(findings?.map((each) => `${each.design.name} ${each.finding}`)).size;
+  return (
+    <>
+      {count(all, "non-conformance finding")} in {count(designs, "design")},{" "}
+      {String(findingsThisMonth)} this month
+      {findings && (
+        <ul className="rule-findings">
+          {findings.map((each) => (
+            <li key={`${each.decision.id} ${each.finding}`}>
+              <a href={href("decisions", each.decision.id)}>{each.design.name}</a>
+              <small>
+                {each.finding}, {each.level}, {each.status}. {each.decision.id},{" "}
+                {STATUS[each.decision.status].toLowerCase()} {day(each.decision.at)}. Design version{" "}
+                {each.design.version}, standards version {each.standards}.
+              </small>
+            </li>
+          ))}
+        </ul>
+      )}
+      {findings && seen < all && (
+        <small className="muted">
+          {count(all - seen, "finding")} on records that aren&apos;t listed here, such as ones not
+          signed yet.
+        </small>
+      )}
+    </>
+  );
+}
+
 function Details({ rule }: { rule: OneRule }) {
+  const { supplied } = rule.coverage;
   const facts = [
     { label: "Why", says: <RuleLine>{rule.why}</RuleLine> },
     { label: "Passes", says: <RuleLine>{rule.passes}</RuleLine> },
@@ -30,11 +67,16 @@ function Details({ rule }: { rule: OneRule }) {
       : []),
     { label: "ID", says: <span className="mono">{rule.id}</span> },
     { label: "Owner", says: rule.owner },
-    { label: "Used in", says: rule.reviews ? count(rule.reviews, "review") : "No reviews yet" },
-    {
-      label: "This month",
-      says: rule.brokenThisMonth ? `Broken ${times(rule.brokenThisMonth)}` : "Not broken",
-    },
+    { label: "Supplied to", says: supplied ? count(supplied, "review") : "No reviews yet" },
+    ...(supplied
+      ? [
+          {
+            label: "Assessed in",
+            says: `${String(assessed(rule.coverage))} of ${String(supplied)}: ${outcomes(rule.coverage)}`,
+          },
+        ]
+      : []),
+    { label: "Findings", says: <Findings rule={rule} /> },
     {
       label: "File in Git",
       says: (
@@ -65,7 +107,10 @@ function Details({ rule }: { rule: OneRule }) {
           </div>
         ))}
       </dl>
-      <p className="muted small">To change this rule, its owner edits the file in Git.</p>
+      <p className="muted small">
+        To change this rule, its owner edits the file in Git. Decisions already signed keep the
+        version they were reviewed with.
+      </p>
       <p className="small">
         <a href={href("library")}>See all standards</a>
       </p>

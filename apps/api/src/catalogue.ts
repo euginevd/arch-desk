@@ -18,14 +18,15 @@ export interface Team {
   feature: Feature;
   /** What to know before switching it on. */
   note: string | null;
-  agents: readonly { name: string; does: string }[];
+  /** `planned`: it has a place in the team, and no code yet. */
+  agents: readonly { name: string; does: string; planned?: true }[];
 }
 
 export const TEAMS: readonly Team[] = [
   {
     id: "architecture-team",
     name: "Architecture Team",
-    does: "Reviews every design before it's built.",
+    does: "Reviews designs against enterprise standards.",
     feature: "architecture-team",
     note: null,
     agents: [
@@ -39,7 +40,7 @@ export const TEAMS: readonly Team[] = [
   {
     id: "assurance-team",
     name: "Assurance Team",
-    does: "Tests what was built, before go-live.",
+    does: "Assesses implementation evidence and readiness for go-live.",
     feature: "assurance-team",
     note: "The risk analyst is planned. Until it's built, every go-live decision says nobody checked the suppliers.",
     agents: [
@@ -53,13 +54,13 @@ export const TEAMS: readonly Team[] = [
       },
       { name: "Remediation analyst", does: "Works out a fix for each confirmed finding." },
       { name: "Compliance analyst", does: "Matches each finding to the controls it affects." },
-      { name: "Risk analyst", does: "Checks the third-party suppliers. Planned." },
+      { name: "Risk analyst", does: "Checks the third-party suppliers.", planned: true },
     ],
   },
   {
     id: "portfolio-team",
     name: "Portfolio Team",
-    does: "Plans across every system.",
+    does: "Plans the enterprise and its future state.",
     feature: "portfolio-team",
     note: "The enterprise reviewer then checks each new design against your list of systems. Its evaluation didn't use the list, and the planners haven't been evaluated yet.",
     agents: [

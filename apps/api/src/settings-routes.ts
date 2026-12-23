@@ -2,12 +2,13 @@ import { createHash } from "node:crypto";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { auditAll, type AuditFilter, auditFilters, auditKinds, auditPage } from "./audit-words.ts";
-import { FEATURES, setFeature, TEAMS } from "./catalogue.ts";
+import { FEATURES, setFeature } from "./catalogue.ts";
 import type { Db } from "./db.ts";
 import { spend } from "./limits.ts";
 import { people, PeopleRefused } from "./people.ts";
 import { KEEP_DAYS, retention } from "./retention.ts";
 import { csvCell } from "./register.ts";
+import { products } from "./products.ts";
 import { ROLE_WORDS, ROLES } from "./roles.ts";
 import { fresh, json, check, type On, stale, type WorkContext } from "./work.ts";
 
@@ -173,16 +174,7 @@ export function settingsRoutes(on: On, db: Db) {
   });
 
   // ---- Teams and agents
-  const teams = async (c: WorkContext) => {
-    const { rows } = await db.query<{ feature: string }>(
-      "SELECT feature FROM org_features WHERE org_id = $1",
-      [org(c)],
-    );
-    return TEAMS.map(({ feature, ...team }) => ({
-      ...team,
-      on: rows.some((row) => row.feature === feature),
-    }));
-  };
+  const teams = (c: WorkContext) => products(db, org(c));
   on("GET", "/settings/teams", "teams.manage", async (c) => c.json(await teams(c)));
 
   on("PUT", "/settings/teams/:team", "teams.manage", async (c) => {

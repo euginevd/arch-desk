@@ -41,7 +41,7 @@ describe("Overview", () => {
       writingHelp: null,
       ran: null,
     },
-    rules: { repo: "acme/rules", branch: "main", lastSyncedAt: daysAgo(1) },
+    rules: { repo: "acme/rules", branch: "main", lastSyncedAt: daysAgo(1), syncFailed: false },
     inUse: { number: 2, publishedAt: daysAgo(1) },
     signIn: { failedToday: 0 },
     backups: { checkedAt: daysAgo(1), late: false },
@@ -187,7 +187,7 @@ describe("Overview", () => {
         uptime: { percent: 100, since: daysAgo(3), days: 30 },
         engine: { ...well.engine, hasModel: false },
         model: { ...well.model, untested: ["Sonnet"] },
-        rules: { repo: "acme/rules", branch: "main", lastSyncedAt: null },
+        rules: { repo: "acme/rules", branch: "main", lastSyncedAt: null, syncFailed: false },
         inUse: null,
       },
     });
@@ -220,6 +220,26 @@ describe("Overview", () => {
     ).toHaveTextContent("Platform operational · AI model not connected");
     expect(stands()).toHaveTextContent("Model-powered reviews are unavailable. 5 of 6");
     expect(health()[0]).toBe("AI modelConfigured for HaikuNot connected");
+  });
+
+  it("says a model helps people write while built-in checks answer the reviews", async () => {
+    open(JORDAN, {
+      administrator: {
+        ...well,
+        model: {
+          ...well.model,
+          ...{ practice: true, writingHelp: "Haiku" },
+          ran: { by: "Built-in rule checks", at: daysAgo(0) },
+        },
+      },
+    });
+    expect(
+      await screen.findByRole("heading", { level: 2, name: /AI model on writing help only/ }),
+    ).toBeVisible();
+    expect(stands()).toHaveTextContent(
+      "Haiku helps people write their designs. Built-in rule checks are answering reviews.",
+    );
+    expect(health()[0]).toBe("AI modelHaiku, for writing onlyWriting help only");
   });
 
   describe("with alerts", () => {
