@@ -253,10 +253,14 @@ try {
     }
     for (const each of pages) {
       const where = `${each}, ${person.name}`;
+      // Only what's after the # changes, so a blank page comes between. Else this would look at the
+      // last page, or at one that's still loading.
+      await page.goto("about:blank");
       await page.goto(`${WEB}/#/${each}`);
       const title = page.locator("main h1").first();
       await title.waitFor();
       await page.waitForLoadState("networkidle");
+      await page.waitForFunction(() => !document.querySelector("main .loading, main .skeleton"));
       // A page that sends them somewhere else, or isn't theirs, would pass without being looked at.
       if (!page.url().endsWith(`#/${each}`) || /no page here/.test(await title.innerText())) {
         problems.push(`${where}: didn't open`);
