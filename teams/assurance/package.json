@@ -12,9 +12,7 @@
     "stub": "node src/stand-ins/health-assist.ts",
     "stub:shop": "node src/stand-ins/shop.ts",
     "stub:knowledge": "node src/stand-ins/knowledge.ts",
-    "check:target": "node src/check-target.ts",
-    "eval": "node src/method/eval.ts",
-    "method:lock": "node src/method/lock.ts"
+    "check:target": "node src/check-target.ts"
   },
   "dependencies": {
     "@arch-desk/engine": "*",

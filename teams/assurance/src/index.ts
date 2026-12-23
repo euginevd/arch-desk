@@ -11,6 +11,7 @@ export * from "./method.ts";
 export * from "./plan.ts";
 export * from "./references/index.ts";
 export * from "./retest.ts";
+export * from "./retired.ts";
 export * from "./review.ts";
 export * from "./run-tests.ts";
 export * from "./standing.ts";

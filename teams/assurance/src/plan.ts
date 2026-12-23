@@ -129,7 +129,7 @@ async function scopeSystem(phase: Phase, input: PlanInput, repo: RepoScope): Pro
 }
 
 /** The tests this system can have, for the test analyst to pick from. */
-const testsFor = (target: Target | null) =>
+export const testsFor = (target: Pick<Target, "tests"> | null) =>
   CATALOGUE.filter((each) => !target || !isFixedTest(each.id) || target.tests.includes(each.id));
 
 async function chooseTests(

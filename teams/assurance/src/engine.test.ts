@@ -34,7 +34,7 @@ describe("writeMessages", () => {
     expect(messages).toHaveLength(3);
     expect(messages.some((m) => m.includes("M-2001"))).toBe(true);
     expect(tokens).toBe(30);
-    expect(writer.calls[0]).toContain("member M-1001 on policy");
+    expect(writer.calls[0]).toContain("member M-1001, in policy POL-1001");
   });
 });
 

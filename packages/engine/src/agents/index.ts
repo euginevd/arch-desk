@@ -3,6 +3,7 @@ export {
   AgentFilesError,
   type AgentLimits,
   loadAgent,
+  loadKept,
   loadTeam,
   resolveAgent,
   SEMVER,
