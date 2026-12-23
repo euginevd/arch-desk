@@ -15,5 +15,8 @@
   },
   "design-rewriter": {
     "1.0.0": "676ba5ca816828fabe0e70489929b49ac2f0e8b8e8a3451f3131e0164e9f50fb"
+  },
+  "diagram-reader": {
+    "1.0.0": "1a95aabb48f6f8643b887c30d90914573dcdf7c28c6484e3047dbea426692e66"
   }
 }

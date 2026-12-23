@@ -1,0 +1,12 @@
+name: diagram-reader
+version: 1.0.0
+model: claude-haiku-5-5
+thinking: low
+tools: []
+reads:
+  - picture
+limits:
+  steps: 4
+  outputTokens: 6000
+  totalTokens: 60000
+  minutes: 3

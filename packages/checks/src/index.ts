@@ -16,3 +16,4 @@ export * from "./gate-score.ts";
 export * from "./place.ts";
 export * from "./facts.ts";
 export * from "./search.ts";
+export * from "./word-pictures.ts";

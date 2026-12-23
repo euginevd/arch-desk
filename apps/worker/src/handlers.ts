@@ -5,6 +5,8 @@ import { deskAnswerer } from "@arch-desk/api/desk-runner";
 import { designReview } from "@arch-desk/api/design-runner";
 import { DRAFT_TURN } from "@arch-desk/api/drafts";
 import { draftWriter } from "@arch-desk/api/draft-writer";
+import { DRAFT_PICTURE } from "@arch-desk/api/draft-pictures";
+import { pictureReader } from "@arch-desk/api/picture-reader";
 import { DESIGN_REVIEW } from "@arch-desk/api/designs";
 import { folderStore } from "@arch-desk/api/files";
 import { githubFrom } from "@arch-desk/api/github";
@@ -64,6 +66,7 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
     // the scores are the five architects'.
     [DESK_QUESTION]: deskAnswerer({ modelFor: modelsFor({}, []) }),
     [DRAFT_TURN]: draftWriter({ modelFor: modelsFor({}, []) }),
+    [DRAFT_PICTURE]: pictureReader({ modelFor: modelsFor({}, []) }),
     // The planners stay on the model in their own files too, until there are scores for them.
     [PORTFOLIO_PLAN]: portfolioPlan({
       modelFor: modelsFor({}, []),
@@ -109,6 +112,7 @@ function practiceHandlers(config: WorkerConfig): JobHandlers {
     [THREAT_MODEL]: threatModelWriter({ modelsFor }),
     [DESK_QUESTION]: deskAnswerer({ modelFor: practiceModel }),
     [DRAFT_TURN]: draftWriter({ modelFor: practiceModel }),
+    [DRAFT_PICTURE]: pictureReader({ modelFor: practiceModel }),
     [PORTFOLIO_PLAN]: portfolioPlan({ modelFor: practicePlanners() }),
   };
 }
