@@ -126,6 +126,26 @@
   background: var(--bg);
 }
 
+/* On a desktop screen the page fits the window, and a long list of rules scrolls inside its card
+   with the headings kept in view. */
+@media (min-width: 901px) and (min-height: 700px) {
+  .workspace:has(> .rules-table) {
+    height: calc(100svh - var(--bars-h, var(--header-h)) - 1px);
+  }
+
+  .workspace > .rules-table {
+    flex: 0 1 auto;
+    min-height: 240px;
+    overflow-y: auto;
+  }
+
+  .rules-table thead th {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+  }
+}
+
 .rules-table .rows-table {
   table-layout: fixed;
 }
