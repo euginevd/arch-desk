@@ -1,10 +1,18 @@
 import { type ReviewedDesign, reviewDesign, type Score, SCORES } from "@arch-desk/architecture";
-import { type Agent, type LanguageModel, metered, type ModelChoice } from "@arch-desk/engine";
+import {
+  type Agent,
+  type LanguageModel,
+  metered,
+  type ModelChoice,
+  type WorkFile,
+} from "@arch-desk/engine";
+import { isPdf, readAnyFile } from "@arch-desk/checks";
 import type { Task } from "@arch-desk/schemas";
 import { usedSince } from "./budget.ts";
 import type { Db } from "./db.ts";
 import { designs } from "./designs.ts";
 import type { JobHandler } from "./loop.ts";
+import type { FileStore } from "./files.ts";
 import { modelChoice } from "./model-choice.ts";
 import { modelTests } from "./model-tests.ts";
 import { rules } from "./rules.ts";
@@ -29,8 +37,46 @@ export const REVIEW_LIMITS: ReviewLimits = { tokens: 1_500_000, minutes: 30 };
 export interface DesignReviewOptions {
   /** Default: REVIEW_LIMITS. */
   limits?: ReviewLimits;
+  /** Where the uploaded files are. Without it, only a design's words are read. */
+  files?: FileStore;
   /** Each agent's model, given what the organisation picked and every score on record. */
   modelsFor: (choice: ModelChoice, scores: readonly Score[]) => (agent: Agent) => LanguageModel;
+}
+
+/**
+ * What a PDF may be to go to the architects whole. A page costs about 3,000 tokens each time an
+ * agent answers, and each agent has a limit on its tokens.
+ */
+export const PDF_LIMITS = { pages: 20, bytes: 10_000_000 };
+const WORDS_ONLY = "The architects read this design's words, but not the pictures in its PDF.";
+
+/** The PDFs a version came in, or why the architects only get its words. */
+async function pdfsOf(
+  files: FileStore | undefined,
+  orgId: string,
+  sent: readonly { name: string; sha256: string; bytes: number }[],
+): Promise<{ pdfs: WorkFile[]; note: string | null }> {
+  const own = sent.filter((each) => isPdf(each.name));
+  const without = (why: string) => ({ pdfs: [], note: `${WORDS_ONLY} ${why}` });
+  if (!own.length) return { pdfs: [], note: null };
+  const tooLong = `It's longer than the ${String(PDF_LIMITS.pages)} pages they can be shown.`;
+  if (own.reduce((all, each) => all + each.bytes, 0) > PDF_LIMITS.bytes) {
+    return without("The file is too big to show them.");
+  }
+  try {
+    if (!files) return without("This engine can't open uploaded files.");
+    const pdfs: WorkFile[] = [];
+    let pages = 0;
+    for (const { name, sha256 } of own) {
+      const bytes = await files.get(orgId, sha256);
+      pages += (await readAnyFile(name, bytes)).pages ?? 0;
+      pdfs.push({ name, bytes });
+    }
+    return pages > PDF_LIMITS.pages ? without(tooLong) : { pdfs, note: null };
+  } catch {
+    // Its words are in the database, so the review can still go ahead.
+    return without("The file couldn't be opened.");
+  }
 }
 
 const unique = (items: string[]) => [...new Set(items)];
@@ -53,14 +99,20 @@ export function designReview(opts: DesignReviewOptions): JobHandler {
       if (!at || !ruleSet || !summary || !diagram || !data || !systems) {
         throw new Error(`Review ${job.ref} has lost its design or its rules`);
       }
+      const { pdfs, note } = await pdfsOf(
+        opts.files,
+        job.orgId,
+        await store.files(review.designId, review.version),
+      );
       const design: ReviewedDesign = {
         id: at.design.id,
         name: at.design.name,
         version: at.version,
         parts: { summary, diagram, data, systems },
         text: at.text,
+        pdfs,
       };
-      await store.progress(review.id, { status: "running", gaps: [] });
+      await store.progress(review.id, { status: "running", gaps: [], pdfNote: note });
       const modelFor = opts.modelsFor(choice, [...SCORES, ...scores]);
       // What it used before a crash counts. Telling it to carry on starts the count again.
       let used = await usedSince(context.db, job, job.startedAt);

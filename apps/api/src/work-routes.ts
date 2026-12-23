@@ -201,7 +201,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   });
 
   draftRoutes(on, deps, designRoutes(on, deps));
-  templateRoutes(on);
+  templateRoutes(on, deps.db);
   decisionRoutes(on, deps);
   savedReviewRoutes(on, deps);
   deskRoutes(on, deps);

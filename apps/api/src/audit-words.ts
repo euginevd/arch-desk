@@ -160,6 +160,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
 
   // Designs and decisions
   "design.submit": (d) => `Sent in design ${text(d.design)}, version ${text(d.version)}`,
+  "templates.copy-prompt": (d) => `Turned copying the template prompt ${d.on ? "on" : "off"}`,
   "decision.take-back": (d) =>
     `Took back design ${text(d.design)} to answer its findings, so ${text(d.decision)} was never signed`,
   "draft.removed": (d) => `Took ${foundWords(d.kinds)} out of a draft before the AI read it`,
@@ -245,9 +246,28 @@ export const AUDIT_PAGE = 50;
 
 /** The log in four parts, so it can be filtered. Each action is in one, by how it starts. */
 export const AUDIT_KINDS = {
-  work: ["design.", "review.", "finding.", "miss.", "exception.", "decision.", "desk.", "system."],
+  work: [
+    "design.",
+    "review.",
+    "finding.",
+    "miss.",
+    "exception.",
+    "decision.",
+    "desk.",
+    "system.",
+    "draft.",
+  ],
   rules: ["rules."],
-  settings: ["workspace.", "module.", "person.", "team.", "models.", "alert.", "demo."],
+  settings: [
+    "workspace.",
+    "module.",
+    "person.",
+    "team.",
+    "models.",
+    "alert.",
+    "demo.",
+    "templates.",
+  ],
   "sign-ins": ["auth."],
 } as const;
 export type AuditKind = keyof typeof AUDIT_KINDS;

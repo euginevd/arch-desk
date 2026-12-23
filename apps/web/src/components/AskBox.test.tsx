@@ -31,13 +31,15 @@ it("passes a question on, and asks nothing when it's empty", async () => {
   expect(onAsk).toHaveBeenLastCalledWith("Why?");
 });
 
-it("has one way to send a design in when the page is for that", async () => {
+it("has the two ways to start a solution design when the page is for that", async () => {
   const user = userEvent.setup();
-  const onNew = vi.fn();
-  render(<AskBox prompt="Ask away" onAsk={vi.fn()} onNew={onNew} onFiles={vi.fn()} />);
-  expect(screen.getAllByRole("button")).toHaveLength(2);
-  await user.click(screen.getByRole("button", { name: "New request" }));
-  expect(onNew).toHaveBeenCalled();
+  const [onUpload, onDraft] = [vi.fn(), vi.fn()];
+  render(<AskBox prompt="Ask away" onAsk={vi.fn()} {...{ onUpload, onDraft }} onFiles={vi.fn()} />);
+  expect(screen.getAllByRole("button")).toHaveLength(3);
+  await user.click(screen.getByRole("button", { name: "Upload solution design" }));
+  expect(onUpload).toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Draft solution design" }));
+  expect(onDraft).toHaveBeenCalled();
 });
 
 it("takes dropped files from someone who can send a design in", () => {

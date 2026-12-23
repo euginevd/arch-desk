@@ -28,6 +28,7 @@ import { History } from "./design/History";
 import { Messages } from "./design/Messages";
 import { MissDialog, Misses } from "./design/Misses";
 import { UploadDesign } from "../components/UploadDesign";
+import { Notices } from "./design/Notices";
 import { NewVersion } from "./design/NewVersion";
 import { SignForm } from "./design/SignForm";
 import { useDesign } from "./design/use-design";
@@ -90,6 +91,9 @@ function OneVersion({ api, drafts, me, id, version, linked, base, onAsk }: OneVe
     setFollow(null);
     setOpened({ finding: named });
   }
+  /** The version that was the latest when this page opened. */
+  const [first, setFirst] = useState<number | null>(null);
+  if (page && first === null) setFirst(page.version);
   const tab = picked ?? (page ? firstTab(page) : "findings");
 
   const section = tab === "design" ? opened?.finding.section : null;
@@ -140,6 +144,8 @@ function OneVersion({ api, drafts, me, id, version, linked, base, onAsk }: OneVe
   }
 
   const may = mayDo(page, me);
+  // A team can send a new version before anyone decides, so it's said rather than swapped in.
+  const newer = version === null && page.version > (first ?? page.version);
   const { review, decision } = page;
   // The panel stays on its finding when the chief architect gives it its number.
   const finding = opened && review?.findings.find((each) => sameFinding(opened.finding, each));
@@ -211,8 +217,9 @@ function OneVersion({ api, drafts, me, id, version, linked, base, onAsk }: OneVe
               <div>
                 <dt>Checked against</dt>
                 <dd>
-                  {review.rules.source}
-                  {review.rules.version !== null && `, version ${String(review.rules.version)}`}
+                  {review.rules.version !== null
+                    ? `Published standards, version ${String(review.rules.version)}`
+                    : review.rules.source}
                 </dd>
               </div>
             )}
@@ -227,6 +234,13 @@ function OneVersion({ api, drafts, me, id, version, linked, base, onAsk }: OneVe
           {error && (
             <Notice tone="warn">We lost touch with the server, so this may be out of date.</Notice>
           )}
+          {newer && (
+            <Notice tone="warn">
+              Version {page.version} came in while you had version {first} open, so this page has
+              moved on to it. <a href={href(base, id, String(first))}>See version {first}</a>,
+              which is kept as it was.
+            </Notice>
+          )}
           {!may.latest && (
             <Notice tone="info">
               This is version {page.shown}, kept as it was.{" "}
@@ -235,6 +249,7 @@ function OneVersion({ api, drafts, me, id, version, linked, base, onAsk }: OneVe
           )}
           {page.origin?.rulesNote && <Notice tone="warn">{page.origin.rulesNote}</Notice>}
           {page.origin && <Notice tone="info">{page.origin.says}</Notice>}
+          {page.notices && <Notices notices={page.notices} />}
           {change.error && <ErrorNotice>{change.error}</ErrorNotice>}
 
           <div className="design-evidence">

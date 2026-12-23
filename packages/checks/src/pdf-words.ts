@@ -103,7 +103,10 @@ async function read(bytes: Uint8Array): Promise<PdfAnswer> {
   for (let n = 1; n <= pdf.numPages; n++) {
     const page = await pdf.getPage(n);
     const { items } = await page.getTextContent();
-    const own = linesOf(items.filter((each) => "str" in each), n);
+    const own = linesOf(
+      items.filter((each) => "str" in each),
+      n,
+    );
     lines.push(...own);
     // Too small for anyone to read.
     unseen.push(...own.filter((each) => each.size < 3).map((each) => each.words));

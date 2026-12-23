@@ -1118,3 +1118,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.notice-quotes {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.notice-quotes small {
+  display: block;
+  color: var(--ink-2);
+}

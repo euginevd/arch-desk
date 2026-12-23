@@ -157,10 +157,10 @@ export function createDrafts(call: Call) {
   return {
     list: async () => z.array(DraftRowSchema).parse(await call(BASE)),
     open: async (id: string) => DraftSchema.parse(await call(at(BASE, id))),
-    start: async ({ files, ...fields }: StartDraft) => {
+    start: async ({ files, ...fields }: StartDraft): Promise<Draft> => {
       if (!files?.length) return draft(BASE, "POST", fields);
       const form = new FormData();
-      for (const [name, value] of Object.entries(fields)) {
+      for (const [name, value] of Object.entries<string | boolean | undefined>(fields)) {
         if (value !== undefined) form.set(name, String(value));
       }
       for (const file of files) form.append("files", file);

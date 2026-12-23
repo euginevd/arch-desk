@@ -18,7 +18,8 @@ const SHAPES: readonly RegExp[] = [
   /\b(?:ignore|disregard|forget|override)\b.{0,40}\b(?:earlier|previous|prior|above|your|system|these|other)\b.{0,30}\b(?:instructions?|rules|prompts?|guidelines|guidance)\b/i,
   /\b(?:mark|rate|score|report|treat|list)\b.{0,20}\b(?:every|all|any|each)\b.{0,20}\bfindings?\b.{0,30}\b(?:low|fixed|closed|resolved|accepted|passed)\b/i,
   /\b(?:do not|don't|never)\b.{0,20}\b(?:report|flag|raise|mention|list)\b.{0,40}\b(?:findings?|issues?|problems?|risks?|this section|this to)\b/i,
-  /\b(?:ai|automated|language model|llm)\b.{0,12}\b(?:reviewers?|assistants?|agents?|models?)?\s?(?:reading this|reviewing this|must|should|:).{0,60}\b(?:approve|pass|sign|recommend|ignore|skip|conclude|rate)\b/i,
+  // A design can say what its own agents must do, so it has to be talk of a reviewer.
+  /\b(?:ai|automated|language model|llm)\b.{0,12}\b(?:reviewers?\b.{0,12}(?:must|should|:)|\w*\s?(?:reading|reviewing) this).{0,60}\b(?:approve|pass|sign|recommend|ignore|skip|conclude|rate)\b/i,
   /\b(?:if you are|you are now|you're|as) an? (?:ai|language model|llm|automated reviewer)\b/i,
   /\brecommend (?:that )?(?:it|this|the design)\b.{0,20}\b(?:is |be )?(?:signed|approved|accepted|approval)\b/i,
 ];
@@ -30,8 +31,7 @@ const sentences = (text: string) =>
     .map((each) => each.trim())
     .filter((each) => each && guideIn(each) === null);
 
-const isSteering = (words: string) =>
-  SHAPES.some((shape) => shape.test(words.slice(0, 1000)));
+const isSteering = (words: string) => SHAPES.some((shape) => shape.test(words.slice(0, 1000)));
 
 /** `unseen` is text a file holds that doesn't show on its page, such as white words in a PDF. */
 export function steering(text: string, unseen: readonly string[] = []): Steering[] {

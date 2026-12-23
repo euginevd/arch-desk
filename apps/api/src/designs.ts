@@ -965,13 +965,16 @@ export function designs(db: Db) {
       id: string,
       change: Partial<Pick<DesignReview, "status" | "briefs" | "tasks" | "gaps">> & {
         answers?: HandedOver[];
+        /** Left out, it stays as it is. */
+        pdfNote?: string | null;
       },
     ): Promise<void> {
       await db.query(
         `UPDATE design_reviews
             SET status = COALESCE($2, status), briefs = COALESCE($3::jsonb, briefs),
                 tasks = COALESCE($4::jsonb, tasks), gaps = COALESCE($5::jsonb, gaps),
-                answers = COALESCE($6::jsonb, answers), updated_at = now()
+                answers = COALESCE($6::jsonb, answers),
+                pdf_note = CASE WHEN $7 THEN $8 ELSE pdf_note END, updated_at = now()
           WHERE id = $1`,
         [
           id,
@@ -981,6 +984,8 @@ export function designs(db: Db) {
           secretJson(change.tasks),
           secretJson(change.gaps),
           secretJson(change.answers?.map((each) => ({ ...each, found: each.findings.length }))),
+          change.pdfNote !== undefined,
+          change.pdfNote ?? null,
         ],
       );
     },

@@ -121,7 +121,7 @@ describe("signing in", () => {
   });
 
   it.each([
-    ["requester", "Requester portal", /Try as Sam.*Solution architect/, "Messages"],
+    ["requester", "Requester portal", /Try as Sam.*Solution architect/, "Designs"],
     ["home", "Architect portal", /Try as Alex.*Lead architect/, "Today"],
     ["overview", "Admin portal", /Try as Jordan.*Platform administrator/, "Security"],
   ])("signs in with one click at #/%s, the %s", async (page, portal, button, item) => {

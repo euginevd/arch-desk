@@ -111,16 +111,20 @@ function markdown(lines: readonly PdfLine[]): string {
 async function readPdf(name: string, bytes: Uint8Array): Promise<DesignFile> {
   const answer = await inTurn(() => askThread(bytes));
   if (!answer.ok) throw new Unreadable(`${name} ${WHY[answer.why]}.`);
-  const text = markdown(answer.lines).replaceAll("\0", "").replace(/\p{Surrogate}/gu, "\ufffd");
+  const text = markdown(answer.lines)
+    .replaceAll("\0", "")
+    .replace(/\p{Surrogate}/gu, "\ufffd");
   if (!text) {
     throw new Unreadable(
       `${name} has no words that can be read, only pictures. Export it from the program it was written in.`,
     );
   }
   if (text.length > DESIGN_LIMITS.text) {
-    throw new Unreadable(`${name} is too long to review as one design. Send only the design itself.`);
+    throw new Unreadable(
+      `${name} is too long to review as one design. Send only the design itself.`,
+    );
   }
-  return { name, text, pictures: answer.pictures, unseen: answer.unseen };
+  return { name, text, pages: answer.pages, pictures: answer.pictures, unseen: answer.unseen };
 }
 
 export const isPdf = (name: string) => /\.pdf$/i.test(name);

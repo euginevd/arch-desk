@@ -1,6 +1,13 @@
 import { createHash } from "node:crypto";
 import { ARCHITECTS, CHIEF } from "@arch-desk/architecture";
-import { designSections, type DesignSection, sectionOf, WHAT_TO_ADD } from "@arch-desk/checks";
+import {
+  designSections,
+  type DesignSection,
+  notKnownIn,
+  sectionOf,
+  type Steering,
+  WHAT_TO_ADD,
+} from "@arch-desk/checks";
 import type { Finding, Rule, Task } from "@arch-desk/schemas";
 import { agentLabel, agentName } from "./board.ts";
 import { budgetOf, waitingFor } from "./budget.ts";
@@ -245,6 +252,22 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
     });
   }
 
+  /** Words that look meant for the AI, what isn't known yet, and what the AI couldn't look at. */
+  async function noticesOf(id: string, version: number, text: string) {
+    const { rows } = await db.query<{ steering: Steering[]; pdf_note: string | null }>(
+      `SELECT v.steering, (SELECT r.pdf_note FROM design_reviews r
+                            WHERE r.design_id = v.design_id AND r.design_version = v.version
+                            ORDER BY r.created_at DESC LIMIT 1) AS pdf_note
+         FROM design_versions v WHERE v.design_id = $1 AND v.version = $2`,
+      [id, version],
+    );
+    return {
+      steering: rows[0]?.steering ?? [],
+      notKnown: notKnownIn(text),
+      pdf: rows[0]?.pdf_note ?? null,
+    };
+  }
+
   /**
    * The record as this person may see it. What a draft says is the architect's until it's decided,
    * so a project team only hears that there is one.
@@ -313,6 +336,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
         own.review && waitingFor(db, { kind: DESIGN_REVIEW, ref: own.review.id }),
         terms.stop(orgId),
       ]);
+      const notices = architect ? await noticesOf(id, at.version, at.text) : null;
       const sections = designSections(at.text, at.parts, at.source.files);
       const findings = review
         ? await findingViews(review, {
@@ -337,6 +361,8 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
         source: at.source,
         files,
         sections,
+        /** What a named architect should know before they sign. null for anyone else. */
+        notices,
         /** Set once this version's text has gone. Its fingerprint still says which text it was. */
         textDeleted: at.textDeletedAt ? { at: at.textDeletedAt, sha256: at.sha256 } : null,
         versions,

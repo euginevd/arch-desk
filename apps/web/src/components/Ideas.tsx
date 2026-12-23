@@ -42,6 +42,8 @@ export function Ideas({
     return last < 0 ? place : (SHOWN + last) % ideas.length;
   });
   return (
+    // They only hold the questions still while someone is over them. The questions are buttons.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       className="ideas"
       onMouseEnter={() => {

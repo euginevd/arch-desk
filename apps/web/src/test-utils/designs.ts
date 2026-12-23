@@ -4,7 +4,7 @@ import type { DesignSummary, Home, Received } from "../api";
 export const aDesign = (over: Partial<DesignSummary> = {}): DesignSummary => ({
   id: "D-0001",
   name: "Claim photo reader",
-  team: { id: "claims", name: "Claims" },
+  team: { id: "claims", name: "Claims", architect: null },
   aiSystem: true,
   version: 1,
   submittedBy: { id: "p-tom", name: "Sam Rivera" },

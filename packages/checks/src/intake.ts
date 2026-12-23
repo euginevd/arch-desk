@@ -12,6 +12,8 @@ export interface DesignFile {
   diagram?: boolean;
   /** It has pictures in it, and any of them could be the diagram. */
   pictures?: boolean;
+  /** How many pages, when it's a PDF. */
+  pages?: number;
   /** Words in the file that don't show on its page, such as white ones. */
   unseen?: readonly string[];
 }

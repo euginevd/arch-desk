@@ -85,7 +85,7 @@ async function deleteText(tx: Db): Promise<number> {
       // Held, so nobody can send a new version in between.
       await tx.query("SELECT 1 FROM designs WHERE id = $1 FOR UPDATE", [design_id]);
       const { rows: cleared } = await tx.query(
-        `UPDATE design_versions SET body = '', parts = '{}', text_deleted_at = now()
+        `UPDATE design_versions SET body = '', parts = '{}', steering = '[]', text_deleted_at = now()
           WHERE design_id = $1 AND version = $2 AND text_deleted_at IS NULL
             AND NOT design_is_open($1) RETURNING version`,
         [design_id, version],

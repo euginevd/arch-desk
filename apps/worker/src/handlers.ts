@@ -6,6 +6,7 @@ import { designReview } from "@arch-desk/api/design-runner";
 import { DRAFT_TURN } from "@arch-desk/api/drafts";
 import { draftWriter } from "@arch-desk/api/draft-writer";
 import { DESIGN_REVIEW } from "@arch-desk/api/designs";
+import { folderStore } from "@arch-desk/api/files";
 import { githubFrom } from "@arch-desk/api/github";
 import type { JobHandlers } from "@arch-desk/api/loop";
 import { FINDING_QUESTION, questionAnswerer } from "@arch-desk/api/questions";
@@ -23,6 +24,7 @@ import {
   MODELS,
   modelsFrom,
 } from "@arch-desk/engine";
+import { vaultFrom } from "@arch-desk/api/vault";
 import type { WorkerConfig } from "./config.ts";
 import { modelTest } from "./model-test.ts";
 
@@ -44,6 +46,7 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
   return {
     [DESIGN_REVIEW]: designReview({
       modelsFor,
+      files: folderStore(config.FILES_DIR, vaultFrom(config)),
       limits: {
         tokens: config.DESIGN_REVIEW_MAX_TOKENS,
         minutes: config.DESIGN_REVIEW_MAX_MINUTES,

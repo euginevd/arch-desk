@@ -55,7 +55,8 @@ export function flowchart(code: string): Flowchart | null {
     return [own, rest.slice(found[0].length)];
   };
   for (const line of lines) {
-    if (/^(subgraph\b|end$|direction\b|style\b|classDef\b|class\b|linkStyle\b)/i.test(line)) continue;
+    if (/^(subgraph\b|end$|direction\b|style\b|classDef\b|class\b|linkStyle\b)/i.test(line))
+      continue;
     let at = box(line);
     if (!at) return null;
     while (at[1].trim()) {

@@ -77,3 +77,8 @@
 .templates-copy:hover {
   text-decoration: underline;
 }
+
+.templates small.templates-care {
+  display: block;
+  margin-top: 2px;
+}

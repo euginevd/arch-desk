@@ -8,7 +8,7 @@ export type SensitiveKind =
   "private-key" | "key" | "password" | "card" | "tax-file-number" | "medicare" | "bank-account";
 
 export interface Sensitive {
-  /** The same words always have the same id, so saying one is fine holds for the next version too. */
+  /** The same words always have the same id, so saying one is fine holds while the draft changes. */
   id: string;
   kind: SensitiveKind;
   /** Such as "A card number". */
@@ -38,10 +38,13 @@ const weighed = (number: string, weights: readonly number[]) =>
 function isCard(text: string): boolean {
   const number = digits(text);
   if (number.length < 13 || number.length > 19 || !/^[2-6]/.test(number)) return false;
-  const sum = [...number].reverse().reduce((all, digit, i) => {
-    const n = Number(digit) * (i % 2 ? 2 : 1);
-    return all + (n > 9 ? n - 9 : n);
-  }, 0);
+  const sum = number
+    .split(/(?=.)/)
+    .reverse()
+    .reduce((all, digit, i) => {
+      const n = Number(digit) * (i % 2 ? 2 : 1);
+      return all + (n > 9 ? n - 9 : n);
+    }, 0);
   return sum % 10 === 0;
 }
 const isTaxFileNumber = (text: string) =>
@@ -97,7 +100,8 @@ const SHAPES: readonly Shape[] = [
   },
   {
     kind: "tax-file-number",
-    pattern: /\b(?:tfn|tax file (?:number|no\.?))\b[^\d\n]{0,20}(?<is>\d{3}[ -]?\d{3}[ -]?\d{3})\b/gi,
+    pattern:
+      /\b(?:tfn|tax file (?:number|no\.?))\b[^\d\n]{0,20}(?<is>\d{3}[ -]?\d{3}[ -]?\d{3})\b/gi,
     real: isTaxFileNumber,
   },
   {
@@ -152,10 +156,10 @@ function shown(kind: SensitiveKind, words: string): string {
 /** What this text seems to hold that shouldn't go to a model, each one once. */
 export function sensitive(text: string): Sensitive[] {
   const seen = new Set<string>();
-  return matches(text).flatMap(({ from: _from, to: _to, ...each }) => {
-    if (seen.has(each.id)) return [];
-    seen.add(each.id);
-    return [each];
+  return matches(text).flatMap(({ id, kind, says, shown, line }) => {
+    if (seen.has(id)) return [];
+    seen.add(id);
+    return [{ id, kind, says, shown, line }];
   });
 }
 

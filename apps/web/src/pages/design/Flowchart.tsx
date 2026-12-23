@@ -17,14 +17,25 @@ export function Flowchart({ chart }: { chart: Chart }) {
       style={{ maxWidth: width + 4 }}
     >
       <defs>
-        <marker id={id} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+        <marker
+          id={id}
+          viewBox="0 0 8 8"
+          refX="7"
+          refY="4"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto"
+        >
           <path d="M0 0.5 7.5 4 0 7.5z" fill="var(--ink-3)" />
         </marker>
       </defs>
       {arrows.map(({ from, to, label, dotted }, i) => {
         const ahead = to.x > from.x;
         const middle = BOX.height / 2;
-        const [x1, y1] = [from.x + (ahead ? BOX.width : BOX.width / 2), from.y + (ahead ? middle : BOX.height)];
+        const [x1, y1] = [
+          from.x + (ahead ? BOX.width : BOX.width / 2),
+          from.y + (ahead ? middle : BOX.height),
+        ];
         const [x2, y2] = [to.x + (ahead ? 0 : BOX.width / 2), to.y + (ahead ? middle : BOX.height)];
         const bend = ahead ? (x2 - x1) / 2 : 0;
         const path = ahead
@@ -62,13 +73,13 @@ export function Flowchart({ chart }: { chart: Chart }) {
               rx={each.round ? 25 : 11}
               className="chart-box"
             />
-            <text x={each.x + BOX.width / 2} y={each.y + BOX.height / 2 + 4.5} className="chart-name">
+            <text
+              x={each.x + BOX.width / 2}
+              y={each.y + BOX.height / 2 + 4.5}
+              className="chart-name"
+            >
               {lines.map((line, n) => (
-                <tspan
-                  key={n}
-                  x={each.x + BOX.width / 2}
-                  dy={n ? 15 : lines.length > 1 ? -7.5 : 0}
-                >
+                <tspan key={n} x={each.x + BOX.width / 2} dy={n ? 15 : lines.length > 1 ? -7.5 : 0}>
                   {line}
                 </tspan>
               ))}

@@ -66,11 +66,12 @@ describe("demo sign-in", () => {
       workspace: "Sample company",
       logo: null,
       roles: ["project_team"],
-      teams: [{ id: "claims", name: "Claims" }],
+      teams: [{ id: "claims", name: "Claims", architect: null }],
       features: ["assurance-team"],
       can: [
         "home.read",
         "messages.read",
+        "templates.read",
         "designs.read",
         "designs.submit",
         "reviews.load",

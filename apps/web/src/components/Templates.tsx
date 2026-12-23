@@ -32,6 +32,7 @@ const TYPES = [
 ] as const;
 
 function Row({ template, copies }: { template: Template; copies: boolean }) {
+  const { prompt } = template;
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   return (
     <li>
@@ -50,37 +51,42 @@ function Row({ template, copies }: { template: Template; copies: boolean }) {
           </a>
         ))}
       </span>
-      {copies && (
-        <button
-          type="button"
-          className="templates-copy"
-          onClick={() => {
-            // A browser can refuse, such as on a page that isn't secure.
-            Promise.resolve()
-              .then(() => navigator.clipboard.writeText(template.prompt))
-              .then(
-                () => {
-                  setCopied("yes");
-                },
-                () => {
-                  setCopied("no");
-                },
-              );
-          }}
-        >
-          {copied === "yes" ? (
-            <Check size={14} strokeWidth={2} aria-hidden="true" />
-          ) : (
-            <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
-          )}
-          <span role="status">
-            {copied === "yes"
-              ? "Copied. Paste it into your AI tool"
-              : copied === "no"
-                ? "Couldn't copy. Download it instead"
-                : "Copy a prompt for your AI tool"}
-          </span>
-        </button>
+      {copies && prompt !== null && (
+        <>
+          <button
+            type="button"
+            className="templates-copy"
+            onClick={() => {
+              // A browser can refuse, such as on a page that isn't secure.
+              Promise.resolve()
+                .then(() => navigator.clipboard.writeText(prompt))
+                .then(
+                  () => {
+                    setCopied("yes");
+                  },
+                  () => {
+                    setCopied("no");
+                  },
+                );
+            }}
+          >
+            {copied === "yes" ? (
+              <Check size={14} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+            )}
+            <span role="status">
+              {copied === "yes"
+                ? "Copied. Paste it into your approved AI tool"
+                : copied === "no"
+                  ? "Couldn't copy. Download it instead"
+                  : "Copy prompt for your approved AI tool"}
+            </span>
+          </button>
+          <small className="templates-care">
+            Don&apos;t paste confidential details into tools that aren&apos;t approved.
+          </small>
+        </>
       )}
     </li>
   );

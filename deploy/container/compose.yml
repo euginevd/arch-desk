@@ -231,7 +231,10 @@ services:
       GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
       GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-arcvault-desk}
       AGENT_VERSIONS: ${AGENT_VERSIONS:-}
+      # Uploaded designs, read only. A PDF's diagrams go to the architects with its words.
+      FILES_DIR: /data/files
     volumes:
+      - design-files:/data/files:ro
       - *database-password
       - *endpoint-key
       - *data-key

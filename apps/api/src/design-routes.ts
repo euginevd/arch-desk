@@ -137,7 +137,10 @@ export function designRoutes(on: On, deps: WorkDeps) {
           ...found,
           source: { kind, files: names, sha256: sha256(found.text) },
           files: [],
-          steering: steering(found.text, read.flatMap((file) => file.unseen ?? [])),
+          steering: steering(
+            found.text,
+            read.flatMap((file) => file.unseen ?? []),
+          ),
         },
         // Kept only once the rest of what was sent is right, so a refused design leaves nothing.
         keep,

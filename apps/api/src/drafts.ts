@@ -358,8 +358,8 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       .then(() => view(who, id));
 
   /** The finding, when it's still open on the version before this draft. */
-  const openItem = async (who: Worker, draft: DraftRow, id: string) =>
-    (await resolve.list(who, draft)).find((each) => each.id === id) ?? null;
+  const openItem = async (tx: Db, who: Worker, draft: DraftRow, id: string) =>
+    (await resolving(tx).list(who, draft)).find((each) => each.id === id) ?? null;
 
   const saveSections = (tx: Db, id: string, sections: DraftRow["sections"]) =>
     tx.query("UPDATE solution_drafts SET sections = $2::jsonb WHERE id = $1", [
@@ -598,7 +598,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         );
       }
       return change(who, id, async (tx, draft) => {
-        if (input.finding && !(await openItem(who, draft, input.finding))) {
+        if (input.finding && !(await openItem(tx, who, draft, input.finding))) {
           throw new DesignRefused("missing", "No such finding.");
         }
         if (foundIn(draft).length) {
@@ -641,7 +641,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         | { reopen: true },
     ) =>
       change(who, id, async (tx, draft) => {
-        if (!(await openItem(who, draft, finding))) {
+        if (!(await openItem(tx, who, draft, finding))) {
           throw new DesignRefused("missing", "No such finding.");
         }
         const now = draft.items[finding];
@@ -654,7 +654,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
           );
         }
         if ("accept" in input) {
-          const about = await resolve.finding(who.orgId, draft.design_id ?? "", finding);
+          const about = await resolving(tx).finding(who.orgId, draft.design_id ?? "", finding);
           // In their own words, it takes the place of what the finding quotes.
           const quote =
             about?.finding.evidence.kind === "quoted" ? about.finding.evidence.quote : null;
@@ -690,9 +690,8 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         else if ("notKnown" in input) {
           next = { ...now, is: "unknown", note: input.notKnown ?? undefined };
         }
-        const items = { ...draft.items };
-        if (next) items[finding] = next;
-        else delete items[finding];
+        const others = Object.entries(draft.items).filter(([id]) => id !== finding);
+        const items = Object.fromEntries(next ? [...others, [finding, next]] : others);
         await tx.query("UPDATE solution_drafts SET body = $2, items = $3::jsonb WHERE id = $1", [
           id,
           secret(body),
@@ -703,7 +702,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
     /** Asks someone on the team who knows. It waits on them until they answer. */
     pass: (who: Worker, id: string, finding: string, to: string, question: string) =>
       change(who, id, async (tx, draft) => {
-        const item = await openItem(who, draft, finding);
+        const item = await openItem(tx, who, draft, finding);
         if (!item) throw new DesignRefused("missing", "No such finding.");
         const { rows } = await tx.query(
           "SELECT 1 FROM project_team_members WHERE team_id = $1 AND person_id = $2",
