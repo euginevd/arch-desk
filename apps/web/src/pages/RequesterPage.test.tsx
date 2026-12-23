@@ -62,9 +62,11 @@ it("uploads a design by its button, or from files dropped in", async () => {
   await user.click(screen.getByRole("button", { name: "Cancel" }));
   const file = new File(["# Triage"], "SD aml-alert-triage v2.md");
   fireEvent.drop(screen.getByRole("textbox"), { dataTransfer: { files: [file] } });
-  const form = within(await screen.findByRole("dialog", { name: "Upload solution design" }));
-  await user.click(form.getByRole("button", { name: "Check it" }));
-  expect(start).toHaveBeenCalledWith({ files: [file], name: "Aml alert triage" });
+  // There's nothing to press: the check starts by itself, once.
+  await waitFor(() => {
+    expect(start).toHaveBeenCalledWith({ files: [file], name: "Aml alert triage" });
+  });
+  expect(start).toHaveBeenCalledOnce();
   await waitFor(() => {
     expect(window.location.hash).toBe("#/requester/draft/a");
   });

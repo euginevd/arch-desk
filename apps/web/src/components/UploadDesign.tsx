@@ -1,6 +1,14 @@
-import { Button, Dialog, ErrorNotice, IconButton } from "@arch-desk/ui";
-import { CloudUpload, FileText, Paperclip, X } from "lucide-react";
-import { type DragEvent, type ReactNode, useId, useState } from "react";
+import { AssistantMark, Button, Dialog, ErrorNotice } from "@arch-desk/ui";
+import { CloudUpload } from "lucide-react";
+import {
+  type DragEvent,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import type { Draft, DraftsApi } from "../api";
 import { href } from "../route";
 import { useChange } from "../use-loaded";
@@ -8,7 +16,6 @@ import "./UploadDesign.css";
 
 /** What the server can read, and the most it takes (packages/checks, read-file.ts). It checks too. */
 const DESIGN = ".pdf,.docx,.md,.txt";
-const SUPPORTING = `${DESIGN},.mmd,.drawio,.svg,.png,.jpg,.jpeg`;
 const MAX_FILES = 20;
 const MAX_BYTES = 10_000_000;
 
@@ -34,20 +41,16 @@ interface UploadDesignProps {
   onClose: () => void;
 }
 
-/** Takes the solution design and anything that supports it, and opens the page that checks it. */
+/** Takes the solution design, and checks it straight away. Supporting documents come after. */
 export function UploadDesign({ api, files = [], design, onClose }: UploadDesignProps) {
-  const [main, setMain] = useState<File | null>(files[0] ?? null);
-  const [others, setOthers] = useState<readonly File[]>(files.slice(1));
+  const [main, setMain] = useState<File | null>(null);
   const { busy, error, run, setError } = useChange();
 
-  function add(more: readonly File[]) {
-    const names = new Set(more.map((file) => file.name));
-    setOthers((now) => [...now.filter((file) => !names.has(file.name)), ...more]);
-    setError(null);
-  }
-  async function check() {
-    if (!main) return;
-    const all = [main, ...others.filter((file) => file.name !== main.name)];
+  /** Anything dropped in with the design goes with it. */
+  async function check([first, ...others]: readonly File[]) {
+    if (!first || busy) return;
+    const all = [first, ...others.filter((file) => file.name !== first.name)];
+    setMain(first);
     if (all.length > MAX_FILES) {
       setError(`Send ${String(MAX_FILES)} files at most.`);
       return;
@@ -59,92 +62,59 @@ export function UploadDesign({ api, files = [], design, onClose }: UploadDesignP
     await run(async () => {
       const draft: Draft = await api.start({
         files: all,
-        ...(design ? { design: design.id } : { name: nameFrom(main) }),
+        ...(design ? { design: design.id } : { name: nameFrom(first) }),
       });
       window.location.assign(href("requester", "draft", draft.id));
     });
   }
+  // What was dropped on the page is checked as soon as this opens, once.
+  const dropped = useRef(files);
+  const start = useEffectEvent(() => {
+    const now = dropped.current;
+    dropped.current = [];
+    void check(now);
+  });
+  useEffect(() => {
+    start();
+  }, []);
+  const checking = !!main && !error;
   return (
     <Dialog
       title={design ? `Upload version ${String(design.version + 1)}` : "Upload solution design"}
       onClose={onClose}
       actions={
-        <>
-          <Button disabled={busy || !main} onClick={() => void check()}>
-            {busy ? "Checking…" : "Check it"}
-          </Button>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-        </>
+        <Button variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
       }
     >
       <div className="submit-form">
-        {main ? (
-          <ul className="submit-files upload-main" aria-label="Solution design">
-            <Row
-              file={main}
-              onTake={() => {
-                setMain(null);
-                setError(null);
-              }}
-            />
-          </ul>
+        {checking ? (
+          <div className="upload-checking" role="status">
+            <AssistantMark size={26} working />
+            <b>Checking {main.name}</b>
+            <small>Against the template, for what's missing. It opens in a moment.</small>
+          </div>
         ) : (
           <Drop
             label="Solution design"
             accept={DESIGN}
-            onFiles={([first, ...rest]) => {
-              if (first) setMain(first);
-              add(rest);
+            onFiles={(all) => {
+              void check(all);
             }}
           >
             <CloudUpload size={26} strokeWidth={1.5} aria-hidden="true" />
             <b>Drop your solution design here, or browse</b>
-            <small>One file: PDF, Word or Markdown</small>
+            <small>PDF, Word or Markdown. The check starts by itself.</small>
           </Drop>
         )}
-        <div className="upload-more">
-          <Drop label="Supporting documents" accept={SUPPORTING} many quiet onFiles={add}>
-            <Paperclip size={16} strokeWidth={1.75} aria-hidden="true" />
-            <span>
-              Add supporting documents{" "}
-              <small>Optional, such as a diagram or a privacy assessment</small>
-            </span>
-          </Drop>
-          {others.length > 0 && (
-            <ul className="submit-files" aria-label="Supporting documents to send">
-              {others.map((file) => (
-                <Row
-                  key={file.name}
-                  file={file}
-                  onTake={() => {
-                    setOthers((now) => now.filter((each) => each !== file));
-                  }}
-                />
-              ))}
-            </ul>
-          )}
-        </div>
-        <p className="submit-needs">
-          We check it against the template and show you only what's missing. Passwords and personal
-          details are looked for first, before the AI reads anything.
-        </p>
         {error && <ErrorNotice>{error}</ErrorNotice>}
+        <p className="submit-needs">
+          You can add supporting documents next. Passwords and personal details are looked for
+          first, before the AI reads anything.
+        </p>
       </div>
     </Dialog>
-  );
-}
-
-function Row({ file, onTake }: { file: File; onTake: () => void }) {
-  return (
-    <li>
-      <FileText size={16} strokeWidth={1.75} aria-hidden="true" />
-      <span>{file.name}</span>
-      <IconButton label={`Take out ${file.name}`} onClick={onTake}>
-        <X size={15} strokeWidth={1.75} aria-hidden="true" />
-      </IconButton>
-    </li>
   );
 }
 
@@ -152,15 +122,11 @@ function Row({ file, onTake }: { file: File; onTake: () => void }) {
 function Drop({
   label,
   accept,
-  many = false,
-  quiet = false,
   onFiles,
   children,
 }: {
   label: string;
   accept: string;
-  many?: boolean;
-  quiet?: boolean;
   onFiles: (files: readonly File[]) => void;
   children: ReactNode;
 }) {
@@ -175,7 +141,7 @@ function Drop({
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <label
       htmlFor={id}
-      className={`submit-drop${over ? " over" : ""}${quiet ? " quiet" : ""}`}
+      className={`submit-drop${over ? " over" : ""}`}
       onDragOver={(event) => {
         drag(event, true);
       }}
@@ -193,7 +159,6 @@ function Drop({
         type="file"
         aria-label={label}
         accept={accept}
-        multiple={many}
         onChange={(event) => {
           onFiles([...(event.target.files ?? [])]);
           // So the same file can be picked again after it's taken out.

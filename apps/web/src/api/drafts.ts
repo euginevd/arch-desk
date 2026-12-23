@@ -102,6 +102,8 @@ const DraftSchema = z.object({
   aiSystem: z.boolean(),
   design: z.object({ id: z.string(), name: z.string() }).nullable(),
   files: z.array(z.string()),
+  /** What was added to back it up. */
+  supporting: z.array(z.string()).default([]),
   pictures: z.boolean(),
   sections: z.array(DraftSectionSchema),
   resolve: z.array(ToResolveSchema),
@@ -250,6 +252,13 @@ export function createDrafts(call: Call) {
       for (const file of files) form.append("files", file);
       return DraftSchema.parse(await call(BASE, { method: "POST", body: form }));
     },
+    support: async (id: string, files: readonly File[]) => {
+      const form = new FormData();
+      for (const file of files) form.append("files", file);
+      return DraftSchema.parse(await call(at(BASE, id, "files"), { method: "POST", body: form }));
+    },
+    unsupport: async (id: string, name: string) =>
+      DraftSchema.parse(await call(at(BASE, id, "files", name), { method: "DELETE" })),
     details: (id: string, to: NewDesign) => draft(at(BASE, id), "PUT", to),
     /** `was` is what the section said on the page, so nobody writes over someone else's words. */
     write: (id: string, section: string, what: Write & { was?: string | null }) =>

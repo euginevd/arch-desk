@@ -89,6 +89,48 @@ The summary step sends the customer's name to a model hosted overseas.
 The case system.
 `;
 
+describe("supporting documents", () => {
+  const add = async (id: string, name: string, text: string, who = SAM) => {
+    const form = new FormData();
+    form.append("files", new File([text], name));
+    return call("POST", `/drafts/${id}/files`, form, who);
+  };
+
+  it("go with the design without changing its own sections", async () => {
+    const draft = await upload(WHOLE, { name: "Alert triage" });
+    const before = draft.sections;
+    const { status, body } = await add(
+      draft.id,
+      "Privacy.md",
+      "# Privacy\n\n## Data\n\nKept 7 years.",
+    );
+    expect(status).toBe(201);
+    expect(body).toMatchObject({ files: ["SD alert-triage.md"], supporting: ["Privacy.md"] });
+    expect(body.sections).toEqual(before);
+    expect((await add(draft.id, "Privacy.md", "Again.")).body.error).toMatch(/that name already/);
+    for (const each of body.sections.filter((one) => one.state === "empty")) {
+      await call("PUT", `/drafts/${draft.id}/sections/${each.id}`, { notKnown: true });
+    }
+    const sent = await app.call<{ id: string }>(SAM, "POST", `/drafts/${draft.id}/send`, CORRECT);
+    const version = await designs(db).version(ORG, sent.body.id);
+    expect(version?.text).toContain(
+      "## Supporting document: Privacy.md\n\n### Privacy\n\n#### Data",
+    );
+    expect(version?.text).toContain("sends the customer's name");
+  });
+
+  it("can be taken out, and aren't added with a password in them or by someone else", async () => {
+    const { id } = await upload(WHOLE);
+    const bad = await add(id, "Notes.md", "Password: hunter22-blue");
+    expect(bad.status).toBe(400);
+    expect(bad.body.error).toMatch(/wasn't added/);
+    expect((await add(id, "Privacy.md", "Fine.", CASEY)).status).toBe(404);
+    await add(id, "Privacy.md", "Kept 7 years.");
+    const { body } = await call("DELETE", `/drafts/${id}/files/Privacy.md`);
+    expect(body).toMatchObject({ files: ["SD alert-triage.md"], supporting: [] });
+  });
+});
+
 describe("a new draft", () => {
   it("is written by Desk from what they said, and it's right only when they say so", async () => {
     const said = "An agent sorts money laundering alerts.";

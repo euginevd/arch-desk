@@ -1,8 +1,16 @@
 import { flowchart } from "@arch-desk/diagrams";
-import { AssistantMark, Button, ErrorNotice, LinkButton, Notice, Textarea } from "@arch-desk/ui";
-import { ImagePlus } from "lucide-react";
+import {
+  AssistantMark,
+  Button,
+  ErrorNotice,
+  IconButton,
+  LinkButton,
+  Notice,
+  Textarea,
+} from "@arch-desk/ui";
+import { FileText, Paperclip, X } from "lucide-react";
 import { useCallback, useId, useState } from "react";
-import type { Draft, PicturesApi } from "../../api";
+import type { Draft, DraftsApi, PicturesApi } from "../../api";
 import { type DraftPicture, pictureUrl } from "../../api/pictures";
 import { useChange, useLoaded } from "../../use-loaded";
 import { usePoll } from "../../use-poll";
@@ -16,10 +24,13 @@ interface PicturesProps {
   pictures: PicturesApi;
   /** The drawing is in the design now, so the page has to load it again. */
   onUsed: () => void;
+  drafts: Pick<DraftsApi, "support" | "unsupport">;
+  /** Shows the draft a change answered with. */
+  onDraft: (draft: Draft) => void;
 }
 
-/** The pictures someone sent, and Desk's drawing of each, to check side by side. */
-export function Pictures({ draft, pictures, onUsed }: PicturesProps) {
+/** Supporting documents, and the pictures someone sent with Desk's drawing of each beside it. */
+export function Pictures({ draft, pictures, onUsed, drafts, onDraft }: PicturesProps) {
   const { id } = draft;
   const load = useCallback(() => pictures.list(id), [pictures, id]);
   const { data, error, set, reload } = useLoaded(load);
@@ -62,9 +73,20 @@ export function Pictures({ draft, pictures, onUsed }: PicturesProps) {
       {(change.error ?? error) && <ErrorNotice>{change.error ?? error}</ErrorNotice>}
       <Add
         busy={change.busy}
-        onFile={(file) =>
+        shut={draft.found.length > 0}
+        has={draft.supporting}
+        onFiles={(files) =>
           void change.run(async () => {
-            set(await pictures.add(id, file));
+            const documents = files.filter((file) => !IMAGE.test(file.name));
+            if (documents.length) onDraft(await drafts.support(id, documents));
+            for (const file of files) if (IMAGE.test(file.name)) await pictures.add(id, file);
+            set(await pictures.list(id));
+          })
+        }
+        onTake={(name) =>
+          void change.run(async () => {
+            onDraft(await drafts.unsupport(id, name));
+            set(await pictures.list(id));
           })
         }
       />
@@ -72,25 +94,65 @@ export function Pictures({ draft, pictures, onUsed }: PicturesProps) {
   );
 }
 
-function Add({ busy, onFile }: { busy: boolean; onFile: (file: File) => void }) {
+const IMAGE = /\.(png|jpe?g|svg)$/i;
+
+/** One small, optional step: what backs the design up. */
+function Add({
+  busy,
+  shut,
+  has,
+  onFiles,
+  onTake,
+}: {
+  busy: boolean;
+  /** Something has to be sorted out in the design first. */
+  shut: boolean;
+  has: readonly string[];
+  onFiles: (files: readonly File[]) => void;
+  onTake: (name: string) => void;
+}) {
   const id = useId();
   return (
-    <label className="pictures-add" htmlFor={id}>
-      <ImagePlus size={16} strokeWidth={1.75} aria-hidden="true" />
-      {busy ? "Working…" : "Add a picture of a diagram"}
-      <input
-        id={id}
-        type="file"
-        className="visually-hidden"
-        accept=".png,.jpg,.jpeg,.svg"
-        disabled={busy}
-        onChange={(event) => {
-          const [file] = event.target.files ?? [];
-          if (file) onFile(file);
-          event.target.value = "";
-        }}
-      />
-    </label>
+    <div className="supporting">
+      {has.length > 0 && (
+        <ul aria-label="Supporting documents">
+          {has.map((name) => (
+            <li key={name}>
+              <FileText size={15} strokeWidth={1.75} aria-hidden="true" />
+              {name}
+              <IconButton
+                label={`Take out ${name}`}
+                disabled={busy}
+                onClick={() => {
+                  onTake(name);
+                }}
+              >
+                <X size={14} strokeWidth={1.75} aria-hidden="true" />
+              </IconButton>
+            </li>
+          ))}
+        </ul>
+      )}
+      <label className="pictures-add" htmlFor={id}>
+        <Paperclip size={16} strokeWidth={1.75} aria-hidden="true" />
+        {busy ? "Adding…" : "Add supporting documents"}
+        <small>Optional: a diagram, a picture or a privacy assessment</small>
+        <input
+          id={id}
+          type="file"
+          multiple
+          className="visually-hidden"
+          aria-label="Add supporting documents"
+          accept=".pdf,.docx,.md,.txt,.mmd,.drawio,.svg,.png,.jpg,.jpeg"
+          disabled={busy || shut}
+          onChange={(event) => {
+            const files = [...(event.target.files ?? [])];
+            if (files.length) onFiles(files);
+            event.target.value = "";
+          }}
+        />
+      </label>
+    </div>
   );
 }
 

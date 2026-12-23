@@ -1,4 +1,5 @@
 import {
+  above,
   changed,
   type CopyChange,
   covered,
@@ -7,6 +8,7 @@ import {
   LEFT_OUT,
   pieces,
   NEEDED,
+  DESIGN_LIMITS,
   type DesignFile,
   joined,
   NOT_KNOWN,
@@ -20,6 +22,7 @@ import {
   outlineOf,
   templateById,
   templateOf,
+  tooLong,
   sectionSet,
   sectionText,
   withoutStops,
@@ -85,6 +88,12 @@ export interface Returned {
   changes: (CopyChange & { use: "mine" | "theirs" | null })[];
 }
 
+/** A document that supports the design, and its words. */
+export interface Supporting {
+  name: string;
+  text: string;
+}
+
 export interface DraftRow {
   id: string;
   org_id: string;
@@ -99,6 +108,8 @@ export interface DraftRow {
   unseen: string[];
   buried: string[];
   marking: Marking | null;
+  /** What was added to back it up, once the draft was open. */
+  supporting: Supporting[];
   sections: Partial<Record<SectionId, Written>>;
   cleared: string[];
   items: Partial<Record<string, ItemState>>;
@@ -136,7 +147,10 @@ export interface DraftView {
   aiSystem: boolean;
   /** The design this is the next version of. */
   design: { id: string; name: string } | null;
+  /** What it was started from. */
   files: string[];
+  /** What was added to back it up. */
+  supporting: string[];
   /** A diagram could be one of the pictures in the files. */
   pictures: boolean;
   sections: DraftSection[];
@@ -230,6 +244,30 @@ export const wholeText = (draft: Pick<DraftRow, "body" | "sections">, only?: "ok
   );
   return Object.keys(added).length || draft.body ? withSections(draft.body, added).trim() : "";
 };
+
+/** A document with its headings two levels down, so none of them is taken for one of the design's. */
+function lowered(text: string): string {
+  let code = false;
+  return text
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => {
+      if (/^\s*(```|~~~)/.test(line)) code = !code;
+      return code
+        ? line
+        : line.replace(
+            /^(\s{0,3})(#{1,6})(?=\s)/,
+            (_, space: string, marks: string) => space + "#".repeat(Math.min(6, marks.length + 2)),
+          );
+    })
+    .join("\n");
+}
+/** The design, then each supporting document under its own heading. */
+export const withSupporting = (text: string, supporting: readonly Supporting[]) =>
+  [
+    text.trim(),
+    ...supporting.map((each) => `## Supporting document: ${each.name}\n\n${lowered(each.text)}`),
+  ].join("\n\n");
 
 /** Where a section's words were in the document that was sent. */
 function cameFrom(rewrite: Rewrite | null, id: SectionId): DraftSection["was"] {
@@ -536,7 +574,10 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       },
       aiSystem: draft.ai_system,
       design: design?.rows[0] ?? null,
-      files: draft.files.map((file) => file.name),
+      files: draft.files
+        .map((file) => file.name)
+        .filter((name) => !draft.supporting.some((each) => each.name === name)),
+      supporting: draft.supporting.map((each) => each.name),
       pictures: draft.pictures && draft.files.length > 0,
       sections,
       resolve: items,
@@ -559,7 +600,9 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
             problem: checked.problem,
             points: checked.answer?.points ?? [],
             stale:
-              checked.status === "done" && checked.answer?.of !== sha256(wholeText(draft, "ok")),
+              checked.status === "done" &&
+              checked.answer?.of !==
+                sha256(withSupporting(wholeText(draft, "ok"), draft.supporting)),
           }
         : null,
       returned: draft.returned,
@@ -822,6 +865,67 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       });
     },
 
+    /** Adds documents that back the design up. The design's own sections stay as they are. */
+    support: (
+      who: Worker,
+      id: string,
+      read: readonly DesignFile[],
+      files: Submission["files"],
+      marking: Marking | null,
+    ) =>
+      change(who, id, async (tx, draft) => {
+        if (files.some((file) => draft.files.some((each) => each.name === file.name))) {
+          throw new DesignRefused("wrong", "There's a file with that name already.");
+        }
+        if (draft.files.length + files.length > DESIGN_LIMITS.files) {
+          throw new DesignRefused(
+            "too-many",
+            `A design can have ${String(DESIGN_LIMITS.files)} files at most.`,
+          );
+        }
+        const supporting = [
+          ...draft.supporting,
+          ...read.map((each) => ({ name: each.name, text: joined([each]) })),
+        ];
+        const { length } = withSupporting(wholeText(draft), supporting);
+        if (length > DESIGN_LIMITS.text) {
+          throw new DesignRefused("wrong", tooLong("With that, it", length));
+        }
+        const top = marking && (!draft.marking || above(marking, draft.marking));
+        await tx.query(
+          `UPDATE solution_drafts SET supporting = $2::jsonb, files = $3::jsonb, unseen = $4::jsonb,
+                  buried = $5::jsonb, marking = $6 WHERE id = $1`,
+          [
+            id,
+            secretJson(supporting),
+            JSON.stringify([...draft.files, ...files]),
+            secretJson([...draft.unseen, ...read.flatMap((each) => each.unseen ?? [])]),
+            secretJson([...draft.buried, ...read.flatMap((each) => each.buried ?? [])]),
+            top ? marking : draft.marking,
+          ],
+        );
+      }),
+
+    /** Takes a supporting document out again, and the pictures that were in it. */
+    unsupport: (who: Worker, id: string, name: string) =>
+      change(who, id, async (tx, draft) => {
+        if (!draft.supporting.some((each) => each.name === name)) {
+          throw new DesignRefused("missing", "That document isn't here any more.");
+        }
+        await tx.query(
+          "UPDATE solution_drafts SET supporting = $2::jsonb, files = $3::jsonb WHERE id = $1",
+          [
+            id,
+            secretJson(draft.supporting.filter((each) => each.name !== name)),
+            JSON.stringify(draft.files.filter((each) => each.name !== name)),
+          ],
+        );
+        await tx.query(
+          "DELETE FROM draft_pictures WHERE draft_id = $1 AND right(name, length($2)) = $2",
+          [id, ` in ${name}`],
+        );
+      }),
+
     rename: (who: Worker, id: string, to: { name: string; teamId: string; aiSystem: boolean }) =>
       change(who, id, async (tx, draft) => {
         // The next version of a design keeps the design's own name and team.
@@ -966,7 +1070,11 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
             id,
             secret(cut(draft.body)),
             secretJson(unseen.filter((each) => !isGone(each))),
-            JSON.stringify(inFiles ? [] : draft.files),
+            JSON.stringify(
+              draft.files.filter(
+                (file) => !inFiles || draft.supporting.some((each) => each.name === file.name),
+              ),
+            ),
             secretJson(buried.filter((each) => !isGone(each))),
           ],
         );
@@ -1379,7 +1487,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       }
       const items = await resolve.list(who, draft);
       const words = [wholeText(draft, "ok"), toConfirm(items)].filter(Boolean).join("\n\n");
-      const text = finished(draft, who, words, next);
+      const text = withSupporting(finished(draft, who, words, next), draft.supporting);
       const marked = await gate.whyMarked(who.orgId, draft.marking);
       if (marked) throw new DesignRefused("wrong", marked);
       // Once more on exactly what goes, notes and all.

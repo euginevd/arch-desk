@@ -50,6 +50,39 @@
   outline-offset: 3px;
 }
 
+.pictures-add small {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+  font-weight: 400;
+}
+
+.supporting {
+  display: grid;
+  gap: 8px;
+}
+
+.supporting ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.supporting li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 3px 2px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  font-size: var(--text-control);
+  overflow-wrap: anywhere;
+}
+
+.supporting .icon-button {
+  width: 28px;
+  height: 28px;
+}
+
 .picture-row {
   display: flex;
   align-items: flex-start;

@@ -112,6 +112,15 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
   const { mine } = draft.sharing;
   /** Marked "not known yet" or never answered: a high one holds up the signature, not the sending. */
   const holds = draft.resolve.filter((each) => each.level === "high" && each.is !== "done").length;
+  /** It came as a document, so what it doesn't say comes first. A chat asks for each part itself. */
+  const fromFile = draft.files.length > 0 || !!draft.rewrite || sections.some(isInFile);
+  const onWrite: Say = async (section, what) => {
+    const was = sections.find((each) => each.id === section)?.text ?? null;
+    const worked = await run(() => drafts.write(id, section, shared ? { ...what, was } : what));
+    // Someone may have got there first, so show what they wrote.
+    if (!worked && shared) await reload().catch(() => undefined);
+    return worked;
+  };
   const blank =
     !draft.design &&
     !draft.files.length &&
@@ -272,6 +281,28 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
                 </span>
               </p>
             )}
+            {fromFile && draft.found.length === 0 && (
+              <ToFill
+                draft={draft}
+                drafts={drafts}
+                busy={change.busy || writing}
+                onWrite={onWrite}
+                onRest={() =>
+                  void run(async () => {
+                    let now = draft;
+                    for (const each of sections) {
+                      if (each.state === "empty" && !each.needed) {
+                        now = await drafts.write(id, each.id, { notKnown: true, was: null });
+                      }
+                    }
+                    return now;
+                  })
+                }
+                onSubmit={() => {
+                  setSending(draft.updatedAt);
+                }}
+              />
+            )}
             {draft.rewrite && (
               <WhatChanged
                 draft={draft}
@@ -283,21 +314,16 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
             <Pictures
               draft={draft}
               pictures={api.pictures}
+              drafts={drafts}
+              onDraft={set}
               onUsed={() => void run(() => drafts.open(id))}
             />
             <Sections
               draft={draft}
               drafts={drafts}
+              gapsAbove={fromFile}
               busy={change.busy || writing}
-              onWrite={async (section, what) => {
-                const was = sections.find((each) => each.id === section)?.text ?? null;
-                const worked = await run(() =>
-                  drafts.write(id, section, shared ? { ...what, was } : what),
-                );
-                // Someone may have got there first, so show what they wrote.
-                if (!worked && shared) await reload().catch(() => undefined);
-                return worked;
-              }}
+              onWrite={onWrite}
             />
             {draft.also.map((each) => (
               <p key={each.template} className="draft-also">
@@ -662,9 +688,8 @@ function Talk({
               </p>
               <p>
                 {empty
-                  ? `${count(empty, "section")} had nothing in your document. Tell me here, or write ${empty === 1 ? "it" : "them"} on the right.`
-                  : "It has every section."}{" "}
-                Check what changed, then submit it.
+                  ? `${count(empty, "section")} had nothing in your document. Fill ${empty === 1 ? "it" : "them"} in on the right, or tell me here.`
+                  : "It has every section. Read it through on the right, then submit it."}
               </p>
             </>
           ) : last?.rewrites && last.status === "waiting" ? (
@@ -869,24 +894,105 @@ type Say = (
   what: Parameters<PageProps["api"]["drafts"]["write"]>[2],
 ) => Promise<boolean>;
 
-/** The document. One that came as a file shows its gaps first, and the rest when it's asked for. */
-function Sections({
+const isInFile = (section: DraftSection) => section.state === "in-document";
+
+/** What to do next with a document: fill in what it doesn't say, then submit it. */
+function ToFill({
   draft,
   drafts,
   busy,
   onWrite,
+  onRest,
+  onSubmit,
 }: {
   draft: Draft;
   drafts: PageProps["api"]["drafts"];
   busy: boolean;
   onWrite: Say;
+  /** Says nobody knows any of the ones that can wait. */
+  onRest: () => void;
+  onSubmit: () => void;
+}) {
+  const title = useRef<HTMLHeadingElement>(null);
+  // The next version only owes what a review needs, and the rest is in the document below.
+  const left = draft.sections
+    .filter((each) => each.state === "empty" && (each.needed || !draft.design))
+    .sort((a, b) => Number(b.needed) - Number(a.needed));
+  const before = useRef(left.length);
+  // The section they were in has gone, so the keyboard goes to what's next.
+  useEffect(() => {
+    if (left.length < before.current) title.current?.focus();
+    before.current = left.length;
+  }, [left.length]);
+  const must = left.filter((each) => each.needed).length;
+  const wait = left.length - must;
+  if (!left.length) {
+    // Its findings come first, when it was sent back with some.
+    const open = draft.resolve.some((each) => ["open", "suggested", "asked"].includes(each.is));
+    if (!draft.ready || !draft.sharing.mine || open) return null;
+    return (
+      <section className="to-fill ready" aria-labelledby="to-fill">
+        <h2 id="to-fill" ref={title} tabIndex={-1}>
+          Ready to submit
+        </h2>
+        <p>Read it through below. {draft.team.architect ?? "Your architect"} gets it next.</p>
+        <Button disabled={busy} onClick={onSubmit}>
+          Submit for review
+        </Button>
+      </section>
+    );
+  }
+  return (
+    <section className="to-fill" aria-labelledby="to-fill">
+      <h2 id="to-fill" ref={title} tabIndex={-1}>
+        {count(left.length, "section")} still to fill in
+      </h2>
+      <p>
+        {must
+          ? `Your document doesn't say. ${must === left.length ? "A review needs" : "The review needs"} ${must === 1 ? "the one" : `the ${String(must)}`} marked "Needed".${wait ? ` The rest can wait: say ${wait === 1 ? "it's" : "they're"} not known yet.` : ""}`
+          : `Your document doesn't say. Add what you know. ${wait === 1 ? "It" : "Anything else"} can wait: say it's not known yet and you can still submit.`}
+      </p>
+      {left.map((each) => (
+        <Section
+          key={each.id}
+          section={each}
+          original={() => drafts.original(draft.id, { section: each.id })}
+          picture={each.id === "diagram" && draft.pictures}
+          busy={busy}
+          onWrite={onWrite}
+        />
+      ))}
+      {wait > 1 && (
+        <Button small variant="secondary" disabled={busy} onClick={onRest}>
+          Mark {must ? `the other ${String(wait)}` : "the rest"} as not known yet
+        </Button>
+      )}
+    </section>
+  );
+}
+
+/** The document. One that came as a file shows its gaps first, and the rest when it's asked for. */
+function Sections({
+  draft,
+  drafts,
+  gapsAbove,
+  busy,
+  onWrite,
+}: {
+  draft: Draft;
+  drafts: PageProps["api"]["drafts"];
+  /** The empty ones are in their own card, so they aren't here again. */
+  gapsAbove: boolean;
+  busy: boolean;
+  onWrite: Say;
 }) {
   const [whole, setWhole] = useState(false);
-  const inFile = draft.sections.filter((each) => each.state === "in-document");
-  const shown =
-    whole || !inFile.length
-      ? draft.sections
-      : draft.sections.filter((each) => each.state !== "in-document");
+  const inFile = draft.sections.filter(isInFile);
+  const shown = draft.sections.filter(
+    (each) =>
+      (whole || !isInFile(each)) &&
+      !(gapsAbove && each.state === "empty" && (each.needed || !draft.design)),
+  );
   return (
     <>
       {inFile.length > 0 && (
@@ -979,6 +1085,7 @@ function Section({
     >
       <header>
         <h2 id={`draft-${id}`}>{heading}</h2>
+        {state === "empty" && needed && <span className="draft-needed">Needed</span>}
         <span className={state === "empty" ? "visually-hidden" : "draft-state"}>
           {state !== "empty" && <Icon size={14} strokeWidth={2.25} aria-hidden="true" />}
           {open
@@ -1105,8 +1212,8 @@ function Section({
           )}
           {state === "empty" && (
             <div className="draft-choices">
-              <Button small variant="secondary" aria-label={`Write it: ${heading}`} onClick={edit}>
-                Write it
+              <Button small variant="secondary" aria-label={`Add it: ${heading}`} onClick={edit}>
+                Add it
               </Button>
               {picture && (
                 <Button

@@ -122,7 +122,15 @@ export function Decision({
   // Nothing is met when it goes back, so its conditions wait on the signing step.
   const says = decision?.says;
   const conditions = says && says.result !== "send-back" ? says.conditions : [];
-  const todo = may.newVersion && review?.status !== "signed";
+  const theirs = may.newVersion && review?.status !== "signed";
+  /** Whether anything is theirs to do, or it's only waiting on someone else. */
+  const owes =
+    add.length > 0 ||
+    !!review?.gaps.length ||
+    failed.length > 0 ||
+    says?.result === "send-back" ||
+    !!review?.findings.some((each) => each.status === "open" && !each.provisional);
+  const todo = theirs && owes;
   return (
     <aside className="decision" aria-labelledby="verdict">
       <div className="decision-says">
@@ -132,6 +140,9 @@ export function Decision({
         </h2>
         {reason && <p className="decision-reason">{reason}</p>}
         {todo && <h3>What you need to do</h3>}
+        {theirs && !owes && review?.status !== "stopped" && (
+          <p className="decision-reason">Nothing for you to do. Home says when it's decided.</p>
+        )}
         <Points label="What to add" items={add} />
         <Points label="What's missing" items={review?.gaps ?? []} />
         <Points
@@ -185,7 +196,7 @@ export function Decision({
         {may.newVersion && (
           <Button
             variant={
-              onResolve || review?.status === "signed" || review?.status === "stopped"
+              onResolve || !owes || review?.status === "signed" || review?.status === "stopped"
                 ? "secondary"
                 : "primary"
             }

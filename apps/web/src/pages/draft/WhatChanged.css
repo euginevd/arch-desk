@@ -2,25 +2,30 @@
 
 .changed {
   margin-top: 14px;
-  padding: 16px 18px 14px;
+  padding: 12px 18px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--bg-work);
 }
 
-.changed header {
+.changed summary {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
+  font-size: var(--text-control);
+  cursor: pointer;
 }
 
-.changed h2 {
-  margin: 0;
-  font: 400 1.3rem/1.3 var(--font-head);
+.changed summary::before {
+  content: "›";
+  color: var(--ink-3);
+  transition: transform 0.2s;
 }
 
-.changed header p,
+.changed[open] summary::before {
+  transform: rotate(90deg);
+}
+
 .changed small,
 .changed-says,
 .changed-none {
@@ -29,11 +34,11 @@
 }
 
 .changed .tabs {
-  margin: 6px 0 4px;
+  margin: 12px 0 4px;
 }
 
-/* A count isn't a warning. What's missing is. */
-.changed .tab:not(#tab-missing) .tab-badge {
+/* A count isn't a warning. */
+.changed .tab .tab-badge {
   background: var(--soft-2);
   color: var(--ink-2);
 }

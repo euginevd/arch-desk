@@ -28,6 +28,7 @@ import {
   gapsIn,
   keepRewrite,
   wholeText,
+  withSupporting,
 } from "./drafts.ts";
 import type { JobHandler } from "./loop.ts";
 import { type ItemState, resolving } from "./resolve.ts";
@@ -318,7 +319,7 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
       return;
     }
     const agent = own(DESIGN_CHECKER);
-    const document = wholeText(draft, "ok");
+    const document = withSupporting(wholeText(draft, "ok"), draft.supporting);
     let run;
     try {
       run = await runAgent({
