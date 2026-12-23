@@ -1,120 +1,171 @@
 import { classes } from "@arch-desk/ui";
 import {
   type Point,
+  REVIEWERS,
   SceneAgent,
   SceneFrame,
+  SceneGroup,
   SceneLabel,
   SceneMark,
   ScenePerson,
+  SceneStep,
+  type StepState,
   VIEW,
 } from "./scene";
 import { between, useSceneClock } from "./scene-clock";
 
-// The Admin portal's sign-in picture. Jordan tests a model on the five architects and one misses its
-// pass mark, so Jordan tests another. All five pass, and only then can Jordan switch to it. That's
-// how Settings works: a model that missed a pass mark has no way to be switched on.
+// The Admin portal's sign-in picture. The reviewers are evaluated on one AI model and the Solution
+// reviewer falls below the quality threshold. Jordan looks into it, evaluates them all on another
+// model, and switches once every one of them meets the threshold. That's how Settings works: a model
+// that missed the threshold has no way to be switched on.
 
-const JORDAN: Point = [66, 410];
-const FIRST = 190;
-const GAP = 125;
-const BASE = 340;
-/** How high the pass mark is, and how high each architect's score goes with each model. */
-const PASS = 78;
-const FULL = 142;
-const ARCHITECTS = [
-  { agent: "chief-architect", a: 102, b: 112 },
-  { agent: "enterprise-architect", a: 116, b: 106 },
-  { agent: "domain-architect", a: 94, b: 118 },
-  { agent: "solution-architect", a: 48, b: 104 },
-  { agent: "security-architect", a: 108, b: 122 },
-].map((each, index) => ({ ...each, x: FIRST + index * GAP }));
+const JORDAN: Point = [78, 404];
+const FIRST = 196;
+const GAP = 122;
+const BASE = 334;
+const FULL = 130;
+const THRESHOLD = 80;
+/** How high a score out of 100 stands. */
+const high = (score: number) => (score / 100) * FULL;
+
+/** Each one's score on the first model, and on the second. */
+const SCORES = [
+  [88, 91],
+  [90, 89],
+  [67, 88],
+  [86, 90],
+  [92, 93],
+] as const;
+const BARS = REVIEWERS.map(([agent], index) => {
+  const [a, b] = SCORES[index] ?? [0, 0];
+  return { agent, a, b, x: FIRST + index * GAP };
+});
 const LAST = FIRST + GAP * 4;
 
-// When each part starts, in milliseconds.
-const A_GOES = 900;
-const A_ENDS = 4600;
-const B_COMES = 7000;
-const B_GOES = 8000;
-const B_ENDS = 11_700;
-const SWITCHED = 13_200;
-const LOOP = 16_000;
+// When each part starts, in milliseconds. The reviewers are scored one after another.
+const A_GOES = 1500;
+const EACH = 720;
+const A_ENDS = A_GOES + EACH * 5;
+const LOOKS = 7600;
+const B_COMES = 10_200;
+const B_GOES = 11_000;
+const B_ENDS = B_GOES + EACH * 5;
+const SWITCHES = 16_400;
+const SWITCHED = 17_800;
+const LOOP = 21_000;
 
 const STEPS = [
-  { until: A_GOES, says: "Jordan checks model A" },
-  { until: A_ENDS, says: "Each architect gets a score" },
-  { until: B_COMES, says: "One misses its pass mark" },
-  { until: B_ENDS, says: "So Jordan checks model B" },
-  { until: SWITCHED - 200, says: "All five pass" },
-  { until: LOOP, says: "Jordan switches to model B" },
+  { until: A_GOES, says: "Jordan opens the evaluation scores" },
+  { until: A_ENDS, says: "Each AI reviewer is evaluated" },
+  { until: LOOKS, says: "Solution reviewer is below the quality threshold" },
+  { until: B_COMES, says: "Jordan looks into what the Solution reviewer missed" },
+  { until: B_ENDS, says: "Jordan evaluates them all on AI model B" },
+  { until: SWITCHES, says: "Every reviewer meets the threshold on AI model B" },
+  { until: SWITCHED, says: "Jordan switches the reviewers to AI model B" },
+  { until: LOOP, says: "AI model B is in use" },
 ];
 
-/** Where a model is on its way past the architects. */
-const xAt = (now: number, from: number, until: number) =>
-  JORDAN[0] + 74 + (LAST - JORDAN[0] - 74) * between(now, from, until);
+/** What Jordan does about it, and when each one starts and ends. */
+const ACTIONS = [
+  { says: "Review scores", x: 236, from: LOOKS, until: B_COMES },
+  { says: "Check another model", x: 414, from: B_COMES, until: B_ENDS },
+  { says: "Switch model", x: 590, from: SWITCHES, until: SWITCHED },
+] as const;
+const END = 690;
 
 export function ModelScene() {
-  const now = useSceneClock(LOOP, LOOP - 1);
+  const now = useSceneClock(LOOP);
   const second = now >= B_COMES;
-  const x = second ? xAt(now, B_GOES, B_ENDS) : xAt(now, A_GOES, A_ENDS);
-  const missed = now >= A_ENDS && !second;
   // The first model's scores go down before the second's come up.
   const clearing = 1 - between(now, B_COMES, B_GOES - 200);
+  const bars = BARS.map(({ agent, a, b, x }, index) => {
+    const from = (second ? B_GOES : A_GOES) + index * EACH;
+    const got = between(now, from, from + EACH);
+    const score = now >= B_GOES - 200 ? b : a;
+    const scored = second && now < B_GOES ? clearing === 1 : got === 1;
+    return {
+      agent,
+      x,
+      score,
+      scored,
+      height: high(score) * (second && now < B_GOES ? clearing : got),
+      low: score < THRESHOLD && (second || got === 1),
+      lit: now >= A_GOES + index * EACH,
+    };
+  });
   return (
-    <SceneFrame now={now} steps={STEPS}>
+    <SceneFrame now={now} loop={LOOP} steps={STEPS}>
       <svg viewBox={VIEW}>
-        <path className="journey-path" d={`M${JORDAN.join(" ")}H${String(LAST)}`} />
-        <path className="journey-trail" d={`M${JORDAN.join(" ")}H${x.toFixed(1)}`} />
-        {ARCHITECTS.map(({ agent, a, b, x: at }) => {
-          const reached = between(x, at - 62, at);
-          const height =
-            second && now >= B_GOES - 200 ? b * reached : a * (second ? clearing : reached);
-          const low = height > 0 && (second ? clearing > 0 : missed) && a < PASS;
-          return (
-            <g key={agent} className={classes("scene-score", low && "low")}>
-              <rect x={at - 17} y={BASE - FULL} width="34" height={FULL} rx="10" />
-              {height > 2 && (
-                <rect
-                  className="scene-score-got"
-                  x={at - 17}
-                  y={BASE - height}
-                  width="34"
-                  height={height}
-                  rx={Math.min(10, height / 2)}
-                />
-              )}
-            </g>
-          );
-        })}
+        {bars.map(({ agent, x, low, height }) => (
+          <g key={agent} className={classes("scene-score", low && "low")}>
+            {low && (
+              <rect className="scene-low" x={x - 48} y="168" width="96" height="178" rx="12" />
+            )}
+            <rect x={x - 16} y={BASE - FULL} width="32" height={FULL} rx="9" />
+            {height > 2 && (
+              <rect
+                className="scene-score-got"
+                x={x - 16}
+                y={BASE - height}
+                width="32"
+                height={height}
+                rx={Math.min(9, height / 2)}
+              />
+            )}
+          </g>
+        ))}
         <path
           className="scene-pass"
-          d={`M${String(FIRST - 44)} ${String(BASE - PASS)}H${String(LAST + 44)}`}
+          d={`M${String(FIRST - 46)} ${String(BASE - high(THRESHOLD))}H${String(LAST + 46)}`}
         />
+        <path className="journey-path" d={`M${JORDAN.join(" ")}H${String(END)}`} />
+        {ACTIONS.map(({ says, x, from }, index) => {
+          const start = ACTIONS[index - 1]?.x ?? JORDAN[0];
+          const drawn = between(now, from, from + 500);
+          if (drawn === 0) return null;
+          return (
+            <path
+              key={says}
+              className="journey-trail"
+              d={`M${String(start)} ${String(JORDAN[1])}h${((x - start) * drawn).toFixed(1)}`}
+            />
+          );
+        })}
+        {now >= SWITCHED && (
+          <path
+            className="journey-trail"
+            d={`M${String(ACTIONS[2].x)} ${String(JORDAN[1])}H${String(END)}`}
+          />
+        )}
       </svg>
-      {ARCHITECTS.map(({ agent, a, x: at }) => (
-        <SceneAgent
-          key={agent}
-          agent={agent}
-          at={[at, 84]}
-          lit={x >= at - 24}
-          asks={missed && a < PASS}
-        />
+      <SceneGroup at={[FIRST + GAP * 2, 20]}>
+        Evaluation scores <span>AI model {now >= B_GOES - 200 ? "B" : "A"}</span>
+      </SceneGroup>
+      {bars.map(({ agent, x, lit, low }) => (
+        <SceneAgent key={agent} agent={agent} at={[x, 78]} lit={lit} asks={low} />
       ))}
-      <SceneLabel at={[80, BASE - PASS]}>Pass mark</SceneLabel>
-      <ScenePerson name="Jordan" at={JORDAN} />
+      {bars.map(({ agent, x, score, scored, low }) => (
+        <SceneLabel key={agent} at={[x, 188]} shown={scored}>
+          <b className={low ? "low" : undefined}>{score}</b>
+        </SceneLabel>
+      ))}
+      <SceneLabel at={[76, BASE - high(THRESHOLD)]}>
+        Quality
+        <br />
+        threshold ({THRESHOLD})
+      </SceneLabel>
+      <ScenePerson name="Jordan" does="Platform administrator" at={JORDAN} />
+      {ACTIONS.map(({ says, x, from, until }) => (
+        <SceneStep key={says} at={[x, JORDAN[1]]} state={stateAt(now, from, until)}>
+          {says}
+        </SceneStep>
+      ))}
       <svg className="journey-front" viewBox={VIEW}>
-        <g
-          className={classes("scene-model", second && "second")}
-          transform={`translate(${x.toFixed(1)} ${String(JORDAN[1])})`}
-        >
-          <path d="M-12 -34v68M0 -34v68M12 -34v68M-34 -12h68M-34 0h68M-34 12h68" />
-          <rect x="-27" y="-27" width="54" height="54" rx="13" />
-          <text textAnchor="middle" y="9">
-            {second ? "B" : "A"}
-          </text>
-          {missed && <SceneMark at={[27, -27]} kind="asks" says="!" />}
-          {now >= SWITCHED && <SceneMark at={[27, -27]} kind="signed" />}
-        </g>
+        {now >= SWITCHED && <SceneMark at={[END, JORDAN[1]]} kind="signed" />}
       </svg>
     </SceneFrame>
   );
 }
+
+const stateAt = (now: number, from: number, until: number): StepState =>
+  now < from ? "waiting" : now < until ? "now" : "done";

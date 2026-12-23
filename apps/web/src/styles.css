@@ -405,7 +405,7 @@
 .signin-top,
 .signin-main {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1352px; /* The footer's, so the edges line up. */
   margin: 0 auto;
   padding: 0 44px;
 }
@@ -440,10 +440,11 @@
 .signin-main {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1.12fr) minmax(380px, 440px);
-  gap: 72px;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 440px);
+  gap: 48px;
+  align-content: start;
   align-items: center;
-  padding-block: 24px 32px;
+  padding-block: clamp(24px, 13vh - 66px, 104px) 32px;
 }
 
 .signin-main:focus {
@@ -451,28 +452,18 @@
 }
 
 .signin-hero h1 {
-  font-size: clamp(38px, min(4.4vw, 7vh), 60px);
+  font-size: clamp(38px, min(3.9vw, 7vh), 56px);
   line-height: 1.06;
+  text-wrap: balance;
   animation: page-in 0.7s var(--ease) both;
 }
 
 .signin-lede {
-  max-width: 480px;
   margin-top: 14px;
   color: var(--ink-2);
   font-size: 19px;
   line-height: 1.6;
   animation: page-in 0.7s 0.1s var(--ease) both;
-}
-
-/* The card, in a glass ring. */
-.signin-shell {
-  padding: 9px;
-  border: 1px solid var(--line);
-  border-radius: 32px;
-  background: color-mix(in srgb, var(--bg) 45%, transparent);
-  box-shadow: var(--shadow);
-  animation: page-in 0.7s 0.25s var(--ease) both;
 }
 
 /* The demo's person: who you'd be, and what they do. */
@@ -482,6 +473,7 @@
   min-height: 62px;
   padding: 8px 18px 8px 11px;
   text-align: left;
+  white-space: normal;
 }
 
 .demo-person > span:nth-child(2) {
@@ -490,20 +482,23 @@
 
 .demo-person small {
   display: block;
-  color: var(--ink-3);
+  color: var(--ink-2);
   font-size: var(--text-label);
   font-weight: 400;
 }
 
 .signin-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
-  padding: 34px 32px 32px;
+  padding: 32px 28px 28px;
   border: 1px solid var(--line);
-  border-radius: 23px;
+  border-radius: 24px;
   background:
     radial-gradient(120% 80% at 100% 100%, var(--acc-tint), transparent 60%),
     radial-gradient(90% 60% at 0% 100%, var(--good-tint), transparent 55%), var(--bg);
+  box-shadow: 0 10px 28px -18px var(--veil);
+  animation: page-in 0.7s 0.25s var(--ease) both;
 }
 
 .signin-card h2 {
@@ -542,6 +537,39 @@
   font-size: var(--text-small);
 }
 
+/* Large monitors: the headline, picture and card grow to fill the window. */
+@media (width >= 1600px) and (height >= 1000px) {
+  .signin-top,
+  .signin-main,
+  .signin .foot-in {
+    max-width: 1560px;
+    padding-inline: 44px;
+  }
+
+  .signin-main {
+    grid-template-columns: minmax(0, 1fr) 460px;
+    gap: 72px;
+  }
+
+  .signin-hero h1 {
+    font-size: 68px;
+  }
+
+  .signin-lede {
+    margin-top: 18px;
+    font-size: 21px;
+  }
+
+  .signin .journey {
+    margin-top: 60px;
+  }
+
+  .signin .scene-says {
+    margin-top: 24px;
+    font-size: 17px;
+  }
+}
+
 /* Shorter windows (laptops): trim the spacing, not the content, so it still fits. */
 @media (height <= 820px) and (width > 1020px) {
   .signin-top {
@@ -549,7 +577,7 @@
   }
 
   .signin-main {
-    padding-block: 10px 16px;
+    padding-block: 30px 16px;
   }
 
   .signin-lede {

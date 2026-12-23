@@ -1,10 +1,16 @@
 import { AssistantMark, classes } from "@arch-desk/ui";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { TEAMS } from "../teams";
 import { AgentIcon } from "./AgentIcon";
 import { PersonIcon } from "./PersonIcon";
+import { fade } from "./scene-clock";
 
 // What the sign-in pictures are made of. They're only pictures, so screen readers skip them.
+// Nothing in one shows as done before it is: each part is worked out from where the story is up to.
+
+/** The AI reviewers, in the order every picture has them. "Architect" is only for people. */
+export const REVIEWERS = TEAMS.architecture.agents;
+export type Reviewer = (typeof REVIEWERS)[number][0];
 
 /** A place in a picture, across and down. */
 export type Point = readonly [number, number];
@@ -19,17 +25,24 @@ const place = ([x, y]: Point) => ({
 
 interface SceneFrameProps {
   now: number;
+  /** How long the story is. */
+  loop: number;
   /** What's happening, and until when, in order. */
   steps: readonly { until: number; says: string }[];
   children: ReactNode;
 }
 
 /** The picture, with a line under it that says what's happening. */
-export function SceneFrame({ now, steps, children }: SceneFrameProps) {
+export function SceneFrame({ now, loop, steps, children }: SceneFrameProps) {
   const says = steps.find((step) => now < step.until)?.says ?? "";
   return (
     <div className="journey" aria-hidden="true">
-      <div className="journey-map">{children}</div>
+      <div
+        className="journey-map"
+        style={{ "--shown": fade(now, loop).toFixed(3) } as CSSProperties}
+      >
+        {children}
+      </div>
       <p className="scene-says">
         <AssistantMark size={24} />
         <span key={says}>{says}</span>
@@ -38,12 +51,10 @@ export function SceneFrame({ now, steps, children }: SceneFrameProps) {
   );
 }
 
-const NAMES = new Map<string, string>(
-  Object.values(TEAMS).flatMap((team): (readonly [string, string])[] => [...team.agents]),
-);
+const NAMES: ReadonlyMap<Reviewer, string> = new Map(REVIEWERS);
 
 interface SceneAgentProps {
-  agent: string;
+  agent: Reviewer;
   at: Point;
   lit?: boolean;
   /** It needs something from a person. */
@@ -59,11 +70,48 @@ export function SceneAgent({ agent, at, lit, asks }: SceneAgentProps) {
   );
 }
 
-export function ScenePerson({ name, at, signs }: { name: string; at: Point; signs?: boolean }) {
+interface ScenePersonProps {
+  name: string;
+  /** What they do here. */
+  does: string;
+  at: Point;
+  signs?: boolean;
+}
+
+export function ScenePerson({ name, does, at, signs }: ScenePersonProps) {
   return (
     <span className="journey-person" style={place(at)}>
       <PersonIcon signs={signs} />
-      {name}
+      <b>{name}</b>
+      <small>{does}</small>
+    </span>
+  );
+}
+
+/** What a group in the picture is. */
+export function SceneGroup({ at, children }: { at: Point; children: ReactNode }) {
+  return (
+    <span className="scene-group" style={place(at)}>
+      {children}
+    </span>
+  );
+}
+
+export type StepState = "waiting" | "now" | "done";
+
+/** Something a person does or picks. It's plain until its turn. */
+export function SceneStep({
+  at,
+  state,
+  children,
+}: {
+  at: Point;
+  state: StepState;
+  children: ReactNode;
+}) {
+  return (
+    <span className={classes("scene-step", state)} style={place(at)}>
+      {children}
     </span>
   );
 }
