@@ -152,7 +152,13 @@ describe("the one-click sign-in", () => {
       name: "Sam Rivera",
       company: "Acme Bank",
     });
-    expect((await signIn("project-team")).status).toBe(200);
+    const signedIn = await signIn("project-team");
+    expect(await signedIn.json()).toMatchObject({
+      name: "Sam Rivera",
+      job: "Solution architect",
+      workspace: "Acme Bank",
+      roles: ["project_team"],
+    });
   });
 
   it("never opens an account in another organisation", async () => {

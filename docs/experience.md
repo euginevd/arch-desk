@@ -50,7 +50,8 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 - **Off the menu:** Standards for an architect, Standards for a project team, and Decisions for risk and audit. Links, search and the assistant open them.
 - **Search:** finds a page or a design, and words inside a design, from every page of the Architect and Admin portals. A requester has a filter on Designs instead. Anyone can ask the assistant a question across the designs they may see, such as which ones hold data overseas.
 - **Admin's sections** each have a second bar with their pages ([2.5](#25-admin-sections)).
-- **Library** is in the menu under a person's name, and at the bottom of a standard's page. It lists every published standard, pattern and template by topic, folded, with a search. Nobody changes anything there.
+- **The menu under a person's name** is the same in every portal: who they are, their job and company, then Architecture library and All portals, then Manage passkeys and Sign out. The arrow keys move through it and Escape closes it. **All portals** only goes to the project page. Opening another portal there still needs a sign-in as someone who works in it.
+- **Architecture library** is in the menu under a person's name, and at the bottom of a standard's page. It lists every published standard, pattern and template by topic, folded, with a search. Nobody changes anything there.
 - **Portfolio** is on the architect's menu only while Portfolio Team is switched on ([2.11](#211-portfolio)).
 - **Reviews and Decisions** are on the menu only while Architecture Team is switched on. Links to a design or a past decision still open it. Home is shared by the three teams and shows only what belongs to the ones that are on.
 - **Go-live** shows only while Assurance Team is switched on. A project team has no menu item for it: its design's page opens its part, and Home says when it's waiting on the team ([5](#5-go-live)).
