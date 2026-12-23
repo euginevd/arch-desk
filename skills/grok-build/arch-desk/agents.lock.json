@@ -1,0 +1,17 @@
+{
+  "chief-architect": {
+    "1.0.0": "78b012c161477d5e74fcf71f442db76341baa8e2cb60c477423f6aeb074e4587"
+  },
+  "enterprise-architect": {
+    "1.0.0": "b047cb02179f0decf41168e4fdc5011374e51a1105715db71ef1eb9df98259f3"
+  },
+  "domain-architect": {
+    "1.0.0": "8120ea9e66bb3e2392e5a9b0b69efa8b808cf2e6c4f75564731e249794cd1b1d"
+  },
+  "solution-architect": {
+    "1.0.0": "567d828a94f3ff9e1e70dcd2aea19c829e1590c64c58483bde3720b26b091894"
+  },
+  "security-architect": {
+    "1.0.0": "1fe4bef873e82db7a341f96d61bb85f63de594f7a301c3d2cc5395f230caf995"
+  }
+}

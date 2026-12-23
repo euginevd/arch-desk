@@ -35,6 +35,7 @@ export default defineConfig({
       node("api", "apps/api"),
       node("worker", "apps/worker"),
       node("evals", "evals"),
+      node("skills", "skills"),
       screens("ui", "packages/ui"),
       screens("web", "apps/web"),
     ],
