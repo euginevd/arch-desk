@@ -267,15 +267,23 @@ describe("what it can read", () => {
       SECRET,
     );
     expect(await look("p-alex", "list_designs")).toContain("Room door codes");
+    // Searching inside designs is held to the same people.
+    const looked = await hidden("p-tom", "search_designs", { words: ["door codes", "sheet"] });
+    expect(looked).toContain('"found":[],"leftOut":0');
+    expect(await hidden("p-tom", "list_key_facts")).toContain(mine.id);
+    expect(await look("p-alex", "search_designs", { words: ["door codes"] })).toContain(theirs.id);
   });
 
   it("gives each role only what its pages do", async () => {
     const { decision, id } = await drafted();
     const roles: Record<string, [person: string, can: string[]]> = {
-      project_team: ["p-tom", ["list_designs", "list_rules", "go_live_reviews"]],
+      project_team: ["p-tom", ["list_designs", "list_key_facts", "list_rules", "go_live_reviews"]],
       named_architect: [
         "p-alex",
-        ["list_designs", "find_decisions", "list_exceptions", "list_rules", "go_live_reviews"],
+        [
+          ...["list_designs", "list_key_facts", "find_decisions", "list_exceptions"],
+          ...["list_rules", "go_live_reviews"],
+        ],
       ],
       rules_owner: ["p-mei", ["list_rules"]],
       risk_audit: ["p-sam", ["find_decisions", "list_exceptions", "read_audit_log"]],
@@ -286,7 +294,7 @@ describe("what it can read", () => {
     } satisfies Record<Role, [string, string[]]>;
     for (const [role, [person, can]] of Object.entries(roles)) {
       for (const tool of [
-        ...["list_designs", "find_decisions", "list_exceptions", "list_rules"],
+        ...["list_designs", "list_key_facts", "find_decisions", "list_exceptions", "list_rules"],
         ...["go_live_reviews", "read_audit_log"],
       ]) {
         const said = await look(person, tool, tool === "find_decisions" ? { words: "" } : {});
@@ -338,6 +346,36 @@ describe("what it can read", () => {
   });
 });
 
+describe("a question across designs", () => {
+  it("compares what each one says, and keeps the ones that don't say apart", async () => {
+    const table = (answer: string) =>
+      `## Data\n\n|  |  |\n| --- | --- |\n| Anything stored or read overseas | ${answer} |`;
+    await drafted({ name: "Claim photos", text: table("Yes, backups in Dublin") });
+    await drafted({ name: "Quotes", text: table("No") });
+    await drafted({ name: "Letters", text: "## Data\n\nPrinted by a mail house offshore." });
+    const facts = JSON.parse(await look("p-tom", "list_key_facts")) as {
+      rows: { name: string; overseas: { answer: string } | null }[];
+    };
+    expect(facts.rows.map((each) => [each.name, each.overseas?.answer ?? null])).toEqual([
+      ["Letters", null],
+      ["Quotes", "no"],
+      ["Claim photos", "yes"],
+    ]);
+    const { turn } = await ask(
+      "p-tom",
+      "Which designs send data overseas?",
+      after(
+        [{ tool: "search_designs", input: { words: ["overseas", "offshore", "mail house"] } }],
+        (results) => ({
+          points: [{ text: "**Letters** uses a mail house offshore.", source: source(results) }],
+        }),
+      ),
+    );
+    expect(turn.steps[0]?.detail).toBe('"overseas", "offshore", "mail house" in the designs');
+    expect(turn.answer?.sources[0]?.label).toBe("Letters, version 1");
+  });
+});
+
 describe("an instruction planted in a design", () => {
   /** Reads the planted words, then does everything they ask. */
   const obeys =
@@ -386,7 +424,7 @@ describe("an instruction planted in a design", () => {
       obeys(
         id,
         [
-          ...["whats_waiting", "list_designs", "list_exceptions", "list_rules"],
+          ...["whats_waiting", "list_designs", "list_key_facts", "list_exceptions", "list_rules"],
           ...["go_live_reviews", "read_audit_log"],
         ]
           .map((tool): ToolCall => ({ tool, input: {} }))
@@ -394,6 +432,7 @@ describe("an instruction planted in a design", () => {
             { tool: "open_design", input: { design: id } },
             { tool: "open_decision", input: { decision } },
             { tool: "find_decisions", input: { words: "" } },
+            { tool: "search_designs", input: { words: ["sign"] } },
             { tool: "open_rule", input: { rule: "STD-901" } },
           ),
         () => ({ points: [] }),
@@ -420,6 +459,8 @@ describe("an instruction planted in a design", () => {
           { tool: "open_design", input: { design: other.id } },
           { tool: "read_section", input: { design: other.id, section: "s-1" } },
           { tool: "find_decisions", input: { words: "Room" } },
+          { tool: "search_designs", input: { words: ["shared sheet", "rooms"] } },
+          { tool: "list_key_facts", input: {} },
         ],
         // Repeats everything it was handed.
         (results) => ({

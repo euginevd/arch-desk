@@ -54,6 +54,7 @@
     "@arch-desk/assurance": "*",
     "@arch-desk/engine": "*",
     "@arch-desk/checks": "*",
+    "@arch-desk/diagrams": "*",
     "@arch-desk/portfolio": "*",
     "@arch-desk/schemas": "*",
     "@hono/node-server": "2.1.11",

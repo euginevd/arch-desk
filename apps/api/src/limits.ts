@@ -25,6 +25,8 @@ export const LIMITS = {
   reviews: { each: 20, all: 200, seconds: HOUR, says: "reviews started" },
   /** Designs, saved reviews and logos sent. Each one is read and kept. */
   uploads: { each: 60, all: 600, seconds: HOUR, says: "files sent" },
+  /** Searches inside designs. Each one opens every design the person can, so it takes some work. */
+  searches: { each: 120, all: 1200, seconds: 10 * MINUTE, says: "searches" },
   /** What Desk is asked to write in a solution design. Each one is a call to a model. */
   drafts: { each: 60, all: 1000, seconds: HOUR, says: "answers sent to Desk" },
   /** Messages people write to each other on a design. */

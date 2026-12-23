@@ -1,0 +1,14 @@
+{
+  "name": "@arch-desk/diagrams",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Diagrams kept as text: read, drawn and compared. And the pictures people send, made safe to show.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./picture": "./src/picture.ts"
+  },
+  "dependencies": {
+    "@resvg/resvg-wasm": "2.6.2"
+  }
+}

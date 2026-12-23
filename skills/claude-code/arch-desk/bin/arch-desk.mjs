@@ -21589,6 +21589,13 @@ var LEVEL = new Map(
   MARKINGS.flatMap((level) => MEANS[level].map((words2) => [words2, level]))
 );
 
+// packages/checks/src/search.ts
+var COMMON = new Set(
+  "a about all an and any are as at be by can design designs did do does for from has have how i in is it its me my of on or our show that the their them there these they this to use uses was we what when where which who why will with".split(
+    " "
+  )
+);
+
 // teams/architecture/src/team.ts
 import { fileURLToPath } from "node:url";
 

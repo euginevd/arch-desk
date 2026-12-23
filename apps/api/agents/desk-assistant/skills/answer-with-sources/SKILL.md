@@ -3,7 +3,7 @@ name: answer-with-sources
 description: How to look something up and lay out the answer. Use it for every question.
 ---
 
-1. Look it up first. Start with the tool closest to the question, then open what you need. Two or three look-ups are usually enough.
+1. Look it up first. Start with the tool closest to the question, then open what you need. Two or three look-ups are usually enough. For a question across designs, such as which ones send data overseas, start with list_key_facts, then search_designs for the ones that don't say. If some still don't say, tell the person which.
 2. Everything a tool hands back has a source, such as s3. Each point you make names the one source it came from. Code checks that a tool really handed it to you in this run, and turns down the answer if it didn't.
 3. Lay it out:
    - **Headline:** the answer in one short sentence. Nothing in it goes past what the points say.
