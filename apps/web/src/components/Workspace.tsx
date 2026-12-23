@@ -5,6 +5,7 @@ import type { Api, Me } from "../api";
 import { barFor, firstPage, MENU, pageFor } from "../menu";
 import { href, type Route } from "../route";
 import { PORTAL_IDS, type PortalId, PORTALS, portalsOf } from "../portals";
+import { useNeeding } from "../use-needing";
 import { useUnread } from "../use-unread";
 import { AskDesk, AskDeskButton } from "./ask/AskDesk";
 import { starters } from "./ask/starters";
@@ -73,9 +74,10 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   };
   const desk = useDesk(api.desk, [route.page, ...route.path].join("/"), onChanged);
 
-  // A quiet count beside Designs, for what an architect wrote.
+  // A quiet count beside Designs: the ones that need this person, as Home and Designs count them.
   const inbox = portal === "requester" && me.can.includes("messages.read");
-  const { unread, look: onRead } = useUnread(api.messages.list, inbox);
+  const { unread, look } = useUnread(api.messages.list, inbox);
+  const needing = useNeeding(api.home.get, inbox, unread, [route.page, ...route.path].join("/"));
 
   const title = place?.page.label ?? page?.label ?? "No page here";
   useEffect(() => {
@@ -114,7 +116,10 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             : barFor(portal, me).map(({ id, label, icon }) => ({
                 ...{ id, label, icon, href: href(id) },
                 ...(id === "requests" &&
-                  unread.length > 0 && { count: unread.length, counts: "unread" }),
+                  needing > 0 && {
+                    count: needing,
+                    counts: needing === 1 ? "needs you" : "need you",
+                  }),
               }))
         }
         current={place?.section.id ?? route.page}
@@ -142,7 +147,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             refresh={refresh}
             unread={unread}
             onAsk={desk.onAsk}
-            onRead={onRead}
+            onRead={look}
           />
         ) : (
           <PageHeader

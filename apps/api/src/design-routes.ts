@@ -336,9 +336,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
       const text = copyOf(inTodaysWords(kept.text), {
         ...{ design: id, name: page.name, version: number },
         status: !signed
-          ? decision?.status === "sent-back"
-            ? "Sent back, not approved"
-            : "In review, not approved"
+          ? `${page.status.says}, not approved`
           : `Approved${decision.says?.conditions.length ? " with conditions" : ""}${decision.status === "superseded" ? ", since replaced" : ""}`,
         approvedBy:
           signed && decision.decided

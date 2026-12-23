@@ -1,8 +1,5 @@
 import { Badge, type Tone } from "@arch-desk/ui";
 import type { ReactNode } from "react";
-import type { DesignSummary } from "../api";
-import { type Standing, standing } from "../design-words";
-import { href } from "../route";
 import { AgentIcon } from "./AgentIcon";
 import "./WorkRows.css";
 
@@ -94,53 +91,4 @@ export function WorkRows({
       ))}
     </ul>
   );
-}
-
-/** How far a design has come: intake, the architects, then signed. */
-export function Strip({
-  at,
-  says = true,
-}: {
-  at: Standing;
-  /** Off where the words around it already say the stage. */
-  says?: boolean;
-}) {
-  return (
-    <>
-      <span className="strip" aria-hidden="true">
-        {Array.from({ length: 3 }, (_, step) => (
-          <i
-            key={step}
-            className={
-              step < at.stage
-                ? "strip-done"
-                : step > at.stage
-                  ? undefined
-                  : at.stopped
-                    ? "strip-stopped"
-                    : "strip-now"
-            }
-          />
-        ))}
-      </span>
-      {says && <small className="strip-says">{at.stageSays}</small>}
-    </>
-  );
-}
-
-/** A design as a row, for the person looking. A requester's opens in their own portal. */
-export function designRow(design: DesignSummary, signs: boolean, page = "designs"): Work {
-  const at = standing(design, signs);
-  return {
-    key: design.id,
-    href: href(page, design.id),
-    id: design.id,
-    title: design.name,
-    sub: `${design.team.name}${design.aiSystem ? ", AI system" : ""}`,
-    why: at.why,
-    by: at.by,
-    agent: at.by.startsWith("Chief") ? "chief-architect" : undefined,
-    badge: at.badge,
-    stage: <Strip at={at} />,
-  };
 }

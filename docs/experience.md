@@ -62,14 +62,17 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | --- | --- |
 | Home, for an architect | The priority review: why it comes first, what the Chief reviewer recommends, the design's own context, the key findings, what the AI review covered and when the decision is due. Then the review queue, which holds only the other designs that need this person. Beside it, approval conditions and exceptions by date, and a standard that several designs have missed lately, linked to each finding. A card with nothing to show isn't there |
 | Home, for a reviewer | The same page, asking for a review instead of a decision. A design leaves the list once they've recommended something |
-| Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one and one to draft one. What's waiting on them, their latest three designs, and the templates |
+| Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one and one to draft one. The first finding or task that needs them and the latest message from a person, with a link to all of them, their latest three designs, and the templates |
 | Overview, for an administrator | Whether everything is running, the agents and what they're doing now, and the last seven days. No designs |
 
 A rules owner opens on Standards, and risk and audit opens on Audit.
 
 ### 2.2 Designs
 
-- **For a requester:** the team's own designs, those in progress first. Each says where it's up to and what it needs from the team.
+- **For a requester:** the team's own designs, those that need them first. Each has its reference and version, its stages, and what it needs from the team. They can search, pick a status, sort, and switch between cards and a list.
+- **Needs you:** a design with something for the team to do, or a message they haven't read. Home, the number on the menu and the Designs page count the same ones.
+- **Status:** the server works it out once, and every page, export and answer uses its words: Information needed, Waiting for standards, AI review queued, AI review in progress, Review interrupted, Findings to address, Awaiting decision, Changes requested, Approved, Approved with conditions. An architect sees "Awaiting your decision" on the ones they can decide.
+- **Stages:** Submitted, AI review, Human decision, Signed. One that's back with the team has Your response before the decision, so nothing looks further along than it is.
 - **For an architect:** the page is called Reviews. It lists every design, the ones that need them first: overdue ones, then the most serious, then the ones due soonest. It can also be sorted by risk, deadline, submission date or last activity, and filtered by review status, business domain, AI reviewer and assigned architect. The count on a filter is always the number of rows it opens.
 - **Interrupted reviews:** a review that couldn't finish says which reviewer failed and why, with a button to retry it. It's shown as not assessed, never as a risk.
 - **Risk:** as high as the worst finding that's still open.
@@ -148,7 +151,7 @@ The screen to copy is `apps/dashboard/src/components/Copilot.tsx`, and decision 
 
 One document is required, the solution design. Anything that supports it is optional.
 
-- **Upload:** a PDF, Word or Markdown file. Plain code looks for passwords and personal details first, and nothing goes to the AI until the person takes them out or says it's a false alarm. It can be in any layout.
+- **Upload:** a PDF, Word or Markdown file. Plain code looks for passwords and personal details first, and nothing goes to the AI until the person takes them out or says it's a false alarm. It can be in any layout. If they already have a draft with the same name, it's offered first.
 - **Rewrite:** Desk writes the document into the solution design template. Code cuts it into pieces, one agent says where each goes and another writes each section, so nothing goes missing without a word. A number or a name that isn't in the document is turned down. A diagram is carried over as it is. A document that follows the template already keeps every word, with no AI. If Desk can't do it, the document can still go as it is.
 - **What's next:** the page leads with the sections still to fill in, the needed ones first. Each has "Add it", and the ones that can wait have "Not known yet". Once there are none, it's one button: Submit for review.
 - **Supporting documents:** a small optional step once the design is in. Their words go with the design under their own headings, and its sections stay as they are.

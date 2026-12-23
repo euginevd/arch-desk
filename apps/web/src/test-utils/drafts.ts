@@ -48,7 +48,7 @@ export const aDraftRow = (over: Partial<DraftRow> = {}): DraftRow => ({
   name: "AML alert triage",
   left: 0,
   toResolve: 0,
-  next: false,
+  of: null,
   by: null,
   at: "2026-12-20T01:00:00.000Z",
   ...over,
@@ -97,7 +97,7 @@ export const templates: Template[] = [
   },
   {
     id: "decision-record",
-    name: "Decision record",
+    name: "Architecture decision record",
     about: "One choice.",
     version: "1.0",
     prompt: "Write it.",

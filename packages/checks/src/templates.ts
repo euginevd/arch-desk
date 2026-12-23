@@ -71,7 +71,7 @@ export const TEMPLATES = [
   {
     id: "solution-design",
     name: "Solution design",
-    about: "The one document a review needs",
+    about: "Prepare a design for architecture review",
     file: "SD",
     version: "1.0",
     details: [
@@ -274,10 +274,10 @@ export const TEMPLATES = [
   },
   {
     id: "decision-record",
-    name: "Decision record",
+    name: "Architecture decision record",
     about: "One choice, and why it was made",
     file: "Decision",
-    version: "1.0",
+    version: "1.1",
     details: ["Status", "Date", "Who decided", "Who was asked", "Solution design it belongs to"],
     sections: [
       {
@@ -443,10 +443,10 @@ export const TEMPLATES = [
   },
   {
     id: "exception-request",
-    name: "Exception request",
+    name: "Architecture exception request",
     about: "When a design can't meet a standard yet",
     file: "Exception",
-    version: "1.0",
+    version: "1.1",
     details: ["Date", "Who's asking", "Business owner", "Solution design it belongs to"],
     sections: [
       {
@@ -520,7 +520,13 @@ export const TEMPLATES = [
 export type TemplateId = (typeof TEMPLATES)[number]["id"];
 
 /** Versions that newer ones have replaced, kept as they were for the designs written in them. */
-const EARLIER: readonly Template[] = [];
+const before = (id: TemplateId, was: Partial<Template>): Template[] =>
+  TEMPLATES.filter((each) => each.id === id).map((each) => ({ ...each, ...was }));
+const EARLIER: readonly Template[] = [
+  // Only the name changed.
+  ...before("decision-record", { name: "Decision record", version: "1.0" }),
+  ...before("exception-request", { name: "Exception request", version: "1.0" }),
+];
 export const EVERY_VERSION: readonly Template[] = [...TEMPLATES, ...EARLIER];
 
 /** The newest version of a template, or the one asked for. */
@@ -572,7 +578,7 @@ export const documentIn = (
 
 /** The same template with instructions in front, to paste into any AI tool. */
 export const templatePrompt = (template: Template): string =>
-  `Help me write a ${template.name.toLowerCase()}. The template is below.
+  `Help me write ${/^[aeiou]/i.test(template.name) ? "an" : "a"} ${template.name.toLowerCase()}. The template is below.
 
 - Ask me about anything you need, a few questions at a time.
 - Use only what I tell you or give you. Don't guess. Where I don't know yet, write "Not known yet".

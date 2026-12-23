@@ -69,8 +69,8 @@ function ToAnswer({ findings, titled, onOpen }: Pick<DecisionProps, "onOpen"> & 
   const open = byUrgency(findings).filter((each) => each.status === "open" && !each.provisional);
   if (!open.length) return null;
   return (
-    <section className="decision-answer" aria-label="Answer the findings">
-      {titled && <h3>Answer the findings</h3>}
+    <section className="decision-answer" aria-label="Address the findings">
+      {titled && <h3>Address the findings</h3>}
       <ul>
         {open.map((each) => (
           <li key={each.id}>
@@ -190,7 +190,7 @@ export function Decision({
         )}
         {onResolve && (
           <Button disabled={busy} onClick={onResolve}>
-            Resolve the findings
+            Address the findings
           </Button>
         )}
         {may.newVersion && (
@@ -202,7 +202,7 @@ export function Decision({
             }
             onClick={onNewVersion}
           >
-            {onResolve ? "Upload a new version" : "Send in a new version"}
+            {onResolve ? "Upload revised design" : "Submit revised design"}
           </Button>
         )}
         {signed && may.pack && (

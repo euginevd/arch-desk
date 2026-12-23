@@ -113,6 +113,12 @@ describe("a template's versions", () => {
     expect(templateById(design.id, "0.9")).toBeUndefined();
   });
 
+  it("are found by the name they had then, so a copy from before a rename still counts", () => {
+    const old = templateById("decision-record", "1.0");
+    expect(old?.name).toBe("Decision record");
+    expect(templateById("decision-record")?.name).toBe("Architecture decision record");
+    expect(old && templateOf(templateMark(old))).toBe(old);
+  });
   it("have no two the same", () => {
     const names = EVERY_VERSION.map(({ id, version }) => `${id} ${version}`);
     expect(new Set(names).size).toBe(names.length);

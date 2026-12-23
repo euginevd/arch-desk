@@ -1,13 +1,22 @@
-import { AssistantMark, Button, ErrorNotice, Input, Notice } from "@arch-desk/ui";
-import { ArrowRight, CircleAlert, CircleHelp, MessageSquareText } from "lucide-react";
+import { AssistantMark, Avatar, Button, ErrorNotice, Input, Notice } from "@arch-desk/ui";
+import { ArrowRight, CircleAlert, CircleHelp } from "lucide-react";
 import { useState } from "react";
 import type { Asked, DesignSummary, DraftRow, Home, TeamTask, Unread } from "../api";
 import { AskBox } from "../components/AskBox";
 import { Ideas } from "../components/Ideas";
 import { UploadDesign } from "../components/UploadDesign";
 import { Templates } from "../components/Templates";
-import { Strip } from "../components/WorkRows";
-import { count, isMoving, needs, standing } from "../design-words";
+import { StageLine } from "../components/Stages";
+import {
+  count,
+  draftNeeds,
+  isMoving,
+  needingYou,
+  needs,
+  type NeedsYou,
+  refOf,
+  stagesOf,
+} from "../design-words";
 import type { PageProps } from "../menu";
 import { DraftPage } from "./DraftPage";
 import { href } from "../route";
@@ -42,6 +51,9 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
   const work = home?.projectTeam;
   usePoll(reload, work?.designs.some(isMoving) ?? false);
   const latest = work?.designs[0];
+  const waiting = needingYou(work, unread);
+  const first = waiting.find((each) => each.tasks.length > 0);
+  const items = waiting.length + (asks?.length ?? 0);
 
   /** Opens the guided draft, with what they typed as its first answer. */
   const draft = (said?: string) =>
@@ -62,7 +74,7 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
         <h1>
           Hi <em>{me.name.split(" ")[0]}.</em>
         </h1>
-        <p className="hello-line">What are you working on?</p>
+        <p className="hello-line">What are you designing?</p>
         {(error ?? start.error) && <ErrorNotice>{error ?? start.error}</ErrorNotice>}
         {!me.teams.length && (
           // As when someone's first sign-in is with their work login.
@@ -71,21 +83,31 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
             administrator to add you to one.
           </Notice>
         )}
-        {work && <Waiting work={work} />}
-        {unread[0] && <Wrote latest={unread[0]} more={unread.length - 1} />}
-        {asks?.map((each) => (
-          <AskedOfYou
-            key={each.id}
-            ask={each}
-            onAnswer={async (words) => {
-              await api.drafts.answer(each.id, words);
-              await again();
-            }}
-          />
-        ))}
+        {items > 0 && (
+          <section className="hello-needs" aria-labelledby="needs-you">
+            <div className="hello-head">
+              <h2 id="needs-you">Needs your attention</h2>
+              {waiting.length > 0 && items > 1 && (
+                <a href={href("requests")}>See all {count(items, "item")}</a>
+              )}
+            </div>
+            {first && <ToDo {...first} />}
+            {unread[0] && <Wrote latest={unread[0]} more={unread.length - 1} />}
+            {asks?.map((each) => (
+              <AskedOfYou
+                key={each.id}
+                ask={each}
+                onAnswer={async (words) => {
+                  await api.drafts.answer(each.id, words);
+                  await again();
+                }}
+              />
+            ))}
+          </section>
+        )}
         <AskBox
           large
-          prompt="Describe it, ask a question, or drop in a solution design"
+          prompt="Describe a solution, ask an architecture question or attach a design…"
           onAsk={ask}
           onUpload={() => {
             setSending([]);
@@ -100,12 +122,10 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
             "Do I need a privacy impact assessment?",
             latest ? "Where's my latest design up to?" : "What happens after I submit?",
             "What's our standard for cloud hosting?",
-            "Which pattern should I use for an AI agent?",
-            "What are our rules on personal data?",
           ]}
           onAsk={onAsk}
         />
-        {work && drafts && <Mine work={work} drafts={drafts} />}
+        {work && drafts && <Mine work={work} drafts={drafts} said={first?.design.id} />}
       </section>
       <Templates api={api.templates} />
       {sending && (
@@ -121,23 +141,34 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
   );
 }
 
-/** The next thing the team has to do, and how many more there are. Nothing when there's nothing. */
-function Waiting({ work: { designs, waiting } }: { work: Work }) {
-  const [next, ...more] = waiting;
-  const design = designs.find((each) => each.id === next?.design.id);
-  if (!next) return null;
+/** What kind of thing it is, before the words that say what to do. */
+const KIND: Record<TeamTask["kind"], string> = {
+  "open-findings": "Review findings",
+  "sent-back": "Changes requested",
+  "add-parts": "Information needed",
+  "fix-asked": "Fix requested",
+  "go-live": "Go-live",
+};
+
+/** The most serious thing the team has to do. */
+function ToDo({ design, tasks: [task] }: NeedsYou) {
+  if (!task) return null;
   return (
     <a
-      className="hello-news"
-      href={href("requests", next.design.id, ...(next.kind === "go-live" ? ["go-live"] : []))}
+      className="hello-news needs"
+      href={
+        task.kind === "go-live"
+          ? href("requests", design.id, "go-live")
+          : href("requests", design.id)
+      }
     >
       <CircleAlert size={17} strokeWidth={1.75} aria-hidden="true" />
       <span>
         <small>
-          Waiting on you{more.length > 0 && `, and ${count(more.length, "other thing")}`}
+          {KIND[task.kind]} · {refOf(design)}
         </small>
         <b>
-          {next.design.name}: {design ? lower(needs(next, design)) : lower(next.title)}
+          {design.name}: {lower(needs(task, design))}
         </b>
       </span>
       <span className="hello-go">
@@ -159,11 +190,12 @@ function Wrote({ latest, more }: { latest: Unread; more: number }) {
           : href("requests", latest.design.id, "messages", latest.id)
       }
     >
-      <MessageSquareText size={17} strokeWidth={1.75} aria-hidden="true" />
+      <Avatar name={latest.by} />
       <span>
         <small>
-          {latest.by} {latest.comment ? "commented on" : "wrote about"} {latest.design.name}
-          {more > 0 && `, and ${count(more, "other message")}`}
+          {latest.comment ? "Comment" : "Message"} from {latest.by} · {latest.design.name},{" "}
+          {latest.design.id}
+          {more > 0 && `, and ${count(more, "more message")}`}
         </small>
         <b className="hello-words">{latest.words}</b>
       </span>
@@ -215,13 +247,22 @@ function AskedOfYou({ ask, onAnswer }: { ask: Asked; onAnswer: (words: string) =
 
 const lower = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
 
-/** Their latest few, sent in or still being written. What's in "Waiting on you" isn't said twice. */
-function Mine({ work: { designs, waiting }, drafts }: { work: Work; drafts: readonly DraftRow[] }) {
+/** Their latest few, submitted or still being written. With more to show, the one said above isn't said twice. */
+function Mine({
+  work: { designs, waiting },
+  drafts,
+  said,
+}: {
+  work: Work;
+  drafts: readonly DraftRow[];
+  said: string | undefined;
+}) {
   const task = (id: string) => waiting.find((each) => each.design.id === id);
+  const few = drafts.length + designs.length <= SHOWN;
   const rows = [
     ...drafts.map((each) => ({ at: each.at, id: each.id, row: <Unsent draft={each} /> })),
     ...designs
-      .filter((each) => each.id !== waiting[0]?.design.id)
+      .filter((each) => few || each.id !== said)
       .map((each) => ({
         at: each.submittedAt,
         id: each.id,
@@ -230,14 +271,36 @@ function Mine({ work: { designs, waiting }, drafts }: { work: Work; drafts: read
   ]
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, SHOWN);
-  if (!rows.length) return null;
+  if (!rows.length) {
+    return (
+      <>
+        <div className="hello-head">
+          <h2>How a review works</h2>
+        </div>
+        <ol className="hello-first">
+          <li>
+            <b>Submit your design</b>
+            <small>Upload what you have, or let Desk draft it with you.</small>
+          </li>
+          <li>
+            <b>AI review</b>
+            <small>Five AI reviewers check it against your organisation's standards.</small>
+          </li>
+          <li>
+            <b>Human decision</b>
+            <small>A named architect approves it, or asks for changes.</small>
+          </li>
+        </ol>
+      </>
+    );
+  }
   return (
     <>
       <div className="hello-head">
-        <h2>Your designs</h2>
+        <h2>Your solution designs</h2>
         <a href={href("requests")}>See all</a>
       </div>
-      <ul className="hello-designs" aria-label="Your designs">
+      <ul className="hello-designs" aria-label="Your solution designs">
         {rows.map(({ id, row }) => (
           <li key={id}>{row}</li>
         ))}
@@ -252,44 +315,37 @@ function Unsent({ draft }: { draft: DraftRow }) {
       <span className="hello-name">
         <b>{draft.name || "Untitled solution"}</b>
         <small>
-          {draft.next ? "Next version" : "Draft"}, last changed {day(draft.at)}
+          {draft.of ? `${draft.of} · Next version` : "Draft"} · Changed {day(draft.at)}
           {draft.by && `, shared by ${draft.by}`}
         </small>
       </span>
-      <span />
-      <span className="hello-where">
-        {draft.toResolve
-          ? `${String(draft.toResolve)} to resolve`
-          : draft.left
-            ? `${count(draft.left, "section")} to go`
-            : "Ready to submit"}
-      </span>
+      <small className="hello-step">Not submitted yet</small>
+      <span className="hello-where">{draftNeeds(draft)}</span>
       <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
     </a>
   );
 }
 
 function Row({ design, task }: { design: DesignSummary; task: TeamTask | undefined }) {
-  const at = standing(design, false);
-  const signed = design.column === "signed";
   return (
     <a href={href("requests", design.id)}>
       <span className="hello-name">
         <b>{design.name}</b>
         <small>
-          {task?.kind === "open-findings" ? at.why : `Sent in ${day(design.submittedAt)}`}
-          <span className="visually-hidden">. {at.stageSays}.</span>
+          {refOf(design)} · Submitted {day(design.submittedAt)}
         </small>
       </span>
-      <Strip at={at} says={false} />
-      <span className={task ? "hello-where needs" : signed ? "hello-where done" : "hello-where"}>
-        {task
-          ? needs(task, design)
-          : signed
-            ? "Signed"
-            : isMoving(design)
-              ? design.who.says
-              : at.why}
+      <StageLine stages={stagesOf(design.status)} />
+      <span
+        className={
+          task
+            ? "hello-where needs"
+            : design.column === "signed"
+              ? "hello-where done"
+              : "hello-where"
+        }
+      >
+        {task ? needs(task, design) : design.status.says}
       </span>
       <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
     </a>
