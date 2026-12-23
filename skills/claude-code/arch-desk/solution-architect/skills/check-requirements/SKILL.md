@@ -11,4 +11,4 @@ description: Use it for every requirement and number in the design, to see if th
 6. Check that a restore is tested each year. A yearly test is enough. It doesn't have to repeat the targets.
 7. Check that the design gives a cost to build, a cost to run and who pays. An estimate is enough, and it doesn't have to show its working. It's broken when the design says a cost isn't known.
 
-Do each sum twice. If the design gives its own total, check it. If a number meets its target, even narrowly, it's met. A rule about time or load is broken only when the working ends in a number that misses a number the design promises.
+Do each sum twice. If the design gives its own total, check it. If a number meets its target, even narrowly, it's met. A rule about time or load is broken only when the usual path, worked out from the design's own numbers, misses a number the design promises. These aren't misses: a retry after a failure, a pause between repeat messages about the same thing, and a recovery time that overlaps a deadline.

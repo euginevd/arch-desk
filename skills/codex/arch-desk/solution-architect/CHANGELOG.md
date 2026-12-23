@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0 (2026-12-23)
+
+Back to normal thinking, which raised fewer false alarms. Says when a pattern applies, and what isn't a missed target.
+
 ## 1.2.0 (2026-12-23)
 
 Thinks harder, and judges speed in normal running. The scores showed false alarms from adding up worst cases.
