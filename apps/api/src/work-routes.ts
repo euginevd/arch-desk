@@ -22,6 +22,7 @@ import { handleAlert } from "./alerts.ts";
 import { home } from "./home.ts";
 import { failureOf, log, traceFromId, traceOf } from "./log.ts";
 import { addressKey, callerAddress, LimitReached, spend } from "./limits.ts";
+import { messages } from "./messages.ts";
 import { modelsRoutes } from "./models-routes.ts";
 import { ownPasskeyRoutes, publicPasskeyRoutes } from "./passkeys.ts";
 import type { ProviderTerms } from "./provider-terms.ts";
@@ -185,6 +186,9 @@ export function workRoutes(config: Config, deps: WorkDeps) {
 
   const homeFor = home(deps.db);
   on("GET", "/home", "home.read", async (c) => c.json(await homeFor(c.get("worker"))));
+
+  const messagesFor = messages(deps.db);
+  on("GET", "/messages", "messages.read", async (c) => c.json(await messagesFor(c.get("worker"))));
 
   on("POST", "/alerts/:id/handled", "alerts.handle", async (c) => {
     const { orgId, id: byId } = c.get("worker");

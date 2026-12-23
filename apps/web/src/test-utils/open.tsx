@@ -60,6 +60,7 @@ export function openApp(me: Me, fakes: Fakes = {}) {
     testing: {},
     models: {},
     home: { get: loading },
+    messages: { list: loading },
     designs: { list: loading },
     review: { open: loading },
     decisions: { list: loading, filters: loading, exceptions: loading, trail: loading },
