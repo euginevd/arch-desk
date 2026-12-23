@@ -50,7 +50,7 @@ function checks(input: PlanInput, also = "") {
     byCode,
     live,
     /** Systems that aren't in the list, or are named twice. */
-    systems(say: Say, path: PropertyKey[], codes: readonly string[]) {
+    systems: (say: Say, path: PropertyKey[], codes: readonly string[]) => {
       const unknown = without(codes, [...byCode.keys()]);
       if (unknown.length) say(path, `There's no such system in the list: ${list(unknown)}.`);
       const twice = repeated(codes);
@@ -60,7 +60,7 @@ function checks(input: PlanInput, also = "") {
      * Every figure and date has to come from the systems the words are about: one system's cost
      * can't be given to another. Rules and earlier findings count as given too.
      */
-    figures(say: Say, path: PropertyKey[], text: string, codes: readonly string[]) {
+    figures: (say: Say, path: PropertyKey[], text: string, codes: readonly string[]) => {
       const about = input.systems.filter((each) => codes.includes(each.code) || names(each, text));
       const strange = strangeFigures(text, `${about.map(entry).join("\n")}\n${rules}`);
       if (strange.length) {

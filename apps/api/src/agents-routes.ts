@@ -1,6 +1,7 @@
 import { theFive } from "@arch-desk/architecture";
 import { METHOD } from "@arch-desk/assurance";
 import { type Agent, modelIdFor } from "@arch-desk/engine";
+import { DOES, type Planner, thePlanners } from "@arch-desk/portfolio";
 import { agentScore, allScores, doesOf, modelName, type ScoreView, titleOf } from "./accuracy.ts";
 import type { Db } from "./db.ts";
 import { deskAssistant } from "./desk-agent.ts";
@@ -37,8 +38,8 @@ export interface TeamView {
   id: "architecture" | "assurance" | "portfolio" | "desk";
   name: string;
   does: string;
-  /** on: its agents are listed. off: switched off here. not-built: there's nothing to switch on. */
-  state: "on" | "off" | "not-built";
+  /** on: its agents are listed. off: switched off here. */
+  state: "on" | "off";
   agents: AgentView[];
 }
 
@@ -77,6 +78,7 @@ export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
       made: madeOf(desk),
     };
     const assurance = features.includes("assurance-team");
+    const portfolio = features.includes("portfolio-team");
     const teams: TeamView[] = [
       {
         id: "architecture",
@@ -121,8 +123,20 @@ export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
         id: "portfolio",
         name: "Portfolio Team",
         does: "Plans across every system",
-        state: "not-built",
-        agents: [],
+        state: portfolio ? "on" : "off",
+        // Each planner stays on the model in its own file until there are scores for them.
+        agents: portfolio
+          ? thePlanners().map((agent) => ({
+              name: agent.name,
+              title: titleOf(agent.name),
+              does: DOES[agent.name as Planner],
+              version: agent.version,
+              ...released(agent.changelog),
+              model: { id: agent.model, name: modelName(agent.model) },
+              score: agentScore(agent, agent.model, scores),
+              made: madeOf(agent),
+            }))
+          : [],
       },
       {
         id: "desk",

@@ -5,4 +5,5 @@ export * from "./handout.ts";
 export * from "./list.ts";
 export * from "./plan.ts";
 export * from "./released.ts";
+export * from "./scores.ts";
 export * from "./team.ts";

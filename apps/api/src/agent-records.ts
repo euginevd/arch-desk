@@ -5,8 +5,8 @@
  *   docker compose exec api node src/agent-records.ts security-architect@1.1.0 --csv
  *
  * For when a version turns out to be bad, so the architects who signed can look again
- * (docs/incidents/bad-agent-version.md). It covers design decisions, go-live decisions and reviews
- * made in a coding agent. It only reads.
+ * (docs/incidents/bad-agent-version.md). It covers design decisions, go-live decisions,
+ * portfolio plans and reviews made in a coding agent. It only reads.
  */
 import { AgentRefSchema } from "@arch-desk/schemas";
 import { loadConfig } from "./config.ts";
@@ -19,7 +19,7 @@ import { vaultFrom } from "./vault.ts";
 
 export interface AgentRecord {
   id: string;
-  kind: "design" | "go-live";
+  kind: "design" | "go-live" | "portfolio";
   system: string;
   signedBy: string;
   email: string;
@@ -50,12 +50,18 @@ export async function recordsBy(
       WHERE v.status = 'signed' AND EXISTS (
         SELECT 1 FROM review_events e
          WHERE e.review_id = v.id AND e.agent = $2 AND e.agent_version = $3)
+     UNION ALL
+     SELECT p.id, 'portfolio', 'Every system', d.name, d.email, p.decided_at, p.status = 'signed'
+       FROM portfolio_plans p JOIN people d ON d.id = p.decided_by
+      WHERE p.issued IS NOT NULL AND $1 = ANY(p.agents)
       ORDER BY "signedAt" DESC, id`,
     [ref, agent, version],
   );
   const open = await db.query<{ n: number }>(
-    `SELECT count(*)::int AS n FROM decision_records r
-      WHERE r.kind = 'design' AND r.status = 'draft' AND ${workedOnBy("$1")}`,
+    `SELECT ((SELECT count(*) FROM decision_records r
+               WHERE r.kind = 'design' AND r.status = 'draft' AND ${workedOnBy("$1")})
+            + (SELECT count(*) FROM portfolio_plans p
+                WHERE p.status = 'draft' AND $1 = ANY(p.agents)))::int AS n`,
     [ref],
   );
   return {
