@@ -8,6 +8,7 @@ import {
   joinSchema,
   type PartAnswer,
   raisedIn,
+  SAVED_REVIEW,
   type SavedReview,
   toAnswer,
   wasReleased,
@@ -28,16 +29,26 @@ import { rules } from "./rules.ts";
 
 /** The biggest file taken. A whole design is 400,000 characters at most. */
 export const SAVED_REVIEW_BYTES = 5_000_000;
+const NOT_ONE = "That file isn't a saved review. Send the review.json file.";
 /** How far another computer's clock may be ahead. */
 const CLOCK_MS = 10 * 60_000;
 const FINDING_ID = /^F-\d{2,3}$/;
+
+/** The format check lists what it expected at each place. Naming the places is enough to find them. */
+function plain(says: string): string {
+  const places = [...new Set([...says.matchAll(/→ at ([\w.[\]]+)/g)].map((each) => each[1] ?? ""))];
+  if (!places.length) return says;
+  const shown = places.slice(0, 5).join(", ");
+  const more = places.length > 5 ? ` and ${String(places.length - 5)} more` : "";
+  return `It isn't in the right format. Look at: ${shown}${more}.`;
+}
 
 /** Why a file can't be loaded, with every reason in words. */
 export class ReviewRefused extends Error {
   readonly problems: string[];
   constructor(message: string, problems: string[] = []) {
     super(message);
-    this.problems = problems.slice(0, 10).map((each) => each.slice(0, 600));
+    this.problems = problems.slice(0, 10).map((each) => plain(each).slice(0, 600));
   }
 }
 
@@ -61,7 +72,7 @@ function parse(bytes: Uint8Array): unknown {
     );
   } catch {
     // Not UTF-8, not JSON, or nested so deep that it can only be meant to break something.
-    throw new ReviewRefused("That file isn't a saved review. Send the review.json file.");
+    throw new ReviewRefused(NOT_ONE);
   }
   if (odd.length) throw new ReviewRefused("That file has characters in it that can't be saved.");
   return value;
@@ -230,6 +241,9 @@ export function savedReviews(db: Db) {
     /** Checks a file against everything the app knows. Nothing is saved. */
     async read(orgId: string, bytes: Uint8Array): Promise<ReadReview> {
       const value = parse(bytes);
+      if ((value as { format?: unknown } | null)?.format !== SAVED_REVIEW.format) {
+        throw new ReviewRefused(NOT_ONE);
+      }
       const first = check(value, null);
       if (!first.ok) throw new ReviewRefused("This review can't be loaded.", first.problems);
       const { review } = first;

@@ -301,6 +301,11 @@ describe("a file that can't be trusted", () => {
     ]) {
       expect((await send("p-tom", file)).status, JSON.stringify(file).slice(0, 40)).toBe(400);
     }
+    expect((await send("p-tom", {})).body.error).toContain("isn't a saved review");
+    // Two places are wrong, and they're named without the checker's own wording.
+    expect((await send("p-tom", { ...first, status: "signed", models: 1 })).body.problems).toEqual([
+      "It isn't in the right format. Look at: status, models.",
+    ]);
     expect((await send("p-tom", "x".repeat(5_100_000))).status).toBe(413);
     const none = await app.call("p-tom", "POST", "/saved-reviews", new FormData());
     expect(none.status).toBe(400);
