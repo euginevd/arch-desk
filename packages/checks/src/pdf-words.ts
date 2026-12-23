@@ -17,13 +17,14 @@ export type PdfAnswer =
       lines: PdfLine[];
       unseen: string[];
       pictures: boolean;
+      buried: string[];
       edges: string[];
       does: Does | null;
     }
   | { ok: false; why: "locked" | "broken" | "long" };
 
 /** What a PDF would do besides show its pages. */
-export type Does = "script" | "program" | "file";
+export type Does = "script" | "program" | "sends" | "file";
 
 /** More than this isn't one design. */
 export const PDF_PAGES = 150;
@@ -36,6 +37,9 @@ interface Item {
   hasEOL: boolean;
 }
 type Page = Awaited<ReturnType<Awaited<ReturnType<typeof getDocumentProxy>>["getPage"]>>;
+
+/** Only the letters and numbers, so gaps don't matter. */
+const bare = (words: string) => words.normalize("NFKC").replace(/[^\p{L}\p{N}]/gu, "");
 
 /** A page's items as lines. A gap wider than a space puts one in. */
 function linesOf(items: readonly Item[], page: number): PdfLine[] {
@@ -68,11 +72,15 @@ function linesOf(items: readonly Item[], page: number): PdfLine[] {
  * a dark box do show, so this only says where to look. A scanned page has its words behind the picture
  * like that, so a page where nothing shows isn't counted.
  */
-async function unseenOn(page: Page, ops: Record<string, number>): Promise<[string, boolean]> {
+async function unseenOn(
+  page: Page,
+  ops: Record<string, number>,
+): Promise<[string, boolean, string[]]> {
   const { fnArray, argsArray } = await page.getOperatorList();
   let [white, mode, shows, pictures] = [false, 0, false, false];
   const saved: [boolean, number][] = [];
   let hidden = "";
+  const drawn: string[] = [];
   fnArray.forEach((fn: number, i: number) => {
     const args = argsArray[i] as unknown[] | null;
     if (fn === ops.save) saved.push([white, mode]);
@@ -86,16 +94,18 @@ async function unseenOn(page: Page, ops: Record<string, number>): Promise<[strin
           each && typeof each === "object" ? (each.unicode ?? "") : Number(each) < -200 ? " " : "",
         )
         .join("");
+      drawn.push(words);
       if (white || mode === 3) hidden += `${words}\n`;
       else if (words.trim()) shows = true;
     }
   });
-  return [shows ? hidden.trim() : "", pictures];
+  return [shows ? hidden.trim() : "", pictures, drawn];
 }
 
 const NAMES: readonly (readonly [Does, RegExp])[] = [
   ["program", /\/Launch\b/],
   ["script", /\/JavaScript\b/],
+  ["sends", /\/(?:SubmitForm|ImportData)\b/],
   ["file", /\/(?:EmbeddedFiles?|RichMedia|FileAttachment)\b/],
 ];
 
@@ -157,6 +167,7 @@ async function read(bytes: Uint8Array): Promise<PdfAnswer> {
   const lines: PdfLine[] = [];
   const unseen: string[] = [];
   const edges: string[] = [];
+  const buried: string[] = [];
   const { info } = await pdf.getMetadata().catch(() => ({ info: {} }));
   for (const each of ["Title", "Subject", "Keywords"]) {
     const said = (info as Record<string, unknown>)[each];
@@ -177,14 +188,28 @@ async function read(bytes: Uint8Array): Promise<PdfAnswer> {
     for (const note of (await page.getAnnotations()) as { contentsObj?: { str?: string } }[]) {
       if (note.contentsObj?.str?.trim()) unseen.push(note.contentsObj.str);
     }
-    // Too small for anyone to read.
-    unseen.push(...own.filter((each) => each.size < 3).map((each) => each.words));
-    const [hidden, drawn] = await unseenOn(page, OPS);
+    const [hidden, drawn, all] = await unseenOn(page, OPS);
     if (hidden) unseen.push(hidden);
+    // Too small for anyone to read, or drawn off the edge, which the library leaves out.
+    const kept = bare(own.map((each) => each.words).join(""));
+    buried.push(
+      ...own.filter((each) => each.size < 3).map((each) => each.words),
+      // A long line can run off the side, and that isn't hiding.
+      ...all.filter((words) => bare(words).length > 3 && !kept.includes(bare(words).slice(0, 12))),
+    );
     pictures ||= drawn;
     page.cleanup();
   }
-  return { ok: true, pages: pdf.numPages, lines, unseen, pictures, edges, does };
+  return {
+    ok: true,
+    pages: pdf.numPages,
+    lines,
+    unseen: [...unseen, ...buried],
+    buried,
+    pictures,
+    edges,
+    does,
+  };
 }
 
 parentPort?.postMessage(

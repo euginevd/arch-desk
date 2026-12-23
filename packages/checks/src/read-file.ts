@@ -98,18 +98,24 @@ const inWord = (xml: string) =>
       .replace(/<[^<>]*>/g, ""),
   ).trim();
 
-/** Whether a run's own look means nobody would see it: hidden, near enough to white, or tiny. */
-function isUnseen(run: string): boolean {
-  if (/<w:(?:vanish|webHidden)(?:\s+w:val="(?:1|true|on)")?\s*\/>/.test(run)) return true;
-  const colour = /<w:color\b[^<>]*\bw:val="([0-9A-Fa-f]{6})"/.exec(run)?.[1];
-  if (colour && /^(?:[EF][0-9A-F]){3}$/i.test(colour)) return true;
+/** Whether a run is set to be hidden, or is too small for anyone to read. */
+function isBuried(run: string): boolean {
+  if (/<w:vanish(?:\s+w:val="(?:1|true|on)")?\s*\/>/.test(run)) return true;
   // Sizes are in half points.
   const size = /<w:sz\b[^<>]*\bw:val="(\d+)"/.exec(run)?.[1];
   return size !== undefined && Number(size) <= 4;
 }
+/** Near enough to white. On a dark cell that does show, so this only says where to look. */
+function isWhite(run: string): boolean {
+  const colour = /<w:color\b[^<>]*\bw:val="([0-9A-Fa-f]{6})"/.exec(run)?.[1];
+  return colour !== undefined && /^(?:[EF][0-9A-F]){3}$/i.test(colour);
+}
 
 /** A Word file is a zip. This finds its words, and what its headers, footers and details say. */
-function wordText(bytes: Uint8Array, name: string): Pick<DesignFile, "text" | "unseen" | "edges"> {
+function wordText(
+  bytes: Uint8Array,
+  name: string,
+): Pick<DesignFile, "text" | "unseen" | "buried" | "edges"> {
   const broken = () => new Unreadable(`${name} isn't a Word file that can be read.`);
   const parts = partsOf(bytes) ?? [];
   const open = (test: RegExp, most = UNPACKED) => {
@@ -123,10 +129,17 @@ function wordText(bytes: Uint8Array, name: string): Pick<DesignFile, "text" | "u
   };
   const [xml] = open(/^word\/document\.xml$/);
   if (xml === undefined) throw broken();
-  const unseen = xml.split("</w:p>").flatMap((paragraph) => {
-    const hidden = paragraph.split("</w:r>").filter(isUnseen).map(inWord).join("");
-    return hidden.trim() ? [hidden] : [];
-  });
+  const runs = (test: (run: string) => boolean) =>
+    xml.split("</w:p>").flatMap((paragraph) => {
+      const words = paragraph.split("</w:r>").filter(test).map(inWord).join("");
+      return words.trim() ? [words] : [];
+    });
+  // What a picture says for people who can't see it. Word shows it to nobody else.
+  const pictures = [...xml.matchAll(/<wp:docPr\b[^<>]*>/g)]
+    .map(([tag]) => unescape(attribute(tag, "descr")))
+    .filter(Boolean);
+  const buried = runs(isBuried);
+  const unseen = [...buried, ...runs(isWhite), ...pictures];
   const edges = [
     ...open(/^word\/(?:header|footer)\d*\.xml$/, 2_000_000).flatMap((each) =>
       each.split("</w:p>").map(inWord),
@@ -164,7 +177,7 @@ function wordText(bytes: Uint8Array, name: string): Pick<DesignFile, "text" | "u
     })
     .join("")
     .trim();
-  return { text, unseen, edges };
+  return { text, unseen, buried, edges };
 }
 
 const attribute = (tag: string, name: string) =>

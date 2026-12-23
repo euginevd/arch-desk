@@ -30,7 +30,7 @@ type Placed = Stop & { from: number | null; to: number | null };
 
 const SHOWN = 160;
 
-function stops(text: string, unseen: readonly string[]): Placed[] {
+function stops(text: string, unseen: readonly string[], buried: readonly string[]): Placed[] {
   const all: Placed[] = [];
   const private_ = (words: string, hidden: boolean) =>
     sensitiveAt(words).map((each): Placed => ({
@@ -40,7 +40,7 @@ function stops(text: string, unseen: readonly string[]): Placed[] {
       hidden,
     }));
   all.push(...private_(text, false));
-  for (const each of aimed(text, unseen)) {
+  for (const each of aimed(text, unseen, buried)) {
     const { quote, hidden, from, to } = each;
     // A quote never shows a password that's in the same sentence.
     const safe = withoutSensitive(
@@ -54,7 +54,7 @@ function stops(text: string, unseen: readonly string[]): Placed[] {
         .slice(0, 16),
       kind: "instruction",
       group: "injection",
-      says: hidden ? "Hidden words meant for the AI" : "Words that look meant for the AI",
+      says: hidden ? "Hidden words the AI would read" : "Words that look meant for the AI",
       shown: safe.length > SHOWN ? `${safe.slice(0, SHOWN)}…` : safe,
       line: from === null ? null : text.slice(0, from).split("\n").length,
       hidden,
@@ -69,11 +69,15 @@ function stops(text: string, unseen: readonly string[]): Placed[] {
 
 /**
  * What has to be sorted out before this goes to a model, each one once. `unseen` is text a file
- * holds that doesn't show on its page.
+ * holds that doesn't show on its page, and `buried` is any of it with no honest reason to be hidden.
  */
-export function gate(text: string, unseen: readonly string[] = []): Stop[] {
+export function gate(
+  text: string,
+  unseen: readonly string[] = [],
+  buried: readonly string[] = [],
+): Stop[] {
   const seen = new Set<string>();
-  return stops(text, unseen).flatMap(({ from: _from, to: _to, ...each }) => {
+  return stops(text, unseen, buried).flatMap(({ from: _from, to: _to, ...each }) => {
     if (seen.has(each.id)) return [];
     seen.add(each.id);
     return [each];
@@ -81,9 +85,14 @@ export function gate(text: string, unseen: readonly string[] = []): Stop[] {
 }
 
 /** The text without these, everywhere they are. */
-export function withoutStops(text: string, ids: readonly string[]): string {
+export function withoutStops(
+  text: string,
+  ids: readonly string[],
+  unseen: readonly string[] = [],
+  buried: readonly string[] = [],
+): string {
   const places: { from: number; to: number }[] = [];
-  for (const { id, from, to } of stops(text, [])) {
+  for (const { id, from, to } of stops(text, unseen, buried)) {
     if (from === null || to === null || !ids.includes(id)) continue;
     const last = places.at(-1);
     // A password inside an instruction goes with it.

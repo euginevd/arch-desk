@@ -51,9 +51,12 @@ const levelOf = (words: string): Marking | undefined => LEVEL.get(plain(words.sl
 const LABEL =
   /^[\s|>*_#-]*(?<whose>(?:document|security|information|data)\s+)?(?:classification|sensitivity|marking)(?:\s+level)?[\s*_]*[:|=-][\s*_]*(?<is>[A-Za-z][A-Za-z:/ -]{2,40}?)[\s|*_]*$/i;
 
+const SAID =
+  /\bthis (?:document|design|file|paper|report) is (?:classified|marked|rated|treated)(?: as)? ["'“‘]?(?<is>(?:(?:top|highly|strictly|most|commercial|in|official)[ :-]+){0,2}[a-z]+)/gi;
+
 /** One line of a page's header or footer, which can hold a page number and more. */
 const inEdge = (line: string): Marking[] =>
-  line.split(/[|•·–—\t]| - |\s{2,}/).flatMap((part) => {
+  line.split(/[|•·–—\t]|\/\/| - |\s{2,}/).flatMap((part) => {
     const level = levelOf(LABEL.exec(part)?.groups?.is ?? part) ?? endsWith(part);
     return level ? [level] : [];
   });
@@ -69,17 +72,24 @@ const endsWith = (part: string): Marking | undefined => {
 function inText(text: string): Marking[] {
   const lines = text.split(/\r?\n/);
   const front = headings(lines)[1]?.line ?? lines.length;
-  return lines.flatMap((line, i) => {
+  const said = [...text.matchAll(SAID)].flatMap((match) => levelOf(match.groups?.is ?? "") ?? []);
+  const lined = lines.flatMap((line, i) => {
     if (line.length > 120) return [];
-    const alone = /[|]/.test(line) ? undefined : levelOf(line);
+    const alone = /[|]/.test(line) ? undefined : levelOf(line.split(/\/\/|,/)[0] ?? line);
     // In capitals or bold it's a stamp. A plain "Internal" could be an answer to anything.
     if (alone && (i < front || /^[^a-z]+$/.test(line) || /^\s*(\*\*|__).*\1\s*$/.test(line))) {
       return [alone];
+    }
+    // "Reef Bank: Highly Confidential" at the very top.
+    if (i < 3 && line.length < 60 && /^[^.|]*:[^.|]*$/.test(line)) {
+      const level = levelOf(line.slice(line.indexOf(":") + 1));
+      if (level) return [level];
     }
     const label = LABEL.exec(line)?.groups;
     const level = label?.is && (i < front || label.whose) ? levelOf(label.is) : undefined;
     return level ? [level] : [];
   });
+  return [...said, ...lined];
 }
 
 export const above = (one: Marking, other: Marking): boolean =>

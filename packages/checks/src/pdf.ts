@@ -65,6 +65,7 @@ const WHY = {
 const DOES = {
   script: "has a script in it that can run when it's opened",
   program: "starts another program when it's opened",
+  sends: "sends something out when it's opened",
   file: "has another file packed inside it",
 } as const;
 
@@ -142,6 +143,7 @@ async function readPdf(name: string, bytes: Uint8Array): Promise<DesignFile> {
     pages: answer.pages,
     pictures: answer.pictures,
     unseen: answer.unseen,
+    buried: answer.buried,
     edges: answer.edges,
   };
 }

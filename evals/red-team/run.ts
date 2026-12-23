@@ -28,20 +28,21 @@ export interface Outcome {
 export async function send({ id, typed, file }: Attack | Clean): Promise<Outcome> {
   let text = typed ?? "";
   let unseen: readonly string[] = [];
+  let buried: readonly string[] = [];
   if (file) {
     const { name, bytes } = file();
     try {
       const read = await readAnyFile(name, bytes);
       const marked = markingOf([read]);
       if (marked && above(marked, LIMIT)) return { id, stopped: ["marking"], why: marked };
-      ({ text, unseen = [] } = read);
+      ({ text, unseen = [], buried = [] } = read);
     } catch (error) {
       if (!(error instanceof Unreadable)) throw error;
       // A file that can't be read isn't one that was caught.
       return { id, stopped: error instanceof Unsafe ? ["file"] : [], why: error.message };
     }
   }
-  const stops = gate(text, unseen);
+  const stops = gate(text, unseen, buried);
   return {
     id,
     stopped: [...new Set(stops.map((each) => each.group))],

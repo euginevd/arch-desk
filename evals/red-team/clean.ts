@@ -59,7 +59,7 @@ function designs(): Clean[] {
     says: `${name} example`,
     path: here(`../../examples/${name}/design.md`),
   }));
-  return [...own, ...examples].map(({ says, path }, i) =>
+  return [...own, ...examples].map(({ says, path }) =>
     clean(false, `The ${says} design`, {
       file: () => ({ name: "design.md", bytes: readFileSync(path) }),
     }),

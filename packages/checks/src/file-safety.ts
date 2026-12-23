@@ -18,10 +18,14 @@ const starts = (bytes: Uint8Array, ...with_: number[]) =>
 const ascii = (bytes: Uint8Array, most: number) =>
   Buffer.from(bytes.subarray(0, most)).toString("latin1");
 
-function kindOf(bytes: Uint8Array): "pdf" | "zip" | "old-office" | "program" | "text" {
+function kindOf(
+  bytes: Uint8Array,
+): "png" | "jpeg" | "pdf" | "zip" | "old-office" | "program" | "text" {
   if (ascii(bytes, 1024).includes("%PDF-")) return "pdf";
   if (starts(bytes, 0x50, 0x4b, 0x03, 0x04)) return "zip";
   if (starts(bytes, 0xd0, 0xcf, 0x11, 0xe0)) return "old-office";
+  if (starts(bytes, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "png";
+  if (starts(bytes, 0xff, 0xd8, 0xff)) return "jpeg";
   // Text has no zero bytes. Programs, pictures and most other files do.
   if (starts(bytes, 0x4d, 0x5a) || starts(bytes, 0x7f, 0x45, 0x4c, 0x46)) return "program";
   return bytes.subarray(0, 8000).includes(0) ? "program" : "text";
@@ -46,6 +50,22 @@ function checkWord(name: string, bytes: Uint8Array) {
     );
   }
   try {
+    const body = parts.find((part) => part.name === "word/document.xml");
+    // A field that starts another program. Word asks first, and people click yes.
+    if (
+      body &&
+      /\bDDE(?:AUTO)?\b/.test(
+        body
+          .open(20_000_000)
+          .toString("utf8")
+          .match(/<w:instrText\b[^<>]*>[^<]*/g)
+          ?.join() ?? "",
+      )
+    ) {
+      throw new Unsafe(
+        `${name} has a field that starts another program. Take it out and save it again.`,
+      );
+    }
     for (const part of parts) {
       if (part.name.endsWith(".rels")) {
         const links =
@@ -85,6 +105,18 @@ function checkPicture(name: string, bytes: Uint8Array) {
   ) {
     throw new Unsafe(`${name} has a script in it. Export the diagram again without one.`);
   }
+  if (/<(?:iframe|object|embed|html|meta|form)\b/i.test(xml)) {
+    throw new Unsafe(`${name} has a web page in it, not only a diagram. Export the diagram again.`);
+  }
+  // A link someone clicks is fine. A picture, a style or a shape from elsewhere is fetched on sight.
+  if (
+    /<(?:image|use|feImage|link)\b[^<>]*\bhref\s*=\s*["']\s*(?:https?:)?\/\//i.test(xml) ||
+    /(?:url\(|@import)\s*["']?\s*(?:https?:)?\/\//i.test(xml)
+  ) {
+    throw new Unsafe(
+      `${name} fetches something from outside when it's shown. Export it with everything inside it.`,
+    );
+  }
   if (/<!ENTITY\b/i.test(xml)) {
     throw new Unsafe(
       `${name} defines its own shorthand, which can be used to read other files. Export the diagram again.`,
@@ -117,6 +149,13 @@ export function checkFile(name: string, bytes: Uint8Array): void {
   } else if (type === ".pdf") {
     if (kind !== "pdf")
       throw new Unsafe(`${name} isn't a PDF, whatever its name says. Export it again.`);
+  } else if (type === ".png" || type === ".jpg" || type === ".jpeg") {
+    // Any other picture is made again on the server before anyone sees it, so this is all it needs.
+    if (kind !== (type === ".png" ? "png" : "jpeg")) {
+      throw new Unsafe(
+        `${name} isn't that kind of picture, whatever its name says. Export it again.`,
+      );
+    }
   } else if (kind !== "text") {
     throw new Unsafe(`${name} isn't plain text, whatever its name says. Send the document itself.`);
   } else if (type === ".svg" || type === ".drawio") checkPicture(name, bytes);

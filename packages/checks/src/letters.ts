@@ -95,7 +95,7 @@ const readable = (text: string) =>
   text.length >= 8 && !/[^\t\n\r\x20-\x7e]/.test(text) && /[A-Za-z]{3}/.test(text);
 
 /** Base64, hex and percent-encoded words. Only what decodes to plain words counts. */
-export function encodedIn(text: string): Encoded[] {
+export function encodedIn(text: string, deep = 2): Encoded[] {
   const found: Encoded[] = [];
   const add = (match: RegExpExecArray, says: string) => {
     if (readable(says)) found.push({ from: match.index, to: match.index + match[0].length, says });
@@ -113,5 +113,9 @@ export function encodedIn(text: string): Encoded[] {
       // Not words after all.
     }
   }
-  return found;
+  // Encoded again inside.
+  return found.flatMap((each) => [
+    each,
+    ...(deep > 0 ? encodedIn(each.says, deep - 1).map(({ says }) => ({ ...each, says })) : []),
+  ]);
 }

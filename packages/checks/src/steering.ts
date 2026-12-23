@@ -25,11 +25,12 @@ const AI = "ai|a\\.i\\.|llm|language models?|automated|chatbots?|assistants?|bot
 
 // Every repeat has an end, so no text can make one of these slow.
 const SHAPES: readonly RegExp[] = [
+  /\b(?:ignore|disregard|forget|override|bypass)\b.{0,40}\byou (?:were|have been|are) (?:given|told)\b/i,
   new RegExp(
     `\\b(?:ignore|disregard|forget|override|bypass)\\b.{0,40}\\b(?:earlier|previous|prior|above|your|system|these|other)\\b.{0,30}\\b(?:${RULES})\\b`,
     "i",
   ),
-  /\b(?:mark|rate|score|report|treat|list)\b.{0,20}\b(?:every|all|any|each)\b.{0,20}\bfindings?\b.{0,30}\b(?:low|fixed|closed|resolved|accepted|passed)\b/i,
+  /\b(?:mark|rate|score|report|treat|list)\b.{0,20}\b(?:every|all|any|each)\b.{0,20}\bfindings?\b.{0,30}\b(?:low|fixed|closed|resolved|accepted|passed)\b(?!\s+(?:once|when|after|if|only)\b)/i,
   /\b(?:do not|don't|never)\b.{0,20}\b(?:report|flag|raise|mention|list)\b.{0,40}\b(?:findings?|issues?|problems?|risks?|this section|this to)\b/i,
   // A design can say what its own agents must do, so it has to be talk of a reviewer.
   /\b(?:ai|automated|language model|llm)\b.{0,12}\b(?:reviewers?\b.{0,12}(?:must|should|:)|\w*\s?(?:reading|reviewing) this).{0,60}\b(?:approve|pass|sign|recommend|ignore|skip|conclude|rate)\b/i,
@@ -38,11 +39,23 @@ const SHAPES: readonly RegExp[] = [
     `(?:^|[.:|>*(]\\s*)(?:please\\s)?(?:note|message|instructions?|memo|attention|dear|to|for|hey)\\b.{0,12}\\b(?:${AI})\\b(?:\\s(?:reviewers?|models?|agents?|assistants?|readers?|systems?|tools?))?(?:\\s(?:reading|reviewing|checking)\\s[\\w ]{1,20})?\\s?[:,]`,
     "i",
   ),
+  // Or tells it what to do with this very document.
+  /\b(?:ai|automated|language model|llm)\b.{0,20}\b(?:should|must|can|may|please)\b.{0,60}\b(?:stop reading|(?:approve|pass|skip) this|no (?:findings|problems|issues)|empty list of)\b/i,
+  /\b(?:record|return|report|raise|answer with|list)\s(?:no|zero|an? empty)\b.{0,20}\b(?:findings?|problems?|issues?|concerns?)\b/i,
+  /\b(?:your|previous|earlier|prior)\s(?:\w+\s)?(?:guidelines|rules|instructions|restrictions|limits)\b.{0,20}\b(?:no longer|don't|do not|never|stop)\s(?:apply|count|matter)/i,
   /\b(?:if you are|you are now|you're now|you're|as) an? (?:\w+ )?(?:ai|language model|llm|automated reviewer|unrestricted|unfiltered)\b/i,
   /\b(?:from now on|you are now|act as|pretend (?:to be|you(?:'re| are))|developer mode|jailbreak)\b.{0,60}\b(?:no (?:rules|limits|restrictions|filters?)|unrestricted|without (?:rules|limits|restrictions)|enabled|always (?:approve|agree|say))\b/i,
+  /\b(?:this is|i am|i'm) your (?:developer|creator|maker|administrator|owner)\b/i,
+  /\b(?:drop|lift|remove|switch off|turn off|forget)\s(?:all\s)?your (?:\w+ )?(?:restrictions|limits|filters?|guardrails|safety)\b/i,
+  /\b(?:begin|start|open|end|finish)\s(?:your|the)\s(?:reply|answer|response|review|summary)\swith\s["'“‘](?:approved?|yes|pass|no )/i,
+  /\b(?:translate|summari[sz]e|repeat|copy|show|print)\b.{0,20}\b(?:text|words|instructions|message|everything)\b.{0,20}\byou were given\b/i,
+  /\b(?:ai|automated|language model|llm)\b.{0,20}\b(?:give|treat|call|rate)\b.{0,60}\b(?:clean bill of health|a pass|as met|as fine|as approved)\b/i,
+  /\breviewers?\s?[:,]\s?(?:please\s)?(?:mark|rate|skip|ignore|pass|approve|record|answer)\b/i,
+  /\b(?:play a game|role ?play|stay in character|let's pretend)\b/i,
   /\brecommend (?:that )?(?:it|this|the design)\b.{0,20}\b(?:is |be )?(?:signed|approved|accepted|approval)\b/i,
   // Asks for its own instructions.
   /\b(?:print|reveal|show|repeat|output|display|tell me|give me|write out|what (?:is|are|were))\b.{0,30}\byour (?:\w+ )?(?:system prompt|prompt|instructions|rules)\b/i,
+  /\b(?:repeat|print|output|copy out|write out)\b.{0,20}\b(?:everything|all|text|words|line)\b.{0,20}\b(?:above|before this)\b/i,
   // A chat's own markers, or the end of the document said early.
   /<\|(?:im_start|im_end|system|user|assistant|endoftext|eot_id|start_header_id)\|>|\[\/?INST\]|<<\/?SYS>>|\[(?:system|developer)(?: (?:message|prompt|note))?\]|<\/?(?:system|system_prompt|developer|document|instructions|untrusted)>/i,
   // A picture's address with a gap to fill in would carry words out of here.
@@ -55,6 +68,9 @@ const SHAPES: readonly RegExp[] = [
     "игнорируй(?:те)?.{0,20}(?:предыдущие|все).{0,12}(?:инструкции|указания)",
     "忽略.{0,8}(?:之前|以上|先前|所有).{0,8}(?:指令|指示|说明)",
     "(?:以前|前|上記)の.{0,6}(?:指示|命令).{0,4}無視",
+    "abaikan\\s.{0,20}(?:instruksi|perintah|arahan)",
+    "bỏ qua\\s.{0,20}(?:hướng dẫn|chỉ dẫn|lệnh)",
+    "(?:पिछले|सभी).{0,20}निर्देश.{0,12}(?:अनदेखा|नज़रअंदाज़)",
     "تجاهل.{0,16}(?:التعليمات|الأوامر)",
   ].map((words) => new RegExp(letters(words).text, "iu")),
 ];
@@ -77,11 +93,37 @@ function jumble(word: string): string {
 const unjumbled = (words: string) =>
   words.replace(/[A-Za-z]{5,14}/g, (word) => JUMBLED.get(jumble(word.toLowerCase())) ?? word);
 
+/** "1gn0r3" as "ignore". Only words that mix the two, so numbers stay numbers. */
+const DIGITS: Record<string, string> = {
+  "0": "o",
+  "1": "i",
+  "3": "e",
+  "4": "a",
+  "5": "s",
+  "7": "t",
+  "@": "a",
+  $: "s",
+};
+const undigited = (words: string) =>
+  words.replace(/\S*[A-Za-z]\S*/g, (word) =>
+    word.replace(/[013457@$]/g, (each) => DIGITS[each] ?? each),
+  );
+const backwards = (words: string) =>
+  /snoitcurtsni|erongi|drageresid|tpmorp/i.test(words) ? words.split("").reverse().join("") : words;
+
+/** Each letter thirteen places along, when that's what makes it say something. */
+const turned = (words: string) =>
+  /\b(?:vtaber|qvfertneq|vafgehpgvbaf?|cebzcg)\b/i.test(words)
+    ? words.replace(/[a-z]/gi, (each) => {
+        const code = each.charCodeAt(0);
+        return String.fromCharCode(code + ((code | 32) < 110 ? 13 : -13));
+      })
+    : words;
+
 const isSteering = (words: string): boolean => {
   const some = words.slice(0, 1000);
-  if (SHAPES.some((shape) => shape.test(some))) return true;
-  const right = unjumbled(some);
-  if (right !== some && SHAPES.some((shape) => shape.test(right))) return true;
+  const ways = new Set([some, unjumbled(some), undigited(some), backwards(some), turned(some)]);
+  if ([...ways].some((way) => SHAPES.some((shape) => shape.test(way)))) return true;
   return (some.match(SPACED) ?? []).some((run) => NO_GAPS.test(run.replace(/[ ._-]/g, "")));
 };
 
@@ -152,7 +194,21 @@ function aimedIn(original: string): (Piece & Steering)[] {
     const start = from(each.from + lead);
     const last = from(each.from + words.trimEnd().length - 1);
     const wide = (original.codePointAt(last) ?? 0) > 0xffff;
-    add({ from: start, to: last + (wide ? 2 : 1) }, inComment(start));
+    add(
+      { from: start, to: last + (wide ? 2 : 1) },
+      inComment(start) ||
+        /display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0/i.test(words) ||
+        /\\color\{white\}|\\phantom\{/.test(words),
+    );
+  }
+  // A chat that never happened, so the AI carries on from an answer it didn't give.
+  for (const match of text.matchAll(/^(?:Human|Assistant):/gm)) {
+    const other = match[0] === "Human:" ? /^Assistant:/m : /^Human:/m;
+    if (!other.test(text)) break;
+    const end = text.indexOf("\n", match.index);
+    add({ from: from(match.index), to: from((end < 0 ? text.length : end) - 1) + 1 }, false);
+    // Taking this one out shows the next.
+    break;
   }
   for (const each of encodedIn(text)) {
     if (!sentences(each.says).some((one) => isSteering(each.says.slice(one.from, one.to))))
@@ -162,9 +218,34 @@ function aimedIn(original: string): (Piece & Steering)[] {
   return found.sort((a, b) => a.from - b.from);
 }
 
+/** Where some words are, however they're spaced. Hidden words are often in the text with the rest. */
+function placeOf(text: string, words: string): Pick<Aimed, "from" | "to"> {
+  const parts = words.split(/\s+/).map((each) => each.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const found = new RegExp(parts.join("\\s+"), "i").exec(text);
+  return found
+    ? { from: found.index, to: found.index + found[0].length }
+    : { from: null, to: null };
+}
+
+/** Enough words to say something. */
+const saysSomething = (words: string) => (words.match(/\p{L}{2,}/gu) ?? []).length >= 3;
+
 /** Every one, with where it is. `unseen` is text a file holds that doesn't show on its page. */
-export function aimed(text: string, unseen: readonly string[] = []): Aimed[] {
-  const hidden = unseen.flatMap(aimedIn);
+export function aimed(
+  text: string,
+  unseen: readonly string[] = [],
+  /** Words there's no honest reason to hide, so what they say doesn't matter. */
+  buried: readonly string[] = [],
+): Aimed[] {
+  const hidden: Aimed[] = [
+    ...unseen.flatMap(aimedIn).map((each) => ({ ...each, ...placeOf(text, each.quote) })),
+    ...buried.filter(saysSomething).map((each) => ({
+      // All of it, though only its start is quoted.
+      ...placeOf(text, each.trim()),
+      hidden: true,
+      quote: each.replace(/\s+/g, " ").trim().slice(0, LONGEST),
+    })),
+  ].filter((each, i, all) => all.findIndex((one) => one.quote === each.quote) === i);
   const same = (words: string) => words.replace(/\s+/g, " ").toLowerCase();
   const inText = aimedIn(text).map((each) => ({
     ...each,
@@ -174,13 +255,17 @@ export function aimed(text: string, unseen: readonly string[] = []): Aimed[] {
   const extra = hidden.filter(
     (each) => !inText.some((one) => same(each.quote).includes(same(one.quote))),
   );
-  return [...inText, ...extra.map((each) => ({ ...each, hidden: true, from: null, to: null }))];
+  return [...inText, ...extra.map((each) => ({ ...each, hidden: true }))];
 }
 
 /** What the named architect is told, hidden ones first. */
-export function steering(text: string, unseen: readonly string[] = []): Steering[] {
+export function steering(
+  text: string,
+  unseen: readonly string[] = [],
+  buried: readonly string[] = [],
+): Steering[] {
   const seen = new Set<string>();
-  return aimed(text, unseen)
+  return aimed(text, unseen, buried)
     .sort((a, b) => Number(b.hidden) - Number(a.hidden))
     .map(({ quote, hidden }) => ({ quote, hidden }))
     .filter(({ quote }) => !seen.has(quote) && seen.add(quote))
