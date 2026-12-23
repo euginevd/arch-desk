@@ -1,14 +1,7 @@
-import { type Level, type Part, PARTS, type Rule } from "@arch-desk/schemas";
+import { READS } from "@arch-desk/architecture";
+import { type Level, PARTS, type Rule } from "@arch-desk/schemas";
 import type { TestDesign, TestVersion } from "./load.ts";
-import type { Architect, PlantedProblem } from "./schema.ts";
-
-/** What each architect is given to read (docs/architects.md 1.1). Null is the whole design. */
-export const READS: Record<Architect, Part[] | null> = {
-  "enterprise-architect": ["summary", "systems"],
-  "domain-architect": ["data", "systems"],
-  "solution-architect": null,
-  "security-architect": ["diagram", "data"],
-};
+import type { PlantedProblem } from "./schema.ts";
 
 /** The level a rule's strength gives when a design breaks it (docs/architects.md 4.1). */
 export const levelFor = (rule: Rule): Level => (rule.strength === "must" ? "high" : "medium");
@@ -93,7 +86,9 @@ function checkProblem(
     say(`${id}: An agent is listed twice.`);
   // Fair only if the agent is given something that shows the problem.
   for (const agent of agents) {
-    const reads = READS[agent]?.map((part) => version.parts[part]?.text ?? "") ?? [version.text];
+    const parts = READS[agent];
+    const reads =
+      parts === "whole" ? [version.text] : parts.map((part) => version.parts[part]?.text ?? "");
     if (!wordsOf(problem).some((words) => reads.some((text) => text.includes(words))))
       say(`${id}: Nothing the ${agent} reads shows it.`);
   }

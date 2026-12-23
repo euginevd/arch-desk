@@ -1,16 +1,10 @@
+import { type Architect, ARCHITECTS } from "@arch-desk/architecture";
 import { LevelSchema, NewFindingSchema, RuleIdSchema } from "@arch-desk/schemas";
 import { z } from "zod";
 
-// What's planted in each test design (docs/testing.md 2). One expected.json for each design.
+export { type Architect, ARCHITECTS };
 
-/** The four who review a design. The chief architect only joins up what they find. */
-export const ARCHITECTS = [
-  "enterprise-architect",
-  "domain-architect",
-  "solution-architect",
-  "security-architect",
-] as const;
-export type Architect = (typeof ARCHITECTS)[number];
+// What's planted in each test design (docs/testing.md 2). One expected.json for each design.
 
 /** The kinds of problem a design can carry. A test checks that every kind is used. */
 export const PLANTS = [

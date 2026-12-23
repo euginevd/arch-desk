@@ -27,7 +27,9 @@
     "agent:release": "node scripts/agent-release.ts",
     "e2e:local": "node scripts/e2e/local.ts",
     "e2e:docker": "node scripts/e2e/docker.ts",
-    "evals:page": "node scripts/evals-page.ts"
+    "evals:page": "node scripts/evals-page.ts",
+    "evals:score": "node --env-file-if-exists=.env scripts/evals-score.ts",
+    "evals:gate": "node scripts/evals-gate.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.1",
