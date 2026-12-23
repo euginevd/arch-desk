@@ -79,8 +79,10 @@ describe("demo sign-in", () => {
         "desk.ask",
         "own.workspace",
         "own.passkeys",
+        "own.sign-in",
       ],
       demo: true,
+      workLogin: false,
     });
     const cookie = response.headers.get("set-cookie") ?? "";
     expect(cookie).toMatch(/^ad_session=/);

@@ -195,6 +195,7 @@ describe("the five roles", () => {
     "GET /passkeys": [...ROLES],
     "POST /passkeys/link": [...ROLES],
     "DELETE /passkeys/:id": [...ROLES],
+    "POST /sso/again": [...ROLES],
     // Go-live testing. A project team reads it and connects systems, and the architect runs it.
     ...Object.fromEntries(
       [

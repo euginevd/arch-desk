@@ -8,16 +8,25 @@ import type { Config } from "./config.ts";
 // can open is read from the database on every request, so a change applies at once.
 const ISSUER = "arcvault-desk";
 
-const ClaimsSchema = z.object({ sub: z.string().min(1), iat: z.number() });
+const ClaimsSchema = z.object({
+  sub: z.string().min(1),
+  iat: z.number(),
+  proved: z.number().optional(),
+});
 
 const encoder = new TextEncoder();
 
+/**
+ * `provedAt` is when they last proved who they are (Unix seconds), when that isn't now. Single
+ * sign-on can let someone in on a sign-in from this morning, which isn't recent enough to sign with.
+ */
 export async function signSession(
   personId: string,
   audience: Audience,
   config: Config,
+  provedAt?: number,
 ): Promise<string> {
-  return new SignJWT({})
+  return new SignJWT(provedAt === undefined ? {} : { proved: provedAt })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer(ISSUER)
     .setAudience(audience.id)
@@ -36,7 +45,7 @@ export async function readSession(
   return (await readSessionClaims(token, audience, config))?.personId ?? null;
 }
 
-/** The person a token names and when they signed in (Unix seconds), or null. */
+/** The person a token names and when they proved who they are (Unix seconds), or null. */
 export async function readSessionClaims(
   token: string | undefined,
   audience: Audience,
@@ -50,7 +59,7 @@ export async function readSessionClaims(
       algorithms: ["HS256"],
     });
     const claims = ClaimsSchema.parse(payload);
-    return { personId: claims.sub, signedInAt: claims.iat };
+    return { personId: claims.sub, signedInAt: claims.proved ?? claims.iat };
   } catch {
     return null;
   }

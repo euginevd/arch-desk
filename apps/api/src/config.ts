@@ -49,6 +49,22 @@ const EnvSchema = z
         .regex(/^[a-z0-9.-]+$/, "PASSKEY_RP_ID is a bare domain, like desk.arcvault.com.au")
         .optional(),
     ),
+    // Single sign-on with the organisation's own provider (docs/single-sign-on.md). For Microsoft
+    // Entra ID, the tenant is enough. Another provider gives its issuer address instead.
+    SSO_TENANT_ID: optional.pipe(
+      z
+        .guid(
+          "SSO_TENANT_ID is the Directory (tenant) ID, like 00000000-0000-0000-0000-000000000000",
+        )
+        .toLowerCase()
+        .optional(),
+    ),
+    SSO_ISSUER: optional.pipe(z.url("SSO_ISSUER is an address, starting with https://").optional()),
+    SSO_CLIENT_ID: optional,
+    // One of these: a secret, or a certificate with its private key (PEM, on one line with \n breaks).
+    SSO_CLIENT_SECRET: optional,
+    SSO_CLIENT_CERT: optional,
+    SSO_CLIENT_KEY: optional,
     // The model a queued review names. The engine records the one it ran on, and holds the key.
     REVIEW_MODEL: z.string().min(1).default(DEFAULT_MODEL),
     // Seals each test endpoint's token at rest. Without it, endpoints can't be added or tested.
@@ -88,6 +104,10 @@ const EnvSchema = z
     message: "Set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY together, or neither",
     path: ["GITHUB_APP_PRIVATE_KEY"],
   })
+  .superRefine((env, wrong) => {
+    const problem = singleSignOnProblem(env);
+    if (problem) wrong.addIssue({ code: "custom", ...problem });
+  })
   .refine((env) => env.ENDPOINT_KEY !== env.SESSION_KEY, {
     message: "ENDPOINT_KEY must differ from SESSION_KEY",
     path: ["ENDPOINT_KEY"],
@@ -96,6 +116,50 @@ const EnvSchema = z
     message: "COOKIE_SECURE=false is only allowed when ENVIRONMENT=local",
     path: ["COOKIE_SECURE"],
   });
+
+interface SingleSignOn {
+  ENVIRONMENT: string;
+  LOCAL_SIGN_IN: boolean;
+  SSO_TENANT_ID?: string | undefined;
+  SSO_ISSUER?: string | undefined;
+  SSO_CLIENT_ID?: string | undefined;
+  SSO_CLIENT_SECRET?: string | undefined;
+  SSO_CLIENT_CERT?: string | undefined;
+  SSO_CLIENT_KEY?: string | undefined;
+}
+
+/** Single sign-on is set up in full, or not at all. Half of it would only fail at a sign-in. */
+function singleSignOnProblem(env: SingleSignOn): { path: string[]; message: string } | null {
+  const {
+    SSO_TENANT_ID: tenant,
+    SSO_ISSUER: issuer,
+    SSO_CLIENT_ID: client,
+    SSO_CLIENT_SECRET: secret,
+    SSO_CLIENT_CERT: cert,
+    SSO_CLIENT_KEY: key,
+  } = env;
+  if (![tenant, issuer, client, secret, cert, key].some(Boolean)) return null;
+  const at = (path: string, message: string) => ({ path: [path], message });
+  if (env.LOCAL_SIGN_IN) {
+    return at("SSO_CLIENT_ID", "the demo has no single sign-on. Turn off DEMO, or empty SSO_*");
+  }
+  if (!client) return at("SSO_CLIENT_ID", "single sign-on needs the app's client ID too");
+  if (!tenant && !issuer) {
+    return at("SSO_TENANT_ID", "single sign-on needs the tenant ID, or SSO_ISSUER");
+  }
+  if (!cert !== !key)
+    return at("SSO_CLIENT_KEY", "set SSO_CLIENT_CERT and SSO_CLIENT_KEY together");
+  if (!secret === !cert) {
+    return at("SSO_CLIENT_SECRET", "set a client secret or a certificate, and not both");
+  }
+  if (issuer && !issuer.startsWith("https://")) {
+    const here = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(issuer);
+    if (!here || env.ENVIRONMENT !== "local") {
+      return at("SSO_ISSUER", "must be https, except on this machine when ENVIRONMENT=local");
+    }
+  }
+  return null;
+}
 
 export type Config = z.infer<typeof EnvSchema>;
 

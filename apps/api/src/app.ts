@@ -9,6 +9,7 @@ import type { Db } from "./db.ts";
 import { type FileStore, folderStore } from "./files.ts";
 import { type GitHub, githubFrom, gitHubWeb, publicGitHub } from "./github.ts";
 import { noEngine } from "./jobs.ts";
+import { providerFrom } from "./oidc.ts";
 import { preparer } from "./prepare.ts";
 import { reviews } from "./reviews.ts";
 import { rules } from "./rules.ts";
@@ -28,6 +29,7 @@ export function workDeps(
   return {
     db,
     files,
+    provider: providerFrom(config),
     rules: {
       rules: rules(db),
       github,

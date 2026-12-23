@@ -51,12 +51,29 @@ const RESULTS: Record<string, string> = {
   "go-with-conditions": "go with conditions",
   "no-go": "no-go",
 };
+/** Why a work login was refused. */
+const REFUSED: Record<string, string> = {
+  "no-role": "it has no role here",
+  "email-taken": "someone here already has its email",
+  "already-linked": "it belongs to someone else here",
+  "link-used": "the one-time link was used up",
+  "last-administrator": "it would leave no administrator with a passkey",
+  "someone-else": "a different person came back",
+  "not-recent": "nothing showed they had just signed in",
+  "provider-down": "the sign-in service didn't answer",
+  setup: "single sign-on isn't set up right",
+};
 const result = (d: Detail) => RESULTS[text(d.result)] ?? text(d.result);
 
 export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = {
   // Signing in
-  "auth.sign_in": () => "Signed in with a passkey",
-  "auth.sign_in.refused": () => "Was refused a sign-in, because the passkey didn't check out",
+  // Entries from before there was single sign-on name no method.
+  "auth.sign_in": (d) =>
+    d.method === "work-login" ? "Signed in with their work login" : "Signed in with a passkey",
+  "auth.sign_in.refused": (d) =>
+    d.method === "work-login"
+      ? `Was refused a sign-in with a work login, because ${REFUSED[text(d.why)] ?? "it didn't check out"}`
+      : "Was refused a sign-in, because the passkey didn't check out",
   "auth.enrol.link": (d, n) => `Made a one-time sign-in link for ${n.person(d.person)}`,
   "auth.passkey.add": (d) => `Added a passkey${d.label ? `, ${text(d.label)}` : ""}`,
   "auth.passkey.remove": () => "Removed a passkey",
@@ -70,14 +87,17 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     return `Turned ${name} ${d.on ? "on" : "off"}`;
   },
   "person.add": (d, n) =>
-    `Added ${n.person(d.person)}${list(d.roles).length ? ` with the ${roles(d.roles)}` : ""}`,
+    `Added ${n.person(d.person)}${d.from === "work-login" ? ", who signed in with their work login" : ""}${list(d.roles).length ? ` with the ${roles(d.roles)}` : ""}`,
+  "person.link": (d, n) =>
+    `Moved ${n.person(d.person)} to their work login${d.passkeys ? ". Their old passkeys stopped working" : ""}`,
   "person.roles": (d, n) => {
     const given = list(d.given).length ? `gave ${n.person(d.person)} the ${roles(d.given)}` : "";
     const taken = list(d.taken).length
       ? `took away ${given ? "their" : `${n.person(d.person)}'s`} ${roles(d.taken)}`
       : "";
     const words = several([given, taken].filter(Boolean));
-    return words.charAt(0).toUpperCase() + words.slice(1);
+    const from = d.from === "work-login" ? ", because their work login says so" : "";
+    return words.charAt(0).toUpperCase() + words.slice(1) + from;
   },
   "person.teams": (d, n) => {
     const joined = several(list(d.joined).map(n.team));

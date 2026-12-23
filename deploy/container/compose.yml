@@ -36,6 +36,13 @@ services:
       SESSION_KEY: ${SESSION_KEY:-${SESSION_KEY_DESK:?set SESSION_KEY in .env}}
       # The domain people's passkeys belong to. Empty: the web app's host.
       PASSKEY_RP_ID: ${PASSKEY_RP_ID:-}
+      # Single sign-on. Empty: passkeys only (docs/single-sign-on.md).
+      SSO_TENANT_ID: ${SSO_TENANT_ID:-}
+      SSO_CLIENT_ID: ${SSO_CLIENT_ID:-}
+      SSO_CLIENT_SECRET: ${SSO_CLIENT_SECRET:-}
+      SSO_CLIENT_CERT: ${SSO_CLIENT_CERT:-}
+      SSO_CLIENT_KEY: ${SSO_CLIENT_KEY:-}
+      SSO_ISSUER: ${SSO_ISSUER:-}
       WEB_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
       # Plain http on localhost: the browser won't keep a Secure cookie there in every browser.
       COOKIE_SECURE: "false"

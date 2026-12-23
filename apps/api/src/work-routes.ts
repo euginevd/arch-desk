@@ -8,6 +8,7 @@ import { agentsRoutes } from "./agents-routes.ts";
 import { WORK } from "./audiences.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
+import type { Provider } from "./oidc.ts";
 import { SAVED_REVIEW_BYTES } from "./saved-reviews.ts";
 import { savedReviewRoutes } from "./saved-review-routes.ts";
 import { decisionRoutes } from "./decision-routes.ts";
@@ -36,6 +37,7 @@ import {
   type WorkEnv,
   Words,
 } from "./work.ts";
+import { publicWorkLoginRoutes, signInAgainRoute } from "./work-logins.ts";
 import { findWorker } from "./workers.ts";
 
 // What the web app asks for, for every role. Each route names one action, and the gate checks the
@@ -46,6 +48,8 @@ export interface WorkDeps {
   files: FileStore;
   rules: RulesDeps;
   goLive: GoLiveDeps;
+  /** The organisation's sign-in provider, or null when single sign-on isn't set up. */
+  provider: Provider | null;
 }
 
 /** The routes, and a list of what each one needs, for the test that tries every role. */
@@ -61,8 +65,11 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     maxAge: WORK.ttl,
   };
 
-  const signIn = async (c: WorkContext, worker: Worker) => {
-    setCookie(c, WORK.cookie, await signSession(worker.id, WORK, config), cookie);
+  const signIn = async (c: WorkContext, worker: Worker, provedAt?: number) => {
+    setCookie(c, WORK.cookie, await signSession(worker.id, WORK, config, provedAt), cookie);
+  };
+  const signOut = (c: WorkContext) => {
+    deleteCookie(c, WORK.cookie, { path: WORK.prefix, secure: config.COOKIE_SECURE });
   };
 
   // The demo's sign-in: pick a role. The server won't start with it on in a real install (demo.ts).
@@ -86,8 +93,10 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     });
   }
   publicPasskeyRoutes({ routes, config, db: deps.db, signIn });
+  const workLogin = { db: deps.db, config, provider: deps.provider };
+  publicWorkLoginRoutes({ ...workLogin, routes, signIn, signOut });
   routes.post("/sign-out", (c) => {
-    deleteCookie(c, WORK.cookie, { path: WORK.prefix, secure: config.COOKIE_SECURE });
+    signOut(c);
     return c.body(null, 204);
   });
 
@@ -133,6 +142,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   deskRoutes(on, deps.db);
 
   ownPasskeyRoutes(on, deps.db);
+  signInAgainRoute(on, workLogin);
   routes.use("/settings/*", settingsLimit);
   settingsRoutes(on, deps.db);
   goLiveRoutes(on, deps.goLive);
@@ -166,7 +176,10 @@ export function workRoutes(config: Config, deps: WorkDeps) {
 }
 
 /** What the web app knows about the person. `can` decides what it shows, and never what's allowed. */
-const me = ({ name, email, orgName, roles, teams, features, logo }: Worker, config: Config) => ({
+const me = (
+  { name, email, orgName, roles, teams, features, logo, workLogin }: Worker,
+  config: Config,
+) => ({
   name,
   email,
   workspace: orgName,
@@ -175,6 +188,8 @@ const me = ({ name, email, orgName, roles, teams, features, logo }: Worker, conf
   teams,
   features,
   can: allowed(roles),
+  /** How they sign in, so "sign in again" offers the right one. */
+  workLogin,
   /** Anyone can sign in as anyone here, so every page says it's a demo. */
   demo: config.LOCAL_SIGN_IN,
 });

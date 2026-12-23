@@ -12,6 +12,7 @@ import { z } from "zod";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
 import type { Worker } from "./roles.ts";
+import { logRefusal, logSignIn } from "./sign-ins.ts";
 import { fresh, type On, stale, type WorkContext, type WorkEnv } from "./work.ts";
 import { findWorker } from "./workers.ts";
 
@@ -287,7 +288,7 @@ export function publicPasskeyRoutes({ routes, config, db, signIn }: Options) {
     const stored = await keys.byId(body.data.response.id);
     const person = stored ? await findWorker(db, stored.person_id) : null;
     if (!stored || !person) {
-      await keys.audit({ orgId: null, actorId: null }, "auth.sign_in.refused", { why: "unknown" });
+      await logRefusal(db, { orgId: null, personId: null, method: "passkey" }, "unknown");
       return failed(c);
     }
     try {
@@ -307,14 +308,18 @@ export function publicPasskeyRoutes({ routes, config, db, signIn }: Options) {
       if (!result.verified) throw new Error("not verified");
       await keys.used(stored.id, result.authenticationInfo.newCounter);
     } catch {
-      const who = { orgId: person.orgId, actorId: person.id };
-      await keys.audit(who, "auth.sign_in.refused", { why: "check" });
+      await logRefusal(
+        db,
+        { orgId: person.orgId, personId: person.id, method: "passkey" },
+        "check",
+      );
       return failed(c);
     }
-    await keys.audit({ orgId: person.orgId, actorId: person.id }, "auth.sign_in", {
-      method: "passkey",
-      passkey: stored.id.slice(0, 12),
-    });
+    await logSignIn(
+      db,
+      { orgId: person.orgId, personId: person.id, method: "passkey" },
+      { passkey: stored.id.slice(0, 12) },
+    );
     await signIn(c, person);
     return c.json({ ok: true });
   });
@@ -410,6 +415,13 @@ export function ownPasskeyRoutes(on: On, db: Db) {
   on("POST", "/passkeys/link", "own.passkeys", async (c) => {
     if (!fresh(c)) return stale(c);
     const worker = c.get("worker");
+    if (worker.workLogin) {
+      // It would keep working after their employer turned their account off.
+      return c.json(
+        { error: "You sign in with your work login, so you don't need a passkey." },
+        409,
+      );
+    }
     const { token } = await keys.enrol(worker, worker.id);
     return c.json({ token });
   });

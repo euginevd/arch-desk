@@ -8,7 +8,7 @@ import type { Action, Worker } from "./roles.ts";
 // checks that come up again and again.
 
 export interface WorkEnv {
-  /** signedInAt: when this session began, in Unix seconds. Signing needs a recent one. */
+  /** signedInAt: when they last proved who they are, in Unix seconds. Signing needs a recent one. */
   Variables: { worker: Worker; signedInAt: number };
 }
 export type WorkContext = Context<WorkEnv>;

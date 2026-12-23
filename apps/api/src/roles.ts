@@ -52,6 +52,7 @@ export const CAN = {
   "desk.ask": ROLES,
   "own.workspace": ROLES,
   "own.passkeys": ROLES,
+  "own.sign-in": ROLES,
 } as const satisfies Record<string, readonly Role[]>;
 export type Action = keyof typeof CAN;
 
@@ -85,6 +86,8 @@ export interface Worker {
   teams: readonly { id: string; name: string }[];
   /** The add-on teams that are switched on. */
   features: readonly Feature[];
+  /** They sign in with their work login, and their roles come from it. Else, a passkey. */
+  workLogin: boolean;
   /** The fingerprint of the organisation's logo, or null when it has none. */
   logo: string | null;
 }
