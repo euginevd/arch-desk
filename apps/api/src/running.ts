@@ -51,7 +51,13 @@ export interface AdministratorHome {
   /** Open and not handled. */
   alerts: Alert[];
   engine: { running: boolean; hasModel: boolean; uptime: Uptime };
-  model: { names: string[]; tested: boolean; untested: string[]; practice: boolean };
+  model: {
+    names: string[];
+    tested: boolean;
+    untested: string[];
+    practice: boolean;
+    writingHelp: string | null;
+  };
   /** Where the rules come from, or null before a repo is connected. */
   rules: { repo: string; branch: string; lastSyncedAt: string | null } | null;
   /** The version reviews use, or null when none is published. */
@@ -212,6 +218,7 @@ export async function administratorHome(
   db: Db,
   orgId: string,
   practice = false,
+  writing: string | null = null,
 ): Promise<AdministratorHome> {
   const [everyone, speed, up, engineUp, alerts, engine, choice, scores, connection, versions] =
     await Promise.all([
@@ -253,6 +260,7 @@ export async function administratorHome(
     engine: { ...engine, uptime: engineUp },
     model: {
       practice,
+      writingHelp: writing,
       names: used.map(modelName),
       tested: used.every(tested),
       untested: MODELS.filter(({ id }) => !tested(id)).map(({ name }) => name),

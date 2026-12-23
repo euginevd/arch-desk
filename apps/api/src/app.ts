@@ -4,7 +4,7 @@ import { HTTPException } from "hono/http-exception";
 import { routePath } from "hono/route";
 import { secureHeaders } from "hono/secure-headers";
 import { WORK } from "./audiences.ts";
-import type { Config } from "./config.ts";
+import { type Config, writesWithModel } from "./config.ts";
 import { sealerFrom } from "./crypto.ts";
 import type { Db } from "./db.ts";
 import { type FileStore, folderStore } from "./files.ts";
@@ -42,6 +42,7 @@ export function workDeps(
     files,
     provider: providerFrom(config),
     terms,
+    writingHelp: writesWithModel(config),
     rules: {
       rules: rules(db),
       github,

@@ -313,6 +313,8 @@ The menu under your name changes to someone else, or to Casey, who has every rol
 
 To try the whole path with no key and no cost, set `PRACTICE_ANSWERS=true`. Simple rules in code answer instead of a model: they look for five common problems, and every record says that no AI model was used. It only works in the demo.
 
+To have Claude help write a design while the reviews stay on those rules, add `WRITING_HELP=true` and `ANTHROPIC_API_KEY`. A short note becomes a paragraph, and a gap gets an answer from what the design says. What's typed and the design's words go to Claude, and each use costs a little.
+
 For a real install, set `DEMO` to nothing and make the first passkey, as below. To use a full set of rules, sign in as the administrator and connect a rules repo under Standards, Connection, such as `euginevd/reef-architecture`.
 
 To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as an architect and open http://localhost:5173/app/#/testing, which isn't on the menu yet. Then connect the system's sources under Systems:

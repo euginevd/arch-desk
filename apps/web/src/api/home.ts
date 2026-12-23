@@ -165,6 +165,8 @@ export const HomeSchema = z.object({
       model: z.object({
         /** Rules in code answer instead, so no model is used. */
         practice: z.boolean(),
+        /** The model that still writes in a draft then, or null. */
+        writingHelp: z.string().nullable().default(null),
         names: z.array(z.string()),
         tested: z.boolean(),
         untested: z.array(z.string()),
