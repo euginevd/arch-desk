@@ -2,6 +2,7 @@ import {
   BookOpen,
   FlaskConical,
   House,
+  LayoutDashboard,
   type LucideIcon,
   ShieldCheck,
   TextAlignStart,
@@ -13,12 +14,14 @@ import { AgentsPage } from "./pages/AgentsPage";
 import { DecisionsPage } from "./pages/DecisionsPage";
 import { DesignsPage } from "./pages/DesignsPage";
 import { HomePage } from "./pages/HomePage";
+import { OverviewPage } from "./pages/OverviewPage";
 import { PasskeysPage } from "./pages/PasskeysPage";
+import { RequestsPage } from "./pages/RequestsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StandardsPage } from "./pages/StandardsPage";
 import { sectionsFor } from "./pages/settings/sections";
 import { TestingPage } from "./pages/TestingPage";
-import type { TeamId } from "./teams";
+import { type PortalId, portalsOf } from "./portals";
 
 // The pages, and who sees each one. To add a page, write its file in pages/ and add an entry here.
 // This only decides what shows: the server checks every request against the person's roles.
@@ -39,27 +42,43 @@ export interface Page {
   id: string;
   label: string;
   shows: (me: Me) => boolean;
-  /** Only in this team's menu. Without it, the page is in every team's. */
-  team?: TeamId;
+  /** The portals whose menu has it. A page in more than one stays in the portal that's open. */
+  portals: readonly PortalId[];
   Page: ComponentType<PageProps>;
 }
 
-const everyone = () => true;
 const can = (action: string) => (me: Me) => me.can.includes(action);
+const opens = (portal: PortalId) => (me: Me) => portalsOf(me).includes(portal);
 
 export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   {
+    id: "requests",
+    label: "Home",
+    portals: ["requester"],
+    icon: House,
+    shows: opens("requester"),
+    Page: RequestsPage,
+  },
+  {
+    id: "overview",
+    label: "Overview",
+    portals: ["admin"],
+    icon: LayoutDashboard,
+    shows: opens("admin"),
+    Page: OverviewPage,
+  },
+  {
     id: "home",
     label: "Home",
-    team: "architecture",
+    portals: ["architect"],
     icon: House,
-    shows: everyone,
+    shows: opens("architect"),
     Page: HomePage,
   },
   {
     id: "designs",
     label: "Designs",
-    team: "architecture",
+    portals: ["architect"],
     icon: TextAlignStart,
     shows: can("designs.read"),
     Page: DesignsPage,
@@ -67,6 +86,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   {
     id: "decisions",
     label: "Decisions",
+    portals: ["architect"],
     icon: ShieldCheck,
     shows: can("decisions.read"),
     Page: DecisionsPage,
@@ -74,6 +94,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   {
     id: "standards",
     label: "Standards",
+    portals: ["requester", "architect"],
     icon: BookOpen,
     shows: can("rules.read"),
     Page: StandardsPage,
@@ -81,15 +102,15 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   {
     id: "agents",
     label: "Agents",
+    portals: ["architect", "admin"],
     icon: UsersRound,
     shows: can("agents.read"),
     Page: AgentsPage,
   },
-  // The two add-on teams bring their own page. Portfolio joins once it has one.
   {
     id: "testing",
     label: "Go-live testing",
-    team: "assurance",
+    portals: ["architect"],
     icon: FlaskConical,
     shows: (me) => can("testing.read")(me) && me.features.includes("assurance-team"),
     Page: TestingPage,
@@ -100,12 +121,14 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
 export const SETTINGS: Page = {
   id: "settings",
   label: "Settings",
+  portals: ["architect", "admin"],
   shows: (me) => sectionsFor(me).length > 0,
   Page: SettingsPage,
 };
 const PASSKEYS: Page = {
   id: "passkeys",
   label: "Your passkeys",
+  portals: ["requester", "architect", "admin"],
   // Someone with a work login has none.
   shows: (me) => !me.workLogin,
   Page: PasskeysPage,

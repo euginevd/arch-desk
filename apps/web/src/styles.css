@@ -610,37 +610,24 @@
   animation: page-in 0.7s 0.25s var(--ease) both;
 }
 
-/* The other two teams, under the card. */
-.other-teams {
-  display: grid;
-  gap: 10px;
-  margin-top: 18px;
-  animation: page-in 0.7s 0.35s var(--ease) both;
+/* The demo's person: who you'd be, and what they do. */
+.signin-card .demo-person {
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 62px;
+  padding: 8px 18px 8px 11px;
+  text-align: left;
 }
 
-.other-teams a {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 9px 12px 9px 9px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--bg) 70%, transparent);
-  font-size: var(--text-control);
-  font-weight: 500;
-  text-decoration: none;
-  transition: border-color 0.2s;
+.demo-person > span:nth-child(2) {
+  flex: 1;
 }
 
-.other-teams small {
-  margin-left: auto;
+.demo-person small {
+  display: block;
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--text-label);
   font-weight: 400;
-}
-
-.other-teams a:hover {
-  border-color: var(--acc-edge);
 }
 
 .signin-card {

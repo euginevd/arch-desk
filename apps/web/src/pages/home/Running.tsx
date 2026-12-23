@@ -235,13 +235,6 @@ function healthOf({ engine, model, rules, inUse, speed, signIn, backups, alerts 
   ];
 }
 
-/** How it's going in a few words, for when the part is folded. */
-export function runningNow(facts: Facts): string {
-  const n = needsALook(facts, () => undefined).length;
-  if (!n) return "nothing needs a look";
-  return n === 1 ? "1 thing needs a look" : `${String(n)} things need a look`;
-}
-
 interface RunningProps {
   facts: Facts;
   /** Marks an alert as handled, and brings Home up to date. */

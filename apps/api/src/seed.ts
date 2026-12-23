@@ -23,13 +23,20 @@ export const DEMO_USER = {
   email: "casey@demo.example",
 } as const;
 
+/** Two ids keep the names these people had first, because older demos hold work under them. */
 export const DEMO_PEOPLE = [
   { id: "p-priya", name: "Priya Natarajan", email: "priya@demo.example" },
-  { id: "p-tom", name: "Tom Walsh", email: "tom@demo.example" },
+  { id: "p-tom", name: "Sam Rivera", email: "sam@demo.example" },
   { id: "p-mei", name: "Mei Tanaka", email: "mei@demo.example" },
-  { id: "p-sam", name: "Sam Okafor", email: "sam@demo.example" },
+  { id: "p-sam", name: "Nia Okafor", email: "nia@demo.example" },
   { id: "p-jordan", name: "Jordan Lee", email: "jordan@demo.example" },
   { id: "p-alex", name: "Alex Reid", email: "alex@demo.example" },
+] as const;
+
+/** Older demos had other names for them. The second one needs the address the first gives up. */
+const RENAMED = [
+  { id: "p-sam", from: "Sam Okafor" },
+  { id: "p-tom", from: "Tom Walsh" },
 ] as const;
 
 const DEMO_ROLES = [
@@ -63,6 +70,16 @@ export async function seedDemo(db: Db, company: string = DEMO_ORG.name): Promise
       "UPDATE people SET email = replace(email, $1, '@demo.example') WHERE email LIKE '%' || $1",
       [OLD_EMAILS],
     );
+    for (const { id, from } of RENAMED) {
+      const now = DEMO_PEOPLE.find((person) => person.id === id);
+      if (!now) continue;
+      await tx.query("UPDATE people SET name = $1, email = $2 WHERE id = $3 AND name = $4", [
+        now.name,
+        now.email,
+        id,
+        from,
+      ]);
+    }
     const inserted = await tx.query<{ id: string }>(
       "INSERT INTO organisations (id, name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING RETURNING id",
       [org.id, org.name],

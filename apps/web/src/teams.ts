@@ -1,4 +1,4 @@
-// The three teams, for the sign-in page and the switcher in the header. The lead comes first. A
+// The three teams, with the lead of each first. A
 // preview is a team whose agents aren't connected yet, so its pages show sample data.
 export const TEAMS = {
   architecture: {
@@ -6,7 +6,6 @@ export const TEAMS = {
     when: "Before it's built",
     page: "home",
     preview: false,
-    line: "Pick up where your reviews left off.",
     agents: [
       ["chief-architect", "Chief"],
       ["enterprise-architect", "Enterprise"],
@@ -20,7 +19,6 @@ export const TEAMS = {
     when: "Before it goes live",
     page: "testing",
     preview: true,
-    line: "Pick up where your tests left off.",
     agents: [
       ["lead-analyst", "Lead"],
       ["test-analyst", "Test"],
@@ -34,7 +32,6 @@ export const TEAMS = {
     when: "Across every system",
     page: "portfolio",
     preview: true,
-    line: "Pick up where your plans left off.",
     agents: [
       ["lead-planner", "Lead"],
       ["application-planner", "Application"],
@@ -44,10 +41,3 @@ export const TEAMS = {
     ],
   },
 } as const;
-
-/** The page someone's opening says which team. Home and the shared pages show Architecture. */
-export function teamFor(page: string) {
-  return Object.values(TEAMS).find((team) => team.page === page) ?? TEAMS.architecture;
-}
-
-export type TeamId = keyof typeof TEAMS;

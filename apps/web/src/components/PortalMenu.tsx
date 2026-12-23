@@ -2,18 +2,17 @@ import { useEscape } from "@arch-desk/ui";
 import { Check, ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { href } from "../route";
-import { type TeamId, TEAMS } from "../teams";
-import { AgentIcon } from "./AgentIcon";
-import "./TeamMenu.css";
+import { type PortalId, PORTALS } from "../portals";
+import "./PortalMenu.css";
 
-interface TeamMenuProps {
-  /** The teams this person can open. */
-  teams: readonly TeamId[];
-  open: TeamId;
+interface PortalMenuProps {
+  /** The portals this person's roles open. */
+  portals: readonly PortalId[];
+  open: PortalId;
 }
 
-/** Under the name in the header: the team that's open, and the way to the others. */
-export function TeamMenu({ teams, open: current }: TeamMenuProps) {
+/** Under the name in the header: the portal that's open, and the way to the others. */
+export function PortalMenu({ portals, open: current }: PortalMenuProps) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -38,36 +37,35 @@ export function TeamMenu({ teams, open: current }: TeamMenuProps) {
   }, [open]);
 
   return (
-    <div className="team-menu" ref={box}>
+    <div className="portal-menu" ref={box}>
       <button
         type="button"
         ref={button}
         aria-expanded={open}
-        aria-controls="team-menu"
+        aria-controls="portal-menu"
         onClick={() => {
           setOpen(!open);
         }}
       >
-        {TEAMS[current].name}
+        {PORTALS[current].name}
         <ChevronDown size={13} strokeWidth={2} aria-hidden="true" />
       </button>
       {open && (
-        <ul id="team-menu" aria-label="Teams">
-          {teams.map((id) => {
-            const team = TEAMS[id];
+        <ul id="portal-menu" aria-label="Portals">
+          {portals.map((id) => {
+            const portal = PORTALS[id];
             return (
               <li key={id}>
                 <a
-                  href={href(team.page)}
+                  href={href(portal.page)}
                   aria-current={id === current ? "true" : undefined}
                   onClick={() => {
                     setOpen(false);
                   }}
                 >
-                  <AgentIcon agent={team.agents[0][0]} />
                   <span>
-                    {team.name}
-                    <small>{team.when}</small>
+                    {portal.name}
+                    <small>{portal.line}</small>
                   </span>
                   {id === current && <Check size={16} strokeWidth={2} aria-hidden="true" />}
                 </a>

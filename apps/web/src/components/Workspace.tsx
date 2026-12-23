@@ -4,15 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import type { Api, Me } from "../api";
 import { MENU, pageFor, SETTINGS } from "../menu";
 import { href, type Route } from "../route";
-import { type TeamId, TEAMS } from "../teams";
+import { PORTAL_IDS, type PortalId, PORTALS, portalsOf } from "../portals";
 import { AskDesk, AskDeskButton } from "./ask/AskDesk";
 import { starters } from "./ask/starters";
 import { useDesk } from "./ask/use-desk";
 import { PersonMenu } from "./PersonMenu";
+import { PortalMenu } from "./PortalMenu";
 import { QuickSearch } from "./QuickSearch";
-import { TeamMenu } from "./TeamMenu";
-
-const TEAM_IDS = Object.keys(TEAMS) as TeamId[];
 
 interface WorkspaceProps {
   api: Api;
@@ -26,11 +24,16 @@ interface WorkspaceProps {
 export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps) {
   const page = pageFor(route.page, me);
   const pages = MENU.filter((each) => each.shows(me));
-  const teams = TEAM_IDS.filter((id) => pages.some((each) => each.team === id));
-  // A team's own page opens its menu. A page they share keeps the menu that was open.
-  const [picked, setPicked] = useState<TeamId>("architecture");
-  const team = page?.team ?? picked;
-  if (team !== picked) setPicked(team);
+  const portals = portalsOf(me);
+  // A page in more than one portal stays in the one that's open.
+  const [picked, setPicked] = useState<PortalId>(portals[0] ?? "architect");
+  const portal = !page || page.portals.includes(picked) ? picked : (page.portals[0] ?? picked);
+  if (portal !== picked) setPicked(portal);
+  // Someone who came in by another portal's door goes to their own.
+  const wrongDoor = !page && PORTAL_IDS.some((id) => PORTALS[id].page === route.page);
+  useEffect(() => {
+    if (wrongDoor) window.location.replace(href(PORTALS[portal].page));
+  }, [wrongDoor, portal]);
   const refresh = useCallback(async () => {
     onMe(await api.session.me());
   }, [api, onMe]);
@@ -44,18 +47,18 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   const desk = useDesk(api.desk, [route.page, ...route.path].join("/"), onChanged);
 
   useEffect(() => {
-    document.title = `${page?.label ?? "No page here"} · arch-desk`;
-  }, [page]);
+    document.title = `${page?.label ?? "No page here"} · ${PORTALS[portal].name}`;
+  }, [page, portal]);
 
   return (
     <>
       <AppShell
-        home={href(TEAMS[team].page)}
-        team={
-          teams.length > 1 ? (
-            <TeamMenu teams={teams} open={team} />
+        home={href(PORTALS[portal].page)}
+        portal={
+          portals.length > 1 ? (
+            <PortalMenu portals={portals} open={portal} />
           ) : (
-            <small>Architecture governance</small>
+            <small>{PORTALS[portal].name}</small>
           )
         }
         search={
@@ -66,7 +69,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
           />
         }
         nav={pages
-          .filter((each) => !each.team || each.team === team)
+          .filter((each) => each.portals.includes(portal))
           .map(({ id, label, icon }) => ({
             id,
             label,
@@ -108,7 +111,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             title="There's no page here"
             line={
               <>
-                Or your role can't open it. <a href={href("home")}>Go to Home</a>.
+                Or your role can't open it. <a href={href(PORTALS[portal].page)}>Go to Home</a>.
               </>
             }
           />

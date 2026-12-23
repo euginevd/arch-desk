@@ -1,10 +1,12 @@
-import { Button, ErrorNotice, Field, Footer, Input, Loading, Logo } from "@arch-desk/ui";
+import { Avatar, Button, ErrorNotice, Field, Footer, Input, Loading, Logo } from "@arch-desk/ui";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
-import { ArrowLeft, Building2, KeyRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, KeyRound } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { type Me, problem as inWords, type SessionApi, type TestAccount } from "../api";
-import { OtherTeams, SignInHero } from "../components/SignInHero";
+import { SignInHero } from "../components/SignInHero";
 import { PROJECT_URL } from "../local";
+import { portalAt, PORTALS } from "../portals";
+import { useRoute } from "../route";
 import { passkeyProblem } from "../passkey-problem";
 import { keepPlace, leave } from "../work-login";
 
@@ -19,13 +21,11 @@ interface SignInPageProps {
   onSignedIn: (me: Me) => void;
 }
 
-/** The account that signs in with one click (apps/api/src/accounts.ts). */
-const DEMO_USER = "demo-user";
-
 export function SignInPage({ api, checking, problem, token, onSignedIn }: SignInPageProps) {
   const ids = useId();
+  const portal = PORTALS[portalAt(useRoute().page)];
   const [error, setError] = useState<string | null>(null);
-  const [demoUser, setDemoUser] = useState<TestAccount | null>(null);
+  const [demoPeople, setDemoPeople] = useState<TestAccount[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [enrolling, setEnrolling] = useState<{ name: string } | null>(null);
   const [label, setLabel] = useState("");
@@ -65,7 +65,7 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
     let live = true;
     api.testAccounts().then(
       (list) => {
-        if (live) setDemoUser(list.find((each) => each.key === DEMO_USER) ?? null);
+        if (live) setDemoPeople(list);
       },
       () => {
         // Not a demo: the server has no such page, so its button just doesn't show.
@@ -82,7 +82,7 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
     try {
       const me = await work();
       // The link is spent: take it out of the address bar and the history.
-      if (token || window.location.hash.startsWith("#/sign-in/")) window.location.replace("#/home");
+      if (token || window.location.hash.startsWith("#/sign-in/")) window.location.replace("#/");
       onSignedIn(me);
     } catch (caught) {
       setBusy(null);
@@ -108,6 +108,7 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
     }
   }
 
+  const demoUser = demoPeople.find((each) => each.key === portal.demo);
   const message = error ?? problem;
   // One main button: the work login where there is one, else the passkey.
   const workButton = workLogin && (!token || enrolling) && (
@@ -128,7 +129,7 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
         <span />
       </div>
       <header className="signin-top">
-        <Logo />
+        <Logo line={portal.name} />
         <a className="back" href={PROJECT_URL}>
           <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
           Back to the project page
@@ -213,12 +214,20 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
                       <Button
                         wide
                         variant="secondary"
+                        className="demo-person"
                         disabled={busy !== null}
                         onClick={() =>
                           void signIn(demoUser.key, () => api.testSignIn(demoUser.key), inWords)
                         }
                       >
-                        {busy === demoUser.key ? "Signing in…" : "Try the demo"}
+                        <Avatar name={demoUser.name} />
+                        <span>
+                          {busy === demoUser.key
+                            ? "Signing in…"
+                            : `Try as ${demoUser.name.split(" ")[0] ?? demoUser.name}`}
+                          <small>{demoUser.label}</small>
+                        </span>
+                        <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
                       </Button>
                     </>
                   )}
@@ -233,7 +242,6 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
               )}
             </div>
           </section>
-          {!token && <OtherTeams />}
         </div>
       </main>
       <Footer top={false} />

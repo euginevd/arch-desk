@@ -13,6 +13,7 @@ import { AskBox } from "../components/AskBox";
 import { SubmitDesign } from "../components/SubmitDesign";
 import { designRow, ListHead, WorkRows } from "../components/WorkRows";
 import { count, isMoving } from "../design-words";
+import { greeting } from "../greeting";
 import type { PageProps } from "../menu";
 import { href } from "../route";
 import { useLoaded } from "../use-loaded";
@@ -21,41 +22,27 @@ import { Brief } from "./home/Brief";
 import { type Figure, Figures } from "./home/Figures";
 import { Folded } from "./home/Folded";
 import { JustFinished } from "./home/JustFinished";
-import { Running, runningNow } from "./home/Running";
 import { signedRow, waitingRows } from "./home/waiting";
 import "./HomePage.css";
-
-const today = new Intl.DateTimeFormat("en-AU", { weekday: "long", day: "numeric", month: "long" });
-
-/** How often the server checks for alerts. */
-const CHECKED_MS = 60_000;
-
-const greeting = (hour: number) =>
-  hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
 const sendsDesigns = (me: Me) => me.can.includes("designs.submit");
 const asks = (me: Me) => me.can.includes("designs.read");
 
 /** What the page is for, when there's no brief to say it. */
 function lineFor(me: Me): string | undefined {
-  if (me.roles.every((role) => role === "administrator")) {
-    return `How arch-desk is running for ${me.workspace}.`;
-  }
   return me.roles.every((role) => role === "risk_audit")
     ? "The latest decisions, and who signed them."
     : undefined;
 }
 
-/** What needs this person today. Someone who only runs the app sees how it's running instead. */
+/** The Architect portal's first page: what needs this person today. */
 export function HomePage({ api, me, onAsk }: PageProps) {
-  const now = new Date();
   const { data: home, error, reload } = useLoaded(api.home.get);
   const [sending, setSending] = useState<{ from: "files" | "repo"; files: File[] } | null>(null);
   const moving =
     Boolean(home?.namedArchitect?.figures.underWay) ||
     (home?.projectTeam?.designs.some(isMoving) ?? false);
-  // Nothing on an administrator's changes faster than the server checks for alerts.
-  usePoll(reload, moving || Boolean(home?.administrator), moving ? undefined : CHECKED_MS);
+  usePoll(reload, moving);
   const sends = sendsDesigns(me);
   const askBox = asks(me) && (
     <AskBox
@@ -83,11 +70,7 @@ export function HomePage({ api, me, onAsk }: PageProps) {
   );
   return (
     <>
-      <PageHeader
-        eyebrow={today.format(now)}
-        title={`${greeting(now.getHours())}, ${me.name.split(" ")[0] ?? me.name}`}
-        line={lineFor(me)}
-      />
+      <PageHeader {...greeting(me.name)} line={lineFor(me)} />
       {sends && !me.teams.length && !me.roles.includes("named_architect") && (
         // As when someone's first sign-in is with their work login.
         <Notice>
@@ -107,7 +90,6 @@ export function HomePage({ api, me, onAsk }: PageProps) {
           onSend={() => {
             setSending({ from: "files", files: [] });
           }}
-          onHandled={(alert) => api.home.handled(alert).then(reload)}
         />
       ) : (
         <>
@@ -135,16 +117,12 @@ interface WorkProps {
   /** Sits over the lists, for someone who can ask. */
   askBox: ReactNode;
   onSend: () => void;
-  /** Marks an alert as handled, by its id. */
-  onHandled: (alert: string) => Promise<unknown>;
 }
 
 /** Each part shows for the roles the server answered for. */
-function Work({ home, askBox, onSend, onHandled }: WorkProps) {
-  const { projectTeam, namedArchitect, rulesOwner, riskAudit, administrator } = home;
+function Work({ home, askBox, onSend }: WorkProps) {
+  const { projectTeam, namedArchitect, rulesOwner, riskAudit } = home;
   const waiting = waitingRows(home);
-  // Someone who only runs the app came for that, so it isn't folded away.
-  const onlyRuns = !(projectTeam ?? namedArchitect ?? rulesOwner ?? riskAudit);
   return (
     <>
       {(projectTeam ?? namedArchitect ?? rulesOwner) && <Brief home={home} waiting={waiting} />}
@@ -213,14 +191,6 @@ function Work({ home, askBox, onSend, onHandled }: WorkProps) {
           )}
         </Folded>
       )}
-      {administrator &&
-        (onlyRuns ? (
-          <Running facts={administrator} onHandled={onHandled} />
-        ) : (
-          <Folded title="How arch-desk is running" says={runningNow(administrator)} open={false}>
-            <Running facts={administrator} onHandled={onHandled} />
-          </Folded>
-        ))}
     </>
   );
 }

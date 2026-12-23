@@ -20,8 +20,8 @@ interface AppShellProps {
   nav?: readonly NavItem[];
   /** The id of the open page. */
   current?: string;
-  /** Under the name: which team is open, and the way to the others. */
-  team?: ReactNode;
+  /** Under the name: which part of the app is open. */
+  portal?: ReactNode;
   /** Finds anything by its name. */
   search?: ReactNode;
   /** Beside the logo: which workspace is open. The menu then takes its own row. */
@@ -39,7 +39,7 @@ export function AppShell({
   navLabel = "Main",
   nav = [],
   current,
-  team,
+  portal,
   search,
   workspace,
   assistant,
@@ -55,14 +55,14 @@ export function AppShell({
       </a>
       <header className="topbar">
         <div className={classes("topbar-in", workspace && nav.length > 0 && "two-rows")}>
-          {team ? (
+          {portal ? (
             <div className="brand logo">
               <a href={home} aria-label="arch-desk home">
                 <LogoTile />
               </a>
               <span className="logo-words">
                 <span className="logo-name">arch-desk</span>
-                {team}
+                {portal}
               </span>
             </div>
           ) : (
