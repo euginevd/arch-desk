@@ -24,6 +24,7 @@
     "./jobs": "./src/jobs.ts",
     "./log": "./src/log.ts",
     "./loop": "./src/loop.ts",
+    "./built-in": "./src/built-in.ts",
     "./budget": "./src/budget.ts",
     "./portfolio": "./src/portfolio.ts",
     "./portfolio-runner": "./src/portfolio-runner.ts",

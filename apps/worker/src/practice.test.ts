@@ -162,6 +162,8 @@ it("takes the AML design from the team to a signature and back", async () => {
     "open",
   ]);
   const decision = second.decision?.id ?? "";
+  // Home doesn't say the standards were checked when no AI model read it.
+  expect((await call("p-alex", "GET", "/home")).text).toContain('"builtIn":true');
   const signed = await call("p-alex", "POST", `/decisions/${decision}/decide`, {
     result: "approve",
     reasons: "Both are settled. The calls every minute can wait.",

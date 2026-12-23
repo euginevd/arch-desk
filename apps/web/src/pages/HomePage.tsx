@@ -166,6 +166,7 @@ function Priority({
 }) {
   const { id, draft, team, name, version, openFindings } = design;
   const message = messages.find((each) => each.design.id === id);
+  const why = whyFirst(design, others);
   const context = draft && (ledeOf(draft.context, 200) ?? draft.summary);
   return (
     <section className="priority" aria-label="Priority review">
@@ -177,7 +178,7 @@ function Priority({
           <span>Version {version}</span>
         </p>
         <h2>{name}</h2>
-        <p className="priority-why">First because of {whyFirst(design, others)}.</p>
+        {why && <p className="priority-why">First because of {why}.</p>}
         {draft && (
           <>
             <div className={`recommends recommends-${draft.result}`}>
@@ -266,8 +267,16 @@ function KeyFindings({ draft: { open, fixed } }: { draft: Draft }) {
 
 /** What the AI review did, from its own record. */
 function Coverage({ draft: { coverage } }: { draft: Draft }) {
-  const { finished, of, standards } = coverage;
+  const { finished, of, standards, builtIn } = coverage;
   if (!of) return <p>Reviewed in a coding agent, outside arch-desk.</p>;
+  if (builtIn) {
+    return (
+      <ul>
+        <li>Built-in checks only, with no AI model</li>
+        <li>They look for a few known problems, not every standard</li>
+      </ul>
+    );
+  }
   return (
     <ul>
       <li>

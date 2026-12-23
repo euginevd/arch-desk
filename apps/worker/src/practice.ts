@@ -1,4 +1,5 @@
 import { isThereOnce, type SectionId } from "@arch-desk/checks";
+import { BUILT_IN } from "@arch-desk/api/built-in";
 import { DESIGN_CHECKER, DESIGN_WRITER, FINDING_FIXER } from "@arch-desk/api/draft-writer";
 import { DIAGRAM_READER } from "@arch-desk/api/picture-reader";
 import { DESIGN_REWRITER, DESIGN_SORTER } from "@arch-desk/api/rewrite";
@@ -24,7 +25,7 @@ import { standInPlanners } from "@arch-desk/portfolio/testing";
 // says so, and the record names this instead of a model. It never runs outside a demo.
 
 /** What the record has where a model's name goes. */
-export const PRACTICE = "Built-in checks (no AI model)";
+export const PRACTICE = BUILT_IN;
 export const SAYS = "Built-in checks, with no AI model.";
 
 /** One thing the practice review looks for in a design. */
