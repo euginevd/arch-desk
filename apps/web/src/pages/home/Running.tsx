@@ -43,7 +43,7 @@ function needsALook(
   ): Work => ({
     ...{
       key: `${id} ${title}`,
-      href: section === "rules" ? href("standards", "connection") : href("settings", section),
+      href: section === "rules" ? href("connections") : href("settings", section),
       id,
       title,
       sub,

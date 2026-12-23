@@ -81,7 +81,14 @@ export const templates: Template[] = [
     id: "solution-design",
     name: "Solution design",
     about: "The one a review needs.",
+    version: "2.0",
     prompt: "Write it.",
   },
-  { id: "decision-record", name: "Decision record", about: "One choice.", prompt: "Write it." },
+  {
+    id: "decision-record",
+    name: "Decision record",
+    about: "One choice.",
+    version: "1.0",
+    prompt: "Write it.",
+  },
 ];

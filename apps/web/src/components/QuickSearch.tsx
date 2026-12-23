@@ -37,7 +37,12 @@ export function hitsFor(
   return [
     ...pages
       .filter((page) => matches(page.label))
-      .map((page) => ({ id: page.id, label: page.label, hint: "Page", to: href(page.id) })),
+      .map((page) => ({
+        id: page.id,
+        label: page.label,
+        hint: "Page",
+        to: href(...page.id.split("/")),
+      })),
     ...designs
       .filter((design) => [design.id, design.name, design.team.name].some(matches))
       .slice(0, 8)

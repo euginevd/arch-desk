@@ -42,8 +42,8 @@ const SEES: Record<Role, Sees> = {
   },
   rules_owner: {
     portal: "Admin portal",
-    menu: ["Standards"],
-    first: "standards",
+    menu: ["Platform", "Governance"],
+    first: "connections",
     offMenu: [],
     settings: [],
   },

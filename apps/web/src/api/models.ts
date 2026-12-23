@@ -81,6 +81,8 @@ export const ModelsSchema = z.object({
   }),
   models: z.array(ModelSchema),
   providers: z.array(ProviderSchema),
+  /** The demo answers with simple rules in code, so no model is called. */
+  practice: z.boolean(),
   /** The one being tested now. */
   testing: ModelTestSchema.nullable(),
 });

@@ -32,7 +32,7 @@ import { modelsRoutes } from "./models-routes.ts";
 import { ownPasskeyRoutes, publicPasskeyRoutes } from "./passkeys.ts";
 import { portfolioRoutes } from "./portfolio-routes.ts";
 import type { ProviderTerms } from "./provider-terms.ts";
-import { type Action, allowed, can, type Worker } from "./roles.ts";
+import { type Action, allowed, ARCHITECTURE, can, type Worker } from "./roles.ts";
 import { rulesRoutes, standardsRoutes } from "./rules-routes.ts";
 import type { RulesDeps } from "./rules.ts";
 import { endSession, hasEnded, readSessionClaims, signSession } from "./session.ts";
@@ -153,12 +153,18 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   });
   routes.get("/me", (c) => c.json(me(c.get("worker"), config)));
 
+  // With Architecture off, what's there can still be read, and nothing new starts.
+  const off = ({ features }: Worker, action: Action) =>
+    ARCHITECTURE.has(action) && !features.includes("architecture-team");
+
   const on: On = (method, path, action, work) => {
     listed.push({ method, path, action });
     routes.on(method, path, async (c) => {
       const started = Date.now();
       const response = can(c.get("worker").roles, action)
-        ? await work(c)
+        ? off(c.get("worker"), action)
+          ? c.json({ error: "Architecture is switched off.", reason: "team-off" }, 409)
+          : await work(c)
         : c.json({ error: "Your role can't do this." }, 403);
       if (method !== "GET") {
         const { status } = response;
@@ -221,7 +227,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   rulesRoutes(on, deps.rules);
   standardsRoutes(on, deps.db, deps.rules);
   agentsRoutes(on, { db: deps.db, goLiveModel: deps.goLive.model });
-  modelsRoutes(on, deps);
+  modelsRoutes(on, { ...deps, practice: config.DEMO && config.PRACTICE_ANSWERS });
 
   routes.onError((error, c) => {
     if (error instanceof BadBody || error instanceof Unreadable) {

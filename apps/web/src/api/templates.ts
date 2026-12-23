@@ -6,6 +6,8 @@ export const TemplateSchema = z.object({
   id: z.string(),
   name: z.string(),
   about: z.string(),
+  /** Goes up when its words or headings change. */
+  version: z.string(),
   /**
    * The template with instructions in front, for the AI tool their organisation approves. null when
    * an administrator has turned copying off.

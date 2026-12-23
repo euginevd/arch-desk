@@ -1,0 +1,58 @@
+.conn-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+.conn-state::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-3);
+  content: "";
+}
+
+.conn-state.on::before {
+  background: var(--good);
+}
+
+/* A list of what's connected and what isn't, one to a row. */
+.conn-list > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line-2);
+}
+
+.conn-list > li:first-child {
+  padding-top: 2px;
+  border-top: 0;
+}
+
+.conn-list > li:last-child {
+  padding-bottom: 2px;
+}
+
+.conn-list li > svg {
+  color: var(--ink-2);
+}
+
+.conn-list b {
+  font-weight: 500;
+}
+
+.conn-list small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+  overflow-wrap: anywhere;
+}
+
+.conn-list > li.conn-apart {
+  border-top: 1px solid var(--line-3);
+}

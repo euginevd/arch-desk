@@ -1,0 +1,56 @@
+.library {
+  border-top: 1px solid var(--line);
+}
+
+.library details {
+  border-bottom: 1px solid var(--line);
+}
+
+.library summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 6px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.library summary::-webkit-details-marker {
+  display: none;
+}
+
+.library summary b {
+  font-weight: 500;
+}
+
+.library summary span {
+  color: var(--ink-3);
+}
+
+.library summary svg {
+  transition: transform 0.2s;
+}
+
+.library details[open] summary svg {
+  transform: rotate(90deg);
+}
+
+.library ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 16px 32px;
+  padding: 4px 6px 22px 33px;
+}
+
+.library small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .library summary svg {
+    transition: none;
+  }
+}

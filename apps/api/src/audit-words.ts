@@ -173,6 +173,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "demo.load-bank": () => "Loaded the demo's made-up bank designs",
   "demo.load-threats": () => "Loaded the demo's made-up threat model",
   "demo.load-plan": () => "Loaded the demo's made-up list of systems and its plans",
+  "demo.architecture-only": () => "Started the demo with only Architecture switched on",
   "demo.load-go-live": () => "Loaded the demo's made-up go-live reviews",
 
   // Designs and decisions

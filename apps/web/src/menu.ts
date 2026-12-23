@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Map as MapIcon,
   type LucideIcon,
+  Plug,
   ScrollText,
   ShieldCheck,
   UsersRound,
@@ -15,10 +16,12 @@ import type { ComponentType } from "react";
 import type { Api, Me, Unread } from "./api";
 import { AgentsPage } from "./pages/AgentsPage";
 import { AuditPage } from "./pages/AuditPage";
+import { ConnectionsPage } from "./pages/ConnectionsPage";
 import { DecisionsPage } from "./pages/DecisionsPage";
 import { DesignsPage } from "./pages/DesignsPage";
 import { GoLivePage } from "./pages/GoLivePage";
 import { HomePage } from "./pages/HomePage";
+import { LibraryPage } from "./pages/LibraryPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { PasskeysPage } from "./pages/PasskeysPage";
 import { PortfolioPage } from "./pages/PortfolioPage";
@@ -27,6 +30,7 @@ import { RequestsPage } from "./pages/RequestsPage";
 import { SecurityPage } from "./pages/SecurityPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StandardsPage } from "./pages/StandardsPage";
+import { TemplatesPage } from "./pages/TemplatesPage";
 import { sectionsFor } from "./pages/settings/sections";
 import { type PortalId, PORTALS, portalsOf } from "./portals";
 
@@ -99,7 +103,8 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     portals: ["architect"],
     bar: ["architect"],
     icon: FileText,
-    shows: opens("architect", "designs.read"),
+    shows: (me) =>
+      opens("architect", "designs.read")(me) && me.features.includes("architecture-team"),
     Page: DesignsPage,
   },
   {
@@ -149,6 +154,24 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     Page: StandardsPage,
   },
   {
+    id: "templates",
+    label: "Templates",
+    portals: ["admin"],
+    bar: ["admin"],
+    icon: FileText,
+    shows: opens("admin", "workspace.manage"),
+    Page: TemplatesPage,
+  },
+  {
+    id: "connections",
+    label: "Connections",
+    portals: ["admin"],
+    bar: [],
+    icon: Plug,
+    shows: opens("admin", "rules.versions"),
+    Page: ConnectionsPage,
+  },
+  {
     id: "security",
     label: "Security",
     portals: ["admin"],
@@ -185,7 +208,7 @@ export const barFor = (portal: PortalId, me: Me) =>
 export const firstPage = (portal: PortalId, me: Me): string =>
   barFor(portal, me)[0]?.id ?? PORTALS[portal].page;
 
-/** Pages opened from the top right, not the menu. */
+/** The Admin portal's pages that share one address. admin.ts puts each on the menu. */
 export const SETTINGS: Page = {
   id: "settings",
   label: "Settings",
@@ -204,6 +227,16 @@ const PASSKEYS: Page = {
   Page: PasskeysPage,
 };
 
+/** Everything a design is checked against, to read. It's under a person's name, not on a menu. */
+export const LIBRARY: Page = {
+  id: "library",
+  label: "Library",
+  portals: ["requester", "architect", "admin"],
+  bar: [],
+  shows: can("rules.read"),
+  Page: LibraryPage,
+};
+
 /** The page at an address, if this person can open it. */
 export const pageFor = (id: string, me: Me): Page | undefined =>
-  [...MENU, SETTINGS, PASSKEYS].find((page) => page.id === id && page.shows(me));
+  [...MENU, SETTINGS, PASSKEYS, LIBRARY].find((page) => page.id === id && page.shows(me));

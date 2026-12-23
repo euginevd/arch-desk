@@ -49,7 +49,6 @@ beforeEach(() => {
       does: "Reviews every design.",
       note: null,
       agents: [{ name: "Chief architect", does: "Joins the answers." }],
-      always: true,
       on: true,
     },
     {
@@ -58,7 +57,6 @@ beforeEach(() => {
       does: "Tests what was built.",
       note: "Built later.",
       agents: [{ name: "Test analyst", does: "Runs the tests." }],
-      always: false,
       on: true,
     },
   ];
