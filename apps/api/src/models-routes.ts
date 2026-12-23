@@ -46,7 +46,14 @@ const body = async <T>(c: WorkContext, schema: z.ZodType<T>): Promise<T | null> 
   return parsed.success ? parsed.data : null;
 };
 
-export function modelsRoutes(on: On, { db, terms }: { db: Db; terms: ProviderTerms }) {
+interface ModelsDeps {
+  db: Db;
+  terms: ProviderTerms;
+  /** Whether the demo answers with simple rules in code, so no model is called. */
+  practice: boolean;
+}
+
+export function modelsRoutes(on: On, { db, terms, practice }: ModelsDeps) {
   const tests = modelTests(db);
   const passed = (model: string, scores: readonly Score[]) =>
     standingOf(model, scores).state === "tested";
@@ -121,6 +128,7 @@ export function modelsRoutes(on: On, { db, terms }: { db: Db; terms: ProviderTer
       models,
       /** What each provider keeps, and who confirmed it. */
       providers,
+      practice,
       testing: recent.find((test) => test.status === "queued" || test.status === "running") ?? null,
     };
   }

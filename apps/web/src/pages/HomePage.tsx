@@ -31,12 +31,14 @@ const [ROWS, DATES] = [5, 4];
 export function HomePage({ api, me, onAsk }: PageProps) {
   const { data: home, error, reload } = useLoaded(api.home.get);
   const work = home?.namedArchitect;
+  // Home is shared by the three products, and shows only the ones that are on.
+  const architecture = me.features.includes("architecture-team");
   // A team can write at any time. Agents at work are worth a closer look.
   usePoll(reload, Boolean(work), work?.figures.underWay ? POLL_MS : 30_000);
   return (
     <div className="desk-home">
       <div className="desk-top">
-        <PageHeader {...greeting(me.name)} line={work && lineFor(work)} />
+        <PageHeader {...greeting(me.name)} line={work && architecture && lineFor(work)} />
         <AskBox prompt="Ask about any design or past decision" onAsk={onAsk} />
       </div>
       {error ? (
@@ -47,7 +49,14 @@ export function HomePage({ api, me, onAsk }: PageProps) {
           <Skeleton rows={4} />
         </>
       ) : (
-        work && <Waiting work={work} />
+        work &&
+        (architecture ? (
+          <Waiting work={work} />
+        ) : (
+          <div className="desk-cols desk-alone">
+            <WaitingRows rows={goLiveRows(work)} title="Waiting on you" />
+          </div>
+        ))
       )}
     </div>
   );
@@ -80,45 +89,60 @@ function Waiting({ work }: { work: Work }) {
         </section>
       )}
       <div className="desk-cols">
-        <section className="desk-card" aria-labelledby="then">
-          <h2 id="then">
-            {next ? "Then these" : "Waiting on you"}
-            {rows.length > 0 && <span className="list-count">{rows.length}</span>}
-          </h2>
-          {rows.length ? (
-            <ul className="desk-rows" aria-label="Waiting on you">
-              {rows.slice(0, ROWS).map(({ key, to, badge, title, sub, end }) => (
-                <li key={key}>
-                  <a href={to}>
-                    {badge}
-                    <span className="desk-what">
-                      <b>{title}</b>
-                      <small>{sub}</small>
-                    </span>
-                    {end}
-                    <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="desk-none">
-              Messages from teams and reviews that need a hand show up here too.
-            </p>
-          )}
+        <WaitingRows rows={rows} title={next ? "Then these" : "Waiting on you"}>
           <p className="desk-rest">
             <span>
               {underWay} with the AI architects, {withTeams} back with their teams
             </span>
             <a href={href("designs")}>See all reviews</a>
           </p>
-        </section>
+        </WaitingRows>
         <div className="desk-side">
           <FollowUp work={work} />
           {work.pattern && <Noticed pattern={work.pattern} />}
         </div>
       </div>
     </>
+  );
+}
+
+/** What waits, a few at a time. */
+function WaitingRows({
+  rows,
+  title,
+  children,
+}: {
+  rows: readonly Row[];
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="desk-card" aria-labelledby="then">
+      <h2 id="then">
+        {title}
+        {rows.length > 0 && <span className="list-count">{rows.length}</span>}
+      </h2>
+      {rows.length ? (
+        <ul className="desk-rows" aria-label="Waiting on you">
+          {rows.slice(0, ROWS).map(({ key, to, badge, title, sub, end }) => (
+            <li key={key}>
+              <a href={to}>
+                {badge}
+                <span className="desk-what">
+                  <b>{title}</b>
+                  <small>{sub}</small>
+                </span>
+                {end}
+                <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="desk-none">Anything else that needs you shows up here.</p>
+      )}
+      {children}
+    </section>
   );
 }
 
@@ -208,13 +232,7 @@ function rowsFor(work: Work, toSign: readonly ToSign[]): Row[] {
       sub: start(each.words),
       end: <small>{ago(each.at)}</small>,
     })),
-    ...work.goLive.map(({ design, stage }) => ({
-      key: `go-live ${design.id}`,
-      to: href("go-live", design.id),
-      badge: <Badge tone={toneOf(stage)}>Go-live</Badge>,
-      title: design.name,
-      sub: stage.says,
-    })),
+    ...goLiveRows(work),
     ...work.stopped.map((each) => ({
       key: `stopped ${each.id}`,
       to: href("designs", each.id),
@@ -224,6 +242,15 @@ function rowsFor(work: Work, toSign: readonly ToSign[]): Row[] {
     })),
   ];
 }
+
+const goLiveRows = (work: Work): Row[] =>
+  work.goLive.map(({ design, stage }) => ({
+    key: `go-live ${design.id}`,
+    to: href("go-live", design.id),
+    badge: <Badge tone={toneOf(stage)}>Go-live</Badge>,
+    title: design.name,
+    sub: stage.says,
+  }));
 
 /** The words, cut at a space when there are many. */
 const start = (words: string, most = 90) =>

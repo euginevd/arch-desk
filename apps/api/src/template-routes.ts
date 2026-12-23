@@ -39,6 +39,7 @@ export function templateRoutes(on: On, db: Db) {
         id: template.id,
         name: template.name,
         about: template.about,
+        version: template.version,
         /** null when the organisation has turned copying off. */
         prompt: copies ? templatePrompt(template) : null,
       })),

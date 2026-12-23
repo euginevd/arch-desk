@@ -91,6 +91,23 @@ describe("a named architect's Home", () => {
     expect(stopped?.says).toContain("It failed twice.");
   });
 
+  it("keeps to go-live checks while Architecture is off", async () => {
+    open(
+      { ...ALEX, features: ["assurance-team"] },
+      {
+        namedArchitect: work({
+          toSign: [toSign()],
+          conditions: [aCondition()],
+          goLive: [aRow("D-7", "Shop assistant", aStage("sign", "architect", "Sign it"))],
+        }),
+      },
+    );
+    expect((await links("Waiting on you")).map(({ to }) => to)).toEqual(["#/go-live/D-7"]);
+    expect(screen.queryByRole("region", { name: "Your next decision" })).toBeNull();
+    expect(screen.queryByText("Dates you set")).toBeNull();
+    expect(screen.queryByRole("link", { name: "See all reviews" })).toBeNull();
+  });
+
   it("shows the dates they set, the nearest first, and a gap several designs share", async () => {
     open(ALEX, {
       namedArchitect: work({

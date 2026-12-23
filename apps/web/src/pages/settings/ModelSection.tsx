@@ -5,8 +5,10 @@ import type { PageProps } from "../../menu";
 import { useChange, useLoaded } from "../../use-loaded";
 import { day, when } from "../../when";
 import { BudgetPanel } from "./BudgetPanel";
+import { MarkingsPanel } from "./MarkingsPanel";
 import { ModelRow } from "./ModelRow";
 import { ProviderPanel } from "./ProviderPanel";
+import { RoutesPanel } from "./RoutesPanel";
 import { TestDialog } from "./TestDialog";
 import { TestProgress } from "./TestProgress";
 import { usePoll } from "./use-poll";
@@ -65,6 +67,7 @@ export function ModelSection({ api, me }: PageProps) {
 
   return (
     <>
+      <RoutesPanel practice={data.practice} />
       {provider(true)}
       {inUse.message && (
         <Notice tone="warn">
@@ -126,6 +129,7 @@ export function ModelSection({ api, me }: PageProps) {
           inUse.chosenAt &&
           ` ${inUse.chosenBy} chose the one in use (${when(inUse.chosenAt)}).`}
       </p>
+      <MarkingsPanel api={api.gate} />
       {provider(false)}
       <BudgetPanel
         budget={budget.data}

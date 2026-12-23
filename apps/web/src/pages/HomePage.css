@@ -145,6 +145,10 @@
   margin-top: 22px;
 }
 
+.desk-alone {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .desk-side {
   display: flex;
   flex-direction: column;

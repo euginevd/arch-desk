@@ -15,6 +15,14 @@ export interface NavItem {
   counts?: string;
 }
 
+/** The pages of the open section, in a bar under the menu. */
+export interface PageBar {
+  /** The section's name, which names the bar for screen readers. */
+  label: string;
+  items: readonly NavItem[];
+  current?: string | undefined;
+}
+
 interface AppShellProps {
   /** Where the logo goes. */
   home: string;
@@ -23,6 +31,8 @@ interface AppShellProps {
   nav?: readonly NavItem[];
   /** The id of the open page. */
   current?: string;
+  /** The open section's own pages. It only shows when there's more than one. */
+  pages?: PageBar | undefined;
   /** Under the name: which part of the app is open. */
   portal?: ReactNode;
   /** Finds anything by its name. */
@@ -42,6 +52,7 @@ export function AppShell({
   navLabel = "Main",
   nav = [],
   current,
+  pages,
   portal,
   search,
   workspace,
@@ -51,8 +62,11 @@ export function AppShell({
 }: AppShellProps) {
   const menu = useRef<HTMLElement>(null);
   useCurrentInView(menu, current);
+  const bar = useRef<HTMLElement>(null);
+  useCurrentInView(bar, pages?.current);
+  const barred = pages && pages.items.length > 1;
   return (
-    <div className="shell">
+    <div className={classes("shell", barred && "with-page-bar")}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -106,6 +120,19 @@ export function AppShell({
             </div>
           )}
         </div>
+        {barred && (
+          <nav className="page-bar" ref={bar} aria-label={`${pages.label} pages`}>
+            <ul>
+              {pages.items.map(({ id, label, href }) => (
+                <li key={id}>
+                  <a href={href} aria-current={id === pages.current ? "page" : undefined}>
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </header>
       <main className="workspace" id="main" tabIndex={-1}>
         {children}

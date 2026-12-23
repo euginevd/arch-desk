@@ -1,12 +1,5 @@
 /* ---------- Audit: the log, and how to find something in it ---------- */
 
-.au-tabs {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 14px;
-}
-
-.au-tabs a,
 .au-kinds button {
   display: inline-flex;
   align-items: center;
@@ -22,12 +15,10 @@
   cursor: pointer;
 }
 
-.au-tabs a:hover,
 .au-kinds button:hover {
   color: var(--ink);
 }
 
-.au-tabs [aria-current],
 .au-kinds [aria-pressed="true"] {
   border-color: var(--line);
   background: var(--bg);

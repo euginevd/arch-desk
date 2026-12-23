@@ -132,30 +132,35 @@ describe("the workspace", () => {
 });
 
 describe("teams and agents", () => {
-  it("lists three teams of five, and switches only the two add-ons", async () => {
+  it("lists three products of five agents, and keeps at least one switched on", async () => {
     const teams = (await call("GET", "/settings/teams")).body as {
       id: string;
-      always: boolean;
       on: boolean;
       agents: unknown[];
     }[];
-    expect(teams.map((t) => [t.id, t.always, t.on, t.agents.length])).toEqual([
-      ["architecture-team", true, true, 5],
-      ["assurance-team", false, true, 5],
-      ["portfolio-team", false, false, 5],
+    expect(teams.map((t) => [t.id, t.on, t.agents.length])).toEqual([
+      ["architecture-team", true, 5],
+      ["assurance-team", true, 5],
+      ["portfolio-team", false, 5],
     ]);
-    expect((await call("PUT", "/settings/teams/architecture-team", { on: false })).status).toBe(
-      404,
-    );
-
     expect((await call("PUT", "/settings/teams/assurance-team", { on: false })).status).toBe(200);
-    expect((await call("GET", "/me", undefined, "p-alex")).body).toMatchObject({ features: [] });
+    expect((await call("GET", "/me", undefined, "p-alex")).body).toMatchObject({
+      features: ["architecture-team"],
+    });
+    // The last one on stays on.
+    expect((await call("PUT", "/settings/teams/architecture-team", { on: false })).status).toBe(
+      409,
+    );
     expect(await latest()).toMatchObject({ by: "Jordan Lee", what: "Turned Assurance Team off" });
     await call("PUT", "/settings/teams/portfolio-team", { on: true });
     expect((await call("GET", "/me", undefined, "p-alex")).body).toMatchObject({
-      features: ["portfolio-team"],
+      features: ["architecture-team", "portfolio-team"],
     });
     expect(await latest()).toMatchObject({ what: "Turned Portfolio Team on" });
+    // With another one on, Architecture can go off, and takes no new designs.
+    await call("PUT", "/settings/teams/architecture-team", { on: false });
+    expect((await call("POST", "/designs", {}, "p-tom")).status).toBe(409);
+    await call("PUT", "/settings/teams/architecture-team", { on: true });
   });
 });
 
@@ -446,7 +451,8 @@ describe("moving to one app", () => {
       { who: "boss", org: "b-org", role: "named_architect" },
       { who: "known", org: "a-org", role: "risk_audit" },
     ]);
-    expect((await old.query("SELECT feature FROM org_features")).rows).toEqual([
+    expect((await old.query("SELECT DISTINCT feature FROM org_features ORDER BY 1")).rows).toEqual([
+      { feature: "architecture-team" },
       { feature: "assurance-team" },
     ]);
     await old.close();

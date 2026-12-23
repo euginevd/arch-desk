@@ -66,6 +66,9 @@ function Details({ rule }: { rule: OneRule }) {
         ))}
       </dl>
       <p className="muted small">To change this rule, its owner edits the file in Git.</p>
+      <p className="small">
+        <a href={href("library")}>See all standards</a>
+      </p>
     </>
   );
 }

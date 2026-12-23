@@ -499,7 +499,7 @@ describe("the questions it suggests", () => {
       }
     }
     const jordan = starters(someone("administrator"), { page: "designs", path: ["D-1001"] });
-    expect(jordan.join(" ")).not.toMatch(/D-1001|sign\?|pattern/);
+    expect(jordan.join(" ")).not.toMatch(/D-1001|sign\?/);
   });
 
   it("fits the page", async () => {

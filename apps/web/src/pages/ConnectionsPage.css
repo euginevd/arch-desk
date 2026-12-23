@@ -1,0 +1,17 @@
+.conn-page {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: 24px;
+  padding: 6px;
+}
+
+.conn-note {
+  margin-top: 16px;
+}
+
+@media (max-width: 900px) {
+  .conn-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

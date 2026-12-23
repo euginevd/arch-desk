@@ -12,7 +12,7 @@ export interface Route {
 /** What used to be in Settings, for an old link. */
 const MOVED: Partial<Record<string, readonly [page: string, ...path: string[]]>> = {
   audit: ["audit"],
-  rules: ["standards", "connection"],
+  rules: ["connections"],
 };
 
 export function parseRoute(hash: string): Route {
@@ -23,6 +23,7 @@ export function parseRoute(hash: string): Route {
   // Go-live's address before its reviews started from a design.
   if (page === "testing") return { page: "go-live", path: path[0] === "reviews" ? path : [] };
   const moved = page === "settings" ? MOVED[path[0] ?? ""] : undefined;
+  if (page === "standards" && path[0] === "connection") return { page: "connections", path: [] };
   if (moved) return { page: moved[0], path: moved.slice(1) };
   return { page: page || "home", path };
 }

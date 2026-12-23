@@ -77,6 +77,27 @@ export async function startDemo(
   if (await loadDemoThreats(db)) log("demo-threats-loaded");
   if (await loadDemoGoLive(db, files)) log("demo-go-live-loaded");
   if (await loadDemoPortfolio(db)) log("demo-portfolio-loaded");
+  if (await startWithArchitecture(db)) log("demo-architecture-only");
+}
+
+/** The demo opens with only Architecture on, once. After that the switches are the administrator's. */
+export async function startWithArchitecture(db: Db): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx.query("SELECT 1 FROM organisations WHERE id = $1 FOR UPDATE", [ORG]);
+    const { rows } = await tx.query(
+      "SELECT 1 FROM audit_log WHERE org_id = $1 AND action = 'demo.architecture-only'",
+      [ORG],
+    );
+    if (rows.length) return false;
+    await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.architecture-only')", [
+      ORG,
+    ]);
+    await tx.query(
+      "DELETE FROM org_features WHERE org_id = $1 AND feature <> 'architecture-team'",
+      [ORG],
+    );
+    return true;
+  });
 }
 
 /**

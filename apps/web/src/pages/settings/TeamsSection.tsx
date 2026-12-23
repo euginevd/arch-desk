@@ -1,4 +1,4 @@
-import { Badge, ErrorNotice, Loading, Panel, Switch } from "@arch-desk/ui";
+import { ErrorNotice, Loading, Panel, Switch } from "@arch-desk/ui";
 import type { Team } from "../../api";
 import { AgentIcon } from "../../components/AgentIcon";
 import type { PageProps } from "../../menu";
@@ -28,16 +28,13 @@ export function TeamsSection({ api, refresh }: PageProps) {
             key={team.id}
             title={team.name}
             actions={
-              team.always ? (
-                <Badge tone="good">Always on</Badge>
-              ) : (
-                <Switch
-                  checked={team.on}
-                  label={team.name}
-                  disabled={busy}
-                  onClick={() => void flip(team)}
-                />
-              )
+              <Switch
+                checked={team.on}
+                label={team.name}
+                // The last one on stays on. The server refuses it too.
+                disabled={busy || (team.on && teams.filter((each) => each.on).length === 1)}
+                onClick={() => void flip(team)}
+              />
             }
           >
             <p className="muted small">{team.does}</p>

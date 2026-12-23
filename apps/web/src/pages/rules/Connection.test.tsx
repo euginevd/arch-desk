@@ -45,7 +45,7 @@ function open(start: Partial<RulesSetUp>, me = JORDAN, fakes: Partial<RulesApi> 
 }
 
 describe("an administrator", () => {
-  it("connects a repo for the first time and syncs it, and can't publish what loads", async () => {
+  it("connects a repo for the first time and syncs it, and can publish what loads", async () => {
     const { user, rules } = open({});
     const repo = await screen.findByRole("textbox", { name: "GitHub repo" });
     expect(screen.getByRole("textbox", { name: "Branch" })).toHaveValue("main");
@@ -63,12 +63,11 @@ describe("an administrator", () => {
     expect(card).toHaveTextContent("None in use yet");
     await user.click(within(card).getByRole("button", { name: "Sync now" }));
     expect(await screen.findByText("Loaded version 1.")).toBeVisible();
-    const fresh = screen.getByRole("region", { name: "Version 1 is waiting for a rules owner" });
+    const fresh = screen.getByRole("region", { name: "Version 1 is ready to check" });
     expect(fresh).toHaveTextContent("No review can start until one is published.");
-    await user.click(within(fresh).getByRole("button", { name: "See what changed" }));
+    await user.click(within(fresh).getByRole("button", { name: "Check and publish" }));
     const panel = await screen.findByRole("dialog", { name: "Version 1" });
-    expect(await within(panel).findByText(/once a rules owner publishes it/)).toBeVisible();
-    expect(within(panel).queryByRole("button", { name: /Publish/ })).toBeNull();
+    expect(await within(panel).findByRole("button", { name: /Publish/ })).toBeVisible();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
   });

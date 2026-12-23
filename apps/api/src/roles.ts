@@ -21,7 +21,7 @@ export const CAN = {
   "designs.read": ["project_team", "named_architect"],
   "designs.submit": ["project_team"],
   // The blank documents people start from. They hold no rules and no work.
-  "templates.read": ["project_team"],
+  "templates.read": ROLES,
   // A project team loads one for its own team, a named architect for any. Whoever loads one submitted
   // it, so someone else signs it.
   "reviews.load": ["project_team", "named_architect"],
@@ -42,7 +42,7 @@ export const CAN = {
   "rules.read": ["project_team", "named_architect", "rules_owner", "administrator"],
   "rules.versions": ["rules_owner", "administrator"],
   "rules.sync": ["rules_owner", "administrator"],
-  "rules.publish": ["rules_owner"],
+  "rules.publish": ["rules_owner", "administrator"],
   "rules.connect": ["administrator"],
   "agents.read": ["named_architect", "administrator"],
   "models.read": ["administrator"],
@@ -74,6 +74,12 @@ export const CAN = {
 } as const satisfies Record<string, readonly Role[]>;
 export type Action = keyof typeof CAN;
 
+/** What only happens while Architecture is on: sending a design in, reviewing it and deciding. */
+export const ARCHITECTURE: ReadonlySet<Action> = new Set<Action>([
+  ...(["designs.submit", "reviews.load", "reviews.carry-on", "findings.ask"] as const),
+  ...(["threat-models.ask", "decisions.edit", "decisions.decide"] as const),
+]);
+
 export const can = (roles: readonly Role[], action: Action): boolean =>
   (CAN[action] as readonly Role[]).some((role) => roles.includes(role));
 
@@ -89,7 +95,7 @@ export const ROLE_WORDS: Record<Role, { name: string; does: string }> = {
   risk_audit: { name: "Risk and audit", does: "Reads signed records and the audit log" },
   administrator: {
     name: "Administrator",
-    does: "Manages people, models and teams. Can't open designs",
+    does: "Runs the platform, the AI and the rules. Reads signed decisions, and can't open designs",
   },
 };
 
