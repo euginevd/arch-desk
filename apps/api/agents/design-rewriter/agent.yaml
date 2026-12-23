@@ -1,0 +1,14 @@
+name: design-rewriter
+version: 1.0.0
+model: claude-haiku-5-5
+thinking: low
+tools: []
+reads:
+  - section
+  - pieces
+  - sofar
+limits:
+  steps: 4
+  outputTokens: 12000
+  totalTokens: 200000
+  minutes: 4

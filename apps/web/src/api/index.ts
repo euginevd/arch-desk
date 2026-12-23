@@ -26,6 +26,7 @@ export type * from "./home";
 export type * from "./messages";
 export type * from "./portfolio";
 export type * from "./review";
+export { originalUrl } from "./review";
 export type * from "./models";
 export type * from "./rules";
 export * from "./decisions";

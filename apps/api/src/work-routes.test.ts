@@ -150,6 +150,7 @@ describe("the five roles", () => {
     "GET /designs": ["project_team", "named_architect"],
     "POST /designs": ["project_team"],
     "GET /designs/:id": ["project_team", "named_architect"],
+    "GET /designs/:id/versions/:version/files/:sha256": ["project_team", "named_architect"],
     "POST /designs/:id/versions": ["project_team"],
     "POST /designs/:id/carry-on": ["named_architect"],
     "POST /designs/:id/threat-model": ["named_architect"],
@@ -269,6 +270,10 @@ describe("the five roles", () => {
         "POST /drafts/:id/findings/:finding/fix",
         "POST /drafts/:id/findings/:finding/pass",
         "POST /drafts/:id/found",
+        "POST /drafts/:id/rewrite",
+        "GET /drafts/:id/original/:section",
+        "GET /drafts/:id/left/:at",
+        "PUT /drafts/:id/left/:at",
         "PUT /drafts/:id/sections/:section",
         "POST /drafts/:id/send",
       ].map((route) => [route, ["project_team"] as Role[]]),
@@ -470,7 +475,9 @@ describe("taking in a design", () => {
       /isn't that kind of picture/,
     );
     expect((await t.send("p-tom", { "a.md": "x".repeat(10_100_000) })).status).toBe(413);
-    expect((await t.send("p-tom", { "a.md": "x".repeat(400_001) })).body.error).toMatch(/too long/);
+    expect((await t.send("p-tom", { "a.md": "x".repeat(400_001) })).body.error).toMatch(
+      /pages long/,
+    );
   });
 
   it("stays shut without the demo's sign-in", async () => {

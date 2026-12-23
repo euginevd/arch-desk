@@ -8865,12 +8865,12 @@ function $constructor(name, initializer3, proto, params) {
     inst._zod.traits.add(name);
     initializer3(inst, def);
     if (initialized) {
-      const own2 = Object.getPrototypeOf(inst);
+      const own3 = Object.getPrototypeOf(inst);
       const ctorProto = inst._zod.constr.prototype;
-      let up = own2;
+      let up = own3;
       while (up && up !== ctorProto)
         up = Object.getPrototypeOf(up);
-      const target = up ?? own2;
+      const target = up ?? own3;
       if (!initialized.has(target)) {
         initialized.add(target);
         members(target, protoMembers);
@@ -12228,20 +12228,20 @@ function leafPattern(schema) {
     return "(?!)";
   if (minimum !== void 0 || maximum !== void 0)
     return string({ minimum, maximum }).source;
-  const own2 = schema._zod.pattern;
-  return (isInt && own2 === number ? integer : own2)?.source;
+  const own3 = schema._zod.pattern;
+  return (isInt && own3 === number ? integer : own3)?.source;
 }
 function partPattern(schema) {
   const def = schema._zod.def;
-  const own2 = schema._zod.pattern?.source;
+  const own3 = schema._zod.pattern?.source;
   const inner = def.innerType ?? schema._zod.innerType;
   if (inner) {
     const before = inner._zod.pattern?.source;
     const after2 = partPattern(inner);
-    if (own2 && before && after2 && after2 !== before) {
-      return own2.replace(cleanRegex(before), () => cleanRegex(after2));
+    if (own3 && before && after2 && after2 !== before) {
+      return own3.replace(cleanRegex(before), () => cleanRegex(after2));
     }
-    return own2;
+    return own3;
   }
   if (def.options) {
     const sources = def.options.map(partPattern);
@@ -19746,7 +19746,13 @@ var SourceSchema = external_exports.discriminatedUnion("kind", [
   external_exports.strictObject({
     kind: external_exports.literal("document"),
     files: external_exports.array(external_exports.string().min(1)).min(1),
-    sha256: external_exports.string().regex(/^[0-9a-f]{64}$/)
+    sha256: external_exports.string().regex(/^[0-9a-f]{64}$/),
+    /** The version of the solution design template it's in, such as 1.0. */
+    template: external_exports.string().max(20).optional(),
+    /** Desk wrote it into the template from the files, which are the record of what was sent. */
+    rewritten: external_exports.literal(true).optional(),
+    /** The person who sent it said it's correct. */
+    confirmed: external_exports.literal(true).optional()
   }),
   external_exports.strictObject({
     kind: external_exports.literal("diagram"),
@@ -20713,12 +20719,12 @@ function withoutTemplate(text2) {
     }
   }
   if (!changed) return text2;
-  const own2 = kept.filter((line, i) => {
+  const own3 = kept.filter((line, i) => {
     if (!OWN_HEADINGS.has(plain(line))) return true;
     const next = kept.slice(i + 1).find((each) => each.trim());
     return next !== void 0 && !isHeading(next);
   });
-  return own2.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return own3.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 // packages/checks/src/intake.ts
@@ -21003,6 +21009,10 @@ var decode3 = (bytes, name) => {
     throw new Unreadable(`${name} isn't plain text. Save it as UTF-8 and send it again.`);
   }
 };
+function tooLong(what, length) {
+  const pages = (of) => String(Math.round(of / 3e3));
+  return `${what} is about ${pages(length)} pages long, and the most is about ${pages(DESIGN_LIMITS.text)}. Leave out what isn't about the design, such as test results or minutes, and send it again.`;
+}
 function readDesignFile(name, bytes) {
   checkFile(name, bytes);
   const found = read(name, bytes);
@@ -21011,9 +21021,7 @@ function readDesignFile(name, bytes) {
     text: found.text.replaceAll("\0", "").replace(new RegExp("\\p{Surrogate}", "gu"), "\uFFFD")
   };
   if (file3.text.length > DESIGN_LIMITS.text) {
-    throw new Unreadable(
-      `${name} is too long to review as one design. Send only the design itself.`
-    );
+    throw new Unreadable(tooLong(name, file3.text.length));
   }
   return file3;
 }
@@ -21274,13 +21282,13 @@ var letters = (size, colour, { bold = false, family = "" } = {}) => `${family &&
 var space = (before, after2, line = 276) => `<w:spacing w:before="${String(before)}" w:after="${String(after2)}" w:line="${String(line)}" w:lineRule="auto"/>`;
 var edge = (side, colour, size = 4, gap = 0, kind = "single") => `<w:${side} w:val="${kind}" w:sz="${String(size)}" w:space="${String(gap)}" w:color="${colour}"/>`;
 var fill = (colour) => `<w:shd w:val="clear" w:color="auto" w:fill="${colour}"/>`;
-var paragraph = (id2, name, own2, words2, next = "") => `<w:style w:type="paragraph" ${/^(heading|List)/.test(name) ? "" : 'w:customStyle="1" '}w:styleId="${id2}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/>${next && `<w:next w:val="${next}"/>`}<w:qFormat/><w:pPr>${own2}</w:pPr><w:rPr>${words2}</w:rPr></w:style>`;
+var paragraph = (id2, name, own3, words2, next = "") => `<w:style w:type="paragraph" ${/^(heading|List)/.test(name) ? "" : 'w:customStyle="1" '}w:styleId="${id2}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/>${next && `<w:next w:val="${next}"/>`}<w:qFormat/><w:pPr>${own3}</w:pPr><w:rPr>${words2}</w:rPr></w:style>`;
 var character = (id2, name, words2) => `<w:style w:type="character" w:customStyle="1" w:styleId="${id2}"><w:name w:val="${name}"/><w:rPr>${words2}</w:rPr></w:style>`;
 var table = (id2, borders, padding, rest = "") => `<w:style w:type="table" w:customStyle="1" w:styleId="${id2}"><w:name w:val="${id2}"/><w:tblPr><w:tblBorders>${borders}</w:tblBorders><w:tblCellMar><w:top w:w="${String(padding)}" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="${String(padding)}" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr>${rest}</w:style>`;
-var heading = (level, own2, words2) => paragraph(
+var heading = (level, own3, words2) => paragraph(
   `Heading${String(level)}`,
   `heading ${String(level)}`,
-  `<w:keepNext/><w:keepLines/>${own2}<w:outlineLvl w:val="${String(level - 1)}"/>`,
+  `<w:keepNext/><w:keepLines/>${own3}<w:outlineLvl w:val="${String(level - 1)}"/>`,
   words2,
   "Normal"
 );
@@ -21550,6 +21558,10 @@ function jumble(word) {
   return `${word.slice(0, 1)}${sorted}${word.slice(-1)}`;
 }
 
+// packages/checks/src/rewrite.ts
+var own2 = new Map(OUTLINE.map(({ id: id2, heading: heading2 }) => [heading2.toLowerCase(), id2]));
+var WORDS2 = "two three four five six seven eight nine ten eleven twelve".split(" ");
+
 // packages/checks/src/markings.ts
 var MARKINGS = ["public", "internal", "confidential", "restricted"];
 var MEANS = {
@@ -21810,7 +21822,7 @@ ${skill.body}`);
     system,
     skills: skills.map(({ name: name2, description }) => ({ name: name2, description })),
     jobs: Object.fromEntries(
-      Object.entries(jobs).map(([job, own2]) => [job, { ...own2, prompt: words2(job).join("\n\n") }])
+      Object.entries(jobs).map(([job, own3]) => [job, { ...own3, prompt: words2(job).join("\n\n") }])
     ),
     changelog,
     hash: sha2562(files),
@@ -22457,10 +22469,10 @@ function planSchema(rules) {
 }
 function complete(plan, rules) {
   return ARCHITECTS.map((agent2) => {
-    const own2 = plan.architects.find((each) => each.agent === agent2);
-    const has = new Set(own2?.rules);
+    const own3 = plan.architects.find((each) => each.agent === agent2);
+    const has = new Set(own3?.rules);
     const checks = rules.filter(({ id: id2, type }) => has.has(id2) || USUAL[type] === agent2);
-    return { agent: agent2, rules: checks.map((rule) => rule.id), focus: own2?.focus ?? "" };
+    return { agent: agent2, rules: checks.map((rule) => rule.id), focus: own3?.focus ?? "" };
   });
 }
 var highest = (findings) => findings.reduce((level, each) => higher(level, each.level), "low");
@@ -22509,8 +22521,8 @@ function joinSchema(given) {
     const twice = used.filter((ref, i) => used.indexOf(ref) !== i);
     if (twice.length) say("groups", `These are in two groups: ${twice.join(", ")}.`);
     for (const group of join10.groups) {
-      const own2 = group.findings.flatMap((ref) => levels.get(ref) ?? []);
-      if (highest(own2) === "medium" && !group.condition)
+      const own3 = group.findings.flatMap((ref) => levels.get(ref) ?? []);
+      if (highest(own3) === "medium" && !group.condition)
         say("groups", `"${group.title}" is medium, so it needs a condition.`);
     }
     const answered = join10.earlier.map((each) => each.id);
@@ -22557,9 +22569,9 @@ function draftFrom(given) {
   const conditions = [];
   const idOf = /* @__PURE__ */ new Map();
   const findings = join10.groups.map((group) => {
-    const own2 = group.findings.flatMap((ref) => byRef.get(ref) ?? []);
-    const level = highest(own2);
-    const top = own2.filter((each) => each.level === level);
+    const own3 = group.findings.flatMap((ref) => byRef.get(ref) ?? []);
+    const level = highest(own3);
+    const top = own3.filter((each) => each.level === level);
     const lead = top.find((each) => each.evidence.kind === "quoted") ?? top[0];
     if (!lead) throw new Error("A group has no finding");
     const id2 = group.findings.map((ref) => kept.get(ref)).find(Boolean) ?? newId();
@@ -22577,8 +22589,8 @@ function draftFrom(given) {
       level,
       why: group.why,
       fix: group.fix,
-      raisedBy: [...new Set(own2.map((each) => each.by))],
-      reasons: own2.map(({ by, level: level2, why, evidence: evidence2 }) => ({ agent: by, level: level2, why, evidence: evidence2 })),
+      raisedBy: [...new Set(own3.map((each) => each.by))],
+      reasons: own3.map(({ by, level: level2, why, evidence: evidence2 }) => ({ agent: by, level: level2, why, evidence: evidence2 })),
       status: "open",
       fixedAt: null,
       exceptionId: null

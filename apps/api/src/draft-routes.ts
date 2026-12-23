@@ -1,10 +1,11 @@
-import { DESIGN_LIMITS, intake, SECTION_IDS, wordFile } from "@arch-desk/checks";
+import { DESIGN_LIMITS, intake, tooLong, SECTION_IDS, wordFile } from "@arch-desk/checks";
 import { z } from "zod";
 import { readFiles } from "./design-routes.ts";
 import { DesignRefused, designs, sha256 } from "./designs.ts";
 import { drafts, startedFrom } from "./drafts.ts";
 import { inputGate } from "./gate.ts";
 import { spend } from "./limits.ts";
+import { rewrittenByCode } from "./rewrite.ts";
 import type { Worker } from "./roles.ts";
 import { WORD_TYPE } from "./template-routes.ts";
 import { BadBody, check, json, type On, param, Words, type WorkContext } from "./work.ts";
@@ -30,7 +31,7 @@ const SectionSchema = z
   .enum(SECTION_IDS as [string, ...string[]])
   .transform((id) => id as (typeof SECTION_IDS)[number]);
 const WriteSchema = z.union([
-  z.strictObject({ text: Words(8000) }),
+  z.strictObject({ text: Words(60_000) }),
   z.strictObject({ right: z.literal(true) }),
   z.strictObject({ again: z.literal(true) }),
   z.strictObject({ notKnown: z.literal(true), note: Words(1000).optional() }),
@@ -54,6 +55,7 @@ const ItemSchema = z.union([
 ]);
 const FixSchema = z.strictObject({ said: Words(4000).nullable().default(null) });
 const PassSchema = z.strictObject({ to: z.string().min(1).max(64), question: Words(1000) });
+const PieceNumber = z.coerce.number().int().min(0).max(1_000_000);
 const FindingId = z.string().regex(/^F-\d{2,3}$/, "Give a finding's id.");
 
 interface Sending {
@@ -71,6 +73,24 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
     if (!own) throw new BadBody(team ? "You're not on that team." : "You're not on a team yet.");
     return own.id;
   };
+
+  /**
+   * Gets a document that was sent in into the template. One that follows it already goes in as it is,
+   * with no AI. For any other, Desk is asked, and when it can't the document stays as it was sent.
+   */
+  async function intoTemplate(c: WorkContext, id: string) {
+    const worker = c.get("worker");
+    const now = await store.view(worker, id);
+    const words = await store.words(worker, id);
+    // Once they've put a finding right in it, it stays as they have it.
+    const started = now.resolve.some((each) => each.is === "done");
+    if (now.found.length || now.rewrite || started || !words.trim()) return now;
+    const kept = rewrittenByCode(words);
+    if (kept) return store.keep(worker, id, kept);
+    if (!now.asking.open) return now;
+    await spend(deps.db, "drafts", worker.id);
+    return store.restyle(worker, id);
+  }
 
   /** Asks Desk for the gaps when it can, and says nothing when it can't: the person writes them. */
   async function fill(c: WorkContext, id: string, said: string | null = null) {
@@ -139,7 +159,7 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
       const marking = await gate.marking(worker, read);
       const start = startedFrom(read);
       if (start.body.length > DESIGN_LIMITS.text) {
-        throw new BadBody("That's too long to review as one design. Send only the design itself.");
+        throw new BadBody(tooLong("That", start.body.length));
       }
       if (!start.body) throw new BadBody("There's nothing in there to read.");
       from = { ...start, marking, files: await keep() };
@@ -151,6 +171,7 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
     );
     // Working through findings starts with the findings. Desk writes when it's asked to.
     if (input.fromDesign) return c.json(await store.view(worker, id), 201);
+    if (form) return c.json(await intoTemplate(c, id), 201);
     return c.json(await fill(c, id, input.said || null), 201);
   });
 
@@ -189,8 +210,28 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
     const { ids, how } = check(FoundSchema, await json(c));
     const id = param(c, "id");
     const now = await store.settle(c.get("worker"), id, ids, how);
-    // With nothing left to sort out, Desk can start on the gaps.
-    return c.json(now.found.length || now.turns.length ? now : await fill(c, id));
+    // With nothing left to sort out, Desk can read it.
+    return c.json(now.found.length || now.turns.length ? now : await intoTemplate(c, id));
+  });
+
+  on("POST", "/drafts/:id/rewrite", "designs.submit", async (c) => {
+    const worker = c.get("worker");
+    await spend(deps.db, "drafts", worker.id);
+    return c.json(await store.restyle(worker, param(c, "id")), 202);
+  });
+  // Their own words, to read beside Desk's.
+  on("GET", "/drafts/:id/original/:section", "designs.submit", async (c) => {
+    const section = check(SectionSchema, param(c, "section"));
+    return c.json(await store.original(c.get("worker"), param(c, "id"), { section }));
+  });
+  on("GET", "/drafts/:id/left/:at", "designs.submit", async (c) => {
+    const left = check(PieceNumber, param(c, "at"));
+    return c.json(await store.original(c.get("worker"), param(c, "id"), { left }));
+  });
+  on("PUT", "/drafts/:id/left/:at", "designs.submit", async (c) => {
+    const at = check(PieceNumber, param(c, "at"));
+    const { section } = check(z.strictObject({ section: SectionSchema }), await json(c));
+    return c.json(await store.putBack(c.get("worker"), param(c, "id"), at, section));
   });
 
   on("PUT", "/drafts/:id/findings/:finding", "designs.submit", async (c) => {
@@ -241,7 +282,9 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
 
   on("POST", "/drafts/:id/send", "designs.submit", async (c) => {
     const worker = c.get("worker");
-    const { draft, text, steering } = await store.submission(worker, param(c, "id"));
+    // Nothing goes without their word that it's right. The audit log keeps it, with what they read.
+    check(z.strictObject({ correct: z.literal(true) }), await json(c));
+    const { draft, text, template, steering } = await store.submission(worker, param(c, "id"));
     const found = intake([{ name: "design.md", text }]);
     if (found.missing.length) {
       throw new DesignRefused(
@@ -250,7 +293,7 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
       );
     }
     if (found.text.length > DESIGN_LIMITS.text) {
-      throw new BadBody("That's too long to review as one design.");
+      throw new BadBody(tooLong("It", found.text.length));
     }
     await countReview(c, []);
     await store.claimFixes(worker, draft);
@@ -260,6 +303,9 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
         kind: "document" as const,
         files: draft.files.length ? draft.files.map((file) => file.name) : [`SD ${draft.name}.md`],
         sha256: sha256(found.text),
+        confirmed: true as const,
+        ...(draft.rewrite && { rewritten: true as const }),
+        ...(template && { template }),
       },
       files: draft.files,
       stage: "design" as const,

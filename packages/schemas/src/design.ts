@@ -11,6 +11,12 @@ export const SourceSchema = z.discriminatedUnion("kind", [
     kind: z.literal("document"),
     files: z.array(z.string().min(1)).min(1),
     sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    /** The version of the solution design template it's in, such as 1.0. */
+    template: z.string().max(20).optional(),
+    /** Desk wrote it into the template from the files, which are the record of what was sent. */
+    rewritten: z.literal(true).optional(),
+    /** The person who sent it said it's correct. */
+    confirmed: z.literal(true).optional(),
   }),
   z.strictObject({
     kind: z.literal("diagram"),

@@ -411,6 +411,13 @@ export function designs(db: Db) {
       version,
       missing: s.missing,
     });
+    if (s.source.kind === "document" && s.source.confirmed) {
+      await audit(tx, s.byId, orgId, "design.confirm", {
+        design: designId,
+        version,
+        sha256: sha256(s.text),
+      });
+    }
   }
 
   async function findings(from: Db, reviewId: string): Promise<Finding[]> {

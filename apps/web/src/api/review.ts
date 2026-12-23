@@ -238,7 +238,13 @@ export const DesignPageSchema = z.object({
   add: z.array(z.string()),
   stage: z.enum(["idea", "design", "build"]),
   source: z.discriminatedUnion("kind", [
-    z.object({ kind: z.enum(["document", "diagram"]), files: z.array(z.string()) }),
+    z.object({
+      kind: z.enum(["document", "diagram"]),
+      files: z.array(z.string()),
+      template: z.string().optional(),
+      rewritten: z.boolean().optional(),
+      confirmed: z.boolean().optional(),
+    }),
     z.object({
       kind: z.literal("repo"),
       repo: z.string(),
@@ -247,6 +253,8 @@ export const DesignPageSchema = z.object({
     }),
   ]),
   sections: z.array(SectionSchema),
+  /** What was sent in, as it came. */
+  files: z.array(z.object({ name: z.string(), sha256: z.string() })).default([]),
   /** What a named architect should know before they sign. null for anyone else. */
   notices: z
     .object({
@@ -504,3 +512,7 @@ export function createReview(call: Call) {
   };
 }
 export type ReviewApi = ReturnType<typeof createReview>;
+
+/** A plain link: the browser saves the file as it was sent. */
+export const originalUrl = (id: string, version: number, sha256: string) =>
+  `/api/work${at("/designs", id, "versions", String(version), "files", sha256)}`;

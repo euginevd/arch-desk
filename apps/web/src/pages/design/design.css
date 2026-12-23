@@ -515,6 +515,22 @@
   overflow-wrap: anywhere;
 }
 
+/* What was sent in, as it came, and who confirmed this version. */
+.design-origin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: -8px 0 14px;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.design-origin a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .design-part {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 230px;

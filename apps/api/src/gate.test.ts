@@ -120,7 +120,9 @@ describe("a confidential marking", () => {
     }
     const lowered = { route: "anthropic", highest: "internal" };
     await app.call(JORDAN, "PUT", "/settings/markings", lowered);
-    const sent = await app.call<{ error: string }>(SAM, "POST", `/drafts/${body.id}/send`);
+    const sent = await app.call<{ error: string }>(SAM, "POST", `/drafts/${body.id}/send`, {
+      correct: true,
+    });
     expect(sent.status).toBe(409);
     expect(sent.body.error).toMatch(/only documents up to Internal/);
   });

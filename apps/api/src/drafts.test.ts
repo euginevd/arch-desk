@@ -5,9 +5,11 @@ import * as good from "@arch-desk/schemas/samples";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "./db.ts";
 import type { DesignPage } from "./design-view.ts";
-import { designs } from "./designs.ts";
+import { designs, sha256 } from "./designs.ts";
 import type { Asked, DraftView } from "./drafts.ts";
 import { fixSchema } from "./draft-writer.ts";
+import { engineStatus } from "./jobs.ts";
+import type { Rewrite } from "./rewrite.ts";
 import type { Loop } from "./loop.ts";
 import type { ToResolve } from "./resolve.ts";
 import { testDb } from "./testing.ts";
@@ -16,6 +18,8 @@ import { engine, workApp } from "./testing-work.ts";
 
 const ORG = "health-assist";
 const SAM = "p-tom";
+/** What they say when they send it. */
+const CORRECT = { correct: true };
 const CASEY = "p-casey";
 const ALEX = "p-alex";
 let db: Db;
@@ -50,6 +54,10 @@ const upload = async (text: string, fields: Record<string, string> = {}) => {
   form.append("files", new File([text], "SD alert-triage.md"));
   return start(form);
 };
+/** Until the engine has checked in, Desk says it can't write. */
+async function ready() {
+  while (!(await engineStatus(db)).running) await new Promise((next) => setTimeout(next, 5));
+}
 /** The draft once Desk has finished writing. */
 async function written(id: string): Promise<DraftView> {
   for (let i = 0; i < 300; i++) {
@@ -118,7 +126,9 @@ describe("a new draft", () => {
       ["DELETE", ""],
       ["POST", "/send"],
     ] as const) {
-      expect((await call(method, `/drafts/${id}${path}`, undefined, CASEY)).status).toBe(404);
+      expect(
+        (await call(method, `/drafts/${id}${path}`, path ? CORRECT : undefined, CASEY)).status,
+      ).toBe(404);
     }
   });
 });
@@ -128,7 +138,7 @@ describe("an upload", () => {
     const draft = await upload(WHOLE, { name: "Alert triage" });
     expect(state(draft, "data")).toBe("in-document");
     expect(state(draft, "hosting")).toBe("empty");
-    expect((await call("POST", `/drafts/${draft.id}/send`)).status).toBe(409);
+    expect((await call("POST", `/drafts/${draft.id}/send`, CORRECT)).status).toBe(409);
     await call("PUT", `/drafts/${draft.id}/sections/hosting`, { text: "In the Sydney region." });
     for (const each of ["security", "availability", "cost", "decisions", "exceptions"]) {
       await call("PUT", `/drafts/${draft.id}/sections/${each}`, { notKnown: true });
@@ -140,6 +150,7 @@ describe("an upload", () => {
       SAM,
       "POST",
       `/drafts/${draft.id}/send`,
+      CORRECT,
     );
     expect(sent.status).toBe(201);
     expect(sent.body.missing).toEqual([]);
@@ -178,13 +189,227 @@ describe("an upload", () => {
     for (const each of ["hosting", "security", "availability", "cost", "decisions", "exceptions"]) {
       await call("PUT", `${path}/sections/${each}`, { notKnown: true });
     }
-    expect((await call("POST", `${path}/send`)).status).toBe(409);
+    expect((await call("POST", `${path}/send`, CORRECT)).status).toBe(409);
     const ids = opened.found.map((each) => each.id);
     expect((await call("POST", `${path}/found`, { ids, how: "fine" })).body.found).toEqual([]);
-    const sent = await app.call<{ id: string }>(SAM, "POST", `${path}/send`);
+    const sent = await app.call<{ id: string }>(SAM, "POST", `${path}/send`, CORRECT);
     expect(sent.status).toBe(201);
     const page = await app.call<DesignPage>(ALEX, "GET", `/designs/${sent.body.id}`);
     expect(page.body.notices?.steering).toEqual([{ quote: words, hidden: true }]);
+  });
+});
+
+describe("the rewrite", () => {
+  const OWN = `# AML agents, high level design
+
+## 1 Background
+
+Analysts at the bank read 3,000 alerts a day by hand.
+
+## 2 Information
+
+Customer names and account numbers are kept in Sydney for seven years.
+
+### Flow
+
+\`\`\`mermaid
+flowchart LR
+  alerts --> agent
+\`\`\`
+
+## 3 Integration
+
+The case system holds every alert, and Dana Wu owns it.
+
+## 4 Meeting notes
+
+The team met on Tuesday and had cake.
+`;
+  /** Sorts by the heading, and copies what it's given. `spoil` is what it adds to each section. */
+  let reads = 0;
+  const desk = (spoil = () => "", keep = (text: string) => text) => {
+    reads = 0;
+    loop = engine(
+      db,
+      () => ({}),
+      [RULE],
+      (given) => {
+        reads += 1;
+        const all = JSON.parse(given.part("pieces")) as {
+          piece: number;
+          under: string;
+          text: string;
+        }[];
+        if (given.prompt.includes('name="sofar"')) {
+          const before = given.part("sofar").replace("Nothing yet.", "");
+          const text = `${before}\n\n${all.map((each) => keep(each.text)).join(" ")}${spoil()}`;
+          return [{ tool: "submit", input: { answer: { text, left: [] } } }];
+        }
+        const goes = (under: string) =>
+          /Background/.test(under)
+            ? "summary"
+            : /Information/.test(under)
+              ? "data"
+              : /Integration/.test(under)
+                ? "systems"
+                : null;
+        const owner = all.find((each) => each.text.includes("Dana Wu"));
+        return [
+          {
+            tool: "submit",
+            input: {
+              answer: {
+                places: all.map(({ piece, under }) => {
+                  const to = goes(under);
+                  return {
+                    ...{ first: piece, last: piece, to: to ? [to] : [] },
+                    why: to ? null : "not-design",
+                  };
+                }),
+                details: {
+                  businessOwner: owner ? { value: "Dana Wu", piece: owner.piece } : null,
+                  ...{ technicalOwner: null, goLive: null },
+                },
+              },
+            },
+          },
+        ];
+      },
+    );
+  };
+
+  it("puts their own layout into the template, and says what moved and what was left out", async () => {
+    desk();
+    await ready();
+    const { id } = await upload(OWN, { name: "AML agents", aiSystem: "true" });
+    const draft = await written(id);
+    expect(draft.turns).toMatchObject([{ rewrites: true, status: "done" }]);
+    const data = draft.sections.find((each) => each.id === "data");
+    expect(data).toMatchObject({
+      state: "done",
+      was: { under: ["2 Information"], moved: true, reworded: true },
+    });
+    // A diagram is carried over as it is.
+    expect(draft.sections.find((each) => each.id === "diagram")?.text).toContain(
+      "alerts --> agent",
+    );
+    expect(draft.rewrite?.left).toMatchObject([
+      { under: "4 Meeting notes", why: expect.stringContaining("Not about the design") as string },
+    ]);
+    expect(state(draft, "cost")).toBe("empty");
+    const mine = await app.call(SAM, "GET", `/drafts/${id}/original/data`);
+    expect(mine.body).toEqual([
+      {
+        under: "2 Information",
+        text: "Customer names and account numbers are kept in Sydney for seven years.",
+      },
+    ]);
+    // Nothing of it stays in the queue.
+    expect((await db.query("SELECT 1 FROM job_steps")).rows).toEqual([]);
+    const file = await app.call(SAM, "GET", `/drafts/${id}/document/markdown`);
+    expect(file.text).toMatch(/^# Solution design: AML agents\n\n<!-- Template: .* v1\.0 -->/);
+    expect(file.text).toContain("| Business owner | Dana Wu |");
+
+    const at = draft.rewrite?.left[0]?.at ?? -1;
+    const back = await call("PUT", `/drafts/${id}/left/${String(at)}`, { section: "decisions" });
+    expect(back.body.rewrite?.left).toEqual([]);
+    expect(back.body.sections.find((each) => each.id === "decisions")?.text).toContain("cake");
+  });
+
+  it("reads a document of about 100 pages in parts, and accounts for every bit of it", async () => {
+    // The stand-in keeps short parts, and drops the long ones without saying so.
+    desk(undefined, (text) => (text.length < 1200 ? text : ""));
+    await ready();
+    const topics = ["Background", "Information", "Integration", "Meeting notes"];
+    const pages = Array.from({ length: 100 }, (_, page) => {
+      const says = `Page ${String(page)} covers ledger${String(page)} and queue${String(page)}. `;
+      const topic = topics[page % 4] ?? "";
+      return `## ${String(page + 1)} ${topic}\n\n${says.repeat(10)}\n\n${`Detail${String(page)} is long. `.repeat(100)}`;
+    });
+    const text = `# AML agents\n\n${pages.join("\n\n")}\n`;
+    expect(text.length).toBeGreaterThan(200_000);
+    const { id } = await upload(text, { name: "AML agents" });
+    const draft = await written(id);
+    expect(draft.turns).toMatchObject([{ status: "done" }]);
+    expect(reads).toBeGreaterThan(5);
+    const { rewrite } = (
+      await db.query<{ rewrite: Rewrite }>("SELECT rewrite FROM solution_drafts")
+    ).rows[0] as { rewrite: Rewrite };
+    const kept = draft.sections.map((each) => each.text ?? "").join("\n");
+    const left = rewrite.left.map((each) => each.text).join("\n");
+    for (let page = 0; page < 100; page++) {
+      expect(`${kept}\n${left}`).toContain(`ledger${String(page)} `);
+      expect(left).toContain(`Detail${String(page)} is long`);
+    }
+    // Parts nobody owned up to dropping are marked for a look.
+    expect(draft.rewrite?.left.filter((each) => each.look).length).toBeGreaterThan(0);
+  }, 30_000);
+
+  it("goes only once they say it's correct, and the log keeps what they read", async () => {
+    desk();
+    await ready();
+    const { id } = await upload(OWN, { name: "AML agents", aiSystem: "true" });
+    await written(id);
+    for (const each of ["hosting", "security", "availability", "cost", "decisions", "exceptions"]) {
+      await call("PUT", `/drafts/${id}/sections/${each}`, { notKnown: true });
+    }
+    expect((await call("POST", `/drafts/${id}/send`, {})).status).toBe(400);
+    const sent = await app.call<{ id: string }>(SAM, "POST", `/drafts/${id}/send`, CORRECT);
+    expect(sent.status).toBe(201);
+    const now = await designs(db).version(ORG, sent.body.id);
+    expect(now?.source).toMatchObject({ confirmed: true, rewritten: true, template: "1.0" });
+    const { rows } = await db.query(
+      "SELECT actor_id, detail FROM audit_log WHERE action = 'design.confirm'",
+    );
+    const detail = { design: sent.body.id, version: 1, sha256: sha256(now?.text ?? "") };
+    expect(rows).toEqual([{ actor_id: SAM, detail }]);
+    // What they sent is still attached, as it came.
+    const at = `/designs/${sent.body.id}`;
+    const [file] = (await app.call<DesignPage>(ALEX, "GET", at)).body.files;
+    const original = await app.call(ALEX, "GET", `${at}/versions/1/files/${file?.sha256 ?? ""}`);
+    expect(original.text).toBe(OWN);
+    expect((await app.call(ALEX, "GET", `${at}/versions/1/files/x`)).status).toBe(404);
+  });
+
+  it("takes something private out of the copy of what they sent too", async () => {
+    desk();
+    const { id } = await upload(OWN, { name: "AML agents" });
+    await written(id);
+    await call("PUT", `/drafts/${id}/sections/security`, {
+      text: "The password is hunter2-Zebra-99!",
+    });
+    const { found } = (await call("GET", `/drafts/${id}`)).body;
+    expect(found.length).toBeGreaterThan(0);
+    const ids = found.map((each) => each.id);
+    const now = await call("POST", `/drafts/${id}/found`, { ids, how: "remove" });
+    expect(now.body.found).toEqual([]);
+    // It was only in what they typed, so their file stays.
+    expect(now.body.files).toEqual(["SD alert-triage.md"]);
+    expect(now.body.turns).toHaveLength(1);
+  });
+
+  it("turns down a number nobody wrote, and leaves the document as it was", async () => {
+    desk(() => " It costs $90,000.");
+    await ready();
+    const { id } = await upload(OWN, { name: "AML agents" });
+    const draft = await written(id);
+    expect(draft.turns).toMatchObject([
+      { status: "failed", problem: expect.stringContaining("send it as it is") as string },
+    ]);
+    expect(draft.rewrite).toBeNull();
+    expect((await call("POST", `/drafts/${id}/rewrite`)).status).toBe(202);
+  });
+
+  it("needs no AI for a document that follows the template already", async () => {
+    const text =
+      "# Solution design: AML agents\n\n## Summary\n\nIt sorts alerts.\n\n## Data\n\nNames.\n";
+    const draft = await upload(text, { name: "AML agents" });
+    expect(draft.turns).toEqual([]);
+    expect(draft.rewrite?.left).toEqual([]);
+    expect(draft.sections[0]).toMatchObject({
+      text: "It sorts alerts.",
+      was: { moved: false, reworded: false },
+    });
   });
 });
 
@@ -265,7 +490,12 @@ describe("resolving the findings", () => {
     const { design, draft, path } = await resolving();
     await call("PUT", `${path}/F-02`, { accept: FIXED });
     await call("PUT", `${path}/F-01`, { notKnown: "Finance decides in May." });
-    const sent = await app.call<{ version: number }>(SAM, "POST", `/drafts/${draft.id}/send`);
+    const sent = await app.call<{ version: number }>(
+      SAM,
+      "POST",
+      `/drafts/${draft.id}/send`,
+      CORRECT,
+    );
     expect(sent.body.version).toBe(2);
     const now = await designs(db).version(ORG, design);
     expect(now?.text).toContain(FIXED);

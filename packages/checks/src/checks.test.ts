@@ -219,6 +219,8 @@ describe("a file made to be slow or huge", () => {
   });
 
   it("is turned away when it's longer than a design can be", () => {
-    expect(() => readDesignFile("long.md", bytes("a ".repeat(300_000)))).toThrow(/too long/);
+    expect(() => readDesignFile("long.md", bytes("a ".repeat(300_000)))).toThrow(
+      /about 200 pages long, and the most is about 133/,
+    );
   });
 });

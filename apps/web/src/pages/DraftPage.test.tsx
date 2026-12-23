@@ -32,6 +32,7 @@ it("asks one thing at a time, and keeps what they said if it didn't go", async (
         turns: [
           {
             ...{ id: "t", section: null, finding: null, said: "It sorts alerts", problem: null },
+            ...{ rewrites: false, progress: null },
             ...{ status: "done", wrote: ["summary"], ask: "Where does it run?" },
           },
         ],
@@ -101,6 +102,11 @@ it("is sent once it's ready", async () => {
   );
   expect(await screen.findByText("Everything's ready. Submit it when you are.")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Submit for review" }));
+  // Not until they've said it's right.
+  const ask = within(await screen.findByRole("dialog", { name: "Submit AML alert triage?" }));
+  expect(ask.getByRole("button", { name: "Submit for review" })).toBeDisabled();
+  await user.click(ask.getByRole("checkbox", { name: /I've read this and it's correct/ }));
+  await user.click(ask.getByRole("button", { name: "Submit for review" }));
   expect(await screen.findByRole("dialog", { name: "Your design is in" })).toBeVisible();
   expect(send).toHaveBeenCalledOnce();
 });
@@ -167,4 +173,64 @@ it("can be left as not known yet, and says that a high one holds up the signatur
   await user.click(screen.getByRole("button", { name: "Mark it not known yet" }));
   expect(settleFinding).toHaveBeenCalledWith("a", "F-01", { notKnown: null });
   expect(await screen.findByText(/1 high finding still stands/)).toBeVisible();
+});
+
+const wasIn = (under: string[], moved: boolean, reworded: boolean) => ({ under, moved, reworded });
+const rewritten = () =>
+  aDraft({
+    files: ["AML HLD.docx"],
+    sections: [
+      aSection({
+        ...{ state: "done", text: "It sorts alerts.", by: "desk" },
+        was: wasIn(["Background"], true, true),
+      }),
+      aSection({ id: "cost", heading: "Cost", needed: false }),
+    ],
+    rewrite: {
+      template: "1.0",
+      left: [
+        { at: 4, under: "Minutes", text: "Cake.", why: "Not about the design", look: false },
+        { at: 9, under: "Annex", text: "Queue limits.", why: "Desk couldn't tell", look: true },
+      ],
+    },
+  });
+
+it("says what moved, was reworded, is missing and was left out, and puts a part back", async () => {
+  const putBack = answers(rewritten());
+  const original = vi.fn(() => Promise.resolve([{ under: "Background", text: "Sorting, by us." }]));
+  const user = open(rewritten(), { putBack, original });
+  const changed = within(await screen.findByRole("region", { name: "What changed" }));
+  // It opens on what nobody chose to leave out.
+  expect(changed.getByRole("tab", { name: /Left out/ })).toHaveAttribute("aria-selected", "true");
+  expect(changed.getAllByRole("listitem")[0]).toHaveTextContent("Annex");
+  await user.click(changed.getByRole("button", { name: "Put it back: Annex" }));
+  await user.selectOptions(changed.getByRole("combobox"), "Cost");
+  await user.click(changed.getByRole("button", { name: "Put it in" }));
+  expect(putBack).toHaveBeenLastCalledWith("a", 9, "cost");
+  await user.click(changed.getByRole("tab", { name: /Moved/ }));
+  expect(changed.getByRole("listitem")).toHaveTextContent("BackgroundSummary");
+  await user.click(changed.getByRole("tab", { name: /Missing/ }));
+  expect(changed.getByRole("listitem")).toHaveTextContent("Cost");
+
+  await user.click(screen.getByRole("button", { name: "See your words: Summary" }));
+  expect(await screen.findByText("Sorting, by us.")).toBeVisible();
+  expect(original).toHaveBeenLastCalledWith("a", { section: "summary" });
+});
+
+it("says how far through a long document it is, and can be asked again when it fails", async () => {
+  const turn = { id: "t", section: null, finding: null, said: null, wrote: [], ask: null };
+  const base = { ...turn, rewrites: true };
+  const failed = aDraft({
+    canRewrite: true,
+    turns: [{ ...base, status: "failed", problem: "It didn't work.", progress: null }],
+  });
+  const waiting = aDraft({
+    turns: [{ ...base, status: "waiting", problem: null, progress: { done: 2, of: 9 } }],
+  });
+  const rewrite = answers(waiting);
+  const user = open(failed, { rewrite });
+  expect(await screen.findByText("It didn't work.")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText(/Part 3 of 9/)).toBeVisible();
+  expect(rewrite).toHaveBeenCalledWith("a");
 });
