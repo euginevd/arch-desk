@@ -4,6 +4,7 @@ import { FindingSchema, RuleSchema } from "@arch-desk/schemas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
+import type { Said } from "./conversation.ts";
 import { DEMO_RULES } from "./demo-data.ts";
 import { loadDemoWork, NO_MODEL, startDemo } from "./demo.ts";
 import { designs, type DesignSummary } from "./designs.ts";
@@ -221,6 +222,43 @@ describe("the demo's data", () => {
       await count("audit_log"),
       await count("rules_versions"),
     ]).toEqual(before);
+  });
+
+  it("has a team and an architect writing to each other, on older demos too", async () => {
+    await load();
+    const call = workCaller(db);
+    const talk = async () =>
+      (await call<Said[]>("p-alex", "GET", "/designs/D-0006/messages")).body.map((each) => [
+        each.by,
+        each.side,
+        each.finding?.id,
+      ]);
+    const both = [
+      ["Alex Reid", "architect", "F-01"],
+      ["Sam Rivera", "team", "F-01"],
+    ];
+    expect(await talk()).toEqual(both);
+    expect((await call<Home>("p-alex", "GET", "/home")).body.namedArchitect?.messages).toEqual([
+      expect.objectContaining({ by: "Sam Rivera", design: expect.anything() as unknown }),
+    ]);
+
+    // As it was before there were messages.
+    const forget = () => db.exec("TRUNCATE design_messages");
+    await forget();
+    await load();
+    await load();
+    expect(await talk()).toEqual(both);
+
+    // Someone else's design with the same name stays as it is, and so does one that's decided.
+    await forget();
+    await db.query("UPDATE designs SET name = 'Renamed' WHERE id = 'D-0006'");
+    await load();
+    expect(await count("design_messages")).toBe(0);
+    await db.query("UPDATE designs SET name = 'Claim photo reader' WHERE id = 'D-0006'");
+    const [draft] = await designs(db).decisions(ORG, { statuses: ["draft"] });
+    await designs(db).sendBack(ORG, draft?.record.id ?? "", { reasons: "No.", byId: "p-alex" });
+    await load();
+    expect(await count("design_messages")).toBe(0);
   });
 
   it("leaves nothing for an engine to run, and says no model wrote it", async () => {

@@ -5,7 +5,7 @@ import { failureOf, log } from "./log.ts";
 
 // How long uploaded designs are kept. Once a version is older than the organisation's limit, its
 // text and its files go. Its fingerprint, the findings, the signed record and the evidence pack
-// stay as they are. Nothing goes while its design is being reviewed, and the database refuses it
+// stay as they are. What people wrote to each other on it goes as well. Nothing goes while its design is being reviewed, and the database refuses it
 // too (034_limits_and_deletion.sql). With no limit set, everything is kept.
 
 export const KEEP_DAYS = { least: 30, most: 3650 } as const;
@@ -104,6 +104,30 @@ async function deleteText(tx: Db): Promise<number> {
 }
 
 /**
+ * Messages people wrote on a design go too, each once it's as old as the organisation keeps designs.
+ * They're counted from the day they were written, because people still write on a signed design.
+ */
+async function deleteMessages(tx: Db): Promise<void> {
+  const { rows } = await tx.query<{ org_id: string; design_id: string; days: number; n: number }>(
+    `WITH gone AS (
+       DELETE FROM design_messages m USING organisations o
+        WHERE o.id = m.org_id AND NOT design_is_open(m.design_id)
+          AND m.written_at < now() - make_interval(days => o.keep_designs_days)
+       RETURNING m.id, m.org_id, m.design_id, o.keep_designs_days AS days),
+     unread AS (
+       DELETE FROM message_reads WHERE message IN (SELECT 'message ' || id FROM gone))
+     SELECT org_id, design_id, days, count(*)::int AS n FROM gone GROUP BY org_id, design_id, days`,
+  );
+  for (const { org_id, design_id, days, n } of rows) {
+    await tx.query(
+      `INSERT INTO audit_log (actor_id, org_id, action, detail)
+       VALUES (NULL, $1, 'design.messages-deleted', $2::jsonb)`,
+      [org_id, JSON.stringify({ design: design_id, messages: n, days })],
+    );
+  }
+}
+
+/**
  * Removes files that no version with its text names. It looks at what's there each time, so a run
  * that stopped halfway is finished by the next. A file from the last day may belong to a design
  * that's still being sent in, so it's left.
@@ -139,6 +163,7 @@ export async function runDaily(db: Db, files: FileStore): Promise<number | null>
       [JOB],
     );
     if (!rows.length) return null;
+    await deleteMessages(tx);
     return deleteText(tx);
   });
   if (gone === null) return null;

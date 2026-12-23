@@ -175,6 +175,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
             JOIN design_reviews r ON r.id = m.review_id WHERE r.design_id = $2),
          (SELECT count(*) FROM finding_questions q
             JOIN design_reviews r ON r.id = q.review_id WHERE r.design_id = $2),
+         (SELECT count(*) FROM design_messages WHERE design_id = $2),
          (SELECT count(*) FROM design_exceptions WHERE design_id = $2)) AS now`,
       [worker.orgId, id],
     );
@@ -306,12 +307,16 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       const own = versions.find((each) => each.version === at?.version);
       if (!summary || !at || !own) return null;
       const architect = worker.roles.includes("named_architect");
-      const [review, files, engine, held, stop] = await Promise.all([
+      const [review, files, engine, held, stop, wrote] = await Promise.all([
         own.review && store.review(orgId, own.review.id),
         store.files(id, at.version),
         engineStatus(db),
         own.review && waitingFor(db, { kind: DESIGN_REVIEW, ref: own.review.id }),
         terms.stop(orgId),
+        db.query<{ n: number }>(
+          "SELECT count(*)::int AS n FROM design_messages WHERE design_id = $1",
+          [id],
+        ),
       ]);
       const sections = designSections(at.text, at.parts, at.source.files);
       const findings = review
@@ -340,6 +345,8 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
         /** Set once this version's text has gone. Its fingerprint still says which text it was. */
         textDeleted: at.textDeletedAt ? { at: at.textDeletedAt, sha256: at.sha256 } : null,
         versions,
+        /** How many messages people wrote on it. The words have their own route (conversation.ts). */
+        messages: wrote.rows[0]?.n ?? 0,
         /** Why the agents haven't started, when that isn't up to them. */
         waiting:
           !review && !at.missing.length

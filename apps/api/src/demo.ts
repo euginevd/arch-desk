@@ -18,6 +18,7 @@ import type {
   Task,
 } from "@arch-desk/schemas";
 import type { Config } from "./config.ts";
+import { conversation } from "./conversation.ts";
 import type { Db } from "./db.ts";
 import * as made from "./demo-data.ts";
 import { DESIGN_REVIEW, designs, type Draft, sha256, type Submission } from "./designs.ts";
@@ -90,6 +91,7 @@ export async function loadDemoWork(db: Db, files: FileStore): Promise<boolean> {
         GROUP BY p.id`,
       [ORG, [TOM, ALEX, PRIYA, MEI, JORDAN], TEAM],
     );
+    if (before.rows.length) await addMessages(tx);
     if (before.rows.length || known.length < 5) return false;
     const inUse = await rulesInUse(tx);
     if (!inUse) return false;
@@ -97,8 +99,45 @@ export async function loadDemoWork(db: Db, files: FileStore): Promise<boolean> {
     await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.load')", [ORG]);
     const name = (id: string) => known.find((each) => each.id === id)?.name ?? id;
     await load(tx, files, inUse, name);
+    await addMessages(tx);
     return true;
   });
+}
+
+/**
+ * A few words between the architect and the team on the design that waits for a signature. A demo
+ * from before there were messages gets them too. It only touches the demo's own design, as the demo
+ * wrote it: still a draft, and with nobody's messages on it.
+ */
+async function addMessages(tx: Db): Promise<void> {
+  const { name, text, messages } = made.CLAIM_PHOTOS;
+  const written = intake([readDesignFile("Design.md", new TextEncoder().encode(text))]).text;
+  const { rows } = await tx.query<{ id: string; review: string }>(
+    `SELECT d.id, r.id AS review FROM designs d
+       JOIN design_versions v ON v.design_id = d.id
+       JOIN design_reviews r ON r.design_id = d.id AND r.status = 'drafted'
+       JOIN design_findings f ON f.review_id = r.id AND f.id = $6
+      WHERE d.org_id = $1 AND d.team_id = $2 AND d.name = $3 AND v.sha256 = $4
+        AND v.submitted_by = $5
+        AND NOT EXISTS (SELECT 1 FROM design_versions w WHERE w.design_id = d.id AND w.version > 1)
+        AND NOT EXISTS (SELECT 1 FROM design_messages m WHERE m.design_id = d.id)
+        -- Both still have the roles they write in.
+        AND EXISTS (SELECT 1 FROM project_team_members WHERE team_id = $2 AND person_id = $5)
+        AND EXISTS (SELECT 1 FROM person_roles WHERE person_id = $7 AND role = 'named_architect')
+      ORDER BY d.id LIMIT 1`,
+    [ORG, TEAM, name, sha256(written), TOM, messages.finding, ALEX],
+  );
+  const at = rows[0];
+  if (!at) return;
+  const about = { review: at.review, finding: messages.finding };
+  const say = (id: string, teams: string[], words: string) =>
+    conversation(tx).write(
+      { orgId: ORG, id, teams: teams.map((team) => ({ id: team, name: team })) },
+      at.id,
+      { words, about },
+    );
+  await say(ALEX, [], messages.asks);
+  await say(TOM, [TEAM], messages.answers);
 }
 
 const inDays = (days: number) =>
