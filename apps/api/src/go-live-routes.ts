@@ -1,4 +1,5 @@
 import { METHOD, methodView } from "@arch-desk/assurance";
+import type { Reach } from "@arch-desk/engine";
 import { z } from "zod";
 import { waitingFor } from "./budget.ts";
 import type { Sealer } from "./crypto.ts";
@@ -6,12 +7,14 @@ import type { Db } from "./db.ts";
 import type { GitHub } from "./github.ts";
 import { goLiveSteps } from "./go-live-steps.ts";
 import { aibom, packDownload, reviewBody, streamEvents, traceDownload } from "./go-live-view.ts";
+import { spend } from "./limits.ts";
 import type { Prepare } from "./prepare.ts";
 import { AlreadyRunning, GO_LIVE_REVIEW, type Review, type Reviews } from "./reviews.ts";
 import { type Action, can } from "./roles.ts";
 import type { Runner } from "./runner.ts";
 import {
   AddSystemSchema,
+  cantReach,
   connectRepo,
   profilesView,
   removeEndpoint,
@@ -38,10 +41,15 @@ export interface GoLiveDeps {
   github: GitHub | null;
   /** An engine in this process, for tests. Null in production, where it has its own container. */
   runner: Runner | null;
-  /** Why a review can't start now, or null when an engine with a model is running. */
-  noEngine: () => Promise<string | null>;
+  /**
+   * Why nothing can go to the model now: no engine is running, or nobody has confirmed what the
+   * model's provider keeps. Null when it can.
+   */
+  noEngine: (orgId: string) => Promise<string | null>;
   /** The review's sources, as the runner reads them: for applying an approved fix. */
   prepare: Prepare;
+  /** Which networks a test endpoint may be on. */
+  reach: Reach;
   /** The model a queued review names. */
   model: string;
 }
@@ -121,6 +129,8 @@ export function goLiveRoutes(on: On, deps: GoLiveDeps) {
     if (found.endpoint.status === "approved") {
       return c.json({ error: "This endpoint is already approved." }, 409);
     }
+    const no = await cantReach(found.endpoint.baseUrl, deps.reach);
+    if (no) return c.json({ error: no }, 409);
     await systems.approveEndpoint(found, byId);
     return c.json(await systems.get(found.id));
   });
@@ -144,7 +154,7 @@ export function goLiveRoutes(on: On, deps: GoLiveDeps) {
   const queueReview = async (c: WorkContext, systemId: string) => {
     const system = await systems.get(systemId);
     if (system?.orgId !== org(c)) return c.json({ error: "No such system." }, 404);
-    const down = await noEngine();
+    const down = await noEngine(org(c));
     if (down) return c.json({ error: down }, 503);
     if (system.endpoint?.status === "pending") {
       return c.json(
@@ -165,6 +175,7 @@ export function goLiveRoutes(on: On, deps: GoLiveDeps) {
         409,
       );
     }
+    await spend(deps.db, "reviews", c.get("worker").id);
     try {
       const review = await reviewData.queue({
         system,

@@ -1,6 +1,7 @@
 import type { Json, StepStore } from "@arch-desk/engine";
 import { heldByBudget } from "./budget.ts";
 import type { Db } from "./db.ts";
+import { secret, secretJson } from "./vault.ts";
 
 // The engine's queue. The server adds jobs and workers claim them, each with a lease. Everything a
 // worker writes goes through its lease: once another worker has the job, the first can't save a
@@ -195,7 +196,7 @@ export async function finish(
     const { rows } = await tx.query(
       `UPDATE jobs SET status = $4, error = $5, lease_until = NULL, finished_at = now()
         WHERE ${HELD} RETURNING id`,
-      [...held(lease), end.status, end.error ?? null],
+      [...held(lease), end.status, secret(end.error)],
     );
     if (!rows.length) throw new LeaseLost();
     await also?.(tx);
@@ -263,7 +264,7 @@ export function stepStore(db: Db, lease: Lease): StepStore {
     async save(step, result, attempts) {
       await mine.query(
         "INSERT INTO job_steps (job_id, step, result, attempts) VALUES ($1, $2, $3::jsonb, $4)",
-        [lease.id, step, JSON.stringify(result), attempts],
+        [lease.id, step, secretJson(result), attempts],
       );
     },
   };

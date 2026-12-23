@@ -14,6 +14,10 @@ import { reviews } from "./reviews.ts";
 import { rules } from "./rules.ts";
 import type { Runner } from "./runner.ts";
 import { systems } from "./systems.ts";
+import { providerTerms } from "./provider-terms.ts";
+import { reachFrom } from "./reach.ts";
+import { safeError } from "./safe-error.ts";
+import { vaultFrom } from "./vault.ts";
 import { type WorkDeps, workRoutes } from "./work-routes.ts";
 
 /** What the routes need to do their work. */
@@ -22,12 +26,16 @@ export function workDeps(
   db: Db,
   runner: Runner | null = null,
   github: GitHub | null = githubFrom(config),
-  files: FileStore = folderStore(config.FILES_DIR),
+  files: FileStore = folderStore(config.FILES_DIR, vaultFrom(config)),
 ): WorkDeps {
   const sealer = sealerFrom(config);
+  const reach = reachFrom(config);
+  // Anyone can sign in to a demo or a test, and every design in it is made up.
+  const terms = providerTerms(db, { needed: !config.LOCAL_SIGN_IN });
   return {
     db,
     files,
+    terms,
     rules: {
       rules: rules(db),
       github,
@@ -40,9 +48,10 @@ export function workDeps(
       systems: systems(db),
       sealer,
       github,
+      reach,
       runner,
-      noEngine: () => (runner ? Promise.resolve(null) : noEngine(db)),
-      prepare: preparer({ systems: systems(db), sealer, github }),
+      noEngine: async (orgId) => (runner ? null : await noEngine(db)) ?? (await terms.stop(orgId)),
+      prepare: preparer({ systems: systems(db), sealer, github, reach }),
       model: config.REVIEW_MODEL,
     },
   };
@@ -56,7 +65,16 @@ export function createApp(
   files?: FileStore,
 ): Hono {
   const app = new Hono();
-  app.use("*", secureHeaders());
+  // The web container adds the same ones (apps/web/nginx.conf). These are for a call that comes here
+  // without it, and nothing here is a page, so nothing in an answer may load or run.
+  app.use(
+    "*",
+    secureHeaders({
+      strictTransportSecurity: "max-age=31536000",
+      xFrameOptions: "DENY",
+      contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+    }),
+  );
   // A state-changing request must come from the web app's own origin.
   app.use("/api/*", csrf({ origin: config.WEB_ORIGINS }));
   // Nothing the API returns is cached: it's all about one signed-in person.
@@ -78,7 +96,8 @@ export function createApp(
   app.onError((error, c) => {
     // A refusal the middleware raised (such as a cross-site post) keeps its own status.
     if (error instanceof HTTPException) return error.getResponse();
-    console.error("Request failed", error);
+    // Its own words can hold a design, so the log gets what it was and where.
+    console.error("Request failed", safeError(error));
     return c.json({ error: "Something went wrong." }, 500);
   });
   return app;

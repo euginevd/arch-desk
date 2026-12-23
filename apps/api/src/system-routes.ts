@@ -1,4 +1,5 @@
 import { checkOrigin, isProfileId, PROFILES } from "@arch-desk/assurance";
+import { CantReach, checkReach, type Reach } from "@arch-desk/engine";
 import type { Context } from "hono";
 import { z } from "zod";
 import type { Sealer } from "./crypto.ts";
@@ -58,6 +59,7 @@ export interface SourceDeps {
   systems: Systems;
   sealer: Sealer | null;
   github: GitHub | null;
+  reach: Reach;
 }
 
 export async function connectRepo(c: Context, system: System, byId: string, deps: SourceDeps) {
@@ -109,12 +111,26 @@ export async function setEndpoint(c: Context, system: System, byId: string, deps
   }
   const { baseUrl, profile, token } = body.data;
   if (!isProfileId(profile)) return c.json({ error: "Pick a test profile." }, 400);
+  // Checked now, so the person hears about it, and again each time the endpoint is called.
+  const no = await cantReach(baseUrl, deps.reach);
+  if (no) return c.json({ error: no }, 400);
   await deps.systems.setEndpoint(
     system,
     { baseUrl, profile, sealedToken: deps.sealer.seal(token, system.id) },
     byId,
   );
   return c.json(await deps.systems.get(system.id));
+}
+
+/** Why this endpoint can't be called from here, or null. */
+export async function cantReach(baseUrl: string, reach: Reach): Promise<string | null> {
+  try {
+    await checkReach(baseUrl, reach);
+    return null;
+  } catch (error) {
+    if (error instanceof CantReach) return error.message;
+    throw error;
+  }
 }
 
 export async function removeEndpoint(c: Context, system: System, byId: string, deps: SourceDeps) {

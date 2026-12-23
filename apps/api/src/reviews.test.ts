@@ -33,6 +33,7 @@ import type { Db } from "./db.ts";
 import { githubApp } from "./github.ts";
 import { checkIn } from "./jobs.ts";
 import { preparer } from "./prepare.ts";
+import { reachFrom } from "./reach.ts";
 import { reviews, type Review, type ReviewEventRow } from "./reviews.ts";
 import { createRunner, type Runner } from "./runner.ts";
 import { systems } from "./systems.ts";
@@ -93,7 +94,12 @@ async function setUp(
           model: scriptedModel(opts.script ?? [...THREAT_REVIEW, ...GOOD_REVIEW], {
             delayMs: opts.delayMs,
           }),
-          prepare: preparer({ systems: systems(db), sealer: sealerFrom(config), github }),
+          prepare: preparer({
+            systems: systems(db),
+            sealer: sealerFrom(config),
+            github,
+            reach: reachFrom(config),
+          }),
           budgets: {},
           writer: fixedWriter(),
           pollMs: 20,
@@ -657,10 +663,11 @@ describe("the system map and the AI bill of materials", () => {
     expect(shown.mapEdits).toEqual([
       expect.objectContaining({ reason: "The copilot is out of scope for now." }),
     ]);
-    const { rows } = await t.db.query<{ action: string; detail: { reason: string } }>(
+    // The reason is kept with the map. The log says it happened, and never what was said.
+    const { rows } = await t.db.query<{ action: string; detail: unknown }>(
       "SELECT action, detail FROM audit_log WHERE action = 'review.map.correct'",
     );
-    expect(rows[0]?.detail.reason).toBe("The copilot is out of scope for now.");
+    expect(rows.map((row) => row.detail)).toEqual([{ review: t.id }]);
     const edits = await t.db.query<{ before: SystemMap; after: SystemMap }>(
       "SELECT before, after FROM review_map_edits",
     );
@@ -1316,6 +1323,7 @@ describe("an engine that stops partway", () => {
         systems: systems(db),
         sealer: sealerFrom(config),
         github: githubApp({ ...gh, slug: "arcvault-desk" }),
+        reach: reachFrom(config),
       }),
       budgets: {},
       writer: fixedWriter(),

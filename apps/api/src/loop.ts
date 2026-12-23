@@ -17,6 +17,7 @@ import {
   requeueExpired,
   stepStore,
 } from "./jobs.ts";
+import { errorLine } from "./safe-error.ts";
 
 // Works the queue: claims jobs up to a limit, runs them side by side, and keeps each lease alive.
 // apps/worker runs it in production. It lives here, beside the queue, so the server's tests can run
@@ -82,8 +83,6 @@ const CHECK_IN_MS = 10_000;
 /** How long work that was handed back gets to notice. */
 const SETTLE_MS = 2000;
 
-const text = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
 export function createLoop(opts: LoopOptions): Loop {
   const { db, handlers } = opts;
   const worker = randomUUID();
@@ -125,7 +124,7 @@ export function createLoop(opts: LoopOptions): Loop {
 
   const sayAlive = () =>
     checkIn(db, { id: worker, hasModel: opts.hasModel }).then(opts.onCheckIn, (error: unknown) => {
-      log(`The worker couldn't check in: ${text(error)}`);
+      log(`The worker couldn't check in: ${errorLine(error)}`);
     });
 
   async function run(job: Job, lease: Lease, abort: AbortController): Promise<void> {
@@ -172,14 +171,14 @@ export function createLoop(opts: LoopOptions): Loop {
         log(`Job ${job.id} is no longer this worker's`);
         return;
       }
-      log(`Job ${job.id} (${job.kind}) failed: ${text(error)}`);
+      log(`Job ${job.id} (${job.kind}) failed: ${errorLine(error)}`);
       if (progress.ended) return;
       const reason = "The engine hit an error while working on this.";
       // If this fails too, the lease runs out and the job is tried again.
       await end({ status: "failed", error: reason }, async (tx) => {
         await handler.failed?.(tx, job, reason);
       }).catch((caught: unknown) => {
-        log(`Job ${job.id} couldn't be marked failed: ${text(caught)}`);
+        log(`Job ${job.id} couldn't be marked failed: ${errorLine(caught)}`);
       });
     } finally {
       clearInterval(beat);
@@ -216,7 +215,7 @@ export function createLoop(opts: LoopOptions): Loop {
       }
       return true;
     } catch (error) {
-      log(`The worker couldn't read the queue: ${text(error)}`);
+      log(`The worker couldn't read the queue: ${errorLine(error)}`);
       return false;
     }
   }
@@ -258,7 +257,7 @@ export function createLoop(opts: LoopOptions): Loop {
         // Release first: from here nothing the job does can be saved.
         for (const { lease, abort } of [...active]) {
           await release(db, lease).catch((error: unknown) => {
-            log(`Job ${lease.id} couldn't be handed back: ${text(error)}`);
+            log(`Job ${lease.id} couldn't be handed back: ${errorLine(error)}`);
           });
           abort.abort(new LeaseLost());
         }

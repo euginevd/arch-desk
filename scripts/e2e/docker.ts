@@ -61,6 +61,7 @@ const env = {
   SEED_DEMO: "true",
   SESSION_KEY: secret(),
   ENDPOINT_KEY: secret(),
+  DATA_KEY: secret(),
 };
 
 const compose = (cwd: string, files: string[], args: string[]) => {

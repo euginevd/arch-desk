@@ -12,7 +12,9 @@
 import { randomBytes } from "node:crypto";
 import { loadConfig } from "./config.ts";
 import { type Db, migrate, postgres } from "./db.ts";
+import { databaseTls } from "./db-tls.ts";
 import { ENROL_HOURS, passkeyData } from "./passkeys.ts";
+import { vaultFrom } from "./vault.ts";
 import { findWorker } from "./workers.ts";
 
 export interface EnrolInput {
@@ -75,7 +77,10 @@ if (import.meta.main) {
     process.exit(2);
   }
   const config = loadConfig(process.env);
-  const db = postgres(config.DATABASE_URL);
+  const db = postgres(config.DATABASE_URL, {
+    vault: vaultFrom(config),
+    ssl: databaseTls(config),
+  });
   try {
     await migrate(db);
     const made = await enrol(db, { email, name: arg("name"), company: arg("company") });

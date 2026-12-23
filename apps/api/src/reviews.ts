@@ -1,4 +1,5 @@
 import type { Db } from "./db.ts";
+import { secret, secretJson } from "./vault.ts";
 import { cancel, enqueue } from "./jobs.ts";
 
 // Reads and writes for reviews and their events: what the desk routes and the job runner use.
@@ -316,7 +317,8 @@ export function reviews(db: Db) {
         review.id,
         review.orgId,
         kind,
-        JSON.stringify(data),
+        // The database reads a status. What an agent said or found is sealed.
+        kind === "status" ? JSON.stringify(data) : secretJson(data),
         agent?.id ?? null,
         agent?.version ?? null,
       ],
@@ -532,15 +534,15 @@ export function reviews(db: Db) {
           [
             review.id,
             plan.tokens,
-            plan.map === null ? null : JSON.stringify(plan.map),
-            plan.threats?.summary ?? null,
+            plan.map === null ? null : secretJson(plan.map),
+            secret(plan.threats?.summary),
           ],
         );
         for (const [position, threat] of (plan.threats?.threats ?? []).entries()) {
           await tx.query(
             `INSERT INTO review_threats (review_id, id, org_id, position, data)
              VALUES ($1, $2, $3, $4, $5::jsonb)`,
-            [review.id, threat.id, review.orgId, position, JSON.stringify(threat)],
+            [review.id, threat.id, review.orgId, position, secretJson(threat)],
           );
         }
       });
@@ -588,9 +590,9 @@ export function reviews(db: Db) {
             review.id,
             threatId,
             change.status,
-            change.reason,
+            secret(change.reason),
             byId,
-            change.data === undefined ? null : JSON.stringify(change.data),
+            secretJson(change.data),
           ],
         );
         if (!changed.length) return false;
@@ -605,7 +607,6 @@ export function reviews(db: Db) {
               threat: threatId,
               status: change.status,
               edited: change.data !== undefined,
-              reason: change.reason,
             }),
           ],
         );
@@ -620,14 +621,14 @@ export function reviews(db: Db) {
           `UPDATE reviews SET phase = 'test', status = 'queued', test_plan = $2::jsonb,
                   stop_requested = false, updated_at = now()
             WHERE id = $1 AND status = 'waiting_for_plan' RETURNING id`,
-          [review.id, JSON.stringify(plan)],
+          [review.id, secretJson(plan)],
         );
         if (!rows.length) return;
         await enqueue(tx, { orgId: review.orgId, kind: GO_LIVE_REVIEW, ref: review.id });
         await tx.query(
           `INSERT INTO audit_log (actor_id, org_id, action, detail)
            VALUES ($1, $2, 'review.plan.accept', $3::jsonb)`,
-          [byId, review.orgId, JSON.stringify({ review: review.id, plan })],
+          [byId, review.orgId, JSON.stringify({ review: review.id })],
         );
       });
     },
@@ -652,17 +653,17 @@ export function reviews(db: Db) {
         await tx.query(
           `UPDATE reviews SET system_map = $2::jsonb, map_updated_at = now(), updated_at = now()
             WHERE id = $1`,
-          [review.id, JSON.stringify(map)],
+          [review.id, secretJson(map)],
         );
         await tx.query(
           `INSERT INTO review_map_edits (review_id, org_id, edited_by, reason, before, after)
            VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)`,
-          [review.id, review.orgId, byId, reason, JSON.stringify(before), JSON.stringify(map)],
+          [review.id, review.orgId, byId, secret(reason), secretJson(before), secretJson(map)],
         );
         await tx.query(
           `INSERT INTO audit_log (actor_id, org_id, action, detail)
            VALUES ($1, $2, 'review.map.correct', $3::jsonb)`,
-          [byId, review.orgId, JSON.stringify({ review: review.id, reason })],
+          [byId, review.orgId, JSON.stringify({ review: review.id })],
         );
       });
     },
@@ -717,9 +718,9 @@ export function reviews(db: Db) {
           end.status,
           end.reason ?? null,
           end.tokens,
-          end.proposed === undefined ? null : JSON.stringify(end.proposed),
-          end.trace === undefined ? null : JSON.stringify(end.trace),
-          end.map === undefined || end.map === null ? null : JSON.stringify(end.map),
+          secretJson(end.proposed),
+          secretJson(end.trace),
+          end.map === undefined || end.map === null ? null : secretJson(end.map),
         ],
       );
     },
@@ -779,15 +780,7 @@ export function reviews(db: Db) {
           await tx.query(
             `INSERT INTO review_proposals (review_id, id, org_id, position, finding, kind, data)
              VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
-            [
-              review.id,
-              id,
-              review.orgId,
-              start + i,
-              p.finding,
-              p.kind,
-              JSON.stringify({ ...p, id }),
-            ],
+            [review.id, id, review.orgId, start + i, p.finding, p.kind, secretJson({ ...p, id })],
           );
         }
         await tx.query(
@@ -820,7 +813,7 @@ export function reviews(db: Db) {
             [
               review.id,
               r.finding,
-              JSON.stringify({ outcome: r.outcome, why: r.why, step: r.step, at }),
+              secretJson({ outcome: r.outcome, why: r.why, step: r.step, at }),
             ],
           );
         }
@@ -832,7 +825,7 @@ export function reviews(db: Db) {
             review.id,
             end.tokens,
             end.reason ?? null,
-            JSON.stringify({ at, all: end.all, summary: end.summary, results: end.results }),
+            secretJson({ at, all: end.all, summary: end.summary, results: end.results }),
           ],
         );
       });
@@ -853,7 +846,7 @@ export function reviews(db: Db) {
           end.reason ?? null,
           end.mappings === null
             ? null
-            : JSON.stringify({ at: new Date().toISOString(), mappings: end.mappings }),
+            : secretJson({ at: new Date().toISOString(), mappings: end.mappings }),
         ],
       );
     },
@@ -872,7 +865,7 @@ export function reviews(db: Db) {
           `UPDATE reviews SET status = 'signed', signoff = $2::jsonb, reason = NULL,
                   finished_at = now(), updated_at = now()
             WHERE id = $1 AND status = 'waiting_for_sign_off' RETURNING id`,
-          [review.id, JSON.stringify(signoff)],
+          [review.id, secretJson(signoff, ["result"])],
         );
         if (!rows.length) return false;
         await tx.query(
@@ -881,9 +874,9 @@ export function reviews(db: Db) {
           [
             review.id,
             review.orgId,
-            pack.html,
+            secret(pack.html),
             signoff.packSha256,
-            JSON.stringify(pack.trace),
+            secretJson(pack.trace),
             signoff.traceSha256,
           ],
         );
@@ -891,7 +884,7 @@ export function reviews(db: Db) {
           await tx.query(
             `INSERT INTO review_conditions (review_id, id, org_id, position, text, owner, due_on)
              VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-            [review.id, c.id, review.orgId, position, c.text, c.owner, c.dueOn],
+            [review.id, c.id, review.orgId, position, secret(c.text), secret(c.owner), c.dueOn],
           );
         }
         await tx.query(
@@ -1038,8 +1031,8 @@ export function reviews(db: Db) {
             review.id,
             proposalId,
             change.status,
-            change.reason,
-            change.applied === null ? null : JSON.stringify(change.applied),
+            secret(change.reason),
+            change.applied === null ? null : secretJson(change.applied),
             byId,
           ],
         );
@@ -1054,8 +1047,6 @@ export function reviews(db: Db) {
               review: review.id,
               proposal: proposalId,
               status: change.status,
-              reason: change.reason,
-              applied: change.applied,
             }),
           ],
         );
@@ -1074,14 +1065,7 @@ export function reviews(db: Db) {
           await tx.query(
             `INSERT INTO review_findings (review_id, id, org_id, position, data, severity)
              VALUES ($1, $2, $3, $4, $5::jsonb, $6)`,
-            [
-              review.id,
-              finding.id,
-              review.orgId,
-              position,
-              JSON.stringify(finding),
-              finding.severity,
-            ],
+            [review.id, finding.id, review.orgId, position, secretJson(finding), finding.severity],
           );
         }
       });
@@ -1146,10 +1130,10 @@ export function reviews(db: Db) {
             review.id,
             findingId,
             change.status,
-            fix,
-            owner,
+            secret(fix),
+            secret(owner),
             expires,
-            reason,
+            secret(reason),
             open ? null : byId,
             open,
           ],
@@ -1165,9 +1149,7 @@ export function reviews(db: Db) {
               review: review.id,
               finding: findingId,
               status: change.status,
-              owner,
               expiresOn: expires,
-              reason,
             }),
           ],
         );

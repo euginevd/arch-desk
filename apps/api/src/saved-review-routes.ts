@@ -1,5 +1,6 @@
 import { STAGES } from "@arch-desk/schemas";
 import { z } from "zod";
+import { spend } from "./limits.ts";
 import type { Worker } from "./roles.ts";
 import { ReviewRefused, savedReviews } from "./saved-reviews.ts";
 import { BadBody, check, Words } from "./work.ts";
@@ -28,6 +29,7 @@ export function savedReviewRoutes(on: On, deps: WorkDeps) {
     worker.roles.includes("named_architect") ? store.teams(worker.orgId) : [...worker.teams];
 
   async function sent(c: WorkContext) {
+    await spend(deps.db, "uploads", c.get("worker").id);
     const form = await c.req.parseBody().catch(() => ({ file: "" }));
     if (!(form.file instanceof File)) throw new BadBody("Add the review.json file.");
     return { form, bytes: new Uint8Array(await form.file.arrayBuffer()) };

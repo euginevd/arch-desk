@@ -18,12 +18,14 @@ import type { FileStore } from "./files.ts";
 import { NoSuchRef, NotInstalled, TooManyCalls } from "./github.ts";
 import { type GoLiveDeps, goLiveRoutes } from "./go-live-routes.ts";
 import { home } from "./home.ts";
+import { addressKey, callerAddress, LimitReached, spend } from "./limits.ts";
 import { modelsRoutes } from "./models-routes.ts";
 import { ownPasskeyRoutes, publicPasskeyRoutes } from "./passkeys.ts";
+import type { ProviderTerms } from "./provider-terms.ts";
 import { type Action, allowed, can, type Worker } from "./roles.ts";
 import { rulesRoutes, standardsRoutes } from "./rules-routes.ts";
 import type { RulesDeps } from "./rules.ts";
-import { readSessionClaims, signSession } from "./session.ts";
+import { endSession, hasEnded, readSessionClaims, signSession } from "./session.ts";
 import { settingsLimit, settingsRoutes } from "./settings-routes.ts";
 import {
   BadBody,
@@ -44,6 +46,7 @@ import { findWorker } from "./workers.ts";
 export interface WorkDeps {
   db: Db;
   files: FileStore;
+  terms: ProviderTerms;
   rules: RulesDeps;
   goLive: GoLiveDeps;
 }
@@ -52,6 +55,29 @@ export interface WorkDeps {
 export function workRoutes(config: Config, deps: WorkDeps) {
   const routes = new Hono<WorkEnv>();
   const listed: { method: Method; path: string; action: Action }[] = [];
+
+  // Every body has a limit, on every route, signed in or not. Designs, and files saved from a coding
+  // agent, can be bigger. A picture for a logo has a smaller one (settings-routes.ts).
+  const limit = (maxSize: number, error: string) =>
+    bodyLimit({ maxSize, onError: (c) => c.json({ error }, 413) });
+  const designFiles = limit(DESIGN_LIMITS.bytes, "That's too big. Send 10 MB at most.");
+  const saved = limit(SAVED_REVIEW_BYTES, "That's too big for a saved review. The most is 5 MB.");
+  const words = limit(1024 * 1024, "That's too long.");
+  routes.use("/*", (c, next) => {
+    const path = c.req.path.slice(WORK.prefix.length);
+    if (/^\/designs(\/|$)/.test(path)) return designFiles(c, next);
+    if (/^\/saved-reviews(\/|$)/.test(path)) return saved(c, next);
+    return words(c, next);
+  });
+
+  // Anyone can call these, so they're counted by where the call comes from.
+  for (const path of ["/passkey/*", "/enrol/*", "/test-sign-in"]) {
+    routes.use(path, async (c, next) => {
+      const from = callerAddress(c, config.TRUSTED_PROXIES);
+      await spend(deps.db, "sign-ins", addressKey(from, config.SESSION_KEY));
+      return next();
+    });
+  }
 
   const cookie = {
     httpOnly: true,
@@ -86,14 +112,18 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     });
   }
   publicPasskeyRoutes({ routes, config, db: deps.db, signIn });
-  routes.post("/sign-out", (c) => {
+  // The cookie goes, and so does the session in it: a copy taken earlier stops working too.
+  routes.post("/sign-out", async (c) => {
+    await endSession(deps.db, getCookie(c, WORK.cookie), config);
     deleteCookie(c, WORK.cookie, { path: WORK.prefix, secure: config.COOKIE_SECURE });
     return c.body(null, 204);
   });
 
   // Everything below needs a session that names someone who still has a role.
   routes.use("/*", async (c: WorkContext, next) => {
-    const session = await readSessionClaims(getCookie(c, WORK.cookie), WORK, config);
+    const token = getCookie(c, WORK.cookie);
+    const claims = await readSessionClaims(token, WORK, config);
+    const session = claims && !(await hasEnded(deps.db, token)) ? claims : null;
     const worker = session ? await findWorker(deps.db, session.personId) : null;
     if (!session || !worker) return c.json({ error: "Sign in to continue." }, 401);
     c.set("worker", worker);
@@ -111,26 +141,13 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     );
   };
 
-  // Files go to /designs. Everything else is a few words.
-  const limit = (maxSize: number, error: string) =>
-    bodyLimit({ maxSize, onError: (c) => c.json({ error }, 413) });
-  const files = limit(DESIGN_LIMITS.bytes, "That's too big. Send 10 MB at most.");
-  const words = limit(1024 * 1024, "That's too long.");
-  routes.use("/designs", files);
-  routes.use("/designs/*", files);
-  const saved = limit(SAVED_REVIEW_BYTES, "That's too big for a saved review. The most is 5 MB.");
-  routes.use("/saved-reviews", saved);
-  routes.use("/saved-reviews/check", saved);
-  for (const path of ["/reviews/*", "/decisions/*", "/exceptions/*", "/desk/*"])
-    routes.use(path, words);
-
   const homeFor = home(deps.db);
   on("GET", "/home", "home.read", async (c) => c.json(await homeFor(c.get("worker"))));
 
   designRoutes(on, deps);
   decisionRoutes(on, deps);
   savedReviewRoutes(on, deps);
-  deskRoutes(on, deps.db);
+  deskRoutes(on, deps);
 
   ownPasskeyRoutes(on, deps.db);
   routes.use("/settings/*", settingsLimit);
@@ -139,11 +156,15 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   rulesRoutes(on, deps.rules);
   standardsRoutes(on, deps.db, deps.rules);
   agentsRoutes(on, { db: deps.db, goLiveModel: deps.goLive.model });
-  modelsRoutes(on, { db: deps.db });
+  modelsRoutes(on, deps);
 
   routes.onError((error, c) => {
     if (error instanceof BadBody || error instanceof Unreadable) {
       return c.json({ error: error.message }, 400);
+    }
+    if (error instanceof LimitReached) {
+      c.header("Retry-After", String(error.retryAfter));
+      return c.json({ error: error.message, reason: "limit" }, 429);
     }
     if (error instanceof DesignRefused) {
       return c.json({ error: error.message, reason: error.reason }, refusalStatus(error.reason));

@@ -1,5 +1,8 @@
 import { postgres } from "@arch-desk/api/db";
+import { databaseTls } from "@arch-desk/api/db-tls";
 import { createLoop } from "@arch-desk/api/loop";
+import { safeError } from "@arch-desk/api/safe-error";
+import { checkDataKey, vaultFrom } from "@arch-desk/api/vault";
 import { loadConfig } from "./config.ts";
 import { handlersFor } from "./handlers.ts";
 import { markAlive } from "./health.ts";
@@ -8,7 +11,10 @@ import { markAlive } from "./health.ts";
 // serves nothing, and the server migrates the database before this starts.
 
 const config = loadConfig(process.env);
-const db = postgres(config.DATABASE_URL);
+const vault = vaultFrom(config);
+const db = postgres(config.DATABASE_URL, { vault, ssl: databaseTls(config) });
+// This stops the engine when the designs were sealed with a key it doesn't have.
+await checkDataKey(db, vault);
 const hasModel = config.ANTHROPIC_API_KEY !== undefined;
 if (!hasModel) console.log("No ANTHROPIC_API_KEY: reviews wait in the queue until one is set");
 
@@ -23,6 +29,13 @@ loop.start();
 console.log(
   `Engine ${loop.worker} running, up to ${String(config.WORKER_CONCURRENCY)} jobs at once`,
 );
+
+// An error nobody caught stops the engine, and Docker starts it again. Its own words can hold a
+// design, so the log gets what it was and where.
+process.on("uncaughtException", (error) => {
+  console.error("The engine stopped on an error", safeError(error));
+  process.exit(1);
+});
 
 // Docker stops the container with SIGTERM: take nothing new, let the work finish, and hand back
 // what doesn't make it in time.

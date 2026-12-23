@@ -22,6 +22,8 @@ const ORG = "health-assist";
 const BASE = {
   ENVIRONMENT: "aws",
   SESSION_KEY: "s".repeat(64),
+  DATA_KEY: "k".repeat(64),
+  WEB_ORIGINS: "https://desk.example.org",
   DATABASE_URL: "postgres://not-used-in-tests",
 };
 const DEMO = loadConfig({ ...BASE, DEMO: "true" });

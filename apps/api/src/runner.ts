@@ -24,6 +24,7 @@ import {
   type Reviews,
   reviews,
 } from "./reviews.ts";
+import { errorLine } from "./safe-error.ts";
 
 // Runs one phase of a go-live review as a job. Each note and trace step is saved as it happens, so
 // the desk can stream it, and the stop button is checked while the review runs. A phase that loses
@@ -110,9 +111,7 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
       const reason =
         error instanceof Refused ? error.message : "The review couldn't read its sources.";
       if (!(error instanceof Refused)) {
-        log(
-          `Review ${review.id} couldn't start: ${error instanceof Error ? error.message : String(error)}`,
-        );
+        log(`Review ${review.id} couldn't start: ${errorLine(error)}`);
       }
       if (job.signal.aborted) throw error;
       await job.finish({ status: "failed", error: reason }, (tx) =>
