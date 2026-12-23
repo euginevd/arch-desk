@@ -151,11 +151,18 @@ function Waiting({ work: { designs, waiting } }: { work: Work }) {
 /** What an architect wrote to the team. It opens the conversation, where they answer. */
 function Wrote({ latest, more }: { latest: Unread; more: number }) {
   return (
-    <a className="hello-news" href={href("requests", latest.design.id, "messages", latest.id)}>
+    <a
+      className="hello-news"
+      href={
+        latest.comment
+          ? href("requests", latest.design.id, "comments", latest.comment)
+          : href("requests", latest.design.id, "messages", latest.id)
+      }
+    >
       <MessageSquareText size={17} strokeWidth={1.75} aria-hidden="true" />
       <span>
         <small>
-          {latest.by} wrote about {latest.design.name}
+          {latest.by} {latest.comment ? "commented on" : "wrote about"} {latest.design.name}
           {more > 0 && `, and ${count(more, "other message")}`}
         </small>
         <b className="hello-words">{latest.words}</b>

@@ -106,6 +106,12 @@ async function deleteText(tx: Db): Promise<number> {
          VALUES (NULL, $1, 'design.text-deleted', $2::jsonb)`,
         [orgId, JSON.stringify({ design: design_id, version, sha256, days })],
       );
+      // A comment on those words keeps what people said, and loses the design's own words.
+      await tx.query(
+        `UPDATE design_comments SET heading = '', quote = NULL, before_words = '', after_words = '',
+                words_deleted = true WHERE design_id = $1 AND version = $2`,
+        [design_id, version],
+      );
       gone++;
     }
   }
@@ -130,6 +136,26 @@ async function deleteMessages(tx: Db): Promise<void> {
       `INSERT INTO audit_log (actor_id, org_id, action, detail)
        VALUES (NULL, $1, 'design.messages-deleted', $2::jsonb)`,
       [org_id, JSON.stringify({ design: design_id, messages: n, days })],
+    );
+  }
+}
+
+/** Comments go the same way, each once everything said in it is that old. */
+async function deleteComments(tx: Db): Promise<void> {
+  const { rows } = await tx.query<{ org_id: string; design_id: string; days: number; n: number }>(
+    `WITH gone AS (
+       DELETE FROM design_comments c USING organisations o
+        WHERE o.id = c.org_id AND NOT design_is_open(c.design_id) AND o.keep_designs_days IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM comment_notes n WHERE n.comment_id = c.id
+                AND n.written_at >= now() - make_interval(days => o.keep_designs_days))
+       RETURNING c.org_id, c.design_id, o.keep_designs_days AS days)
+     SELECT org_id, design_id, days, count(*)::int AS n FROM gone GROUP BY org_id, design_id, days`,
+  );
+  for (const { org_id, design_id, days, n } of rows) {
+    await tx.query(
+      `INSERT INTO audit_log (actor_id, org_id, action, detail)
+       VALUES (NULL, $1, 'design.comments-deleted', $2::jsonb)`,
+      [org_id, JSON.stringify({ design: design_id, comments: n, days })],
     );
   }
 }
@@ -174,6 +200,7 @@ export async function runDaily(db: Db, files: FileStore): Promise<number | null>
     );
     if (!rows.length) return null;
     await deleteMessages(tx);
+    await deleteComments(tx);
     return deleteText(tx);
   });
   if (gone === null) return null;

@@ -1,5 +1,6 @@
 import type { Task } from "@arch-desk/schemas";
 import { agentLabel, agentName, toAdd } from "./board.ts";
+import { comments } from "./comments.ts";
 import { conversation, type TeamAsks } from "./conversation.ts";
 import type { Db } from "./db.ts";
 import { type DesignSummary, designs, type ExceptionView, type Handed } from "./designs.ts";
@@ -245,6 +246,20 @@ export function home(db: Db) {
         ...since(at),
       }));
 
+  /** Teams waiting on an architect, one row for each design: its newest message or comment. */
+  async function asking(worker: Worker): Promise<TeamAsks[]> {
+    const [wrote, said] = await Promise.all([
+      conversation(db).waiting(worker),
+      comments(db).waiting(worker),
+    ]);
+    const newest = new Map<string, TeamAsks>();
+    for (const each of [...wrote, ...said.map((one) => ({ ...one, finding: null }))]) {
+      const at = newest.get(each.design.id)?.at;
+      if (!at || each.at > at) newest.set(each.design.id, each);
+    }
+    return [...newest.values()].sort((a, b) => a.at.localeCompare(b.at));
+  }
+
   async function architectHome(worker: Worker, all: DesignSummary[], goLive: GoLiveRow[]) {
     const { orgId } = worker;
     const [exceptions, signed, own, messages] = await Promise.all([
@@ -260,7 +275,7 @@ export function home(db: Db) {
         "SELECT DISTINCT design_id FROM design_versions WHERE org_id = $1 AND submitted_by = $2",
         [orgId, worker.id],
       ),
-      conversation(db).waiting(worker),
+      asking(worker),
     ]);
     const mine = new Set(own.rows.map((row) => row.design_id));
     const ending = exceptions.filter((each) => each.state === "ending");

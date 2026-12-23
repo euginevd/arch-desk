@@ -1,3 +1,4 @@
+import { comments } from "./comments.ts";
 import type { Db } from "./db.ts";
 import type { Worker } from "./roles.ts";
 
@@ -8,17 +9,20 @@ export interface Unread {
   by: string;
   words: string;
   finding: string | null;
+  /** The comment it's in, when it's on words in the design. */
+  comment: string | null;
   at: string;
 }
 
 /** The most Home and the menu are told about. */
 const MOST = 50;
 
-/** Newest first. Opening the conversation on the design is what reads them (conversation.ts). */
+/** Newest first. Opening the conversation, or the comment, is what reads them. */
 export async function unreadFrom(
   db: Db,
-  { orgId, id: me, teams }: Pick<Worker, "orgId" | "id" | "teams">,
+  who: Pick<Worker, "orgId" | "id" | "teams">,
 ): Promise<Unread[]> {
+  const { orgId, id: me, teams } = who;
   const { rows } = await db.query<{
     id: string;
     design_id: string;
@@ -39,12 +43,19 @@ export async function unreadFrom(
       ORDER BY m.n DESC LIMIT $4`,
     [orgId, teams.map((team) => team.id), me, MOST],
   );
-  return rows.map((row) => ({
+  const wrote = rows.map((row): Unread => ({
     id: row.id,
     design: { id: row.design_id, name: row.name },
     by: row.by,
     words: row.words,
     finding: row.finding_id,
+    comment: null,
     at: new Date(row.written_at).toISOString(),
   }));
+  const said = (await comments(db).unread(who, MOST)).map(
+    ({ id, design, by, words, comment, at }): Unread => ({
+      ...{ id, design, by, words, finding: null, comment, at },
+    }),
+  );
+  return [...wrote, ...said].sort((a, b) => b.at.localeCompare(a.at)).slice(0, MOST);
 }

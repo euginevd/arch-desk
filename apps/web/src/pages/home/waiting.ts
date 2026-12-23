@@ -27,13 +27,15 @@ function exceptionRow(each: EndingException): Work {
 const start = (words: string, most = 64) =>
   words.length <= most ? words : `${words.slice(0, most).replace(/\s+\S*$/, "")}…`;
 
-/** It opens the conversation, at the team's last words. */
+/** It opens the conversation, or the design at the comment, where the team's last words are. */
 function messageRow(each: TeamAsks): Work {
   return {
     key: `message ${each.id}`,
-    href: href("designs", each.design.id, "messages", each.id),
+    href: each.comment
+      ? href("designs", each.design.id, "comments", each.comment)
+      : href("designs", each.design.id, "messages", each.id),
     id: each.design.id,
-    title: `${each.by} wrote to you`,
+    title: each.comment ? `${each.by} commented on the design` : `${each.by} wrote to you`,
     sub: `${each.design.name}, ${each.team}`,
     why: start(each.words),
     by: each.finding ? `About ${each.finding}, ${ago(each.at).toLowerCase()}` : ago(each.at),

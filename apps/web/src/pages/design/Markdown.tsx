@@ -188,7 +188,11 @@ export const Markdown = memo(function Markdown({ text, quote = null, drawn }: Ma
             return chart ? (
               <Flowchart key={at} chart={chart} />
             ) : (
-              <figure key={at} className={`md-code ${marked(block.text) ?? ""}`}>
+              <figure
+                key={at}
+                className={`md-code ${marked(block.text) ?? ""}`}
+                data-diagram={block.language.toLowerCase() === "mermaid" || undefined}
+              >
                 {block.language && (
                   <figcaption>
                     {block.language.toLowerCase() === "mermaid"
