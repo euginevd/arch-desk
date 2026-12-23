@@ -79,7 +79,15 @@ export function App() {
   return (
     <ErrorBoundary wayBack={<a href="/">go back to the start</a>}>
       {me ? (
-        <Workspace api={api} me={me} route={route} onMe={signedIn} onSignedOut={signedOut} />
+        // Someone else signing in starts afresh, so nobody sees the last person's answers.
+        <Workspace
+          key={me.email}
+          api={api}
+          me={me}
+          route={route}
+          onMe={signedIn}
+          onSignedOut={signedOut}
+        />
       ) : (
         <SignInPage
           key={route.page === "enrol" ? route.path[0] : "sign-in"}

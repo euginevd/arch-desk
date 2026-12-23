@@ -29,10 +29,8 @@ const FROM = [
 ] as const;
 
 interface SubmitDesignProps {
-  api: Pick<DesignsApi, "submit" | "newVersion">;
+  api: Pick<DesignsApi, "submit">;
   me: Pick<Me, "teams">;
-  /** Sends this design's next version. Without it, it's a new design. */
-  design?: { id: string; name: string } | undefined;
   /** Where to start: files that were dropped in, or a repo. */
   from?: From | undefined;
   files?: readonly File[] | undefined;
@@ -41,9 +39,9 @@ interface SubmitDesignProps {
   onClose: () => void;
 }
 
-/** Sends in a new design, or the next version of one, and says what happens next. */
+/** Sends in a new design, and says what happens next. */
 export function SubmitDesign(props: SubmitDesignProps) {
-  const { api, me, design, onSent, onClose } = props;
+  const { api, me, onSent, onClose } = props;
   const form = useId();
   const [name, setName] = useState("");
   const [team, setTeam] = useState(me.teams.length === 1 ? (me.teams[0]?.id ?? "") : "");
@@ -80,19 +78,17 @@ export function SubmitDesign(props: SubmitDesignProps) {
             ...(path.trim() && { path: path.trim() }),
           };
     await run(async () => {
-      const answer = design
-        ? await api.newVersion(design.id, source)
-        : await api.submit({ name: name.trim(), team, aiSystem }, source);
+      const answer = await api.submit({ name: name.trim(), team, aiSystem }, source);
       setReceived(answer);
       onSent?.(answer);
     });
   }
 
   if (received) {
-    return <Sent received={received} isNew={!design} onClose={onClose} />;
+    return <Sent received={received} onClose={onClose} />;
   }
-  const title = design ? `Send a new version of ${design.name}` : "Send in a design";
-  if (!design && !me.teams.length) {
+  const title = "Send in a design";
+  if (!me.teams.length) {
     return (
       <Dialog title={title} onClose={onClose} actions={<Button onClick={onClose}>Close</Button>}>
         <p>You're not on a project team yet. Ask an administrator to add you to one.</p>
@@ -106,7 +102,7 @@ export function SubmitDesign(props: SubmitDesignProps) {
       actions={
         <>
           <Button type="submit" form={form} disabled={busy}>
-            {busy ? "Sending…" : design ? "Send the new version" : "Send it in"}
+            {busy ? "Sending…" : "Send it in"}
           </Button>
           <Button variant="secondary" onClick={onClose}>
             Cancel
@@ -126,52 +122,48 @@ export function SubmitDesign(props: SubmitDesignProps) {
           void send();
         }}
       >
-        {!design && (
-          <>
-            <Field label="Name">
-              <Input
-                data-autofocus
-                required
-                maxLength={300}
-                value={name}
-                onChange={(event) => {
-                  setName(event.target.value);
-                }}
-              />
-            </Field>
-            {me.teams.length > 1 && (
-              <Field label="Project team">
-                <Select
-                  required
-                  value={team}
-                  onChange={(event) => {
-                    setTeam(event.target.value);
-                  }}
-                >
-                  <option value="">Pick a team</option>
-                  {me.teams.map((each) => (
-                    <option key={each.id} value={each.id}>
-                      {each.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            )}
-            <label className="submit-check">
-              <input
-                type="checkbox"
-                checked={aiSystem}
-                onChange={(event) => {
-                  setAiSystem(event.target.checked);
-                }}
-              />
-              <span>
-                It's an AI system
-                <small>It gets go-live testing after its design is signed.</small>
-              </span>
-            </label>
-          </>
+        <Field label="Name">
+          <Input
+            data-autofocus
+            required
+            maxLength={300}
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+            }}
+          />
+        </Field>
+        {me.teams.length > 1 && (
+          <Field label="Project team">
+            <Select
+              required
+              value={team}
+              onChange={(event) => {
+                setTeam(event.target.value);
+              }}
+            >
+              <option value="">Pick a team</option>
+              {me.teams.map((each) => (
+                <option key={each.id} value={each.id}>
+                  {each.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
         )}
+        <label className="submit-check">
+          <input
+            type="checkbox"
+            checked={aiSystem}
+            onChange={(event) => {
+              setAiSystem(event.target.checked);
+            }}
+          />
+          <span>
+            It's an AI system
+            <small>It gets go-live testing after its design is signed.</small>
+          </span>
+        </label>
         <div className="submit-source">
           <Tabs
             label="Where the design is"
@@ -246,15 +238,7 @@ export function SubmitDesign(props: SubmitDesignProps) {
 }
 
 /** What happens next: the architects start, or there's something to add first. */
-function Sent({
-  received,
-  isNew,
-  onClose,
-}: {
-  received: Received;
-  isNew: boolean;
-  onClose: () => void;
-}) {
+function Sent({ received, onClose }: { received: Received; onClose: () => void }) {
   const { id, version, missing, add, waiting } = received;
   return (
     <Dialog
@@ -262,20 +246,12 @@ function Sent({
       onClose={onClose}
       actions={
         <>
-          {isNew && (
-            <ButtonLink href={href("designs", id)} data-autofocus onClick={onClose}>
-              Open the design
-            </ButtonLink>
-          )}
-          {isNew ? (
-            <ButtonLink variant="secondary" href={href("designs")} onClick={onClose}>
-              See the board
-            </ButtonLink>
-          ) : (
-            <Button data-autofocus onClick={onClose}>
-              Close
-            </Button>
-          )}
+          <ButtonLink href={href("designs", id)} data-autofocus onClick={onClose}>
+            Open the design
+          </ButtonLink>
+          <ButtonLink variant="secondary" href={href("designs")} onClick={onClose}>
+            See the board
+          </ButtonLink>
         </>
       }
     >

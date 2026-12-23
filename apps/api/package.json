@@ -9,6 +9,8 @@
     "./designs": "./src/designs.ts",
     "./crypto": "./src/crypto.ts",
     "./db": "./src/db.ts",
+    "./desk": "./src/desk.ts",
+    "./desk-runner": "./src/desk-runner.ts",
     "./github": "./src/github.ts",
     "./jobs": "./src/jobs.ts",
     "./loop": "./src/loop.ts",

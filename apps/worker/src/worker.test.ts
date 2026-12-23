@@ -12,6 +12,7 @@ import {
   resume,
 } from "@arch-desk/api/jobs";
 import { createLoop, type JobHandler, type Loop, type LoopOptions } from "@arch-desk/api/loop";
+import { DESK_QUESTION } from "@arch-desk/api/desk";
 import { FINDING_QUESTION } from "@arch-desk/api/questions";
 import { MODEL_TEST } from "@arch-desk/api/model-tests";
 import { GO_LIVE_REVIEW, reviews } from "@arch-desk/api/reviews";
@@ -440,6 +441,7 @@ describe("the engine's settings", () => {
     expect(Object.keys(handlersFor(config, db))).toEqual([
       KIND,
       FINDING_QUESTION,
+      DESK_QUESTION,
       MODEL_TEST,
       GO_LIVE_REVIEW,
     ]);

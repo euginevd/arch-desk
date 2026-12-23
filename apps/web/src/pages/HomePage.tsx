@@ -1,12 +1,4 @@
-import {
-  Button,
-  EmptyState,
-  ErrorNotice,
-  Loading,
-  Notice,
-  PageHeader,
-  Skeleton,
-} from "@arch-desk/ui";
+import { Button, EmptyState, ErrorNotice, Loading, PageHeader, Skeleton } from "@arch-desk/ui";
 import { useState } from "react";
 import type { Home, Me } from "../api";
 import { AskBox } from "../components/AskBox";
@@ -46,7 +38,6 @@ export function HomePage({ api, me, onAsk }: PageProps) {
   const now = new Date();
   const { data: home, error, reload } = useLoaded(api.home.get);
   const [sending, setSending] = useState<{ from: "files" | "repo"; files: File[] } | null>(null);
-  const [asked, setAsked] = useState(false);
   usePoll(
     reload,
     Boolean(home?.namedArchitect?.figures.underWay) ||
@@ -69,12 +60,7 @@ export function HomePage({ api, me, onAsk }: PageProps) {
                 : "What do you want to know? Ask about a design, a rule or a decision."
             }
             ideas={ideasFor(me, home)}
-            onAsk={
-              onAsk ??
-              (() => {
-                setAsked(true);
-              })
-            }
+            onAsk={onAsk}
             onFiles={
               sends
                 ? (files) => {
@@ -90,9 +76,6 @@ export function HomePage({ api, me, onAsk }: PageProps) {
                 : undefined
             }
           />
-          {asked && (
-            <Notice role="status">The assistant isn't here yet, so nothing was asked.</Notice>
-          )}
         </>
       )}
       {error ? (

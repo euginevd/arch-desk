@@ -38,15 +38,11 @@ const SEES: Record<Role, { menu: string[]; settings: string[] }> = {
   },
 };
 const settings = { audit: () => Promise.resolve({ entries: [], next: null }) };
-/** Still loading: these tests look only at what's around each page. */
-const loading = () => new Promise<never>(() => undefined);
-const rules = { standards: loading, setUp: loading };
-const agents = { teams: loading };
 
 describe("who sees what", () => {
   it.each(ROLES)("gives %s only its own menu and settings", async (role) => {
     at("home");
-    openApp(someone(role), { settings, rules });
+    openApp(someone(role), { settings });
     expect(menu()).toEqual(SEES[role].menu);
     const gear = screen.queryByRole("link", { name: "Settings" });
     if (!SEES[role].settings.length) {
@@ -115,7 +111,7 @@ describe("the lines under the titles", () => {
     ["agents", "Each agent's version and accuracy score, tested on known problems."],
   ])("says what %s is for", (page, line) => {
     at(page);
-    openApp(someone("named_architect"), { rules, agents, decisions: fakeDecisions() });
+    openApp(someone("named_architect"), { decisions: fakeDecisions() });
     expect(screen.getByText(line)).toHaveClass("page-line");
     expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });

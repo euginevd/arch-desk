@@ -136,7 +136,7 @@ describe("the board", () => {
 it("opens one design at its own address", () => {
   open(ALEX, []);
   go("designs/D-0001");
-  expect(screen.getByRole("heading", { level: 1, name: "D-0001" })).toBeVisible();
+  expect(screen.getByText("Opening the design…")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Back to designs" })).toHaveAttribute(
     "href",
     "#/designs",

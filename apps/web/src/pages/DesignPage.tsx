@@ -34,10 +34,12 @@ const back = (
  * One design, from start to signature. #/designs/<id> is its latest version, and
  * #/designs/<id>/1 is version 1, to read.
  */
-export function DesignPage({ api, me, path }: PageProps) {
+export function DesignPage({ api, me, path, onAsk }: PageProps) {
   const [id = "", asked] = path;
   const version = asked && /^[1-9]\d{0,5}$/.test(asked) ? Number(asked) : null;
-  return <OneVersion key={`${id} ${String(version)}`} {...{ api: api.review, me, id, version }} />;
+  return (
+    <OneVersion key={`${id} ${String(version)}`} {...{ api: api.review, me, id, version, onAsk }} />
+  );
 }
 
 interface OneVersionProps {
@@ -45,9 +47,10 @@ interface OneVersionProps {
   me: Me;
   id: string;
   version: number | null;
+  onAsk: PageProps["onAsk"];
 }
 
-function OneVersion({ api, me, id, version }: OneVersionProps) {
+function OneVersion({ api, me, id, version, onAsk }: OneVersionProps) {
   const { page, error, reload } = useDesign(api, id, version);
   const [opened, setOpened] = useState<DesignFinding | null>(null);
   const [doing, setDoing] = useState<"sign" | "send-back" | "new-version" | "miss" | null>(null);
@@ -152,6 +155,8 @@ function OneVersion({ api, me, id, version }: OneVersionProps) {
           <a href={href("designs", id)}>See version {page.version}</a>, the latest.
         </Notice>
       )}
+      {page.origin?.rulesNote && <Notice tone="warn">{page.origin.rulesNote}</Notice>}
+      {page.origin && <Notice tone="info">{page.origin.says}</Notice>}
       <Steps label="Where it's up to" steps={steps} current={current} />
       {change.error && <ErrorNotice>{change.error}</ErrorNotice>}
       <Verdict
@@ -167,6 +172,13 @@ function OneVersion({ api, me, id, version }: OneVersionProps) {
         onNewVersion={() => {
           setDoing("new-version");
         }}
+        onAsk={
+          me.can.includes("desk.ask")
+            ? () => {
+                onAsk(`Why does ${page.name} (${page.id}) stand where it does?`);
+              }
+            : undefined
+        }
         onCarryOn={() =>
           void change.run(async () => {
             await api.carryOn(id);

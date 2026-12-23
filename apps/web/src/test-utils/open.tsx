@@ -47,21 +47,26 @@ type Fakes = { [Area in keyof Api]?: Partial<Api[Area]> };
 const loading = () => new Promise<never>(() => undefined);
 
 /**
- * Opens the app as this person, on the address set with `at`. A call with no fake here fails, except
- * that Home and Designs stay loading, for tests about something else.
+ * Opens the app as this person, on the address set with `at`. A page with no fake stays loading, for
+ * tests about something else. Any other call with no fake fails.
  */
 export function openApp(me: Me, fakes: Fakes = {}) {
   const onMe = vi.fn();
   const onSignedOut = vi.fn();
   const session = { testAccounts: () => Promise.resolve([]), me: () => Promise.resolve(me) };
+  const desk = { start: () => Promise.resolve({ asking: { open: true, says: null }, past: [] }) };
   const api = {
-    review: {},
-    decisions: {},
     settings: {},
     testing: {},
+    models: {},
     home: { get: loading },
     designs: { list: loading },
+    review: { open: loading },
+    decisions: { list: loading, filters: loading, exceptions: loading, trail: loading },
+    agents: { teams: loading },
+    rules: { standards: loading, rule: loading, setUp: loading },
     ...fakes,
+    desk: { ...desk, ...fakes.desk },
     session: { ...session, ...fakes.session },
   } as unknown as Api;
   function Open() {

@@ -1,10 +1,13 @@
 import { AppShell, PageHeader } from "@arch-desk/ui";
 import { SlidersHorizontal } from "lucide-react";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Api, Me } from "../api";
 import { MENU, pageFor, SETTINGS } from "../menu";
 import { href, type Route } from "../route";
 import { DemoBanner } from "./DemoBanner";
+import { AskDesk, AskDeskButton } from "./ask/AskDesk";
+import { starters } from "./ask/starters";
+import { useDesk } from "./ask/use-desk";
 import { PersonMenu } from "./PersonMenu";
 
 interface WorkspaceProps {
@@ -22,6 +25,14 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
     onMe(await api.session.me());
   }, [api, onMe]);
 
+  // Something the person confirmed in the panel changes what the page shows, so it loads again. An
+  // open design keeps itself up to date, and may hold words they haven't sent.
+  const [changes, setChanges] = useState(0);
+  const onChanged = () => {
+    if (!(route.page === "designs" && route.path.length)) setChanges((n) => n + 1);
+  };
+  const desk = useDesk(api.desk, [route.page, ...route.path].join("/"), onChanged);
+
   useEffect(() => {
     document.title = `${page?.label ?? "No page here"} · arch-desk`;
   }, [page]);
@@ -38,6 +49,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
           href: href(id),
         }))}
         current={route.page}
+        assistant={<AskDeskButton desk={desk} />}
         user={
           <>
             {SETTINGS.shows(me) && (
@@ -58,11 +70,12 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
         {page ? (
           // Someone else signing in starts every page afresh.
           <page.Page
-            key={`${page.id} ${me.email}`}
+            key={`${page.id} ${me.email} ${String(changes)}`}
             api={api}
             me={me}
             path={route.path}
             refresh={refresh}
+            onAsk={desk.onAsk}
           />
         ) : (
           <PageHeader
@@ -75,6 +88,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             }
           />
         )}
+        {desk.open && <AskDesk desk={desk} name={me.name} starters={starters(me, route)} />}
       </AppShell>
     </>
   );

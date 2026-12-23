@@ -11,6 +11,7 @@ import {
 } from "@arch-desk/ui";
 import { useState } from "react";
 import type { DesignSummary } from "../api";
+import { LoadReview } from "../components/LoadReview";
 import { SubmitDesign } from "../components/SubmitDesign";
 import { designRow, WorkRows } from "../components/WorkRows";
 import { count, isMoving, standing } from "../design-words";
@@ -53,6 +54,7 @@ function AllDesigns({
 }: PageProps & { view: View; onView: (to: View) => void }) {
   const { data: designs, error, reload } = useLoaded(api.designs.list);
   const [sending, setSending] = useState(false);
+  const [loading, setLoading] = useState(false);
   usePoll(reload, designs?.some(isMoving) ?? false);
   const signs = me.can.includes("decisions.decide");
   const submits = me.can.includes("designs.submit");
@@ -65,12 +67,31 @@ function AllDesigns({
       Add a design
     </Button>
   );
+  const load = me.can.includes("reviews.load") && (
+    <Button
+      variant="secondary"
+      onClick={() => {
+        setLoading(true);
+      }}
+    >
+      Load a review
+    </Button>
+  );
   return (
     <>
       <PageHeader
         title="Designs"
         line="Every design being worked on, from intake to signature."
-        actions={submits && designs?.length ? add : undefined}
+        actions={
+          designs?.length ? (
+            <>
+              {load}
+              {submits && add}
+            </>
+          ) : (
+            load
+          )
+        }
       />
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>
@@ -101,6 +122,16 @@ function AllDesigns({
             )}
           </TabPanel>
         </>
+      )}
+      {loading && (
+        <LoadReview
+          api={api.decisions}
+          me={me}
+          onLoaded={() => void reload().catch(() => undefined)}
+          onClose={() => {
+            setLoading(false);
+          }}
+        />
       )}
       {sending && (
         <SubmitDesign

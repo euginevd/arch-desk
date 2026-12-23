@@ -7,11 +7,11 @@ export type Named = z.infer<typeof Named>;
 const Level = z.enum(["high", "medium", "low"]);
 const Status = z.enum(["draft", "sent-back", "signed", "superseded"]);
 export type RecordStatus = z.infer<typeof Status>;
-const Result = z.enum(["approve", "approve-with-conditions", "send-back"]);
+export const Result = z.enum(["approve", "approve-with-conditions", "send-back"]);
 export type DesignResult = z.infer<typeof Result>;
 
 /** Set when a review was made in a coding agent. The server words it, so every page says the same. */
-const OriginSchema = z
+export const OriginSchema = z
   .object({ tool: z.string(), says: z.string(), rulesNote: z.string().nullable() })
   .nullable();
 

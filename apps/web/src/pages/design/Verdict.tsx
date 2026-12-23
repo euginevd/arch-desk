@@ -13,6 +13,8 @@ interface VerdictProps {
   onSendBack: () => void;
   onNewVersion: () => void;
   onCarryOn: () => void;
+  /** Asks the desk about this design. */
+  onAsk?: (() => void) | undefined;
 }
 
 /** Where the review is up to, what's needed next, and the checks behind it. */
@@ -24,6 +26,7 @@ export function Verdict({
   onSendBack,
   onNewVersion,
   onCarryOn,
+  onAsk,
 }: VerdictProps) {
   const { review, decision, add } = page;
   const { by, title, reason } = headline(page, may);
@@ -132,6 +135,11 @@ export function Verdict({
                 See the record
               </ButtonLink>
             </>
+          )}
+          {onAsk && review && review.status !== "queued" && review.status !== "running" && (
+            <Button variant="secondary" onClick={onAsk}>
+              Ask the agents why
+            </Button>
           )}
           {review?.status === "drafted" && !may.decide && may.latest && (
             <span className="muted small">Waiting for a named architect to sign.</span>

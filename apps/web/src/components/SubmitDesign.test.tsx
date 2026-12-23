@@ -105,20 +105,4 @@ describe("what happens next", () => {
     expect(screen.getByRole("link", { name: "Open the design" })).toHaveFocus();
     expect(onSent).toHaveBeenCalledWith(answer);
   });
-
-  it("sends a new version of a design, and says why its review waits", async () => {
-    const answer = received({ id: "D-0003", version: 2, review: null, waiting: "No rules yet." });
-    const { api, user, onClose } = open(
-      { design: { id: "D-0003", name: "Roster" }, files: [file] },
-      answer,
-    );
-    expect(screen.getByRole("dialog", { name: "Send a new version of Roster" })).toBeVisible();
-    expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
-    await user.click(press("Send the new version"));
-    expect(await screen.findByText("No rules yet.")).toBeVisible();
-    expect(api.newVersion).toHaveBeenCalledWith("D-0003", { files: [file] });
-    expect(screen.queryByText(/architects review it next/)).toBeNull();
-    await user.click(press("Close"));
-    expect(onClose).toHaveBeenCalled();
-  });
 });

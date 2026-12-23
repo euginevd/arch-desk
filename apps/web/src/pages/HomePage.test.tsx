@@ -100,10 +100,10 @@ describe("a project team's Home", () => {
     expect(screen.getByLabelText("Files")).toBeVisible();
   });
 
-  it("says a question went nowhere while there's no assistant", async () => {
+  it("asks the desk what's typed in the box", async () => {
     const { user } = open(TOM, { projectTeam: { waiting: [], designs: [] } });
     await user.type(screen.getByRole("textbox"), "Which pattern?{Enter}");
-    expect(screen.getByText(/The assistant isn't here yet/)).toBeVisible();
+    expect(await screen.findByRole("complementary", { name: "Ask the desk" })).toBeVisible();
   });
 
   it("shows the server's reason when it can't load", async () => {

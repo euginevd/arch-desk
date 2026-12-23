@@ -76,6 +76,7 @@ describe("demo sign-in", () => {
         "rules.read",
         "testing.read",
         "testing.connect",
+        "desk.ask",
         "own.workspace",
         "own.passkeys",
       ],

@@ -23,11 +23,11 @@ it("sends files as a form, with the design's details", async () => {
   expect(form.getAll("files").map((file) => (file as File).name)).toEqual(["a.md", "b.svg"]);
 });
 
-it("sends a repo as JSON, and a new version to its own design", async () => {
+it("sends a repo as JSON", async () => {
   const { call, api } = calls();
-  await api.newVersion("D/1", { repo: "acme/roster", branch: "main" });
-  expect(call).toHaveBeenLastCalledWith("/designs/D%2F1/versions", {
+  await api.submit(NEW, { repo: "acme/roster", branch: "main" });
+  expect(call).toHaveBeenLastCalledWith("/designs", {
     method: "POST",
-    json: { repo: "acme/roster", branch: "main" },
+    json: { ...NEW, repo: "acme/roster", branch: "main" },
   });
 });

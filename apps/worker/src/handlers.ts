@@ -1,5 +1,7 @@
 import { sealerFrom } from "@arch-desk/api/crypto";
 import type { Db } from "@arch-desk/api/db";
+import { DESK_QUESTION } from "@arch-desk/api/desk";
+import { deskAnswerer } from "@arch-desk/api/desk-runner";
 import { designReview } from "@arch-desk/api/design-runner";
 import { DESIGN_REVIEW } from "@arch-desk/api/designs";
 import { githubFrom } from "@arch-desk/api/github";
@@ -39,6 +41,9 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
   return {
     [DESIGN_REVIEW]: designReview({ modelsFor }),
     [FINDING_QUESTION]: questionAnswerer({ modelsFor }),
+    // The assistant stays on the model in its own file. A switch needs a score for each agent, and
+    // the scores are the five architects'.
+    [DESK_QUESTION]: deskAnswerer({ modelFor: modelsFor({}, []) }),
     [MODEL_TEST]: modelTest({
       reach(model) {
         const option = MODELS.find((each) => each.id === model);

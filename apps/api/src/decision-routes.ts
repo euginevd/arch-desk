@@ -3,7 +3,7 @@ import type { RecordStatus } from "@arch-desk/schemas";
 import { z } from "zod";
 import { type DecisionFilter, designs } from "./designs.ts";
 import { decisionsCsv, register } from "./register.ts";
-import { check, fresh, json, param, stale, Words } from "./work.ts";
+import { check, decisionsSeen, fresh, json, param, SIGNED, stale, Words } from "./work.ts";
 import type { WorkDeps } from "./work-routes.ts";
 import type { On, WorkContext } from "./work.ts";
 
@@ -54,8 +54,6 @@ const FilterSchema = z.object({
   q: Few,
 });
 
-const SIGNED: readonly RecordStatus[] = ["signed", "superseded"];
-
 export function decisionRoutes(on: On, deps: WorkDeps) {
   const store = designs(deps.db);
   const book = register(deps.db);
@@ -63,7 +61,7 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
 
   // Risk and audit reads what was signed. Drafts are the architect's.
   const visible = (c: WorkContext): readonly RecordStatus[] | undefined =>
-    c.get("worker").roles.includes("named_architect") ? undefined : SIGNED;
+    decisionsSeen(c.get("worker"));
   /** The filters in the address, held to what the person may see. */
   const filterOf = (c: WorkContext): DecisionFilter | null => {
     const asked = check(FilterSchema, c.req.query());

@@ -2,6 +2,7 @@
    decides. The shapes are the server's, from apps/api/src/design-view.ts. */
 import { z } from "zod";
 import { at, type Call, type Seen, UNCHANGED } from "./client";
+import { OriginSchema, Result as ResultSchema } from "./decisions";
 
 const LevelSchema = z.enum(["high", "medium", "low"]);
 export type FindingLevel = z.infer<typeof LevelSchema>;
@@ -93,8 +94,6 @@ export type Miss = z.infer<typeof MissSchema>;
 
 const DesignConditionSchema = z.object({ text: z.string(), owner: z.string(), dueOn: z.string() });
 export type DesignCondition = z.infer<typeof DesignConditionSchema>;
-const ResultSchema = z.enum(["approve", "approve-with-conditions", "send-back"]);
-export type DesignResult = z.infer<typeof ResultSchema>;
 
 const DraftSchema = z.object({
   result: ResultSchema,
@@ -196,6 +195,7 @@ export const DesignPageSchema = z.object({
     })
     .nullable(),
   decision: DesignDecisionSchema.nullable(),
+  origin: OriginSchema.optional(),
 });
 export type ReviewedDesign = z.infer<typeof DesignPageSchema>;
 
@@ -228,7 +228,7 @@ const ReceivedSchema = z.object({
   version: z.number(),
   missing: z.array(PartSchema),
 });
-export type Received = z.infer<typeof ReceivedSchema>;
+export type VersionReceived = z.infer<typeof ReceivedSchema>;
 export type NewVersion = { stage: ReviewedDesign["stage"] } & (
   { files: readonly File[] } | { repo: string; branch?: string; path?: string }
 );
@@ -273,7 +273,7 @@ export function createReview(call: Call) {
     carryOn: async (id: string) => {
       await call(at("/designs", id, "carry-on"), { method: "POST", json: {} });
     },
-    async newVersion(id: string, sent: NewVersion): Promise<Received> {
+    async newVersion(id: string, sent: NewVersion): Promise<VersionReceived> {
       const path = at("/designs", id, "versions");
       if (!("files" in sent)) {
         return ReceivedSchema.parse(await call(path, { method: "POST", json: sent }));

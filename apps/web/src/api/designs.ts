@@ -1,6 +1,6 @@
 /* Designs: the board, and sending one in. The page one opens on has its own calls. */
 import { z } from "zod";
-import { at, type Call } from "./client";
+import { type Call } from "./client";
 
 const PartSchema = z.enum(["summary", "diagram", "data", "systems"]);
 
@@ -72,11 +72,6 @@ export function createDesigns(call: Call) {
     list: async () => z.array(DesignSummarySchema).parse(await call("/designs")),
     submit: async (design: NewDesign, source: DesignSource) =>
       ReceivedSchema.parse(await call("/designs", { method: "POST", ...body(source, design) })),
-    /** Sends a design that came back again, as its next version. */
-    newVersion: async (id: string, source: DesignSource) =>
-      ReceivedSchema.parse(
-        await call(at("/designs", id, "versions"), { method: "POST", ...body(source) }),
-      ),
   };
 }
 export type DesignsApi = ReturnType<typeof createDesigns>;

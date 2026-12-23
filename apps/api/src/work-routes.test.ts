@@ -184,6 +184,12 @@ describe("the five roles", () => {
     "DELETE /settings/people/:id": ["administrator"],
     "POST /settings/people/:id/link": ["administrator"],
     "POST /settings/project-teams": ["administrator"],
+    // Ask the desk. What it may read is held to the person's roles, tool by tool (desk.test.ts).
+    "GET /desk": [...ROLES],
+    "GET /desk/conversations/:id": [...ROLES],
+    "POST /desk/questions": [...ROLES],
+    "POST /desk/questions/:id/stop": [...ROLES],
+    "POST /desk/questions/:id/settle": [...ROLES],
     // Everyone's own
     "GET /workspace/logo": [...ROLES],
     "GET /passkeys": [...ROLES],
