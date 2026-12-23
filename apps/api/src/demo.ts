@@ -33,6 +33,7 @@ import { people } from "./people.ts";
 import { rules } from "./rules.ts";
 import { DEMO_ORG, OLD_DEMO_ORG, seedDemo, startEmpty } from "./seed.ts";
 import { keepThreatModel } from "./threat-model-jobs.ts";
+import { today } from "./today.ts";
 
 // The demo (docs/experience.md 1): anyone can sign in as a role. It starts empty, with one person for
 // each portal, and never shares a database with a real organisation. The designs in here are only
@@ -223,11 +224,7 @@ export async function loadDemoAml(db: Db, files: FileStore): Promise<boolean> {
   });
 }
 
-/** That many days from today in Sydney, where the app counts its days. */
-export const inDays = (days: number) => {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format();
-  return new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10);
-};
+export const inDays = today;
 
 /** What the made-up designs are made with: the same code the app uses, with no model called. */
 export function demoDesigns(tx: Db, files: FileStore, inUse: InUse) {
