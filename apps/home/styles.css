@@ -285,8 +285,19 @@ h1 em {
     color 0.5s;
 }
 
-.now {
+.line .now mark {
+  background: var(--acc-tint);
+}
+
+.now,
+.final,
+.reading {
   opacity: 0;
+}
+
+.draft,
+.final {
+  transition: opacity 0.5s;
 }
 
 /* The five AI architects. */
@@ -362,6 +373,10 @@ h1 em {
   background: var(--warn);
 }
 
+.found.reading::before {
+  background: var(--line-3);
+}
+
 .found.low::before {
   background: var(--ink-3);
 }
@@ -408,6 +423,15 @@ h1 em {
   color: var(--bad);
   font-size: 13px;
   font-weight: 500;
+}
+
+.chip.fine {
+  background: var(--good-tint);
+  color: var(--good);
+}
+
+.level {
+  justify-items: start;
 }
 
 .chip.open {
@@ -545,7 +569,7 @@ h1 em {
 [data-step="1"] .found,
 :is([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"]) .r-compass .found,
 :is([data-step="1"], [data-step="2"], [data-step="3"]) .fixed,
-:is([data-step="4"], [data-step="5"]) .high {
+:is([data-step="2"], [data-step="4"], [data-step="signing"], [data-step="5"]) .high {
   opacity: 0;
 }
 
@@ -558,26 +582,45 @@ h1 em {
   opacity: 0.35;
 }
 
-/* 2: four read it, and each says what it found. */
+/* 2: four read it, and three say what they found. The security reviewer is still reading. */
 [data-step="2"] .reads {
   stroke-dashoffset: 0;
   opacity: 1;
 }
 
-[data-step="2"] .found:not(.fixed) {
-  transition-delay: 1.4s;
+[data-step="2"] .reading {
+  opacity: 1;
+  transition-delay: 0.7s;
 }
 
-[data-step="2"] .r-shapes .found {
-  transition-delay: 1.8s;
+[data-step="2"] :is(.r-building, .r-shapes, .r-pencil) .reading {
+  animation: read 0.4s 2s both;
 }
 
-[data-step="2"] .r-pencil .found {
-  transition-delay: 2.2s;
+[data-step="2"] .found:is(.medium, .fine, .low) {
+  transition-delay: 2.3s;
 }
 
-[data-step="2"] .r-shield .found.high {
-  transition-delay: 2.7s;
+[data-step="2"] .r-shapes .reading {
+  animation-delay: 2.7s;
+}
+
+[data-step="2"] .r-shapes .found.fine {
+  transition-delay: 3s;
+}
+
+[data-step="2"] .r-pencil .reading {
+  animation-delay: 3.4s;
+}
+
+[data-step="2"] .r-pencil .found.low {
+  transition-delay: 3.7s;
+}
+
+@keyframes read {
+  to {
+    opacity: 0;
+  }
 }
 
 :is([data-step="1"], [data-step="2"]) .finding {
@@ -585,7 +628,7 @@ h1 em {
   transform: translateX(-30px);
 }
 
-[data-step="5"] .finding {
+:is([data-step="signing"], [data-step="5"]) .finding {
   opacity: 0;
   transform: translateX(30px);
 }
@@ -605,7 +648,7 @@ h1 em {
   opacity: 1;
 }
 
-:not([data-step="5"]) > .desk :is(.decided, .sign) {
+:not([data-step="signing"], [data-step="5"]) > .desk :is(.decided, .sign) {
   opacity: 0;
 }
 
@@ -626,16 +669,25 @@ h1 em {
   opacity: 1;
 }
 
-/* 4: Sam's new line. */
-:is([data-step="4"], [data-step="5"]) .was {
+/* Alex sends it back once it's been read. */
+.playing[data-step="3"] .next .was {
+  transition-delay: 2.4s;
+}
+
+:is([data-step="1"], [data-step="2"]) .next .was {
   opacity: 0;
 }
 
-:is([data-step="4"], [data-step="5"]) .now {
+/* 4: Sam's new line. */
+:is([data-step="4"], [data-step="signing"], [data-step="5"]) .was {
+  opacity: 0;
+}
+
+:is([data-step="4"], [data-step="signing"], [data-step="5"]) .now {
   opacity: 1;
 }
 
-:is([data-step="4"], [data-step="5"]) .now mark {
+:is([data-step="4"], [data-step="signing"], [data-step="5"]) .now mark {
   background: var(--good-tint);
   color: var(--good);
 }
@@ -644,26 +696,49 @@ h1 em {
   stroke: var(--good-dot);
 }
 
+/* The reviewer reads the new line before it says it's fixed. */
+[data-step="4"] :is(.high, .fixed, .level span, .next span) {
+  transition-delay: 1.6s;
+}
+
+[data-step="4"] :is(.found-it, .finding, .now mark) {
+  transition-delay: 1.6s;
+}
+
 [data-step="4"] .finding {
   border-color: var(--good-edge);
 }
 
-/* 5: the decision, and the name on it. */
-[data-step="5"] .drafts {
+/* The chief reviewer suggests a decision, then Alex signs. */
+:is([data-step="signing"], [data-step="5"]) .drafts {
   stroke-dashoffset: 0;
   opacity: 1;
 }
 
-:not([data-step="5"]) > .desk .sign path {
+.playing[data-step="signing"] .decision {
+  transition-delay: 0.8s;
+}
+
+.playing[data-step="signing"] .drafts {
+  transition-delay: 0.8s;
+}
+
+:not([data-step="signing"], [data-step="5"]) > .desk .sign path {
   stroke-dashoffset: 1;
 }
 
-[data-step="5"] .sign path {
+[data-step="signing"] .sign path {
   stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1.6s 3.6s ease-in-out;
 }
 
-.playing[data-step="5"] .sign path {
-  transition: stroke-dashoffset 1.6s 1.8s ease-in-out;
+/* 5: signed. Only now does it say so. */
+[data-step="5"] .final {
+  opacity: 1;
+}
+
+[data-step="5"] .draft {
+  opacity: 0;
 }
 
 /* What's happening. Each step is a button, and its line fills while it's on. */
@@ -718,9 +793,12 @@ h1 em {
 
 .rail li button {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
   width: 100%;
   min-height: 42px;
-  padding: 9px 0 6px;
+  padding: 9px 0 0;
   border: 0;
   border-radius: 0 0 8px 8px;
   background: none;
@@ -728,6 +806,23 @@ h1 em {
   font-size: 15.5px;
   text-align: left;
   cursor: pointer;
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border: 1px solid var(--line-3);
+  border-radius: 50%;
+  background: var(--bg);
+  font-size: 13.5px;
+}
+
+[aria-current] .number {
+  border-color: var(--acc-d);
+  background: var(--acc-d);
+  color: var(--bg);
 }
 
 .rail li button::before,
@@ -770,7 +865,7 @@ h1 em {
 }
 
 .playing .rail li:nth-child(2) button[aria-current]::after {
-  animation-duration: 4.6s;
+  animation-duration: 4.8s;
 }
 
 .playing .rail li:nth-child(3) button[aria-current]::after {
@@ -778,11 +873,11 @@ h1 em {
 }
 
 .playing .rail li:nth-child(4) button[aria-current]::after {
-  animation-duration: 4.4s;
+  animation-duration: 10s;
 }
 
 .playing .rail li:nth-child(5) button[aria-current]::after {
-  animation-duration: 10s;
+  animation-duration: 8s;
 }
 
 @keyframes fill {
