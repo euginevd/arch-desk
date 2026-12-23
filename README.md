@@ -259,7 +259,7 @@ Three kinds of evidence are kept separate, so none is mistaken for another:
 | --- | --- | --- |
 | Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->891<!-- /count --> tests pass on every change: <!-- count:engine -->339<!-- /count --> in the engine and the teams, <!-- count:api -->190<!-- /count --> in the API and <!-- count:web -->332<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request. It says nothing about how good a real model is |
-| Accuracy scores | The five architects find the problems planted in 16 made-up designs | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). The designs are few, and none tests whether the enterprise or solution architect resists a planted instruction |
+| Accuracy scores | The five architects find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). The designs are few |
 | Full run, real model | The agents find a real system's planted gap | Built and run by hand. No result recorded yet |
 
 ### Red team
