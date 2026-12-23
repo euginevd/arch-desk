@@ -271,6 +271,8 @@ export const DesignPageSchema = z.object({
   ),
   /** How many messages people wrote on the design. */
   messages: z.number(),
+  /** How many comments and replies there are, up to the version shown. */
+  comments: z.number(),
   /** Why the agents haven't started, when that isn't up to them. */
   waiting: z.string().nullable(),
   asking: z.object({ open: z.boolean(), says: z.string().nullable() }),
@@ -366,6 +368,38 @@ export const threatModelUrl = (design: string, version: number) =>
   `/api/work${at("/designs", design, "versions", String(version), "threat-model")}`;
 export const missExportUrl = (miss: string) => `/api/work${at("/misses", miss, "export")}`;
 
+const PlaceSchema = z.object({
+  /** null when nothing in this version has its heading. */
+  section: z.string().nullable(),
+  /** Which time its words come up in the section. null for the whole section. */
+  nth: z.number().nullable(),
+  /** The words aren't in this version any more. */
+  changed: z.boolean(),
+});
+const CommentSchema = z.object({
+  id: z.string(),
+  /** The version it was made on. */
+  version: z.number(),
+  heading: z.string(),
+  /** The words it's on, or null for a whole section. */
+  quote: z.string().nullable(),
+  /** null once the design's words have been deleted. */
+  place: PlaceSchema.nullable(),
+  resolved: z.object({ by: z.string(), at: z.string() }).nullable(),
+  /** The comment, then its replies. */
+  notes: z.array(WroteSchema.omit({ finding: true })),
+});
+/** What people said about exact words in the design, or about one section of it. */
+export type DesignComment = z.infer<typeof CommentSchema>;
+export interface NewComment {
+  version: number;
+  section: string;
+  quote: string | null;
+  before: string;
+  after: string;
+  words: string;
+}
+
 export function createReview(call: Call) {
   const finding = (review: string, id: string, ...rest: string[]) =>
     at("/reviews", review, "findings", id, ...rest);
@@ -411,6 +445,26 @@ export function createReview(call: Call) {
     /** This person has read everything up to this one. */
     readMessages: async (id: string, upTo: string) => {
       await call(at("/designs", id, "messages", "read"), { method: "POST", json: { upTo } });
+    },
+
+    // Comments on exact words in the design. No agent reads these either.
+    comments: async (id: string, version: number) =>
+      z
+        .array(CommentSchema)
+        .parse(await call(`${at("/designs", id, "comments")}?version=${String(version)}`)),
+    comment: async (id: string, comment: NewComment) => {
+      await call(at("/designs", id, "comments"), { method: "POST", json: comment });
+    },
+    replyTo: async (id: string, comment: string, words: string) => {
+      const path = at("/designs", id, "comments", comment, "replies");
+      await call(path, { method: "POST", json: { words } });
+    },
+    resolve: async (id: string, comment: string, resolved: boolean) => {
+      const path = at("/designs", id, "comments", comment, "resolved");
+      await call(path, { method: "PUT", json: { resolved } });
+    },
+    readComments: async (id: string, upTo: string) => {
+      await call(at("/designs", id, "comments", "read"), { method: "POST", json: { upTo } });
     },
 
     // What people say about a finding

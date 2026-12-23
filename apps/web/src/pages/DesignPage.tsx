@@ -44,15 +44,17 @@ function firstTab({ review }: ReviewedDesign): Tab {
 }
 
 /** How many messages there are: written, asked, answered, marked fixed and decided. */
-const saidOn = ({ review, decision, messages }: ReviewedDesign) =>
+const saidOn = ({ review, decision, messages, comments }: ReviewedDesign) =>
   messages +
+  comments +
   (review?.findings ?? []).reduce((n, each) => n + each.questions * 2 + (each.claim ? 1 : 0), 0) +
   (decision?.decided ? 1 : 0);
 
 /**
  * One design, from start to signature. #/designs/<id> is its latest version, and
  * #/designs/<id>/1 is version 1, to read. A finding after either opens it: #/designs/<id>/F-01.
- * #/designs/<id>/messages opens what's been said, at one message when it names one. The requester's is the same page, at #/requests/<id>.
+ * #/designs/<id>/messages opens what's been said, at one message when it names one, and
+ * #/designs/<id>/comments/<comment> opens the design at that comment. The requester's is the same page, at #/requests/<id>.
  */
 export function DesignPage({ api, me, path, onAsk, onRead }: PageProps) {
   const [id = "", ...rest] = path;
@@ -84,9 +86,9 @@ interface OneVersionProps {
   me: Me;
   id: string;
   version: number | null;
-  /** The finding the address names, which opens with the page. Or "messages", for that tab. */
+  /** The finding the address names, which opens with the page. Or "messages" or "comments", for that tab. */
   linked: string | null;
-  /** The message the address names. */
+  /** The message or comment the address names. */
   message: string | null;
   /** The page it's under: designs, or requests for the requester. */
   base: string;
@@ -97,7 +99,9 @@ interface OneVersionProps {
 function OneVersion(props: OneVersionProps) {
   const { api, drafts, me, id, version, linked, message, base, onAsk, onRead } = props;
   const { page, error, reload } = useDesign(api, id, version);
-  const [picked, setPicked] = useState<Tab | null>(linked === "messages" ? "messages" : null);
+  const [picked, setPicked] = useState<Tab | null>(
+    linked === "messages" ? "messages" : linked === "comments" ? "design" : null,
+  );
   const [opened, setOpened] = useState<{ finding: DesignFinding; start?: Doing } | null>(null);
   const [doing, setDoing] = useState<"new-version" | "miss" | null>(null);
   // Kept here, so what someone has written isn't lost when they look at another tab.
@@ -301,7 +305,14 @@ function OneVersion(props: OneVersionProps) {
                 </>
               )}
               {tab === "threats" && <Threats api={api} page={page} onAsked={done} />}
-              {tab === "design" && <DesignText page={page} open={finding ?? null} onOpen={open} />}
+              {tab === "design" && (
+                <DesignText
+                  page={page}
+                  open={finding ?? null}
+                  onOpen={open}
+                  comments={{ api, may, linked: linked === "comments" ? message : null, onRead }}
+                />
+              )}
               {tab === "agents" && <AgentLanes page={page} onOpen={open} />}
               {tab === "messages" && (
                 <Messages
@@ -309,7 +320,7 @@ function OneVersion(props: OneVersionProps) {
                   page={page}
                   may={may}
                   base={base}
-                  linked={message}
+                  linked={linked === "messages" ? message : null}
                   writing={writing}
                   onWriting={setWriting}
                   onRead={onRead}

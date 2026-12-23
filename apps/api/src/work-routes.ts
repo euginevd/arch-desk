@@ -11,6 +11,7 @@ import type { Db } from "./db.ts";
 import type { Provider } from "./oidc.ts";
 import { SAVED_REVIEW_BYTES } from "./saved-reviews.ts";
 import { savedReviewRoutes } from "./saved-review-routes.ts";
+import { commentRoutes } from "./comment-routes.ts";
 import { conversationRoutes } from "./conversation-routes.ts";
 import { threatModelRoutes } from "./threat-model-routes.ts";
 import { decisionRoutes } from "./decision-routes.ts";
@@ -202,6 +203,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   draftRoutes(on, deps, designRoutes(on, deps));
   templateRoutes(on, deps.db);
   conversationRoutes(on, deps);
+  commentRoutes(on, deps);
   decisionRoutes(on, deps);
   savedReviewRoutes(on, deps);
   threatModelRoutes(on, deps);

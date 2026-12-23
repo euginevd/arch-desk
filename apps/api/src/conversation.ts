@@ -37,6 +37,8 @@ export interface TeamAsks {
   by: string;
   words: string;
   finding: string | null;
+  /** The comment it's in, when it's on words in the design (comments.ts). */
+  comment: string | null;
   at: string;
 }
 
@@ -183,6 +185,7 @@ export function conversation(db: Db) {
         by: row.by,
         words: row.words,
         finding: row.finding_id,
+        comment: null,
         at: iso(row.written_at),
       }));
     },

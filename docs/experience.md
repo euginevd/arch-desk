@@ -121,6 +121,13 @@ The screen to copy is `apps/dashboard/src/components/Copilot.tsx`, and decision 
 - **For an architect:** a team's message shows on Today, one row for each design. It goes when any architect answers, or when that person opens it.
 - **Once signed:** people can still write on the design. The signed record stays as it was.
 
+**Comments** sit on exact words in the design:
+
+- **Start:** select words on the Design tab, or use the button on a section. Then reply, resolve or reopen. Everyone who can write on the design can do all of these.
+- **Kept apart:** a comment is stored beside the design, never in it, with its author, time, version and exact words.
+- **New version:** each comment is looked for again. If its words have changed, it stays by its section and says so. An older version can be read, not commented on.
+- **In Messages:** every comment shows there too, with a link to its place. Home and Today treat it like a message.
+
 ### 2.8 Solution designs
 
 One document is required, the solution design. Anything that supports it is optional.

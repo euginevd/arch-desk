@@ -55,6 +55,8 @@ export const TeamAsksSchema = z.object({
   by: z.string(),
   words: z.string(),
   finding: z.string().nullable(),
+  /** The comment it's in, when it's on words in the design. */
+  comment: z.string().nullable(),
   at: z.string(),
 });
 export type TeamAsks = z.infer<typeof TeamAsksSchema>;
