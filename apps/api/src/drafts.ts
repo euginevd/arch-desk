@@ -41,7 +41,7 @@ import { secret, secretJson } from "./vault.ts";
 
 // Solution designs on their way to a review. Files or a chat start one, code finds which sections of
 // the template are missing, and the person fills only those, with Desk's help if they want it. A
-// draft is its owner's alone until it's sent.
+// draft is its owner's until it's sent, and they can share it with others on its team.
 
 /** The job that writes sections. Its ref is the turn's id. */
 export const DRAFT_TURN = "draft-turn";
@@ -58,6 +58,8 @@ export interface Written {
   by: "desk" | "person";
   /** The person has said it's right. */
   ok: boolean;
+  /** Who wrote it or said it's right last. */
+  who?: string;
 }
 
 /** What the check before sending said, and which words it read. */
@@ -122,6 +124,8 @@ export interface DraftSection {
   by: "document" | "desk" | "person" | null;
   /** How it came out of the document that was sent: where from, and whether the words changed. */
   was: { under: string[]; moved: boolean; reworded: boolean } | null;
+  /** Who else on the draft had the last word on it, or null when it was this person. */
+  changedBy: string | null;
 }
 
 export interface DraftView {
@@ -138,6 +142,14 @@ export interface DraftView {
   sections: DraftSection[];
   /** The open findings on the version before, most serious first. */
   resolve: ToResolve[];
+  /** Who has it open to them. `mine` is the person who started it: they share it, send it and delete it. */
+  sharing: {
+    mine: boolean;
+    by: { id: string; name: string };
+    with: { id: string; name: string }[];
+    /** Others on the team who could be added. Empty for anyone but the person who started it. */
+    others: { id: string; name: string }[];
+  };
   /** Who on the team can be asked. */
   people: { id: string; name: string }[];
   /** What Desk did with the document that was sent, or null when it hasn't written it again. */
@@ -325,8 +337,22 @@ export const startedFrom = (
   buried: read.flatMap((each) => each.buried ?? []),
 });
 
+/** SQL: this person started draft `d`, or it's shared with them. */
+const OPENS = (person: string) =>
+  `(d.person_id = ${person} OR EXISTS
+     (SELECT 1 FROM draft_people s WHERE s.draft_id = d.id AND s.person_id = ${person}))`;
+/** SQL: person `p` is on this team, and writes its designs. */
+const WRITES_FOR = (team: string, org: string) =>
+  `(EXISTS (SELECT 1 FROM project_team_members m WHERE m.team_id = ${team} AND m.person_id = p.id)
+    AND EXISTS (SELECT 1 FROM person_roles r
+                 WHERE r.person_id = p.id AND r.org_id = ${org} AND r.role = 'project_team'))`;
+
 const isId = (id: string) => z.uuid().safeParse(id).success;
-const missing = () => new DesignRefused("missing", "No such draft.");
+const missing = () =>
+  new DesignRefused(
+    "missing",
+    "That draft isn't here any more. It's been submitted or deleted, or it isn't shared with you now.",
+  );
 
 /** A question someone on the team passed to this person. */
 export interface Asked {
@@ -368,11 +394,11 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
   const resolve = resolving(db);
   const gate = inputGate(db);
 
-  /** The person's own draft, held until the transaction ends. */
+  /** A draft they started or that's shared with them. With `hold`, held until the transaction ends. */
   async function own(tx: Db, who: Worker, id: string, hold = false): Promise<DraftRow> {
     const { rows } = isId(id)
       ? await tx.query<DraftRow>(
-          `SELECT * FROM solution_drafts WHERE id = $1 AND org_id = $2 AND person_id = $3
+          `SELECT * FROM solution_drafts d WHERE id = $1 AND org_id = $2 AND ${OPENS("$3")}
             ${hold ? "FOR UPDATE" : ""}`,
           [id, who.orgId, who.id],
         )
@@ -381,6 +407,37 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
     // Someone who has left the team has left its work too.
     if (!draft || !who.teams.some((team) => team.id === draft.team_id)) throw missing();
     return draft;
+  }
+
+  /** For what only the person who started it can do. */
+  function onlyStarter(who: Worker, draft: DraftRow, what: string) {
+    if (draft.person_id !== who.id) {
+      throw new DesignRefused("wrong", `Only the person who started this draft can ${what}.`);
+    }
+  }
+
+  /** Who started it, who it's shared with, and who else on its team works on designs. */
+  async function sharing(who: Worker, draft: DraftRow): Promise<DraftView["sharing"]> {
+    const { rows } = await db.query<{ id: string; name: string; on_it: boolean }>(
+      `SELECT p.id, p.name,
+              EXISTS (SELECT 1 FROM draft_people s WHERE s.draft_id = $1 AND s.person_id = p.id) AS on_it
+         FROM people p
+        WHERE p.id = $2 OR ${WRITES_FOR("$3", "$4")}
+        ORDER BY p.name, p.id`,
+      [draft.id, draft.person_id, draft.team_id, draft.org_id],
+    );
+    const mine = draft.person_id === who.id;
+    const named = ({ id, name }: { id: string; name: string }) => ({ id, name });
+    const rest = rows.filter((each) => each.id !== draft.person_id);
+    return {
+      mine,
+      by: {
+        id: draft.person_id,
+        name: rows.find((each) => each.id === draft.person_id)?.name ?? "",
+      },
+      with: rest.filter((each) => each.on_it).map(named),
+      others: mine ? rest.filter((each) => !each.on_it).map(named) : [],
+    };
   }
 
   async function asking(orgId: string): Promise<DraftView["asking"]> {
@@ -395,7 +452,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
 
   async function view(who: Worker, id: string): Promise<DraftView> {
     const draft = await own(db, who, id);
-    const [turns, design, reused, open, architect, items, people] = await Promise.all([
+    const [turns, design, reused, open, architect, items, people, shared] = await Promise.all([
       db.query<{
         id: string;
         section: SectionId | null;
@@ -434,14 +491,19 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
           WHERE m.team_id = $1 AND p.id <> $2 ORDER BY p.name`,
         [draft.team_id, who.id],
       ),
+      sharing(who, draft),
     ]);
+    const others = [shared.by, ...shared.with, ...people.rows].filter((each) => each.id !== who.id);
     // The check has a card of its own, so it isn't part of the conversation.
-    const checked = turns.rows.filter((row) => row.checks).at(-1);
+    // It's private to the person who started the draft, so nobody it's shared with sees it.
+    const checked = shared.mine ? turns.rows.filter((row) => row.checks).at(-1) : undefined;
     turns.rows = turns.rows.filter((row) => !row.checks);
     const has = covered([asFile(draft)]);
     const sections = outlineFor(draft).map((each): DraftSection => {
       const { id: section, heading, guide, needed } = each;
-      const base = { id: section, heading, guide, needed };
+      const by = draft.sections[section]?.who;
+      const changedBy = others.find((each) => each.id === by)?.name ?? null;
+      const base = { id: section, heading, guide, needed, changedBy };
       const inFile = has[section];
       if (inFile !== undefined) {
         return {
@@ -478,6 +540,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       pictures: draft.pictures && draft.files.length > 0,
       sections,
       resolve: items,
+      sharing: shared,
       people: people.rows,
       rewrite: draft.rewrite && {
         template: draft.template,
@@ -639,16 +702,24 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
     view,
     asking,
 
-    /** The person's drafts, newest first. */
-    async list(
-      who: Worker,
-    ): Promise<
-      { id: string; name: string; left: number; toResolve: number; next: boolean; at: string }[]
+    /** The drafts they can open, newest first. */
+    async list(who: Worker): Promise<
+      {
+        id: string;
+        name: string;
+        left: number;
+        toResolve: number;
+        next: boolean;
+        /** Who shared it with them, or null when they started it. */
+        by: string | null;
+        at: string;
+      }[]
     > {
-      const { rows } = await db.query<DraftRow>(
-        `SELECT * FROM solution_drafts WHERE org_id = $1 AND person_id = $2 AND team_id = ANY($3::text[])
-            AND (updated_at > created_at OR name <> '')
-          ORDER BY updated_at DESC`,
+      const { rows } = await db.query<DraftRow & { by: string }>(
+        `SELECT d.*, p.name AS by FROM solution_drafts d JOIN people p ON p.id = d.person_id
+          WHERE d.org_id = $1 AND ${OPENS("$2")} AND d.team_id = ANY($3::text[])
+            AND (d.updated_at > d.created_at OR d.name <> '')
+          ORDER BY d.updated_at DESC`,
         [who.orgId, who.id, who.teams.map((team) => team.id)],
       );
       return Promise.all(
@@ -659,6 +730,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
           left: gapsIn(row).filter((each) => !row.design_id || NEEDED.includes(each)).length,
           toResolve: (await resolve.list(who, row)).filter((each) => each.is !== "done").length,
           next: row.design_id !== null,
+          by: row.person_id === who.id ? null : row.by,
           at: new Date(row.updated_at).toISOString(),
         })),
       );
@@ -676,9 +748,10 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
     /** The one they have on the go for this design. */
     async openFor(who: Worker, designId: string): Promise<string | null> {
       const { rows } = await db.query<{ id: string }>(
-        `SELECT id FROM solution_drafts WHERE org_id = $1 AND person_id = $2 AND design_id = $3
-          ORDER BY updated_at DESC LIMIT 1`,
-        [who.orgId, who.id, designId],
+        `SELECT id FROM solution_drafts d
+          WHERE org_id = $1 AND ${OPENS("$2")} AND design_id = $3 AND team_id = ANY($4::text[])
+          ORDER BY person_id = $2 DESC, updated_at DESC LIMIT 1`,
+        [who.orgId, who.id, designId, who.teams.map((team) => team.id)],
       );
       return rows[0]?.id ?? null;
     },
@@ -753,10 +826,39 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       change(who, id, async (tx, draft) => {
         // The next version of a design keeps the design's own name and team.
         if (draft.design_id) return;
+        if (to.teamId !== draft.team_id) {
+          onlyStarter(who, draft, "move it to another team");
+          // It was shared inside the old team. The new one starts with nobody on it.
+          await tx.query("DELETE FROM draft_people WHERE draft_id = $1", [id]);
+        }
         await tx.query(
           "UPDATE solution_drafts SET name = $2, team_id = $3, ai_system = $4 WHERE id = $1",
           [id, to.name, to.teamId, to.aiSystem],
         );
+      }),
+
+    /** Lets someone on the team open the draft and work on it, or stops them. */
+    share: (who: Worker, id: string, person: string, on: boolean) =>
+      change(who, id, async (tx, draft) => {
+        onlyStarter(who, draft, "change who it's shared with");
+        const { rows } = on
+          ? await tx.query(
+              `INSERT INTO draft_people (draft_id, person_id)
+               SELECT $1, p.id FROM people p
+                WHERE p.id = $2 AND p.id <> $3 AND ${WRITES_FOR("$4", "$5")}
+               ON CONFLICT (draft_id, person_id) DO UPDATE SET person_id = EXCLUDED.person_id
+               RETURNING person_id`,
+              [id, person, who.id, draft.team_id, who.orgId],
+            )
+          : await tx.query(
+              "DELETE FROM draft_people WHERE draft_id = $1 AND person_id = $2 RETURNING person_id",
+              [id, person],
+            );
+        if (!rows.length) {
+          if (!on) return;
+          throw new DesignRefused("wrong", "Pick someone else on your team who works on designs.");
+        }
+        await audit(tx, who, on ? "draft.share" : "draft.unshare", { draft: id, person });
       }),
 
     /** The person's word on a section: what it says, that Desk's is right, or that it isn't known. */
@@ -770,12 +872,20 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         | { notKnown: true; note?: string | undefined }
         | { picture: true }
         | { again: true },
+      /** What the section said when they started, so nobody writes over someone else's words. */
+      was?: string | null,
     ) =>
       change(who, id, async (tx, draft) => {
         if (covered([asFile(draft)])[section] !== undefined) {
           throw new DesignRefused("wrong", "That section is in your document already.");
         }
         const now = draft.sections[section];
+        if (was !== undefined && was !== (now?.text ?? null)) {
+          throw new DesignRefused(
+            "changed",
+            "Someone changed this section while you had it open. Look at theirs first.",
+          );
+        }
         const sections = { ...draft.sections };
         if ("text" in input) {
           const same = now?.text === input.text;
@@ -802,6 +912,8 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
           const text = input.note ? `${NOT_KNOWN} ${input.note}` : NOT_KNOWN;
           sections[section] = { text, from: null, by: "person", ok: true };
         }
+        const wrote = sections[section];
+        if (wrote) sections[section] = { ...wrote, who: who.id };
         await saveSections(tx, id, sections);
       }),
 
@@ -1011,6 +1123,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         );
       }
       return change(who, id, async (tx, draft) => {
+        onlyStarter(who, draft, "ask for a private check");
         await clearToAsk(tx, who, draft);
         if (!wholeText(draft, "ok")) {
           throw new DesignRefused("not-ready", "Write something first, then check it.");
@@ -1173,12 +1286,12 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
           throw new DesignRefused("wrong", "Pick someone else on your team.");
         }
         await tx.query(
-          `INSERT INTO draft_asks (draft_id, org_id, finding, title, to_id, question)
-           VALUES ($1, $2, $3, $4, $5, $6)
+          `INSERT INTO draft_asks (draft_id, org_id, finding, title, to_id, question, by_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)
            ON CONFLICT (draft_id, finding) DO UPDATE
-             SET to_id = EXCLUDED.to_id, question = EXCLUDED.question, asked_at = now(),
+             SET to_id = EXCLUDED.to_id, by_id = EXCLUDED.by_id, question = EXCLUDED.question, asked_at = now(),
                  answer = NULL, answered_at = NULL`,
-          [id, who.orgId, finding, secret(item.title), to, secret(question)],
+          [id, who.orgId, finding, secret(item.title), to, secret(question), who.id],
         );
         await tx.query("UPDATE solution_drafts SET items = $2::jsonb WHERE id = $1", [
           id,
@@ -1199,7 +1312,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         `SELECT a.id, a.title, a.question, p.name AS by, d.name AS design, a.asked_at
            FROM draft_asks a
            JOIN solution_drafts d ON d.id = a.draft_id
-           JOIN people p ON p.id = d.person_id
+           JOIN people p ON p.id = COALESCE(a.by_id, d.person_id)
           WHERE a.org_id = $1 AND a.to_id = $2 AND a.answered_at IS NULL
             AND d.team_id = ANY($3::text[])
           ORDER BY a.asked_at`,
@@ -1236,6 +1349,8 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
     async submission(
       who: Worker,
       id: string,
+      /** When the draft they read was last changed. */
+      read?: string,
     ): Promise<{
       draft: DraftRow;
       text: string;
@@ -1243,7 +1358,16 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       steering: Steering[];
     }> {
       const draft = await own(db, who, id);
-      if (!(await view(who, id)).ready) {
+      onlyStarter(who, draft, "submit it");
+      const now = await view(who, id);
+      // They say it's correct, so it has to be what they read.
+      if (read && now.sharing.with.length && read !== now.updatedAt) {
+        throw new DesignRefused(
+          "changed",
+          "Someone changed this draft while you were reading it. Look at it again, then submit it.",
+        );
+      }
+      if (!now.ready) {
         throw new DesignRefused("not-ready", "Check every section first. Some still need you.");
       }
       const next = await nextVersion(draft);
@@ -1293,6 +1417,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
     /** Gone once it's sent, or when the person throws it away. */
     async remove(who: Worker, id: string): Promise<void> {
       const draft = await own(db, who, id);
+      onlyStarter(who, draft, "delete it");
       await db.query("DELETE FROM solution_drafts WHERE id = $1", [draft.id]);
     },
   };

@@ -10,6 +10,7 @@ export const aSection = (over: Partial<DraftSection> = {}): DraftSection => ({
   from: null,
   by: null,
   was: null,
+  changedBy: null,
   ...over,
 });
 
@@ -24,6 +25,7 @@ export const aDraft = (over: Partial<Draft> = {}): Draft => ({
   sections: [aSection()],
   resolve: [],
   people: [],
+  sharing: { mine: true, by: { id: "p-tom", name: "Sam Rivera" }, with: [], others: [] },
   rewrite: null,
   reused: null,
   check: null,
@@ -45,6 +47,7 @@ export const aDraftRow = (over: Partial<DraftRow> = {}): DraftRow => ({
   left: 0,
   toResolve: 0,
   next: false,
+  by: null,
   at: "2026-12-20T01:00:00.000Z",
   ...over,
 });
