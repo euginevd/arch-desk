@@ -148,7 +148,11 @@
   outline: 0;
 }
 
+<<<<<<< HEAD
 .mine-open:focus-visible::after {
+=======
+:is(.mine-card, .mine-row):has(.mine-open:focus-visible) {
+>>>>>>> origin/main
   outline: 2px solid var(--acc);
   outline-offset: 2px;
 }

@@ -71,7 +71,11 @@ A rules owner opens on Standards, and risk and audit opens on Audit.
 
 - **For a requester:** the team's own designs, those that need them first. Each has its reference and version, its stages, and what it needs from the team. They can search, pick a status, sort, and switch between cards and a list.
 - **Needs you:** a design with something for the team to do, or a message they haven't read. Home, the number on the menu and the Designs page count the same ones.
+<<<<<<< HEAD
 - **Status:** the server works it out once, and every page, export and answer uses its words: Information needed, Waiting for standards, AI review queued, AI review in progress, Review interrupted, Findings to address, Awaiting decision, Changes requested, Approved, Approved with conditions, Rejected. An architect sees "Awaiting your decision" on the ones they can decide.
+=======
+- **Status:** the server works it out once, and every page, export and answer uses its words: Information needed, Waiting for standards, AI review queued, AI review in progress, Review interrupted, Findings to address, Awaiting decision, Changes requested, Approved, Approved with conditions. An architect sees "Awaiting your decision" on the ones they can decide.
+>>>>>>> origin/main
 - **Stages:** Submitted, AI review, Human decision, Signed. One that's back with the team has Your response before the decision, so nothing looks further along than it is.
 - **For an architect:** the page is called Reviews. It lists every design, the ones that need them first: overdue ones, then the most serious, then the ones due soonest. It can also be sorted by risk, deadline, submission date or last activity, and filtered by review status, business domain, AI reviewer and assigned architect. The count on a filter is always the number of rows it opens.
 - **Interrupted reviews:** a review that couldn't finish says which reviewer failed and why, with a button to retry it. It's shown as not assessed, never as a risk.

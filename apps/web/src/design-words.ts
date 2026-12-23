@@ -20,7 +20,10 @@ const TONE: Record<Status["key"], Tone> = {
   decision: "info",
   changes: "warn",
   signed: "good",
+<<<<<<< HEAD
   rejected: "bad",
+=======
+>>>>>>> origin/main
 };
 /** `decides` is true for someone who can decide it, so theirs says so. */
 export const badgeOf = ({ key, says }: Status, decides = false): { tone: Tone; says: string } =>
@@ -39,6 +42,7 @@ export interface Stage {
  */
 export function stagesOf({ key }: Pick<Status, "key">): Stage[] {
   const back = key === "findings" || key === "changes";
+<<<<<<< HEAD
   const ended = key === "signed" || key === "rejected";
   const names = [
     ...["Submitted", "AI review"],
@@ -46,6 +50,14 @@ export function stagesOf({ key }: Pick<Status, "key">): Stage[] {
     ...["Human decision", key === "rejected" ? "Rejected" : "Signed"],
   ];
   const at = key === "incomplete" ? 0 : back || key === "decision" ? 2 : ended ? 4 : 1;
+=======
+  const names = [
+    ...["Submitted", "AI review"],
+    ...(back ? ["Your response"] : []),
+    ...["Human decision", "Signed"],
+  ];
+  const at = key === "incomplete" ? 0 : back || key === "decision" ? 2 : key === "signed" ? 4 : 1;
+>>>>>>> origin/main
   return names.map((name, i) => ({
     name,
     state:

@@ -15,7 +15,10 @@ export const StatusSchema = z.object({
     "decision",
     "changes",
     "signed",
+<<<<<<< HEAD
     "rejected",
+=======
+>>>>>>> origin/main
   ]),
   says: z.string(),
 });

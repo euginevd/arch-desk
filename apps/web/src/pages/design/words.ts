@@ -210,7 +210,10 @@ export function next(page: ReviewedDesign, may: May): string {
     decision: signer,
     changes: team,
     signed: "Nobody",
+<<<<<<< HEAD
     rejected: "Nobody",
+=======
+>>>>>>> origin/main
   }[page.status.key];
 }
 

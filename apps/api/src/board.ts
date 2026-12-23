@@ -23,7 +23,10 @@ export const STATUS = {
   decision: "Awaiting decision",
   changes: "Changes requested",
   signed: "Approved",
+<<<<<<< HEAD
   rejected: "Rejected",
+=======
+>>>>>>> origin/main
 } as const;
 export type StatusKey = keyof typeof STATUS;
 export interface Status {
