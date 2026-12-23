@@ -1,5 +1,7 @@
 import {
   DESIGN_LIMITS,
+  gate as stopsIn,
+  whyNot,
   type DesignFile,
   intake,
   joined,
@@ -254,6 +256,44 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
     await store.remove(c.get("worker"), param(c, "id"));
     return c.body(null, 204);
   });
+
+  // Supporting documents, once the draft is open. Nothing's read again: the design stays as it is.
+  on("POST", "/drafts/:id/files", "designs.submit", async (c) => {
+    const worker = c.get("worker");
+    const id = param(c, "id");
+    // Theirs before anything is read or written to the disk.
+    const now = await store.view(worker, id);
+    if (now.found.length) throw new BadBody("Sort out what was found in your design first.");
+    await spend(deps.db, "uploads", worker.id);
+    const form = await c.req.parseBody({ all: true });
+    const { read, keep, sent } = await gate.reading(worker, () =>
+      readFiles(form, deps.files, worker.orgId),
+    );
+    const marking = await gate.marking(worker, read);
+    for (const file of read) {
+      const stops = stopsIn(file.text, file.unseen ?? [], file.buried ?? []);
+      const [first] = stops;
+      if (!first || whyNot(first) === null) continue;
+      await gate.record(worker, "upload", stops);
+      throw new BadBody(
+        `${first.says} (${first.shown}) looks to be in ${file.name}, so it wasn't added. Take it out and add it again.`,
+      );
+    }
+    const taken = await openPictures(sent);
+    let added = await store.support(worker, id, read, await keep(), marking);
+    // A diagram's own file fills the Diagram section when there's nothing in it.
+    const drawing = read.find((each) => each.diagram);
+    if (drawing && added.sections.some((each) => each.id === "diagram" && each.state === "empty")) {
+      const text = joined([drawing]).replace(/^## Diagram\s+/, "");
+      added = await store.write(worker, id, "diagram", { text });
+    }
+    if (!taken.length) return c.json(added, 201);
+    await pictures.add(worker, id, taken);
+    return c.json(await store.view(worker, id), 201);
+  });
+  on("DELETE", "/drafts/:id/files/:name", "designs.submit", async (c) =>
+    c.json(await store.unsupport(c.get("worker"), param(c, "id"), param(c, "name"))),
+  );
 
   // Someone on the draft's team, added or taken off by the person who started it.
   for (const method of ["PUT", "DELETE"] as const) {

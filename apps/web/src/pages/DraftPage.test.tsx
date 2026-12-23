@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
-import type { Draft, DraftsApi } from "../api";
+import type { Draft, DraftSection, DraftsApi } from "../api";
 import { aDesign, received } from "../test-utils/designs";
 import { aDraft, aFinding, aSection } from "../test-utils/drafts";
 import { at, openApp, someone } from "../test-utils/open";
@@ -71,7 +71,9 @@ it("shows only the gaps of an upload, and says where Desk's words came from", as
   expect(screen.getByRole("heading", { name: "Summary" })).toBeVisible();
   await user.click(screen.getByRole("button", { name: "That's right: Data" }));
   expect(write).toHaveBeenLastCalledWith("a", "data", { right: true });
-  await user.click(screen.getByRole("button", { name: "Write it: Cost" }));
+  const gaps = within(screen.getByRole("region", { name: "1 section still to fill in" }));
+  expect(screen.getAllByRole("heading", { name: "Cost" })).toHaveLength(1);
+  await user.click(gaps.getByRole("button", { name: "Add it: Cost" }));
   await user.type(screen.getByRole("textbox", { name: "Cost" }), "Two people");
   await user.click(screen.getByRole("button", { name: "Save" }));
   expect(write).toHaveBeenLastCalledWith("a", "cost", { text: "Two people" });
@@ -195,11 +197,69 @@ const rewritten = () =>
     },
   });
 
-it("says what moved, was reworded, is missing and was left out, and puts a part back", async () => {
+it("leads with what's still to fill in, says what can wait, and ends on Submit", async () => {
+  const part = (id: DraftSection["id"], heading: string, over: Partial<DraftSection> = {}) =>
+    aSection({ id, heading, needed: false, ...over });
+  const sections = [
+    part("hosting", "Hosting"),
+    part("cost", "Cost"),
+    part("data", "Data", { needed: true }),
+  ];
+  const draft = aDraft({ files: ["SD triage.md"], sections });
+  const said = (which: string[]) =>
+    aDraft({
+      ...{ files: draft.files, ready: which.length === 3 },
+      sections: sections.map((each) =>
+        which.includes(each.id) ? { ...each, state: "done", text: "Not known yet." } : each,
+      ),
+    });
+  const write = vi
+    .fn<DraftsApi["write"]>()
+    .mockResolvedValueOnce(said(["data"]))
+    .mockResolvedValueOnce(said(["data", "hosting"]))
+    .mockResolvedValueOnce(said(["data", "hosting", "cost"]));
+  const user = open(draft, { write });
+  const card = within(await screen.findByRole("region", { name: "3 sections still to fill in" }));
+  const [first] = card.getAllByRole("article");
+  expect(first).toHaveTextContent("DataNeeded");
+  expect(card.queryByRole("button", { name: "Not known yet: Data" })).toBeNull();
+  await user.click(card.getByRole("button", { name: "Add it: Data" }));
+  await user.type(card.getByRole("textbox", { name: "Data" }), "Names");
+  await user.click(card.getByRole("button", { name: "Save" }));
+  expect(await screen.findByRole("heading", { name: "2 sections still to fill in" })).toHaveFocus();
+  await user.click(screen.getByRole("button", { name: "Mark the rest as not known yet" }));
+  const ready = within(await screen.findByRole("region", { name: "Ready to submit" }));
+  expect(write).toHaveBeenCalledTimes(3);
+  await user.click(ready.getByRole("button", { name: "Submit for review" }));
+  expect(screen.getByRole("dialog", { name: /^Submit AML/ })).toBeVisible();
+});
+
+it("adds supporting documents once it's open, and takes one out again", async () => {
+  const has = aDraft({ files: ["SD triage.md"], supporting: ["Privacy.md"] });
+  const support = answers(has);
+  const unsupport = answers(aDraft({ files: ["SD triage.md"] }));
+  const opened = aDraft({ files: ["SD triage.md"] });
+  at("requester/draft/a");
+  openApp(someone("project_team"), {
+    drafts: { open: () => Promise.resolve(opened), support, unsupport },
+    pictures: { list: () => Promise.resolve([]) },
+  });
+  const user = userEvent.setup();
+  const file = new File(["# Privacy"], "Privacy.md");
+  await user.upload(await screen.findByLabelText("Add supporting documents"), file);
+  expect(support).toHaveBeenCalledWith("a", [file]);
+  await user.click(await screen.findByRole("button", { name: "Take out Privacy.md" }));
+  expect(unsupport).toHaveBeenCalledWith("a", "Privacy.md");
+  await waitFor(() => {
+    expect(screen.queryByText("Privacy.md")).toBeNull();
+  });
+});
+
+it("says what moved, was reworded and was left out, and puts a part back", async () => {
   const putBack = answers(rewritten());
   const original = vi.fn(() => Promise.resolve([{ under: "Background", text: "Sorting, by us." }]));
   const user = open(rewritten(), { putBack, original });
-  const changed = within(await screen.findByRole("region", { name: "What changed" }));
+  const changed = within(await screen.findByRole("group"));
   // It opens on what nobody chose to leave out.
   expect(changed.getByRole("tab", { name: /Left out/ })).toHaveAttribute("aria-selected", "true");
   expect(changed.getAllByRole("listitem")[0]).toHaveTextContent("Annex");
@@ -209,8 +269,6 @@ it("says what moved, was reworded, is missing and was left out, and puts a part 
   expect(putBack).toHaveBeenLastCalledWith("a", 9, "cost");
   await user.click(changed.getByRole("tab", { name: /Moved/ }));
   expect(changed.getByRole("listitem")).toHaveTextContent("BackgroundSummary");
-  await user.click(changed.getByRole("tab", { name: /Missing/ }));
-  expect(changed.getByRole("listitem")).toHaveTextContent("Cost");
 
   await user.click(screen.getByRole("button", { name: "See your words: Summary" }));
   expect(await screen.findByText("Sorting, by us.")).toBeVisible();

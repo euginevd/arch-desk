@@ -21,6 +21,7 @@ export const aDraft = (over: Partial<Draft> = {}): Draft => ({
   aiSystem: true,
   design: null,
   files: [],
+  supporting: [],
   pictures: false,
   sections: [aSection()],
   resolve: [],

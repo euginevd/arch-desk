@@ -6,9 +6,12 @@ import { useChange } from "../../use-loaded";
 import { Markdown } from "../design/Markdown";
 import "./WhatChanged.css";
 
-type Kind = "moved" | "reworded" | "missing" | "left";
+type Kind = "moved" | "reworded" | "left";
 
-/** What Desk did with their document: what moved, what it reworded, what's missing and what's left out. */
+/**
+ * What Desk did with their document: what moved, what it reworded and what's left out. It's only for
+ * checking, so it stays shut unless something was left out that nobody chose to.
+ */
 export function WhatChanged({
   draft,
   drafts,
@@ -26,32 +29,32 @@ export function WhatChanged({
   const lists: Record<Kind, number> = {
     moved: sections.filter((each) => each.was?.moved).length,
     reworded: sections.filter((each) => each.was?.reworded).length,
-    missing: sections.filter((each) => each.state === "empty").length,
     left: left.length,
   };
   // It opens on what needs them most.
   const [tab, setTab] = useState<Kind>(
-    look ? "left" : lists.missing ? "missing" : lists.moved ? "moved" : "reworded",
+    look || (!lists.moved && !lists.reworded) ? "left" : lists.moved ? "moved" : "reworded",
   );
   const label = (kind: Kind, words: string) => ({
     id: kind,
     label: words,
     badge: lists[kind] ? String(lists[kind]) : null,
   });
+  const said = [
+    lists.moved && `${String(lists.moved)} moved`,
+    lists.reworded && `${String(lists.reworded)} reworded`,
+    lists.left && `${String(lists.left)} left out`,
+  ].filter((each) => typeof each === "string");
+  if (!said.length) return null;
   return (
-    <section className="changed" aria-labelledby="changed">
-      <header>
-        <h2 id="changed">What changed</h2>
-        {rewrite?.template && <p>Solution design template v{rewrite.template}</p>}
-      </header>
+    <details className="changed" open={look > 0}>
+      <summary>
+        <span>What changed in your document</span>
+        <small>{said.join(", ")}</small>
+      </summary>
       <Tabs<Kind>
         label="What changed"
-        tabs={[
-          label("moved", "Moved"),
-          label("reworded", "Reworded"),
-          label("missing", "Missing"),
-          label("left", "Left out"),
-        ]}
+        tabs={[label("moved", "Moved"), label("reworded", "Reworded"), label("left", "Left out")]}
         current={tab}
         onChange={setTab}
       />
@@ -76,14 +79,6 @@ export function WhatChanged({
             <List of={sections.filter((each) => each.was?.reworded)} />
           </>
         )}
-        {tab === "missing" && (
-          <>
-            {lists.missing > 0 && (
-              <p className="changed-says">Your document doesn't say. Desk hasn't guessed.</p>
-            )}
-            <List of={sections.filter((each) => each.state === "empty")} />
-          </>
-        )}
         {tab === "left" && (
           <ul className="changed-left">
             {[...left]
@@ -101,14 +96,13 @@ export function WhatChanged({
           </ul>
         )}
       </TabPanel>
-    </section>
+    </details>
   );
 }
 
 const NONE: Record<Kind, string> = {
   moved: "Everything is where you had it.",
   reworded: "Every word is yours.",
-  missing: "Nothing's missing. Every section has something in it.",
   left: "Nothing was left out.",
 };
 
@@ -135,7 +129,6 @@ function List({
           >
             {each.heading}
           </LinkButton>
-          {each.state === "empty" && each.needed && <small>A review needs this</small>}
         </li>
       ))}
     </ul>
