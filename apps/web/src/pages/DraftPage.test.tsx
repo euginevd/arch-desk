@@ -329,3 +329,60 @@ it("starts an empty one from a design that's been signed", async () => {
   expect(reuse).toHaveBeenCalledWith("a", "D-0001");
   expect(await screen.findByText(/signed version 1\. Change what's different/)).toBeVisible();
 });
+
+const CASEY = { id: "p-casey", name: "Casey Morgan" };
+const SAM = { id: "p-tom", name: "Sam Rivera" };
+
+it("shares it with someone on the team, and says who has it", async () => {
+  const sharing = { mine: true, by: SAM, with: [], others: [CASEY] };
+  const share = answers(aDraft({ sharing: { ...sharing, with: [CASEY], others: [] } }));
+  const user = open(aDraft({ sharing }), { share });
+  await user.click(await screen.findByRole("button", { name: "Share" }));
+  await user.click(screen.getByRole("button", { name: "Share with Casey Morgan" }));
+  expect(share).toHaveBeenLastCalledWith("a", "p-casey", true);
+  await user.click(await screen.findByRole("button", { name: "Stop sharing with Casey Morgan" }));
+  expect(share).toHaveBeenLastCalledWith("a", "p-casey", false);
+  await user.click(screen.getByRole("button", { name: "Done" }));
+  expect(screen.getByText(/Shared with Casey Morgan\./)).toBeVisible();
+});
+
+it("leaves sending and deleting to the person who started it", async () => {
+  open(aDraft({ ready: true, sharing: { mine: false, by: SAM, with: [CASEY], others: [] } }));
+  expect(await screen.findByText(/Shared by Sam Rivera, who submits it\./)).toBeVisible();
+  for (const name of ["Share", "Delete this draft", "Private check", "Submit for review"]) {
+    expect(screen.queryByRole("button", { name })).toBeNull();
+  }
+});
+
+it("keeps what they're typing when a teammate changes the same section", async () => {
+  const sharing = { mine: true, by: SAM, with: [CASEY], others: [] };
+  const mine = { state: "done", text: "Sorts alerts.", by: "person" } as const;
+  const before = aDraft({ sharing, sections: [aSection(mine)] });
+  const after = aDraft({
+    sharing,
+    sections: [aSection({ ...mine, text: "Sorts and closes alerts.", changedBy: "Casey Morgan" })],
+  });
+  const load = vi.fn(() => Promise.resolve(after)).mockResolvedValueOnce(before);
+  const write = vi
+    .fn<DraftsApi["write"]>()
+    .mockRejectedValueOnce(new Error("Changed"))
+    .mockResolvedValueOnce(after);
+  const user = open(before, { open: load, write });
+  await user.click(await screen.findByRole("button", { name: "Change Summary" }));
+  const box = screen.getByRole("textbox", { name: "Summary" });
+  await user.type(box, " Fast.");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(write).toHaveBeenLastCalledWith("a", "summary", {
+    text: "Sorts alerts. Fast.",
+    was: "Sorts alerts.",
+  });
+  expect(await screen.findByText(/Casey Morgan changed this section/)).toBeVisible();
+  expect(box).toHaveValue("Sorts alerts. Fast.");
+  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Keep writing mine" }));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(write).toHaveBeenLastCalledWith("a", "summary", {
+    text: "Sorts alerts. Fast.",
+    was: "Sorts and closes alerts.",
+  });
+});

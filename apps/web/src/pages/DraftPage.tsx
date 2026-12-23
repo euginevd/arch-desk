@@ -22,6 +22,7 @@ import {
   Quote,
   ShieldAlert,
   Trash2,
+  UserPlus,
 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
@@ -41,6 +42,7 @@ import { usePoll } from "../use-poll";
 import { Compare } from "./draft/Compare";
 import { Pictures } from "./draft/Pictures";
 import { PrivateCheck } from "./draft/PrivateCheck";
+import { Share } from "./draft/Share";
 import { StartFrom } from "./draft/StartFrom";
 import { ResolveList } from "./draft/ResolveList";
 import { WhatChanged } from "./draft/WhatChanged";
@@ -52,6 +54,8 @@ import "./DraftPage.css";
 
 /** How often it looks while Desk is writing. */
 const POLL_MS = 1000;
+/** And while someone else could be working on it too. */
+const SHARED_MS = 3000;
 const TEMPLATE: Record<string, string> = {
   "privacy-assessment": "privacy assessment",
   "exception-request": "exception request",
@@ -89,10 +93,13 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
   const change = useChange();
   const [sent, setSent] = useState<Received | null>(null);
   const [leaving, setLeaving] = useState(false);
-  const [sending, setSending] = useState(false);
+  /** When the draft they're about to submit was last changed, while they're being asked. */
+  const [sending, setSending] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
   const checking = draft?.check?.status === "waiting";
   const writing = checking || draft?.turns.at(-1)?.status === "waiting";
-  usePoll(reload, writing && !change.busy, POLL_MS);
+  const shared = !!draft?.sharing.with.length;
+  usePoll(reload, (writing || shared) && !change.busy, writing ? POLL_MS : SHARED_MS);
   /** Runs one change, and shows the draft it answers with. */
   const run = (work: () => Promise<Draft>) =>
     change.run(async () => {
@@ -102,6 +109,7 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!draft) return <Loading>Opening your draft…</Loading>;
   const { sections } = draft;
+  const { mine } = draft.sharing;
   /** Marked "not known yet" or never answered: a high one holds up the signature, not the sending. */
   const holds = draft.resolve.filter((each) => each.level === "high" && each.is !== "done").length;
   const blank =
@@ -118,7 +126,7 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
           <Name key={draft.name} draft={draft} onSave={(name) => void run(() => save({ name }))} />
           <p>
             {draft.design ? `The next version of ${draft.design.id}` : "Solution design, draft"}
-            {me.teams.length > 1 && !draft.design ? (
+            {me.teams.length > 1 && !draft.design && mine ? (
               <>
                 {" for "}
                 <Select
@@ -139,6 +147,9 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
             ) : (
               ` for ${draft.team.name}`
             )}
+            {!mine
+              ? `. Shared by ${draft.sharing.by.name}, who submits it.`
+              : shared && `. Shared with ${list(draft.sharing.with.map((each) => each.name))}.`}
           </p>
         </div>
         <div className="draft-actions">
@@ -150,34 +161,47 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
             <Download size={15} strokeWidth={1.75} aria-hidden="true" />
             Word
           </ButtonLink>
-          <IconButton
-            label="Delete this draft"
-            onClick={() => {
-              setLeaving(true);
-            }}
-          >
-            <Trash2 size={17} strokeWidth={1.75} aria-hidden="true" />
-          </IconButton>
-          <Button
-            variant="secondary"
-            disabled={
-              !draft.asking.open || !started || draft.found.length > 0 || change.busy || writing
-            }
-            title="See what the reviewers are likely to raise. Only you see it."
-            onClick={() => void run(() => drafts.check(id))}
-          >
-            <Eye size={15} strokeWidth={1.75} aria-hidden="true" />
-            {checking ? "Checking…" : "Private check"}
-          </Button>
-          <Button
-            disabled={!draft.ready || change.busy || writing}
-            aria-describedby="draft-left"
-            onClick={() => {
-              setSending(true);
-            }}
-          >
-            Submit for review
-          </Button>
+          {mine && (
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setSharing(true);
+                }}
+              >
+                <UserPlus size={15} strokeWidth={1.75} aria-hidden="true" />
+                Share
+              </Button>
+              <IconButton
+                label="Delete this draft"
+                onClick={() => {
+                  setLeaving(true);
+                }}
+              >
+                <Trash2 size={17} strokeWidth={1.75} aria-hidden="true" />
+              </IconButton>
+              <Button
+                variant="secondary"
+                disabled={
+                  !draft.asking.open || !started || draft.found.length > 0 || change.busy || writing
+                }
+                title="See what the reviewers are likely to raise. Only you see it."
+                onClick={() => void run(() => drafts.check(id))}
+              >
+                <Eye size={15} strokeWidth={1.75} aria-hidden="true" />
+                {checking ? "Checking…" : "Private check"}
+              </Button>
+              <Button
+                disabled={!draft.ready || change.busy || writing}
+                aria-describedby="draft-left"
+                onClick={() => {
+                  setSending(draft.updatedAt);
+                }}
+              >
+                Submit for review
+              </Button>
+            </>
+          )}
         </div>
       </header>
       <div className="draft-both">
@@ -265,7 +289,15 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
               draft={draft}
               drafts={drafts}
               busy={change.busy || writing}
-              onWrite={(section, what) => run(() => drafts.write(id, section, what))}
+              onWrite={async (section, what) => {
+                const was = sections.find((each) => each.id === section)?.text ?? null;
+                const worked = await run(() =>
+                  drafts.write(id, section, shared ? { ...what, was } : what),
+                );
+                // Someone may have got there first, so show what they wrote.
+                if (!worked && shared) await reload().catch(() => undefined);
+                return worked;
+              }}
             />
             {draft.also.map((each) => (
               <p key={each.template} className="draft-also">
@@ -324,8 +356,23 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
             </>
           }
         >
-          <p>What's written here and the files you uploaded to it go for good.</p>
+          <p>
+            What's written here and the files uploaded to it go for good
+            {shared && ", for everyone it's shared with too"}.
+          </p>
         </Dialog>
+      )}
+      {sharing && (
+        <Share
+          sharing={draft.sharing}
+          team={draft.team.name}
+          busy={change.busy}
+          error={change.error}
+          onShare={(person, on) => void run(() => drafts.share(id, person, on))}
+          onClose={() => {
+            setSharing(false);
+          }}
+        />
       )}
       {sending && !sent && (
         <Confirm
@@ -333,11 +380,12 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
           busy={change.busy}
           error={change.error}
           onClose={() => {
-            setSending(false);
+            setSending(null);
+            change.setError(null);
           }}
           onSend={() => {
             void change.run(async () => {
-              setSent(await drafts.send(id));
+              setSent(await drafts.send(id, sending));
             });
           }}
         />
@@ -858,7 +906,7 @@ function Sections({
       )}
       {shown.map((each) => (
         <Section
-          key={`${each.id} ${each.text ?? ""}`}
+          key={each.id}
           section={each}
           original={() => drafts.original(draft.id, { section: each.id })}
           picture={each.id === "diagram" && draft.pictures}
@@ -892,10 +940,18 @@ function Section({
   busy: boolean;
   onWrite: Say;
 }) {
-  const { id, heading, guide, state, text, from, by, needed, was } = section;
+  const { id, heading, guide, state, text, from, by, needed, was, changedBy } = section;
   const [comparing, setComparing] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [words, setWords] = useState(text ?? "");
+  const [words, setWords] = useState("");
+  /** What it said when they started changing it. */
+  const [base, setBase] = useState<string | null>(null);
+  const moved = editing && text !== base;
+  const edit = () => {
+    setWords(text ?? "");
+    setBase(text);
+    setEditing(true);
+  };
   const open = isUnknown(section);
   const Icon = state === "to-check" || open ? CircleAlert : Check;
   const write = (what: Parameters<Say>[1]) => {
@@ -935,6 +991,7 @@ function Section({
                   : "Your words"
               : STATE[state]}
         </span>
+        {changedBy && !editing && <span className="draft-by">by {changedBy}</span>}
         {state === "done" && was?.reworded && !editing && (
           <LinkButton
             className="draft-compare-open"
@@ -948,12 +1005,7 @@ function Section({
           </LinkButton>
         )}
         {state === "done" && !editing && (
-          <LinkButton
-            aria-label={`Change ${heading}`}
-            onClick={() => {
-              setEditing(true);
-            }}
-          >
+          <LinkButton aria-label={`Change ${heading}`} onClick={edit}>
             Change
           </LinkButton>
         )}
@@ -972,7 +1024,7 @@ function Section({
           <div className="draft-choices">
             <Button
               small
-              disabled={busy || !words.trim()}
+              disabled={busy || moved || !words.trim()}
               onClick={() => {
                 write({ text: words.trim() });
               }}
@@ -982,12 +1034,38 @@ function Section({
             <LinkButton
               onClick={() => {
                 setEditing(false);
-                setWords(text ?? "");
               }}
             >
               Cancel
             </LinkButton>
           </div>
+          {moved && (
+            <div className="draft-moved">
+              <Notice tone="warn">
+                {changedBy ?? "Someone"} changed this section while you were writing. It says this
+                now:
+              </Notice>
+              <Markdown text={text ?? "Nothing"} />
+              <div className="draft-choices">
+                <Button
+                  small
+                  variant="secondary"
+                  onClick={() => {
+                    setBase(text);
+                  }}
+                >
+                  Keep writing mine
+                </Button>
+                <LinkButton
+                  onClick={() => {
+                    setEditing(false);
+                  }}
+                >
+                  Use theirs
+                </LinkButton>
+              </div>
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -1019,14 +1097,7 @@ function Section({
                 <Check size={15} strokeWidth={2.5} aria-hidden="true" />
                 That's right
               </Button>
-              <Button
-                small
-                variant="secondary"
-                aria-label={`Change it: ${heading}`}
-                onClick={() => {
-                  setEditing(true);
-                }}
-              >
+              <Button small variant="secondary" aria-label={`Change it: ${heading}`} onClick={edit}>
                 Change it
               </Button>
               {unknown}
@@ -1034,14 +1105,7 @@ function Section({
           )}
           {state === "empty" && (
             <div className="draft-choices">
-              <Button
-                small
-                variant="secondary"
-                aria-label={`Write it: ${heading}`}
-                onClick={() => {
-                  setEditing(true);
-                }}
-              >
+              <Button small variant="secondary" aria-label={`Write it: ${heading}`} onClick={edit}>
                 Write it
               </Button>
               {picture && (
