@@ -1,0 +1,40 @@
+/* Signed designs to start a new one from, on a draft with nothing in it yet. */
+
+.start-from {
+  margin: 14px 0 6px;
+  padding: 14px 18px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.start-from h2 {
+  margin: 0;
+  font: 600 1rem var(--font-body);
+}
+
+.start-from p,
+.start-from small {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.start-from ul {
+  margin-top: 8px;
+}
+
+.start-from li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  font-size: var(--text-control);
+}
+
+.start-from li + li {
+  border-top: 1px solid var(--line-2);
+}
+
+.start-from b {
+  font-weight: 500;
+}

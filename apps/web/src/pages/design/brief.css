@@ -122,7 +122,7 @@
   font-size: inherit;
 }
 
-.changed {
+.since-list {
   display: grid;
   gap: 14px;
   margin-top: 14px;
@@ -131,17 +131,17 @@
   font-size: var(--text-small);
 }
 
-.changed li {
+.since-list li {
   display: grid;
   gap: 6px;
 }
 
-.changed b {
+.since-list b {
   font-weight: 600;
 }
 
-.changed del,
-.changed ins {
+.since-list del,
+.since-list ins {
   padding: 9px 13px;
   border-radius: var(--radius-field);
   text-decoration: none;
@@ -149,12 +149,12 @@
   overflow-wrap: anywhere;
 }
 
-.changed del {
+.since-list del {
   background: var(--bad-tint);
   color: var(--ink-2);
 }
 
-.changed ins {
+.since-list ins {
   background: var(--good-tint);
 }
 

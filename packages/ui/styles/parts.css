@@ -1385,3 +1385,27 @@ textarea.input {
 .meter-bad rect {
   fill: var(--bad);
 }
+
+/* Whether something outside is connected: a dot, and always the words. */
+.connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+.connection::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  opacity: 0.55;
+  content: "";
+}
+
+.connection.on::before {
+  background: var(--good-dot);
+  opacity: 1;
+}

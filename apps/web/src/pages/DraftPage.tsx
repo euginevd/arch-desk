@@ -15,7 +15,9 @@ import {
   ArrowUp,
   Check,
   CircleAlert,
+  CopyCheck,
   Download,
+  Eye,
   FileText,
   Quote,
   ShieldAlert,
@@ -38,8 +40,11 @@ import { useChange, useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
 import { Compare } from "./draft/Compare";
 import { Pictures } from "./draft/Pictures";
+import { PrivateCheck } from "./draft/PrivateCheck";
+import { StartFrom } from "./draft/StartFrom";
 import { ResolveList } from "./draft/ResolveList";
 import { WhatChanged } from "./draft/WhatChanged";
+import { WhatYouChanged } from "./draft/WhatYouChanged";
 import { Markdown } from "./design/Markdown";
 import { count } from "../design-words";
 import "./design/design.css";
@@ -85,7 +90,8 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
   const [sent, setSent] = useState<Received | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [sending, setSending] = useState(false);
-  const writing = draft?.turns.at(-1)?.status === "waiting";
+  const checking = draft?.check?.status === "waiting";
+  const writing = checking || draft?.turns.at(-1)?.status === "waiting";
   usePoll(reload, writing && !change.busy, POLL_MS);
   /** Runs one change, and shows the draft it answers with. */
   const run = (work: () => Promise<Draft>) =>
@@ -98,6 +104,12 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
   const { sections } = draft;
   /** Marked "not known yet" or never answered: a high one holds up the signature, not the sending. */
   const holds = draft.resolve.filter((each) => each.level === "high" && each.is !== "done").length;
+  const blank =
+    !draft.design &&
+    !draft.files.length &&
+    !draft.turns.length &&
+    sections.every((each) => each.state === "empty");
+  const started = sections.some((each) => each.state !== "empty" && each.state !== "to-check");
   const good = sections.filter((each) => ["done", "in-document"].includes(each.state)).length;
   return (
     <div className="draft">
@@ -147,6 +159,17 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
             <Trash2 size={17} strokeWidth={1.75} aria-hidden="true" />
           </IconButton>
           <Button
+            variant="secondary"
+            disabled={
+              !draft.asking.open || !started || draft.found.length > 0 || change.busy || writing
+            }
+            title="See what the reviewers are likely to raise. Only you see it."
+            onClick={() => void run(() => drafts.check(id))}
+          >
+            <Eye size={15} strokeWidth={1.75} aria-hidden="true" />
+            {checking ? "Checking…" : "Private check"}
+          </Button>
+          <Button
             disabled={!draft.ready || change.busy || writing}
             aria-describedby="draft-left"
             onClick={() => {
@@ -182,6 +205,20 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
                 onSettle={(ids, how) => void run(() => drafts.settle(id, ids, how))}
               />
             )}
+            {draft.returned && (
+              <WhatYouChanged
+                returned={draft.returned}
+                busy={change.busy || writing}
+                onPick={(heading, use) => void run(() => drafts.choose(id, heading, use))}
+              />
+            )}
+            {draft.check && draft.found.length === 0 && (
+              <PrivateCheck
+                check={draft.check}
+                busy={change.busy || writing}
+                onAgain={() => void run(() => drafts.check(id))}
+              />
+            )}
             {draft.resolve.length > 0 && draft.found.length === 0 && (
               <ResolveList
                 draft={draft}
@@ -190,6 +227,26 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
                 run={run}
                 onAsk={onAsk}
               />
+            )}
+            {blank && (
+              <StartFrom
+                list={api.designs.list}
+                busy={change.busy}
+                onPick={(design) => void run(() => drafts.reuse(id, design))}
+              />
+            )}
+            {draft.reused && (
+              <p className="draft-also">
+                <CopyCheck size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  Started from{" "}
+                  <a href={href("requests", draft.reused.id, String(draft.reused.version))}>
+                    {draft.reused.name}
+                  </a>
+                  , signed version {draft.reused.version}. Change what's different here, then say
+                  each section is right.
+                </span>
+              </p>
             )}
             {draft.rewrite && (
               <WhatChanged
@@ -433,7 +490,9 @@ function Progress({
   const toResolve = draft.resolve.filter((each) =>
     ["open", "suggested", "asked"].includes(each.is),
   );
+  const pick = draft.returned?.changes.filter((each) => each.clash && !each.use).length ?? 0;
   const left = [
+    pick > 0 && `${count(pick, "section")} to pick`,
     toResolve.length > 0 && `${count(toResolve.length, "finding")} to resolve`,
     draft.found.length > 0 && `${count(draft.found.length, "thing")} to sort out`,
     check > 0 && `${String(check)} to check`,
@@ -515,7 +574,23 @@ function Talk({
     <section className="draft-talk" aria-label="Draft it with Desk">
       <div className="draft-said" aria-live="polite">
         <Bubble>
-          {draft.resolve.length > 0 ? (
+          {draft.returned && draft.design && !draft.returned.changes.length ? (
+            <p>
+              This is your copy of {draft.design.id}, version {draft.returned.from}, and there's
+              nothing new in it. If you changed it, check you uploaded the right file.
+            </p>
+          ) : draft.returned && draft.design ? (
+            <>
+              <p>
+                This is your copy of {draft.design.id}, version {draft.returned.from}. I've put your
+                changes into the next version.
+              </p>
+              <p>
+                Check them on the right, then submit it. All the architects read it again.
+                {draft.resolve.length > 0 && " The findings from last time are below them."}
+              </p>
+            </>
+          ) : draft.resolve.length > 0 ? (
             <>
               <p>
                 {draft.resolve.length === 1
@@ -526,6 +601,11 @@ function Talk({
               </p>
               <p>Each one says what the standard wants and who to check with.</p>
             </>
+          ) : draft.reused ? (
+            <p>
+              I've put the signed words of {draft.reused.name} in as a start. Give this one a name,
+              then tell me what's different about it, or change it on the right.
+            </p>
           ) : draft.rewrite ? (
             <>
               <p>

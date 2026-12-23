@@ -1,6 +1,6 @@
 import { isThereOnce, type SectionId } from "@arch-desk/checks";
+import { DESIGN_CHECKER, DESIGN_WRITER, FINDING_FIXER } from "@arch-desk/api/draft-writer";
 import { DIAGRAM_READER } from "@arch-desk/api/picture-reader";
-import { DESIGN_WRITER, FINDING_FIXER } from "@arch-desk/api/draft-writer";
 import { DESIGN_REWRITER, DESIGN_SORTER } from "@arch-desk/api/rewrite";
 import { AML_AGENTS } from "@arch-desk/api/demo-data";
 import type { Agent, LanguageModel } from "@arch-desk/engine";
@@ -203,33 +203,6 @@ function written(given: Given) {
   };
 }
 
-/** Which section a piece goes in, by the words in its heading, or else in the piece itself. */
-const BELONGS: readonly [RegExp, SectionId][] = [
-  [/\bdiagram|architecture\b/i, "diagram"],
-  [/\b(data|records?|privacy|retention)\b/i, "data"],
-  [/\b(systems?|interfaces?|integrations?|services?)\b/i, "systems"],
-];
-
-function sorted(given: Given) {
-  const pieces = json(given, "pieces") as { piece: number; under: string | null; text: string }[];
-  const fits = (words: string) => BELONGS.find(([word]) => word.test(words))?.[1];
-  return {
-    places: pieces.map(({ piece, under, text }) => ({
-      ...{ first: piece, last: piece, why: null },
-      to: [fits(under ?? "") ?? (under ? undefined : fits(text)) ?? "summary"],
-    })),
-    details: { businessOwner: null, technicalOwner: null, goLive: null },
-  };
-}
-
-/** Puts a section's pieces together in the person's own words. */
-function rewritten(given: Given) {
-  const pieces = json(given, "pieces") as { text: string }[];
-  const sofar = given.part("sofar");
-  const texts = pieces.map((each) => each.text);
-  return { text: [...(sofar === "Nothing yet." ? [] : [sofar]), ...texts].join("\n\n"), left: [] };
-}
-
 /** Writes in what the person said: in place of words that are the problem, or after words that only
  * leave something out. Asks for it when they haven't said it yet. */
 function fixed(given: Given) {
@@ -248,6 +221,67 @@ function fixed(given: Given) {
     before: there ? quote : null,
     after: there && !wrong ? `${quote} ${said}` : said,
     ask: null,
+  };
+}
+
+/** Which section a heading of someone's own most likely means. The first that fits wins. */
+const MEANS: readonly (readonly [SectionId, RegExp])[] = [
+  ["diagram", /diagram|architecture|components?|how it works/i],
+  ["data", /\bdata|information|records?|retention/i],
+  ["systems", /systems?|integrations?|interfaces?|\bapis?\b|depend/i],
+  ["hosting", /host|platform|infrastructure|deploy|environment|region/i],
+  ["security", /secur|access|identity|sign.?in|privacy|threat|risk/i],
+  ["availability", /availab|resilien|recover|backup|support|monitor|performance/i],
+  ["cost", /cost|budget|price|licen/i],
+  ["exceptions", /exception|waiver|dispensation/i],
+  ["decisions", /decision|option|alternative|trade/i],
+  ["summary", /summary|overview|background|introduction|purpose|scope|context|problem|solution/i],
+];
+
+/** Puts each piece where its heading says. With no heading it knows, it goes with the summary. */
+function sorted(given: Given) {
+  const all = json(given, "pieces") as { piece: number; under: string | null }[];
+  return {
+    places: all.map(({ piece, under }) => {
+      const admin = /contents|version history|change history|sign.?off|distribution/i.test(
+        under ?? "",
+      );
+      const to = MEANS.find(([, words]) => words.test(under ?? ""))?.[0] ?? "summary";
+      return {
+        ...{ first: piece, last: piece },
+        ...(admin ? { to: [], why: "front-matter" } : { to: [to], why: null }),
+      };
+    }),
+    details: { businessOwner: null, technicalOwner: null, goLive: null },
+  };
+}
+
+/** The person's own words under the template's heading. With no model, nothing is reworded. */
+function rewritten(given: Given) {
+  const all = json(given, "pieces") as { text: string }[];
+  const before = given.part("sofar");
+  return {
+    text: [before === "Nothing yet." ? "" : before, ...all.map((each) => each.text)]
+      .filter(Boolean)
+      .join("\n\n"),
+    left: [],
+  };
+}
+
+/** The same few signs the practice review looks for, before the design is sent. */
+function checked(given: Given) {
+  const text = given.part("document");
+  const rules = json(given, "standards") as { id: string; name: string }[];
+  return {
+    points: SIGNS.flatMap((sign) => {
+      const rule = rules.find((each) => sign.rule.test(each.name));
+      const quote = sentences(text).find((each) => sign.bad.test(each));
+      if (!rule || !quote || sign.answered?.test(text)) return [];
+      const { title, why, fix } = sign.finding;
+      return [
+        { rule: rule.id, title, quote, why: `Practice check, with no AI model. ${why}`, fix },
+      ];
+    }),
   };
 }
 
@@ -318,12 +352,14 @@ export function practiceModel(agent: Agent): LanguageModel {
       return playing(desk, PRACTICE, FREE);
     case DESIGN_WRITER:
       return answer(written);
+    case FINDING_FIXER:
+      return answer(fixed);
     case DESIGN_SORTER:
       return answer(sorted);
     case DESIGN_REWRITER:
       return answer(rewritten);
-    case FINDING_FIXER:
-      return answer(fixed);
+    case DESIGN_CHECKER:
+      return answer(checked);
     // It can't look at a picture, so it says so, and shows how a drawing is checked.
     case DIAGRAM_READER:
       return answer(() => ({

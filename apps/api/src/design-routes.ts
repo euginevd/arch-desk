@@ -3,7 +3,10 @@ import {
   DESIGN_LIMITS,
   SEARCH_LIMITS,
   type DesignFile,
+  changesBetween,
+  copyOf,
   intake,
+  wordFile,
   readAnyFile,
   tooLong,
   gate as stopsIn,
@@ -24,6 +27,9 @@ import { waitingFor } from "./budget.ts";
 import { designSearch, type SearchAnswer } from "./design-search.ts";
 import { designView } from "./design-view.ts";
 import { DESIGN_REVIEW, DesignRefused, designs, type Submission, sha256 } from "./designs.ts";
+import { drawnIn } from "./drawn.ts";
+import { pdfFile } from "./pdf-file.ts";
+import { WORD_TYPE } from "./template-routes.ts";
 import type { FileStore } from "./files.ts";
 import { inputGate } from "./gate.ts";
 import { feedback } from "./feedback.ts";
@@ -32,7 +38,7 @@ import { engineStatus } from "./jobs.ts";
 import { spend } from "./limits.ts";
 import { MAX_QUESTIONS, NO_ENGINE, questions } from "./questions.ts";
 import type { Worker } from "./roles.ts";
-import { BadBody, check, json, opensDesign, param, teamsSeen, Words } from "./work.ts";
+import { BadBody, check, json, opensDesign, param, SIGNED, teamsSeen, Words } from "./work.ts";
 import type { RulesDeps } from "./rules.ts";
 import { RepoNameSchema } from "./system-routes.ts";
 import type { WorkDeps } from "./work-routes.ts";
@@ -290,6 +296,82 @@ export function designRoutes(on: On, deps: WorkDeps) {
     return design ? c.json(design) : noDesign(c);
   });
 
+  // What's different from the last version that was signed, or from the one before when none was, so
+  // an architect who has read that one starts with what's new.
+  on("GET", "/designs/:id/versions/:version/changes", "designs.read", async (c) => {
+    const worker = c.get("worker");
+    const id = param(c, "id");
+    if (!(await opens(worker, id))) return noDesign(c);
+    const number = check(VersionNumber, param(c, "version"));
+    const before = (await store.versions(worker.orgId, id)).filter((each) => each.version < number);
+    const signed = before.find((each) => each.decision && SIGNED.includes(each.decision.status));
+    const from = signed ?? before[0];
+    const [was, is] = await Promise.all([
+      from && store.version(worker.orgId, id, from.version),
+      store.version(worker.orgId, id, number),
+    ]);
+    if (!is) return noDesign(c);
+    // Nothing to compare with, or the words are gone.
+    if (!was?.text || !is.text) return c.json({ since: null, changes: [] });
+    return c.json({
+      since: { version: was.version, signed: signed !== undefined },
+      changes: changesBetween(was.text, is.text),
+    });
+  });
+
+  // A copy to share. It says which version it is and who approved it, so an old one can be spotted.
+  for (const type of ["markdown", "word", "pdf"] as const) {
+    on("GET", `/designs/:id/versions/:version/document/${type}`, "designs.read", async (c) => {
+      const worker = c.get("worker");
+      const id = param(c, "id");
+      if (!(await opens(worker, id))) return noDesign(c);
+      const number = check(VersionNumber, param(c, "version"));
+      const page = await view.open(worker, id, number);
+      const kept = await store.version(worker.orgId, id, number);
+      if (!page || !kept) return noDesign(c);
+      if (page.textDeleted) return c.json({ error: "That version's words were deleted." }, 404);
+      const { decision } = page;
+      const signed = decision?.status === "signed" || decision?.status === "superseded";
+      const text = copyOf(kept.text, {
+        ...{ design: id, name: page.name, version: number },
+        status: !signed
+          ? decision?.status === "sent-back"
+            ? "Sent back, not approved"
+            : "In review, not approved"
+          : `Approved${decision.says?.conditions.length ? " with conditions" : ""}${decision.status === "superseded" ? ", since replaced" : ""}`,
+        approvedBy:
+          signed && decision.decided
+            ? `${decision.decided.by}, ${longDate(decision.decided.at)}`
+            : null,
+        conditions: signed
+          ? (decision.says?.conditions ?? []).map(
+              (each, i) =>
+                `${String(i + 1)}. ${each.text} (${each.owner}, by ${longDate(each.dueOn)})`,
+            )
+          : [],
+      });
+      const [end, mime] = {
+        markdown: ["md", "text/markdown; charset=utf-8"] as const,
+        word: ["docx", WORD_TYPE] as const,
+        pdf: ["pdf", "application/pdf"] as const,
+      }[type];
+      c.header("Content-Type", mime);
+      c.header(
+        "Content-Disposition",
+        `attachment; filename*=UTF-8''${encodeURIComponent(`SD ${page.name} v${String(number)}.${end}`).replace(/['()*]/g, "")}`,
+      );
+      if (type === "markdown") return c.body(text);
+      if (type === "word") return c.body(wordFile(text, await drawnIn(text)));
+      return c.body(
+        await pdfFile(text, {
+          title: `${page.name}, version ${String(number)}`,
+          drawn: await drawnIn(text),
+          edge: `${id}, version ${String(number)}. Uncontrolled copy: the approved version is in arch-desk.`,
+        }),
+      );
+    });
+  }
+
   // A file as it was sent. It's only ever saved, never shown in the browser: anyone can send one.
   on("GET", "/designs/:id/versions/:version/files/:sha256", "designs.read", async (c) => {
     const worker = c.get("worker");
@@ -456,3 +538,6 @@ async function openRepo(
     },
   };
 }
+
+const longDate = (at: string) =>
+  new Date(at).toLocaleDateString("en-AU", { dateStyle: "long", timeZone: "Australia/Sydney" });

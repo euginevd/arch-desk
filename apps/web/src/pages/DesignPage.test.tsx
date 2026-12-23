@@ -1163,3 +1163,44 @@ describe("the threats", () => {
     expect(tab()).not.toBeInTheDocument();
   });
 });
+
+describe("sharing a design", () => {
+  it("publishes or downloads one that's signed", async () => {
+    await openPage(alex, design({ decision: decision({ status: "signed" }) }));
+    press("Publish");
+    const places = within(screen.getByRole("list", { name: "Publish to" }));
+    expect(places.getAllByRole("listitem").map((each) => each.textContent)).toEqual([
+      "ConfluenceNot connected",
+      "SharePointNot connected",
+      "NotionNot connected",
+    ]);
+    expect(screen.getByRole("link", { name: "Download PDF" })).toHaveAttribute(
+      "href",
+      "/api/work/designs/D-1/versions/1/document/pdf",
+    );
+    fireEvent.keyDown(screen.getByRole("link", { name: "Download PDF" }), { key: "Escape" });
+    expect(screen.queryByRole("list", { name: "Publish to" })).toBeNull();
+  });
+
+  it("only downloads one that isn't", async () => {
+    await openPage(sam, design());
+    press("Download");
+    expect(screen.queryByRole("list", { name: "Publish to" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Download Word" })).toBeVisible();
+  });
+
+  it("starts with what's changed since the version that was signed", async () => {
+    const changes = vi.fn(() =>
+      Promise.resolve({
+        since: { version: 1, signed: true },
+        changes: [{ heading: "Data", before: "One year.", after: "Seven years." }],
+      }),
+    );
+    await openPage(alex, design({ version: 2, shown: 2 }), { changes });
+    tab("Full design");
+    const card = within(await screen.findByRole("region", { name: "Changed since version 1" }));
+    expect(card.getByText("It stays approved until this one is signed")).toBeVisible();
+    expect(card.getByText("Seven years.")).toBeVisible();
+    expect(changes).toHaveBeenCalledWith("D-1", 2);
+  });
+});

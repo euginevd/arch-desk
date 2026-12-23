@@ -1,0 +1,63 @@
+/* What the reviewers are likely to raise, for the person writing the design. */
+
+.check {
+  margin: 14px 0 6px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.check header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.check h2 {
+  margin: 0;
+  font: 600 1rem var(--font-body);
+}
+
+.check small,
+.check-says,
+.check-again {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.check-says {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+
+.check li {
+  display: grid;
+  gap: 5px;
+  padding: 14px 0;
+  font-size: var(--text-control);
+}
+
+.check li + li {
+  border-top: 1px solid var(--line-2);
+}
+
+.check li:last-child {
+  padding-bottom: 2px;
+}
+
+.check h3 {
+  margin: 0;
+  font: 600 var(--text-control) var(--font-body);
+}
+
+.check blockquote {
+  margin: 0;
+  color: var(--ink-2);
+  font-family: var(--font-head);
+}
+
+.check-again {
+  margin-top: 10px;
+}
