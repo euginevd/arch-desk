@@ -14,9 +14,13 @@ import {
 } from "@arch-desk/schemas";
 import { z } from "zod";
 import type { Db } from "./db.ts";
+import { enqueue, latest, resume } from "./jobs.ts";
 
 // Designs, their reviews, the findings, and what a named architect decides. The database keeps
 // decided records as they were (016_designs.sql). This file gives the plain reasons.
+
+/** The job that reviews one version of a design. Its ref is the review's id. */
+export const DESIGN_REVIEW = "design-review";
 
 /** Why something can't be done, in words for the person. */
 export class DesignRefused extends Error {
@@ -457,17 +461,70 @@ export function designs(db: Db) {
     },
 
     /** Queues the review of a whole version, against the rules in use now. */
-    async startReview(orgId: string, id: string, number: number, rules: RulesVersion) {
-      const at = await version(db, orgId, id, number);
-      if (!at) throw new DesignRefused("missing", "No such design.");
-      if (at.missing.length) throw new DesignRefused("not-ready", "The design isn't complete yet.");
-      const { rows } = await db.query<ReviewRow>(
-        `INSERT INTO design_reviews (org_id, design_id, design_version, rules_version, rules)
-         VALUES ($1, $2, $3, $4, $5::jsonb) RETURNING *`,
-        [orgId, id, number, rules.version, JSON.stringify(rules)],
+    startReview: (orgId: string, id: string, number: number, rules: RulesVersion) =>
+      db.transaction(async (tx) => {
+        const at = await version(tx, orgId, id, number);
+        if (!at) throw new DesignRefused("missing", "No such design.");
+        if (at.missing.length) {
+          throw new DesignRefused("not-ready", "The design isn't complete yet.");
+        }
+        const { rows } = await tx.query<ReviewRow>(
+          `INSERT INTO design_reviews (org_id, design_id, design_version, rules_version, rules)
+           VALUES ($1, $2, $3, $4, $5::jsonb) RETURNING *`,
+          [orgId, id, number, rules.version, JSON.stringify(rules)],
+        );
+        if (!rows[0]) throw new Error("The review wasn't saved");
+        const review = toReview(rows[0]);
+        await enqueue(tx, { orgId, kind: DESIGN_REVIEW, ref: review.id });
+        return review;
+      }),
+
+    /** Queues a stopped review again. It carries on from the step that failed. */
+    carryOn: (orgId: string, id: string, byId: string): Promise<void> =>
+      db.transaction(async (tx) => {
+        const at = await version(tx, orgId, id);
+        const { rows } = await tx.query<{ id: string; status: ReviewStatus }>(
+          `SELECT id, status FROM design_reviews
+            WHERE org_id = $1 AND design_id = $2 AND design_version = $3 FOR UPDATE`,
+          [orgId, id, at?.version ?? 0],
+        );
+        const stopped = rows[0]?.status === "stopped" ? rows[0] : null;
+        const job = stopped && (await latest(tx, { kind: DESIGN_REVIEW, ref: stopped.id }));
+        if (!job || !(await resume(tx, job.id))) {
+          throw new DesignRefused("not-ready", "This review hasn't stopped.");
+        }
+        await tx.query(
+          "UPDATE design_reviews SET status = 'queued', gaps = '[]', updated_at = now() WHERE id = $1",
+          [job.ref],
+        );
+        await audit(tx, byId, orgId, "review.carry-on", { design: id, review: job.ref });
+      }),
+
+    /** What the last reviewed version left behind: its findings, and what was decided. */
+    async before(orgId: string, id: string, number: number) {
+      const { rows } = await db.query<{
+        id: string;
+        review_id: string;
+        design_version: number;
+        status: string;
+        reasons: string | null;
+      }>(
+        `SELECT d.id, d.review_id, d.status, d.reasons, r.design_version
+           FROM decision_records d JOIN design_reviews r ON r.id = d.review_id
+          WHERE d.org_id = $1 AND d.design_id = $2 AND d.kind = 'design' AND r.design_version < $3
+          ORDER BY r.design_version DESC`,
+        [orgId, id, number],
       );
-      if (!rows[0]) throw new Error("The review wasn't saved");
-      return toReview(rows[0]);
+      const last = rows[0];
+      return {
+        findings: last
+          ? (await findings(db, last.review_id)).filter((each) => each.status !== "fixed")
+          : [],
+        decisions: rows.map(
+          (row) =>
+            `${row.id}, on version ${row.design_version}: ${row.status.replace("-", " ")}. ${row.reasons ?? ""}`,
+        ),
+      };
     },
 
     review: (orgId: string, id: string) => review(db, orgId, id),

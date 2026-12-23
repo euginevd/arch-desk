@@ -5,6 +5,8 @@
   "description": "The server: sign-in, reviews and records.",
   "type": "module",
   "exports": {
+    "./design-runner": "./src/design-runner.ts",
+    "./designs": "./src/designs.ts",
     "./crypto": "./src/crypto.ts",
     "./db": "./src/db.ts",
     "./github": "./src/github.ts",
@@ -22,6 +24,7 @@
     "enrol": "node --env-file-if-exists=../../.env src/enrol.ts"
   },
   "dependencies": {
+    "@arch-desk/architecture": "*",
     "@arch-desk/assurance": "*",
     "@arch-desk/engine": "*",
     "@arch-desk/checks": "*",

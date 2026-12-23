@@ -431,11 +431,11 @@ describe("the engine's settings", () => {
     expect(() => loadConfig({ ...env, WORKER_CONCURRENCY: "0" })).toThrow(/WORKER_CONCURRENCY/);
   });
 
-  it("claims go-live reviews only with a model key, so without one they wait", async () => {
+  it("claims reviews only with a model key, so without one they wait", async () => {
     const db = await testDb();
     expect(handlersFor(loadConfig({ ...env, ANTHROPIC_API_KEY: "" }), db)).toEqual({});
     const config = loadConfig({ ...env, ANTHROPIC_API_KEY: "not-a-key" });
-    expect(Object.keys(handlersFor(config, db))).toEqual([GO_LIVE_REVIEW]);
+    expect(Object.keys(handlersFor(config, db))).toEqual([KIND, GO_LIVE_REVIEW]);
   });
 
   it("is healthy only while it keeps checking in", () => {

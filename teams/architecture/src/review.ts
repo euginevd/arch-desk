@@ -50,6 +50,8 @@ export interface ReviewOptions {
   signal?: AbortSignal;
   /** What was saved before a restart. */
   tasks?: readonly Task[];
+  /** Called after each run of an agent, whether it answered or not. */
+  onRun?: (step: string, run: AgentRun<unknown>) => void;
   /** Called whenever an agent starts, ends or fails, one call at a time. */
   onProgress?: (now: { tasks: Task[]; briefs: Brief[] }) => void | Promise<void>;
 }
@@ -152,6 +154,7 @@ export async function reviewDesign(
     timeoutMs: (agentOf(name).limits.minutes + 1) * 60_000,
     async run(context) {
       const done = await run(context);
+      opts.onRun?.(name, done);
       const used = (tasks.get(name)?.tokens ?? 0) + done.tokens.total;
       change(name, { tokens: used, model: done.model, agent: done.agent });
       if (!done.ok) throw new Error(done.problem);
