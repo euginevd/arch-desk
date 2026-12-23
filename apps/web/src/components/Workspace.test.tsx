@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { CAN, type Role, ROLES } from "../../../api/src/roles";
 import { MENU } from "../menu";
+import { fakeDecisions } from "../test-utils/decisions";
 import { at, go, openApp, someone } from "../test-utils/open";
 import { fakePasskeys } from "../test-utils/passkeys";
 
@@ -114,7 +115,7 @@ describe("the lines under the titles", () => {
     ["agents", "Each agent's version and accuracy score, tested on known problems."],
   ])("says what %s is for", (page, line) => {
     at(page);
-    openApp(someone("named_architect"), { rules, agents });
+    openApp(someone("named_architect"), { rules, agents, decisions: fakeDecisions() });
     expect(screen.getByText(line)).toHaveClass("page-line");
     expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });

@@ -1,0 +1,327 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError, type DecisionsApi, type Me } from "../api";
+import { anException, aRow, aTrail, fakeDecisions } from "../test-utils/decisions";
+import { at, go, openApp, someone } from "../test-utils/open";
+
+const ALEX = someone("named_architect");
+const ORIGIN = {
+  tool: "A coding agent",
+  says: "This review was made in a coding agent.",
+  rulesNote: "It used rules version 1, which wasn't the published version.",
+};
+
+const open = (me: Me = ALEX, over: Partial<DecisionsApi> = {}) => {
+  const decisions = fakeDecisions(over);
+  openApp(me, { decisions });
+  return decisions;
+};
+
+beforeEach(() => {
+  at("decisions");
+});
+
+describe("the register", () => {
+  it("shows each decision, and sends a draft to its review page to be signed", async () => {
+    open();
+    const draft = await screen.findByRole("link", { name: /Travel claims/ });
+    expect(draft).toHaveAttribute("href", "#/designs/D-DR-0004");
+    expect(draft).toHaveTextContent("Not signed yet");
+    const back = screen.getByRole("link", { name: /Fraud scoring/ });
+    expect(back).toHaveAttribute("href", "#/decisions/DR-0003");
+    expect(back).toHaveTextContent("Send back");
+    expect(screen.getByRole("link", { name: /DR-0002/ })).toHaveTextContent("18 Dec 2026");
+  });
+
+  it("marks one made in a coding agent, and one made with other rules", async () => {
+    open(ALEX, {
+      list: () =>
+        Promise.resolve([
+          aRow("DR-0002", "Old rules", "signed", { origin: ORIGIN }),
+          aRow("DR-0001", "Same rules", "signed", { origin: { ...ORIGIN, rulesNote: null } }),
+        ]),
+    });
+    const old = await screen.findByRole("link", { name: /Old rules/ });
+    expect(old).toHaveTextContent("Coding agent");
+    expect(old).toHaveTextContent("Not the published rules");
+    const same = screen.getByRole("link", { name: /Same rules/ });
+    expect(same).toHaveTextContent("Coding agent");
+    expect(same).not.toHaveTextContent("Not the published rules");
+  });
+
+  it("narrows by status, system, team, project team, signer and words, and exports the same", async () => {
+    const user = userEvent.setup();
+    const { list } = open();
+    await screen.findByRole("option", { name: "Alex Reid" });
+    await user.click(screen.getByRole("button", { name: /^Signed/ }));
+    expect(screen.getByRole("button", { name: /^Signed/ })).toHaveAttribute("aria-pressed", "true");
+    for (const [label, name] of [
+      ["System", "Policy search"],
+      ["Team", "Architecture Team"],
+      ["Project team", "Claims"],
+      ["Signed by", "Alex Reid"],
+    ] as const) {
+      await user.selectOptions(screen.getByRole("combobox", { name: label }), name);
+    }
+    await user.type(screen.getByRole("searchbox", { name: "Search decisions" }), "policy");
+    const all = {
+      status: "signed",
+      system: "D-0001",
+      team: "architecture",
+      projectTeam: "claims",
+      signedBy: "p-alex",
+      q: "policy",
+    };
+    await waitFor(() => {
+      expect(list).toHaveBeenLastCalledWith(all);
+    });
+    expect(screen.getByRole("link", { name: "Export" })).toHaveAttribute(
+      "href",
+      `/api/work/decisions/export?${new URLSearchParams(all).toString()}`,
+    );
+    await user.click(screen.getByRole("button", { name: /^All/ }));
+    expect(list).toHaveBeenLastCalledWith({ ...all, status: undefined });
+  });
+
+  it("says when nothing matches, and shows them all again", async () => {
+    const user = userEvent.setup();
+    open(ALEX, {
+      list: (filter) =>
+        Promise.resolve(filter?.q ? [] : [aRow("DR-0002", "Policy search", "signed")]),
+    });
+    await screen.findByRole("link", { name: /DR-0002/ });
+    await user.type(screen.getByRole("searchbox"), "zzz");
+    await user.click(await screen.findByRole("button", { name: "Show them all" }));
+    expect(await screen.findByRole("link", { name: /DR-0002/ })).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toHaveValue("");
+  });
+
+  it.each([
+    ["named_architect", /once the agents have drafted it/],
+    ["risk_audit", /once a named architect has signed it/],
+  ] as const)("says what will show here when it's empty (%s)", async (role, words) => {
+    open(someone(role), { list: () => Promise.resolve([]), exceptions: () => Promise.resolve([]) });
+    expect(await screen.findByText(words)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Exceptions/ })).not.toBeInTheDocument();
+  });
+
+  it("says why it didn't load, then clears that once it does", async () => {
+    const user = userEvent.setup();
+    const list = vi
+      .fn<DecisionsApi["list"]>()
+      .mockRejectedValueOnce(new ApiError(500, "The register didn't load."))
+      .mockResolvedValue([aRow("DR-0002", "Policy search", "signed")]);
+    open(ALEX, { list, exceptions: () => Promise.reject(new ApiError(500, "No answer.")) });
+    expect(await screen.findByText("The register didn't load.")).toBeInTheDocument();
+    expect(await screen.findByText(/Exceptions: No answer/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Signed/ }));
+    expect(await screen.findByRole("link", { name: /DR-0002/ })).toBeInTheDocument();
+    expect(screen.queryByText("The register didn't load.")).not.toBeInTheDocument();
+  });
+
+  it("opens the panel that loads a review, then reads the register again", async () => {
+    const user = userEvent.setup();
+    const { list } = open();
+    await user.click(await screen.findByRole("button", { name: "Load a review" }));
+    const panel = within(await screen.findByRole("dialog", { name: "Load a review" }));
+    await user.upload(panel.getByLabelText(/Saved review/), new File(["{}"], "review.json"));
+    await user.selectOptions(await panel.findByLabelText("Project team"), "Claims");
+    await user.selectOptions(panel.getByLabelText(/AI system/), "Yes");
+    await user.click(panel.getByRole("button", { name: "Load this review" }));
+    await panel.findByText("It's loaded");
+    expect(list).toHaveBeenCalledTimes(2);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("gives risk and audit nothing to change", async () => {
+    const user = userEvent.setup();
+    open(someone("risk_audit"), {
+      list: () => Promise.resolve([aRow("DR-0002", "Policy search", "signed")]),
+    });
+    await screen.findByRole("link", { name: /DR-0002/ });
+    expect(screen.queryByRole("button", { name: "Load a review" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(Draft|Sent back)/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Open the exception/ }));
+    const drawer = await screen.findByRole("dialog", { name: "Exception" });
+    expect(within(drawer).queryByRole("button", { name: /Ask|Extend/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("exceptions", () => {
+  const openIt = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole("button", { name: /Open the exception/ }));
+    return within(await screen.findByRole("dialog", { name: "Exception" }));
+  };
+
+  it("puts the ones ending within a month at the top, with the rest a click away", async () => {
+    const user = userEvent.setup();
+    open(ALEX, {
+      exceptions: () =>
+        Promise.resolve([
+          anException({ daysLeft: 0 }),
+          anException({ id: "E-2", designName: "Gone", state: "ended", daysLeft: -1 }),
+          anException({ id: "E-3", designName: "Later on", state: "current", daysLeft: 80 }),
+          anException({ id: "E-4", designName: "All done", state: "closed" }),
+        ]),
+    });
+    expect(await screen.findByText("Ends today")).toBeInTheDocument();
+    expect(screen.getByText("Ended 1 day ago")).toBeInTheDocument();
+    expect(screen.queryByText("Later on")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show 1 ending later" }));
+    expect(screen.getByText("80 days left")).toBeInTheDocument();
+    expect(screen.queryByText("All done")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Hide the later ones" }));
+    expect(screen.queryByText("Later on")).not.toBeInTheDocument();
+  });
+
+  it("says when none end within a month", async () => {
+    open(ALEX, {
+      exceptions: () => Promise.resolve([anException({ state: "current", daysLeft: 80 })]),
+    });
+    expect(await screen.findByText("None end within a month.")).toBeInTheDocument();
+  });
+
+  it("asks the project team for the fix", async () => {
+    const user = userEvent.setup();
+    const { askForFix, exceptions } = open();
+    const drawer = await openIt(user);
+    await user.click(drawer.getByRole("button", { name: "Ask for the fix" }));
+    await user.type(drawer.getByRole("textbox"), " January is close. ");
+    await user.click(drawer.getByRole("button", { name: "Ask for the fix" }));
+    expect(await screen.findByText("Claims has been asked for the fix.")).toBeInTheDocument();
+    expect(askForFix).toHaveBeenCalledWith("E-0001", "January is close.");
+    expect(exceptions).toHaveBeenCalledTimes(2);
+  });
+
+  it("extends it by 30 days with a reason, and says why when it can't", async () => {
+    const user = userEvent.setup();
+    const extend = vi
+      .fn<DecisionsApi["extend"]>()
+      .mockRejectedValueOnce(new ApiError(409, "It was extended already."))
+      .mockResolvedValue({ id: "E-0002", endsOn: "2027-02-03" });
+    open(ALEX, { extend });
+    const drawer = await openIt(user);
+    await user.click(drawer.getByRole("button", { name: "Extend by 30 days" }));
+    const send = drawer.getByRole("button", { name: "Extend by 30 days" });
+    expect(send).toBeDisabled();
+    await user.type(drawer.getByRole("textbox", { name: /Why it needs longer/ }), "Two more weeks");
+    await user.click(send);
+    expect(await drawer.findByText("It was extended already.")).toBeInTheDocument();
+    await user.click(send);
+    expect(await screen.findByText("Extended to 3 Feb 2027, as E-0002.")).toBeInTheDocument();
+    expect(extend).toHaveBeenLastCalledWith("E-0001", "Two more weeks");
+  });
+
+  it("shows a fix already asked for, and a step can be cancelled", async () => {
+    const user = userEvent.setup();
+    const fixAsked = { by: "Alex Reid", at: "2026-12-20T01:00:00Z", note: "Before January." };
+    open(ALEX, {
+      exceptions: () => Promise.resolve([anException({ fixAsked, extends: "E-0000" })]),
+    });
+    const drawer = await openIt(user);
+    expect(drawer.getByText("Before January.")).toBeInTheDocument();
+    expect(drawer.getByText(/which extended E-0000/)).toBeInTheDocument();
+    expect(drawer.queryByRole("button", { name: "Ask for the fix" })).not.toBeInTheDocument();
+    await user.click(drawer.getByRole("button", { name: "Extend by 30 days" }));
+    await user.click(drawer.getByRole("button", { name: "Cancel" }));
+    expect(drawer.queryByRole("textbox")).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("one record's trail", () => {
+  it("shows what happened, and links the old record and the new one both ways", async () => {
+    const old = aTrail({
+      id: "DR-0001",
+      status: "superseded",
+      replaces: null,
+      replacedBy: "DR-0002",
+      exceptions: [],
+    });
+    at("decisions/DR-0002");
+    const { trail } = open(ALEX, {
+      trail: vi.fn((id: string) => Promise.resolve(id === "DR-0001" ? old : aTrail())),
+    });
+    const drawer = within(await screen.findByRole("dialog", { name: "Decision record" }));
+    expect(await drawer.findByText("Signed by Alex Reid")).toBeInTheDocument();
+    expect(drawer.getByText("Architecture Team reviewed it")).toBeInTheDocument();
+    expect(drawer.getByText("Draft edited by Alex Reid")).toBeInTheDocument();
+    expect(drawer.getByText("The design does its job.")).toBeInTheDocument();
+    expect(drawer.getByRole("link", { name: /evidence pack/ })).toHaveAttribute(
+      "href",
+      "/api/work/decisions/DR-0002/pack",
+    );
+    expect(drawer.getByRole("link", { name: /older decision it replaced/ })).toHaveAttribute(
+      "href",
+      "#/decisions/DR-0001",
+    );
+    go("decisions/DR-0001");
+    expect(await screen.findByRole("link", { name: /that replaced it/ })).toHaveAttribute(
+      "href",
+      "#/decisions/DR-0002",
+    );
+    expect(trail).toHaveBeenLastCalledWith("DR-0001");
+  });
+
+  it("says a coding agent made it, with which rules, and has no pack until it's signed", async () => {
+    at("decisions/DR-0002");
+    open(ALEX, {
+      trail: () =>
+        Promise.resolve(
+          aTrail({
+            status: "draft",
+            origin: ORIGIN,
+            signed: null,
+            findings: [],
+            exceptions: [],
+            edits: [],
+            replaces: null,
+            rules: { source: "example-org/rules", version: null, commit: null },
+          }),
+        ),
+    });
+    expect(await screen.findByText(ORIGIN.says)).toBeInTheDocument();
+    expect(screen.getByText(ORIGIN.rulesNote)).toBeInTheDocument();
+    expect(screen.getByText("Reviewed in a coding agent")).toBeInTheDocument();
+    expect(screen.getByText("No findings")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for a named architect")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Read it and decide" })).toHaveAttribute(
+      "href",
+      "#/designs/D-0001",
+    );
+    expect(screen.queryByRole("link", { name: /evidence pack/ })).not.toBeInTheDocument();
+    // Version 1 isn't the one it replaced, so it's listed.
+    expect(screen.getByRole("link", { name: "Version 1, DR-0001" })).toBeInTheDocument();
+  });
+
+  it("shows why one was sent back, and closes to the register", async () => {
+    const user = userEvent.setup();
+    at("decisions/DR-0002");
+    open(ALEX, {
+      trail: () =>
+        Promise.resolve(
+          aTrail({
+            status: "sent-back",
+            signed: null,
+            sentBack: { by: "Alex Reid", at: "2026-12-11T01:00:00Z", reasons: "Fix F-01 first." },
+          }),
+        ),
+    });
+    expect(await screen.findByText("Sent back by Alex Reid")).toBeInTheDocument();
+    expect(screen.getByText("Fix F-01 first.")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(window.location.hash).toBe("#/decisions");
+  });
+
+  it("says when a record isn't there, or isn't theirs to see", async () => {
+    at("decisions/DR-9999");
+    open(ALEX, { trail: () => Promise.reject(new ApiError(404, "There's no such decision.")) });
+    expect(await screen.findByText("There's no such decision.")).toBeInTheDocument();
+  });
+});

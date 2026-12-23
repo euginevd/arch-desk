@@ -1,0 +1,156 @@
+import { vi } from "vitest";
+import type {
+  CheckedReview,
+  DecisionRow,
+  DecisionsApi,
+  Exception,
+  RecordStatus,
+  Trail,
+} from "../api";
+
+const PRIYA = { id: "p-priya", name: "Priya Natarajan" };
+const ALEX = { id: "p-alex", name: "Alex Reid" };
+const CLAIMS = { id: "claims", name: "Claims" };
+
+export const aRow = (
+  id: string,
+  designName: string,
+  status: RecordStatus,
+  over: Partial<DecisionRow> = {},
+): DecisionRow => ({
+  record: {
+    id,
+    status,
+    designId: `D-${id}`,
+    designName,
+    result: "approve",
+    versions: { design: 1 },
+    signature:
+      status === "signed" || status === "superseded"
+        ? { by: ALEX, at: "2026-12-18T01:00:00Z" }
+        : null,
+  },
+  team: "Claims",
+  sentBack:
+    status === "sent-back"
+      ? { by: "Alex Reid", at: "2026-12-11T01:00:00Z", reasons: "Fix F-01 first." }
+      : null,
+  origin: null,
+  ...over,
+});
+
+export const anException = (over: Partial<Exception> = {}): Exception => ({
+  id: "E-0001",
+  designId: "D-0001",
+  designName: "Policy search",
+  team: CLAIMS,
+  decisionId: "DR-0002",
+  findingId: "F-01",
+  rule: "STD-901",
+  title: "Customer names leave the country",
+  level: "high",
+  reason: "The home region gets this model in January.",
+  acceptedBy: PRIYA,
+  acceptedAt: "2026-12-01T01:00:00Z",
+  endsOn: "2027-01-04",
+  extends: null,
+  state: "ending",
+  daysLeft: 12,
+  fixAsked: null,
+  ...over,
+});
+
+export const aTrail = (over: Partial<Trail> = {}): Trail => ({
+  id: "DR-0002",
+  status: "signed",
+  origin: null,
+  design: {
+    id: "D-0001",
+    name: "Policy search",
+    version: 2,
+    sha256: "e".repeat(64),
+    projectTeam: "Claims",
+    submittedBy: "Tom Walsh",
+    submittedAt: "2026-12-17T01:00:00Z",
+  },
+  rules: { source: "example-org/rules", version: 3, commit: "b".repeat(40) },
+  agents: ["chief-architect@1.1.0", "security-architect@1.1.0"],
+  models: ["a-model"],
+  reviewedBy: "Architecture Team",
+  findings: [
+    {
+      id: "F-01",
+      title: "Customer names leave the country",
+      level: "high",
+      status: "accepted",
+      rule: "STD-901",
+      exceptionId: "E-0001",
+    },
+  ],
+  draft: { by: "chief-architect@1.1.0", at: "2026-12-17T02:00:00Z" },
+  edits: [{ revision: 2, by: "Alex Reid", at: "2026-12-18T00:30:00Z", parts: ["summary"] }],
+  signed: {
+    by: "Alex Reid",
+    at: "2026-12-18T01:00:00Z",
+    reasons: "The design does its job.",
+    result: "approve",
+    packSha256: "c".repeat(64),
+  },
+  sentBack: null,
+  replaces: "DR-0001",
+  replacedBy: null,
+  exceptions: [anException()],
+  versions: [
+    { id: "DR-0001", version: 1, status: "superseded" },
+    { id: "DR-0002", version: 2, status: "signed" },
+  ],
+  ...over,
+});
+
+export const aCheckedReview = (over: Partial<CheckedReview> = {}): CheckedReview => ({
+  name: "Case summaries",
+  version: 1,
+  files: ["design.md"],
+  madeWith: { tool: "A coding agent", version: "1.0.0" },
+  models: ["a-model"],
+  agents: ["chief-architect@1.1.0"],
+  finishedAt: "2026-12-20T01:00:00Z",
+  rules: { used: 3, inUse: 3, note: null },
+  result: "approve-with-conditions",
+  findings: [{ id: "F-01", title: "Names go overseas", level: "high", status: "open" }],
+  joins: null,
+  teams: [CLAIMS, { id: "payments", name: "Payments" }],
+  ...over,
+});
+
+/** The decisions calls, each with an answer. A test puts its own in place of any of them. */
+export const fakeDecisions = (over: Partial<DecisionsApi> = {}) => ({
+  list: vi.fn<DecisionsApi["list"]>(() =>
+    Promise.resolve([
+      aRow("DR-0004", "Travel claims", "draft"),
+      aRow("DR-0003", "Fraud scoring", "sent-back"),
+      aRow("DR-0002", "Policy search", "signed"),
+      aRow("DR-0001", "Policy search", "superseded"),
+    ]),
+  ),
+  filters: vi.fn<DecisionsApi["filters"]>(() =>
+    Promise.resolve({
+      counts: { all: 4, draft: 1, "sent-back": 1, signed: 1, superseded: 1 },
+      systems: [{ id: "D-0001", name: "Policy search" }],
+      teams: [{ id: "architecture", name: "Architecture Team" }],
+      projectTeams: [CLAIMS],
+      signers: [ALEX],
+    }),
+  ),
+  exceptions: vi.fn<DecisionsApi["exceptions"]>(() => Promise.resolve([anException()])),
+  trail: vi.fn<DecisionsApi["trail"]>(() => Promise.resolve(aTrail())),
+  askForFix: vi.fn<DecisionsApi["askForFix"]>(() => Promise.resolve()),
+  extend: vi.fn<DecisionsApi["extend"]>(() =>
+    Promise.resolve({ id: "E-0002", endsOn: "2027-02-03" }),
+  ),
+  checkReview: vi.fn<DecisionsApi["checkReview"]>(() => Promise.resolve(aCheckedReview())),
+  loadReview: vi.fn<DecisionsApi["loadReview"]>(() =>
+    Promise.resolve({ id: "D-0009", version: 1, decision: "DR-0009", joined: false }),
+  ),
+  ...over,
+});

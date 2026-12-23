@@ -142,6 +142,8 @@ describe("the five roles", () => {
     "GET /designs/:id": ["project_team", "named_architect"],
     "POST /designs/:id/versions": ["project_team"],
     "POST /designs/:id/carry-on": ["named_architect"],
+    "POST /saved-reviews": ["project_team", "named_architect"],
+    "POST /saved-reviews/check": ["project_team", "named_architect"],
     "GET /decisions": ["named_architect", "risk_audit"],
     "GET /decisions/:id": ["named_architect", "risk_audit"],
     "GET /decisions/:id/trail": ["named_architect", "risk_audit"],

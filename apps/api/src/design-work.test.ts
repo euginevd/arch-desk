@@ -448,9 +448,11 @@ describe("the register", () => {
       expect(csv.headers.get("Content-Type")).toContain("text/csv");
       const lines = csv.text.trimEnd().split("\r\n");
       expect(lines).toHaveLength(2);
-      expect(lines[0]).toBe("system,decision,result,signed by,signed on,team,rules version,status");
+      expect(lines[0]).toBe(
+        "system,decision,result,signed by,signed on,team,rules version,status,reviewed in,note",
+      );
       expect(lines[1]).toMatch(
-        /^"'=HYPERLINK\(""http:\/\/x"",""y""\)",Design,Approve with conditions,Alex Reid,\d{4}-\d\d-\d\d,Architecture Team,3,Signed$/,
+        /^"'=HYPERLINK\(""http:\/\/x"",""y""\)",Design,Approve with conditions,Alex Reid,\d{4}-\d\d-\d\d,Architecture Team,3,Signed,arch-desk,$/,
       );
     }
     expect(

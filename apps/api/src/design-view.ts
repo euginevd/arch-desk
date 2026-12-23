@@ -253,7 +253,7 @@ export function designView(db: Db) {
   ) {
     const found = await store.decision(worker.orgId, id);
     if (!found) return null;
-    const { record, sentBack, revision } = found;
+    const { record, sentBack, revision, origin } = found;
     const architect = worker.roles.includes("named_architect");
     const draft = record.status === "draft";
     const { result, summary, conditions, openPoints, tradeOffs, signature } = record;
@@ -282,6 +282,7 @@ export function designView(db: Db) {
         : sentBack,
       replaces: record.replaces,
       replacedBy: record.replacedBy,
+      origin,
       /** Why the Sign button is off. Empty when this person could sign it. */
       blocks,
     };
@@ -319,6 +320,8 @@ export function designView(db: Db) {
       const misses: Miss[] = review && architect ? await said.misses(orgId, review.id) : [];
       return {
         ...(summary satisfies DesignSummary),
+        /** Set when the version shown was reviewed in a coding agent, not here. */
+        origin: own.origin,
         /** The version shown, which may not be the latest. The card's own facts are the latest's. */
         shown: at.version,
         submittedBy: at.submittedBy,

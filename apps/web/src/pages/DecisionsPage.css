@@ -1,0 +1,220 @@
+/* Decisions: exceptions about to end, the register, and one record's trail beside it. */
+
+.dec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 38px;
+  margin: 10px 0 8px;
+}
+
+.dec-head h2 {
+  font-size: 1rem;
+}
+
+.dec-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--acc-d);
+  color: var(--bg);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.dec-head .dec-end {
+  margin-left: auto;
+}
+
+.exceptions {
+  margin: 6px 6px 22px;
+  padding-block: 8px;
+}
+
+.exceptions .rows li:last-child {
+  padding-bottom: 11px;
+}
+
+.dec-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---------- Filters ---------- */
+
+.register-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.register-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+
+.register-tabs .tab[aria-pressed="true"] {
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: var(--lift);
+}
+
+.register-count {
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--soft);
+  color: var(--ink-2);
+  font-size: 0.76rem;
+}
+
+.register-filters .input {
+  flex: 1 1 170px;
+  width: auto;
+  min-width: 0;
+  font-size: var(--text-control);
+}
+
+.register-filters input.input {
+  flex-basis: 230px;
+}
+
+/* ---------- The register ---------- */
+
+.register {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.register li + li {
+  border-top: 1px solid var(--line-2);
+}
+
+.register-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 110px 190px;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 13px 20px;
+  text-decoration: none;
+}
+
+.register-row:hover {
+  background: var(--bg-hover);
+}
+
+.register-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.register-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.register-row small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.register-row b {
+  font-weight: 500;
+}
+
+.register-row .dec-badges {
+  margin-top: 5px;
+}
+
+/* Grey, but still easy to read. */
+.register-row.old {
+  color: var(--ink-3);
+}
+
+@media (max-width: 760px) {
+  .register-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 13px 16px;
+  }
+
+  .register-row > :nth-child(1),
+  .register-row > :nth-child(2) {
+    grid-column: 1 / -1;
+  }
+
+  .register-filters .input {
+    flex-basis: calc(50% - 5px);
+  }
+
+  .register-filters input.input {
+    flex-basis: 100%;
+  }
+}
+
+/* ---------- One record, and one exception ---------- */
+
+.dec-record > .dec-badges {
+  margin-bottom: 10px;
+}
+
+.dec-record > .dec-facts,
+.dec-record > .notice,
+.dec-record > .timeline {
+  margin: 16px 0;
+}
+
+.dec-record > .notice + .notice {
+  margin-top: -6px;
+}
+
+.dec-note {
+  margin-top: 12px;
+}
+
+.dec-part {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-2);
+  font-size: 0.92rem;
+}
+
+.dec-part h3 {
+  margin-bottom: 8px;
+}
+
+.dec-part .rows li {
+  flex-wrap: nowrap;
+}
+
+.dec-part .rows li > :last-child:not(:first-child) {
+  flex: none;
+}
+
+.dec-part .rows .row-end {
+  flex-wrap: nowrap;
+}
+
+.dec-form {
+  display: grid;
+  gap: 12px;
+}
+
+.dec-form .notice {
+  margin: 0;
+}
+
+.dec-foot {
+  margin-top: 22px;
+}

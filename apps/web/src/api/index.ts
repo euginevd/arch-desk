@@ -6,6 +6,7 @@ import { createHome } from "./home";
 import { createReview } from "./review";
 import { createModels } from "./models";
 import { createRules } from "./rules";
+import { createDecisions } from "./decisions";
 import { createSession } from "./session";
 import { createSettings } from "./settings";
 import { createTesting } from "./testing";
@@ -17,6 +18,7 @@ export type * from "./home";
 export type * from "./review";
 export type * from "./models";
 export type * from "./rules";
+export * from "./decisions";
 export type * from "./session";
 export type * from "./settings";
 export * from "./testing";
@@ -30,6 +32,7 @@ export function createApi(hooks?: Hooks) {
     agents: createAgents(call),
     models: createModels(call),
     rules: createRules(call),
+    decisions: createDecisions(call),
     session: createSession(call),
     settings: createSettings(call),
     testing: createTesting(call),
