@@ -13,6 +13,10 @@ function open(draft: Draft, fakes: Partial<DraftsApi> = {}) {
   });
   return userEvent.setup();
 }
+const more = async (user: ReturnType<typeof userEvent.setup>, name: string | RegExp) => {
+  await user.click(await screen.findByRole("button", { name: "More" }));
+  await user.click(screen.getByRole("button", { name }));
+};
 const answers = (draft: Draft) => vi.fn(() => Promise.resolve(draft));
 
 it("starts one at its own address", async () => {
@@ -23,25 +27,26 @@ it("starts one at its own address", async () => {
   expect(window.location.hash).toBe("#/requester/draft/a");
 });
 
-it("asks one thing at a time, and keeps what they said if it didn't go", async () => {
+it("starts with their notes, and keeps them if they didn't go", async () => {
+  const turn = { id: "t", section: null, finding: null, said: "It sorts alerts", problem: null };
   const ask = vi
     .fn<DraftsApi["ask"]>()
     .mockRejectedValueOnce(new Error("No"))
     .mockResolvedValueOnce(
       aDraft({
+        writingHelp: true,
+        sections: [aSection({ state: "to-check", text: "It sorts alerts.", by: "desk" })],
         turns: [
           {
-            ...{ id: "t", section: null, finding: null, said: "It sorts alerts", problem: null },
-            ...{ rewrites: false, progress: null },
+            ...{ ...turn, rewrites: false, progress: null },
             ...{ status: "done", wrote: ["summary"], ask: "Where does it run?" },
           },
         ],
       }),
     );
-  const user = open(aDraft(), { ask });
+  const user = open(aDraft({ writingHelp: true }), { ask });
   const talk = within(await screen.findByRole("region", { name: "Draft it with Desk" }));
-  expect(talk.getByText("What does it do?")).toBeVisible();
-  const box = talk.getByRole("textbox", { name: "Your answer" });
+  const box = talk.getByRole("textbox", { name: "Your notes" });
   await user.type(box, "It sorts alerts{Enter}");
   await waitFor(() => {
     expect(box).toHaveValue("It sorts alerts");
@@ -49,9 +54,119 @@ it("asks one thing at a time, and keeps what they said if it didn't go", async (
   await user.type(box, "{Enter}");
   expect(await talk.findByText("Where does it run?")).toBeVisible();
   expect(ask).toHaveBeenLastCalledWith("a", "It sorts alerts");
+  expect(talk.getByRole("heading", { name: "One section to check" })).toBeVisible();
 });
 
-it("shows only the gaps of an upload, and says where Desk's words came from", async () => {
+it("puts notes in the summary in their own words when no AI is connected", async () => {
+  const write = answers(aDraft());
+  const user = open(aDraft(), { write });
+  await user.type(await screen.findByRole("textbox", { name: "Your notes" }), "It sorts{Enter}");
+  expect(write).toHaveBeenCalledWith("a", "summary", { text: "It sorts", checked: false });
+  expect(screen.getByText(/AI writing isn't connected/)).toBeVisible();
+});
+
+const hosting = (over: Partial<DraftSection> = {}) =>
+  aSection({
+    ...{ id: "hosting", heading: "Hosting", needed: false },
+    help: {
+      question: "Where will it run?",
+      choices: [
+        { ask: "Where?", label: "Where it runs", many: true, options: ["Our cloud", "A supplier"] },
+      ],
+      suggested: null,
+    },
+    ...over,
+  });
+const suggested = {
+  text: "It runs in Sydney.",
+  from: [{ quote: "It runs in Sydney.", where: "Summary" }],
+};
+
+it("suggests what the design says already, and quotes where from", async () => {
+  const help = { question: "Where will it run?", choices: [], suggested };
+  const draft = aDraft({ files: ["SD triage.md"], sections: [hosting({ help })] });
+  const write = answers(draft);
+  const user = open(draft, { write });
+  const card = within(await screen.findByRole("region", { name: /Where will it run/ }));
+  expect(card.getByText("Question 1 of 1")).toBeVisible();
+  expect(card.getByRole("listitem")).toHaveTextContent("“It runs in Sydney.” Summary");
+  await user.click(card.getByRole("button", { name: "Looks right" }));
+  expect(write).toHaveBeenCalledWith("a", "hosting", {
+    text: "It runs in Sydney.",
+    from: "It runs in Sydney. (Summary)",
+  });
+});
+
+it("saves choices and a note as they go, and goes on when they say", async () => {
+  const typed = "In Sydney.\n\n- **Where it runs:** Our cloud, A supplier";
+  const draft = aDraft({ files: ["SD triage.md"], sections: [hosting()] });
+  const saved = aDraft({
+    files: ["SD triage.md"],
+    sections: [hosting({ state: "to-check", text: typed, by: "person" })],
+  });
+  const write = answers(saved);
+  const user = open(draft, { write });
+  await user.click(await screen.findByRole("button", { name: "Our cloud" }));
+  await user.click(screen.getByRole("button", { name: "A supplier" }));
+  await user.type(screen.getByRole("textbox", { name: "Your answer: Hosting" }), "In Sydney.");
+  await waitFor(() => {
+    expect(write).toHaveBeenLastCalledWith("a", "hosting", { text: typed, checked: false });
+  });
+  // It's in the document already, and still theirs to finish.
+  expect(await screen.findByRole("article", { name: "Hosting" })).toHaveTextContent("Check this");
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect(write).toHaveBeenLastCalledWith("a", "hosting", { text: typed });
+});
+
+it("has Claude write a note up, and saves it only once they say it's right", async () => {
+  const draft = aDraft({ files: ["SD.md"], writingHelp: true, sections: [hosting()] });
+  const from = [{ quote: "sydney, our cloud", where: "Your note" }];
+  const help = vi
+    .fn<DraftsApi["help"]>()
+    .mockResolvedValueOnce({ text: null, from: [], ask: ["Which region?"] })
+    .mockResolvedValueOnce({ text: "It runs in Sydney.", from, ask: [] });
+  const write = answers(draft);
+  const user = open(draft, { write, help });
+  await user.click(await screen.findByRole("button", { name: "Look in my design" }));
+  expect(help).toHaveBeenLastCalledWith("a", "hosting", undefined);
+  expect(await screen.findByText("Which region?")).toBeVisible();
+  await user.type(screen.getByRole("textbox", { name: /Hosting/ }), "sydney, our cloud");
+  await user.click(screen.getByRole("button", { name: "Write it up" }));
+  expect(help).toHaveBeenLastCalledWith("a", "hosting", "sydney, our cloud");
+  const box = await screen.findByRole("textbox", { name: "Hosting" });
+  expect(box).toHaveValue("It runs in Sydney.");
+  expect(write).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Looks right" }));
+  expect(write).toHaveBeenCalledExactlyOnceWith("a", "hosting", {
+    ...{ text: "It runs in Sydney.", by: "desk", from: "sydney, our cloud" },
+  });
+});
+
+it("never offers to write it up with no AI connected", async () => {
+  const user = open(aDraft({ files: ["SD.md"], sections: [hosting()] }));
+  await user.type(await screen.findByRole("textbox", { name: /Hosting/ }), "Sydney");
+  expect(screen.queryByRole("button", { name: /Write it up|Look in my design/ })).toBeNull();
+});
+
+it("takes a picture as the diagram", async () => {
+  const diagram = aSection({ id: "diagram", heading: "Diagram" });
+  const draft = aDraft({ files: ["SD.md"], sections: [diagram] });
+  const write = answers(draft);
+  const add = vi.fn(() => Promise.resolve([]));
+  at("requester/draft/a");
+  openApp(someone("project_team"), {
+    drafts: { open: () => Promise.resolve(draft), write },
+    pictures: { list: () => Promise.resolve([]), add },
+  });
+  const file = new File(["x"], "flow.png", { type: "image/png" });
+  await userEvent.upload(await screen.findByLabelText("Upload a diagram"), file);
+  expect(add).toHaveBeenCalledWith("a", file);
+  await waitFor(() => {
+    expect(write).toHaveBeenCalledWith("a", "diagram", { picture: true });
+  });
+});
+
+it("reads like a page, and says where Desk's words came from", async () => {
   const draft = aDraft({
     files: ["SD triage.docx"],
     sections: [
@@ -61,22 +176,21 @@ it("shows only the gaps of an upload, and says where Desk's words came from", as
         ...{ text: "Names and accounts.", from: "names and account numbers" },
       }),
       aSection({ id: "cost", heading: "Cost", needed: false }),
+      aSection({ id: "systems", heading: "Systems" }),
     ],
   });
   const write = answers(draft);
   const user = open(draft, { write });
   expect(await screen.findByText(/From your words: “names and account numbers”/)).toBeVisible();
-  expect(screen.queryByRole("heading", { name: "Summary" })).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Show all of it" }));
-  expect(screen.getByRole("heading", { name: "Summary" })).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "That's right: Data" }));
+  expect(screen.getByRole("article", { name: "Summary" })).toHaveTextContent("Sorts alerts.");
+  expect(screen.getByText("1 of 4 accepted")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Looks right: Data" }));
   expect(write).toHaveBeenLastCalledWith("a", "data", { right: true });
-  const gaps = within(screen.getByRole("region", { name: "1 section still to fill in" }));
-  expect(screen.getAllByRole("heading", { name: "Cost" })).toHaveLength(1);
-  await user.click(gaps.getByRole("button", { name: "Add it: Cost" }));
-  await user.type(screen.getByRole("textbox", { name: "Cost" }), "Two people");
-  await user.click(screen.getByRole("button", { name: "Save" }));
-  expect(write).toHaveBeenLastCalledWith("a", "cost", { text: "Two people" });
+  // Picking a gap on the right asks about it on the left.
+  expect(screen.getByRole("textbox", { name: "Your answer: Systems" })).toBeVisible();
+  const wait = within(screen.getByRole("region", { name: "Can wait" }));
+  await user.click(wait.getByRole("button", { name: /Cost/ }));
+  expect(screen.getByRole("textbox", { name: "Your answer: Cost" })).toBeVisible();
 });
 
 it("stops everything until what looks private is sorted out", async () => {
@@ -86,7 +200,7 @@ it("stops everything until what looks private is sorted out", async () => {
   const card = within(
     await screen.findByRole("region", { name: "Sort this out before the AI reads it" }),
   );
-  expect(screen.getByRole("textbox", { name: "Your answer" })).toHaveAttribute("readonly");
+  expect(screen.queryByRole("textbox", { name: /Your answer/ })).toBeNull();
   await user.click(card.getByRole("button", { name: "Take it out" }));
   expect(settle).toHaveBeenCalledWith("a", ["x"], "remove");
   await waitFor(() => {
@@ -100,7 +214,7 @@ it("is sent once it's ready", async () => {
   const later = "2026-12-20T02:00:00.000Z";
   const details = answers({ ...ready, aiSystem: false, updatedAt: later });
   const user = open(ready, { send, details });
-  expect(await screen.findByText("Everything's ready. Submit it when you are.")).toBeVisible();
+  expect(await screen.findByRole("heading", { name: "Ready to submit" })).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Submit for review" }));
   // Not until they've said it's right.
   const ask = within(await screen.findByRole("dialog", { name: "Submit AML alert triage?" }));
@@ -120,7 +234,7 @@ it("is sent once it's ready", async () => {
 it("deletes one only when they say so twice", async () => {
   const remove = vi.fn(() => Promise.resolve());
   const user = open(aDraft(), { remove });
-  await user.click(await screen.findByRole("button", { name: "Delete this draft" }));
+  await more(user, "Delete this draft");
   expect(remove).not.toHaveBeenCalled();
   await user.click(screen.getByRole("button", { name: "Delete it" }));
   expect(remove).toHaveBeenCalledWith("a");
@@ -223,18 +337,18 @@ it("leads with what's still to fill in, says what can wait, and ends on Submit",
     .mockResolvedValueOnce(said(["data", "hosting"]))
     .mockResolvedValueOnce(said(["data", "hosting", "cost"]));
   const user = open(draft, { write });
-  const card = within(await screen.findByRole("region", { name: "3 sections still to fill in" }));
-  const [first] = card.getAllByRole("article");
-  expect(first).toHaveTextContent("DataNeeded");
-  expect(card.queryByRole("button", { name: "Not known yet: Data" })).toBeNull();
-  await user.click(card.getByRole("button", { name: "Add it: Data" }));
-  await user.type(card.getByRole("textbox", { name: "Data" }), "Names");
-  await user.click(card.getByRole("button", { name: "Save" }));
-  expect(await screen.findByRole("heading", { name: "2 sections still to fill in" })).toHaveFocus();
+  // What a review needs comes first.
+  const answer = await screen.findByRole("textbox", { name: "Your answer: Data" });
+  expect(screen.getByText("Question 1 of 3")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Not known yet" })).toBeNull();
+  expect(screen.getByText(/Still needed: data and 2 to answer/)).toBeVisible();
+  await user.type(answer, "Names");
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect(await screen.findByText("Question 2 of 3")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Mark the rest as not known yet" }));
-  const ready = within(await screen.findByRole("region", { name: "Ready to submit" }));
+  expect(await screen.findByRole("heading", { name: "Ready to submit" })).toBeVisible();
   expect(write).toHaveBeenCalledTimes(3);
-  await user.click(ready.getByRole("button", { name: "Submit for review" }));
+  await user.click(screen.getByRole("button", { name: "Submit for review" }));
   expect(screen.getByRole("dialog", { name: /^Submit AML/ })).toBeVisible();
 });
 
@@ -284,7 +398,7 @@ it("doesn't call a section checked when nobody knows it yet", async () => {
   open(aDraft({ sections: [aSection({ ...cost, state: "done", text: "Not known yet." })] }));
   const section = await screen.findByRole("article", { name: "Cost" });
   expect(section).not.toHaveTextContent("Checked");
-  expect(screen.getByText(/1 section not known yet/)).toBeVisible();
+  expect(screen.getByText("1 not known yet")).toBeVisible();
 });
 
 it("says how far through a long document it is, and can be asked again when it fails", async () => {
@@ -356,7 +470,7 @@ it("checks it in private, and offers another once the words have changed", async
     }),
   );
   const user = open(aDraft({ sections: has }), { check });
-  await user.click(await screen.findByRole("button", { name: "Private check" }));
+  await more(user, /^Private check/);
   const card = within(await screen.findByRole("region", { name: "Private check" }));
   expect(card.getByText("Only you see this")).toBeVisible();
   expect(card.getByRole("heading", { name: "Names leave the region" })).toBeVisible();
@@ -401,7 +515,7 @@ it("shares it with someone on the team, and says who has it", async () => {
   const sharing = { mine: true, by: SAM, with: [], others: [CASEY] };
   const share = answers(aDraft({ sharing: { ...sharing, with: [CASEY], others: [] } }));
   const user = open(aDraft({ sharing }), { share });
-  await user.click(await screen.findByRole("button", { name: "Share" }));
+  await more(user, "Share");
   await user.click(screen.getByRole("button", { name: "Share with Casey Morgan" }));
   expect(share).toHaveBeenLastCalledWith("a", "p-casey", true);
   await user.click(await screen.findByRole("button", { name: "Stop sharing with Casey Morgan" }));
@@ -432,19 +546,18 @@ it("keeps what they're typing when a teammate changes the same section", async (
     .mockRejectedValueOnce(new Error("Changed"))
     .mockResolvedValueOnce(after);
   const user = open(before, { open: load, write });
-  await user.click(await screen.findByRole("button", { name: "Change Summary" }));
+  await user.click(await screen.findByRole("button", { name: "Edit Summary" }));
   const box = screen.getByRole("textbox", { name: "Summary" });
   await user.type(box, " Fast.");
-  await user.click(screen.getByRole("button", { name: "Save" }));
+  // It's saved by itself, and someone else got there first.
+  expect(await screen.findByText(/Casey Morgan changed this section/)).toBeVisible();
   expect(write).toHaveBeenLastCalledWith("a", "summary", {
-    text: "Sorts alerts. Fast.",
+    ...{ text: "Sorts alerts. Fast.", checked: false },
     was: "Sorts alerts.",
   });
-  expect(await screen.findByText(/Casey Morgan changed this section/)).toBeVisible();
   expect(box).toHaveValue("Sorts alerts. Fast.");
-  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "Keep writing mine" }));
-  await user.click(screen.getByRole("button", { name: "Save" }));
+  await user.click(screen.getByRole("button", { name: "Done" }));
   expect(write).toHaveBeenLastCalledWith("a", "summary", {
     text: "Sorts alerts. Fast.",
     was: "Sorts and closes alerts.",

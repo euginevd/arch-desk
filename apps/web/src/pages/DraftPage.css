@@ -614,6 +614,7 @@
 }
 
 .draft-tools {
+  flex-direction: row-reverse;
   display: flex;
   gap: 14px;
   margin-left: auto;

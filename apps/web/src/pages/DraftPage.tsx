@@ -110,7 +110,8 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
   const here = open.indexOf(current?.id ?? "");
   const after = open[here + 1] ?? null;
   const onWrite: Say = async (section, { was, ...what }) => {
-    const said = was ?? sections.find((each) => each.id === section)?.text ?? null;
+    const now = sections.find((each) => each.id === section)?.text ?? null;
+    const said = was === undefined ? now : was;
     const worked = await run(() =>
       drafts.write(id, section, shared ? { ...what, was: said } : what),
     );

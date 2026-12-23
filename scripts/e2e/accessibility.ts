@@ -238,6 +238,9 @@ async function starting(page: Page) {
   await page.getByRole("button", { name: "Draft solution design" }).click();
   await page.getByRole("region", { name: "Your solution design" }).waitFor();
   await look(page, "draft");
+  await page.getByRole("button", { name: "Skip to the questions" }).click();
+  await page.getByRole("button", { name: "More" }).click();
+  await axe(page, "draft, a question (laptop)");
 }
 async function search(page: Page) {
   await page.goto(`${WEB}/app/#/home`);

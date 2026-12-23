@@ -145,7 +145,7 @@ function All({ api, unread }: PageProps) {
     })),
   ].map((each) => ({ ...each, n: found.filter(each.has).length }));
   const shown = found.filter(statuses.find((each) => each.id === status)?.has ?? (() => true));
-  const signed = (item: Item) => item.kind === "design" && item.design.column === "signed";
+  const finished = (item: Item) => item.kind === "design" && item.design.column === "signed";
   const groups =
     sort === "attention"
       ? [
@@ -154,10 +154,10 @@ function All({ api, unread }: PageProps) {
           {
             title: "With the AI reviewers or your architect",
             items: shown.filter(
-              (each) => each.kind === "design" && !isNeeded(each) && !signed(each),
+              (each) => each.kind === "design" && !isNeeded(each) && !finished(each),
             ),
           },
-          { title: "Signed", items: shown.filter((each) => signed(each) && !isNeeded(each)) },
+          { title: "Finished", items: shown.filter((each) => finished(each) && !isNeeded(each)) },
         ]
       : [
           {

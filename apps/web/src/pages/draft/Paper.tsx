@@ -273,8 +273,8 @@ function Editor({
   const [words, setWords] = useState(text ?? "");
   const saved = useSaved(id, text, words, onType);
   const done = async () => {
-    await saved.settled();
-    if (await onWrite(id, { text: words.trim() })) onClose();
+    const was = await saved.settled();
+    if (await onWrite(id, { text: words.trim(), was })) onClose();
   };
   return (
     <>

@@ -23,6 +23,8 @@ export function useSaved(
   const [saving, setSaving] = useState(false);
   /** The words that wouldn't save, so they aren't tried again until they change. */
   const [failed, setFailed] = useState<string | null>(null);
+  /** The same as `base`, for someone who has waited for a save. */
+  const known = useRef(text);
   const flight = useRef<Promise<unknown>>(Promise.resolve());
   const moved = text !== base && text !== sent;
   const now = words.trim();
@@ -33,7 +35,10 @@ export function useSaved(
       setSaving(true);
       setSent(to);
       const going = onType(section, { text: to, checked: false, was: base }).then((worked) => {
-        if (worked) setBase(to);
+        if (worked) {
+          known.current = to;
+          setBase(to);
+        }
         setFailed(worked ? null : to);
         setSaving(false);
       });
@@ -69,14 +74,14 @@ export function useSaved(
   );
   return {
     moved,
-    /** What to say the section said, when they accept it. */
-    was: base,
-    /** Waits for a save that's on its way. Nothing more is saved by itself after this. */
+    /** Waits for a save that's on its way, and answers what the section says after it. */
     settled: async () => {
       latest.current = null;
       await flight.current;
+      return known.current;
     },
     keepMine: () => {
+      known.current = text;
       setBase(text);
       setSent(text);
     },

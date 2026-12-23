@@ -10,6 +10,11 @@
   margin: 8px auto auto;
 }
 
+/* With no designs yet there's less on it, so it sits in the middle. */
+.hello:has(.hello-first) {
+  margin-block: auto;
+}
+
 .hello h1 {
   margin-top: 16px;
   font-size: clamp(2.6rem, 3.6vw, 3.4rem);

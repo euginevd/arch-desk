@@ -67,20 +67,21 @@ export function NextUp(props: NextUpProps) {
     picks[ask]?.length ? [`- **${label}:** ${picks[ask].join(", ")}`] : [],
   );
   const words = [note.trim(), lines.join("\n")].filter(Boolean).join("\n\n");
+  /** The same for Claude, with no Markdown in it. */
+  const plain = words.replaceAll("- **", "").replaceAll(":**", ":");
   const saved = useSaved(id, section.text, words, onType, !offering && !wrote && !writing);
   const shut = busy || writing;
 
   const put = async (what: Parameters<Say>[1]) => {
-    await saved.settled();
-    await onWrite(id, what);
+    await onWrite(id, { ...what, was: await saved.settled() });
   };
   const writeUp = async () => {
     setWriting(true);
     setTrouble(null);
     try {
-      const got = await onHelp(id, words || undefined);
+      const got = await onHelp(id, plain || undefined);
       setAsking(got.ask);
-      if (got.text !== null) setWrote({ help: got, text: got.text, note: words });
+      if (got.text !== null) setWrote({ help: got, text: got.text, note: plain });
     } catch (caught) {
       setTrouble(problem(caught));
     } finally {

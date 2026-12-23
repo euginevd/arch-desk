@@ -194,6 +194,8 @@ export function suggested(
 /** The most systems a drawing has. Past this it can't be read. */
 const DRAWN = 12;
 
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** The systems a section names: a table's first column, a list, or names with commas between. */
 function systemsIn(text: string): string[] {
   const lines = text.split(/\r?\n/).filter((line) => line.trim());
@@ -213,9 +215,9 @@ function systemsIn(text: string): string[] {
       : plain.length === 1 && plain[0]?.includes(",")
         ? plain[0].replace(/\.$/, "").split(/,\s*(?:and\s+)?|\s+and\s+/)
         : [];
-  return [...new Set(names.map((each) => each.replace(/[*_`"<>[\]{}]/g, "").trim()))].filter(
-    (each) => each && each.length <= 60 && each.split(/\s+/).length <= 7,
-  );
+  return [
+    ...new Set(names.map((each) => sentence(each.replace(/[*_`"<>[\]{}]/g, "").trim()))),
+  ].filter((each) => each && each.length <= 60 && each.split(/\s+/).length <= 7);
 }
 
 /** A first drawing: the solution, and each system it names around it. Null when it names none. */

@@ -48,7 +48,8 @@ export function Talk(props: TalkProps) {
     if (worked) setAdding(false);
     return worked;
   };
-  const start = blank && !asked && !working;
+  // It stays while their notes are on the way, so they come back if they don't go.
+  const start = blank && !asked;
   /** These come first, and they're on the right. */
   const first =
     found.length > 0 ||
