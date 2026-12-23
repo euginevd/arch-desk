@@ -25,7 +25,9 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 
 - **Three doors:** each portal has its own sign-in page, and the project page links to all three. A portal's sign-in page never opens another portal: someone who works elsewhere gets a link to their own. **All portals**, on each sign-in page and in the menu under a name, goes back to the project page.
 - **Real use:** people log in with a passkey or their work login. [Architecture 7](architecture.md#7-deployment) says how each deployment option signs them in.
-- **One-click sign-in:** with `DEMO` on, each sign-in page lets anyone in as one of the people it starts with, without a password. Admin, Security says when it's on. To be someone else, sign out, or open another portal from the project page.
+- **Same layout, own story:** the three pages share one layout, card and set of sizes. Each has its own moving picture: Sam's design on its way to a decision, Alex making one, and Jordan acting on a low score. A picture never shows a step as done before it is. With reduced motion set on the device, it stays on the last moment.
+- **AI and people:** in the pictures an AI reviewer is a dark tile called a reviewer, and a person is a light circle with their role. Only people are called architects.
+- **One-click sign-in:** with `DEMO` on, each sign-in page lets anyone in as one of the people it starts with, without a password. The button says the person's job and company, and it only opens the people the install starts with, in their own organisation. Admin, Security says when it's on. To be someone else, sign out, or open another portal from the project page.
 
 | Portal | Its address | Who signs in |
 | --- | --- | --- |

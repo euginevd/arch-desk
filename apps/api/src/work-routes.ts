@@ -52,6 +52,7 @@ import {
 } from "./work.ts";
 import { publicWorkLoginRoutes, signInAgainRoute } from "./work-logins.ts";
 import { VERSION } from "./version.ts";
+import { DEMO_ORG } from "./seed.ts";
 import { findWorker } from "./workers.ts";
 
 // What the web app asks for, for every role. Each route names one action, and the gate checks the
@@ -114,11 +115,17 @@ export function workRoutes(config: Config, deps: WorkDeps) {
 
   // The demo's sign-in: pick a role. The server won't start with it on in a real install (demo.ts).
   if (config.LOCAL_SIGN_IN) {
+    // Only the people the server starts with, in their own organisation. Nobody else's account opens
+    // this way, whatever is in the database.
+    const starter = async (personId: string) => {
+      const worker = await findWorker(deps.db, personId);
+      return worker?.orgId === DEMO_ORG.id ? worker : null;
+    };
     routes.get("/test-accounts", async (c) => {
       const people = await Promise.all(
         TEST_ACCOUNTS.map(async ({ key, label, personId }) => {
-          const worker = await findWorker(deps.db, personId);
-          return worker ? [{ key, label, name: worker.name }] : [];
+          const worker = await starter(personId);
+          return worker ? [{ key, label, name: worker.name, company: worker.orgName }] : [];
         }),
       );
       return c.json(people.flat());
@@ -126,7 +133,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     routes.post("/test-sign-in", async (c) => {
       const { account } = check(z.object({ account: Words(64) }), await json(c));
       const personId = TEST_ACCOUNTS.find((each) => each.key === account)?.personId;
-      const worker = personId ? await findWorker(deps.db, personId) : null;
+      const worker = personId ? await starter(personId) : null;
       if (!worker) return c.json({ error: "That account doesn't exist." }, 404);
       await signIn(c, worker);
       return c.json(me(worker, config));

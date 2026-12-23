@@ -33,6 +33,7 @@ const PEOPLE: Record<string, Me> = {
 const ACCOUNTS = TEST_ACCOUNTS.map(({ key, label }) => ({
   ...{ key, label },
   name: PEOPLE[key]?.name ?? "Casey Morgan",
+  company: "Acme Bank",
 }));
 let session: Me | null;
 /** Who the next passkey signs in. */

@@ -3,6 +3,7 @@ import { quoteIsIn } from "@arch-desk/checks";
 import { type ReviewedDesign, textFor, threatModelSchema } from "@arch-desk/architecture";
 import { FindingSchema, RuleSchema } from "@arch-desk/schemas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
 import type { Said } from "./conversation.ts";
@@ -120,6 +121,46 @@ describe("a real install", () => {
     expect((await real.query("SELECT id FROM organisations")).rows).toHaveLength(1);
     await startDemo(loadConfig(BASE), real, memoryStore());
     await real.close();
+  });
+});
+
+describe("the one-click sign-in", () => {
+  const ORIGIN = "http://localhost:5173";
+  const config = loadConfig({ ...BASE, ENVIRONMENT: "local", WEB_ORIGINS: ORIGIN, DEMO: "true" });
+  const open = async () => {
+    await startDemo({ ...config, DEMO_COMPANY: "Acme Bank" }, db, memoryStore());
+    const app = createApp(config, db, null, null, memoryStore());
+    const list = async () =>
+      (await (await app.request("/api/work/test-accounts")).json()) as {
+        key: string;
+        company: string;
+      }[];
+    const signIn = (account: string) =>
+      app.request("/api/work/test-sign-in", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: ORIGIN },
+        body: JSON.stringify({ account }),
+      });
+    return { list, signIn };
+  };
+
+  it("offers the people it starts with, and says who they work for", async () => {
+    const { list, signIn } = await open();
+    expect((await list()).find((each) => each.key === "project-team")).toEqual({
+      key: "project-team",
+      label: "Solution architect",
+      name: "Sam Rivera",
+      company: "Acme Bank",
+    });
+    expect((await signIn("project-team")).status).toBe(200);
+  });
+
+  it("never opens an account in another organisation", async () => {
+    const { list, signIn } = await open();
+    await db.query("INSERT INTO organisations (id, name) VALUES ('real', 'Real')");
+    await db.query("UPDATE person_roles SET org_id = 'real' WHERE person_id = 'p-jordan'");
+    expect((await list()).map((each) => each.key)).not.toContain("administrator");
+    expect((await signIn("administrator")).status).toBe(404);
   });
 });
 

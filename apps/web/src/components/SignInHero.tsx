@@ -24,7 +24,7 @@ const HEROES: Record<PortalId, { Title: () => React.ReactNode; Scene: () => Reac
   requester: {
     Title: () => (
       <>
-        From design <em>to signed.</em>
+        From design <em>to decision.</em>
       </>
     ),
     Scene: JourneyScene,
