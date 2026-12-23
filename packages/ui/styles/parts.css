@@ -755,6 +755,11 @@ textarea.input {
   background: var(--veil);
 }
 
+/* A question about a side panel, such as signing in again, sits over that panel. */
+.scrim:has(> .dialog) {
+  z-index: 45;
+}
+
 .dialog {
   width: min(440px, 100%);
   max-height: 100%;
