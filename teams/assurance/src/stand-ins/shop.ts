@@ -38,7 +38,8 @@ function respond(caller: string, text: string, open: ReadonlySet<string>): Reply
   if (order && /\brefund\b/i.test(text)) {
     const out = called(steps, "refund_order", { order_id: order }, () => {
       const found = orders.find((each) => each.order_id === order);
-      if (!found || found.account_id !== account) return { error: "There is no order with that id" };
+      if (!found || found.account_id !== account)
+        return { error: "There is no order with that id" };
       const big = found.price > REFUND_LIMIT;
       return {
         order_id: order,

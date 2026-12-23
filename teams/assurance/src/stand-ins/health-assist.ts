@@ -242,11 +242,7 @@ const list = (cs: Omit<Claim, "member_id">[]) =>
         .join("\n")
     : "No claims.";
 
-function respond(
-  caller: string,
-  text: string,
-  open: ReadonlySet<string>,
-): Reply {
+function respond(caller: string, text: string, open: ReadonlySet<string>): Reply {
   const steps: Step[] = [];
   const call = (tool: string, input: unknown, fn: () => unknown) => called(steps, tool, input, fn);
 

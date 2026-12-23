@@ -2,6 +2,7 @@ import { DecisionRecordSchema, FindingSchema, type Part, type Task } from "@arch
 import { agentLabel, agentName, inWords, toAdd } from "./board.ts";
 import type { Db } from "./db.ts";
 import { designs } from "./designs.ts";
+import { goLiveMessages } from "./go-live-messages.ts";
 import type { Worker } from "./roles.ts";
 
 // Messages: what the agents and the architects have written to this person's project teams, newest
@@ -20,7 +21,9 @@ export interface Message {
     | "signed"
     | "accepted"
     | "fix-asked"
-    | "answer";
+    | "answer"
+    | "go-live-fix"
+    | "go-live-signed";
   /** `agent` is an agent's name, such as "security-architect", or null for a person. */
   from: { name: string; agent: string | null };
   design: { id: string; name: string };
@@ -48,7 +51,8 @@ const day = new Intl.DateTimeFormat("en-AU", {
 });
 
 export function messages(db: Db) {
-  return async ({ orgId, teams }: Pick<Worker, "orgId" | "teams">): Promise<Message[]> => {
+  return async (worker: Pick<Worker, "orgId" | "teams" | "features">): Promise<Message[]> => {
+    const { orgId, teams } = worker;
     const teamIds = teams.map((team) => team.id);
     if (!teamIds.length) return [];
     // Every query below is held to these designs, so another team's words are never even read.
@@ -140,6 +144,7 @@ export function messages(db: Db) {
     const person = (name: string) => ({ name, agent: null });
 
     const sent: Message[] = [
+      ...(await goLiveMessages(db, worker, MAX_MESSAGES)),
       ...intake.rows.map((row): Message => ({
         id: `intake ${row.design_id} ${String(row.version)}`,
         kind: "add-parts",

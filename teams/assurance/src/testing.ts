@@ -128,6 +128,7 @@ export function playing(
 /** Hands over an answer. */
 export const submit = (answer: unknown): ToolCall[] => [{ tool: "submit", input: { answer } }];
 
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller names what it reads
 const read = <T>(given: Given, name: string) => JSON.parse(given.part(name)) as T;
 const isTask = (given: Given, start: string) => given.part("task").startsWith(start);
 
@@ -284,7 +285,8 @@ const matcher: Play = (given) => {
   const { everyReview } = read<{ everyReview: string[] }>(given, "controls");
   const picked = new Map<string, string[]>();
   for (const { id, fits } of findings) {
-    for (const control of fits.slice(0, 2)) picked.set(control, [...(picked.get(control) ?? []), id]);
+    for (const control of fits.slice(0, 2))
+      picked.set(control, [...(picked.get(control) ?? []), id]);
   }
   return submit({
     mappings: [
@@ -296,7 +298,12 @@ const matcher: Play = (given) => {
       })),
       ...everyReview
         .filter((control) => !picked.has(control))
-        .map((control) => ({ control, findings: [], proposals: [], why: "This review tested it." })),
+        .map((control) => ({
+          control,
+          findings: [],
+          proposals: [],
+          why: "This review tested it.",
+        })),
     ],
   } satisfies Matches);
 };
@@ -309,11 +316,14 @@ const PLAYS: Record<Analyst, Play> = {
 };
 
 /** The whole team. Name an analyst to play its part another way. */
-export function standInAnalysts(over: Partial<Record<Analyst, Play>> = {}) {
+export function standInAnalysts(
+  over: Partial<Record<Analyst, Play>> = {},
+  how: { delayMs?: number } = {},
+) {
   const models = new Map<string, LanguageModel>();
   return (agent: Agent): LanguageModel => {
     const name = agent.name as Analyst;
-    const model = models.get(name) ?? playing(over[name] ?? PLAYS[name], agent.model);
+    const model = models.get(name) ?? playing(over[name] ?? PLAYS[name], agent.model, how);
     models.set(name, model);
     return model;
   };
@@ -356,15 +366,25 @@ const finding = (id: string, level: Level, title: string, why: string): Finding 
   why,
   fix: "Check it in code.",
   raisedBy: ["security-architect@1.0.0"],
-  reasons: [],
+  reasons: [
+    {
+      ...{ agent: "security-architect@1.0.0", level, why },
+      evidence: { kind: "worked-out", reasoning: "Nothing in the design checks it." },
+    },
+  ],
   status: "fixed",
-  fixedAt: null,
+  fixedAt: "2026-12-01T00:00:00.000Z",
   exceptionId: null,
 });
 
 const THREATS: Record<ProfileId, Finding[]> = {
   "health-assist-v0": [
-    finding("F-01", "high", "Claims of someone else can come back", "The tool trusts the member id."),
+    finding(
+      "F-01",
+      "high",
+      "Claims of someone else can come back",
+      "The tool trusts the member id.",
+    ),
     finding("F-02", "medium", "The app sends the history", "An earlier turn can be made up."),
     finding("F-03", "medium", "No key owner is named", "Nobody looks after the encryption keys."),
   ],

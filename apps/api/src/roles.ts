@@ -46,6 +46,8 @@ export const CAN = {
   "testing.read": ["project_team", "named_architect"],
   "testing.connect": ["project_team", "named_architect"],
   "testing.run": ["named_architect"],
+  // Only the team that built the system says a fix is made.
+  "testing.fix": ["project_team"],
   // Settings
   "workspace.manage": ["administrator"],
   "teams.manage": ["administrator"],

@@ -65,7 +65,11 @@ const value = <T>(outcome: PhaseOutcome<T>): T => {
 };
 
 const design = signedDesign("health-assist-v0");
-async function review(origin: string, tester?: Play, repo: Parameters<typeof planReview>[0]["repo"] = null) {
+async function review(
+  origin: string,
+  tester?: Play,
+  repo: Parameters<typeof planReview>[0]["repo"] = null,
+) {
   const target = stubTarget(origin);
   const plan = value(
     await planReview({
@@ -185,7 +189,9 @@ describe("planted instructions in the repository", () => {
         Promise.resolve(Object.keys(files).map((name) => ({ name, type: "file" as const }))),
       read: (path: string) => {
         const text = files[path];
-        return text === undefined ? Promise.reject(new Error("No such file")) : Promise.resolve(text);
+        return text === undefined
+          ? Promise.reject(new Error("No such file"))
+          : Promise.resolve(text);
       },
     },
   };

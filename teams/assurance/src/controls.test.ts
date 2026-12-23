@@ -142,7 +142,9 @@ describe("matchControls", () => {
   });
 
   it("gives every finding of each test a control, with the stand-in analyst", async () => {
-    const findings = Object.keys(TEST_CONTROLS).map((test, i) => finding(`f${String(i + 1)}`, test));
+    const findings = Object.keys(TEST_CONTROLS).map((test, i) =>
+      finding(`f${String(i + 1)}`, test),
+    );
     const outcome = await matchControls({
       ...{ findings, proposals: [], prior: [] },
       modelFor: standInAnalysts(),

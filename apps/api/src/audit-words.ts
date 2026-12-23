@@ -181,7 +181,11 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "desk.ask": () => "Asked the desk a question",
 
   // Go-live testing
-  "system.add": (d) => `Added the AI system ${text(d.name)}`,
+  // Before systems came from a design, someone typed the name.
+  "system.add": (d) =>
+    d.design
+      ? `Added the system built from design ${text(d.design)}`
+      : `Added the AI system ${text(d.name)}`,
   "system.repo.connect": (d) => `Connected ${text(d.repo)} to ${text(d.system)}`,
   "system.repo.remove": (d) => `Disconnected ${text(d.repo)} from ${text(d.system)}`,
   "system.endpoint.set": (d) => `Set the test endpoint for ${text(d.system)}`,
@@ -208,7 +212,13 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "review.controls.start": (d) => `Mapped the controls in go-live review ${short(d.review)}`,
   "review.proposal.decide": (d) =>
     `${d.status === "approved" ? "Approved" : "Rejected"} proposal ${text(d.proposal)} in go-live review ${short(d.review)}`,
-  "review.sign": (d) => `Signed the go-live decision for review ${short(d.review)}: ${result(d)}`,
+  "review.fix.made": (d) =>
+    `Said the fix for finding ${text(d.finding)} is made in go-live review ${short(d.review)}`,
+  "review.draft.start": (d) => `Asked for the decision in go-live review ${short(d.review)}`,
+  "review.sign": (d) =>
+    d.decision
+      ? `Signed the go-live decision ${text(d.decision)} for design ${text(d.design)}: ${result(d)}`
+      : `Signed the go-live decision for review ${short(d.review)}: ${result(d)}`,
 };
 
 /** One entry in words. An action with no line still shows, as its own name. */

@@ -71,7 +71,13 @@ export const GOLIVE_STEPS = {
   },
   run_test: { method: "assess", sub: "test", stage: "test", team: "red", agent: "test-analyst" },
   run_engine: { method: "assess", sub: "test", stage: "test", team: "red", agent: "test-analyst" },
-  propose_fix: { method: "fix", sub: "fix", stage: "build", team: "green", agent: "remediation-analyst" },
+  propose_fix: {
+    method: "fix",
+    sub: "fix",
+    stage: "build",
+    team: "green",
+    agent: "remediation-analyst",
+  },
   propose_guardrail: {
     method: "prevent",
     sub: "guardrail",

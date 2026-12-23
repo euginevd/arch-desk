@@ -1,19 +1,22 @@
-import { METHOD, methodView } from "@arch-desk/assurance";
+import { METHOD, readAgent } from "@arch-desk/assurance";
 import type { Reach } from "@arch-desk/engine";
 import { z } from "zod";
 import { waitingFor } from "./budget.ts";
 import type { Sealer } from "./crypto.ts";
 import type { Db } from "./db.ts";
 import type { GitHub } from "./github.ts";
+import { inForce } from "./go-live-design.ts";
+import { goLivePages, seesAll } from "./go-live-pages.ts";
+import { isCurrent } from "./go-live-stage.ts";
 import { goLiveSteps } from "./go-live-steps.ts";
 import { aibom, packDownload, reviewBody, streamEvents, traceDownload } from "./go-live-view.ts";
 import { spend } from "./limits.ts";
+import { packTrace } from "./pack.ts";
 import type { Prepare } from "./prepare.ts";
 import { AlreadyRunning, GO_LIVE_REVIEW, type Review, type Reviews } from "./reviews.ts";
-import { type Action, can } from "./roles.ts";
+import type { Action } from "./roles.ts";
 import type { Runner } from "./runner.ts";
 import {
-  AddSystemSchema,
   cantReach,
   connectRepo,
   profilesView,
@@ -22,13 +25,15 @@ import {
   setEndpoint,
 } from "./system-routes.ts";
 import type { System, Systems } from "./systems.ts";
-import type { Method, On, WorkContext } from "./work.ts";
+import { type Method, type On, param, type WorkContext } from "./work.ts";
 
-// Go-live testing: the AI systems, their sources and their reviews. It's Assurance Team's work, so
-// with the team off nothing here answers. Everything is scoped to the person's own organisation:
-// another one's system or review gets the same answer as one that isn't there.
+// Go-live: the systems built from signed designs, and the reviews that decide whether each one goes
+// live. It's Assurance Team's work, so with the team off nothing here answers. A named architect
+// sees every system in the organisation, and a project team only what's built from its own designs.
+// Anything else gets the same answer as something that isn't there.
 
 const StartReviewSchema = z.object({ system: z.string().min(1).max(100) });
+const DesignSchema = z.object({ design: z.string().min(1).max(100) });
 const TEAM_OFF = "Assurance Team is switched off.";
 
 export interface GoLiveDeps {
@@ -46,7 +51,7 @@ export interface GoLiveDeps {
    * model's provider keeps. Null when it can.
    */
   noEngine: (orgId: string) => Promise<string | null>;
-  /** The review's sources, as the runner reads them: for applying an approved fix. */
+  /** The review's sources, as the runner reads them: for a fix made on a local stand-in. */
   prepare: Prepare;
   /** Which networks a test endpoint may be on. */
   reach: Reach;
@@ -54,12 +59,17 @@ export interface GoLiveDeps {
   model: string;
 }
 
-/** One of the architect's calls on a review of their own organisation. */
+/** One of the calls that change a review. An old one, with no design behind it, never changes. */
 export type Run = (
   method: Method,
   path: string,
   work: (c: WorkContext, review: Review) => Promise<Response>,
+  /** The architect's, unless it says otherwise. */
+  action?: Action,
 ) => void;
+
+export const OLD_REVIEW =
+  "This review is from before go-live reviews started from a signed design, so it can only be read.";
 
 export function goLiveRoutes(on: On, deps: GoLiveDeps) {
   const { reviewData, runner, noEngine, systems } = deps;
@@ -78,34 +88,89 @@ export function goLiveRoutes(on: On, deps: GoLiveDeps) {
     );
   };
 
+  const pages = goLivePages(deps.db);
+
+  /** Whether what's built from this design is the person's to see. No design: architects only. */
+  const sees = async (c: WorkContext, designId: string | null) => {
+    const worker = c.get("worker");
+    if (seesAll(worker)) return true;
+    if (!designId) return false;
+    const { rows } = await deps.db.query(
+      "SELECT 1 FROM designs WHERE org_id = $1 AND id = $2 AND team_id = ANY($3::text[])",
+      [worker.orgId, designId, worker.teams.map((each) => each.id)],
+    );
+    return rows.length > 0;
+  };
+
   const withReview =
     (work: (c: WorkContext, review: Review) => Promise<Response>) => async (c: WorkContext) => {
-      const review = await reviewData.review(c.req.param("id") ?? "");
-      if (review?.orgId !== org(c)) return c.json({ error: "No such review." }, 404);
+      const review = await reviewData.review(param(c, "id"));
+      if (review?.orgId !== org(c) || !(await sees(c, review.design?.id ?? null))) {
+        return c.json({ error: "No such review." }, 404);
+      }
       return work(c, review);
     };
-  const read = (path: string, work: (c: WorkContext, review: Review) => Promise<Response>) => {
-    team("GET", path, "testing.read", withReview(work));
+  const read = (
+    path: string,
+    work: (c: WorkContext, review: Review) => Promise<Response>,
+    action: Action = "testing.read",
+  ) => {
+    team("GET", path, action, withReview(work));
   };
-  const run: Run = (method, path, work) => {
-    team(method, path, "testing.run", withReview(work));
+  const run: Run = (method, path, work, action = "testing.run") => {
+    team(
+      method,
+      path,
+      action,
+      withReview((c, review) =>
+        review.design
+          ? work(c, review)
+          : Promise.resolve(c.json({ error: OLD_REVIEW, reason: "old" }, 409)),
+      ),
+    );
   };
 
-  // The versioned method: each agent card, its version and changelog, and its eval result.
-  team("GET", "/method", "testing.run", (c) => Promise.resolve(c.json(methodView())));
+  // The list: each system built from a signed design, where it is, and who has it now.
+  team("GET", "/board", "testing.read", async (c) => {
+    const worker = c.get("worker");
+    const [rows, old] = await Promise.all([pages.rows(worker), pages.old(worker)]);
+    return c.json({ rows, old });
+  });
+  // One system's page. `review` opens an earlier one.
+  team("GET", "/designs/:id", "testing.read", async (c) => {
+    const page = await pages.page(c.get("worker"), param(c, "id"), c.req.query("review") ?? null);
+    if (!page) return c.json({ error: "No signed design like that." }, 404);
+    const ref = page.review?.review.id;
+    return c.json({
+      ...page,
+      // Why it hasn't started, when it's waiting for the monthly budget.
+      waiting: ref ? await waitingFor(deps.db, { kind: GO_LIVE_REVIEW, ref }) : null,
+    });
+  });
 
-  // The AI systems and their sources. The architect approves each endpoint before it can be
-  // tested: approved endpoints are the reviewer's allowlist.
+  // An agent a review names, at that version: one of the analysts, or one they replaced.
+  team("GET", "/agents/:ref", "testing.run", (c) => {
+    const [name = "", version = ""] = param(c, "ref").split("@");
+    const found = readAgent(name, version);
+    if (!found) {
+      return Promise.resolve(c.json({ error: "That version's words weren't kept." }, 404));
+    }
+    const { agent, ...rest } = found;
+    const { system, tools, reads, limits, changelog } = agent;
+    return Promise.resolve(c.json({ ...rest, persona: system, tools, reads, limits, changelog }));
+  });
+
+  // The systems and what a review reads. The architect approves each endpoint before anything is
+  // sent to it: approved endpoints are the only addresses a test can reach.
   team("GET", "/profiles", "testing.connect", (c) => Promise.resolve(c.json(profilesView())));
-  team("GET", "/systems", "testing.read", async (c) => c.json(await systems.list(org(c))));
 
   team("POST", "/systems", "testing.connect", async (c) => {
-    const body = AddSystemSchema.safeParse(await c.req.json().catch(() => null));
-    if (!body.success) {
-      return c.json({ error: body.error.issues[0]?.message ?? "Give the system a name." }, 400);
-    }
-    const system = await systems.add({ orgId: org(c), ...body.data, byId: c.get("worker").id });
-    return c.json(system, 201);
+    const body = DesignSchema.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: "Say which design it's built from." }, 400);
+    const page = await pages.page(c.get("worker"), body.data.design, null);
+    if (!page) return c.json({ error: "No signed design like that." }, 404);
+    const { id, name } = page.design;
+    return c.json(await systems.forDesign({ id, orgId: org(c), name }, c.get("worker").id), 201);
   });
 
   const system = (
@@ -116,7 +181,9 @@ export function goLiveRoutes(on: On, deps: GoLiveDeps) {
   ) => {
     team(method, `/systems/:system${path}`, action, async (c) => {
       const found = await systems.get(c.req.param("system") ?? "");
-      if (found?.orgId !== org(c)) return c.json({ error: "No such system." }, 404);
+      if (found?.orgId !== org(c) || !(await sees(c, found.designId))) {
+        return c.json({ error: "No such system." }, 404);
+      }
       return work(c, found, c.get("worker").id, deps);
     });
   };
@@ -135,32 +202,20 @@ export function goLiveRoutes(on: On, deps: GoLiveDeps) {
     return c.json(await systems.get(found.id));
   });
 
-  // What the reviews left to do: confirmed findings with their fix and owner, the conditions a
-  // decision was signed with, and each signed evidence pack.
-  team("GET", "/actions", "testing.read", async (c) =>
-    c.json(await reviewData.orgFindings(org(c), ["confirmed"])),
-  );
-  team("GET", "/conditions", "testing.read", async (c) =>
-    c.json(await reviewData.orgConditions(org(c))),
-  );
-  team("GET", "/packs", "testing.read", async (c) => c.json(await reviewData.orgPacks(org(c))));
-
-  // Reviews: queued here, run by the engine, watched as a stream of saved events.
-  team("GET", "/reviews", "testing.read", async (c) =>
-    c.json(await reviewData.list({ orgId: org(c), systemId: c.req.query("system") || undefined })),
-  );
-
   // Queues a review of a system, checking it has something to review.
   const queueReview = async (c: WorkContext, systemId: string) => {
     const system = await systems.get(systemId);
     if (system?.orgId !== org(c)) return c.json({ error: "No such system." }, 404);
+    const design = system.designId && (await inForce(deps.db, org(c), system.designId));
+    if (!design) {
+      return c.json({ error: "Tests come from a signed design, and this system has none." }, 409);
+    }
     const down = await noEngine(org(c));
     if (down) return c.json({ error: down }, 503);
     if (system.endpoint?.status === "pending") {
       return c.json(
         {
-          error:
-            "The test endpoint isn't approved yet. Approve it, or remove it to run a design review.",
+          error: "The test endpoint isn't approved yet. Approve it, or remove it.",
         },
         409,
       );
@@ -168,22 +223,35 @@ export function goLiveRoutes(on: On, deps: GoLiveDeps) {
     if (!system.repo && !system.endpoint) {
       return c.json({ error: "Connect a repository or a test endpoint first." }, 409);
     }
-    const waiting = await reviewData.list({ systemId: system.id, limit: 50 });
-    if (waiting.some((each) => each.status === "waiting_for_plan")) {
+    const byId = c.get("worker").id;
+    const all = await reviewData.list({ systemId: system.id, limit: 50 });
+    if (all.some((each) => isCurrent(each, design) && each.signoff?.designWrong)) {
       return c.json(
-        { error: "A review of this system is waiting for its plan. Accept or stop it first." },
+        { error: "This design was found wrong. Its team sends a new version first." },
         409,
       );
     }
-    await spend(deps.db, "reviews", c.get("worker").id);
+    const open = all.filter((each) =>
+      ["waiting_for_plan", "waiting_for_sign_off"].includes(each.status),
+    );
+    if (open.some((each) => each.design && isCurrent(each, design))) {
+      return c.json({ error: "A review of this system is open. Finish it or stop it first." }, 409);
+    }
+    await spend(deps.db, "reviews", byId);
+    // One left open on an older design has nothing left to decide.
+    for (const each of open) if (each.design) await reviewData.requestStop(each, byId);
     try {
       const review = await reviewData.queue({
         system,
+        design: {
+          id: system.designId ?? "",
+          ...{ decisionId: design.decisionId, version: design.version },
+        },
         target: system.endpoint?.baseUrl ?? null,
         repoFullName: system.repo?.fullName ?? null,
         model: deps.model,
         methodVersion: METHOD.version,
-        byId: c.get("worker").id,
+        byId,
       });
       runner?.nudge();
       return c.json({ ...review, systemName: system.name }, 202);
@@ -201,17 +269,9 @@ export function goLiveRoutes(on: On, deps: GoLiveDeps) {
     return queueReview(c, body.data.system);
   });
 
-  // A stopped or failed review starts again from the top, as a new review of the same system.
-  run("POST", "/reviews/:id/again", async (c, review) => {
-    if (review.status === "queued" || review.status === "running") {
-      return c.json({ error: "This review is still running." }, 409);
-    }
-    return queueReview(c, review.systemId);
-  });
-
   run("POST", "/reviews/:id/stop", async (c, review) => {
-    if (!["queued", "running", "waiting_for_plan"].includes(review.status)) {
-      return c.json({ error: "This review isn't running." }, 409);
+    if (["signed", "stopped", "failed"].includes(review.status)) {
+      return c.json({ error: "This review has ended." }, 409);
     }
     await reviewData.requestStop(review, c.get("worker").id);
     return c.json({ stopping: true }, 202);
@@ -219,21 +279,28 @@ export function goLiveRoutes(on: On, deps: GoLiveDeps) {
 
   read("/reviews/:id", async (c, review) =>
     c.json({
-      ...(await reviewBody(reviewData, review, can(c.get("worker").roles, "testing.run"))),
-      // Why it hasn't started, when it's waiting for the monthly budget.
+      ...(await reviewBody(deps.db, review, c.get("worker"))),
       waiting: await waitingFor(deps.db, { kind: GO_LIVE_REVIEW, ref: review.id }),
     }),
   );
   read("/reviews/:id/aibom", (c, review) => Promise.resolve(aibom(c, review)));
   read("/reviews/:id/pack", (c, review) => packDownload(c, reviewData, review));
   read("/reviews/:id/pack/trace", (c, review) => traceDownload(c, reviewData, review));
-  read("/reviews/:id/events", (c, review) => Promise.resolve(streamEvents(c, reviewData, review)));
-
-  run("GET", "/reviews/:id/trace", async (c, review) => {
-    const trace = await reviewData.trace(review.id);
-    if (!trace) return c.json({ error: "This review has no trace yet." }, 404);
-    return c.json(trace);
-  });
+  // The analysts' working as it happens. It names findings nobody has looked at yet, so it's the
+  // architect's alone.
+  read(
+    "/reviews/:id/events",
+    (c, review) => Promise.resolve(streamEvents(c, reviewData, review)),
+    "testing.run",
+  );
+  read(
+    "/reviews/:id/trace",
+    async (c, review) =>
+      c.json(
+        (await reviewData.trace(review.id)) ?? packTrace(review, await reviewData.steps(review.id)),
+      ),
+    "testing.run",
+  );
 
   goLiveSteps(run, deps);
 }

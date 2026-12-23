@@ -898,15 +898,34 @@ export function designs(db: Db) {
             [last.review_id],
           )
         : { rows: [] };
+      // The tests before go-live can show that a signed design was wrong. The next version answers it.
+      const { rows: wrong } = await db.query<{
+        id: string;
+        design_version: number;
+        signoff: { designWrong?: string | null };
+      }>(
+        `SELECT g.id, r.design_version, r.signoff
+           FROM decision_records g JOIN reviews r ON r.id = g.go_live_review_id
+          WHERE g.org_id = $1 AND g.design_id = $2 AND r.design_version < $3
+          ORDER BY g.decided_at DESC`,
+        [orgId, id, number],
+      );
       return {
         claims: Object.fromEntries(claims.rows.map((row) => [row.finding_id, row.note])),
         findings: last
           ? (await findings(db, last.review_id)).filter((each) => each.status !== "fixed")
           : [],
-        decisions: rows.map(
-          (row) =>
-            `${row.id}, on version ${row.design_version}: ${row.status.replace("-", " ")}. ${row.reasons ?? ""}`,
-        ),
+        decisions: [
+          ...wrong.flatMap(({ id: record, design_version: on, signoff }) =>
+            signoff.designWrong
+              ? `${record}, on version ${String(on)}: the tests before go-live showed the design was wrong. ${signoff.designWrong}`
+              : [],
+          ),
+          ...rows.map(
+            (row) =>
+              `${row.id}, on version ${String(row.design_version)}: ${row.status.replace("-", " ")}. ${row.reasons ?? ""}`,
+          ),
+        ],
       };
     },
 

@@ -1,7 +1,6 @@
 import {
   type AsiId,
   assessControls,
-  type ControlMapping,
   MAESTRO_LAYERS,
   type MaestroLayer,
   OWASP_AGENTIC,
@@ -9,7 +8,17 @@ import {
   toCycloneDx,
 } from "@arch-desk/assurance";
 import { streamSSE } from "hono/streaming";
-import type { Review, ReviewFinding, Reviews } from "./reviews.ts";
+import type { Db } from "./db.ts";
+import { evidenceOf, needFixes, toMake, toRetest } from "./go-live-facts.ts";
+import { allowedResults, signerProblem } from "./go-live-sign.ts";
+import {
+  type Review,
+  type ReviewFinding,
+  type ReviewProposal,
+  type Reviews,
+  reviews,
+} from "./reviews.ts";
+import { can, type Worker } from "./roles.ts";
 import type { WorkContext } from "./work.ts";
 
 // What a go-live review looks like to the person asking for it, and what they can download.
@@ -49,50 +58,82 @@ export function streamEvents(c: WorkContext, reviewData: Reviews, review: Review
   });
 }
 
-/** A saved finding as the control assessment takes it. */
-export const controlFinding = (f: ReviewFinding) => ({
-  id: f.id,
-  test: f.test,
-  title: f.title,
-  status: f.status,
-  owner: f.owner,
-  expiresOn: f.expiresOn,
-  retest: f.retest,
-});
-
 /** What a project team sees of the findings: confirmed ones and accepted risks, never the rest. */
 const SHOWN_TO_TEAM = new Set(["confirmed", "accepted_risk"]);
 
+export type ReviewBody = Awaited<ReturnType<typeof reviewBody>>;
+
 /**
- * The review with its events, the corrections to its map, its threats and its findings. The
- * project team sees only the findings the architect confirmed or accepted as a risk.
+ * One review and what it rests on. A project team sees the findings the architect confirmed or
+ * accepted as a risk, and the fixes the architect approved. Never the working behind them, and no
+ * decision before it's signed.
  */
-export async function reviewBody(reviewData: Reviews, review: Review, all = true) {
-  const findings = await reviewData.findings(review.id);
-  const proposals = await reviewData.proposals(review.id);
-  const mapping = (review.controls as { mappings?: ControlMapping[] } | null)?.mappings ?? [];
-  const controls = assessControls(
-    mapping,
-    findings.map(controlFinding),
-    proposals,
-    review.target !== null && review.proposed !== null,
-  );
+export async function reviewBody(db: Db, review: Review, worker: Pick<Worker, "id" | "roles">) {
+  const data = reviews(db);
+  const all = can(worker.roles, "testing.run");
+  // What an old review saved has the shape of its own time, so nothing is worked out from it.
+  const evidence = review.design ? await evidenceOf(data, review) : null;
+  // The plan phase has threats before there's any evidence.
+  const threats = evidence?.threats ?? (await data.threats(review.id));
+  // Reviews from before the drafts can have findings with no proposed decision beside them.
+  const findings = evidence?.findings ?? (await data.findings(review.id));
+  const proposals = evidence?.proposals ?? (await data.proposals(review.id));
+  const waits = review.status === "waiting_for_sign_off";
+  const { systemMap, proposed, threatSummary, testPlan, retest, scope, draft, ...plain } = review;
+  delete (plain as Partial<Review>).controls;
   return {
-    // Each mapped control, met or not, worked out from the evidence as it stands.
-    controls,
-    // A project team sees only what the architect approved: it goes to them as an action.
-    proposals: all ? proposals : proposals.filter((p) => p.status === "approved"),
+    review: plain,
+    /** From before go-live started from a signed design: it can be read, and not changed. */
+    old: review.design === null,
     findings: all ? findings : findings.filter((f) => SHOWN_TO_TEAM.has(f.status)),
-    review,
-    events: await reviewData.events(review.id),
-    mapEdits: await reviewData.mapEdits(review.id),
-    threats: (await reviewData.threats(review.id)).map((t) => ({
-      ...t,
-      asiTitle: t.asi in OWASP_AGENTIC ? OWASP_AGENTIC[t.asi as AsiId] : null,
-      layerName: t.maestro in MAESTRO_LAYERS ? MAESTRO_LAYERS[t.maestro as MaestroLayer] : null,
-    })),
+    proposals: all ? proposals : proposals.filter((p) => p.status === "approved"),
+    made: evidence?.made ?? [],
+    /** What's left to do on the findings, worked out in one place. */
+    todo: {
+      make: toMake(findings, proposals, evidence?.made ?? []).map((each) => each.id),
+      retest: all ? toRetest(findings, evidence?.made ?? []).map((each) => each.id) : [],
+      fix: all ? needFixes(findings, proposals).map((each) => each.id) : [],
+    },
+    /** The architect's side of it. Null for a project team. */
+    working: all
+      ? {
+          ...{ systemMap, proposed, threatSummary, testPlan, retest, scope },
+          // Each matched control, met or not, worked out from the evidence as it stands.
+          controls: evidence?.controls ?? assessOld(review, findings, proposals),
+          threats: threats.map((t) => ({
+            ...t,
+            asiTitle: t.asi in OWASP_AGENTIC ? OWASP_AGENTIC[t.asi as AsiId] : null,
+            layerName:
+              t.maestro in MAESTRO_LAYERS ? MAESTRO_LAYERS[t.maestro as MaestroLayer] : null,
+          })),
+          events: await data.events(review.id),
+          mapEdits: await data.mapEdits(review.id),
+          draft: draft && {
+            ...{ summary: draft.summary, conditions: draft.conditions, design: draft.design },
+            ...{ by: draft.draftedBy, at: draft.draftedAt, fresh: evidence?.draftFresh ?? false },
+          },
+          /** What the evidence allows, best first, and why this person can't sign it. */
+          allowed: evidence && waits ? allowedResults(evidence.result) : [],
+          cantSign: waits ? await signerProblem(db, review, worker) : null,
+          /** What the decision says nobody tested. */
+          untested: evidence?.facts.untested ?? scope?.untested ?? [],
+        }
+      : null,
   };
 }
+
+/** The controls of a review from before the analysts, from what it saved. */
+const assessOld = (
+  review: Review,
+  findings: readonly ReviewFinding[],
+  proposals: readonly ReviewProposal[],
+) =>
+  assessControls(
+    review.controls?.mappings ?? [],
+    [...findings],
+    [...proposals],
+    !!review.target && !!review.proposed,
+  );
 
 /** The AI bill of materials, CycloneDX 1.6, built from the review's map as it stands. */
 export function aibom(c: WorkContext, review: Review) {

@@ -42,7 +42,10 @@ export async function recordsBy(
        JOIN people p ON p.id = r.decided_by
       WHERE r.kind = 'design' AND r.issued IS NOT NULL AND ${workedOnBy("$1")}
      UNION ALL
-     SELECT v.id::text, 'go-live', s.name, p.name, p.email, l.at, true
+     SELECT v.id::text, 'go-live', s.name, p.name, p.email, l.at,
+            -- Replaced once a later go-live record took over. One from before those records stands.
+            COALESCE((SELECT g.status = 'signed' FROM decision_records g
+                       WHERE g.go_live_review_id = v.id), true)
        FROM reviews v
        JOIN ai_systems s ON s.id = v.system_id
        JOIN audit_log l ON l.action = 'review.sign' AND l.detail->>'review' = v.id::text

@@ -28,6 +28,8 @@ export interface System {
   id: string;
   orgId: string;
   orgName: string;
+  /** The signed design it was built from. Null for one added before go-live started from designs. */
+  designId: string | null;
   name: string;
   description: string;
   repo: SystemRepo | null;
@@ -39,6 +41,7 @@ interface Row {
   id: string;
   org_id: string;
   org_name: string;
+  design_id: string | null;
   name: string;
   description: string;
   repo_full_name: string | null;
@@ -57,7 +60,7 @@ interface Row {
 const iso = (value: Date | null) => (value ? new Date(value).toISOString() : null);
 
 const SELECT = `
-  SELECT s.id, s.org_id, o.name AS org_name, s.name, s.description,
+  SELECT s.id, s.org_id, o.name AS org_name, s.design_id, s.name, s.description,
          s.repo_full_name, s.repo_ref, s.repo_connected_at,
          e.base_url, e.test_profile, e.status, e.added_at, e.approved_at,
          adder.name AS added_by_name, approver.name AS approved_by_name,
@@ -73,6 +76,7 @@ const toSystem = (row: Row): System => ({
   id: row.id,
   orgId: row.org_id,
   orgName: row.org_name,
+  designId: row.design_id,
   name: row.name,
   description: row.description,
   repo:
@@ -137,26 +141,37 @@ export function systems(db: Db) {
     return row ? toSystem(row) : null;
   }
 
+  async function ofDesign(orgId: string, designId: string): Promise<System | null> {
+    const { rows } = await db.query<Row>(`${SELECT} WHERE s.org_id = $1 AND s.design_id = $2`, [
+      orgId,
+      designId,
+    ]);
+    return rows[0] ? toSystem(rows[0]) : null;
+  }
+
   return {
     list,
     get,
 
-    async add(input: {
-      orgId: string;
-      name: string;
-      description: string;
-      byId: string;
-    }): Promise<System> {
-      const id = newId(input.name);
+    ofDesign,
+
+    /** The design's system. Made the first time, so connecting one is a single step. */
+    async forDesign(
+      design: { id: string; orgId: string; name: string },
+      byId: string,
+    ): Promise<System> {
       await db.transaction(async (tx) => {
-        await tx.query(
-          `INSERT INTO ai_systems (id, org_id, name, description, added_by)
-           VALUES ($1, $2, $3, $4, $5)`,
-          [id, input.orgId, input.name, input.description, input.byId],
+        const { rows } = await tx.query<{ id: string }>(
+          `INSERT INTO ai_systems (id, org_id, name, added_by, design_id)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (design_id) WHERE design_id IS NOT NULL DO NOTHING RETURNING id`,
+          [newId(design.name), design.orgId, design.name, byId, design.id],
         );
-        await audit(tx, input.byId, input.orgId, "system.add", { system: id, name: input.name });
+        const id = rows[0]?.id;
+        if (id)
+          await audit(tx, byId, design.orgId, "system.add", { system: id, design: design.id });
       });
-      const system = await get(id);
+      const system = await ofDesign(design.orgId, design.id);
       if (!system) throw new Error("The system wasn't saved");
       return system;
     },

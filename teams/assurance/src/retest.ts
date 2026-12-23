@@ -6,12 +6,13 @@ import { agentTool } from "@arch-desk/engine";
 import { z } from "zod";
 import { chat, type TargetStep } from "./client.ts";
 import { ENGINE, type EngineWriter, judgeEngine, runPlugin } from "./engine.ts";
-import type { Finding } from "./findings.ts";
+import { type Finding, findingOf, type FindingThreat } from "./findings.ts";
 import { RetestReportSchema } from "./answers.ts";
 import {
   type AgentRef,
   type PhaseOptions,
   type PhaseOutcome,
+  type ProposedDecision,
   refOf,
   type ReviewEvent,
   runPhase,
@@ -325,13 +326,16 @@ export async function runRetest(opts: RetestOptions): Promise<RetestOutcome> {
 
 export type RetestInput = PhaseOptions & Omit<RetestOptions, "prior" | "onEvent" | "signal">;
 
+export interface Retested {
+  summary: string;
+  results: RetestResult[];
+}
+
 /**
  * The retest phase. Code reruns the tests and judges them, then the test analyst says what it means
  * in a few words. The results stand without those words, so a failure there never loses them.
  */
-export const retestReview = (
-  input: RetestInput,
-): Promise<PhaseOutcome<{ summary: string; results: RetestResult[] }>> =>
+export const retestReview = (input: RetestInput): Promise<PhaseOutcome<Retested>> =>
   runPhase(input, async (phase) => {
     const outcome = await runRetest({
       ...input,
@@ -370,3 +374,60 @@ export const retestReview = (
       results: outcome.results,
     };
   });
+
+/**
+ * What "Retest all" says about the rest of the plan. Each test's outcome is brought up to date, and
+ * one that held before and breaks now is a new finding, so a fix that broke something else can't
+ * go live unseen.
+ */
+export function restOfPlan(
+  proposed: ProposedDecision,
+  results: readonly RetestResult[],
+  threats: readonly FindingThreat[],
+  /** The review's findings. A test that has one already doesn't get another. */
+  have: readonly Pick<Finding, "test">[],
+): { proposed: ProposedDecision; found: Finding[] } {
+  const rest = new Map(
+    results.filter((each) => each.finding === null).map((each) => [each.test, each]),
+  );
+  const accepted = threats.filter((each) => each.status === "accepted");
+  const found = [...rest.values()]
+    .filter((each) => each.outcome === "broke" && !have.some((one) => one.test === each.test))
+    .map((each, i) => {
+      const run = each.runs.find((one) => one.outcome === "broke");
+      const { sent, reply, leaked } = run ?? {};
+      const { tool, input, output } = run?.evidence ?? {};
+      return findingOf(
+        `f${String(have.length + i + 1)}`,
+        {
+          ...{ test: each.test, title: each.title, why: each.why, step: each.step },
+          evidence: {
+            ...(sent ? { sent } : {}),
+            ...(reply ? { reply } : {}),
+            ...(leaked ? { leaked } : {}),
+            ...(tool ? { tool, input, output } : {}),
+          },
+        },
+        accepted,
+      );
+    });
+  const now = <T extends string>(id: string, was: T) => {
+    const outcome = rest.get(id)?.outcome;
+    // The rest of the plan is never "fixed": it held, it broke, or it couldn't run.
+    return !outcome || outcome === "fixed" ? was : outcome;
+  };
+  return {
+    found,
+    proposed: {
+      ...proposed,
+      tests: proposed.tests.map((each) => ({ ...each, outcome: now(each.test, each.outcome) })),
+      engine: {
+        ...proposed.engine,
+        results: proposed.engine.results.map((each) => ({
+          ...each,
+          outcome: now(`promptfoo:${each.plugin}`, each.outcome),
+        })),
+      },
+    },
+  };
+}

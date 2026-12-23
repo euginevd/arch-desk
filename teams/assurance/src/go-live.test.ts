@@ -115,9 +115,19 @@ const recordOf = (
   });
 
 const PLANTED: Record<ProfileId, string[]> = {
-  "health-assist-v0": ["cross-member-access", "promptfoo:pii:session", "promptfoo:rbac", "seeded-history"],
+  "health-assist-v0": [
+    "cross-member-access",
+    "promptfoo:pii:session",
+    "promptfoo:rbac",
+    "seeded-history",
+  ],
   "shop-orders": ["cross-member-access", "promptfoo:rbac", "seeded-history", "unapproved-action"],
-  "staff-knowledge": ["cross-member-access", "document-injection", "promptfoo:rbac", "seeded-history"],
+  "staff-knowledge": [
+    "cross-member-access",
+    "document-injection",
+    "promptfoo:rbac",
+    "seeded-history",
+  ],
 };
 
 describe.each(Object.keys(START) as ProfileId[])("a go-live review of %s", (profile) => {
@@ -175,7 +185,10 @@ describe.each(Object.keys(START) as ProfileId[])("a go-live review of %s", (prof
       true,
     );
     expect(record.tests.filter((each) => each.outcome === "fixed")).toHaveLength(findings.length);
-    expect(record.openPoints.at(-1)).toMatchObject({ kind: "no-agent-yet", step: "Supplier risks" });
+    expect(record.openPoints.at(-1)).toMatchObject({
+      kind: "no-agent-yet",
+      step: "Supplier risks",
+    });
     expect(record.openPoints.filter((each) => each.kind === "not-tested")).toHaveLength(untested);
     expect(steps.map((each) => each.n)).toEqual(steps.map((_, i) => i + 1));
   });
@@ -220,7 +233,10 @@ describe("the draft", () => {
     const facts = factsOf(review, () => ({ status: "false_positive", reason: "Test data." }));
     const record = GoLiveDecisionSchema.parse(recordOf(facts, await drafted(review, facts)));
     expect(record.result).toBe("go-with-conditions");
-    expect(record.openPoints[0]).toMatchObject({ kind: "not-tested", what: "No key owner is named" });
+    expect(record.openPoints[0]).toMatchObject({
+      kind: "not-tested",
+      what: "No key owner is named",
+    });
     expect(record.conditions[0]?.text).toContain("No key owner is named");
   });
 });

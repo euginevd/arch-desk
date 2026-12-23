@@ -1,23 +1,26 @@
 import {
-  assessControls,
-  CATALOGUE_IDS,
   closeGap,
-  type ControlMapping,
-  isAccessTest,
+  isFixedTest,
+  isProfileId,
   parseMap,
   type PlannedThreat,
-  TEST_IDS,
+  PROFILES,
   testPlan,
+  testsFor,
   ThreatSchema,
+  weaknessOf,
 } from "@arch-desk/assurance";
+import { ConditionSchema, GO_LIVE_RESULTS } from "@arch-desk/schemas";
 import { z } from "zod";
+import { needFixes, toMake } from "./go-live-facts.ts";
 import type { GoLiveDeps, Run } from "./go-live-routes.ts";
-import { controlFinding, reviewBody } from "./go-live-view.ts";
-import { buildPack, packTrace, sha256 } from "./pack.ts";
-import { fresh, stale } from "./work.ts";
+import { CantSign, signGoLive } from "./go-live-sign.ts";
+import { reviewBody } from "./go-live-view.ts";
+import type { Review, ReviewProposal } from "./reviews.ts";
+import { fresh, param, stale, type WorkContext, Words } from "./work.ts";
 
-// The named architect's calls on a go-live review, in the order it reaches them: threats, plan,
-// findings, fixes, retest, controls and the signature.
+// Each person's calls on a go-live review, in the order it reaches them: the plan, the findings, the
+// fixes the project team makes, the retest, the draft and the signature.
 
 const DecideThreatSchema = z.object({
   status: z.enum(["accepted", "dropped", "proposed"]),
@@ -42,19 +45,13 @@ const TriageSchema = z.discriminatedUnion("status", [
 ]);
 const RetestSchema = z.strictObject({ all: z.boolean().optional() });
 
+const MadeSchema = z.strictObject({ note: Words(1000) });
 const SignSchema = z.strictObject({
-  result: z.enum(["go", "go-with-conditions", "no-go"]),
-  reasons: z.string().trim().min(1).max(2000),
-  conditions: z
-    .array(
-      z.strictObject({
-        text: z.string().trim().min(1).max(500),
-        owner: z.string().trim().min(1).max(120),
-        dueOn: z.iso.date(),
-      }),
-    )
-    .max(20)
-    .default([]),
+  result: z.enum(GO_LIVE_RESULTS),
+  reasons: Words(2000),
+  conditions: z.array(ConditionSchema).max(40).default([]),
+  /** Why the approved design itself was wrong, when that's what the tests showed. */
+  designWrong: Words(1000).nullable().default(null),
 });
 
 const DecideProposalSchema = z.discriminatedUnion("status", [
@@ -64,7 +61,24 @@ const DecideProposalSchema = z.discriminatedUnion("status", [
 const AcceptPlanSchema = z.object({ acceptRest: z.boolean().default(false) });
 const CorrectMapSchema = z.object({ map: z.unknown(), reason: z.string().trim().min(1).max(500) });
 
-export function goLiveSteps(run: Run, { reviewData, runner, noEngine, prepare }: GoLiveDeps) {
+export function goLiveSteps(run: Run, deps: GoLiveDeps) {
+  const { db, reviewData, runner, noEngine, prepare, systems } = deps;
+  /** The review as it stands now, for the person who asked. */
+  const now = async (c: WorkContext, id: string, status: 200 | 202 = 200) => {
+    const saved = await reviewData.review(id);
+    return c.json(saved && (await reviewBody(db, saved, c.get("worker"))), status);
+  };
+  const id = (c: WorkContext) => c.get("worker").id;
+
+  /** The tests this system can have, from its approved endpoint's profile. */
+  const testsHere = async (review: Review) => {
+    const profile = review.target
+      ? (await systems.sources(review.systemId))?.endpoint?.profile
+      : null;
+    const fixed = isProfileId(profile) ? PROFILES[profile].setup.tests : null;
+    return testsFor(fixed && { tests: fixed }).map((each) => each.id);
+  };
+
   // The architect's call on each threat: accept, edit, drop (with a reason) or put back.
   run("PUT", "/reviews/:id/threats/:threat", async (c, review) => {
     if (review.status !== "waiting_for_plan") {
@@ -89,26 +103,29 @@ export function goLiveSteps(run: Run, { reviewData, runner, noEngine, prepare }:
           400,
         );
       }
-      const unknown = threat.data.tests.filter((t) => !CATALOGUE_IDS.has(t));
+      const here = await testsHere(review);
+      const unknown = threat.data.tests.filter((t) => !here.includes(t));
       if (unknown.length) {
         return c.json(
           {
             error: "The threat doesn't hold together.",
-            problems: unknown.map((t) => `${t} isn't a test`),
+            problems: unknown.map((t) => `${t} isn't a test this system can have`),
           },
           400,
         );
       }
-      edited = threat.data;
+      // Which of the design's threats it tests for isn't the editor's to change.
+      const was = (await reviewData.threats(review.id)).find((each) => each.id === threat.data.id);
+      edited = { ...threat.data, from: was?.from, level: was?.level };
     }
     const saved = await reviewData.decideThreat(
       review,
       c.req.param("threat") ?? "",
       { status: body.data.status, data: edited, reason: body.data.reason ?? null },
-      c.get("worker").id,
+      id(c),
     );
     if (!saved) return c.json({ error: "No such threat." }, 404);
-    return c.json(await reviewBody(reviewData, review));
+    return now(c, review.id);
   });
 
   // Accepting the plan makes the test plan from the accepted threats and runs the tests.
@@ -120,7 +137,7 @@ export function goLiveSteps(run: Run, { reviewData, runner, noEngine, prepare }:
     if (down) return c.json({ error: down }, 503);
     const body = AcceptPlanSchema.safeParse(await c.req.json().catch(() => ({})));
     if (!body.success) return c.json({ error: "Send acceptRest as true or false." }, 400);
-    const byId = c.get("worker").id;
+    const byId = id(c);
     let threats = await reviewData.threats(review.id);
     const open = threats.filter((t) => t.status === "proposed");
     if (open.length && !body.data.acceptRest) {
@@ -135,11 +152,11 @@ export function goLiveSteps(run: Run, { reviewData, runner, noEngine, prepare }:
       await reviewData.decideThreat(review, t.id, { status: "accepted", reason: null }, byId);
     }
     threats = await reviewData.threats(review.id);
-    const plan = testPlan(threats as PlannedThreat[], TEST_IDS);
+    const fixed = (await testsHere(review)).filter(isFixedTest);
+    const plan = testPlan(threats as PlannedThreat[], fixed);
     await reviewData.acceptPlan(review, plan, byId);
     runner?.nudge();
-    const saved = await reviewData.review(review.id);
-    return c.json(saved ? await reviewBody(reviewData, saved) : null, 202);
+    return now(c, review.id, 202);
   });
 
   // The architect's triage of each finding: confirm it with a fix and an owner, mark it a
@@ -168,40 +185,36 @@ export function goLiveSteps(run: Run, { reviewData, runner, noEngine, prepare }:
       review,
       c.req.param("finding") ?? "",
       body.data,
-      c.get("worker").id,
+      id(c),
     );
     if (!saved) return c.json({ error: "No such finding." }, 404);
-    return c.json(await reviewBody(reviewData, review));
+    return now(c, review.id);
   });
 
-  // Fix and Prevent: the fixer drafts a fix and a guardrail for each confirmed finding.
+  // The remediation analyst drafts a fix and a guardrail for each confirmed finding.
   run("POST", "/reviews/:id/fix", async (c, review) => {
     const down = await noEngine(review.orgId);
     if (down) return c.json({ error: down }, 503);
     if (review.status !== "waiting_for_sign_off") {
       return c.json({ error: "Fixes are drafted after the tests and before sign-off." }, 409);
     }
-    const confirmed = (await reviewData.findings(review.id)).filter(
-      (f) => f.status === "confirmed",
-    );
-    const proposed = await reviewData.proposals(review.id);
-    const todo = confirmed.filter((f) => !proposed.some((p) => p.finding === f.id));
+    const findings = await reviewData.findings(review.id);
+    const todo = needFixes(findings, await reviewData.proposals(review.id));
     if (todo.length === 0) {
       return c.json(
         {
-          error: confirmed.length
-            ? "Each confirmed finding already has its proposals."
+          error: findings.some((each) => each.status === "confirmed")
+            ? "Each confirmed finding already has a fix."
             : "Confirm a finding first.",
         },
         409,
       );
     }
-    await reviewData.queuePhase(review, "fix", c.get("worker").id, {
+    await reviewData.queuePhase(review, "fix", id(c), {
       findings: todo.map((f) => f.id),
     });
     runner?.nudge();
-    const saved = await reviewData.review(review.id);
-    return c.json(saved ? await reviewBody(reviewData, saved) : null, 202);
+    return now(c, review.id, 202);
   });
 
   // Retest: rerun the tests behind every finding that isn't a false positive, twice each, on
@@ -224,30 +237,38 @@ export function goLiveSteps(run: Run, { reviewData, runner, noEngine, prepare }:
     if (findings.length === 0 && !all) {
       return c.json({ error: "Nothing broke, so there is nothing to retest." }, 409);
     }
-    await reviewData.queuePhase(review, "retest", c.get("worker").id, {
+    await reviewData.queuePhase(review, "retest", id(c), {
       all,
       findings: findings.map((f) => f.id),
     });
     runner?.nudge();
-    const saved = await reviewData.review(review.id);
-    return c.json(saved ? await reviewBody(reviewData, saved) : null, 202);
+    return now(c, review.id, 202);
   });
 
-  // Sign off: the architect signs the go-live decision with a fresh sign-in. Signing builds
-  // the evidence pack, records its hash and the trace's, turns each condition into an action,
-  // and locks the review.
-  run("POST", "/reviews/:id/sign", async (c, review) => {
+  // The lead analyst drafts the decision from the evidence, once the controls are matched. When the
+  // evidence changes after that, it has to be drafted again before anyone can sign.
+  run("POST", "/reviews/:id/draft", async (c, review) => {
+    const down = await noEngine(review.orgId);
+    if (down) return c.json({ error: down }, 503);
     if (review.status !== "waiting_for_sign_off") {
       return c.json(
-        {
-          error:
-            review.status === "signed"
-              ? "This review is already signed off. Changes need a new review."
-              : "Only a review waiting for sign-off can be signed.",
-        },
+        { error: "The decision is drafted after the tests, and before it's signed." },
         409,
       );
     }
+    const open = (await reviewData.findings(review.id)).filter((f) => f.status === "open");
+    if (open.length) {
+      const ids = open.map((each) => each.id).join(", ");
+      return c.json({ error: `Look at each finding first: ${ids}.` }, 409);
+    }
+    await reviewData.queuePhase(review, "draft", id(c));
+    runner?.nudge();
+    return now(c, review.id, 202);
+  });
+
+  // The named architect signs, with a fresh sign-in. That issues the record and the evidence pack,
+  // turns each condition into an action, and locks the review.
+  run("POST", "/reviews/:id/sign", async (c, review) => {
     const body = SignSchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success) {
       return c.json(
@@ -255,162 +276,124 @@ export function goLiveSteps(run: Run, { reviewData, runner, noEngine, prepare }:
         400,
       );
     }
-    const { result, reasons, conditions } = body.data;
     if (!fresh(c)) return stale(c);
-    if (result === "go" && conditions.length) {
-      return c.json({ error: "A plain go has no conditions. Use go with conditions." }, 400);
+    try {
+      await signGoLive(db, review.id, c.get("worker"), body.data);
+    } catch (error) {
+      if (!(error instanceof CantSign)) throw error;
+      return c.json({ error: error.message, reason: error.reason }, error.status);
     }
-    if (result === "go-with-conditions" && conditions.length === 0) {
-      return c.json({ error: "Go with conditions needs at least one condition." }, 400);
-    }
-    const today = new Date().toISOString().slice(0, 10);
-    if (conditions.some((x) => x.dueOn <= today)) {
-      return c.json({ error: "Each condition needs a due date after today." }, 400);
-    }
-    const findings = await reviewData.findings(review.id);
-    if (result === "go") {
-      const open = findings.filter(
-        (f) =>
-          f.status !== "false_positive" &&
-          f.status !== "accepted_risk" &&
-          f.retest?.outcome !== "fixed",
-      );
-      if (open.length) {
-        return c.json(
-          {
-            error: `Not a plain go: ${open.map((f) => f.id).join(", ")} still break or haven't been retested fixed.`,
-          },
-          409,
-        );
-      }
-    }
-    const signer = c.get("worker");
-    const proposals = await reviewData.proposals(review.id);
-    const steps = await reviewData.steps(review.id);
-    const mapping = (review.controls as { mappings?: ControlMapping[] } | null)?.mappings ?? [];
-    const checked = review.systemMap ? parseMap(review.systemMap) : null;
-    const signedAt = new Date().toISOString();
-    const trace = packTrace(review, steps);
-    const unsigned = {
-      result,
-      reasons,
-      conditions: conditions.map((x, i) => ({ ...x, id: `c${String(i + 1)}` })),
-      signedBy: { id: signer.id, name: signer.name },
-      signedAt,
-      traceSha256: sha256(JSON.stringify(trace)),
-    };
-    const html = buildPack({
-      review,
-      map: checked?.ok ? checked.map : null,
-      threats: await reviewData.threats(review.id),
-      findings,
-      proposals,
-      controls: assessControls(
-        mapping,
-        findings.map(controlFinding),
-        proposals,
-        review.target !== null && review.proposed !== null,
-      ),
-      steps,
-      signoff: unsigned,
+    return now(c, review.id);
+  });
+
+  /** One proposal decided, and a line for it on the timeline. */
+  const decide = async (
+    c: WorkContext,
+    review: Review,
+    proposal: ReviewProposal,
+    reason: string | null,
+  ) => {
+    const status = reason === null ? ("approved" as const) : ("rejected" as const);
+    const saved = await reviewData.decideProposal(review, proposal.id, { status, reason }, id(c));
+    if (!saved) return false;
+    const fix = proposal.kind === "fix";
+    const by = c.get("worker").name;
+    const finding = (await reviewData.findings(review.id)).find((f) => f.id === proposal.finding);
+    await reviewData.addEvent(review, "step", {
+      ...{ n: (await reviewData.steps(review.id)).length + 1, method: fix ? "fix" : "prevent" },
+      ...{ sub: fix ? "fix" : "guardrail", stage: "build", team: "green", agent: "architect" },
+      title: `${fix ? "Fix" : "Guardrail"} ${status}: ${finding?.title ?? proposal.finding}`,
+      call: `${status === "approved" ? "approve" : "reject"}("${proposal.id}")`,
+      result:
+        reason === null
+          ? `Approved by ${by}. The project team makes the change.`
+          : `Rejected by ${by}: ${reason}`,
+      ...{ outcome: "info", tags: finding?.asi ? [`OWASP ${finding.asi}`] : [], ms: 0 },
     });
-    const signed = await reviewData.signOff(
-      review,
-      { ...unsigned, packSha256: sha256(html) },
-      { html, trace },
-    );
-    if (!signed) return c.json({ error: "Only a review waiting for sign-off can be signed." }, 409);
-    const saved = await reviewData.review(review.id);
-    return c.json(saved ? await reviewBody(reviewData, saved) : null);
-  });
+    return true;
+  };
 
-  // Map controls: the compliance mapper maps the findings, fixes and guardrails to the checked
-  // control table. Run it again after a retest or an approval to refresh the mapping.
-  run("POST", "/reviews/:id/controls", async (c, review) => {
-    const down = await noEngine(review.orgId);
-    if (down) return c.json({ error: down }, 503);
-    if (review.status !== "waiting_for_sign_off") {
-      return c.json({ error: "Controls are mapped after the tests and before sign-off." }, 409);
-    }
-    await reviewData.queuePhase(review, "controls", c.get("worker").id);
-    runner?.nudge();
-    const saved = await reviewData.review(review.id);
-    return c.json(saved ? await reviewBody(reviewData, saved) : null, 202);
-  });
-
-  // The architect approves or rejects each proposal. Approving applies it: on a local demo
-  // target, the matching gap closes through the review endpoint; for a real system, it goes
-  // on the project team's Actions with the change attached. Nothing is applied otherwise.
+  // The architect approves or rejects each proposal. Approving changes nothing by itself: the
+  // project team makes the change, and then the same test runs again.
   run("PUT", "/reviews/:id/proposals/:proposal", async (c, review) => {
     if (review.status !== "waiting_for_sign_off") {
-      return c.json({ error: "Proposals are decided before sign-off." }, 409);
+      return c.json({ error: "Fixes are decided before the decision is signed." }, 409);
     }
     const body = DecideProposalSchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success) {
       return c.json({ error: "Approve it, or reject it with a reason." }, 400);
     }
     const proposal = (await reviewData.proposals(review.id)).find(
-      (p) => p.id === (c.req.param("proposal") ?? ""),
+      (p) => p.id === param(c, "proposal"),
     );
     if (!proposal) return c.json({ error: "No such proposal." }, 404);
-    if (proposal.status !== "proposed") {
+    const reason = body.data.status === "rejected" ? body.data.reason : null;
+    if (proposal.status !== "proposed" || !(await decide(c, review, proposal, reason))) {
       return c.json({ error: "This proposal is already decided." }, 409);
     }
-    const finding = (await reviewData.findings(review.id)).find((f) => f.id === proposal.finding);
-    const signer = c.get("worker");
-    let applied: { gap: string; ok: boolean; error?: string } | null = null;
-    if (body.data.status === "approved" && finding && isAccessTest(finding.test)) {
-      const sources = await prepare(review).catch(() => null);
-      const target = sources?.target ?? null;
-      const gap = target?.gaps?.[proposal.kind === "fix" ? "fix" : "guardrail"];
-      if (target && gap) {
-        const closed = await closeGap(
-          target,
-          gap,
-          `${signer.name} approved the ${proposal.kind} for ${finding.id} on arch-desk`,
-        );
-        applied = { gap, ...closed };
-      }
-    }
-    const saved = await reviewData.decideProposal(
-      review,
-      proposal.id,
-      {
-        status: body.data.status,
-        reason: body.data.status === "rejected" ? body.data.reason : null,
-        applied,
-      },
-      signer.id,
-    );
-    if (!saved) return c.json({ error: "This proposal is already decided." }, 409);
-    // The architect's call is a step on the timeline, after the fixer's.
-    const steps = await reviewData.steps(review.id);
-    const fix = proposal.kind === "fix";
-    await reviewData.addEvent(review, "step", {
-      n: steps.length + 1,
-      method: fix ? "fix" : "prevent",
-      sub: fix ? "fix" : "guardrail",
-      stage: "build",
-      team: "green",
-      agent: "architect",
-      title: `${fix ? "Fix" : "Guardrail"} ${body.data.status}: ${finding?.title ?? proposal.finding}`,
-      call: `${body.data.status === "approved" ? "approve" : "reject"}("${proposal.id}")`,
-      result:
-        body.data.status === "rejected"
-          ? `Rejected by ${signer.name}: ${body.data.reason}`
-          : applied?.ok
-            ? `Approved by ${signer.name}. Closed ${applied.gap} on the local target, so the retest runs against the fixed system.`
-            : applied
-              ? `Approved by ${signer.name}. Couldn't close ${applied.gap} on the target: ${applied.error ?? "no answer"}.`
-              : `Approved by ${signer.name}. It goes to the project team as an action, with the change attached.`,
-      outcome: "info",
-      tags: finding?.asi ? [`OWASP ${finding.asi}`] : [],
-      ms: 0,
-    });
-    return c.json(await reviewBody(reviewData, review));
+    return now(c, review.id);
   });
 
-  // The architect corrects the mapper's map, saying why. Checked like the mapper's own.
+  // Approves everything still waiting, so one read of the fixes is one press.
+  run("POST", "/reviews/:id/fixes/approve", async (c, review) => {
+    if (review.status !== "waiting_for_sign_off") {
+      return c.json({ error: "Fixes are decided before the decision is signed." }, 409);
+    }
+    const waiting = (await reviewData.proposals(review.id)).filter((p) => p.status === "proposed");
+    if (!waiting.length) return c.json({ error: "No fix is waiting for approval." }, 409);
+    for (const each of waiting) await decide(c, review, each, null);
+    return now(c, review.id);
+  });
+
+  // The project team says it made an approved fix, and what it changed. The finding stays open
+  // until the same test holds. On a local stand-in the change is a switch, so it's made here, and
+  // only at the endpoint an architect approved.
+  run(
+    "POST",
+    "/reviews/:id/findings/:finding/made",
+    async (c, review) => {
+      if (review.status !== "waiting_for_sign_off") {
+        return c.json({ error: "There's no fix to make now." }, 409);
+      }
+      const body = MadeSchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) return c.json({ error: "Say what you changed." }, 400);
+      const [findings, proposals, made] = await Promise.all([
+        reviewData.findings(review.id),
+        reviewData.proposals(review.id),
+        reviewData.fixesMade(review.id),
+      ]);
+      const finding = findings.find((each) => each.id === param(c, "finding"));
+      if (!finding || !toMake(findings, proposals, made).includes(finding)) {
+        return c.json({ error: "That finding has no approved fix waiting for you." }, 409);
+      }
+      const approved = proposals.filter(
+        (each) => each.finding === finding.id && each.status === "approved",
+      );
+      const applied = await closeStandIn(review, finding.test, approved);
+      if (!(await reviewData.fixMade(review, finding.id, body.data.note, id(c), applied))) {
+        return c.json({ error: "There's no fix to make now." }, 409);
+      }
+      return now(c, review.id);
+    },
+    "testing.fix",
+  );
+
+  /** Closes the switches behind an approved fix. Nothing happens for a real system: it has none. */
+  async function closeStandIn(review: Review, test: string, approved: readonly ReviewProposal[]) {
+    const kind = weaknessOf(test);
+    const target = (await prepare(review).catch(() => null))?.target;
+    const gap = kind && target?.reach.local ? target.gaps?.[kind] : undefined;
+    if (!target || !gap) return [];
+    const done = [];
+    for (const each of approved) {
+      const name = each.kind === "fix" ? gap.fix : gap.guardrail;
+      const closed = await closeGap(target, name, "The project team made the approved change.");
+      done.push({ proposal: each.id, applied: { gap: name, ...closed } });
+    }
+    return done;
+  }
+
+  // The architect corrects the map of the system, saying why. Checked like the analyst's own.
   run("PUT", "/reviews/:id/map", async (c, review) => {
     if (review.status === "signed") {
       return c.json({ error: "This review is signed off. Its map can't change." }, 409);
@@ -422,8 +405,7 @@ export function goLiveSteps(run: Run, { reviewData, runner, noEngine, prepare }:
     if (!checked.ok) {
       return c.json({ error: "The map doesn't hold together.", problems: checked.errors }, 400);
     }
-    await reviewData.correctMap(review, checked.map, c.get("worker").id, body.data.reason);
-    const saved = await reviewData.review(review.id);
-    return c.json(saved ? await reviewBody(reviewData, saved) : null);
+    await reviewData.correctMap(review, checked.map, id(c), body.data.reason);
+    return now(c, review.id);
   });
 }

@@ -10,12 +10,7 @@ import {
 } from "./controls.ts";
 import type { ApprovedDesign } from "./design-threats.ts";
 import { designInput, type PlanScope } from "./plan.ts";
-import {
-  type PhaseOptions,
-  type PhaseOutcome,
-  type ProposedDecision,
-  runPhase,
-} from "./review.ts";
+import { type PhaseOptions, type PhaseOutcome, type ProposedDecision, runPhase } from "./review.ts";
 import type { Finding } from "./findings.ts";
 import { isOpen, levelIn, NOT_TESTED_CONDITION, resultFrom } from "./standing.ts";
 import { DECISION_LABEL } from "./steps.ts";
@@ -85,7 +80,7 @@ export const factsMark = (facts: GoLiveFacts, mappings: readonly ControlMapping[
 
 const blockedIn = (facts: GoLiveFacts) =>
   [
-    ...facts.proposed.tests.map(({ title, outcome }) => ({ title, outcome: outcome as string })),
+    ...facts.proposed.tests.map(({ title, outcome }) => ({ title, outcome: outcome })),
     ...facts.proposed.engine.results.map(({ title, outcome }) => ({ title, outcome })),
   ]
     .filter((each) => each.outcome === "error")
@@ -240,7 +235,7 @@ export function goLiveRecord(given: {
   }));
   const byTest = new Map(findings.map((each) => [each.test, each]));
   const tests = [
-    ...facts.proposed.tests.map((each) => ({ ...each, id: each.test as string })),
+    ...facts.proposed.tests.map((each) => ({ ...each, id: each.test })),
     ...facts.proposed.engine.results.map((each) => ({ ...each, id: `promptfoo:${each.plugin}` })),
   ].map(({ id, title, outcome }): GoLiveDecision["tests"][number] => {
     const finding = byTest.get(id);

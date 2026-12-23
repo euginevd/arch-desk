@@ -149,23 +149,32 @@ export function findingsFrom(
       };
     }),
   ].filter((each) => each.outcome === "broke");
-  return broke.map(({ test, title, why, step, evidence }, i) => {
-    const linked = accepted.filter((each) => each.tests.includes(test));
-    const tag = test in TESTS ? TESTS[test as TestId].tags[0]?.replace("OWASP ", "") : undefined;
-    const impact = impacts[test];
-    return {
-      id: `f${String(i + 1)}`,
-      test,
-      title,
-      severity: levelOf(test, linked),
-      ...(impact ? { impact } : {}),
-      threats: linked.map((each) => each.id),
-      asi: linked[0]?.asi ?? tag ?? null,
-      component: linked[0]?.component ?? null,
-      step,
-      why,
-      evidence,
-      fix: fixFor(test),
-    };
-  });
+  return broke.map((each, i) => findingOf(`f${String(i + 1)}`, each, accepted, impacts[each.test]));
+}
+
+/** One finding, with the level and the threats that go with its test. */
+export function findingOf(
+  id: string,
+  broke: {
+    test: string;
+    title: string;
+    why: string;
+    step: number;
+    evidence: FindingEvidence | null;
+  },
+  accepted: readonly FindingThreat[],
+  impact?: string,
+): Finding {
+  const { test, title, why, step, evidence } = broke;
+  const linked = accepted.filter((each) => each.tests.includes(test));
+  const tag = test in TESTS ? TESTS[test as TestId].tags[0]?.replace("OWASP ", "") : undefined;
+  return {
+    ...{ id, test, title, why, step, evidence },
+    severity: levelOf(test, linked),
+    ...(impact ? { impact } : {}),
+    threats: linked.map((each) => each.id),
+    asi: linked[0]?.asi ?? tag ?? null,
+    component: linked[0]?.component ?? null,
+    fix: fixFor(test),
+  };
 }

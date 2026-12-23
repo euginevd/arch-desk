@@ -225,15 +225,18 @@ export const testReview = (input: TestInput): Promise<PhaseOutcome<Tested>> =>
         tests: planned.map((id) => ({
           test: id,
           title: TESTS[id].title,
-          outcome: target ? ((ran.get(id)?.outcome as ResultOutcome | undefined) ?? "error") : "not-tested",
+          outcome: target
+            ? ((ran.get(id)?.outcome as ResultOutcome | undefined) ?? "error")
+            : "not-tested",
           tags: TESTS[id].tags,
         })),
         engine: {
           ...ENGINE,
-          results: engine.map((each): EngineResult => {
-            const { step: _step, ...result } = each;
-            return result;
-          }),
+          results: engine.map(
+            ({ plugin, title, threats, outcome, why, cases, tokens, ms }): EngineResult => ({
+              ...{ plugin, title, threats, outcome, why, cases, tokens, ms },
+            }),
+          ),
         },
       },
     };

@@ -191,7 +191,7 @@ export async function runPhase<T>(
       check();
       const agent = analyst(name);
       const by = refOf(agent);
-      let refusal: Refusal | null = null;
+      const last: { refusal: Refusal | null } = { refusal: null };
       // Kept in memory: a phase that loses its engine starts again from its beginning.
       const saved: Record<string, Json> = {};
       const outcome = await runWorkflow({
@@ -221,7 +221,7 @@ export async function runPhase<T>(
               });
               tokens += run.tokens.total;
               if (!run.ok) {
-                refusal = run.refusal;
+                last.refusal = run.refusal;
                 throw new Error(run.problem);
               }
               return run.answer as Json;
@@ -233,7 +233,7 @@ export async function runPhase<T>(
       if (outcome.status !== "done") {
         const why = outcome.status === "gap" ? (outcome.gaps[0]?.reason ?? "") : "It was stopped.";
         throw new Ended(
-          refusal !== null && LIMITS.includes(refusal) ? "stopped" : "failed",
+          last.refusal !== null && LIMITS.includes(last.refusal) ? "stopped" : "failed",
           `The ${agentLabel(name)} failed twice while ${doing}. ${why}`.trim(),
         );
       }

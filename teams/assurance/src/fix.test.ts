@@ -54,7 +54,11 @@ async function fix(play?: Play) {
       return Promise.resolve();
     },
   });
-  return { outcome, told: told.join("\n"), steps: events.flatMap((e) => (e.kind === "step" ? [e.step] : [])) };
+  return {
+    outcome,
+    told: told.join("\n"),
+    steps: events.flatMap((e) => (e.kind === "step" ? [e.step] : [])),
+  };
 }
 
 const diff = "--- a/a.py\n+++ b/a.py\n@@ check\n-no\n+yes";
