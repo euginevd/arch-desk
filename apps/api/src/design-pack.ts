@@ -8,6 +8,7 @@ import type {
   EditEntry,
   ExceptionView,
 } from "./designs.ts";
+import type { Origin } from "./origin.ts";
 import { count, date, day, esc, PACK_STYLE, table } from "./pack.ts";
 
 // The evidence pack for a signed design decision: one self-contained HTML file, built once at
@@ -20,6 +21,8 @@ export interface DesignPackInput {
   sha256: string;
   design: DesignVersion;
   review: DesignReview;
+  /** Set when the review was made in a coding agent, not here. */
+  origin: Origin | null;
   exceptions: readonly ExceptionView[];
   edits: readonly EditEntry[];
   /** Up to and including the signature. */
@@ -36,6 +39,7 @@ const SEVERITY = { high: "High", medium: "Medium", low: "Low" };
 /** What each action in the log means. One that isn't here is shown as it is. */
 export const ACTION_LABEL: Record<string, string> = {
   "design.submit": "Submitted a version",
+  "review.load": "Loaded a review from a coding agent",
   "review.carry-on": "Carried on a stopped review",
   "finding.claim-fixed": "Said a finding is fixed",
   "finding.unclaim-fixed": "Took back that a finding is fixed",
@@ -76,7 +80,7 @@ function findingOf(finding: Finding, exceptions: readonly ExceptionView[]): stri
 
 /** The pack as HTML. The same input always gives the same bytes. */
 export function buildDesignPack(input: DesignPackInput): string {
-  const { record, design, review, exceptions, edits, audit } = input;
+  const { record, design, review, origin, exceptions, edits, audit } = input;
   const { signature, versions } = record;
   if (!signature) throw new Error("Only a signed decision has a pack");
   const { rules } = versions;
@@ -99,7 +103,12 @@ ${PACK_STYLE}</style>
 <p class="eyebrow">arch-desk · Evidence pack</p>
 <h1>${name}</h1>
 <p class="small">Decision ${esc(record.id)} on version ${String(versions.design)}, signed ${esc(day(signature.at))}.</p>
-
+${
+  origin
+    ? `<p id="origin"><b>From a coding agent.</b> ${esc(origin.says)}${origin.rulesNote ? ` <b>${esc(origin.rulesNote)}</b>` : ""}</p>
+`
+    : ""
+}
 <section id="decision">
   <h2>Decision</h2>
   <p class="result">${esc(DESIGN_RESULT_LABEL[record.result])}</p>
@@ -134,6 +143,7 @@ ${PACK_STYLE}</style>
     <dt>Design</dt><dd>${esc(record.designId)}, version ${String(versions.design)}, submitted by ${esc(design.submittedBy.name)} on ${esc(day(record.submittedAt))}</dd>
     <dt>Source</dt><dd>${source}</dd>
     <dt>Rules</dt><dd>${esc(rules.source)}${rules.version ? `, version ${String(rules.version)}` : ""}${rules.commit ? `, commit <code>${esc(rules.commit)}</code>` : ""}</dd>
+    ${origin ? `<dt>Made in</dt><dd>${esc(origin.tool)} ${esc(origin.toolVersion)}, a coding agent, as version ${String(origin.version)} there. Loaded by ${esc(origin.loadedBy)} on ${esc(day(origin.loadedAt))}</dd>` : ""}
     <dt>Agents</dt><dd>${esc(versions.agents.join(", "))}</dd>
     <dt>Models</dt><dd>${esc(versions.models.join(", "))}</dd>
     <dt>Draft written by</dt><dd>${esc(record.draftedBy)} on ${esc(day(record.draftedAt))}</dd>

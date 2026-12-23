@@ -15,6 +15,9 @@ export const CAN = {
   "home.read": ROLES,
   "designs.read": ["project_team", "named_architect"],
   "designs.submit": ["project_team"],
+  // A project team loads one for its own team, a named architect for any. Whoever loads one submitted
+  // it, so someone else signs it.
+  "reviews.load": ["project_team", "named_architect"],
   "reviews.carry-on": ["named_architect"],
   "findings.claim-fixed": ["project_team"],
   "findings.ask": ["project_team", "named_architect"],

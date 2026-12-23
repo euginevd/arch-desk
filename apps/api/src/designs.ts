@@ -18,6 +18,13 @@ import { type Place, placeOf } from "./board.ts";
 import type { Db } from "./db.ts";
 import { buildDesignPack } from "./design-pack.ts";
 import { enqueue, latest, resume } from "./jobs.ts";
+import {
+  type Origin,
+  ORIGIN_OF_RECORD,
+  ORIGIN_OF_REVIEW,
+  type OriginRow,
+  toOrigin,
+} from "./origin.ts";
 
 // Designs, their reviews, the findings, and what a named architect decides. The database keeps
 // decided records as they were (016_designs.sql). This file gives the plain reasons.
@@ -80,6 +87,8 @@ export interface DesignSummary extends Place {
   review: { id: string; status: ReviewStatus } | null;
   /** The latest version's record, once there's a draft. */
   decision: { id: string; status: DecisionRecord["status"] } | null;
+  /** Set when the latest version's review was made in a coding agent, not here. */
+  origin: Origin | null;
   /** While the review runs, this counts what the architects have found so far. */
   openFindings: number;
 }
@@ -186,6 +195,8 @@ export interface Decision {
   sha256: string | null;
   /** Who sent it back, and why. */
   sentBack: { by: string; at: string; reasons: string } | null;
+  /** Set when the review was made in a coding agent, not here. */
+  origin: Origin | null;
 }
 
 export const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -281,6 +292,7 @@ interface RecordRow {
   replaces: string | null;
   replaced_by: string | null;
   team: string;
+  origin: OriginRow | null;
 }
 
 /** Why a draft can't be signed whatever anyone decides, or null. */
@@ -314,7 +326,7 @@ export function whyNotSigned(
 export const ENDING_DAYS = 30;
 
 const RECORD = `
-  SELECT r.*, p.name AS decided_name, t.name AS team
+  SELECT r.*, p.name AS decided_name, t.name AS team, ${ORIGIN_OF_RECORD}
     FROM decision_records r
     JOIN designs d ON d.id = r.design_id
     JOIN project_teams t ON t.id = d.team_id
@@ -421,6 +433,7 @@ export function designs(db: Db) {
       team: row.team,
       sha256: row.sha256,
       sentBack,
+      origin: toOrigin(row.origin),
     };
     if (row.issued !== null) {
       // Signed: what was issued, plus only what may change after.
@@ -681,6 +694,7 @@ export function designs(db: Db) {
           decision_status: DecisionRecord["status"] | null;
           decided_at: Date | null;
           open_findings: number;
+          origin: OriginRow | null;
         }
       >(
         `SELECT DISTINCT ON (d.id) v.*, d.name, d.ai_system, d.trace_id, p.name AS by_name,
@@ -688,7 +702,8 @@ export function designs(db: Db) {
                 r.created_at AS review_started, r.tasks, r.gaps, r.answers,
                 k.id AS decision_id, k.status AS decision_status, k.decided_at,
                 (SELECT count(*)::int FROM design_findings f
-                  WHERE f.review_id = r.id AND f.status = 'open') AS open_findings
+                  WHERE f.review_id = r.id AND f.status = 'open') AS open_findings,
+                ${ORIGIN_OF_REVIEW}
            FROM designs d
            JOIN project_teams t ON t.id = d.team_id
            JOIN design_versions v ON v.design_id = d.id
@@ -718,6 +733,7 @@ export function designs(db: Db) {
           row.decision_id && row.decision_status
             ? { id: row.decision_id, status: row.decision_status }
             : null,
+        origin: toOrigin(row.origin),
         openFindings: row.decision_id
           ? row.open_findings
           : (row.answers ?? []).reduce((all, each) => all + each.found, 0),
@@ -761,9 +777,11 @@ export function designs(db: Db) {
         review_status: ReviewStatus | null;
         decision_id: string | null;
         decision_status: DecisionRecord["status"] | null;
+        origin: OriginRow | null;
       }>(
         `SELECT v.version, p.id AS by_id, p.name AS by, v.submitted_at, v.missing, r.id AS review_id,
-                r.status AS review_status, k.id AS decision_id, k.status AS decision_status
+                r.status AS review_status, k.id AS decision_id, k.status AS decision_status,
+                ${ORIGIN_OF_REVIEW}
            FROM design_versions v
            JOIN people p ON p.id = v.submitted_by
            LEFT JOIN design_reviews r ON r.design_id = v.design_id AND r.design_version = v.version
@@ -784,6 +802,7 @@ export function designs(db: Db) {
           row.decision_id && row.decision_status
             ? { id: row.decision_id, status: row.decision_status }
             : null,
+        origin: toOrigin(row.origin),
       }));
     },
 
@@ -1266,6 +1285,7 @@ export function designs(db: Db) {
           sha256: sha256(issued),
           design,
           review: at,
+          origin: toOrigin(row.origin),
           exceptions,
           edits: await editsOf(tx, id),
           audit: await auditOf(tx, orgId, row.design_id),

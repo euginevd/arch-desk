@@ -70,6 +70,7 @@ describe("demo sign-in", () => {
         "home.read",
         "designs.read",
         "designs.submit",
+        "reviews.load",
         "findings.claim-fixed",
         "findings.ask",
         "rules.read",

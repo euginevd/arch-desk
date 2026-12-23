@@ -1,6 +1,7 @@
 import { DESIGN_RESULT_LABEL, type DesignResult, type RecordStatus } from "@arch-desk/schemas";
 import { partLabels } from "./design-pack.ts";
 import type { Db } from "./db.ts";
+import { type Origin, ORIGIN_OF_RECORD, type OriginRow, toOrigin } from "./origin.ts";
 import { type Decision, type DecisionFilter, designs } from "./designs.ts";
 
 // The register of decisions: what to filter it by, the trail behind one record, and the signed
@@ -18,6 +19,8 @@ export interface RegisterRow {
   signedBy: string;
   signedAt: string;
   projectTeam: string;
+  /** Set when the review was made in a coding agent, not here. */
+  origin: Origin | null;
 }
 
 const STATUS_LABEL: Record<RecordStatus, string> = {
@@ -49,11 +52,13 @@ const COLUMNS = [
   "team",
   "rules version",
   "status",
+  "reviewed in",
+  "note",
 ];
 
 /** The signed decisions as CSV. Anything without a signature is left out, whatever was asked. */
 export function decisionsCsv(decisions: readonly Decision[]): string {
-  const rows = decisions.flatMap(({ record }) =>
+  const rows = decisions.flatMap(({ record, origin }) =>
     record.signature
       ? [
           [
@@ -65,6 +70,8 @@ export function decisionsCsv(decisions: readonly Decision[]): string {
             REVIEWED_BY,
             String(record.versions.rules.version ?? ""),
             STATUS_LABEL[record.status],
+            origin ? "A coding agent" : "arch-desk",
+            origin?.rulesNote ?? "",
           ],
         ]
       : [],
@@ -129,9 +136,10 @@ export function register(db: Db) {
         by: string;
         decided_at: Date;
         team: string;
+        origin: OriginRow | null;
       }>(
         `SELECT r.id, d.id AS design_id, d.name AS design, r.issued::jsonb->>'result' AS result,
-                r.status, p.name AS by, r.decided_at, t.name AS team
+                r.status, p.name AS by, r.decided_at, t.name AS team, ${ORIGIN_OF_RECORD}
            FROM decision_records r
            JOIN designs d ON d.id = r.design_id
            JOIN project_teams t ON t.id = d.team_id
@@ -148,6 +156,7 @@ export function register(db: Db) {
         signedBy: row.by,
         signedAt: new Date(row.decided_at).toISOString(),
         projectTeam: row.team,
+        origin: toOrigin(row.origin),
       }));
     },
 
@@ -157,7 +166,7 @@ export function register(db: Db) {
     async trail(orgId: string, id: string, statuses?: readonly RecordStatus[]) {
       const decision = await store.decision(orgId, id);
       if (!decision || (statuses && !statuses.includes(decision.record.status))) return null;
-      const { record, reviewId, sentBack, revision, team, sha256 } = decision;
+      const { record, reviewId, sentBack, revision, team, sha256, origin } = decision;
       const { designId, versions } = record;
       const [at, edits, exceptions, others, audit, pack] = await Promise.all([
         store.version(orgId, designId, versions.design),
@@ -175,6 +184,7 @@ export function register(db: Db) {
         id,
         status: record.status,
         revision,
+        origin,
         design: {
           id: designId,
           name: record.designName,

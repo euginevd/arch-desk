@@ -8,6 +8,8 @@ import { agentsRoutes } from "./agents-routes.ts";
 import { WORK } from "./audiences.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
+import { SAVED_REVIEW_BYTES } from "./saved-reviews.ts";
+import { savedReviewRoutes } from "./saved-review-routes.ts";
 import { decisionRoutes } from "./decision-routes.ts";
 import { designRoutes } from "./design-routes.ts";
 import { DesignRefused } from "./designs.ts";
@@ -115,6 +117,9 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   const words = limit(1024 * 1024, "That's too long.");
   routes.use("/designs", files);
   routes.use("/designs/*", files);
+  const saved = limit(SAVED_REVIEW_BYTES, "That's too big for a saved review. The most is 5 MB.");
+  routes.use("/saved-reviews", saved);
+  routes.use("/saved-reviews/check", saved);
   for (const path of ["/reviews/*", "/decisions/*", "/exceptions/*"]) routes.use(path, words);
 
   const homeFor = home(deps.db);
@@ -122,6 +127,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
 
   designRoutes(on, deps);
   decisionRoutes(on, deps);
+  savedReviewRoutes(on, deps);
 
   ownPasskeyRoutes(on, deps.db);
   routes.use("/settings/*", settingsLimit);

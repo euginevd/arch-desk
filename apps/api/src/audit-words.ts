@@ -109,6 +109,12 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
 
   // Designs and decisions
   "design.submit": (d) => `Sent in design ${text(d.design)}, version ${text(d.version)}`,
+  "review.load": (d) =>
+    `Loaded a review from a coding agent as design ${text(d.design)}, version ${text(d.version)}${
+      d.rules === d.rulesInUse
+        ? ""
+        : `. It used rules version ${text(d.rules)}, not the published version ${text(d.rulesInUse)}`
+    }`,
   "review.carry-on": (d) => `Told the review of design ${text(d.design)} to carry on`,
   "finding.accept": (d) =>
     `Accepted finding ${text(d.finding)} on ${text(d.decision)} until ${day(d.endsOn)}`,

@@ -82,8 +82,10 @@ export function home(db: Db) {
         design_version: number;
         tasks: Task[];
         answers: Handed[];
+        loaded: boolean;
       }>(
-        `SELECT r.design_id, d.name, r.design_version, r.tasks, r.answers
+        `SELECT r.design_id, d.name, r.design_version, r.tasks, r.answers,
+                EXISTS (SELECT 1 FROM loaded_reviews l WHERE l.review_id = r.id) AS loaded
            FROM design_reviews r JOIN designs d ON d.id = r.design_id
           WHERE r.org_id = $1 AND ($2::text[] IS NULL OR d.team_id = ANY($2::text[]))
             AND r.updated_at > now() - $3 * interval '1 day'
@@ -109,14 +111,15 @@ export function home(db: Db) {
       row.tasks.flatMap((task): JustFinished[] => {
         if (task.status !== "done" || !task.finishedAt || task.step === "plan") return [];
         const found = row.answers.find((each) => each.architect === task.step)?.found ?? 0;
+        const where = row.loaded ? ", in a coding agent" : "";
         return [
           {
             agent: agentName(task.agent),
             label: agentLabel(task.agent),
             says:
               task.step === "join"
-                ? `drafted the decision for ${row.name}`
-                : `finished ${row.name} with ${found ? count(found, "finding") : "no findings"}`,
+                ? `drafted the decision for ${row.name}${where}`
+                : `finished ${row.name} with ${found ? count(found, "finding") : "no findings"}${where}`,
             design: { id: row.design_id, name: row.name },
             version: row.design_version,
             at: task.finishedAt,
