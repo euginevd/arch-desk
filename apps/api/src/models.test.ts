@@ -156,10 +156,10 @@ describe("the AI model", () => {
       {
         ...{ id: HAIKU, inUse: true, isDefault: true, state: "not-tested", tested: false },
         price: { input: 0.1, output: 0.5, checkedOn: "2026-12-23" },
-        estimate: { reviews: 34, usd: 0.57, overBudget: false },
+        estimate: { reviews: 36, usd: 0.61, overBudget: false },
       },
-      { id: SONNET, inUse: false, estimate: { usd: 11.5 }, lastTest: null },
-      { id: "claude-opus-5-6", inUse: false, estimate: { usd: 23 } },
+      { id: SONNET, inUse: false, estimate: { usd: 12.2 }, lastTest: null },
+      { id: "claude-opus-5-6", inUse: false, estimate: { usd: 24.4 } },
     ]);
   });
 
@@ -208,7 +208,7 @@ describe("the AI model", () => {
     const test = (body?: unknown) => call(ADMIN, "POST", `/models/${SONNET}/test`, body);
     expect(await test({})).toMatchObject({
       status: 400,
-      body: { reason: "confirm", estimate: { usd: 11.5 } },
+      body: { reason: "confirm", estimate: { usd: 12.2 } },
     });
     expect(await test({ confirm: true })).toMatchObject({
       status: 503,

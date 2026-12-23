@@ -14,7 +14,7 @@ export const MODEL_TEST = "model-test";
  * What one test uses, roughly: every design twice, with some steps tried again. The tokens are what
  * the scores of 23 December 2026 took. A test in apps/worker checks the number of reviews.
  */
-export const TYPICAL_TEST = { reviews: 34, input: 1_500_000, output: 850_000 } as const;
+export const TYPICAL_TEST = { reviews: 36, input: 1_600_000, output: 900_000 } as const;
 
 export interface ModelTest {
   id: string;

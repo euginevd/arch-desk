@@ -2,7 +2,7 @@
 
 What the agents are tested on. Everything here is made up.
 
-- **[designs/](designs/):** 16 designs, and the problems planted in each one. Six are AI systems, and ten aren't.
+- **[designs/](designs/):** 17 designs, and the problems planted in each one. Six are AI systems, and 11 aren't.
 - **[rules/](rules/):** a small set of rules for an invented organisation, in the format any organisation uses ([Architecture 5.1](../docs/architecture.md#51-rule-files)). Every design is judged against these. No real organisation's rules belong here.
 - **[assistant/questions.json](assistant/questions.json):** what Ask the desk is asked, and what a right answer has in it.
 - **[check.html](check.html):** the page a person checks the designs on.
