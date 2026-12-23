@@ -1,5 +1,5 @@
-import { LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
+import { AssistantMark } from "./AssistantMark";
 import type { Tone } from "./Badge";
 import { classes } from "./classes";
 
@@ -36,7 +36,7 @@ export function ErrorNotice({ id, children }: { id?: string; children: ReactNode
 export function Loading({ children }: { children: ReactNode }) {
   return (
     <p role="status" className="loading">
-      <LoaderCircle className="spin" size={16} strokeWidth={1.75} aria-hidden="true" />
+      <AssistantMark size={20} loading />
       {children}
     </p>
   );
