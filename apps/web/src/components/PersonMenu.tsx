@@ -133,9 +133,13 @@ export function PersonMenu({ api, me, onMe, onSignedOut }: PersonMenuProps) {
             </>
           )}
           <div className="person-menu-foot">
-            <a href={href("passkeys")} onClick={close}>
-              Your passkeys
-            </a>
+            {me.workLogin ? (
+              <span className="muted small">Signed in with your work login</span>
+            ) : (
+              <a href={href("passkeys")} onClick={close}>
+                Your passkeys
+              </a>
+            )}
             <button
               type="button"
               className="link-button"

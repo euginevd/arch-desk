@@ -22,8 +22,10 @@ export const PersonSchema = z.object({
   roles: z.array(z.string()),
   /** The ids of the project teams they're on. */
   teams: z.array(z.string()),
-  /** Whether they've used their sign-in link. */
+  /** Whether they can sign in yet. */
   joined: z.boolean(),
+  /** Their roles come from their work login. Else, an administrator set them here. */
+  workLogin: z.boolean(),
 });
 export type Person = z.infer<typeof PersonSchema>;
 

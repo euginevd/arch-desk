@@ -14,6 +14,7 @@ export function fakePasskeys() {
     },
   ];
   return {
+    signInOptions: () => Promise.resolve({ workLogin: false }),
     passkeySignIn: vi.fn(),
     enrolment: vi.fn(),
     addPasskey: vi.fn(() => {

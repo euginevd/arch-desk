@@ -3,8 +3,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createApi, type Me } from "./api";
 import { SignInAgain } from "./components/SignInAgain";
 import { Workspace } from "./components/Workspace";
+import { SignedInAgainPage } from "./pages/SignedInAgainPage";
 import { SignInPage } from "./pages/SignInPage";
 import { useRoute } from "./route";
+import { signInProblem } from "./work-login";
 
 type State =
   | { status: "checking" }
@@ -70,11 +72,16 @@ export function App() {
     };
   }, [api, signedIn]);
 
-  // A one-time link opens the sign-in page, even for someone who's signed in.
-  const me = state.status === "signed-in" && route.page !== "enrol" ? state.me : null;
+  // A one-time link opens the sign-in page, even for someone who's signed in. So does a work login
+  // that didn't work.
+  const signIn = route.page === "enrol" || route.page === "sign-in";
+  const me = state.status === "signed-in" && !signIn ? state.me : null;
   useEffect(() => {
     if (!me) document.title = "Sign in · arch-desk";
   }, [me]);
+
+  // This window was opened only to sign in again.
+  if (route.page === "signed-in-again") return <SignedInAgainPage result={route.path[0] ?? ""} />;
 
   return (
     <ErrorBoundary wayBack={<a href="/">go back to the start</a>}>
@@ -90,10 +97,16 @@ export function App() {
         />
       ) : (
         <SignInPage
-          key={route.page === "enrol" ? route.path[0] : "sign-in"}
+          key={signIn ? route.path[0] : "sign-in"}
           api={api.session}
           checking={state.status === "checking"}
-          problem={state.status === "signed-out" ? state.problem : null}
+          problem={
+            route.page === "sign-in"
+              ? signInProblem(route.path[0])
+              : state.status === "signed-out"
+                ? state.problem
+                : null
+          }
           token={route.page === "enrol" ? (route.path[0] ?? null) : null}
           onSignedIn={signedIn}
         />

@@ -1,4 +1,12 @@
-import { Button, EmptyState, ErrorNotice, Loading, PageHeader, Skeleton } from "@arch-desk/ui";
+import {
+  Button,
+  EmptyState,
+  ErrorNotice,
+  Loading,
+  Notice,
+  PageHeader,
+  Skeleton,
+} from "@arch-desk/ui";
 import { useState } from "react";
 import type { Home, Me } from "../api";
 import { AskBox } from "../components/AskBox";
@@ -51,6 +59,13 @@ export function HomePage({ api, me, onAsk }: PageProps) {
         title={`${greeting(now.getHours())}, ${me.name.split(" ")[0] ?? me.name}`}
         line={lineFor(me)}
       />
+      {sends && !me.teams.length && !me.roles.includes("named_architect") && (
+        // As when someone's first sign-in is with their work login.
+        <Notice>
+          You're not on a project team yet, so there are no designs here to see. Ask an
+          administrator to add you to one.
+        </Notice>
+      )}
       {asks(me) && (
         <>
           <AskBox

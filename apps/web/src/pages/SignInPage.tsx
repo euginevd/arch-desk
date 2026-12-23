@@ -1,11 +1,12 @@
 import { AppShell, Badge, Button, ErrorNotice, Field, Input, Loading, Notice } from "@arch-desk/ui";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
-import { ArrowLeft, KeyRound, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Building2, KeyRound, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { type Me, problem as inWords, type SessionApi, type TestAccount } from "../api";
 import { DemoBanner } from "../components/DemoBanner";
 import { LOCAL_SIGN_IN, PROJECT_URL } from "../local";
 import { passkeyProblem } from "../passkey-problem";
+import { keepPlace, leave } from "../work-login";
 
 interface SignInPageProps {
   api: SessionApi;
@@ -25,6 +26,7 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
   const [busy, setBusy] = useState<string | null>(null);
   const [enrolling, setEnrolling] = useState<{ name: string } | null>(null);
   const [label, setLabel] = useState("");
+  const [workLogin, setWorkLogin] = useState(false);
   const supported = browserSupportsWebAuthn();
 
   useEffect(() => {
@@ -42,6 +44,19 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
       live = false;
     };
   }, [api, token]);
+
+  useEffect(() => {
+    let live = true;
+    api.signInOptions().then(
+      (options) => {
+        if (live) setWorkLogin(options.workLogin);
+      },
+      () => undefined, // The passkey button is there either way.
+    );
+    return () => {
+      live = false;
+    };
+  }, [api]);
 
   useEffect(() => {
     if (!LOCAL_SIGN_IN) return;
@@ -65,7 +80,7 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
     try {
       const me = await work();
       // The link is spent: take it out of the address bar and the history.
-      if (token) window.location.replace("#/home");
+      if (token || window.location.hash.startsWith("#/sign-in/")) window.location.replace("#/home");
       onSignedIn(me);
     } catch (caught) {
       setBusy(null);
@@ -73,7 +88,32 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
     }
   }
 
+  /** Leaves for the organisation's own sign-in. The server brings the browser back. */
+  async function goToWork() {
+    setBusy("work");
+    setError(null);
+    try {
+      const url = await api.workSignIn({
+        ...(token ? { token } : {}),
+        // They may be signed in there as someone who can't come in here.
+        ...(window.location.hash.startsWith("#/sign-in/") ? { choose: true } : {}),
+      });
+      keepPlace();
+      leave(url);
+    } catch (caught) {
+      setBusy(null);
+      setError(inWords(caught));
+    }
+  }
+
   const message = error ?? problem;
+  // One main button: the work login where there is one, else the passkey.
+  const workButton = workLogin && (!token || enrolling) && (
+    <Button wide disabled={busy !== null} onClick={() => void goToWork()}>
+      <Building2 size={16} strokeWidth={1.75} aria-hidden="true" />
+      {busy === "work" ? "Opening your organisation's sign-in…" : "Sign in with your work login"}
+    </Button>
+  );
 
   return (
     <>
@@ -99,6 +139,13 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
               <Loading>Checking your sign-in…</Loading>
             ) : (
               <>
+                {workButton}
+                {workButton && enrolling && (
+                  <p className="fine">
+                    With a work login, your roles come from your organisation, and any passkey you
+                    have here stops working. If you'd rather use a passkey, add one below.
+                  </p>
+                )}
                 {enrolling && token ? (
                   <form
                     className="signin-form"
@@ -125,7 +172,12 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
                         }}
                       />
                     </Field>
-                    <Button wide type="submit" disabled={busy !== null || !supported}>
+                    <Button
+                      wide
+                      type="submit"
+                      variant={workButton ? "secondary" : "primary"}
+                      disabled={busy !== null || !supported}
+                    >
                       <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
                       {busy === "enrol" ? "Waiting for your device…" : "Add a passkey"}
                     </Button>
@@ -133,6 +185,7 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
                 ) : (
                   <Button
                     wide
+                    variant={workButton ? "secondary" : "primary"}
                     disabled={busy !== null || !supported}
                     onClick={() =>
                       void signIn("passkey", () => api.passkeySignIn(), passkeyProblem)
@@ -142,7 +195,7 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
                     {busy === "passkey" ? "Waiting for your device…" : "Sign in with a passkey"}
                   </Button>
                 )}
-                {!supported && (
+                {!supported && !workButton && (
                   <ErrorNotice>
                     This browser can't use passkeys. Open arch-desk in a current Chrome, Edge,
                     Safari or Firefox.
@@ -191,8 +244,9 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
 
                 {!token && (
                   <p className="fine">
-                    New here? An administrator adds you and sends you a link. For a new device, add
-                    its passkey from a device that's already signed in.
+                    {workButton
+                      ? "New here? Use your work login. It works once someone gives you a role in your organisation's directory."
+                      : "New here? An administrator adds you and sends you a link. For a new device, add its passkey from a device that's already signed in."}
                   </p>
                 )}
               </>
