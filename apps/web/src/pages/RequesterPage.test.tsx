@@ -111,7 +111,7 @@ it("asks the desk an idea, and tells someone on no team who can help", async () 
 });
 
 it("says when a condition of an approval needs evidence, and opens the design to add it", async () => {
-  const design = signed({ id: "D-0001", name: "Lending policy search" });
+  const design = { ...signed, id: "D-0001", name: "Lending policy search" };
   const owed: TeamTask = {
     ...task,
     ...{ kind: "condition", design: { id: design.id, name: design.name } },
