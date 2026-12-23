@@ -5,8 +5,9 @@ import { useEffect, useId, useState } from "react";
 import { type Me, problem as inWords, type SessionApi, type TestAccount } from "../api";
 import { SignInHero } from "../components/SignInHero";
 import { PROJECT_URL } from "../local";
-import { portalAt, PORTALS } from "../portals";
-import { useRoute } from "../route";
+import { firstPage } from "../menu";
+import { portalAt, PORTALS, portalsOf } from "../portals";
+import { href, useRoute } from "../route";
 import { passkeyProblem } from "../passkey-problem";
 import { keepPlace, leave } from "../work-login";
 
@@ -16,12 +17,14 @@ interface SignInPageProps {
   checking: boolean;
   /** Why the last check failed, when it wasn't simply "not signed in". */
   problem: string | null;
+  /** Who is signed in already, and works in another portal. */
+  now?: Me | null;
   /** From a one-time link to add a passkey: #/enrol/<token>. It never goes in a path. */
   token: string | null;
   onSignedIn: (me: Me) => void;
 }
 
-export function SignInPage({ api, checking, problem, token, onSignedIn }: SignInPageProps) {
+export function SignInPage({ api, checking, problem, now, token, onSignedIn }: SignInPageProps) {
   const ids = useId();
   const portal = PORTALS[portalAt(useRoute().page)];
   const [error, setError] = useState<string | null>(null);
@@ -111,6 +114,7 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
   const demoUsers = portal.demo.flatMap(
     (key: string) => demoPeople.find((each) => each.key === key) ?? [],
   );
+  const own = now ? portalsOf(now)[0] : undefined;
   const message = error ?? problem;
   // One main button: the work login where there is one, else the passkey.
   const workButton = workLogin && (!token || enrolling) && (
@@ -131,10 +135,12 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
         <span />
       </div>
       <header className="signin-top">
-        <Logo line={portal.name} />
+        <a href={PROJECT_URL}>
+          <Logo line={portal.name} />
+        </a>
         <a className="back" href={PROJECT_URL}>
           <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
-          Back to the project page
+          All portals
         </a>
       </header>
       <main className="signin-main" id="main" tabIndex={-1}>
@@ -148,6 +154,13 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
               ) : (
                 <>
                   {message && <ErrorNotice>{message}</ErrorNotice>}
+                  {now && own && (
+                    <p className="fine">
+                      {now.name} is signed in now.{" "}
+                      <a href={href(firstPage(own, now))}>Go to the {PORTALS[own].name}</a>, or sign
+                      in here as someone else.
+                    </p>
+                  )}
                   {workButton}
                   {workButton && enrolling && (
                     <p className="fine">

@@ -31,7 +31,7 @@ The last line is the one that starts it. It downloads the images, makes the keys
 | Architect, to decide and sign | <http://localhost:5173/#/home> | **Continue as Alex** |
 | Admin, to run arch-desk | <http://localhost:5173/#/overview> | **Continue as Jordan** |
 
-To change to someone else, open the menu under your name at the top right. Casey is there too, with every role and all three portals.
+To change to someone else, open the menu under your name at the top right, choose **All portals**, then open another portal and sign in there.
 
 There's nothing to fill in. The keys are made on your computer the first time, and kept in a Docker volume that only these containers read.
 

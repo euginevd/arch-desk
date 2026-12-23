@@ -45,12 +45,12 @@ export const leave = (url: string): void => {
   window.location.assign(url);
 };
 
-/** Back from the organisation's sign-in: carries on at that page, or Home. */
+/** Back from the organisation's sign-in: carries on at that page, or their own first page. */
 export function returnToPlace(): void {
   if (window.location.hash !== "#/signed-in") return;
   const place = sessionStorage.getItem(PLACE);
   sessionStorage.removeItem(PLACE);
-  window.history.replaceState(null, "", place?.startsWith("#/") ? place : "#/home");
+  window.history.replaceState(null, "", place?.startsWith("#/") ? place : "/");
 }
 
 // The other window can't be reached directly: the organisation's sign-in may cut the tie between

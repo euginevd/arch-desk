@@ -48,7 +48,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
     portal === "admin"
       ? sections.flatMap(({ pages }) => pages.map(({ label, at }) => ({ id: at.join("/"), label })))
       : MENU.filter((each) => each.portals.includes(portal) && each.shows(me));
-  // Someone who came in by another portal's door goes to their own. A design has a page in two.
+  // A first page they can't open sends them to their own. A design has a page in two.
   const twin = twinOf(route);
   const instead = page
     ? null
@@ -129,7 +129,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
         }
         // Both of these have the chat on the page, and so does a draft, so a second way in isn't needed.
         assistant={!["requester", "home"].includes(route.page) && <AskDeskButton desk={desk} />}
-        user={<PersonMenu api={api.session} me={me} onMe={onMe} onSignedOut={onSignedOut} />}
+        user={<PersonMenu api={api.session} me={me} onSignedOut={onSignedOut} />}
       >
         {page ? (
           // Someone else signing in starts every page afresh.

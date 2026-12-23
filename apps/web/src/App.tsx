@@ -5,6 +5,7 @@ import { SignInAgain } from "./components/SignInAgain";
 import { Workspace } from "./components/Workspace";
 import { SignedInAgainPage } from "./pages/SignedInAgainPage";
 import { SignInPage } from "./pages/SignInPage";
+import { anotherDoor } from "./portals";
 import { useRoute } from "./route";
 import { signInProblem } from "./work-login";
 
@@ -75,7 +76,11 @@ export function App() {
   // A one-time link opens the sign-in page, even for someone who's signed in. So does a work login
   // that didn't work.
   const signIn = route.page === "enrol" || route.page === "sign-in";
-  const me = state.status === "signed-in" && !signIn ? state.me : null;
+  const someone = state.status === "signed-in" ? state.me : null;
+  // One portal's door never opens another portal, so it asks for someone who works there.
+  const elsewhere =
+    someone && !signIn && anotherDoor(someone, window.location.hash) ? someone : null;
+  const me = signIn || elsewhere ? null : someone;
   // Another page opens at its top, not where the last one was scrolled to.
   const [first = "", second = ""] = route.path;
   const place = [route.page, first, second].join("/");
@@ -103,7 +108,7 @@ export function App() {
         />
       ) : (
         <SignInPage
-          key={signIn ? route.path[0] : "sign-in"}
+          key={signIn ? route.path[0] : `sign-in ${elsewhere?.email ?? ""}`}
           api={api.session}
           checking={state.status === "checking"}
           problem={
@@ -113,6 +118,7 @@ export function App() {
                 ? state.problem
                 : null
           }
+          now={elsewhere}
           token={route.page === "enrol" ? (route.path[0] ?? null) : null}
           onSignedIn={signedIn}
         />
