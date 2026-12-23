@@ -29,6 +29,8 @@ export interface PageProps {
   path: readonly string[];
   /** Reads the person again, after a change to their name, company, teams or roles. */
   refresh: () => Promise<void>;
+  /** Opens Ask the desk with this question already asked. */
+  onAsk: (question: string) => void;
 }
 
 export interface Page {

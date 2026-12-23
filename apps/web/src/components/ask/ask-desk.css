@@ -1,0 +1,440 @@
+/* Ask the desk: the button in the top bar, and what's inside its floating panel. The panel itself
+   is the Drawer in packages/ui. */
+
+.ask-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--lift);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.ask-pill:hover {
+  border-color: var(--line-3);
+  box-shadow: 0 8px 20px -14px rgb(16 23 22 / 45%);
+}
+
+.ask-tag {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--ink-2);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- What's in the panel ---------- */
+
+.ask-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ask-body p {
+  margin: 0;
+}
+
+.ask-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 20px;
+  text-align: center;
+}
+
+.ask-hero h3 {
+  margin: 14px 0 6px;
+  font: 400 1.5rem/1.3 var(--font-head);
+  letter-spacing: -0.02em;
+}
+
+.ask-hero h3 ~ h3 {
+  align-self: flex-start;
+  margin: 22px 0 6px;
+  color: var(--ink-3);
+  font: 500 0.8rem/1.4 var(--font-body);
+  letter-spacing: 0;
+}
+
+.ask-hero > p {
+  max-width: 34ch;
+  margin-bottom: 18px;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+
+.ask-hero > .loading {
+  margin: 18px 0 0;
+}
+
+.ask-hero > .notice {
+  width: 100%;
+  margin-top: 18px;
+  text-align: left;
+}
+
+.ask-chips,
+.ask-past {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ask-chips button {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.ask-chips button:not(:disabled):hover {
+  border-color: var(--line-3);
+  background: var(--bg-work);
+}
+
+.ask-chips button:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.ask-past {
+  gap: 4px;
+  text-align: left;
+}
+
+/* A long question takes one line here. */
+.ask-past li,
+.ask-past button {
+  max-width: 100%;
+}
+
+.ask-past button {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ask-bubble {
+  align-self: flex-start;
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  border-bottom-left-radius: 6px;
+  background: var(--soft);
+  font-size: 0.93rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ask-bubble.mine {
+  align-self: flex-end;
+  border-bottom-left-radius: 18px;
+  border-bottom-right-radius: 6px;
+  background: var(--black-3);
+  color: var(--bg);
+  white-space: pre-wrap;
+}
+
+.ask-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-work);
+  font-size: 0.87rem;
+  overflow-wrap: anywhere;
+  animation: ask-in 0.3s var(--ease) both;
+}
+
+.ask-step > span {
+  min-width: 0;
+}
+
+.ask-step svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ink-2);
+}
+
+.ask-step.done svg {
+  color: var(--good);
+}
+
+.ask-step.bad {
+  border-color: var(--bad-edge);
+  background: var(--bad-tint);
+}
+
+.ask-step.bad svg {
+  color: var(--bad);
+}
+
+@keyframes ask-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.ask-headline {
+  font: 400 1.08rem/1.35 var(--font-head);
+  letter-spacing: -0.01em;
+}
+
+.ask-points {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.ask-points li::marker {
+  color: var(--acc);
+}
+
+.ask-points strong {
+  font-weight: 600;
+}
+
+.ask-cite {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--info-tint);
+  color: var(--info);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-decoration: none;
+  vertical-align: 1px;
+}
+
+.ask-cite:hover {
+  background: var(--info-edge);
+}
+
+.ask-sources {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: 0.78rem;
+}
+
+.ask-sources a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ask-sources a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.ask-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 0.78rem;
+}
+
+.ask-body .ask-next {
+  margin-top: 10px;
+}
+
+.ask-next button {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ask-next button:hover {
+  border-color: var(--line-3);
+}
+
+/* What waits on the person. Nothing happens until its button is pressed. */
+.ask-confirm {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--warn-edge);
+  border-radius: 14px;
+  background: var(--warn-tint);
+}
+
+.ask-confirm ul {
+  display: grid;
+  gap: 4px;
+  margin: 2px 0;
+  padding-left: 18px;
+  font-size: 0.87rem;
+}
+
+.ask-confirm .muted {
+  color: var(--ink-2);
+}
+
+.ask-confirm label {
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.ask-confirm .actions {
+  margin-top: 6px;
+}
+
+.ask-working {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+
+.ask-took {
+  color: var(--ink-3);
+  font-size: 0.74rem;
+}
+
+/* ---------- The box to ask in ---------- */
+
+.drawer.floating .drawer-foot {
+  padding: 0;
+  border-top: 0;
+}
+
+.ask-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0 14px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--line-3);
+  border-radius: 16px;
+  background: var(--bg);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.25s;
+}
+
+.ask-form:focus-within {
+  border-color: var(--acc-d);
+  box-shadow:
+    0 0 0 1px var(--acc-d),
+    0 0 0 5px var(--acc-glow);
+}
+
+.ask-form textarea,
+.ask-form textarea:focus {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 0;
+  border: 0;
+  outline: none;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  resize: none;
+}
+
+.ask-form textarea::placeholder {
+  color: var(--ink-3);
+}
+
+.ask-send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--black-3);
+  color: var(--bg);
+  cursor: pointer;
+}
+
+.ask-send:disabled {
+  background: var(--soft);
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.ask-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 16px 14px;
+  color: var(--ink-3);
+  font-size: 0.74rem;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .ask-pill-label {
+    display: none;
+  }
+
+  .ask-pill {
+    padding-right: 10px;
+  }
+
+  /* 16px, so a phone doesn't zoom in on the box. */
+  .ask-form textarea,
+  .ask-form textarea:focus {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask-step {
+    animation: none;
+  }
+}

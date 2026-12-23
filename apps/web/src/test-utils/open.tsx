@@ -49,10 +49,12 @@ export function openApp(me: Me, fakes: Fakes = {}) {
   const onMe = vi.fn();
   const onSignedOut = vi.fn();
   const session = { testAccounts: () => Promise.resolve([]), me: () => Promise.resolve(me) };
+  const desk = { start: () => Promise.resolve({ asking: { open: true, says: null }, past: [] }) };
   const api = {
     settings: {},
     testing: {},
     ...fakes,
+    desk: { ...desk, ...fakes.desk },
     session: { ...session, ...fakes.session },
   } as unknown as Api;
   function Open() {
