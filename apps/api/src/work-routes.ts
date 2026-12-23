@@ -17,8 +17,10 @@ import { threatModelRoutes } from "./threat-model-routes.ts";
 import { decisionRoutes } from "./decision-routes.ts";
 import { deskRoutes } from "./desk-routes.ts";
 import { designRoutes } from "./design-routes.ts";
+import { designWriter } from "./draft-writer.ts";
 import { draftRoutes } from "./draft-routes.ts";
 import { templateRoutes } from "./template-routes.ts";
+import { modelName } from "./accuracy.ts";
 import { DesignRefused } from "./designs.ts";
 import type { FileStore } from "./files.ts";
 import { NoSuchRef, NotInstalled, TooManyCalls } from "./github.ts";
@@ -70,6 +72,8 @@ export interface WorkDeps {
   db: Db;
   files: FileStore;
   terms: ProviderTerms;
+  /** Whether a model writes for the people who submit designs, whatever answers the reviews. */
+  writingHelp: boolean;
   rules: RulesDeps;
   goLive: GoLiveDeps;
   /** The organisation's sign-in provider, or null when single sign-on isn't set up. */
@@ -212,7 +216,10 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     log("change", { ...(trace ? { trace } : {}), ...design, org: orgId, person, ...did });
   }
 
-  const homeFor = home(deps.db, config.DEMO && config.PRACTICE_ANSWERS);
+  const practice = config.DEMO && config.PRACTICE_ANSWERS;
+  /** The model that writes in a draft while the reviews run on rules in code. */
+  const writing = practice && config.WRITING_HELP ? modelName(designWriter().model) : null;
+  const homeFor = home(deps.db, practice, writing);
   on("GET", "/home", "home.read", async (c) => c.json(await homeFor(c.get("worker"))));
 
   on("POST", "/alerts/:id/handled", "alerts.handle", async (c) => {
@@ -235,14 +242,14 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   signInAgainRoute(on, workLogin);
   routes.use("/settings/*", settingsLimit);
   settingsRoutes(on, deps.db);
-  securityRoutes(on, config, deps);
+  securityRoutes(on, config, { ...deps, writing });
   gateRoutes(on, deps.db);
   goLiveRoutes(on, deps.goLive);
   portfolioRoutes(on, deps);
   rulesRoutes(on, deps.rules);
   standardsRoutes(on, deps.db, deps.rules);
   agentsRoutes(on, { db: deps.db, goLiveModel: deps.goLive.model });
-  modelsRoutes(on, { ...deps, practice: config.DEMO && config.PRACTICE_ANSWERS });
+  modelsRoutes(on, { ...deps, practice, writing });
 
   routes.onError((error, c) => {
     if (error instanceof BadBody || error instanceof Unreadable) {

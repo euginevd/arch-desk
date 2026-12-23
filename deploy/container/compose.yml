@@ -124,6 +124,8 @@ services:
       # The whole install is a demo. An older .env has LOCAL_SIGN_IN instead.
       DEMO: ${DEMO:-false}
       PRACTICE_ANSWERS: ${PRACTICE_ANSWERS:-false}
+      # With that on, a model still writes for the people who submit designs. It needs the key.
+      WRITING_HELP: ${WRITING_HELP:-false}
       LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
       DEMO_COMPANY: ${DEMO_COMPANY:-Reef Financial Group}
       DATABASE_URL: postgresql://${POSTGRES_USER:-desk}@db:5432/${POSTGRES_DB:-desk}
@@ -203,6 +205,8 @@ services:
       # In a demo, simple rules in code can answer instead of a model. It costs nothing.
       DEMO: ${DEMO:-false}
       PRACTICE_ANSWERS: ${PRACTICE_ANSWERS:-false}
+      # With that on, a model still writes for the people who submit designs. It needs the key.
+      WRITING_HELP: ${WRITING_HELP:-false}
       # Without a key, reviews can't start and the web app says why.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}

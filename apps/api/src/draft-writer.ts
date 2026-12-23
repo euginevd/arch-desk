@@ -1,5 +1,6 @@
 import {
   isThereOnce,
+  madeUp,
   numbersIn,
   OUTLINE,
   quoteIsIn,
@@ -55,8 +56,16 @@ const own = (name: string): Agent =>
 export const designWriter = () => own(DESIGN_WRITER);
 
 /** What the agent hands over. A section with no real quote behind it is turned down. */
-export const writtenSchema = (given: { wanted: readonly SectionId[]; words: string }) =>
-  z.strictObject({
+export const writtenSchema = (given: {
+  wanted: readonly SectionId[];
+  words: string;
+  /** What they just typed, which can be too short to look for in the rest. */
+  said?: string | null;
+  /** What Desk wrote before, which was checked the same way then. */
+  drafted?: string;
+}) => {
+  const known = `${given.words}\n${given.drafted ?? ""}`;
+  return z.strictObject({
     sections: z
       .array(
         z
@@ -74,11 +83,20 @@ export const writtenSchema = (given: { wanted: readonly SectionId[]; words: stri
                 message: "That section wasn't asked for",
               });
             }
-            if (!quoteIsIn(given.words, each.from)) {
+            if (!quoteIsIn(given.words, each.from) && each.from !== given.said?.trim()) {
               c.addIssue({
                 code: "custom",
                 path: ["from"],
                 message: "Copy the words exactly from the document or from what they said",
+              });
+            }
+            // A diagram's first line is Mermaid's own, not a name.
+            const made = madeUp(each.text.replace(/^\s*(flowchart|graph) [A-Z]{2}\b/gm, ""), known);
+            if (made.length) {
+              c.addIssue({
+                code: "custom",
+                path: ["text"],
+                message: `Nobody gave ${made.join(" or ")}. Ask for it, or leave it out`,
               });
             }
           }),
@@ -88,6 +106,7 @@ export const writtenSchema = (given: { wanted: readonly SectionId[]; words: stri
     /** One question, when something that matters is still missing. */
     ask: z.string().trim().min(1).max(300).nullable(),
   });
+};
 
 /** A change that settles a finding, or the question that has to be answered first. */
 export const fixSchema = (given: { document: string; said: string }) =>
@@ -426,6 +445,8 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
           output: writtenSchema({
             wanted,
             words: [document, ...said.map((each) => each.said), turn.said].join("\n\n"),
+            said: turn.said,
+            drafted: guesses.map((each) => each.text).join("\n\n"),
           }),
         });
       } catch (error) {
