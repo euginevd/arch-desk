@@ -7,7 +7,7 @@ import type {
 } from "@ai-sdk/provider";
 import type { Agent, LanguageModel } from "@arch-desk/engine";
 import type { NewFinding, Rule } from "@arch-desk/schemas";
-import type { Join, RaisedFinding } from "./answers.ts";
+import type { HandIn, Join, RaisedFinding } from "./answers.ts";
 import { ARCHITECTS, CHIEF } from "./team.ts";
 
 /** What the model was given: its prompt, and each named part of the work. */
@@ -86,6 +86,30 @@ export const found = (...findings: NewFinding[]) => ({
   noProblems: false,
 });
 
+/** An answer as an architect hands it in: a verdict on each rule it was given, then the findings. */
+export function handedIn(answer: unknown, rules: readonly string[]): unknown {
+  const { findings, tradeOffs = [] } = answer as { findings?: NewFinding[]; tradeOffs?: [] };
+  if (!findings || Object.hasOwn(answer as object, "rules")) return answer;
+  const broken = new Set(findings.map((each) => each.rule));
+  return {
+    rules: [...new Set([...rules, ...broken])].map((rule) => ({
+      rule,
+      words: "What the design says.",
+      verdict: broken.has(rule) ? ("broken" as const) : ("met" as const),
+    })),
+    findings: findings.map((each) => ({
+      ...each,
+      otherSide: "Nothing in the design answers it.",
+      stands: true,
+    })),
+    tradeOffs,
+  } satisfies HandIn;
+}
+
+/** The ids of the rules an agent was given. */
+const ruleIds = (given: Given) =>
+  [...given.part("rules").matchAll(/^([A-Z]+-\d+): /gm)].flatMap((found) => found[1] ?? []);
+
 /** A plan that gives every rule to everyone. */
 export const planFor = (rules: readonly Rule[]) => ({
   architects: ARCHITECTS.map((agent) => ({
@@ -141,7 +165,11 @@ export function standInTeam(rules: readonly Rule[], over: Record<string, Answers
     given.part("task").startsWith("Plan") ? planFor(rules) : joinByRule(given);
   const models = new Map<string, LanguageModel>();
   return (agent: Agent): LanguageModel => {
-    const answers = over[agent.name] ?? (agent.name === CHIEF ? chief : () => nothingWrong);
+    const own = over[agent.name] ?? (agent.name === CHIEF ? chief : () => nothingWrong);
+    const answers: Answers =
+      agent.name === CHIEF
+        ? own
+        : async (given, call) => handedIn(await own(given, call), ruleIds(given));
     const model = models.get(agent.name) ?? answering(answers, agent.model);
     models.set(agent.name, model);
     return model;

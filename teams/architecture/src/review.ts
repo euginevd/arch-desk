@@ -12,14 +12,15 @@ import {
 import type { Answer, Brief, Finding, Rule, Task } from "@arch-desk/schemas";
 import type { z } from "zod";
 import {
-  answerSchema,
   complete,
   type EarlierFinding,
+  handInSchema,
   type Join,
   joinSchema,
   type Plan,
   planSchema,
   type RaisedFinding,
+  toAnswer,
 } from "./answers.ts";
 import { type Drafted, draftFrom } from "./draft.ts";
 import {
@@ -93,7 +94,7 @@ export const ruleText = (rules: readonly Rule[]): string =>
     .join("\n\n");
 
 /** One architect's review of its part. The scoring uses it too, so both run the same thing. */
-export function reviewPart(given: {
+export async function reviewPart(given: {
   agent: Agent;
   name: Architect;
   design: ReviewedDesign;
@@ -103,13 +104,14 @@ export function reviewPart(given: {
   signal?: AbortSignal;
 }): Promise<AgentRun<Answer>> {
   const { agent, name, design, rules, focus, model, signal } = given;
-  return runAgent({
+  const run = await runAgent({
     agent,
     model,
     signal,
     input: { brief: focus, ...partsFor(name, design), rules: ruleText(rules) },
-    output: answerSchema({ rules, text: textFor(name, design) }),
+    output: handInSchema({ rules, text: textFor(name, design) }),
   });
+  return run.ok ? { ...run, answer: toAnswer(run.answer) } : run;
 }
 
 export async function reviewDesign(

@@ -12,14 +12,16 @@ import {
 import * as good from "@arch-desk/schemas/samples";
 import { describe, expect, it } from "vitest";
 import {
-  answerSchema,
+  type HandIn,
+  handInSchema,
+  toAnswer,
   architect,
   ARCHITECTS,
   READS,
   reviewDesign,
   type ReviewInput,
 } from "./index.ts";
-import { type Answers, found, joinByRule, nothingWrong, planFor, standInTeam } from "./testing.ts";
+import { type Answers, found, handedIn, joinByRule, planFor, standInTeam } from "./testing.ts";
 
 const rule = (id: string, over: Partial<Rule> = {}): Rule => ({
   id,
@@ -119,8 +121,8 @@ describe("from intake to a draft", () => {
       ["F-02", "STD-907", "medium"],
     ]);
     expect(out.findings[0]?.raisedBy).toEqual([
-      "domain-architect@1.0.0",
-      "security-architect@1.0.0",
+      "domain-architect@1.1.0",
+      "security-architect@1.1.0",
     ]);
     expect(out.findings[0]?.reasons.map((each) => each.why)).toEqual([
       "The law says so.",
@@ -265,18 +267,46 @@ describe("when an agent fails", () => {
     expect(ran).toEqual(["security-architect", "chief-architect"]);
   });
 
-  it("counts coming back with nothing as a failure, unless it says it found no problems", async () => {
+  it("counts coming back with no verdict on a rule as a failure", async () => {
     const out = await run({
-      "domain-architect": () => ({ ...nothingWrong, noProblems: false }),
+      "domain-architect": () => ({ rules: [], findings: [], tradeOffs: [] }),
     });
     expect(out).toMatchObject({ status: "stopped", gaps: [expect.stringContaining("domain")] });
   });
 });
 
 describe("what code checks", () => {
-  const refuse = (finding: NewFinding) =>
-    answerSchema({ rules: RULES, text: parts.data.text }).safeParse(found(finding)).error?.issues[0]
-      ?.message;
+  const ids = RULES.map((rule) => rule.id);
+  const handIn = (over: Partial<HandIn>, ...findings: NewFinding[]) =>
+    handInSchema({ rules: RULES, text: parts.data.text }).safeParse({
+      ...(handedIn(found(...findings), ids) as HandIn),
+      ...over,
+    });
+
+  it("wants a verdict on every rule, and a finding only for a broken one", () => {
+    const all = (verdict: "met" | "broken" | "not-said") =>
+      ids.map((rule) => ({ rule, words: "Nothing.", verdict }));
+    expect(handIn({ rules: all("met").slice(1) }).error?.issues[0]?.message).toContain("Missing");
+    expect(handIn({ rules: all("broken") }).error?.issues[0]?.message).toContain(
+      "write its finding",
+    );
+    expect(handIn({ rules: all("not-said") }, problem()).error?.issues[0]?.message).toContain(
+      "didn't mark",
+    );
+  });
+
+  it("leaves out a finding its own architect argued away, and says so", () => {
+    const handed = handedIn(found(problem()), ids) as HandIn;
+    const answer = toAnswer({
+      ...handed,
+      findings: handed.findings.map((each) => ({ ...each, stands: false })),
+    });
+    expect(answer).toMatchObject({ findings: [], noProblems: true });
+    expect(answer.checked).toContain("let go");
+    expect(toAnswer(handed).findings).toEqual([problem()]);
+  });
+
+  const refuse = (finding: NewFinding) => handIn({}, finding).error?.issues[0]?.message;
 
   it("refuses a rule it wasn't given, words that aren't there and a lowered level", () => {
     expect(refuse(problem())).toBeUndefined();

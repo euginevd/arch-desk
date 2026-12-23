@@ -7,6 +7,7 @@ import {
   type Level,
   Line,
   type NewFinding,
+  NewFindingSchema,
   Paragraph,
   type Rule,
   RuleIdSchema,
@@ -25,17 +26,70 @@ export interface RaisedFinding extends NewFinding {
   by: string;
 }
 
-/** One architect's answer, checked against the rules and the words it was given. */
-export function answerSchema(given: { rules: readonly Rule[]; text: string }): z.ZodType<Answer> {
+/**
+ * What an architect hands in: an answer for every rule it was given, then the findings. Going rule
+ * by rule makes it look for the design's own words before it calls anything a problem.
+ */
+const HandInSchema = z.strictObject({
+  rules: z.array(
+    z.strictObject({
+      rule: RuleIdSchema,
+      words: Paragraph.describe(
+        "The design's own words on what this rule asks for, copied. If there are none, say Nothing.",
+      ),
+      verdict: z
+        .enum(["met", "broken", "not-said"])
+        .describe(
+          "broken: the words, or a sum on the design's own numbers, show the design does what the rule forbids. not-said: what you were given is silent, or you'd have to guess.",
+        ),
+    }),
+  ),
+  findings: z
+    .array(
+      z.strictObject({
+        ...NewFindingSchema.shape,
+        otherSide: Paragraph.describe(
+          "The project team's best answer to this finding, using what the design says.",
+        ),
+        stands: z.boolean().describe("False when that answer holds, even in part."),
+      }),
+    )
+    .max(40),
+  tradeOffs: AnswerSchema.shape.tradeOffs,
+});
+export type HandIn = z.infer<typeof HandInSchema>;
+
+/** What one architect hands in, checked against the rules and the words it was given. */
+export function handInSchema(given: { rules: readonly Rule[]; text: string }): z.ZodType<HandIn> {
   const rules = new Map(given.rules.map((rule) => [rule.id, rule]));
-  return AnswerSchema.superRefine((answer, c) => {
-    answer.findings.forEach((finding, i) => {
+  return HandInSchema.superRefine((handIn, c) => {
+    const verdicts = new Map(handIn.rules.map((each) => [each.rule, each.verdict]));
+    const missing = [...rules.keys()].filter((id) => !verdicts.has(id));
+    if (missing.length) {
+      c.addIssue({
+        code: "custom",
+        path: ["rules"],
+        message: `Give a verdict on every rule. Missing: ${missing.join(", ")}.`,
+      });
+    }
+    for (const [id, verdict] of verdicts) {
+      if (verdict === "broken" && !handIn.findings.some((each) => each.rule === id)) {
+        c.addIssue({
+          code: "custom",
+          path: ["findings"],
+          message: `${id} is marked broken, so write its finding.`,
+        });
+      }
+    }
+    handIn.findings.forEach((finding, i) => {
       const say = (path: string, message: string) => {
         c.addIssue({ code: "custom", path: ["findings", i, path], message });
       };
       const rule = rules.get(finding.rule);
       if (!rule) {
         say("rule", `${finding.rule} isn't one of the rules you were given.`);
+      } else if (verdicts.get(rule.id) !== "broken") {
+        say("rule", `You didn't mark ${rule.id} broken, so it can't have a finding.`);
       } else if (rule.strength === "must" && finding.level !== "high") {
         say(
           "level",
@@ -49,6 +103,27 @@ export function answerSchema(given: { rules: readonly Rule[]; text: string }): z
         );
       }
     });
+  });
+}
+
+/** The answer the review keeps. A finding its own architect argued away is left out, and named. */
+export function toAnswer({ rules, findings, tradeOffs }: HandIn): Answer {
+  const kept = findings.filter((each) => each.stands);
+  const ids = (verdict: HandIn["rules"][number]["verdict"]) =>
+    rules.filter((each) => each.verdict === verdict).map((each) => each.rule);
+  const dropped = findings.filter((each) => !each.stands);
+  const [met, silent] = [ids("met"), ids("not-said")];
+  const checked = [
+    met.length ? `Met: ${met.join(", ")}.` : "",
+    kept.length ? `Broken: ${[...new Set(kept.map((each) => each.rule))].join(", ")}.` : "",
+    silent.length ? `The parts it read don't say: ${silent.join(", ")}.` : "",
+    ...dropped.map((each) => `Looked at and let go: ${each.rule}, ${each.title}.`),
+  ].filter(Boolean);
+  return AnswerSchema.parse({
+    findings: kept.map(({ otherSide: _, stands: __, ...finding }) => finding),
+    checked: checked.join(" ").slice(0, 4000) || "It had no rules to check.",
+    noProblems: kept.length === 0,
+    tradeOffs,
   });
 }
 

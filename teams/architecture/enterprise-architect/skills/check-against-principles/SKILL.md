@@ -9,6 +9,6 @@ For each one:
 2. Look in the summary and the systems for the place where it applies. If it doesn't apply, move on.
 3. Ask what the design actually does there, not what it says it values.
 4. If it clashes, quote the words that show the clash.
-5. If the summary and systems don't say, the answer may be in a part you don't have. Note it in "checked", and don't write a finding.
+5. If the summary and systems don't say, the answer may be in a part you don't have. The verdict is not said.
 
 Where software decides something about a person's money, rights or safety, find the step where a named person decides. A person who only hears about it after a complaint isn't deciding.

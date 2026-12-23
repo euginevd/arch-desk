@@ -78,7 +78,7 @@ describe("a design's review", () => {
     expect(decision?.record).toMatchObject({
       status: "draft",
       result: "send-back",
-      findings: [{ id: "F-01", rule: RULE.id, raisedBy: ["security-architect@1.0.0"] }],
+      findings: [{ id: "F-01", rule: RULE.id, raisedBy: ["security-architect@1.1.0"] }],
       versions: { rules: good.review.rules, models: [expect.any(String)] },
     });
     expect(decision?.record.versions.agents).toHaveLength(5);
