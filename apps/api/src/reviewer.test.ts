@@ -9,13 +9,14 @@ import type { Home } from "./home.ts";
 import { testDb } from "./testing.ts";
 import { workCaller } from "./testing-work.ts";
 
-const DEMO = loadConfig({
-  ENVIRONMENT: "aws",
+const SEEDED = loadConfig({
+  ENVIRONMENT: "local",
   SESSION_KEY: "s".repeat(64),
   DATA_KEY: "k".repeat(64),
   WEB_ORIGINS: "https://desk.example.org",
   DATABASE_URL: "postgres://not-used-in-tests",
-  DEMO: "true",
+  LOCAL_SIGN_IN: "true",
+  SEED_DEMO: "true",
 });
 const [NOAH, ALEX, SAM] = ["p-noah", "p-alex", "p-tom"] as const;
 
@@ -24,7 +25,7 @@ let call: ReturnType<typeof workCaller>;
 beforeEach(async () => {
   db = await testDb();
   call = workCaller(db);
-  await startDemo(DEMO, db, memoryStore());
+  await startDemo(SEEDED, db, memoryStore());
 });
 afterEach(() => db.close());
 

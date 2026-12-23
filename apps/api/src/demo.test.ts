@@ -34,6 +34,11 @@ const BASE = {
   DATABASE_URL: "postgres://not-used-in-tests",
 };
 const DEMO = loadConfig({ ...BASE, DEMO: "true" });
+/** What the automated checks run on: made-up designs at every stage. */
+const SEEDED = loadConfig({
+  ...{ ...BASE, ENVIRONMENT: "local" },
+  ...{ LOCAL_SIGN_IN: "true", SEED_DEMO: "true" },
+});
 
 let db: Db;
 beforeEach(async () => {
@@ -49,12 +54,41 @@ describe("a real install", () => {
     for (const name of ["LOCAL_SIGN_IN", "SEED_DEMO"]) {
       expect(() => loadConfig({ ...BASE, [name]: "true" })).toThrow(new RegExp(name));
     }
-    expect(DEMO).toMatchObject({ LOCAL_SIGN_IN: true, SEED_DEMO: true });
+    expect(DEMO).toMatchObject({ LOCAL_SIGN_IN: true, SEED_DEMO: false });
     expect(loadConfig({ ...BASE, DEMO: "" })).toMatchObject({
       DEMO: false,
       LOCAL_SIGN_IN: false,
       SEED_DEMO: false,
     });
+  });
+
+  it("never lets made-up designs into an install people use", () => {
+    const local = { ...BASE, ENVIRONMENT: "local", SEED_DEMO: "true" };
+    expect(() => loadConfig({ ...local, DEMO: "true" })).toThrow(/SEED_DEMO/);
+  });
+
+  it("starts empty as a demo: one person for each portal, and nothing else", async () => {
+    const fresh = pglite();
+    await migrate(fresh);
+    await startDemo(DEMO, fresh, memoryStore());
+    // Again, as every start does.
+    await startDemo(DEMO, fresh, memoryStore());
+    const { rows } = await fresh.query<{ name: string; roles: string[] }>(
+      `SELECT p.name, array_agg(r.role) AS roles FROM people p
+         JOIN person_roles r ON r.person_id = p.id GROUP BY p.name ORDER BY p.name`,
+    );
+    expect(rows).toEqual([
+      { name: "Alex Reid", roles: ["named_architect"] },
+      { name: "Jordan Lee", roles: ["administrator"] },
+      { name: "Sam Rivera", roles: ["project_team"] },
+    ]);
+    const on = await fresh.query("SELECT feature FROM org_features");
+    expect(on.rows).toEqual([{ feature: "architecture-team" }]);
+    for (const table of ["designs", "rules_versions", "reviews", "ai_systems", "audit_log"]) {
+      const { rows: found } = await fresh.query(`SELECT 1 FROM ${table}`);
+      expect(found, table).toHaveLength(0);
+    }
+    await fresh.close();
   });
 
   it("starts on an older version's database, which had a second made-up organisation", async () => {
@@ -94,7 +128,7 @@ describe("the one-click sign-in", () => {
   const ORIGIN = "http://localhost:5173";
   const config = loadConfig({ ...BASE, ENVIRONMENT: "local", WEB_ORIGINS: ORIGIN, DEMO: "true" });
   const open = async () => {
-    await startDemo({ ...config, DEMO_COMPANY: "Acme Bank" }, db, memoryStore());
+    await startDemo({ ...config, SEED_DEMO: true, DEMO_COMPANY: "Acme Bank" }, db, memoryStore());
     const app = createApp(config, db, null, null, memoryStore());
     const list = async () =>
       (await (await app.request("/api/work/test-accounts")).json()) as {
@@ -137,7 +171,7 @@ describe("the one-click sign-in", () => {
 });
 
 describe("the demo's data", () => {
-  const load = () => startDemo(DEMO, db, memoryStore());
+  const load = () => startDemo(SEEDED, db, memoryStore());
 
   it("fills the board and Home for each role", async () => {
     await load();
@@ -349,7 +383,7 @@ describe("the demo's data", () => {
       await count("rules_versions"),
     ];
     await load();
-    await startDemo(DEMO, db, memoryStore());
+    await startDemo(SEEDED, db, memoryStore());
     expect([
       await count("designs"),
       await count("audit_log"),
