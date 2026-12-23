@@ -6,7 +6,6 @@ import {
   Field,
   Input,
   LevelBadge,
-  Panel,
   Select,
   Textarea,
 } from "@arch-desk/ui";
@@ -122,7 +121,8 @@ export function MissDialog({ api, page, reviewId, onClose, onDone }: MissDialogP
 export function Misses({ misses }: { misses: readonly Miss[] }) {
   if (!misses.length) return null;
   return (
-    <Panel title="What the agents missed" className="misses">
+    <section className="misses" aria-labelledby="misses">
+      <h3 id="misses">What the agents missed</h3>
       <p className="muted small">
         Each one can become a test design, so the same mistake is caught next time. The file holds
         this real design: rewrite it as made-up before it goes into a repo.
@@ -142,6 +142,6 @@ export function Misses({ misses }: { misses: readonly Miss[] }) {
           </li>
         ))}
       </ul>
-    </Panel>
+    </section>
   );
 }

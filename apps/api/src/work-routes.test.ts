@@ -48,7 +48,7 @@ afterAll(() => gh.close());
 let db: Db;
 beforeEach(async () => {
   db = await testDb();
-  // A second team, so there's someone whose designs Tom can't see.
+  // A second team, so there's someone whose designs Sam can't see.
   await db.query(
     "INSERT INTO people (id, name, email) VALUES ('p-ana', 'Ana Silva', 'ana@example.org')",
   );
@@ -137,6 +137,7 @@ describe("the five roles", () => {
   // Written out from docs/security.md 2, not read from the code, so a change has to be made twice.
   const ALLOWED: Record<string, Role[]> = {
     "GET /home": [...ROLES],
+    "GET /messages": ["project_team"],
     "POST /alerts/:id/handled": ["administrator"],
     "GET /designs": ["project_team", "named_architect"],
     "POST /designs": ["project_team"],
@@ -168,10 +169,13 @@ describe("the five roles", () => {
     "GET /misses": ["named_architect"],
     "GET /misses/:id/export": ["named_architect"],
     "GET /audit": ["risk_audit", "administrator"],
+    "GET /audit/filters": ["risk_audit", "administrator"],
+    "GET /audit/export": ["risk_audit", "administrator"],
+    "GET /security": ["administrator"],
     "GET /rules": ["rules_owner", "administrator"],
     "PUT /rules/connection": ["administrator"],
     "POST /rules/sync": ["rules_owner", "administrator"],
-    "GET /rules/published": ["project_team", "named_architect", "rules_owner"],
+    "GET /rules/published": ["project_team", "named_architect", "rules_owner", "administrator"],
     "GET /rules/versions/:number": ["rules_owner", "administrator"],
     "GET /rules/versions/:number/diff": ["rules_owner", "administrator"],
     "GET /rules/versions/:number/changes": ["rules_owner", "administrator"],
@@ -242,8 +246,8 @@ describe("the five roles", () => {
         "POST /testing/reviews/:id/sign",
       ].map((route) => [route, ["named_architect"] as Role[]]),
     ),
-    "GET /standards": ["project_team", "named_architect", "rules_owner"],
-    "GET /standards/:rule": ["project_team", "named_architect", "rules_owner"],
+    "GET /standards": ["project_team", "named_architect", "rules_owner", "administrator"],
+    "GET /standards/:rule": ["project_team", "named_architect", "rules_owner", "administrator"],
     "GET /agents": ["named_architect", "administrator"],
     "GET /models": ["administrator"],
     "PUT /models/choice": ["administrator"],

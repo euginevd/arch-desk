@@ -1,35 +1,13 @@
-import {
-  AssistantMark,
-  Badge,
-  Button,
-  Drawer,
-  ErrorNotice,
-  LevelBadge,
-  LinkButton,
-  StatusBadge,
-} from "@arch-desk/ui";
+import { Button, Drawer, ErrorNotice, LevelBadge, LinkButton, StatusBadge } from "@arch-desk/ui";
 import { useState } from "react";
-import type { DesignFinding, Evidence, ReviewApi, ReviewedDesign } from "../../api";
+import type { DesignFinding, ReviewApi, ReviewedDesign } from "../../api";
 import { useChange } from "../../use-loaded";
 import { day } from "../../when";
+import { AgentIcon } from "../../components/AgentIcon";
+import { EvidenceWords, RuleLink } from "./FindingList";
 import { AcceptForm, FixedForm, MarkForm } from "./FindingForms";
 import { Questions } from "./Questions";
 import { agentLabel, agentList, at, type May } from "./words";
-
-/** Quoted from the design, or worked out by the agent. The label is always there. */
-function EvidenceWords({ evidence }: { evidence: Evidence }) {
-  return evidence.kind === "quoted" ? (
-    <>
-      <Badge tone="accent">Quoted from the design</Badge>
-      <q>{evidence.quote}</q>
-    </>
-  ) : (
-    <>
-      <Badge>Worked out by the agent</Badge>
-      <span>{evidence.reasoning}</span>
-    </>
-  );
-}
 
 function Claim({
   finding,
@@ -69,20 +47,36 @@ function Claim({
   );
 }
 
-type Doing = "fixed" | "accept" | "ask" | "mark";
+export type Doing = "fixed" | "accept" | "ask" | "mark";
 
 interface FindingPanelProps {
   api: ReviewApi;
   page: ReviewedDesign;
   finding: DesignFinding;
   may: May;
+  /** What it opens ready to do. */
+  start?: Doing | undefined;
+  /** Whether this person can open the standards. */
+  rules: boolean;
+  /** Shows its words in the design. Left out where they show already. */
+  onShow?: (() => void) | undefined;
   onClose: () => void;
   onChanged: (says: string) => Promise<void>;
 }
 
 /** One finding, beside the part of the design it's about. */
-export function FindingPanel({ api, page, finding, may, onClose, onChanged }: FindingPanelProps) {
-  const [doing, setDoing] = useState<Doing | null>(null);
+export function FindingPanel({
+  api,
+  page,
+  finding,
+  may,
+  start,
+  rules,
+  onShow,
+  onClose,
+  onChanged,
+}: FindingPanelProps) {
+  const [doing, setDoing] = useState<Doing | null>(start ?? null);
   const change = useChange();
   const { review, decision } = page;
   const { ruleIs, exception, reasons, mark, provisional } = finding;
@@ -109,7 +103,7 @@ export function FindingPanel({ api, page, finding, may, onClose, onChanged }: Fi
   return (
     <Drawer
       title={agentList(finding.raisedBy)}
-      mark={<AssistantMark size={24} />}
+      mark={<AgentIcon agent={finding.raisedBy[0]?.split("@")[0] ?? ""} />}
       onClose={onClose}
     >
       <div className="finding">
@@ -131,13 +125,19 @@ export function FindingPanel({ api, page, finding, may, onClose, onChanged }: Fi
           <dt>Evidence</dt>
           <dd className="evidence">
             <EvidenceWords evidence={finding.evidence} />
+            {onShow && (
+              <LinkButton className="small" onClick={onShow}>
+                See it in the design
+              </LinkButton>
+            )}
           </dd>
-          <dt>Rule</dt>
+          <dt>Standard</dt>
           <dd>
-            {finding.rule}
+            <RuleLink finding={finding} link={rules} />
             {ruleIs && (
               <>
-                , {ruleIs.name} ({ruleIs.strength})<small className="muted">{ruleIs.text}</small>
+                {" "}
+                ({ruleIs.strength})<small className="muted">{ruleIs.text}</small>
               </>
             )}
           </dd>

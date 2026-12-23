@@ -1,0 +1,205 @@
+/* The Requester portal's first page: one column, with the ask box in the middle of it. */
+
+.hello {
+  width: 100%;
+  max-width: 768px;
+  margin: auto;
+}
+
+.hello h1 {
+  margin-top: 16px;
+  font-size: clamp(2.6rem, 3.6vw, 3.4rem);
+}
+
+.hello-line {
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 1.1rem;
+}
+
+.hello-news {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 22px;
+  padding: 13px 16px 13px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+
+.hello-news:hover {
+  border-color: var(--acc-edge);
+}
+
+.hello-news > svg:first-child {
+  flex: none;
+  box-sizing: content-box;
+  padding: 9px;
+  border-radius: 11px;
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+.hello-news b,
+.hello-ideas a,
+.hello-ideas button {
+  font-weight: 500;
+}
+
+.hello-news small {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--text-label);
+}
+
+.hello-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+  white-space: nowrap;
+}
+
+.hello .ask {
+  margin: 26px 0 16px;
+}
+
+.hello-ideas,
+.glance {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hello-ideas button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.hello-ideas button:hover,
+.glance a:hover {
+  border-color: var(--acc-edge);
+}
+
+.hello-ideas svg {
+  flex: none;
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.hello h2 {
+  margin: 34px 0 10px;
+  color: var(--ink-3);
+  font: 500 var(--text-label) var(--font-body);
+}
+
+.glance a {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  height: 100%;
+  min-height: 132px;
+  padding: 15px 17px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+
+.glance-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.glance-label svg:last-child {
+  margin-left: auto;
+}
+
+.glance b {
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.glance small {
+  color: var(--ink-3);
+  font-size: var(--text-label);
+}
+
+.glance .strip {
+  margin-top: 6px;
+}
+
+@media (width <= 720px) {
+  .hello-ideas,
+  .glance {
+    grid-template-columns: 1fr;
+  }
+
+  .glance a {
+    min-height: 0;
+  }
+}
+
+/* A small laptop: the whole page fits under the menu. */
+@media (width > 720px) and (height <= 820px) {
+  .hello h1 {
+    margin-top: 10px;
+    font-size: 2.5rem;
+  }
+
+  .hello-line {
+    margin-top: 4px;
+  }
+
+  .hello-news {
+    margin-top: 14px;
+    padding-block: 9px;
+  }
+
+  .hello .ask {
+    margin: 16px 0 12px;
+    padding-block: 12px 12px;
+  }
+
+  .hello .ask textarea {
+    min-height: 44px;
+  }
+
+  .hello h2 {
+    margin: 18px 0 8px;
+  }
+
+  .hello-ideas button {
+    padding-block: 9px;
+  }
+
+  .glance a {
+    min-height: 108px;
+    padding-block: 11px;
+  }
+}

@@ -1,6 +1,7 @@
 import { type ComponentType, type ReactNode, useRef } from "react";
 import { classes } from "./classes";
-import { Logo } from "./Logo";
+import { Footer } from "./Footer";
+import { Logo, LogoTile } from "./Logo";
 import { useCurrentInView } from "./useCurrentInView";
 
 export interface NavItem {
@@ -19,6 +20,10 @@ interface AppShellProps {
   nav?: readonly NavItem[];
   /** The id of the open page. */
   current?: string;
+  /** Under the name: which part of the app is open. */
+  portal?: ReactNode;
+  /** Finds anything by its name. */
+  search?: ReactNode;
   /** Beside the logo: which workspace is open. The menu then takes its own row. */
   workspace?: ReactNode;
   /** The button that opens the assistant. */
@@ -28,12 +33,14 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-/** Every page's frame: the menu bar across the top, and the page under it. */
+/** Every page's frame: the menu bar across the top, the page, and the footer under the first screen. */
 export function AppShell({
   home,
   navLabel = "Main",
   nav = [],
   current,
+  portal,
+  search,
   workspace,
   assistant,
   user,
@@ -48,9 +55,21 @@ export function AppShell({
       </a>
       <header className="topbar">
         <div className={classes("topbar-in", workspace && nav.length > 0 && "two-rows")}>
-          <a className="brand" href={home} aria-label="arch-desk home">
-            <Logo />
-          </a>
+          {portal ? (
+            <div className="brand logo">
+              <a href={home} aria-label="arch-desk home">
+                <LogoTile />
+              </a>
+              <span className="logo-words">
+                <span className="logo-name">arch-desk</span>
+                {portal}
+              </span>
+            </div>
+          ) : (
+            <a className="brand" href={home} aria-label="arch-desk home">
+              <Logo />
+            </a>
+          )}
           {workspace}
           {nav.length > 0 && (
             <nav className="topnav" ref={menu} aria-label={navLabel}>
@@ -66,6 +85,7 @@ export function AppShell({
               </ul>
             </nav>
           )}
+          {search}
           {(assistant || user) && (
             <div className="topbar-right">
               {assistant}
@@ -77,6 +97,7 @@ export function AppShell({
       <main className="workspace" id="main" tabIndex={-1}>
         {children}
       </main>
+      <Footer />
     </div>
   );
 }

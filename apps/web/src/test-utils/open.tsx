@@ -6,10 +6,10 @@ import { Workspace } from "../components/Workspace";
 import { useRoute } from "../route";
 
 const NAMES: Record<Role, string> = {
-  project_team: "Tom Walsh",
+  project_team: "Sam Rivera",
   named_architect: "Alex Reid",
   rules_owner: "Mei Tanaka",
-  risk_audit: "Sam Okafor",
+  risk_audit: "Nia Okafor",
   administrator: "Jordan Lee",
 };
 
@@ -18,8 +18,8 @@ export function someone(role: Role, over: Partial<Me> = {}): Me {
   const name = NAMES[role];
   return {
     name,
-    email: `${name.split(" ")[0]?.toLowerCase() ?? ""}@health-assist.example`,
-    workspace: "Health Assist (sample)",
+    email: `${name.split(" ")[0]?.toLowerCase() ?? ""}@demo.example`,
+    workspace: "Sample company",
     logo: null,
     roles: [role],
     teams: role === "project_team" ? [{ id: "claims", name: "Claims" }] : [],
@@ -60,13 +60,17 @@ export function openApp(me: Me, fakes: Fakes = {}) {
     testing: {},
     models: {},
     home: { get: loading },
+    messages: { list: loading },
     designs: { list: loading },
     review: { open: loading },
     decisions: { list: loading, filters: loading, exceptions: loading, trail: loading },
     agents: { teams: loading },
     rules: { standards: loading, rule: loading, setUp: loading },
     ...fakes,
-    settings: { retention: loading, ...fakes.settings },
+    settings: {
+      ...{ retention: loading, security: loading, audit: loading, auditFilters: loading },
+      ...fakes.settings,
+    },
     desk: { ...desk, ...fakes.desk },
     session: { ...session, ...fakes.session },
   } as unknown as Api;

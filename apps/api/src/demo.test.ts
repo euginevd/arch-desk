@@ -13,7 +13,7 @@ import type { Home } from "./home.ts";
 import { claim } from "./jobs.ts";
 import { migrate } from "./db.ts";
 import { rules } from "./rules.ts";
-import { OLD_DEMO_ORG } from "./seed.ts";
+import { OLD_DEMO_ORG, seedDemo } from "./seed.ts";
 import { pglite, testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 import { workCaller } from "./testing-work.ts";
@@ -121,6 +121,90 @@ describe("the demo's data", () => {
     expect((await homeOf("p-sam")).riskAudit?.newlySigned).toHaveLength(2);
     const log = (await call("p-sam", "GET", "/audit")).text;
     expect(log).toContain("Loaded the demo's made-up designs");
+  });
+
+  it("gives an older demo the company's new name, and its people their new addresses", async () => {
+    await load();
+    await db.query("UPDATE organisations SET name = 'Health Assist (sample)'");
+    await db.query("UPDATE people SET email = 'sam@health-assist.example' WHERE id = 'p-tom'");
+    await seedDemo(db, "Example Bank");
+    const org = await db.query("SELECT name FROM organisations");
+    const tom = await db.query("SELECT email FROM people WHERE id = 'p-tom'");
+    expect([org.rows, tom.rows]).toEqual([
+      [{ name: "Example Bank" }],
+      [{ email: "sam@demo.example" }],
+    ]);
+    // A name someone chose is kept.
+    await seedDemo(db, "Another name");
+    expect((await db.query("SELECT name FROM organisations")).rows).toEqual([
+      { name: "Example Bank" },
+    ]);
+  });
+
+  /** Puts back the names two people had in demos before they changed. */
+  const asBefore = async () => {
+    // Tom's first: Sam Rivera has the address Sam Okafor had.
+    await db.query(
+      "UPDATE people SET name = 'Tom Walsh', email = 'tom@demo.example' WHERE id = 'p-tom'",
+    );
+    await db.query(
+      "UPDATE people SET name = 'Sam Okafor', email = 'sam@demo.example' WHERE id = 'p-sam'",
+    );
+  };
+  const everyone = async () =>
+    (await db.query<{ id: string }>("SELECT * FROM people ORDER BY id")).rows;
+  const nameAndEmail = async (id: string) =>
+    (await db.query("SELECT name, email FROM people WHERE id = $1", [id])).rows[0];
+
+  it("gives an older demo's people their new names, and keeps their work", async () => {
+    await load();
+    const call = workCaller(db);
+    const now = await everyone();
+    const work = async () => [
+      (await call("p-tom", "GET", "/designs")).body,
+      (await call("p-sam", "GET", "/decisions")).body,
+      await count("design_versions WHERE submitted_by = 'p-tom'"),
+      await count("person_roles"),
+      await count("project_team_members"),
+      await count("audit_log"),
+    ];
+    const before = await work();
+    expect(before[2]).toBeGreaterThan(0);
+    await asBefore();
+    expect(await everyone()).not.toEqual(now);
+
+    await load();
+    expect(await nameAndEmail("p-tom")).toEqual({ name: "Sam Rivera", email: "sam@demo.example" });
+    expect(await nameAndEmail("p-sam")).toEqual({ name: "Nia Okafor", email: "nia@demo.example" });
+    expect(await everyone()).toEqual(now);
+    expect(await work()).toEqual(before);
+
+    // Starting again changes nothing more.
+    await load();
+    expect(await everyone()).toEqual(now);
+    expect(await work()).toEqual(before);
+  });
+
+  it("starts on an older demo from before the addresses changed too", async () => {
+    await load();
+    const now = await everyone();
+    await asBefore();
+    await db.query("UPDATE people SET email = replace(email, '@demo.', '@health-assist.')");
+    await load();
+    expect(await everyone()).toEqual(now);
+  });
+
+  it("keeps a name someone chose, and still starts when an address is taken", async () => {
+    await load();
+    await asBefore();
+    // Someone renamed the person who has the address Tom would take.
+    await db.query("UPDATE people SET name = 'Samuel Okafor' WHERE id = 'p-sam'");
+    await load();
+    expect(await nameAndEmail("p-sam")).toEqual({
+      name: "Samuel Okafor",
+      email: "sam@demo.example",
+    });
+    expect(await nameAndEmail("p-tom")).toEqual({ name: "Tom Walsh", email: "tom@demo.example" });
   });
 
   it("loads once, however often the server starts", async () => {

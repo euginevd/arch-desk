@@ -1,0 +1,11 @@
+# 0046. Give each kind of person a portal
+
+**Status:** agreed, 23 December 2026
+
+## Decision
+
+It's still one web app. It has three portals: Requester, Architect and Admin. Each has its own sign-in page, first page and short menu ([Experience 2](../experience.md#2-portals-and-menus)). Roles still decide what a person can do, and the server checks them.
+
+## Why
+
+One menu for everyone showed people work that wasn't theirs. Now each person sees only what they came to do.

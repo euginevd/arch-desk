@@ -1,0 +1,59 @@
+import {
+  Bot,
+  Building2,
+  ClipboardCheck,
+  Coins,
+  Compass,
+  Cpu,
+  FlaskConical,
+  LayoutGrid,
+  type LucideIcon,
+  Map as MapIcon,
+  PencilRuler,
+  Route,
+  Scale,
+  Shapes,
+  ShieldCheck,
+  TriangleAlert,
+  Wrench,
+} from "lucide-react";
+
+/** One icon each, for all three teams. The project page's picture uses the same set. */
+const ICONS: Partial<Record<string, LucideIcon>> = {
+  "chief-architect": Compass,
+  "enterprise-architect": Building2,
+  "domain-architect": Shapes,
+  "solution-architect": PencilRuler,
+  "security-architect": ShieldCheck,
+  "lead-analyst": ClipboardCheck,
+  "test-analyst": FlaskConical,
+  "remediation-analyst": Wrench,
+  "compliance-analyst": Scale,
+  "risk-analyst": TriangleAlert,
+  "lead-planner": MapIcon,
+  "application-planner": LayoutGrid,
+  "technology-planner": Cpu,
+  "cost-planner": Coins,
+  "roadmap-planner": Route,
+};
+
+interface AgentIconProps {
+  /** The agent's name, such as "chief-architect". One with no icon of its own gets a plain robot. */
+  agent: string;
+  large?: boolean;
+  /** Its team isn't built or switched on yet, so it's drawn lighter. */
+  coming?: boolean;
+}
+
+/** An agent's icon. The agent's name is always written beside it, so this is only a picture. */
+export function AgentIcon({ agent, large, coming }: AgentIconProps) {
+  const Icon = ICONS[agent] ?? Bot;
+  return (
+    <span
+      className={["agent-icon", large && "large", coming && "coming"].filter(Boolean).join(" ")}
+      aria-hidden="true"
+    >
+      <Icon strokeWidth={1.7} />
+    </span>
+  );
+}

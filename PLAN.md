@@ -13,7 +13,7 @@ This page says what's built today, what's still planned and the order of work.
 | Rules | The organisation's own, read from its Git repo, connected and published in the web app | Rules from other places |
 | Decision | A drafted decision record for each design. Go, go with conditions or no-go for an AI system. Signed records are locked | A plan for the whole organisation |
 | Sign-in | Passkeys, five roles checked by the server, and a demo with one-click sign-in. Single sign-on with Microsoft Entra ID, as code | A try on a real tenant |
-| Web app | One app, where a person's role decides what they see, with Ask the desk and a demo | A Portfolio page |
+| Web app | One app with a portal for project teams, one for architects and one for administrators, with Ask the desk and a demo | A Portfolio page |
 | Coding agents | The same design review as skills, tested in Claude Code | Testing in Codex and Grok Build |
 | Engine | Its own container, with 10 reviews side by side | More kinds of review |
 | Where it runs | One machine, with Docker, daily tested backups and a version to go back to | The organisation's own cloud too |

@@ -36,11 +36,17 @@ export async function clickThrough(web: string, log = (l: string) => console.log
     await p.getByRole("navigation", { name: "Main" }).waitFor();
   };
   const tab = (name: string) => page.getByRole("tab", { name }).click();
+  const menuIs = async (p: Page, items: string) => {
+    const links = p.getByRole("navigation", { name: "Main" }).getByRole("link");
+    return (await links.allInnerTexts()).map((each) => each.trim()).join() === items;
+  };
   const long = { timeout: 60_000 };
 
   try {
     await signIn(page, "named-architect");
-    await page.getByRole("link", { name: "Go-live testing" }).click();
+    check(await menuIs(page, "Today,Designs"), "an architect's menu is their own");
+    // Go-live testing is off the menu until the Assurance Team is built. Its address still works.
+    await page.goto(`${web}/#/testing`);
     await page.getByRole("button", { name: "Start review" }).click();
     await page.waitForURL(/#\/testing\/reviews\/[0-9a-f-]{36}$/, long);
     const id = page.url().split("/").at(-1) ?? "";
@@ -106,31 +112,35 @@ export async function clickThrough(web: string, log = (l: string) => console.log
     const hash = createHash("sha256").update(bytes).digest("hex");
     check(hash === recorded, "the pack download matches the hash on the page");
 
-    // A project team sees the signed decision, and downloads the same pack.
-    const other = await browser.newContext({ acceptDownloads: true });
-    const team = await other.newPage();
+    // A project team has its own portal, with no page for go-live testing yet. It may still
+    // download the same pack.
+    const team = await (await browser.newContext()).newPage();
     await signIn(team, "project-team");
+    check(await menuIs(team, "Home,Messages,Designs"), "a project team's menu is its own");
     await team.goto(`${web}/#/testing/reviews/${id}`);
-    await team.getByRole("tab", { name: "Decision" }).click();
-    const theirs = team.getByRole("link", { name: "Download the evidence pack" });
-    await theirs.waitFor(long);
-    const [again] = await Promise.all([team.waitForEvent("download"), theirs.click()]);
+    await team.getByRole("heading", { name: "There's no page here" }).waitFor();
+    const theirs = await team.request.get(`${web}/api/work/testing/reviews/${id}/pack`);
     const same = createHash("sha256")
-      .update(await readFile(await again.path()))
+      .update(await theirs.body())
       .digest("hex");
-    check(same === recorded, "the project team downloads the same pack");
+    check(theirs.ok() && same === recorded, "the project team downloads the same pack");
 
     // An administrator runs the workspace, and sees no designs or tests.
     const admin = await (await browser.newContext()).newPage();
     await signIn(admin, "administrator");
-    const items = await admin.getByRole("navigation", { name: "Main" }).innerText();
-    check(items.split(/\s*\n\s*/).join() === "Home,Agents", "an administrator's menu is their own");
+    check(
+      await menuIs(admin, "Overview,Agents,Standards,Security,Audit"),
+      "an administrator's menu is their own",
+    );
     await admin.getByRole("link", { name: "Settings", exact: true }).click();
     await admin.getByRole("textbox", { name: "Company name" }).fill("Harbour Health");
     await admin.getByRole("button", { name: "Save" }).first().click();
     await admin.locator(".who-detail", { hasText: "Harbour Health" }).waitFor();
     check(true, "a new company name shows at the top right");
-    await admin.getByRole("link", { name: "Audit log" }).click();
+    await admin
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Audit" })
+      .click();
     await admin
       .getByText(/Harbour Health/)
       .nth(1)

@@ -70,7 +70,7 @@ export const aTrail = (over: Partial<Trail> = {}): Trail => ({
     version: 2,
     sha256: "e".repeat(64),
     projectTeam: "Claims",
-    submittedBy: "Tom Walsh",
+    submittedBy: "Sam Rivera",
     submittedAt: "2026-12-17T01:00:00Z",
   },
   rules: { source: "example-org/rules", version: 3, commit: "b".repeat(40) },

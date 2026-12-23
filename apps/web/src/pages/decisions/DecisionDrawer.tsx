@@ -14,9 +14,13 @@ import { decisionPackUrl, decisionThreatModelUrl, type DecisionsApi, type Trail 
 import { href } from "../../route";
 import { useLoaded } from "../../use-loaded";
 import { day, when } from "../../when";
+import { agentLabel } from "../design/words";
 import { count, DaysLeft, ResultBadge, STATUS } from "./words";
 
 const by = (ref: string) => `By the ${(ref.split("@")[0] ?? ref).replaceAll("-", " ")}`;
+
+/** "security-architect@1.1.0" as "Security architect 1.1.0". */
+const agentAt = (ref: string) => `${agentLabel(ref)} ${ref.split("@")[1] ?? ""}`.trim();
 
 /** What happened to it, oldest first. */
 function steps(trail: Trail) {
@@ -141,7 +145,7 @@ function Record({ trail, opensDesigns }: { trail: Trail; opensDesigns: boolean }
             {rules.commit && <small className="mono">{rules.commit.slice(0, 12)}</small>}
           </dd>
           <dt>Agents</dt>
-          <dd>{trail.agents.join(", ")}</dd>
+          <dd>{trail.agents.map(agentAt).join(", ")}</dd>
           <dt>Models</dt>
           <dd>{trail.models.join(", ")}</dd>
           <dt>Design</dt>

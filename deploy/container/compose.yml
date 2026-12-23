@@ -143,6 +143,7 @@ services:
       DEMO: ${DEMO:-false}
       LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
       SEED_DEMO: ${SEED_DEMO:-false}
+      DEMO_COMPANY: ${DEMO_COMPANY:-Reef Financial Group}
       DATABASE_URL: postgresql://${POSTGRES_USER:-desk}@postgres:5432/${POSTGRES_DB:-desk}
       PGPASSWORD_FILE: /run/secrets/database-password
       SESSION_KEY_FILE: /run/secrets/session-key
@@ -259,7 +260,7 @@ services:
     ports:
       - "127.0.0.1:${WEB_PORT:-5173}:8080"
 
-  # The project page: what ArcVault desk is, the method, the modules and the way in.
+  # The project page: what arch-desk is, in one screen, and the way in.
   home:
     <<: *locked
     build:

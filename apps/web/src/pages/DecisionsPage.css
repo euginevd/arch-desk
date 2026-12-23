@@ -6,37 +6,11 @@
   align-items: center;
   gap: 6px 10px;
   min-height: 38px;
-  margin: 10px 0 8px;
+  margin: 0 0 8px;
 }
 
 .dec-head h2 {
   font-size: 1rem;
-}
-
-.dec-count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: var(--radius-pill);
-  background: var(--acc-d);
-  color: var(--bg);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.dec-head .dec-end {
-  margin-left: auto;
-}
-
-.exceptions {
-  margin: 6px 6px 22px;
-  padding-block: 8px;
-}
-
-.exceptions .rows li:last-child {
-  padding-bottom: 11px;
 }
 
 .dec-badges {
@@ -52,14 +26,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin-bottom: 12px;
+  margin: 28px 0 12px;
 }
 
 .register-tabs {
   display: flex;
   flex-wrap: wrap;
+  flex: 1;
   gap: 6px;
-  width: 100%;
 }
 
 .register-tabs .tab[aria-pressed="true"] {
@@ -79,86 +53,85 @@
 }
 
 .register-filters .input {
-  flex: 1 1 170px;
-  width: auto;
   min-width: 0;
   font-size: var(--text-control);
 }
 
 .register-filters input.input {
-  flex-basis: 230px;
+  width: 260px;
 }
 
-/* ---------- The register ---------- */
-
-.register {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--bg);
-}
-
-.register li + li {
-  border-top: 1px solid var(--line-2);
-}
-
-.register-row {
+.register-picks {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 110px 190px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+/* ---------- The register, in the same rows as Today ---------- */
+
+.work-row.dec-row {
+  grid-template-columns: 92px minmax(0, 1fr) minmax(0, 260px) 210px;
+}
+
+.dec-who {
+  display: flex;
   align-items: center;
-  gap: 4px 16px;
-  padding: 13px 20px;
-  text-decoration: none;
-}
-
-.register-row:hover {
-  background: var(--bg-hover);
-}
-
-.register-row:focus-visible {
-  outline-offset: -3px;
-}
-
-.register-row > span {
+  gap: 12px;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
-.register-row small {
-  display: block;
-  color: var(--ink-2);
-  font-size: var(--text-label);
+.dec-who > span:last-child {
+  display: grid;
 }
 
-.register-row b {
-  font-weight: 500;
+.dec-who .person-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-width: 1.5px;
 }
 
-.register-row .dec-badges {
+.dec-who .person-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dec-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.dec-row .dec-badges {
   margin-top: 5px;
 }
 
 /* Grey, but still easy to read. */
-.register-row.old {
+.dec-row.old {
   color: var(--ink-3);
 }
 
 @media (max-width: 760px) {
-  .register-row {
+  .work-row.dec-row {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding: 13px 16px;
   }
 
-  .register-row > :nth-child(1),
-  .register-row > :nth-child(2) {
+  .dec-row .dec-result {
+    grid-area: 1 / 2;
+  }
+
+  .dec-row .dec-who {
     grid-column: 1 / -1;
   }
 
-  .register-filters .input {
-    flex-basis: calc(50% - 5px);
+  .register-filters input.input {
+    flex: 1;
+    width: auto;
   }
 
-  .register-filters input.input {
+  .register-tabs {
     flex-basis: 100%;
   }
 }

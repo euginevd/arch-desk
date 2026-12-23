@@ -2,7 +2,8 @@
  * node scripts/e2e/accessibility.ts     (npm run build first)
  *
  * NFR-06, WCAG 2.2 level AA. It opens every page of the demo in a real browser, at a laptop's size
- * and a phone's, and on each one:
+ * and a phone's: each portal's sign-in page, then each portal's pages as the person who works there.
+ * On each one it:
  * - runs axe-core's rules for levels A and AA, and its best practice for landmarks and headings
  * - checks that nothing scrolls sideways at 320 pixels wide (1.4.10)
  * - goes through the page with the Tab key, and checks that focus moves on, shows, and isn't under
@@ -20,11 +21,7 @@ import { createApp } from "../../apps/api/src/app.ts";
 import { loadConfig } from "../../apps/api/src/config.ts";
 import { loadDemoWork } from "../../apps/api/src/demo.ts";
 import { memoryStore } from "../../apps/api/src/files.ts";
-import { createLoop } from "../../apps/api/src/loop.ts";
 import { testDb } from "../../apps/api/src/testing.ts";
-import { threatModelWriter } from "../../apps/api/src/threat-model-jobs.ts";
-import { THREAT_MODEL } from "../../apps/api/src/threat-models.ts";
-import { standInTeam } from "../../teams/architecture/src/testing.ts";
 
 const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -32,16 +29,54 @@ const API_PORT = Number(process.env.E2E_API_PORT ?? 8134);
 const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 5234);
 const WEB = `http://localhost:${String(WEB_PORT)}`;
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
-const SETTINGS = ["workspace", "teams", "people", "model", "rules", "audit"];
-const PAGES = [
-  "home",
-  "designs",
-  ...["1", "2", "3", "4", "5", "6"].map((n) => `designs/D-000${n}`),
-  "decisions",
-  "standards",
-  "agents",
-  "testing",
-  ...SETTINGS.map((each) => `settings/${each}`),
+const SETTINGS = ["workspace", "teams", "people", "model"];
+
+interface Person {
+  /** For the lines this prints. */
+  name: string;
+  /** Their portal's sign-in page, and the button on it. */
+  door?: { page: string; button: RegExp };
+  /** Someone with no button there: the demo account to sign in as. */
+  account?: string;
+  /** Their pages. A design's or a decision's is found from the server, which only lists theirs. */
+  pages: string[];
+  lists?: { from: string; page: string }[];
+  /** What opens over a page. */
+  over?: (page: Page) => Promise<void>;
+}
+const PEOPLE: Person[] = [
+  {
+    name: "requester",
+    door: { page: "requester", button: /^Try as Sam/ },
+    pages: ["requester", "messages", "requests", "standards", "passkeys"],
+    lists: [{ from: "designs", page: "requests" }],
+    over: search,
+  },
+  {
+    name: "architect",
+    door: { page: "home", button: /^Try as Alex/ },
+    pages: ["home", "designs", "decisions", "standards", "testing"],
+    lists: [
+      { from: "designs", page: "designs" },
+      { from: "decisions", page: "decisions" },
+    ],
+    over: signingAndDesk,
+  },
+  {
+    name: "administrator",
+    door: { page: "overview", button: /^Try as Jordan/ },
+    pages: [
+      ...["overview", "agents", "standards", "standards/connection", "security", "audit"],
+      ...SETTINGS.map((each) => `settings/${each}`),
+    ],
+  },
+  { name: "rules owner", account: "rules-owner", pages: ["standards", "standards/connection"] },
+  {
+    name: "risk and audit",
+    account: "risk-audit",
+    pages: ["audit", "decisions"],
+  },
+  { name: "every role", account: "demo-user", pages: [], over: portalMenu },
 ];
 
 const db = await testDb();
@@ -70,14 +105,6 @@ const web = await preview({
     strictPort: true,
     proxy: { "/api": `http://127.0.0.1:${String(API_PORT)}` },
   },
-});
-// Starts when a page needs what an agent writes. A stand-in answers.
-const engine = createLoop({
-  db,
-  handlers: { [THREAT_MODEL]: threatModelWriter({ modelsFor: () => standInTeam([]) }) },
-  hasModel: true,
-  pollMs: 50,
-  log: () => undefined,
 });
 
 interface Broken {
@@ -123,14 +150,16 @@ async function keyboard(page: Page, where: string) {
       const box = el.getBoundingClientRect();
       const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
       const top = document.elementFromPoint(x, y);
-      const ring = [el, el.parentElement, el.closest("label")].some((each) => {
-        if (!each) return false;
-        const style = getComputedStyle(each);
-        return (
-          (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
-          style.boxShadow !== "none"
+      // A button that covers its whole card draws its ring there, with ::after.
+      const shows = (style: CSSStyleDeclaration) =>
+        (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
+        style.boxShadow !== "none";
+      const cover = getComputedStyle(el, "::after");
+      const ring =
+        (cover.content !== "none" && shows(cover)) ||
+        [el, el.parentElement, el.closest("label")].some(
+          (each) => !!each && shows(getComputedStyle(each)),
         );
-      });
       return {
         n: String(all.indexOf(el)),
         html: el.outerHTML.slice(0, 120),
@@ -151,60 +180,114 @@ async function keyboard(page: Page, where: string) {
   problems.push(`${where}: Tab never came to the end`);
 }
 
-const browser = await chromium.launch();
-try {
-  const page = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
-  const sizes = [
-    ["laptop", 1440, 900],
-    ["phone", 390, 844],
-  ] as const;
-  const look = async (where: string) => {
-    for (const [name, width, height] of sizes) {
-      await page.setViewportSize({ width, height });
-      await axe(page, `${where} (${name})`);
-    }
-    await page.setViewportSize({ width: 320, height: 800 });
-    const over = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    if (over > 0) problems.push(`${where}: ${String(over)} pixels too wide at 320`);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await keyboard(page, where);
-  };
-  await page.goto(WEB);
-  await page.getByRole("button", { name: "Continue as Casey" }).waitFor();
-  await look("sign-in");
-  await page.getByRole("button", { name: "Continue as Casey" }).click();
-  await page.getByRole("navigation", { name: "Main" }).waitFor();
-  for (const each of PAGES) {
-    await page.goto(`${WEB}/#/${each}`);
-    await page.locator("main h1").first().waitFor();
-    await page.waitForLoadState("networkidle");
-    await look(each);
+const SIZES = [
+  ["laptop", 1440, 900],
+  ["phone", 390, 844],
+] as const;
+async function look(page: Page, where: string) {
+  for (const [name, width, height] of SIZES) {
+    await page.setViewportSize({ width, height });
+    await axe(page, `${where} (${name})`);
   }
-  // What opens over a page.
+  await page.setViewportSize({ width: 320, height: 800 });
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  if (over > 0) problems.push(`${where}: ${String(over)} pixels too wide at 320`);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await keyboard(page, where);
+}
+
+async function search(page: Page) {
+  await page.goto(`${WEB}/#/requester`);
+  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("dialog", { name: "Search" }).waitFor();
+  await axe(page, "search (laptop)");
+}
+/** The design that waits for a signature: the form, each tab, and one finding open beside it. */
+async function signingAndDesk(page: Page) {
   await page.goto(`${WEB}/#/designs/D-0006`);
-  await page.getByRole("button", { name: "Review and sign" }).click();
+  await page.getByRole("textbox", { name: "Your reasons" }).waitFor();
+  const tabs = page.getByRole("main").getByRole("tab");
+  for (const tab of await tabs.all()) {
+    await tab.click();
+    await axe(page, `signing, ${await tab.innerText()} (laptop)`);
+  }
+  await tabs.first().click();
+  await page.getByRole("tabpanel").getByRole("button").first().click();
   await page.getByRole("dialog").waitFor();
-  await axe(page, "signing (laptop)");
+  await axe(page, "one finding (laptop)");
   await page.keyboard.press("Escape");
   await page.getByRole("dialog").waitFor({ state: "detached" });
-  await page.getByRole("button", { name: /^Ask the desk/ }).click();
+  await page.getByRole("banner").first().getByRole("button", { name: /Desk/i }).click();
   await page.waitForTimeout(400);
   await axe(page, "Ask the desk (laptop)");
-  await page.keyboard.press("Escape");
+}
+async function portalMenu(page: Page) {
+  await page.goto(`${WEB}/#/home`);
+  await page.getByRole("button", { name: "Architect portal" }).click();
+  await page.getByRole("list", { name: "Portals" }).waitFor();
+  await axe(page, "the portal menu (laptop)");
+}
 
-  // A design with its threat model written, and everything in it open.
-  engine.start();
-  await page.goto(`${WEB}/#/designs`);
-  await page.goto(`${WEB}/#/designs/D-0006`);
-  await page.getByRole("button", { name: "Ask for a threat model" }).click();
-  await page.getByRole("list", { name: /^Threats/ }).waitFor();
-  for (const each of await page.locator(".threat-model summary").all()) await each.click();
-  await look("threat model");
+/** Signs in: at their portal's own page, checking that page too, or straight through the API. */
+async function signIn(page: Page, { name, door, account }: Person) {
+  if (door) {
+    await page.goto(`${WEB}/#/${door.page}`);
+    const button = page.getByRole("button", { name: door.button });
+    await button.waitFor();
+    await look(page, `sign-in, ${name}`);
+    await button.click();
+  } else {
+    const res = await page.request.post(`${WEB}/api/work/test-sign-in`, {
+      data: { account },
+      headers: { origin: WEB },
+    });
+    if (!res.ok()) throw new Error(`sign in as ${name}: ${String(res.status())}`);
+    await page.goto(WEB);
+  }
+  await page.getByRole("navigation", { name: "Main" }).waitFor();
+}
+
+const browser = await chromium.launch();
+try {
+  for (const person of PEOPLE) {
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await signIn(page, person);
+    const pages = [...person.pages];
+    for (const list of person.lists ?? []) {
+      const found = (await (await page.request.get(`${WEB}/api/work/${list.from}`)).json()) as {
+        id: string;
+      }[];
+      if (!found.length) problems.push(`${person.name}: no ${list.from} to open`);
+      pages.push(...found.map(({ id }) => `${list.page}/${id}`));
+    }
+    for (const each of pages) {
+      const where = `${each}, ${person.name}`;
+      // Only what's after the # changes, so a blank page comes between. Else this would look at the
+      // last page, or at one that's still loading.
+      await page.goto("about:blank");
+      await page.goto(`${WEB}/#/${each}`);
+      const title = page.locator("main h1").first();
+      await title.waitFor();
+      await page.waitForLoadState("networkidle");
+      await page.waitForFunction(() => !document.querySelector("main .loading, main .skeleton"));
+      // A page that sends them somewhere else, or isn't theirs, would pass without being looked at.
+      if (!page.url().endsWith(`#/${each}`) || /no page here/.test(await title.innerText())) {
+        problems.push(`${where}: didn't open`);
+        continue;
+      }
+      await look(page, where);
+    }
+    // What's missing is one more problem, so the ones found already are still listed.
+    await person.over?.(page).catch((caught: unknown) => {
+      problems.push(
+        `${person.name}: ${(caught as Error).message.split("\n").slice(0, 4).join(" ")}`,
+      );
+    });
+    await context.close();
+  }
 } finally {
   await browser.close();
-  await engine.close(0);
   await web.close();
   server.close();
   await db.close();

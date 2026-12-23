@@ -37,11 +37,11 @@ const LEE: Account = {
   username: "lee@example.org",
   roles: ["project_team"],
 };
-/** Shares an email with Tom, who's already here. */
-const TOM: Account = {
+/** Shares an email with Sam, who's already here. */
+const SAM: Account = {
   oid: "aaaaaaaa-0000-0000-0000-000000000003",
-  name: "Tom Walsh",
-  username: "tom@health-assist.example",
+  name: "Sam Rivera",
+  username: "sam@demo.example",
   roles: ["administrator"],
 };
 const NOBODY: Account = {
@@ -58,7 +58,7 @@ const closing: (() => Promise<void>)[] = [];
 const stand = async (options: Partial<Parameters<typeof fakeProvider>[0]> = {}) => {
   const made = await fakeProvider({
     redirectUri: BACK,
-    accounts: structuredClone([NOOR, LEE, TOM, NOBODY]),
+    accounts: structuredClone([NOOR, LEE, SAM, NOBODY]),
     ...options,
   });
   closing.push(() => made.close());
@@ -264,7 +264,7 @@ describe("a work login", () => {
     expect(await b.me()).toMatchObject({ name: "Noor Haddad-Lim", email: "noor.lim@example.org" });
     expect(await idOf(NOOR)).toBe(id);
     // An email someone else here has stays theirs.
-    noor.username = "alex@health-assist.example";
+    noor.username = "alex@demo.example";
     await b.signIn(NOOR);
     expect(await b.me()).toMatchObject({ email: "noor.lim@example.org" });
   });
@@ -502,7 +502,7 @@ describe("someone who's already here", () => {
 
   it("is never matched by email", async () => {
     const b = browser();
-    expect(await b.signIn(TOM)).toBe("/#/sign-in/email-taken");
+    expect(await b.signIn(SAM)).toBe("/#/sign-in/email-taken");
     expect(await findWorker(db, "p-tom")).toMatchObject({ roles: ["project_team"] });
     expect(await b.me()).toBeNull();
   });
@@ -516,10 +516,10 @@ describe("someone who's already here", () => {
     );
     const { token } = await link("p-tom");
     const b = browser();
-    expect(await b.signIn(TOM, "/sso/start", { token })).toBe("/#/signed-in");
-    expect(await idOf(TOM)).toBe("p-tom");
+    expect(await b.signIn(SAM, "/sso/start", { token })).toBe("/#/signed-in");
+    expect(await idOf(SAM)).toBe("p-tom");
     // They're the same person here, with the provider's roles, and the passkey is gone.
-    expect(await b.me()).toMatchObject({ name: "Tom Walsh", roles: ["administrator"] });
+    expect(await b.me()).toMatchObject({ name: "Sam Rivera", roles: ["administrator"] });
     expect((await db.query("SELECT 1 FROM passkeys")).rows).toHaveLength(0);
     expect((await b.send("/sso/start", { body: { token } })).status).toBe(404);
     expect((await log()).find((each) => each.action === "person.link")).toMatchObject({
@@ -530,7 +530,7 @@ describe("someone who's already here", () => {
     expect((await b.send("/passkeys/link", { body: {} })).status).toBe(409);
     const jordan = await asPerson("p-jordan");
     expect((await jordan.send("/settings/people/p-tom/link", { body: {} })).status).toBe(409);
-    expect(await enrol(db, { email: "tom@health-assist.example" })).toMatchObject({
+    expect(await enrol(db, { email: "sam@demo.example" })).toMatchObject({
       problem: expect.stringContaining("work login") as string,
     });
   });
@@ -542,7 +542,7 @@ describe("someone who's already here", () => {
     await browser().signIn(NOOR);
     expect(await b.signIn(NOOR, "/sso/start", { token })).toBe("/#/sign-in/already-linked");
     expect((await b.send("/enrol/check", { body: { token } })).status).toBe(200);
-    const twice = await provider.pick((await b.start("/sso/start", { token })).url, TOM.oid);
+    const twice = await provider.pick((await b.start("/sso/start", { token })).url, SAM.oid);
     await db.query("UPDATE enrolments SET used_at = now()");
     expect(await b.land(twice)).toBe("/#/sign-in/link-used");
     expect(await findWorker(db, "p-tom")).toMatchObject({ workLogin: false });
@@ -555,7 +555,7 @@ describe("someone who's already here", () => {
     const noor = browser();
     await noor.signIn(NOOR);
     const { token } = await link("p-jordan");
-    expect(await browser().signIn(TOM, "/sso/start", { token })).toBe(
+    expect(await browser().signIn(SAM, "/sso/start", { token })).toBe(
       "/#/sign-in/last-administrator",
     );
     const removed = await noor.app.request("/api/work/settings/people/p-jordan", {
