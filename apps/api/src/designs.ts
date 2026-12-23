@@ -83,11 +83,6 @@ const hasConditions = (issued: string | null) =>
   issued !== null &&
   (JSON.parse(issued) as { result?: string }).result === "approve-with-conditions";
 
-/** Whether a signed record came with conditions. It's sealed in the database, so SQL can't look. */
-const hasConditions = (issued: string | null) =>
-  issued !== null &&
-  (JSON.parse(issued) as { result?: string }).result === "approve-with-conditions";
-
 /** What an architect handed over, as the review keeps it. */
 export interface Handed extends HandedOver {
   /** How many findings it had. The findings themselves go once the draft replaces them. */
