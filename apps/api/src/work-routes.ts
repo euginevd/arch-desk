@@ -32,7 +32,15 @@ import { modelsRoutes } from "./models-routes.ts";
 import { ownPasskeyRoutes, publicPasskeyRoutes } from "./passkeys.ts";
 import { portfolioRoutes } from "./portfolio-routes.ts";
 import type { ProviderTerms } from "./provider-terms.ts";
-import { type Action, allowed, ARCHITECTURE, can, type Worker } from "./roles.ts";
+import {
+  type Action,
+  allowed,
+  ARCHITECTURE,
+  can,
+  type Role,
+  ROLE_WORDS,
+  type Worker,
+} from "./roles.ts";
 import { rulesRoutes, standardsRoutes } from "./rules-routes.ts";
 import type { RulesDeps } from "./rules.ts";
 import { endSession, hasEnded, readSessionClaims, signSession } from "./session.ts";
@@ -264,14 +272,20 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   return { routes, listed };
 }
 
+/** What someone does here, for under their name. It's only words: their roles decide what they can do. */
+const jobOf = (id: string, roles: readonly Role[], config: Config) =>
+  (config.LOCAL_SIGN_IN && TEST_ACCOUNTS.find((each) => each.personId === id)?.label) ||
+  roles.map((role) => ROLE_WORDS[role].name).join(", ");
+
 /** What the web app knows about the person. `can` decides what it shows, and never what's allowed. */
 const me = (
-  { name, email, orgName, roles, teams, features, logo, workLogin }: Worker,
+  { id, name, email, orgName, roles, teams, features, logo, workLogin }: Worker,
   config: Config,
 ) => ({
   name,
   email,
   workspace: orgName,
+  job: jobOf(id, roles, config),
   logo: logo && `${WORK.prefix}/workspace/logo?v=${logo.slice(0, 12)}`,
   roles,
   teams,

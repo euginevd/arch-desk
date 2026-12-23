@@ -1,10 +1,13 @@
 import { Avatar, useEscape } from "@arch-desk/ui";
+import { KeyRound, LayoutGrid, LibraryBig, LogOut } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Me, SessionApi } from "../api";
 import { PROJECT_URL } from "../local";
-import { LIBRARY } from "../menu";
+import { LIBRARY, PASSKEYS } from "../menu";
 import { href } from "../route";
-import { WorkspaceTile } from "./WorkspaceTile";
+
+const ICON = { size: 18, strokeWidth: 1.6, "aria-hidden": true } as const;
 
 interface PersonMenuProps {
   api: SessionApi;
@@ -44,6 +47,34 @@ export function PersonMenu({ api, me, onSignedOut }: PersonMenuProps) {
     };
   }, [open, close]);
 
+  // The arrow keys, Home and End go through the rows. From the button, Down opens it at the first.
+  useEffect(() => {
+    const menu = box.current;
+    if (!menu) return;
+    const move = (event: KeyboardEvent) => {
+      if (!open && event.key === "ArrowDown") {
+        flushSync(() => {
+          setOpen(true);
+        });
+      } else if (!open) return;
+      const rows = [...menu.querySelectorAll<HTMLElement>("[data-row]")];
+      const at = rows.findIndex((row) => row === document.activeElement);
+      const to = {
+        ArrowDown: at + 1,
+        ArrowUp: at < 0 ? rows.length - 1 : at - 1,
+        Home: 0,
+        End: rows.length - 1,
+      }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      rows[(to + rows.length) % rows.length]?.focus();
+    };
+    menu.addEventListener("keydown", move);
+    return () => {
+      menu.removeEventListener("keydown", move);
+    };
+  }, [open]);
+
   async function signOut() {
     setBusy(true);
     try {
@@ -74,42 +105,46 @@ export function PersonMenu({ api, me, onSignedOut }: PersonMenuProps) {
       {open && (
         <section className="person-menu" id="person-menu" aria-label="You and your workspace">
           <div className="person-menu-head">
-            <WorkspaceTile name={me.workspace} logo={me.logo} />
+            <Avatar name={me.name} />
             <span>
-              <b>{me.workspace}</b>
-              {me.can.includes("workspace.manage") && (
-                <a href={href("settings", "workspace")} onClick={close}>
-                  Workspace settings
-                </a>
-              )}
+              <b>{me.name}</b>
+              <span>{me.job}</span>
+              <span>
+                {me.logo && <img src={me.logo} alt="" />}
+                {me.workspace}
+              </span>
             </span>
           </div>
-          <div className="person-menu-links">
+          <div className="person-menu-rows">
             {LIBRARY.shows(me) && (
-              <a href={href(LIBRARY.id)} onClick={close}>
+              <a data-row href={href(LIBRARY.id)} onClick={close}>
+                <LibraryBig {...ICON} />
                 {LIBRARY.label}
               </a>
             )}
-            <a href={PROJECT_URL}>All portals</a>
+            <a data-row href={PROJECT_URL}>
+              <LayoutGrid {...ICON} />
+              All portals
+            </a>
+          </div>
+          <div className="person-menu-rows">
             {me.workLogin ? (
-              <span className="muted small">Signed in with your work login</span>
+              <p>
+                <KeyRound {...ICON} />
+                Signed in with your work login
+              </p>
             ) : (
-              <a href={href("passkeys")} onClick={close}>
-                Your passkeys
+              <a data-row href={href(PASSKEYS.id)} onClick={close}>
+                <KeyRound {...ICON} />
+                {PASSKEYS.label}
               </a>
             )}
-          </div>
-          <div className="person-menu-foot">
-            <button
-              type="button"
-              className="link-button"
-              disabled={busy}
-              onClick={() => void signOut()}
-            >
+            <button data-row type="button" disabled={busy} onClick={() => void signOut()}>
+              <LogOut {...ICON} />
               Sign out
             </button>
-            {me.version && <small>arch-desk {me.version}</small>}
           </div>
+          {me.version && <small className="person-menu-version">arch-desk {me.version}</small>}
         </section>
       )}
     </div>

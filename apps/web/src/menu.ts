@@ -226,9 +226,9 @@ export const SETTINGS: Page = {
   shows: (me) => sectionsFor(me).length > 0,
   Page: SettingsPage,
 };
-const PASSKEYS: Page = {
+export const PASSKEYS: Page = {
   id: "passkeys",
-  label: "Your passkeys",
+  label: "Manage passkeys",
   portals: ["requester", "architect", "admin"],
   bar: [],
   // Someone with a work login has none.
@@ -239,7 +239,7 @@ const PASSKEYS: Page = {
 /** Everything a design is checked against, to read. It's under a person's name, not on a menu. */
 export const LIBRARY: Page = {
   id: "library",
-  label: "Library",
+  label: "Architecture library",
   portals: ["requester", "architect", "admin"],
   bar: [],
   shows: can("rules.read"),
