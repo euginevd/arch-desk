@@ -109,3 +109,17 @@ it("asks the desk an idea, and tells someone on no team who can help", async () 
   await user.click(screen.getByRole("button", { name: "What's our standard for cloud hosting?" }));
   expect(await screen.findByRole("complementary", { name: "Ask the desk" })).toBeVisible();
 });
+
+it("says when a condition of an approval needs evidence, and opens the design to add it", async () => {
+  const design = signed({ id: "D-0001", name: "Lending policy search" });
+  const owed: TeamTask = {
+    ...task,
+    ...{ kind: "condition", design: { id: design.id, name: design.name } },
+    title: "Add more evidence for 1 condition",
+  };
+  open({ waiting: [owed], designs: [design] });
+  const link = await screen.findByRole("link", {
+    name: /Condition of approval.*Lending policy search: add more evidence for 1 condition/,
+  });
+  expect(link).toHaveAttribute("href", "#/requests/D-0001");
+});

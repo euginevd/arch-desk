@@ -148,6 +148,7 @@ const KIND: Record<TeamTask["kind"], string> = {
   "add-parts": "Information needed",
   "fix-asked": "Fix requested",
   "go-live": "Go-live",
+  condition: "Condition of approval",
 };
 
 /** The most serious thing the team has to do. */

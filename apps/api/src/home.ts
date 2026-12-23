@@ -5,7 +5,7 @@ import { comments } from "./comments.ts";
 import { conversation, type TeamAsks } from "./conversation.ts";
 import type { Db } from "./db.ts";
 import { type DesignSummary, designs, type ExceptionView, type Handed } from "./designs.ts";
-import { type ConditionView, followUp, type Pattern } from "./follow-up.ts";
+import { type ConditionView, followUp, type Pattern, SOON_DAYS } from "./follow-up.ts";
 import { register, type RegisterRow } from "./register.ts";
 import { type GoLiveRow, goLivePages } from "./go-live-pages.ts";
 import { can, reviews, type Worker } from "./roles.ts";
@@ -18,7 +18,7 @@ import { rules, type RulesVersionSummary } from "./rules.ts";
 
 /** One thing waiting on a project team. */
 export interface TeamTask {
-  kind: "add-parts" | "sent-back" | "open-findings" | "fix-asked" | "go-live";
+  kind: "add-parts" | "sent-back" | "open-findings" | "fix-asked" | "go-live" | "condition";
   design: { id: string; name: string };
   /** What to do, such as "Add a diagram". */
   title: string;
@@ -258,6 +258,41 @@ export function home(db: Db, practice = false, writing: string | null = null) {
     return [...tasks, ...asked].sort((a, b) => Date.parse(b.since) - Date.parse(a.since));
   }
 
+  /**
+   * Conditions of an approval that need the team's evidence, one task for each design: an architect
+   * asked for more, or there's none yet and it's due within two weeks. A later one can wait.
+   */
+  async function conditionTasks(orgId: string, own: readonly DesignSummary[]) {
+    const owed = (await followUp(db).conditions(orgId)).filter(({ evidence, state }) => {
+      const last = evidence.at(-1)?.kind;
+      return state !== "done" && (last ? last === "more" : state !== "later");
+    });
+    return own.flatMap(({ id, name }): TeamTask[] => {
+      // The late ones are first, then the ones due soonest.
+      const all = owed.filter((each) => each.design.id === id);
+      const [first] = all;
+      if (!first) return [];
+      const asked = first.evidence.at(-1);
+      const { daysLeft, text, dueOn, signedBy } = first;
+      const due =
+        daysLeft < 0
+          ? `${count(-daysLeft, "day")} overdue`
+          : daysLeft
+            ? `Due in ${count(daysLeft, "day")}`
+            : "Due today";
+      return [
+        {
+          kind: "condition",
+          design: { id, name },
+          title: `Add ${asked ? "more " : ""}evidence for ${count(all.length, "condition")}`,
+          detail: asked ? `${asked.by} needs more: ${asked.note}` : `${due}: ${text}`,
+          from: asked?.by ?? signedBy,
+          ...since(asked?.at ?? new Date(Date.parse(dueOn) - SOON_DAYS * DAY_MS).toISOString()),
+        },
+      ];
+    });
+  }
+
   /** What go-live is waiting for from a project team. */
   const goLiveTasks = (rows: readonly GoLiveRow[], own: readonly DesignSummary[]): TeamTask[] =>
     rows
@@ -396,18 +431,20 @@ export function home(db: Db, practice = false, writing: string | null = null) {
     const own = all.filter((each) => teamIds.includes(each.team.id));
     const live =
       sees && worker.features.includes("assurance-team") ? await goLivePages(db).rows(worker) : [];
-    const [waiting, architect, versions, signed, administrator, finished] = await Promise.all([
-      has("project_team") ? teamTasks(orgId, own, teamIds) : null,
-      reviewing ? architectHome(worker, all, live) : null,
-      has("rules_owner") ? rules(db).versions(orgId) : null,
-      has("risk_audit") ? register(db).signed(orgId, NEWLY_SIGNED) : null,
-      has("administrator") ? administratorHome(db, orgId, practice, writing) : null,
-      sees ? justFinished(orgId, teamsSeen(worker)) : [],
-    ]);
+    const [waiting, conditions, architect, versions, signed, administrator, finished] =
+      await Promise.all([
+        has("project_team") ? teamTasks(orgId, own, teamIds) : null,
+        has("project_team") ? conditionTasks(orgId, own) : [],
+        reviewing ? architectHome(worker, all, live) : null,
+        has("rules_owner") ? rules(db).versions(orgId) : null,
+        has("risk_audit") ? register(db).signed(orgId, NEWLY_SIGNED) : null,
+        has("administrator") ? administratorHome(db, orgId, practice, writing) : null,
+        sees ? justFinished(orgId, teamsSeen(worker)) : [],
+      ]);
     const inUse = versions?.find((each) => each.status === "published")?.number ?? 0;
     return {
       projectTeam: waiting && {
-        waiting: [...waiting, ...goLiveTasks(live, own)].sort(
+        waiting: [...waiting, ...conditions, ...goLiveTasks(live, own)].sort(
           (a, b) => Date.parse(b.since) - Date.parse(a.since),
         ),
         designs: own,
