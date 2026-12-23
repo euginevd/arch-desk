@@ -251,14 +251,14 @@ function Form({
   const { blocks } = decision;
   const blocked = result !== "send-back" && blocks.length > 0;
 
-  const useTheirs = () => {
+  const takeTheirs = () => {
     setWords(wordsOf(says));
     setSaved(says);
     setBase(decision.revision);
     setError(null);
   };
   // Accepting a finding moves the draft on too. With nothing typed, the new one just shows.
-  if (decision.revision > base && !dirty && !busy) useTheirs();
+  if (decision.revision > base && !dirty && !busy) takeTheirs();
   const keepMine = () => {
     // An open point that's gone since can't be saved, so theirs stand when the number differs.
     if (words.openPoints.length !== says.openPoints.length) {
@@ -369,7 +369,7 @@ function Form({
               </ul>
             </details>
             <span className="actions">
-              <Button variant="secondary" small onClick={useTheirs}>
+              <Button variant="secondary" small onClick={takeTheirs}>
                 Use theirs
               </Button>
               <Button variant="secondary" small onClick={keepMine}>

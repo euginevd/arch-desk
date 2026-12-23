@@ -391,6 +391,10 @@
   width: 100%;
 }
 
+.decision-do .link-button {
+  font-size: var(--text-small);
+}
+
 .decision-do:empty {
   display: none;
 }
@@ -1080,15 +1084,27 @@
 }
 
 @media (max-width: 980px) {
+  /* With no room beside the evidence, what to do comes between the title and it. */
   .design-grid {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
+    gap: 0;
   }
 
-  /* What to do comes first when there's no room beside the evidence. */
+  .design-main {
+    display: contents;
+  }
+
   .decision {
     position: static;
-    order: -1;
+    order: 1;
+    align-self: stretch;
     max-height: none;
+    margin-top: 18px;
+  }
+
+  .design-evidence {
+    order: 2;
   }
 }
 

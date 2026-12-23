@@ -226,6 +226,7 @@ function OneVersion({ api, me, id, version, base, onAsk }: OneVersionProps) {
           {change.error && <ErrorNotice>{change.error}</ErrorNotice>}
 
           <div className="design-evidence">
+            <h2 className="visually-hidden">The evidence</h2>
             <Tabs label="The evidence" tabs={tabs} current={tab} onChange={setPicked} />
             <TabPanel id={tab}>
               {tab === "findings" && (
