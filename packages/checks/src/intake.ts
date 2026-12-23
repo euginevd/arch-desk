@@ -16,6 +16,8 @@ export interface DesignFile {
   pages?: number;
   /** Words in the file that don't show on its page, such as white ones. */
   unseen?: readonly string[];
+  /** What its page headers, footers and own details say, where a marking usually is. */
+  edges?: readonly string[];
 }
 
 export interface Intake {

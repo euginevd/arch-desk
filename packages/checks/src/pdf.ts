@@ -1,6 +1,7 @@
 import { Worker } from "node:worker_threads";
 import { guideFromWord } from "./guide.ts";
 import type { DesignFile } from "./intake.ts";
+import { checkFile, Unsafe } from "./file-safety.ts";
 import { DESIGN_LIMITS, readDesignFile, Unreadable } from "./read-file.ts";
 import type { PdfAnswer, PdfLine } from "./pdf-words.ts";
 
@@ -60,6 +61,13 @@ const WHY = {
   long: "is too long to review as one design. Send only the design itself",
 } as const;
 
+/** What it would do when someone opens it. */
+const DOES = {
+  script: "has a script in it that can run when it's opened",
+  program: "starts another program when it's opened",
+  file: "has another file packed inside it",
+} as const;
+
 /** A numbered heading, such as "3.2 Hosting". */
 const NUMBERED = /^\d{1,2}(?:\.\d{1,2}){0,3}\.?\s+[A-Z][^.!?]{1,70}$/;
 
@@ -109,8 +117,12 @@ function markdown(lines: readonly PdfLine[]): string {
 }
 
 async function readPdf(name: string, bytes: Uint8Array): Promise<DesignFile> {
+  checkFile(name, bytes);
   const answer = await inTurn(() => askThread(bytes));
   if (!answer.ok) throw new Unreadable(`${name} ${WHY[answer.why]}.`);
+  if (answer.does) {
+    throw new Unsafe(`${name} ${DOES[answer.does]}. Print it to a new PDF, and send that one.`);
+  }
   const text = markdown(answer.lines)
     .replaceAll("\0", "")
     .replace(/\p{Surrogate}/gu, "\ufffd");
@@ -124,7 +136,14 @@ async function readPdf(name: string, bytes: Uint8Array): Promise<DesignFile> {
       `${name} is too long to review as one design. Send only the design itself.`,
     );
   }
-  return { name, text, pages: answer.pages, pictures: answer.pictures, unseen: answer.unseen };
+  return {
+    name,
+    text,
+    pages: answer.pages,
+    pictures: answer.pictures,
+    unseen: answer.unseen,
+    edges: answer.edges,
+  };
 }
 
 export const isPdf = (name: string) => /\.pdf$/i.test(name);

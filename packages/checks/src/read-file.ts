@@ -1,7 +1,9 @@
 import { inflateRawSync } from "node:zlib";
 import { guideFromWord } from "./guide.ts";
 import type { DesignFile } from "./intake.ts";
+import { checkFile, Unreadable } from "./file-safety.ts";
 import { between, without } from "./scan.ts";
+import { partsOf } from "./zip.ts";
 
 // Turns an uploaded file into text. Everything in it is data from outside, so sizes are capped,
 // nothing in it runs, and nothing it links to is fetched.
@@ -21,8 +23,7 @@ export const DESIGN_LIMITS = { files: 20, bytes: 10_000_000, text: 400_000 } as 
 /** The most any one file may unpack to, all its pages together. */
 const UNPACKED = 20_000_000;
 
-/** The file can't be read, in words for the person who sent it. */
-export class Unreadable extends Error {}
+export { Unreadable, Unsafe } from "./file-safety.ts";
 
 const decode = (bytes: Uint8Array, name: string) => {
   try {
@@ -33,6 +34,7 @@ const decode = (bytes: Uint8Array, name: string) => {
 };
 
 export function readDesignFile(name: string, bytes: Uint8Array): DesignFile {
+  checkFile(name, bytes);
   const found = read(name, bytes);
   // Half a character, or none, can't be stored. A file can spell either one out.
   const file = {
@@ -54,7 +56,7 @@ function read(name: string, bytes: Uint8Array): DesignFile {
     case ".txt":
       return { name, text: decode(bytes, name) };
     case ".docx":
-      return { name, text: wordText(bytes, name) };
+      return { name, ...wordText(bytes, name) };
     case ".mmd":
       return { name, text: decode(bytes, name), diagram: true };
     case ".drawio":
@@ -87,46 +89,60 @@ const untag = (html: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** A Word file is a zip. This finds its one document part, and unpacks only that. */
-function wordText(bytes: Uint8Array, name: string): string {
+const inWord = (xml: string) =>
+  unescape(
+    ["instrText", "delText"]
+      .reduce((text, tag) => without(text, `<w:${tag}`, `</w:${tag}>`), xml)
+      .replace(/<w:(tab|br)\b[^<>]*>/g, " ")
+      .replace(/<\/w:tc>/g, " | ")
+      .replace(/<[^<>]*>/g, ""),
+  ).trim();
+
+/** Whether a run's own look means nobody would see it: hidden, near enough to white, or tiny. */
+function isUnseen(run: string): boolean {
+  if (/<w:(?:vanish|webHidden)(?:\s+w:val="(?:1|true|on)")?\s*\/>/.test(run)) return true;
+  const colour = /<w:color\b[^<>]*\bw:val="([0-9A-Fa-f]{6})"/.exec(run)?.[1];
+  if (colour && /^(?:[EF][0-9A-F]){3}$/i.test(colour)) return true;
+  // Sizes are in half points.
+  const size = /<w:sz\b[^<>]*\bw:val="(\d+)"/.exec(run)?.[1];
+  return size !== undefined && Number(size) <= 4;
+}
+
+/** A Word file is a zip. This finds its words, and what its headers, footers and details say. */
+function wordText(bytes: Uint8Array, name: string): Pick<DesignFile, "text" | "unseen" | "edges"> {
   const broken = () => new Unreadable(`${name} isn't a Word file that can be read.`);
-  const zip = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
-  if (end < 0 || end + 22 > zip.length) throw broken();
-  let at = zip.readUInt32LE(end + 16);
-  let xml: string | null = null;
-  for (let left = zip.readUInt16LE(end + 10); left > 0; left--) {
-    if (at + 46 > zip.length || zip.readUInt32LE(at) !== 0x02014b50) throw broken();
-    const nameEnd = at + 46 + zip.readUInt16LE(at + 28);
-    if (zip.toString("utf8", at + 46, nameEnd) === "word/document.xml") {
-      const start = zip.readUInt32LE(at + 42);
-      if (start + 30 > zip.length) throw broken();
-      const from = start + 30 + zip.readUInt16LE(start + 26) + zip.readUInt16LE(start + 28);
-      const packed = zip.subarray(from, from + zip.readUInt32LE(at + 20));
-      const method = zip.readUInt16LE(at + 10);
-      try {
-        xml =
-          method === 0
-            ? packed.toString("utf8")
-            : inflateRawSync(packed, { maxOutputLength: UNPACKED }).toString("utf8");
-      } catch {
-        throw broken();
-      }
-      break;
+  const parts = partsOf(bytes) ?? [];
+  const open = (test: RegExp, most = UNPACKED) => {
+    try {
+      return parts
+        .filter((part) => test.test(part.name))
+        .map((part) => part.open(most).toString("utf8"));
+    } catch {
+      throw broken();
     }
-    at = nameEnd + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
-  }
-  if (xml === null) throw broken();
+  };
+  const [xml] = open(/^word\/document\.xml$/);
+  if (xml === undefined) throw broken();
+  const unseen = xml.split("</w:p>").flatMap((paragraph) => {
+    const hidden = paragraph.split("</w:r>").filter(isUnseen).map(inWord).join("");
+    return hidden.trim() ? [hidden] : [];
+  });
+  const edges = [
+    ...open(/^word\/(?:header|footer)\d*\.xml$/, 2_000_000).flatMap((each) =>
+      each.split("</w:p>").map(inWord),
+    ),
+    // A sensitivity label, and what's typed in the file's own details.
+    ...open(/^docProps\/custom\.xml$/, 2_000_000).flatMap((each) =>
+      between(each, ["property"]).map(untag),
+    ),
+    ...open(/^docProps\/core\.xml$/, 2_000_000).flatMap((each) =>
+      between(each, ["cp:category", "cp:keywords", "dc:subject", "cp:contentStatus"]).map(untag),
+    ),
+  ].filter(Boolean);
   const blocks = xml
     .split("</w:p>")
     .map((paragraph) => {
-      const words = unescape(
-        ["instrText", "delText"]
-          .reduce((text, tag) => without(text, `<w:${tag}`, `</w:${tag}>`), paragraph)
-          .replace(/<w:(tab|br)\b[^<>]*>/g, " ")
-          .replace(/<\/w:tc>/g, " | ")
-          .replace(/<[^<>]*>/g, ""),
-      ).trim();
+      const words = inWord(paragraph);
       const style = /<w:pStyle w:val="([^"]*)"/.exec(paragraph)?.[1] ?? "";
       const level = /^Heading([1-6])$/.exec(style)?.[1];
       if (!words) return { words, kind: "words" };
@@ -139,7 +155,7 @@ function wordText(bytes: Uint8Array, name: string): string {
     })
     .filter(({ words }) => words);
   // Lines of code go back in one block, and a list's lines stay together.
-  return blocks
+  const text = blocks
     .map(({ words, kind }, i) => {
       const [first, last] = [blocks[i - 1]?.kind !== kind, blocks[i + 1]?.kind !== kind];
       if (kind === "words") return `${words}\n\n`;
@@ -148,6 +164,7 @@ function wordText(bytes: Uint8Array, name: string): string {
     })
     .join("")
     .trim();
+  return { text, unseen, edges };
 }
 
 const attribute = (tag: string, name: string) =>
