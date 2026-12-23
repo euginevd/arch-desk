@@ -15,7 +15,7 @@ Judge each rule by what it asks for in its main text. Its "passes" line is one g
 Then one finding for each broken rule: the rule, where it is in the design, the evidence, the level, why it matters and how to fix it.
 
 - **Evidence:** quote the words that show the problem. Copy one sentence, table cell or label exactly, and change nothing. Only when it takes facts put together, such as a sum, mark it worked out and show the working.
-- **Level:** high when it breaks a must rule. When it breaks a should rule, it's high if sensitive data is at risk now, and medium if not. Low is advice only, for a should rule that's met but could be met better.
+- **Level:** high when it breaks a must rule. When it breaks a should rule, it's medium, unless the finding itself shows sensitive data open to the wrong people now, which is high. An untested backup or a second copy is medium. Low is advice only, for a should rule that's met but could be met better.
 - **Fix:** the smallest change to the design that would meet the rule.
 - **The other side:** the best answer the project team could give from their own design. If it holds, even in part, the finding doesn't stand.
 
