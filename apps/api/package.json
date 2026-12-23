@@ -5,6 +5,7 @@
   "description": "The server: sign-in, reviews and records.",
   "type": "module",
   "exports": {
+    "./agent-versions": "./src/agent-versions.ts",
     "./design-runner": "./src/design-runner.ts",
     "./designs": "./src/designs.ts",
     "./crypto": "./src/crypto.ts",
@@ -21,6 +22,7 @@
     "./questions": "./src/questions.ts",
     "./reviews": "./src/reviews.ts",
     "./runner": "./src/runner.ts",
+    "./secret-files": "./src/secret-files.ts",
     "./systems": "./src/systems.ts",
     "./testing": "./src/testing.ts",
     "./testing-designs": "./src/testing-designs.ts",

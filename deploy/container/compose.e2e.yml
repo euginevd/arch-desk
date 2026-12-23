@@ -1,5 +1,6 @@
-# The end-to-end run (scripts/e2e/docker.ts) starts this stack beside health-assist's, so the
-# database keeps off the host's port 5432, which health-assist's own database takes.
+# Opens the server's own port on this computer, which the web app doesn't need. The end-to-end run
+# (scripts/e2e/docker.ts) and a web app run with vite both call it there.
 services:
-  postgres:
-    ports: !reset []
+  api:
+    ports:
+      - "127.0.0.1:8100:8100"

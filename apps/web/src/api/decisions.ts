@@ -39,6 +39,8 @@ const FiltersSchema = z.object({
   teams: z.array(Named),
   projectTeams: z.array(Named),
   signers: z.array(Named),
+  /** Each agent and version that worked on one. The id is what to filter by. */
+  agents: z.array(Named),
 });
 export type RegisterFilters = z.infer<typeof FiltersSchema>;
 
@@ -153,6 +155,8 @@ export interface RegisterFilter {
   team?: string;
   projectTeam?: string;
   signedBy?: string;
+  /** An agent and its version, such as security-architect@1.1.0. */
+  agent?: string;
   /** Words to search for. */
   q?: string;
 }

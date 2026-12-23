@@ -36,6 +36,7 @@ import {
   type WorkEnv,
   Words,
 } from "./work.ts";
+import { VERSION } from "./version.ts";
 import { findWorker } from "./workers.ts";
 
 // What the web app asks for, for every role. Each route names one action, and the gate checks the
@@ -177,4 +178,6 @@ const me = ({ name, email, orgName, roles, teams, features, logo }: Worker, conf
   can: allowed(roles),
   /** Anyone can sign in as anyone here, so every page says it's a demo. */
   demo: config.LOCAL_SIGN_IN,
+  /** The release this server runs. */
+  version: VERSION,
 });

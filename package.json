@@ -1,5 +1,6 @@
 {
   "name": "arch-desk",
+  "version": "0.1.0",
   "private": true,
   "description": "AI agents that review architecture designs, for a named architect to sign.",
   "license": "MIT",

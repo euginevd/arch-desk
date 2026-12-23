@@ -58,24 +58,47 @@ export function postgres(url: string): Db {
 
 const MIGRATIONS = new URL("../migrations/", import.meta.url);
 
-/** Applies each numbered migration once, in order, each in its own transaction. */
+/**
+ * A migration says this on a line of its own when the version of the app before it can still run
+ * on the database it leaves, because it only adds something the old code never looks at. Without
+ * the line, going back means restoring the backup from before the upgrade (docs/releases.md).
+ */
+const GOES_BACK = /^-- goes-back: yes$/m;
+
+/**
+ * Applies each numbered migration once, in order, each in its own transaction. A database that a
+ * newer version has changed stops this one, unless each change says this one can still run on it.
+ */
 export async function migrate(db: Db): Promise<string[]> {
   await db.query(
     "CREATE TABLE IF NOT EXISTS schema_migrations (version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())",
   );
-  const done = new Set(
-    (await db.query<{ version: string }>("SELECT version FROM schema_migrations")).rows.map(
-      (row) => row.version,
-    ),
+  await db.query(
+    "ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS goes_back boolean NOT NULL DEFAULT false",
   );
+  const { rows } = await db.query<{ version: string; goes_back: boolean }>(
+    "SELECT version, goes_back FROM schema_migrations ORDER BY version",
+  );
+  const done = new Set(rows.map((row) => row.version));
   const files = (await readdir(MIGRATIONS)).filter((name) => /^\d{3}_.+\.sql$/.test(name)).sort();
+  const newer = rows.filter((row) => !files.includes(row.version) && !row.goes_back);
+  if (newer.length) {
+    throw new Error(
+      `A newer version of arch-desk has changed this database (${newer.map((row) => row.version).join(", ")}), ` +
+        "and this version can't run on it. Start the newer version again, or restore the backup " +
+        "from before the upgrade. See docs/releases.md.",
+    );
+  }
   const applied: string[] = [];
   for (const file of files) {
     if (done.has(file)) continue;
     const sql = await readFile(new URL(file, MIGRATIONS), "utf8");
     await db.transaction(async (tx) => {
       await tx.exec(sql);
-      await tx.query("INSERT INTO schema_migrations (version) VALUES ($1)", [file]);
+      await tx.query("INSERT INTO schema_migrations (version, goes_back) VALUES ($1, $2)", [
+        file,
+        GOES_BACK.test(sql),
+      ]);
     });
     applied.push(file);
   }

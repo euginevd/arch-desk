@@ -1,0 +1,24 @@
+# Uses the published images instead of building them. compose.yaml, at the top of the repo, puts
+# this over compose.yml. ARCH_DESK_VERSION picks the release (docs/releases.md).
+x-pull: &pull
+  build: !reset null
+
+services:
+  setup: &backup
+    <<: *pull
+    image: ghcr.io/euginevd/arch-desk-backup:${ARCH_DESK_VERSION:-0.1.0}
+  before-upgrade: *backup
+  backup: *backup
+  restore: *backup
+  api:
+    <<: *pull
+    image: ghcr.io/euginevd/arch-desk-api:${ARCH_DESK_VERSION:-0.1.0}
+  worker:
+    <<: *pull
+    image: ghcr.io/euginevd/arch-desk-worker:${ARCH_DESK_VERSION:-0.1.0}
+  web:
+    <<: *pull
+    image: ghcr.io/euginevd/arch-desk-web:${ARCH_DESK_VERSION:-0.1.0}
+  home:
+    <<: *pull
+    image: ghcr.io/euginevd/arch-desk-home:${ARCH_DESK_VERSION:-0.1.0}

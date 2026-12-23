@@ -4,7 +4,7 @@ import { ArrowLeft, KeyRound, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { type Me, problem as inWords, type SessionApi, type TestAccount } from "../api";
 import { DemoBanner } from "../components/DemoBanner";
-import { LOCAL_SIGN_IN, PROJECT_URL } from "../local";
+import { PROJECT_URL } from "../local";
 import { passkeyProblem } from "../passkey-problem";
 
 interface SignInPageProps {
@@ -44,14 +44,13 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
   }, [api, token]);
 
   useEffect(() => {
-    if (!LOCAL_SIGN_IN) return;
     let live = true;
     api.testAccounts().then(
       (list) => {
         if (live) setAccounts(list);
       },
       () => {
-        // No demo accounts from the server: the box just doesn't show.
+        // Not a demo: the server has no such page, so the box just doesn't show.
       },
     );
     return () => {

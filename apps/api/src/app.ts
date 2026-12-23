@@ -14,6 +14,7 @@ import { reviews } from "./reviews.ts";
 import { rules } from "./rules.ts";
 import type { Runner } from "./runner.ts";
 import { systems } from "./systems.ts";
+import { VERSION } from "./version.ts";
 import { type WorkDeps, workRoutes } from "./work-routes.ts";
 
 /** What the routes need to do their work. */
@@ -68,7 +69,7 @@ export function createApp(
   app.get("/api/health", async (c) => {
     try {
       await db.query("SELECT 1");
-      return c.json({ ok: true });
+      return c.json({ ok: true, version: VERSION });
     } catch {
       return c.json({ ok: false, error: "The database isn't answering." }, 503);
     }

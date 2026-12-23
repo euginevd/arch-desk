@@ -21,6 +21,8 @@ import {
   loadTeam,
   releaseAgent,
   resolveAgent,
+  checkPicks,
+  withPicks,
 } from "./index.ts";
 
 const YAML = `name: tide-checker
@@ -244,6 +246,21 @@ describe("upgrading an agent and putting it back", () => {
     // An organisation goes back by naming the version. It gets exactly what it had.
     expect(resolveAgent(upgraded, "tide-checker", "1.0.0")).toEqual(before);
     expect(checkReleases(team)).toEqual([]);
+  });
+
+  it("runs at the version the install picked, and refuses one that isn't there", () => {
+    release("first");
+    change("PERSONA.md", "tides", "low tides");
+    release("minor");
+    const all = loadTeam(team);
+    expect(withPicks(all, "").agents.get("tide-checker")?.current.version).toBe("1.1.0");
+    const back = withPicks(all, " tide-checker@1.0.0, someone-else@2.0.0 ");
+    expect(resolveAgent(back, "tide-checker").ref).toBe("tide-checker@1.0.0");
+    expect(() => withPicks(all, "tide-checker@3.0.0")).toThrow("no version 3.0.0");
+    expect(() => withPicks(all, "tide-checker")).toThrow("isn't an agent and a version");
+    expect(() => withPicks(all, "a@1.0.0,a@1.0.1")).toThrow("twice");
+    expect(checkPicks(["tide-checker"], "tide-checker@1.0.0")).toEqual(["tide-checker@1.0.0"]);
+    expect(() => checkPicks(["tide-checker"], "tide-cheker@1.0.0")).toThrow("called tide-cheker");
   });
 
   it("says which versions there are when one isn't there", () => {

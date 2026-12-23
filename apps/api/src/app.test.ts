@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
+import { VERSION } from "./version.ts";
 import { WORK } from "./audiences.ts";
 import { loadConfig } from "./config.ts";
 import { signSession } from "./session.ts";
@@ -37,7 +38,7 @@ describe("health", () => {
   it("answers without a session", async () => {
     const response = await app.request("/api/health");
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true });
+    expect(await response.json()).toEqual({ ok: true, version: VERSION });
   });
 });
 
@@ -81,6 +82,7 @@ describe("demo sign-in", () => {
         "own.passkeys",
       ],
       demo: true,
+      version: VERSION,
     });
     const cookie = response.headers.get("set-cookie") ?? "";
     expect(cookie).toMatch(/^ad_session=/);

@@ -15,8 +15,8 @@ vi.mock("@simplewebauthn/browser", () => ({
 const TOKEN = "t".repeat(43);
 
 // A fake server: the session lives in a variable, as the cookie would.
-const JORDAN = someone("administrator");
-const TOM = someone("project_team");
+const JORDAN = { ...someone("administrator"), demo: true };
+const TOM = { ...someone("project_team"), demo: true };
 const ACCOUNTS = [
   { key: "project-team", label: "Project team", name: TOM.name },
   { key: "administrator", label: "Administrator", name: JORDAN.name },

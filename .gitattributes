@@ -1,0 +1,3 @@
+# These run in Linux containers, so they keep Linux line endings on every computer.
+*.sh text eol=lf
+Dockerfile text eol=lf

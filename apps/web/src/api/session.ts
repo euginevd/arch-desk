@@ -23,6 +23,8 @@ export const MeSchema = z.object({
   can: z.array(z.string()),
   /** This install is a demo: anyone can sign in, and everything in it is made up. */
   demo: z.boolean().optional(),
+  /** The release the server runs. */
+  version: z.string().optional(),
 });
 export type Me = z.infer<typeof MeSchema>;
 

@@ -61,6 +61,7 @@ describe("the register", () => {
       ["Team", "Architecture Team"],
       ["Project team", "Claims"],
       ["Signed by", "Alex Reid"],
+      ["Agent version", "chief-architect@1.1.0"],
     ] as const) {
       await user.selectOptions(screen.getByRole("combobox", { name: label }), name);
     }
@@ -71,6 +72,7 @@ describe("the register", () => {
       team: "architecture",
       projectTeam: "claims",
       signedBy: "p-alex",
+      agent: "chief-architect@1.1.0",
       q: "policy",
     };
     await waitFor(() => {

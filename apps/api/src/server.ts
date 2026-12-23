@@ -5,8 +5,13 @@ import { migrate, postgres } from "./db.ts";
 import { startDemo } from "./demo.ts";
 import { folderStore } from "./files.ts";
 import { githubFrom } from "./github.ts";
+import { startAgents } from "./agent-versions.ts";
+import { readSecretFiles } from "./secret-files.ts";
+import { VERSION } from "./version.ts";
 
+readSecretFiles();
 const config = loadConfig(process.env);
+startAgents();
 const db = postgres(config.DATABASE_URL);
 
 // Bring the schema up to date before serving anything.
@@ -24,7 +29,7 @@ if (!config.ENDPOINT_KEY)
 const app = createApp(config, db, null, github);
 const server = serve({ fetch: app.fetch, port: config.PORT, hostname: "0.0.0.0" }, ({ port }) => {
   const extras = config.LOCAL_SIGN_IN ? " (demo accounts on)" : "";
-  console.log(`ArcVault desk API on port ${String(port)}${extras}`);
+  console.log(`ArcVault desk API ${VERSION} on port ${String(port)}${extras}`);
 });
 
 // Docker stops the container with SIGTERM: finish, then close the pool.

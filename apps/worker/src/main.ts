@@ -1,5 +1,7 @@
+import { startAgents } from "@arch-desk/api/agent-versions";
 import { postgres } from "@arch-desk/api/db";
 import { createLoop } from "@arch-desk/api/loop";
+import { readSecretFiles } from "@arch-desk/api/secret-files";
 import { loadConfig } from "./config.ts";
 import { handlersFor } from "./handlers.ts";
 import { markAlive } from "./health.ts";
@@ -7,7 +9,9 @@ import { markAlive } from "./health.ts";
 // The review engine. It takes jobs from the queue in the database and runs them side by side. It
 // serves nothing, and the server migrates the database before this starts.
 
+readSecretFiles();
 const config = loadConfig(process.env);
+startAgents();
 const db = postgres(config.DATABASE_URL);
 const hasModel = config.ANTHROPIC_API_KEY !== undefined;
 if (!hasModel) console.log("No ANTHROPIC_API_KEY: reviews wait in the queue until one is set");
