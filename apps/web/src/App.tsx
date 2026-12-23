@@ -76,6 +76,12 @@ export function App() {
   // that didn't work.
   const signIn = route.page === "enrol" || route.page === "sign-in";
   const me = state.status === "signed-in" && !signIn ? state.me : null;
+  // Another page opens at its top, not where the last one was scrolled to.
+  const [first = "", second = ""] = route.path;
+  const place = [route.page, first, second].join("/");
+  useEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, [place]);
   useEffect(() => {
     if (!me) document.title = "Sign in · arch-desk";
   }, [me]);

@@ -3,6 +3,8 @@
 import { createLoop, type Loop } from "@arch-desk/api/loop";
 import { startDemo } from "@arch-desk/api/demo";
 import { AML_AGENTS } from "@arch-desk/api/demo-data";
+import type { DraftView } from "@arch-desk/api/drafts";
+import { engineStatus } from "@arch-desk/api/jobs";
 import { memoryStore } from "@arch-desk/api/files";
 import { testDb } from "@arch-desk/api/testing";
 import { workApp } from "@arch-desk/api/testing-work";
@@ -20,6 +22,50 @@ const env = {
 let loop: Loop | undefined;
 afterEach(async () => {
   await loop?.close(0);
+});
+
+it("writes a design into the template, checks it in private and sends it", async () => {
+  const db = await testDb();
+  await startDemo({ LOCAL_SIGN_IN: true, SEED_DEMO: true }, db, memoryStore());
+  loop = createLoop({
+    ...{ db, handlers: handlersFor(loadConfig(env), db), hasModel: true, pollMs: 10 },
+    log: () => undefined,
+  });
+  loop.start();
+  await vi.waitFor(async () => {
+    expect((await engineStatus(db)).running).toBe(true);
+  });
+  const { call } = workApp(db);
+  const own = [
+    "# AML agents",
+    "## Background\n\nAgents read each alert and draft a note.",
+    "## Architecture\n\nAlerts go to the agents, then to an analyst.",
+    "## Information\n\nEvidence is kept for seven years after the case is closed.",
+    "## Integrations\n\nThe agents ask the case store every minute for new alerts.",
+    "## Version history\n\n1.0, first draft.",
+  ].join("\n\n");
+  const form = new FormData();
+  form.set("name", "AML agents");
+  form.append("files", new File([own], "AML agents.md"));
+  const { body: draft } = await call<DraftView>("p-tom", "POST", "/drafts", form);
+  const done = async (ready: (now: DraftView) => boolean) => {
+    let now = draft;
+    await vi.waitFor(async () => {
+      now = (await call<DraftView>("p-tom", "GET", `/drafts/${draft.id}`)).body;
+      expect(ready(now)).toBe(true);
+    }, 15_000);
+    return now;
+  };
+  const written = await done((now) => now.rewrite !== null);
+  const filled = written.sections.filter((each) => each.text).map((each) => each.id);
+  expect(filled).toEqual(["summary", "diagram", "data", "systems"]);
+  expect(written.rewrite?.left.map((each) => each.under)).toEqual(["Version history"]);
+
+  expect((await call("p-tom", "POST", `/drafts/${draft.id}/check`)).status).toBe(202);
+  const looked = await done((now) => now.check?.status === "done");
+  expect(looked.check?.points.map((each) => each.title)).toContain("Nobody owns the stored data");
+  // It's Sam's alone.
+  expect((await call("p-alex", "GET", `/drafts/${draft.id}`)).status).toBe(403);
 });
 
 it("is only for a demo", () => {

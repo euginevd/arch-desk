@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import type { Draft, DraftsApi } from "../api";
-import { received } from "../test-utils/designs";
+import { aDesign, received } from "../test-utils/designs";
 import { aDraft, aFinding, aSection } from "../test-utils/drafts";
 import { at, openApp, someone } from "../test-utils/open";
 
@@ -241,4 +241,93 @@ it("says how far through a long document it is, and can be asked again when it f
   await user.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText(/Part 3 of 9/)).toBeVisible();
   expect(rewrite).toHaveBeenCalledWith("a");
+});
+
+it("shows what they changed in a copy that's back, and asks when both sides changed", async () => {
+  const part = { before: "Read only.", after: "Read and write.", now: "No access." };
+  const returned = (use: "mine" | null) =>
+    aDraft({
+      design: { id: "D-0006", name: "AML alert agents" },
+      sections: [aSection({ state: "in-document", text: "Sorts alerts.", by: "document" })],
+      returned: {
+        ...{ from: 1, latest: 2 },
+        changes: [
+          {
+            heading: "Data",
+            before: "One year.",
+            after: null,
+            now: "One year.",
+            clash: false,
+            use: "mine",
+          },
+          { heading: "Systems", ...part, clash: true, use },
+        ],
+      },
+    });
+  const choose = answers(returned("mine"));
+  const user = open(returned(null), { choose });
+  const card = within(await screen.findByRole("region", { name: "What you changed" }));
+  expect(card.getByText(/Version 2 changed 1 section you changed too/)).toBeVisible();
+  // The one to pick comes first, with both sides showing.
+  const [first] = card.getAllByRole("listitem");
+  expect(first).toHaveTextContent(/Systems.*No access.*Read and write/);
+  expect(card.getByText("It's been taken out.")).toBeInTheDocument();
+  await user.click(card.getByRole("button", { name: "Keep yours" }));
+  expect(choose).toHaveBeenLastCalledWith("a", "Systems", "mine");
+  expect(await card.findByRole("button", { name: "Use version 2 instead: Systems" })).toBeVisible();
+});
+
+it("checks it in private, and offers another once the words have changed", async () => {
+  const has = [aSection({ state: "done", text: "Sorts alerts.", by: "person" })];
+  const point = {
+    ...{ rule: "STD-901", ruleName: "Data stays home", title: "Names leave the region" },
+    ...{
+      quote: "It sends names overseas.",
+      why: "It's another country's law.",
+      fix: "Keep it here.",
+    },
+  };
+  const check = answers(
+    aDraft({
+      sections: has,
+      check: { status: "done", problem: null, points: [point], stale: true },
+    }),
+  );
+  const user = open(aDraft({ sections: has }), { check });
+  await user.click(await screen.findByRole("button", { name: "Private check" }));
+  const card = within(await screen.findByRole("region", { name: "Private check" }));
+  expect(card.getByText("Only you see this")).toBeVisible();
+  expect(card.getByRole("heading", { name: "Names leave the region" })).toBeVisible();
+  await user.click(card.getByRole("button", { name: "Check it again" }));
+  expect(check).toHaveBeenCalledTimes(2);
+});
+
+it("starts an empty one from a design that's been signed", async () => {
+  const reused = { id: "D-0001", name: "Lending policy search", version: 1 };
+  const reuse = answers(
+    aDraft({
+      reused,
+      sections: [aSection({ state: "to-check", text: "Finds policy.", by: "desk" })],
+    }),
+  );
+  at("requester/draft/a");
+  const signed = aDesign({
+    id: "D-0001",
+    name: reused.name,
+    decision: { id: "DR-1", status: "signed" },
+  });
+  const other = aDesign({ id: "D-0002", name: "Branch roster", decision: null });
+  openApp(someone("project_team"), {
+    designs: { list: () => Promise.resolve([signed, other]) },
+    drafts: { open: () => Promise.resolve(aDraft()), reuse },
+  });
+  const card = within(
+    await screen.findByRole("region", { name: "Start from one that's been signed" }),
+  );
+  expect(card.getAllByRole("listitem")).toHaveLength(1);
+  await userEvent.click(
+    card.getByRole("button", { name: "Start from this: Lending policy search" }),
+  );
+  expect(reuse).toHaveBeenCalledWith("a", "D-0001");
+  expect(await screen.findByText(/signed version 1\. Change what's different/)).toBeVisible();
 });

@@ -1,7 +1,9 @@
+import { DRAWN_FROM_TEXT } from "./word-look.ts";
 import { partsOf } from "./zip.ts";
 
 // The pictures on the pages of a Word file, in order, with the heading each one sits under. The ones
-// in its headers and footers are left out: they're logos.
+// in its headers and footers are left out: they're logos. So are the ones we drew from the design's
+// own text, which come back in an edited copy.
 
 export interface WordPicture {
   name: string;
@@ -40,6 +42,7 @@ export function wordPictures(bytes: Uint8Array, most: number): WordPictures {
     const seen = new Set<string>();
     for (const paragraph of page.split("</w:p>")) {
       if (/<w:pStyle w:val="Heading[1-6]"/.test(paragraph)) under = plain(paragraph) || under;
+      if (paragraph.includes(DRAWN_FROM_TEXT) && paragraph.includes("<wp:docPr")) continue;
       for (const [, id] of paragraph.matchAll(
         /<(?:a:blip|v:imagedata)\b[^<>]*\sr:(?:embed|id)="([^"]*)"/g,
       )) {

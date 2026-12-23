@@ -1,4 +1,4 @@
-// The five roles (#82) and taking in a design (#81), through the API as the web app uses it.
+// The six roles (#82) and taking in a design (#81), through the API as the web app uses it.
 import * as good from "@arch-desk/schemas/samples";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { WORK } from "./audiences.ts";
@@ -152,6 +152,22 @@ describe("the six roles", () => {
     "POST /designs": ["project_team"],
     "POST /designs/search": ["project_team", "reviewer", "named_architect"],
     "GET /designs/:id": ["project_team", "reviewer", "named_architect"],
+    "GET /designs/:id/versions/:version/document/markdown": [
+      "project_team",
+      "reviewer",
+      "named_architect",
+    ],
+    "GET /designs/:id/versions/:version/document/word": [
+      "project_team",
+      "reviewer",
+      "named_architect",
+    ],
+    "GET /designs/:id/versions/:version/document/pdf": [
+      "project_team",
+      "reviewer",
+      "named_architect",
+    ],
+    "GET /designs/:id/versions/:version/changes": ["project_team", "reviewer", "named_architect"],
     "GET /designs/:id/versions/:version/files/:sha256": [
       "project_team",
       "reviewer",
@@ -304,6 +320,9 @@ describe("the six roles", () => {
         "POST /drafts/:id/findings/:finding/fix",
         "POST /drafts/:id/findings/:finding/pass",
         "POST /drafts/:id/found",
+        "PUT /drafts/:id/changes",
+        "POST /drafts/:id/check",
+        "POST /drafts/:id/reuse",
         "POST /drafts/:id/rewrite",
         "GET /drafts/:id/pictures",
         "POST /drafts/:id/pictures",

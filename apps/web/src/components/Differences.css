@@ -1,0 +1,99 @@
+/* Two versions of the same section, side by side. */
+
+.differences li + li {
+  border-top: 1px solid var(--line-2);
+}
+
+.differences summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 0;
+  cursor: pointer;
+  font-size: var(--text-control);
+  list-style: none;
+}
+
+.differences summary::-webkit-details-marker {
+  display: none;
+}
+
+.differences summary svg {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform 0.15s;
+}
+
+.differences details[open] summary svg {
+  transform: rotate(90deg);
+}
+
+.differences summary b {
+  font-weight: 600;
+}
+
+.differences summary small,
+.differences-none {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.differences-both {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+  background: var(--bg);
+}
+
+.differences-both section {
+  min-width: 0;
+  padding: 12px 16px;
+  overflow-x: auto;
+}
+
+.differences-both section + section {
+  border-left: 1px solid var(--line);
+}
+
+.differences-both h3 {
+  margin: 0 0 6px;
+  color: var(--ink-2);
+  font: 600 var(--text-label) var(--font-body);
+}
+
+.differences-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: var(--text-control);
+}
+
+.differences-pick p {
+  margin-right: auto;
+}
+
+@media (width <= 900px) {
+  .differences-both {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .differences-both section + section {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .differences summary svg {
+    transition: none;
+  }
+}
+
+/* On a design's own page, above its words. */
+.changed-since {
+  margin: 0 0 18px;
+}

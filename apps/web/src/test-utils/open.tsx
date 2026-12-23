@@ -83,6 +83,7 @@ export function openApp(me: Me, fakes: Fakes = {}) {
     }),
     ...(fakes.review && {
       review: {
+        changes: () => Promise.resolve({ since: null, changes: [] }),
         messages: () => Promise.resolve([]),
         comments: () => Promise.resolve([]),
         readMessages: loading,

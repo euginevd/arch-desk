@@ -11,7 +11,7 @@ Agents check a design the way an architecture team would and draft the decision.
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
 [![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](teams/assurance)<br>
-[![Tests](https://img.shields.io/badge/tests-1505%20passing-2EA44F)](#engineering-assurance)
+[![Tests](https://img.shields.io/badge/tests-1547%20passing-2EA44F)](#engineering-assurance)
 [![End to end](https://img.shields.io/badge/end%20to%20end-every%20pull%20request-0B6B74)](.github/workflows/ci.yml)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
@@ -206,7 +206,7 @@ The last column says which controls are tested in code today, and which are plan
 | Runtime containment | Step, token and time limits, and a stop button | Tested |
 | Record integrity | A signed review can't be changed. Its evidence pack has a SHA-256 fingerprint | Tested |
 | Auditability | An audit log that can be added to, never changed or deleted | Tested |
-| Five roles, checked on every request | Project team, named architect, rules owner, risk and audit, administrator | Tested |
+| Six roles, checked on every request | Project team, reviewer, named architect, rules owner, risk and audit, administrator | Tested |
 | Quoted evidence | Code checks that a quote is really in the part of the design the agent was given | Tested |
 | Published rules | A new version of the rules is checked and published before a review uses it | Tested |
 | Levels and results | Code sets them: breaking a must rule is high, and an open high finding means send back | Tested |
@@ -274,7 +274,7 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1505<!-- /count --> tests pass on every change: <!-- count:engine -->522<!-- /count --> in the engine and the teams, <!-- count:api -->422<!-- /count --> in the API and <!-- count:web -->531<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1547<!-- /count --> tests pass on every change: <!-- count:engine -->532<!-- /count --> in the engine and the teams, <!-- count:api -->436<!-- /count --> in the API and <!-- count:web -->549<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request. It says nothing about how good a real model is |
 | Accuracy scores | The five architects find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). The designs are few |
 | Ask the desk's scores | It answers with the right source, says when it doesn't know, and keeps back what the person can't open | Every mark met on 23 December 2026 with Claude Haiku 5.5: 26 questions, each asked twice |
@@ -376,6 +376,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | Role | Accountable for |
 | --- | --- |
 | Project team | The design, answers to questions, and every change to it |
+| Reviewer | Their recommendation, and any finding they add |
 | Named architect | Every decision: designs, go-live decisions and portfolio plans |
 | Rules owner | The organisation's principles, standards and patterns |
 | Risk and audit | Reading the signed records and their evidence |
@@ -446,7 +447,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | --- | --- |
 | Built and tested | The go-live review of an AI system, from scope to a signed decision: six agents, passkeys, the audit log and the evidence pack |
 | Switched on | Type check, lint, tests and both scripted full runs, on every pull request and push to `main` |
-| Built and tested | The review of any design by five architects, from intake to a signature, against the organisation's own rules, with five roles in three portals, Ask the desk and a demo |
+| Built and tested | The review of any design by five architects, from intake to a signature, against the organisation's own rules, with six roles in three portals, Ask the desk and a demo |
 | Built, and tested in one coding agent | The same review as skills. Codex and Grok Build are [still to test](https://github.com/euginevd/arch-desk/issues/122) |
 | Built and tested | Running it: sealed designs, limits, alerts, budgets, daily backups that are restored to test them, and going back a release ([requirements](docs/requirements.md)) |
 | Built, not tried for real | Single sign-on with Microsoft Entra ID, tested against a stand-in. Publishing signed containers, written and not run yet |

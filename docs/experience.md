@@ -14,7 +14,7 @@ The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the 
 | Home changed with the person's role | Each portal has its own first page |
 | One demo user, Casey, with every role | One demo person on each portal's sign-in page: Sam, Alex and Jordan. Casey is still in the menu under your name |
 | Decisions and Standards on the architect's menu | Off it. Links, search and the assistant open them |
-| Rules connection and Audit log in Settings | On Standards and Audit, in the Admin portal |
+| Rules connection and Audit log in Settings | Connections, under Platform, and Audit log, under Governance, in the Admin portal |
 | Go-live testing on the menu | Go-live, in the Architect portal, while Assurance Team is switched on |
 | No page for what the agents wrote to a project team | Messages, inside each design. Home says what's waiting |
 | A form to send in a design | Upload one, or draft one with Desk, and see only what's missing |
@@ -25,12 +25,12 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 
 - **Three doors:** each portal has its own sign-in page, and the project page links to all three. Whichever one people use, they land on their own first page.
 - **Real use:** people log in with a passkey or their work login. [Architecture 7](architecture.md#7-deployment) says how each deployment option signs them in.
-- **Demo:** each sign-in page lets anyone in as one person, without a password, and everything in it is made up. They can change to someone else in the menu under their name.
+- **Demo:** each sign-in page lets anyone in as a made-up person, without a password, and everything in it is made up. They can change to someone else in the menu under their name.
 
 | Portal | Its address | Demo person |
 | --- | --- | --- |
 | Requester portal | `#/requester` | Sam Rivera, solution architect |
-| Architect portal | `#/home` | Alex Reid, lead architect |
+| Architect portal | `#/home` | Alex Reid, lead architect, or Noah Williams, design reviewer |
 | Admin portal | `#/overview` | Jordan Lee, platform administrator |
 
 - **Roles decide:** a portal only sets what the menu shows. The server checks every request against the person's roles ([Security 2](security.md#2-access)).
@@ -40,14 +40,15 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | Portal | Its menu | Who it's for |
 | --- | --- | --- |
 | Requester | Home, Designs | A project team |
-| Architect | Home, Reviews, Decisions, Go-live, Portfolio | A named architect |
-| Admin | Overview, Agents, Standards, Security, Audit | An administrator. A rules owner sees only Standards, and risk and audit sees only Audit |
+| Architect | Home, Reviews, Decisions, Go-live, Portfolio | A named architect. A reviewer sees Home, Reviews and Decisions |
+| Admin | Overview, Platform, AI operations, Governance | An administrator. A rules owner sees Connections and Standards, and risk and audit sees the Decision log and Audit log |
 
 - **More than one role:** someone whose roles open two or three portals changes between them under the name at the top left.
 - **Another portal's address:** opens the person's own first page. A design's address opens it in whichever portal they have.
 - **Off the menu:** Standards for an architect, Standards for a project team, and Decisions for risk and audit. Links, search and the assistant open them.
 - **Search:** finds a page or a design, and words inside a design, from every page of the Architect and Admin portals. A requester has a filter on Designs instead. Anyone can ask the assistant a question across the designs they may see, such as which ones hold data overseas.
-- **Settings** is an icon at the top right of the Admin portal ([2.5](#25-settings)).
+- **Admin's sections** each have a second bar with their pages ([2.5](#25-admin-sections)).
+- **Library** is in the menu under a person's name, and at the bottom of a standard's page. It lists every published standard, pattern and template by topic, folded, with a search. Nobody changes anything there.
 - **Portfolio** is on the architect's menu only while Portfolio Team is switched on ([2.11](#211-portfolio)).
 - **Reviews and Decisions** are on the menu only while Architecture Team is switched on. Links to a design or a past decision still open it. Home is shared by the three teams and shows only what belongs to the ones that are on.
 - **Go-live** shows only while Assurance Team is switched on. A project team has no menu item for it: its design's page opens its part, and Home says when it's waiting on the team ([5](#5-go-live)).
@@ -57,6 +58,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | Page | What it shows |
 | --- | --- |
 | Home, for an architect | The next decision, asked as a question, with what the Chief architect suggests and how long is left. Then what else waits: other designs, messages from teams, go-live reviews and reviews that stopped. Beside it, the dates they set, and a standard that several designs have missed lately |
+| Home, for a reviewer | The same page, asking for a review instead of a decision. A design leaves the list once they've recommended something |
 | Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one and one to draft one. What's waiting on them, their latest three designs, and the templates |
 | Overview, for an administrator | Whether everything is running, the agents and what they're doing now, and the last seven days. No designs |
 
@@ -92,18 +94,24 @@ An architect has it on the menu. An administrator, and risk and audit, see only 
 
 Until it's published, reviews keep using the old version. A signed decision always keeps the version it used.
 
-### 2.5 Settings
+### 2.5 Admin sections
 
-The organisation sets up its workspace here, and only an administrator opens it. A menu down the left has four sections:
+One Admin role opens all three sections for now.
 
-| Section | What it holds |
+| Section | Its pages |
 | --- | --- |
-| Workspace | The company's name and logo. The name shows under the person's own at the top right. The arch-desk name and logo stay the same |
-| Teams and agents | The teams, with each team's agents and what each one does. Architecture Team is always on, and an add-on has a switch |
-| People and roles | Add a person, change someone's roles, and see what each of the five roles can do |
-| AI model | The list of models, which one is in use, and whether each is "Accuracy tested" or "Not tested yet". Only a tested one can be switched to, and an untested one can be tested ([Architecture 6](architecture.md#6-models)). The monthly budget is here too |
+| Platform | Products, People and roles, Connections, Workspace |
+| AI operations | Agents, AI model, Accuracy, Security, Versions, Cost |
+| Governance | Standards, Templates, Decision log, Audit log |
 
-The rules connection is on Standards ([2.4](#24-standards)) and the audit log is on Audit ([2.10](#210-security-and-audit)). Old links to them still work.
+- **Products:** Architecture Team, Assurance Team and Portfolio Team each have a switch. One always stays on. Switching one off takes its pages off the menus, and its records stay.
+- **People and roles:** add a person, change someone's roles, and see what each role can do.
+- **Connections:** where the standards come from, and where a signed design can be published. GitHub is the only one built. Confluence, SharePoint and Notion say "Not connected", and uploading files says "Coming later".
+- **Workspace:** the company's name and logo. The arch-desk name and logo stay the same.
+- **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Accuracy tested". Only a tested one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.
+- **Templates:** the four templates, their versions and downloads, and the switch for copying the prompt.
+
+Links to the old addresses still work.
 
 ### 2.6 Assistant
 
@@ -118,7 +126,7 @@ The screen to copy is `apps/dashboard/src/components/Copilot.tsx`, and decision 
 
 ### 2.7 Messages
 
-- **Conversation:** a named architect and the design's own team write to each other on its Messages tab, oldest first. A message can be about one finding. It can't be edited, and it never changes a finding or a decision. Agents don't read it.
+- **Conversation:** a named architect, a reviewer and the design's own team write to each other on its Messages tab, oldest first. A message can be about one finding. It can't be edited, and it never changes a finding or a decision. Agents don't read it.
 - **Unread:** a requester's Home shows the latest message they haven't read, and Designs on the menu has a small count. It's kept for each person on the server, and opening the conversation clears it.
 - **For an architect:** a team's message shows on Home, one row for each design. It goes when any architect answers, or when that person opens it.
 - **Once signed:** people can still write on the design. The signed record stays as it was.
@@ -139,6 +147,11 @@ One document is required, the solution design. Anything that supports it is opti
 - **What changed:** a list of what moved, what was reworded, what's missing and what was left out, with the reason. The person's own words show beside Desk's, and a part that was left out can go back in.
 - **Pictures:** a PNG, JPEG or SVG of a diagram, or one inside a Word file. Desk redraws it when asked, shows the drawing with the picture and says what it wasn't sure about. It goes in the design as text once the person says it matches ([0053](decisions/0053-redraw-pictures-as-text.md)).
 - **Correct:** nothing is sent until the person says they've read it and it's correct. The audit log keeps who said so, when, and the fingerprint of that version. From then on it's the official design, and the file they uploaded stays attached as the original.
+- **Private check:** before sending, the person can ask what the architects are likely to raise. One agent reads the draft against the published standards, and code checks that each standard and each quote is real. Only that person sees the answer, and it goes when the draft does. The full review still happens.
+- **Start from a signed one:** an empty draft can take its words from a signed design the person can already open. Every section has to be checked again, and exceptions stay behind.
+- **Publish:** a signed design has one button. Confluence, SharePoint and Notion show as not connected, because they aren't built. PDF, Word and Markdown download, with diagrams drawn. A design that isn't signed can only be downloaded, and says so. Each copy has its reference, version, status, who approved it, any conditions and a line saying it's uncontrolled.
+- **Edit a copy and bring it back:** the reference in a copy says which design and version it came from. It's only a hint: the server checks the person can send that design's next version. Only the sections they changed go into the latest version, and the page shows both sides. Where someone else changed the same section since, the person picks. All the architects read the new version, and the last signed one stays approved until this one is signed.
+- **What's changed for the architect:** the Design tab opens with what's different from the last signed version.
 - **Draft:** no document yet, so Desk asks one question at a time and writes it up. Each part says which of the person's words it came from, and they say if it's right. "Not known yet" is always an answer.
 - **Needed:** a summary, a diagram, the data and the systems. The rest can wait, and the architect is told what isn't known.
 - **To resolve:** after a review, one list of findings with the most serious first. Each says what the standard wants, what good looks like and who to check with. Desk writes the change into the design, and never makes up a fact: if one is missing, it asks. A finding can also go to a teammate, or be left as not known yet.
@@ -173,6 +186,8 @@ One page takes a design from start to signature. A named architect sees it as a 
 - **Beside it:** what the Chief architect suggests, and how the same gap was decided in other designs.
 - **Full design, Messages and History** are the other tabs. What each agent did is in History.
 - **Signing** is a step of its own: sign, sign with conditions, or send back. The record shows beside it as it will read, and fills in as they decide.
+
+- **Reviewing** is optional, and comes before signing. A reviewer sees the same brief, can add a finding the agents missed, and recommends signing, signing with conditions or sending back, and says why. The named architect sees that beside the brief and on the signing page, and the project team never does. It decides nothing by itself.
 
 For everyone:
 

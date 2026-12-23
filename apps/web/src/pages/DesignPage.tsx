@@ -1,3 +1,4 @@
+import { Publish } from "../components/Publish";
 import {
   Badge,
   Button,
@@ -33,6 +34,7 @@ import { Messages, type Writing } from "./design/Messages";
 import { MissDialog, Misses } from "./design/Misses";
 import { UploadDesign } from "../components/UploadDesign";
 import { Notices } from "./design/Notices";
+import { ChangedSince } from "./design/ChangedSince";
 import { Precedents } from "./design/Precedents";
 import { Recommend, Recommendations } from "./design/Recommend";
 import { NewVersion } from "./design/NewVersion";
@@ -300,12 +302,15 @@ function OneVersion(props: OneVersionProps) {
       )}
       {tab === "threats" && <Threats api={api} page={page} onAsked={done} />}
       {tab === "design" && (
-        <DesignText
-          page={page}
-          open={finding ?? null}
-          onOpen={open}
-          comments={{ api, may, linked: linked === "comments" ? message : null, onRead }}
-        />
+        <>
+          <ChangedSince api={api} page={page} />
+          <DesignText
+            page={page}
+            open={finding ?? null}
+            onOpen={open}
+            comments={{ api, may, linked: linked === "comments" ? message : null, onRead }}
+          />
+        </>
       )}
       {tab === "agents" && <AgentLanes page={page} onOpen={open} />}
       {tab === "messages" && (
@@ -522,6 +527,7 @@ function OneVersion(props: OneVersionProps) {
                 <Badge tone={tone}>{says}</Badge>
               </span>
             }
+            actions={<Publish page={page} />}
           />
           <Tabs label="This design" tabs={tabs} current={tab} onChange={setPicked} />
         </div>
@@ -561,6 +567,7 @@ function OneVersion(props: OneVersionProps) {
             actions={
               <span className="design-now">
                 <Badge tone={tone}>{says}</Badge>
+                <Publish page={page} />
               </span>
             }
           />

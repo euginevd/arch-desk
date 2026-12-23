@@ -92,7 +92,7 @@ export function Facts({ facts }: { facts: ReviewedDesign["facts"] }) {
   ].filter((row): row is [string, string] => Boolean(row[1]));
   if (!rows.length) return null;
   return (
-    <dl className="design-facts" aria-label="Key facts">
+    <dl className="key-facts" aria-label="Key facts">
       {rows.map(([name, says]) => (
         <div key={name}>
           <dt>{name}</dt>

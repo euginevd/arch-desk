@@ -99,7 +99,9 @@ describe("a reviewer", () => {
     expect((await call(NOAH, "PUT", at, { ...said, revision: 99 })).status).toBe(409);
     expect((await call(NOAH, "PUT", at, { ...said, result: "send-back" })).status).toBe(204);
     expect((await call(NOAH, "PUT", at, said)).status).toBe(204);
-    const theirs = [{ ...said, by: "Noah Williams", mine: false, at: expect.any(String) as string }];
+    const theirs = [
+      { ...said, by: "Noah Williams", mine: false, at: expect.any(String) as string },
+    ];
     expect((await page(ALEX)).decision?.recommendations).toEqual(theirs);
     expect((await page(SAM)).decision).toMatchObject({ says: null, recommendations: [] });
     // It's off the reviewer's list, and still on the approver's, who hears what was said.

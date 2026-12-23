@@ -22,10 +22,11 @@ Each role gets this:
 | Role | Can see | Can do |
 | --- | --- | --- |
 | Project team | Its own designs and reviews, the rules and the templates. A draft is seen only by the person who started it | Draft, submit, answer questions, send a new version, and write to the architects |
-| Named architect | Every design in the organisation, and its portfolio plan | Review, send back, sign, accept a finding until a set date, and write to the team |
+| Reviewer | Every design in the organisation, with its draft decision | Add a finding, recommend a decision, and write to the team. Never sign, set a condition or send back |
+| Named architect, the approver | Every design in the organisation, and its portfolio plan | Everything a reviewer can, and send back, sign, set conditions, accept a finding until a set date, and write to the team |
 | Rules owner | The rules, their history and the repo they come from | Change the rules in Git, then check and publish each version |
 | Risk and audit | Signed records, evidence and the audit log | Read only |
-| Administrator | Everything in Settings ([Experience 2.5](experience.md#25-settings)), the rules, the signed decisions, the audit log and how the app is running, but no designs | Manage them. Only a rules owner publishes a version of the rules |
+| Administrator | Everything in the Admin portal ([Experience 2.5](experience.md#25-admin-sections)), the rules, the signed decisions, the audit log and how the app is running, but no designs | Manage them, and publish a version of the rules, as a rules owner can |
 
 - The web app has three portals, and a person's roles decide which ones open ([Experience 2](experience.md#2-portals-and-menus)). A portal only sets what the menu shows. The server checks the role on every request.
 - Nobody signs a design they submitted. Signing also needs a fresh sign-in from the last 10 minutes, which is today's rule.

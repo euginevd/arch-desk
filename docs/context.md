@@ -95,6 +95,7 @@ Top risks, each with its answer:
 | Who | What they do |
 | --- | --- |
 | Project team | Submits the design, answers questions and makes the changes |
+| Reviewer | Reads the design and what the agents found, adds what they missed, and recommends a decision. An organisation can leave this step out |
 | Named architect | Reviews every draft, then decides and signs: designs, go-live decisions and portfolio plans |
 | Rules owner | Keeps the organisation's principles, standards and patterns up to date |
 | Risk and audit | Reads the signed records and their evidence |

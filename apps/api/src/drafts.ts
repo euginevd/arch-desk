@@ -1,5 +1,6 @@
 import {
   changed,
+  type CopyChange,
   covered,
   documentIn,
   isThereOnce,
@@ -19,13 +20,15 @@ import {
   outlineOf,
   templateById,
   templateOf,
+  sectionSet,
+  sectionText,
   withoutStops,
   withSections,
 } from "@arch-desk/checks";
 import { z } from "zod";
 import { budgetOf } from "./budget.ts";
 import type { Db } from "./db.ts";
-import { DesignRefused, type Submission } from "./designs.ts";
+import { DesignRefused, sha256, type Submission } from "./designs.ts";
 import { inputGate } from "./gate.ts";
 import { feedback } from "./feedback.ts";
 import { engineStatus, enqueue } from "./jobs.ts";
@@ -33,6 +36,7 @@ import { ASKS_NOTHING, type ProviderTerms } from "./provider-terms.ts";
 import { type ItemState, resolving, toConfirm, type ToResolve } from "./resolve.ts";
 import { DETAILS, type Rewrite, type Rewritten } from "./rewrite.ts";
 import type { Worker } from "./roles.ts";
+import { rules } from "./rules.ts";
 import { secret, secretJson } from "./vault.ts";
 
 // Solution designs on their way to a review. Files or a chat start one, code finds which sections of
@@ -56,6 +60,29 @@ export interface Written {
   ok: boolean;
 }
 
+/** What the check before sending said, and which words it read. */
+export interface Checked {
+  of: string;
+  points: {
+    rule: string;
+    ruleName: string;
+    title: string;
+    /** The words it's about, or null when something isn't there. */
+    quote: string | null;
+    why: string;
+    fix: string;
+  }[];
+}
+
+/** An edited copy that came back: the version it was copied from, and what they changed in it. */
+export interface Returned {
+  from: number;
+  /** The version it was put into, the latest at the time. */
+  latest: number;
+  /** "use" is whose words are in the draft. Null is theirs too, until they pick, on a clash. */
+  changes: (CopyChange & { use: "mine" | "theirs" | null })[];
+}
+
 export interface DraftRow {
   id: string;
   org_id: string;
@@ -74,6 +101,9 @@ export interface DraftRow {
   cleared: string[];
   items: Partial<Record<string, ItemState>>;
   rewrite: Rewrite | null;
+  returned: Returned | null;
+  reused_id: string | null;
+  reused_version: number | null;
   /** The version of the template it's in, or null when it's in none. */
   template: string | null;
   created_at: Date;
@@ -116,6 +146,17 @@ export interface DraftView {
     template: string | null;
     left: { at: number; under: string | null; text: string; why: string; look: boolean }[];
   } | null;
+  /** The signed design it was started from. */
+  reused: { id: string; name: string; version: number } | null;
+  /** The last private check. `stale` says the words have changed since. */
+  check: {
+    status: "waiting" | "done" | "failed";
+    problem: string | null;
+    points: Checked["points"];
+    stale: boolean;
+  } | null;
+  /** What they changed in a copy they took away, when this is one that came back. */
+  returned: Returned | null;
   /** Desk could write it into the template: it's still in the layout it came in. */
   canRewrite: boolean;
   /** What has to be sorted out before anything goes to the AI. */
@@ -273,8 +314,11 @@ export interface Started {
   unseen: string[];
   buried: string[];
   marking: Marking | null;
+  returned?: Returned;
 }
-export const startedFrom = (read: readonly DesignFile[]): Omit<Started, "files" | "marking"> => ({
+export const startedFrom = (
+  read: readonly DesignFile[],
+): Omit<Started, "files" | "marking" | "returned"> => ({
   body: joined(read),
   pictures: read.some((each) => each.pictures),
   unseen: read.flatMap((each) => each.unseen ?? []),
@@ -351,7 +395,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
 
   async function view(who: Worker, id: string): Promise<DraftView> {
     const draft = await own(db, who, id);
-    const [turns, design, open, architect, items, people] = await Promise.all([
+    const [turns, design, reused, open, architect, items, people] = await Promise.all([
       db.query<{
         id: string;
         section: SectionId | null;
@@ -362,14 +406,21 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
           wrote?: SectionId[];
           ask?: string | null;
           done?: number;
-          of?: number;
+          of?: number | string;
+          points?: Checked["points"];
         } | null;
         rewrites: boolean;
+        checks: boolean;
         problem: string | null;
       }>("SELECT * FROM draft_turns WHERE draft_id = $1 ORDER BY asked_at, id", [draft.id]),
       draft.design_id
         ? db.query<{ id: string; name: string }>("SELECT id, name FROM designs WHERE id = $1", [
             draft.design_id,
+          ])
+        : null,
+      draft.reused_id
+        ? db.query<{ id: string; name: string }>("SELECT id, name FROM designs WHERE id = $1", [
+            draft.reused_id,
           ])
         : null,
       asking(who.orgId),
@@ -384,6 +435,9 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         [draft.team_id, who.id],
       ),
     ]);
+    // The check has a card of its own, so it isn't part of the conversation.
+    const checked = turns.rows.filter((row) => row.checks).at(-1);
+    turns.rows = turns.rows.filter((row) => !row.checks);
     const has = covered([asFile(draft)]);
     const sections = outlineFor(draft).map((each): DraftSection => {
       const { id: section, heading, guide, needed } = each;
@@ -435,8 +489,20 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
           look: LOOK.includes(each.why),
         })),
       },
+      reused: reused?.rows[0] ? { ...reused.rows[0], version: draft.reused_version ?? 1 } : null,
+      check: checked
+        ? {
+            status: checked.status,
+            problem: checked.problem,
+            points: checked.answer?.points ?? [],
+            stale:
+              checked.status === "done" && checked.answer?.of !== sha256(wholeText(draft, "ok")),
+          }
+        : null,
+      returned: draft.returned,
       canRewrite:
         open.open &&
+        !draft.returned &&
         !found.length &&
         !!draft.body.trim() &&
         // One in an older version of the template can be written into this one.
@@ -455,7 +521,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         problem: row.problem,
         rewrites: row.rewrites,
         progress:
-          row.status === "waiting" && row.answer?.of
+          row.status === "waiting" && typeof row.answer?.of === "number"
             ? { done: row.answer.done ?? 0, of: row.answer.of }
             : null,
       })),
@@ -467,6 +533,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       ready:
         !found.length &&
         !!draft.name.trim() &&
+        !draft.returned?.changes.some((each) => each.clash && !each.use) &&
         sections.every(
           (each) =>
             each.state === "in-document" ||
@@ -649,8 +716,8 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         const { rows } = await tx.query<{ id: string }>(
           `INSERT INTO solution_drafts
              (org_id, person_id, team_id, design_id, name, ai_system, body, files, pictures, unseen, buried,
-              marking)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10::jsonb, $11::jsonb, $12)
+              marking, returned)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10::jsonb, $11::jsonb, $12, $13::jsonb)
            RETURNING id`,
           [
             who.orgId,
@@ -665,6 +732,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
             secretJson(from.unseen),
             secretJson(from.buried),
             from.marking,
+            from.returned ? secretJson(from.returned) : null,
           ],
         );
         const id = rows[0]?.id;
@@ -800,6 +868,16 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
             }),
           ]);
         }
+        if (draft.returned) {
+          const less = (text: string | null) => text && cut(text);
+          await tx.query("UPDATE solution_drafts SET returned = $2::jsonb WHERE id = $1", [
+            id,
+            secretJson({
+              ...draft.returned,
+              changes: draft.returned.changes.map((each) => ({ ...each, after: less(each.after) })),
+            }),
+          ]);
+        }
         const { rows } = await tx.query<{ id: string; said: string }>(
           "SELECT id, said FROM draft_turns WHERE draft_id = $1 AND said IS NOT NULL",
           [id],
@@ -812,6 +890,36 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         }
         await audit(tx, who, "draft.removed", at);
         await gate.record(who, "draft", about, "removed", tx);
+      }),
+
+    /** Whose words a section keeps: the ones in their copy, or the latest version's. */
+    choose: (who: Worker, id: string, heading: string, use: "mine" | "theirs") =>
+      change(who, id, async (tx, draft) => {
+        const all = draft.returned?.changes ?? [];
+        const about = all.find((each) => each.heading === heading);
+        if (!draft.returned || !about) {
+          throw new DesignRefused("missing", "That change isn't on the list any more.");
+        }
+        const there = sectionText(draft.body, heading) ?? "";
+        const fixed = Object.values(draft.items).some(
+          (each) => each?.is === "done" && each.change && there.includes(each.change.after),
+        );
+        if (fixed) {
+          throw new DesignRefused(
+            "changed",
+            "A finding's fix is in that section. Undo the fix first, then pick again.",
+          );
+        }
+        const words = use === "mine" ? about.after : about.now;
+        const returned: Returned = {
+          ...draft.returned,
+          changes: all.map((each) => (each === about ? { ...each, use } : each)),
+        };
+        await tx.query("UPDATE solution_drafts SET body = $2, returned = $3::jsonb WHERE id = $1", [
+          id,
+          secret(sectionSet(draft.body, heading, words)),
+          secretJson(returned),
+        ]);
       }),
 
     /** Asks Desk to write one section, or every gap, from the document and what the person says. */
@@ -856,11 +964,59 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       if (!open.open) throw new DesignRefused("no-engine", open.says ?? NO_MODEL);
       return change(who, id, async (tx, draft) => {
         await clearToAsk(tx, who, draft);
-        if (!draft.body || draft.rewrite) {
+        if (!draft.body || draft.rewrite || draft.returned) {
           throw new DesignRefused("wrong", "It's in the template already.");
         }
         const { rows: saved } = await tx.query<{ id: string }>(
           "INSERT INTO draft_turns (draft_id, org_id, rewrites) VALUES ($1, $2, true) RETURNING id",
+          [id, who.orgId],
+        );
+        await enqueue(tx, { orgId: who.orgId, kind: DRAFT_TURN, ref: saved[0]?.id ?? "" });
+      });
+    },
+
+    /**
+     * Fills an empty draft from a signed design. Every section is one to check, because it was right
+     * for that design, not this one. Its exceptions were for that design alone, so they stay behind.
+     */
+    reuse: (who: Worker, id: string, from: { id: string; version: number; text: string }) =>
+      change(who, id, async (tx, draft) => {
+        if (draft.body || draft.design_id || Object.keys(draft.sections).length) {
+          throw new DesignRefused("wrong", "There's something in this one already. Start another.");
+        }
+        const has = covered([{ name: "design.md", text: from.text }]);
+        const sections: DraftRow["sections"] = Object.fromEntries(
+          OUTLINE.flatMap(({ id: section }) => {
+            const text = has[section]?.trim();
+            return text && section !== "exceptions"
+              ? [[section, { text, from: null, by: "desk" as const, ok: false }]]
+              : [];
+          }),
+        );
+        await saveSections(tx, id, sections);
+        await tx.query(
+          "UPDATE solution_drafts SET reused_id = $2, reused_version = $3 WHERE id = $1",
+          [id, from.id, from.version],
+        );
+      }),
+
+    /** Asks for a private check: what the reviewers are likely to raise, for this person alone. */
+    async check(who: Worker, id: string): Promise<DraftView> {
+      const open = await asking(who.orgId);
+      if (!open.open) throw new DesignRefused("no-engine", open.says ?? NO_MODEL);
+      if (!(await rules(db).inUse(who.orgId))) {
+        throw new DesignRefused(
+          "not-ready",
+          "There are no published standards to check it against.",
+        );
+      }
+      return change(who, id, async (tx, draft) => {
+        await clearToAsk(tx, who, draft);
+        if (!wholeText(draft, "ok")) {
+          throw new DesignRefused("not-ready", "Write something first, then check it.");
+        }
+        const { rows: saved } = await tx.query<{ id: string }>(
+          "INSERT INTO draft_turns (draft_id, org_id, checks) VALUES ($1, $2, true) RETURNING id",
           [id, who.orgId],
         );
         await enqueue(tx, { orgId: who.orgId, kind: DRAFT_TURN, ref: saved[0]?.id ?? "" });
@@ -1090,9 +1246,16 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       if (!(await view(who, id)).ready) {
         throw new DesignRefused("not-ready", "Check every section first. Some still need you.");
       }
+      const next = await nextVersion(draft);
+      if (draft.returned && draft.returned.latest !== next - 1) {
+        throw new DesignRefused(
+          "changed",
+          `Version ${String(next - 1)} went in while you were on this. Upload your copy again and Desk will line the two up.`,
+        );
+      }
       const items = await resolve.list(who, draft);
       const words = [wholeText(draft, "ok"), toConfirm(items)].filter(Boolean).join("\n\n");
-      const text = finished(draft, who, words, await nextVersion(draft));
+      const text = finished(draft, who, words, next);
       const marked = await gate.whyMarked(who.orgId, draft.marking);
       if (marked) throw new DesignRefused("wrong", marked);
       // Once more on exactly what goes, notes and all.

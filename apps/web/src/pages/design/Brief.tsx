@@ -159,7 +159,7 @@ function Since({ changes }: { changes: NonNullable<DesignBrief["changes"]> }) {
         )}
       </p>
       {open && (
-        <ul className="changed" aria-label="What changed">
+        <ul className="since-list" aria-label="What changed">
           {sections.map(({ heading, before, after }) => (
             <li key={heading}>
               <b>{heading || "Before the first heading"}</b>
