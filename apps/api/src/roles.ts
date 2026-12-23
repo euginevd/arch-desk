@@ -23,6 +23,7 @@ export const CAN = {
   "findings.ask": ["project_team", "named_architect"],
   "findings.mark": ["named_architect"],
   "findings.accept": ["named_architect"],
+  "threat-models.ask": ["named_architect"],
   "decisions.edit": ["named_architect"],
   "decisions.decide": ["named_architect"],
   "decisions.read": ["named_architect", "risk_audit"],

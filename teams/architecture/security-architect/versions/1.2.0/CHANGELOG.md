@@ -1,0 +1,13 @@
+# Changelog
+
+## 1.2.0 (2026-12-23)
+
+Can write a full threat model of a design it has reviewed, when a named architect asks. How it reviews a design hasn't changed.
+
+## 1.1.0 (2026-12-23)
+
+Gives a verdict on every rule, and treats silence as a question, not a problem. The first scores had too many false alarms.
+
+## 1.0.0 (2026-12-23)
+
+The first version.

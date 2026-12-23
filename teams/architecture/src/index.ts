@@ -7,3 +7,4 @@ export * from "./review.ts";
 export * from "./saved-review.ts";
 export * from "./scores.ts";
 export * from "./team.ts";
+export * from "./threat-model.ts";

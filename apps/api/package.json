@@ -26,6 +26,8 @@
     "./runner": "./src/runner.ts",
     "./secret-files": "./src/secret-files.ts",
     "./systems": "./src/systems.ts",
+    "./threat-model-jobs": "./src/threat-model-jobs.ts",
+    "./threat-models": "./src/threat-models.ts",
     "./testing": "./src/testing.ts",
     "./testing-designs": "./src/testing-designs.ts",
     "./testing-work": "./src/testing-work.ts",

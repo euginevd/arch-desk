@@ -13,6 +13,8 @@ import { reachFrom } from "@arch-desk/api/reach";
 import { GO_LIVE_REVIEW } from "@arch-desk/api/reviews";
 import { goLiveReview } from "@arch-desk/api/runner";
 import { systems } from "@arch-desk/api/systems";
+import { threatModelWriter } from "@arch-desk/api/threat-model-jobs";
+import { THREAT_MODEL } from "@arch-desk/api/threat-models";
 import { hasScore, type Score } from "@arch-desk/architecture";
 import {
   anthropicModel,
@@ -48,6 +50,7 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
       },
     }),
     [FINDING_QUESTION]: questionAnswerer({ modelsFor }),
+    [THREAT_MODEL]: threatModelWriter({ modelsFor }),
     // The assistant stays on the model in its own file. A switch needs a score for each agent, and
     // the scores are the five architects'.
     [DESK_QUESTION]: deskAnswerer({ modelFor: modelsFor({}, []) }),

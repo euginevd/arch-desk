@@ -16,8 +16,10 @@ const agent: Agent = {
   limits: { steps: 4, outputTokens: 500, totalTokens: 5000, minutes: 1 },
   system: "You check tides.",
   skills: [],
+  jobs: {},
   changelog: [],
   hash: "",
+  mainHash: "",
 };
 
 interface Turn {

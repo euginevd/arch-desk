@@ -89,7 +89,10 @@ async function deleteText(tx: Db): Promise<number> {
       await tx.query(
         `DELETE FROM job_steps WHERE job_id IN (
            SELECT j.id FROM jobs j JOIN design_reviews r ON r.id::text = j.ref
-            WHERE j.kind = 'design-review' AND r.design_id = $1 AND r.design_version = $2)`,
+            WHERE j.kind = 'design-review' AND r.design_id = $1 AND r.design_version = $2
+           UNION ALL
+           SELECT j.id FROM jobs j JOIN threat_models t ON t.id = j.ref
+            WHERE j.kind = 'threat-model' AND t.design_id = $1 AND t.design_version = $2)`,
         [design_id, version],
       );
       await tx.query(
