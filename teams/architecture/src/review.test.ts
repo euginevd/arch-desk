@@ -460,22 +460,16 @@ describe("asking about a finding", () => {
   it("cuts a very long design, and refuses an answer in the wrong shape", async () => {
     const long = { ...design, text: "x".repeat(ASK_DESIGN_CHARS * 2) };
     let size = 0;
-    await ask(
-      (given) => {
-        size = given.part("design").length;
-        return { answer: "Yes." };
-      },
-      {
-        name: "solution-architect",
-        design: long,
-        modelFor: standInTeam(RULES, {
-          "solution-architect": (given) => {
-            size = given.part("design").length;
-            return { answer: "Yes." };
-          },
-        }),
-      },
-    );
+    await ask(() => null, {
+      name: "solution-architect",
+      design: long,
+      modelFor: standInTeam(RULES, {
+        "solution-architect": (given) => {
+          size = given.part("design").length;
+          return { answer: "Yes." };
+        },
+      }),
+    });
     expect(size).toBeLessThan(ASK_DESIGN_CHARS + 100);
     expect((await ask(() => ({ answer: "Fixed.", status: "fixed" }))).ok).toBe(false);
   });

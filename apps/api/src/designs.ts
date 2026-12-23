@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { HandedOver } from "@arch-desk/architecture";
 import {
   type Brief,
   type DecisionRecord,
@@ -13,7 +14,9 @@ import {
   type Task,
 } from "@arch-desk/schemas";
 import { z } from "zod";
+import { type Place, placeOf } from "./board.ts";
 import type { Db } from "./db.ts";
+import { buildDesignPack } from "./design-pack.ts";
 import { enqueue, latest, resume } from "./jobs.ts";
 
 // Designs, their reviews, the findings, and what a named architect decides. The database keeps
@@ -25,7 +28,19 @@ export const DESIGN_REVIEW = "design-review";
 /** Why something can't be done, in words for the person. */
 export class DesignRefused extends Error {
   readonly reason:
-    "missing" | "own-design" | "high-open" | "gap" | "decided" | "not-ready" | "wrong";
+    | "missing"
+    | "own-design"
+    | "high-open"
+    | "gap"
+    | "decided"
+    | "not-ready"
+    | "wrong"
+    /** Someone else changed it first. */
+    | "changed"
+    /** No engine with a model is running. */
+    | "no-engine"
+    /** A limit was reached. */
+    | "too-many";
   constructor(reason: DesignRefused["reason"], message: string) {
     super(message);
     this.reason = reason;
@@ -44,7 +59,14 @@ export interface Submission {
 
 export type ReviewStatus = "queued" | "running" | "stopped" | "drafted" | "sent-back" | "signed";
 
-export interface DesignSummary {
+/** What an architect handed over, as the review keeps it. */
+export interface Handed extends HandedOver {
+  /** How many findings it had. The findings themselves go once the draft replaces them. */
+  found: number;
+}
+
+/** One design as its card and its row show it. */
+export interface DesignSummary extends Place {
   id: string;
   name: string;
   team: { id: string; name: string };
@@ -56,6 +78,9 @@ export interface DesignSummary {
   missing: Part[];
   /** The review of the latest version, or null when intake sent it back or no rules are in use. */
   review: { id: string; status: ReviewStatus } | null;
+  /** The latest version's record, once there's a draft. */
+  decision: { id: string; status: DecisionRecord["status"] } | null;
+  /** While the review runs, this counts what the architects have found so far. */
   openFindings: number;
 }
 
@@ -82,6 +107,7 @@ export interface DesignReview {
   briefs: Brief[];
   tasks: Task[];
   gaps: string[];
+  answers: Handed[];
   createdAt: string;
   updatedAt: string;
 }
@@ -92,10 +118,69 @@ export type Draft = Pick<
   "draftedBy" | "draftedAt" | "conditions" | "summary" | "openPoints" | "result" | "tradeOffs"
 > & { agents: string[]; models: string[] };
 
+/** An exception, with where it stands today. */
+export interface ExceptionView extends Exception {
+  designName: string;
+  team: { id: string; name: string };
+  decisionId: string;
+  level: Finding["level"];
+  /**
+   * "ending" is within 30 days, and "ended" is past its date with nothing decided since. "closed"
+   * means a newer decision took the place of the one it belongs to, or the design was sent back.
+   */
+  state: "current" | "ending" | "ended" | "closed";
+  /** Below zero once it has ended. */
+  daysLeft: number;
+  /** Who asked the project team for the fix, and when. */
+  fixAsked: { by: string; at: string; note: string | null } | null;
+}
+
+/** Which decisions to list. Each one left out matches everything. */
+export interface DecisionFilter {
+  statuses?: readonly DecisionRecord["status"][];
+  /** A design's id. */
+  system?: string;
+  /** The project team's id. */
+  projectTeam?: string;
+  /** A person's id. */
+  signedBy?: string;
+  /** Words in the design's name, or an id. */
+  words?: string;
+}
+
+/** A change to a draft. The findings, the levels and the versions can't be edited. */
+export interface DraftEdit {
+  /** The revision the person was looking at. */
+  revision: number;
+  summary?: string;
+  conditions?: DecisionRecord["conditions"];
+  /** The words of each open point, in the order the draft shows them. */
+  openPoints?: string[];
+  tradeOffs?: DecisionRecord["tradeOffs"];
+}
+
+/** Something that was done to a design, from the audit log. */
+export interface AuditEntry {
+  at: string;
+  by: string | null;
+  action: string;
+  detail: Record<string, unknown>;
+}
+
+/** Someone's change to a draft, with the words that were there before. */
+export interface EditEntry {
+  revision: number;
+  by: string;
+  at: string;
+  before: Partial<Draft>;
+}
+
 /** A record with what the app knows about it that isn't part of the record itself. */
 export interface Decision {
   record: DecisionRecord;
   reviewId: string | null;
+  /** Goes up with every change to a draft. An edit or a signature names the one it saw. */
+  revision: number;
   team: string;
   /** The issued record's fingerprint, once it's signed. */
   sha256: string | null;
@@ -159,6 +244,7 @@ interface ReviewRow {
   briefs: Brief[];
   tasks: Task[];
   gaps: string[];
+  answers: Handed[];
   created_at: Date;
   updated_at: Date;
 }
@@ -173,6 +259,7 @@ const toReview = (row: ReviewRow): DesignReview => ({
   briefs: row.briefs,
   tasks: row.tasks,
   gaps: row.gaps,
+  answers: row.answers,
   createdAt: iso(row.created_at),
   updatedAt: iso(row.updated_at),
 });
@@ -184,6 +271,7 @@ interface RecordRow {
   review_id: string | null;
   status: DecisionRecord["status"];
   body: Draft;
+  revision: number;
   issued: string | null;
   sha256: string | null;
   decided_by: string | null;
@@ -194,6 +282,36 @@ interface RecordRow {
   replaced_by: string | null;
   team: string;
 }
+
+/** Why a draft can't be signed whatever anyone decides, or null. */
+export function whyNotSigned(
+  record: DecisionRecord,
+  gaps: readonly string[],
+  /** The exceptions behind its accepted findings. */
+  exceptions: readonly Pick<ExceptionView, "id" | "findingId" | "level" | "state">[],
+): { reason: "gap" | "high-open"; message: string } | null {
+  if (gaps.length || record.openPoints.some((point) => point.kind === "gap")) {
+    return { reason: "gap", message: "This review has a gap, so it can't be signed." };
+  }
+  const high = record.findings.filter((f) => f.level === "high" && f.status === "open");
+  if (!high.length) {
+    const over = exceptions.find((each) => each.level === "high" && each.state === "ended");
+    return over
+      ? {
+          reason: "high-open",
+          message: `${over.id} has ended, so ${over.findingId} isn't accepted any more. Extend it, or send the design back.`,
+        }
+      : null;
+  }
+  const [are, fixed] = high.length > 1 ? ["are", "They're"] : ["is", "It's"];
+  return {
+    reason: "high-open",
+    message: `${high.map((f) => f.id).join(", ")} ${are} high and still open. ${fixed} fixed in a new version, or accepted until a date, before anyone signs.`,
+  };
+}
+
+/** Ending within this many days counts as about to end. */
+export const ENDING_DAYS = 30;
 
 const RECORD = `
   SELECT r.*, p.name AS decided_name, t.name AS team
@@ -297,7 +415,13 @@ export function designs(db: Db) {
       row.status === "sent-back" && row.decided_name && row.decided_at
         ? { by: row.decided_name, at: iso(row.decided_at), reasons: row.reasons ?? "" }
         : null;
-    const rest = { reviewId: row.review_id, team: row.team, sha256: row.sha256, sentBack };
+    const rest = {
+      reviewId: row.review_id,
+      revision: row.revision,
+      team: row.team,
+      sha256: row.sha256,
+      sentBack,
+    };
     if (row.issued !== null) {
       // Signed: what was issued, plus only what may change after.
       const issued = DecisionRecordSchema.parse(JSON.parse(row.issued));
@@ -334,8 +458,144 @@ export function designs(db: Db) {
     return { ...rest, record };
   }
 
+  /** Everything the audit log has on a design: its versions, decisions and exceptions. */
+  async function auditOf(from: Db, orgId: string, designId: string): Promise<AuditEntry[]> {
+    const { rows } = await from.query<{
+      at: Date;
+      by: string | null;
+      action: string;
+      detail: Record<string, unknown>;
+    }>(
+      `SELECT l.at, p.name AS by, l.action, l.detail
+         FROM audit_log l LEFT JOIN people p ON p.id = l.actor_id
+        WHERE l.org_id = $1
+          AND (l.detail->>'design' = $2
+               OR l.detail->>'decision' IN (SELECT id FROM decision_records WHERE design_id = $2)
+               OR l.detail->>'exception' IN (SELECT id FROM design_exceptions WHERE design_id = $2))
+        ORDER BY l.id`,
+      [orgId, designId],
+    );
+    return rows.map((row) => ({ ...row, at: iso(row.at) }));
+  }
+
+  async function editsOf(from: Db, decisionId: string): Promise<EditEntry[]> {
+    const { rows } = await from.query<{
+      revision: number;
+      by: string;
+      edited_at: Date;
+      before: Partial<Draft>;
+    }>(
+      `SELECT e.revision, e.edited_at, e.before, p.name AS by
+         FROM decision_edits e JOIN people p ON p.id = e.edited_by
+        WHERE e.decision_id = $1 ORDER BY e.revision`,
+      [decisionId],
+    );
+    return rows.map(({ revision, by, before, edited_at }) => ({
+      revision,
+      by,
+      at: iso(edited_at),
+      before,
+    }));
+  }
+
+  async function exceptionsOf(
+    from: Db,
+    orgId: string,
+    only: { reviewId?: string; teamIds?: readonly string[] } = {},
+  ): Promise<ExceptionView[]> {
+    const { rows } = await from.query<{
+      id: string;
+      design_id: string;
+      design_name: string;
+      team_id: string;
+      team_name: string;
+      decision_id: string;
+      decision_status: DecisionRecord["status"];
+      level: Finding["level"];
+      finding_id: string;
+      rule: string;
+      title: string;
+      reason: string;
+      accepted_by: string;
+      by_name: string;
+      accepted_at: Date;
+      ends_on: string;
+      days_left: number;
+      extends: string | null;
+      asked_by: string | null;
+      asked_at: Date | null;
+      asked_note: string | null;
+    }>(
+      // An extension covers the same finding, so a request for the fix stays with it.
+      `SELECT e.*, e.ends_on::text AS ends_on, p.name AS by_name, e.ends_on - current_date AS days_left,
+              d.name AS design_name, t.id AS team_id, t.name AS team_name, f.level,
+              r.id AS decision_id, r.status AS decision_status,
+              q.asked_by, q.asked_at, q.note AS asked_note
+         FROM design_exceptions e
+         JOIN people p ON p.id = e.accepted_by
+         JOIN designs d ON d.id = e.design_id
+         JOIN project_teams t ON t.id = d.team_id
+         JOIN design_findings f ON f.review_id = e.review_id AND f.id = e.finding_id
+         JOIN decision_records r ON r.review_id = e.review_id
+         LEFT JOIN LATERAL (
+           SELECT a.name AS asked_by, x.asked_at, x.note
+             FROM exception_fix_requests x
+             JOIN design_exceptions o ON o.id = x.exception_id
+             JOIN people a ON a.id = x.asked_by
+            WHERE o.review_id = e.review_id AND o.finding_id = e.finding_id
+            ORDER BY x.asked_at DESC LIMIT 1) q ON true
+        WHERE e.org_id = $1
+          AND ($2::uuid IS NULL OR e.review_id = $2)
+          AND ($3::text[] IS NULL OR d.team_id = ANY($3::text[]))
+          AND NOT EXISTS (SELECT 1 FROM design_exceptions n WHERE n.extends = e.id)
+        ORDER BY e.ends_on, e.id`,
+      [orgId, only.reviewId ?? null, only.teamIds ?? null],
+    );
+    const order = { ending: 0, ended: 1, current: 2, closed: 3 };
+    return rows
+      .map((row): ExceptionView => ({
+        ...ExceptionSchema.parse({
+          id: row.id,
+          designId: row.design_id,
+          findingId: row.finding_id,
+          rule: row.rule,
+          title: row.title,
+          reason: row.reason,
+          acceptedBy: { id: row.accepted_by, name: row.by_name },
+          acceptedAt: iso(row.accepted_at),
+          endsOn: row.ends_on,
+          extends: row.extends,
+        }),
+        designName: row.design_name,
+        team: { id: row.team_id, name: row.team_name },
+        decisionId: row.decision_id,
+        level: row.level,
+        state:
+          row.decision_status === "superseded" || row.decision_status === "sent-back"
+            ? "closed"
+            : row.days_left < 0
+              ? "ended"
+              : row.days_left <= ENDING_DAYS
+                ? "ending"
+                : "current",
+        daysLeft: row.days_left,
+        fixAsked:
+          row.asked_by && row.asked_at
+            ? { by: row.asked_by, at: iso(row.asked_at), note: row.asked_note }
+            : null,
+      }))
+      .sort((a, b) => order[a.state] - order[b.state]);
+  }
+
   /** Takes the draft for deciding, and holds it until the transaction ends. */
-  async function takeDraft(tx: Db, orgId: string, id: string, byId: string) {
+  async function takeDraft(
+    tx: Db,
+    orgId: string,
+    id: string,
+    byId: string,
+    /** The revision the person saw, when it matters. */
+    revision?: number,
+  ) {
     await tx.query("SELECT 1 FROM decision_records WHERE id = $1 FOR UPDATE", [id]);
     const { rows } = await tx.query<RecordRow>(`${RECORD} AND r.org_id = $1 AND r.id = $2`, [
       orgId,
@@ -354,6 +614,12 @@ export function designs(db: Db) {
       throw new DesignRefused(
         "own-design",
         "You submitted this design, so someone else decides it.",
+      );
+    }
+    if (revision !== undefined && revision !== row.revision) {
+      throw new DesignRefused(
+        "changed",
+        "Someone changed this draft while you had it open. Look at it again first.",
       );
     }
     return row;
@@ -399,19 +665,28 @@ export function designs(db: Db) {
         return { id, version: last.version + 1 };
       }),
 
-    /** Every design, or only these teams'. */
-    async list(orgId: string, teamIds?: readonly string[]): Promise<DesignSummary[]> {
+    /** Every design with where it is now, or only these teams', or only one. */
+    async list(orgId: string, teamIds?: readonly string[], id?: string): Promise<DesignSummary[]> {
       const { rows } = await db.query<
         VersionRow & {
           team_id: string;
           team_name: string;
           review_id: string | null;
           review_status: ReviewStatus | null;
+          review_started: Date | null;
+          tasks: Task[] | null;
+          gaps: string[] | null;
+          answers: Handed[] | null;
+          decision_id: string | null;
+          decision_status: DecisionRecord["status"] | null;
+          decided_at: Date | null;
           open_findings: number;
         }
       >(
         `SELECT DISTINCT ON (d.id) v.*, d.name, d.ai_system, d.trace_id, p.name AS by_name,
                 t.id AS team_id, t.name AS team_name, r.id AS review_id, r.status AS review_status,
+                r.created_at AS review_started, r.tasks, r.gaps, r.answers,
+                k.id AS decision_id, k.status AS decision_status, k.decided_at,
                 (SELECT count(*)::int FROM design_findings f
                   WHERE f.review_id = r.id AND f.status = 'open') AS open_findings
            FROM designs d
@@ -419,9 +694,11 @@ export function designs(db: Db) {
            JOIN design_versions v ON v.design_id = d.id
            JOIN people p ON p.id = v.submitted_by
            LEFT JOIN design_reviews r ON r.design_id = d.id AND r.design_version = v.version
+           LEFT JOIN decision_records k ON k.review_id = r.id
           WHERE d.org_id = $1 AND ($2::text[] IS NULL OR d.team_id = ANY($2::text[]))
+            AND ($3::text IS NULL OR d.id = $3)
           ORDER BY d.id DESC, v.version DESC`,
-        [orgId, teamIds ?? null],
+        [orgId, teamIds ?? null, id ?? null],
       );
       return rows.map((row) => ({
         id: row.design_id,
@@ -437,7 +714,27 @@ export function designs(db: Db) {
           row.review_id && row.review_status
             ? { id: row.review_id, status: row.review_status }
             : null,
-        openFindings: row.open_findings,
+        decision:
+          row.decision_id && row.decision_status
+            ? { id: row.decision_id, status: row.decision_status }
+            : null,
+        openFindings: row.decision_id
+          ? row.open_findings
+          : (row.answers ?? []).reduce((all, each) => all + each.found, 0),
+        ...placeOf({
+          missing: row.missing,
+          submittedAt: iso(row.submitted_at),
+          review:
+            row.review_status && row.review_started
+              ? {
+                  status: row.review_status,
+                  startedAt: iso(row.review_started),
+                  decidedAt: row.decided_at ? iso(row.decided_at) : null,
+                  tasks: row.tasks ?? [],
+                  gaps: row.gaps ?? [],
+                }
+              : null,
+        }),
       }));
     },
 
@@ -451,6 +748,44 @@ export function designs(db: Db) {
     },
 
     version: (orgId: string, id: string, number?: number) => version(db, orgId, id, number),
+
+    /** Every version, newest first, with how its review went. */
+    async versions(orgId: string, id: string) {
+      const { rows } = await db.query<{
+        version: number;
+        by_id: string;
+        by: string;
+        submitted_at: Date;
+        missing: Part[];
+        review_id: string | null;
+        review_status: ReviewStatus | null;
+        decision_id: string | null;
+        decision_status: DecisionRecord["status"] | null;
+      }>(
+        `SELECT v.version, p.id AS by_id, p.name AS by, v.submitted_at, v.missing, r.id AS review_id,
+                r.status AS review_status, k.id AS decision_id, k.status AS decision_status
+           FROM design_versions v
+           JOIN people p ON p.id = v.submitted_by
+           LEFT JOIN design_reviews r ON r.design_id = v.design_id AND r.design_version = v.version
+           LEFT JOIN decision_records k ON k.review_id = r.id
+          WHERE v.org_id = $1 AND v.design_id = $2 ORDER BY v.version DESC`,
+        [orgId, id],
+      );
+      return rows.map((row) => ({
+        version: row.version,
+        submittedBy: { id: row.by_id, name: row.by },
+        submittedAt: iso(row.submitted_at),
+        missing: row.missing,
+        review:
+          row.review_id && row.review_status
+            ? { id: row.review_id, status: row.review_status }
+            : null,
+        decision:
+          row.decision_id && row.decision_status
+            ? { id: row.decision_id, status: row.decision_status }
+            : null,
+      }));
+    },
 
     async files(id: string, number: number) {
       const { rows } = await db.query<{ name: string; sha256: string; bytes: number }>(
@@ -516,7 +851,14 @@ export function designs(db: Db) {
         [orgId, id, number],
       );
       const last = rows[0];
+      const claims = last
+        ? await db.query<{ finding_id: string; note: string }>(
+            "SELECT finding_id, note FROM finding_claims WHERE review_id = $1",
+            [last.review_id],
+          )
+        : { rows: [] };
       return {
+        claims: Object.fromEntries(claims.rows.map((row) => [row.finding_id, row.note])),
         findings: last
           ? (await findings(db, last.review_id)).filter((each) => each.status !== "fixed")
           : [],
@@ -533,16 +875,25 @@ export function designs(db: Db) {
     /** Saves how a review is going. */
     async progress(
       id: string,
-      change: Partial<Pick<DesignReview, "status" | "briefs" | "tasks" | "gaps">>,
+      change: Partial<Pick<DesignReview, "status" | "briefs" | "tasks" | "gaps">> & {
+        answers?: HandedOver[];
+      },
     ): Promise<void> {
       const json = (value: unknown) => (value === undefined ? null : JSON.stringify(value));
       await db.query(
         `UPDATE design_reviews
             SET status = COALESCE($2, status), briefs = COALESCE($3::jsonb, briefs),
                 tasks = COALESCE($4::jsonb, tasks), gaps = COALESCE($5::jsonb, gaps),
-                updated_at = now()
+                answers = COALESCE($6::jsonb, answers), updated_at = now()
           WHERE id = $1`,
-        [id, change.status ?? null, json(change.briefs), json(change.tasks), json(change.gaps)],
+        [
+          id,
+          change.status ?? null,
+          json(change.briefs),
+          json(change.tasks),
+          json(change.gaps),
+          json(change.answers?.map((each) => ({ ...each, found: each.findings.length }))),
+        ],
       );
     },
 
@@ -560,8 +911,14 @@ export function designs(db: Db) {
         );
         const id = rows[0]?.id;
         if (!id) throw new Error("The draft wasn't saved");
+        // The draft's findings take the place of the provisional ones. What each one checked stays.
         await tx.query(
-          "UPDATE design_reviews SET status = 'drafted', updated_at = now() WHERE id = $1",
+          `UPDATE design_reviews
+              SET status = 'drafted', updated_at = now(),
+                  answers = COALESCE((SELECT jsonb_agg(a || '{"findings": []}' ORDER BY n)
+                                        FROM jsonb_array_elements(answers) WITH ORDINALITY AS e (a, n)),
+                                     '[]')
+            WHERE id = $1`,
           [at.id],
         );
         const { rows: saved } = await tx.query<RecordRow>(`${RECORD} AND r.id = $1`, [id]);
@@ -572,14 +929,22 @@ export function designs(db: Db) {
       }),
 
     /** The register, newest first. */
-    async decisions(
-      orgId: string,
-      statuses?: readonly DecisionRecord["status"][],
-    ): Promise<Decision[]> {
+    async decisions(orgId: string, filter: DecisionFilter = {}): Promise<Decision[]> {
       const { rows } = await db.query<RecordRow>(
         `${RECORD} AND r.org_id = $1 AND ($2::text[] IS NULL OR r.status = ANY($2::text[]))
+            AND ($3::text IS NULL OR d.id = $3)
+            AND ($4::text IS NULL OR t.id = $4)
+            AND ($5::text IS NULL OR (r.decided_by = $5 AND r.issued IS NOT NULL))
+            AND ($6::text IS NULL OR strpos(lower(d.name || ' ' || d.id || ' ' || r.id), lower($6)) > 0)
           ORDER BY r.created_at DESC, r.id DESC`,
-        [orgId, statuses ?? null],
+        [
+          orgId,
+          filter.statuses ?? null,
+          filter.system ?? null,
+          filter.projectTeam ?? null,
+          filter.signedBy ?? null,
+          filter.words ?? null,
+        ],
       );
       return Promise.all(rows.map((row) => compose(db, row)));
     },
@@ -590,6 +955,88 @@ export function designs(db: Db) {
         id,
       ]);
       return rows[0] ? compose(db, rows[0]) : null;
+    },
+
+    /**
+     * Changes the words of a draft before anyone decides it. What was there is kept, and a change
+     * made on top of someone else's is refused.
+     */
+    editDraft: (orgId: string, id: string, edit: DraftEdit, byId: string): Promise<Decision> =>
+      db.transaction(async (tx) => {
+        const row = await takeDraft(tx, orgId, id, byId, edit.revision);
+        const { summary, conditions, tradeOffs, openPoints } = edit;
+        const change: Partial<Draft> = {
+          ...(summary === undefined ? {} : { summary }),
+          ...(conditions === undefined ? {} : { conditions }),
+          ...(tradeOffs === undefined ? {} : { tradeOffs }),
+        };
+        if (openPoints) {
+          const shown = (await compose(tx, row)).record.openPoints;
+          if (openPoints.length !== shown.length) {
+            throw new DesignRefused(
+              "wrong",
+              "An open point can be reworded, not added or removed.",
+            );
+          }
+          if (shown.some((point, i) => point.kind === "gap" && point.text !== openPoints[i])) {
+            throw new DesignRefused("wrong", "A gap can't be reworded.");
+          }
+          // One whose finding was accepted isn't shown, so it's passed over and kept as it was.
+          let next = 0;
+          change.openPoints = row.body.openPoints.map((point) =>
+            JSON.stringify(point) === JSON.stringify(shown[next])
+              ? { ...point, text: openPoints[next++] ?? point.text }
+              : point,
+          );
+        }
+        const keys = (Object.keys(change) as (keyof Draft)[]).filter(
+          (key) => JSON.stringify(change[key]) !== JSON.stringify(row.body[key]),
+        );
+        if (!keys.length) return compose(tx, row);
+        const body = { ...row.body, ...change };
+        const revision = row.revision + 1;
+        await tx.query(
+          "UPDATE decision_records SET body = $2::jsonb, revision = $3 WHERE id = $1",
+          [id, JSON.stringify(body), revision],
+        );
+        await tx.query(
+          `INSERT INTO decision_edits (decision_id, revision, before, edited_by)
+           VALUES ($1, $2, $3::jsonb, $4)`,
+          [
+            id,
+            revision,
+            JSON.stringify(Object.fromEntries(keys.map((key) => [key, row.body[key]]))),
+            byId,
+          ],
+        );
+        await audit(tx, byId, orgId, "decision.edit", {
+          decision: id,
+          design: row.design_id,
+          revision,
+          parts: keys,
+        });
+        const decision = await compose(tx, { ...row, body, revision });
+        const parsed = DecisionRecordSchema.safeParse(decision.record);
+        if (!parsed.success) {
+          throw new DesignRefused(
+            "wrong",
+            parsed.error.issues[0]?.message ?? "The draft isn't whole.",
+          );
+        }
+        return decision;
+      }),
+
+    edits: (decisionId: string) => editsOf(db, decisionId),
+    auditOf: (orgId: string, designId: string) => auditOf(db, orgId, designId),
+
+    /** A signed decision's evidence pack, exactly as it was built. */
+    async pack(orgId: string, id: string): Promise<{ html: string; sha256: string } | null> {
+      const { rows } = await db.query<{ html: string; sha256: string }>(
+        `SELECT p.html, p.sha256 FROM decision_packs p JOIN decision_records r ON r.id = p.decision_id
+          WHERE r.org_id = $1 AND r.id = $2`,
+        [orgId, id],
+      );
+      return rows[0] ?? null;
     },
 
     /** Accepts one open finding until a date. The exception is a record of its own. */
@@ -629,6 +1076,9 @@ export function designs(db: Db) {
         const exceptionId = rows[0]?.id;
         if (!exceptionId) throw new Error("The exception wasn't saved");
         await saveFinding(tx, reviewId, { ...finding, status: "accepted", exceptionId });
+        await tx.query("UPDATE decision_records SET revision = revision + 1 WHERE id = $1", [
+          decisionId,
+        ]);
         await audit(tx, input.byId, orgId, "finding.accept", {
           decision: decisionId,
           finding: findingId,
@@ -638,43 +1088,39 @@ export function designs(db: Db) {
         return exceptionId;
       }),
 
-    /** The exceptions that end soonest first. One that was extended isn't here: its new one is. */
-    async exceptions(orgId: string): Promise<Exception[]> {
-      const { rows } = await db.query<{
-        id: string;
-        design_id: string;
-        finding_id: string;
-        rule: string;
-        title: string;
-        reason: string;
-        accepted_by: string;
-        by_name: string;
-        accepted_at: Date;
-        ends_on: string;
-        extends: string | null;
-      }>(
-        `SELECT e.*, e.ends_on::text AS ends_on, p.name AS by_name
-           FROM design_exceptions e JOIN people p ON p.id = e.accepted_by
-          WHERE e.org_id = $1
-            AND NOT EXISTS (SELECT 1 FROM design_exceptions n WHERE n.extends = e.id)
-          ORDER BY e.ends_on, e.id`,
-        [orgId],
-      );
-      return rows.map((row) =>
-        ExceptionSchema.parse({
-          id: row.id,
-          designId: row.design_id,
-          findingId: row.finding_id,
-          rule: row.rule,
-          title: row.title,
-          reason: row.reason,
-          acceptedBy: { id: row.accepted_by, name: row.by_name },
-          acceptedAt: iso(row.accepted_at),
-          endsOn: row.ends_on,
-          extends: row.extends,
-        }),
-      );
-    },
+    /**
+     * The exceptions about to end first, then the ones that have ended. One that was extended isn't
+     * here: its new one is.
+     */
+    exceptions: (
+      orgId: string,
+      only?: { reviewId?: string; teamIds?: readonly string[] },
+    ): Promise<ExceptionView[]> => exceptionsOf(db, orgId, only),
+
+    /** Asks the project team for the fix, instead of extending the exception. It's asked once. */
+    askForFix: (orgId: string, id: string, input: { note: string | null; byId: string }) =>
+      db.transaction(async (tx) => {
+        await tx.query("SELECT 1 FROM design_exceptions WHERE id = $1 FOR UPDATE", [id]);
+        const exception = (await exceptionsOf(tx, orgId)).find((each) => each.id === id);
+        if (!exception) {
+          throw new DesignRefused("missing", "No such exception, or it's been extended.");
+        }
+        if (exception.state === "closed") {
+          throw new DesignRefused("decided", "A newer decision has taken this one's place.");
+        }
+        if (exception.fixAsked) {
+          throw new DesignRefused("decided", `${exception.fixAsked.by} has already asked for it.`);
+        }
+        await tx.query(
+          "INSERT INTO exception_fix_requests (exception_id, note, asked_by) VALUES ($1, $2, $3)",
+          [id, input.note, input.byId],
+        );
+        await audit(tx, input.byId, orgId, "exception.ask-fix", {
+          exception: id,
+          design: exception.designId,
+          finding: exception.findingId,
+        });
+      }),
 
     /** Extends an exception by 30 days from its end, or from today if that has passed. */
     extendException: (orgId: string, id: string, input: { reason: string; byId: string }) =>
@@ -687,11 +1133,18 @@ export function designs(db: Db) {
              FROM design_exceptions e
             WHERE org_id = $1 AND id = $2
               AND NOT EXISTS (SELECT 1 FROM design_exceptions n WHERE n.extends = e.id)
+              AND EXISTS (SELECT 1 FROM decision_records r
+                           WHERE r.review_id = e.review_id AND r.status IN ('draft', 'signed'))
            RETURNING id, ends_on::text AS ends_on`,
           [orgId, id, input.reason, input.byId],
         );
         const added = rows[0];
-        if (!added) throw new DesignRefused("missing", "No such exception, or it's been extended.");
+        if (!added) {
+          throw new DesignRefused(
+            "missing",
+            "No such exception, or it's been extended or replaced already.",
+          );
+        }
         await audit(tx, input.byId, orgId, "exception.extend", {
           exception: added.id,
           extends: id,
@@ -704,10 +1157,10 @@ export function designs(db: Db) {
     sendBack: (
       orgId: string,
       id: string,
-      input: { reasons: string; byId: string },
+      input: { reasons: string; byId: string; revision?: number },
     ): Promise<void> =>
       db.transaction(async (tx) => {
-        const row = await takeDraft(tx, orgId, id, input.byId);
+        const row = await takeDraft(tx, orgId, id, input.byId, input.revision);
         await tx.query(
           `UPDATE decision_records
               SET status = 'sent-back', decided_by = $2, decided_at = now(), reasons = $3
@@ -737,22 +1190,19 @@ export function designs(db: Db) {
         reasons: string;
         byId: string;
         byName: string;
+        /** The revision the person read, so nobody signs words they haven't seen. */
+        revision?: number;
       },
     ): Promise<Decision> =>
       db.transaction(async (tx) => {
-        const row = await takeDraft(tx, orgId, id, input.byId);
+        const row = await takeDraft(tx, orgId, id, input.byId, input.revision);
         const { record } = await compose(tx, row);
         const at = await review(tx, orgId, row.review_id ?? "");
-        if (at?.gaps.length || record.openPoints.some((point) => point.kind === "gap")) {
-          throw new DesignRefused("gap", "This review has a gap, so it can't be signed.");
-        }
-        const high = record.findings.filter((f) => f.level === "high" && f.status === "open");
-        if (high.length) {
-          throw new DesignRefused(
-            "high-open",
-            `${high.map((f) => f.id).join(", ")} is high and still open. It's fixed in a new version, or accepted until a date, before anyone signs.`,
-          );
-        }
+        const design = at && (await version(tx, orgId, at.designId, at.version));
+        if (!at || !design) throw new Error(`Decision ${id} has lost its design`);
+        const exceptions = await exceptionsOf(tx, orgId, { reviewId: at.id });
+        const stop = whyNotSigned(record, at.gaps, exceptions);
+        if (stop) throw new DesignRefused(stop.reason, stop.message);
         const medium = record.findings.some((f) => f.level === "medium" && f.status === "open");
         if (medium && !input.conditions.length) {
           throw new DesignRefused(
@@ -809,6 +1259,25 @@ export function designs(db: Db) {
           result: input.result,
           sha256: sha256(issued),
           replaces,
+        });
+        // Built now and kept as it is, so a later change can't reach it.
+        const html = buildDesignPack({
+          record: parsed.data,
+          sha256: sha256(issued),
+          design,
+          review: at,
+          exceptions,
+          edits: await editsOf(tx, id),
+          audit: await auditOf(tx, orgId, row.design_id),
+        });
+        await tx.query(
+          "INSERT INTO decision_packs (decision_id, html, sha256) VALUES ($1, $2, $3)",
+          [id, html, sha256(html)],
+        );
+        await audit(tx, input.byId, orgId, "decision.pack", {
+          decision: id,
+          design: row.design_id,
+          sha256: sha256(html),
         });
         const { rows } = await tx.query<RecordRow>(`${RECORD} AND r.id = $1`, [id]);
         if (!rows[0]) throw new Error("The decision wasn't saved");
