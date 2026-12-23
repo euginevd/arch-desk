@@ -139,11 +139,11 @@ The demo opens with six made-up designs, each at a different stage. This is one 
 
 | Sign-in, to the Architect portal | Home, for a named architect |
 | --- | --- |
-| <img src="docs/screens/design-review/sign-in-1680.png" alt="The Architect portal's sign-in page, with a button to try it as Alex."> | <img src="docs/screens/design-review/home-1680.png" alt="Home, with the next decision as a question and what else is waiting on the architect."> |
+| <img src="docs/screens/design-review/sign-in-1680.png" alt="The Architect portal's sign-in page, with a button to try it as Alex."> | <img src="docs/screens/design-review/home-1680.png" alt="Home, with the priority review, the rest of the review queue and the dates to follow up."> |
 
 | Reviews | Decisions |
 | --- | --- |
-| <img src="docs/screens/design-review/designs-1680.png" alt="Reviews, with the designs that need the architect first."> | <img src="docs/screens/design-review/decisions-1680.png" alt="Decisions, with the conditions to follow up at the top."> |
+| <img src="docs/screens/design-review/designs-1680.png" alt="Reviews, with the designs that need the architect first."> | <img src="docs/screens/design-review/decisions-1680.png" alt="Decisions, with the outstanding approval conditions at the top."> |
 
 | Home, for a requester | Overview, for an administrator |
 | --- | --- |
