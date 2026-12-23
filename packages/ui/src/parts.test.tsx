@@ -16,6 +16,7 @@ import {
   Input,
   LevelBadge,
   LinkButton,
+  Loading,
   Meter,
   Notice,
   PageHeader,
@@ -35,6 +36,42 @@ import {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe("AssistantMark", () => {
+  const mark = () => document.querySelector(".assistant-mark");
+
+  it("has five steps, and is left out for a screen reader", () => {
+    render(<AssistantMark />);
+    expect(mark()?.querySelectorAll(".step")).toHaveLength(5);
+    expect(mark()).toHaveAttribute("aria-hidden", "true");
+    expect(mark()).toHaveAttribute("class", "assistant-mark");
+  });
+
+  it("draws longer steps when it's small, so they stay clear on a button", () => {
+    const shapes = (size: number) => {
+      const { unmount } = render(<AssistantMark size={size} />);
+      const drawn = [...document.querySelectorAll(".step")].map((step) => step.getAttribute("d"));
+      unmount();
+      return drawn;
+    };
+    expect(shapes(16)).toEqual(shapes(22));
+    expect(shapes(22)).not.toEqual(shapes(44));
+  });
+
+  it("lights its steps while the assistant thinks, and breathes while something loads", () => {
+    const { rerender } = render(<AssistantMark working />);
+    expect(mark()).toHaveClass("working");
+    rerender(<AssistantMark loading />);
+    expect(mark()).toHaveClass("loading-mark");
+    expect(mark()).not.toHaveClass("working");
+  });
+
+  it("is the sign on every loading line, which still says it in words", () => {
+    render(<Loading>Loading the designs…</Loading>);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading the designs…");
+    expect(mark()).toHaveClass("loading-mark");
+  });
 });
 
 describe("Dialog", () => {
