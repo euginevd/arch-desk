@@ -19,8 +19,12 @@ const vault = vaultFrom(config);
 const db = postgres(config.DATABASE_URL, { vault, ssl: databaseTls(config) });
 // This stops the engine when the designs were sealed with a key it doesn't have.
 await checkDataKey(db, vault);
-const hasModel = config.ANTHROPIC_API_KEY !== undefined;
-if (!hasModel) {
+const hasModel = config.PRACTICE_ANSWERS || config.ANTHROPIC_API_KEY !== undefined;
+if (config.PRACTICE_ANSWERS) {
+  log("engine-practice", {
+    says: "PRACTICE_ANSWERS is on: no model is called, and nothing is spent",
+  });
+} else if (!hasModel) {
   log("engine-no-model", { says: "No ANTHROPIC_API_KEY: reviews wait until one is set" });
 }
 

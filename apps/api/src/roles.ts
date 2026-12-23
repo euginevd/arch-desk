@@ -33,7 +33,8 @@ export const CAN = {
   "threat-models.ask": ["named_architect"],
   "decisions.edit": ["named_architect"],
   "decisions.decide": ["named_architect"],
-  "decisions.read": ["named_architect", "risk_audit"],
+  // An administrator and risk and audit read only what's signed.
+  "decisions.read": ["named_architect", "risk_audit", "administrator"],
   "exceptions.read": ["named_architect", "risk_audit"],
   "exceptions.ask-fix": ["named_architect"],
   "rules.read": ["project_team", "named_architect", "rules_owner", "administrator"],

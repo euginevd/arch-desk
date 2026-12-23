@@ -58,7 +58,7 @@ const SEES: Record<Role, Sees> = {
     portal: "Admin portal",
     menu: ["Overview", "Agents", "Standards", "Security", "Audit"],
     first: "overview",
-    offMenu: [],
+    offMenu: ["decisions"],
     settings: ["Workspace", "Teams and agents", "People and roles", "AI model"],
   },
 };

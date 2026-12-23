@@ -215,6 +215,9 @@ services:
       DATABASE_CA: ${DATABASE_CA:-}
       # Test endpoints on your own network.
       ENDPOINT_PRIVATE_HOSTS: ${ENDPOINT_PRIVATE_HOSTS:-}
+      # In a demo, simple rules in code can answer instead of a model. It costs nothing.
+      DEMO: ${DEMO:-false}
+      PRACTICE_ANSWERS: ${PRACTICE_ANSWERS:-false}
       # Without a key, reviews can't start and the web app says why.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}
