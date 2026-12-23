@@ -3,6 +3,8 @@ import type { Db } from "@arch-desk/api/db";
 import { DESK_QUESTION } from "@arch-desk/api/desk";
 import { deskAnswerer } from "@arch-desk/api/desk-runner";
 import { designReview } from "@arch-desk/api/design-runner";
+import { DRAFT_TURN } from "@arch-desk/api/drafts";
+import { draftWriter } from "@arch-desk/api/draft-writer";
 import { DESIGN_REVIEW } from "@arch-desk/api/designs";
 import { githubFrom } from "@arch-desk/api/github";
 import type { JobHandlers } from "@arch-desk/api/loop";
@@ -51,6 +53,7 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
     // The assistant stays on the model in its own file. A switch needs a score for each agent, and
     // the scores are the five architects'.
     [DESK_QUESTION]: deskAnswerer({ modelFor: modelsFor({}, []) }),
+    [DRAFT_TURN]: draftWriter({ modelFor: modelsFor({}, []) }),
     [MODEL_TEST]: modelTest({
       reach(model) {
         const option = MODELS.find((each) => each.id === model);

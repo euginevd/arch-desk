@@ -13,7 +13,7 @@ import {
 } from "@arch-desk/ui";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { DesignFinding, Me, ReviewApi, ReviewedDesign } from "../api";
+import type { DesignFinding, DraftsApi, Me, ReviewApi, ReviewedDesign } from "../api";
 import type { PageProps } from "../menu";
 import { href, useRoute } from "../route";
 import { useChange } from "../use-loaded";
@@ -27,6 +27,7 @@ import { type Doing, FindingPanel } from "./design/FindingPanel";
 import { History } from "./design/History";
 import { Messages } from "./design/Messages";
 import { MissDialog, Misses } from "./design/Misses";
+import { UploadDesign } from "../components/UploadDesign";
 import { NewVersion } from "./design/NewVersion";
 import { SignForm } from "./design/SignForm";
 import { useDesign } from "./design/use-design";
@@ -57,13 +58,14 @@ export function DesignPage({ api, me, path, onAsk }: PageProps) {
   return (
     <OneVersion
       key={[id, version, linked].join(" ")}
-      {...{ api: api.review, me, id, version, linked, base, onAsk }}
+      {...{ api: api.review, drafts: api.drafts, me, id, version, linked, base, onAsk }}
     />
   );
 }
 
 interface OneVersionProps {
   api: ReviewApi;
+  drafts: DraftsApi;
   me: Me;
   id: string;
   version: number | null;
@@ -74,7 +76,7 @@ interface OneVersionProps {
   onAsk: PageProps["onAsk"];
 }
 
-function OneVersion({ api, me, id, version, linked, base, onAsk }: OneVersionProps) {
+function OneVersion({ api, drafts, me, id, version, linked, base, onAsk }: OneVersionProps) {
   const { page, error, reload } = useDesign(api, id, version);
   const [picked, setPicked] = useState<Tab | null>(null);
   const [opened, setOpened] = useState<{ finding: DesignFinding; start?: Doing } | null>(null);
@@ -335,9 +337,12 @@ function OneVersion({ api, me, id, version, linked, base, onAsk }: OneVersionPro
           onChanged={done}
         />
       )}
-      {doing === "new-version" && (
-        <NewVersion api={api} page={page} onClose={close} onDone={finish} />
-      )}
+      {doing === "new-version" &&
+        (page.source.kind === "repo" ? (
+          <NewVersion api={api} page={page} onClose={close} onDone={finish} />
+        ) : (
+          <UploadDesign api={drafts} design={page} onClose={close} />
+        ))}
       {doing === "miss" && review && (
         <MissDialog api={api} page={page} reviewId={review.id} onClose={close} onDone={finish} />
       )}

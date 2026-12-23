@@ -51,6 +51,18 @@ const RESULTS: Record<string, string> = {
   "go-with-conditions": "go with conditions",
   "no-go": "no-go",
 };
+/** What was found in a draft, never the words themselves. */
+const FOUND: Record<string, string> = {
+  "private-key": "a private key",
+  key: "an access key",
+  password: "a password",
+  card: "a card number",
+  "tax-file-number": "a tax file number",
+  medicare: "a Medicare number",
+  "bank-account": "a bank account number",
+};
+const foundWords = (value: unknown) =>
+  several(list(value).map((kind) => FOUND[text(kind)] ?? "something"));
 /** Why a work login was refused. */
 const REFUSED: Record<string, string> = {
   "no-role": "it has no role here",
@@ -148,6 +160,9 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
 
   // Designs and decisions
   "design.submit": (d) => `Sent in design ${text(d.design)}, version ${text(d.version)}`,
+  "draft.removed": (d) => `Took ${foundWords(d.kinds)} out of a draft before the AI read it`,
+  "draft.false-alarm": (d) =>
+    `Said what looked like ${foundWords(d.kinds)} in a draft is a false alarm`,
   "design.text-deleted": (d) =>
     `Deleted the text of design ${text(d.design)}, version ${text(d.version)}, after ${count(d.days, "day")}`,
   "review.load": (d) =>

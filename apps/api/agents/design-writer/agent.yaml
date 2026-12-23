@@ -1,0 +1,16 @@
+name: design-writer
+version: 1.0.0
+model: claude-haiku-5-5
+thinking: low
+tools: []
+reads:
+  - wanted
+  - document
+  - drafted
+  - said
+  - earlier
+limits:
+  steps: 4
+  outputTokens: 8000
+  totalTokens: 200000
+  minutes: 2

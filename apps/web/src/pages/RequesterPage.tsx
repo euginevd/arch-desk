@@ -1,30 +1,59 @@
 import { AssistantMark, ErrorNotice, Notice } from "@arch-desk/ui";
 import { ArrowRight, CircleAlert } from "lucide-react";
 import { useState } from "react";
-import type { DesignSummary, Home, TeamTask } from "../api";
+import type { DesignSummary, DraftRow, Home, TeamTask } from "../api";
 import { AskBox } from "../components/AskBox";
-import { SubmitDesign } from "../components/SubmitDesign";
+import { Ideas } from "../components/Ideas";
+import { UploadDesign } from "../components/UploadDesign";
 import { Templates } from "../components/Templates";
 import { Strip } from "../components/WorkRows";
 import { count, isMoving, needs, standing } from "../design-words";
 import type { PageProps } from "../menu";
+import { DraftPage } from "./DraftPage";
 import { href } from "../route";
-import { useLoaded } from "../use-loaded";
+import { useChange, useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
 import { day } from "../when";
 import "./RequesterPage.css";
 
 type Work = NonNullable<Home["projectTeam"]>;
 /** The list on Home is short. Designs has every one. */
-const SHOWN = 4;
+const SHOWN = 3;
 
-/** The Requester portal's first page: start a solution design, and see where yours are up to. */
-export function RequesterPage({ api, me, onAsk }: PageProps) {
+/** The Requester portal's first page. #/requester/draft is a solution design being put together. */
+export function RequesterPage(props: PageProps) {
+  return props.path[0] === "draft" ? <DraftPage {...props} /> : <Hello {...props} />;
+}
+
+/** What someone types when they mean the buttons. */
+const DRAFT =
+  /^(?:(?:please|can you|could you|help me|i want to|i need to|let's)\s+){0,2}(?:draft|write|start|create|make)\s+(?:me\s+)?(?:an?\s+|my\s+|the\s+)?(?:new\s+)?(?:solution design|solution architecture|sd|design)\b[\s.!?]*(.*)$/is;
+const UPLOAD =
+  /^(?:please\s+)?(?:upload|send in|submit)\s+(?:an?\s+|my\s+|the\s+)?(?:solution design|sd|design)[\s.!?]*$/i;
+
+/** Start a solution design, and see where yours are up to. */
+function Hello({ api, me, onAsk }: PageProps) {
   const { data: home, error, reload } = useLoaded(api.home.get);
-  /** The files a new request starts with, or null while there isn't one. */
+  const { data: drafts } = useLoaded(api.drafts.list);
+  /** The files an upload starts with, or null while there isn't one. */
   const [sending, setSending] = useState<File[] | null>(null);
+  const start = useChange();
   const work = home?.projectTeam;
   usePoll(reload, work?.designs.some(isMoving) ?? false);
+  const latest = work?.designs[0];
+
+  /** Opens the guided draft, with what they typed as its first answer. */
+  const draft = (said?: string) =>
+    void start.run(async () => {
+      const opened = await api.drafts.start(said ? { said } : {});
+      window.location.assign(href("requester", "draft", opened.id));
+    });
+  const ask = (question: string) => {
+    const wants = DRAFT.exec(question);
+    if (wants && me.teams.length) draft(wants[1] ? question : undefined);
+    else if (UPLOAD.test(question) && me.teams.length) setSending([]);
+    else onAsk(question);
+  };
   return (
     <div className="hello">
       <section className="hello-start">
@@ -33,7 +62,7 @@ export function RequesterPage({ api, me, onAsk }: PageProps) {
           Hi <em>{me.name.split(" ")[0]}.</em>
         </h1>
         <p className="hello-line">What are you working on?</p>
-        {error && <ErrorNotice>{error}</ErrorNotice>}
+        {(error ?? start.error) && <ErrorNotice>{error ?? start.error}</ErrorNotice>}
         {!me.teams.length && (
           // As when someone's first sign-in is with their work login.
           <Notice>
@@ -45,24 +74,32 @@ export function RequesterPage({ api, me, onAsk }: PageProps) {
         <AskBox
           large
           prompt="Describe it, ask a question, or drop in a solution design"
-          onAsk={onAsk}
+          onAsk={ask}
           onUpload={() => {
             setSending([]);
           }}
           onDraft={() => {
-            window.location.assign(href("requester", "draft"));
+            draft();
           }}
           onFiles={setSending}
         />
-        {work && work.designs.length > 0 && <Mine work={work} />}
+        <Ideas
+          ideas={[
+            "Do I need a privacy impact assessment?",
+            latest ? "Where's my latest design up to?" : "What happens after I submit?",
+            "What's our standard for cloud hosting?",
+            "Which pattern should I use for an AI agent?",
+            "What are our rules on personal data?",
+          ]}
+          onAsk={onAsk}
+        />
+        {work && drafts && <Mine work={work} drafts={drafts} />}
       </section>
       <Templates api={api.templates} />
       {sending && (
-        <SubmitDesign
-          api={api.designs}
-          me={me}
+        <UploadDesign
+          api={api.drafts}
           files={sending}
-          onSent={() => void reload().catch(() => undefined)}
           onClose={() => {
             setSending(null);
           }}
@@ -82,7 +119,7 @@ function Waiting({ work: { designs, waiting } }: { work: Work }) {
       <CircleAlert size={17} strokeWidth={1.75} aria-hidden="true" />
       <span>
         <small>
-          Waiting on you{more.length > 0 && `, with ${count(more.length, "other thing")} below`}
+          Waiting on you{more.length > 0 && `, and ${count(more.length, "other thing")}`}
         </small>
         <b>
           {next.design.name}: {design ? lower(needs(next, design)) : lower(next.title)}
@@ -98,27 +135,56 @@ function Waiting({ work: { designs, waiting } }: { work: Work }) {
 
 const lower = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
 
-/** Their designs, with what needs them first and where each of the others is. */
-function Mine({ work: { designs, waiting } }: { work: Work }) {
+/** Their latest few, sent in or still being written. What's in "Waiting on you" isn't said twice. */
+function Mine({
+  work: { designs, waiting },
+  drafts,
+}: {
+  work: Work;
+  drafts: readonly DraftRow[];
+}) {
   const task = (id: string) => waiting.find((each) => each.design.id === id);
-  const rank = (each: DesignSummary) => (task(each.id) ? 0 : each.column === "signed" ? 2 : 1);
-  const rows = [...designs].sort((a, b) => rank(a) - rank(b)).slice(0, SHOWN);
+  const rows = [
+    ...drafts.map((each) => ({ at: each.at, id: each.id, row: <Unsent draft={each} /> })),
+    ...designs
+      .filter((each) => each.id !== waiting[0]?.design.id)
+      .map((each) => ({
+        at: each.submittedAt,
+        id: each.id,
+        row: <Row design={each} task={task(each.id)} />,
+      })),
+  ]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, SHOWN);
+  if (!rows.length) return null;
   return (
     <>
       <div className="hello-head">
         <h2>Your designs</h2>
-        <a href={href("requests")}>
-          {designs.length > SHOWN ? `See all ${String(designs.length)}` : "See all"}
-        </a>
+        <a href={href("requests")}>See all</a>
       </div>
       <ul className="hello-designs" aria-label="Your designs">
-        {rows.map((each) => (
-          <li key={each.id}>
-            <Row design={each} task={task(each.id)} />
-          </li>
+        {rows.map(({ id, row }) => (
+          <li key={id}>{row}</li>
         ))}
       </ul>
     </>
+  );
+}
+
+function Unsent({ draft }: { draft: DraftRow }) {
+  return (
+    <a href={href("requester", "draft", draft.id)}>
+      <span className="hello-name">
+        <b>{draft.name || "Untitled solution"}</b>
+        <small>Draft, last changed {day(draft.at)}</small>
+      </span>
+      <span />
+      <span className="hello-where">
+        {draft.left ? `${count(draft.left, "section")} to go` : "Ready to submit"}
+      </span>
+      <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
+    </a>
   );
 }
 

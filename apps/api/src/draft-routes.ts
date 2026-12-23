@@ -1,0 +1,213 @@
+import { DESIGN_LIMITS, intake, SECTION_IDS, sensitive, wordFile } from "@arch-desk/checks";
+import { z } from "zod";
+import { readFiles } from "./design-routes.ts";
+import { DesignRefused, designs, sha256 } from "./designs.ts";
+import { drafts, startedFrom } from "./drafts.ts";
+import { spend } from "./limits.ts";
+import type { Worker } from "./roles.ts";
+import { WORD_TYPE } from "./template-routes.ts";
+import { BadBody, check, json, type On, param, Words, type WorkContext } from "./work.ts";
+import type { WorkDeps } from "./work-routes.ts";
+
+// Solution designs that aren't sent yet: start one from files or from nothing, fill its gaps, sort
+// out what shouldn't be in it, take a copy, and send it for review.
+
+const Flag = z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]);
+const StartSchema = z.object({
+  name: z.string().trim().max(300).default(""),
+  team: z.string().optional(),
+  aiSystem: Flag.default(false),
+  /** The design it's the next version of. */
+  design: z.string().max(64).optional(),
+  /** The first thing they typed, when it starts as a chat. */
+  said: z.string().trim().max(4000).optional(),
+});
+const DetailsSchema = z.strictObject({ name: Words(300), team: z.string(), aiSystem: z.boolean() });
+const SectionSchema = z.enum(SECTION_IDS as [string, ...string[]]).transform(
+  (id) => id as (typeof SECTION_IDS)[number],
+);
+const WriteSchema = z.union([
+  z.strictObject({ text: Words(8000) }),
+  z.strictObject({ right: z.literal(true) }),
+  z.strictObject({ again: z.literal(true) }),
+  z.strictObject({ notKnown: z.literal(true) }),
+  z.strictObject({ picture: z.literal(true) }),
+]);
+const AskSchema = z.strictObject({
+  section: SectionSchema.nullable().default(null),
+  said: Words(4000).nullable().default(null),
+});
+const FoundSchema = z.strictObject({
+  ids: z.array(z.string().max(64)).min(1).max(200),
+  how: z.enum(["remove", "fine"]),
+});
+
+interface Sending {
+  countReview: (c: WorkContext, missing: readonly unknown[]) => Promise<void>;
+  received: (c: WorkContext, saved: { id: string; version: number }) => Promise<Response>;
+}
+
+/** A name isn't sealed, and it goes to the agents, so nothing private can be in it. */
+function cleanName(name: string): string {
+  if (sensitive(name).length) throw new BadBody("Take the private details out of the name.");
+  return name;
+}
+
+export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: Sending) {
+  const store = drafts(deps.db, deps.terms);
+  const sent = designs(deps.db);
+
+  const teamOf = (worker: Worker, team: string | undefined) => {
+    const own = team ? worker.teams.find((each) => each.id === team) : worker.teams[0];
+    if (!own) throw new BadBody(team ? "You're not on that team." : "You're not on a team yet.");
+    return own.id;
+  };
+
+  /** Asks Desk for the gaps when it can, and says nothing when it can't: the person writes them. */
+  async function fill(c: WorkContext, id: string, said: string | null = null) {
+    const worker = c.get("worker");
+    const now = await store.view(worker, id);
+    const wants = said ?? (now.sections.some((each) => each.state === "empty") ? "" : null);
+    if (said && !now.asking.open) {
+      return store.write(worker, id, "summary", { text: said });
+    }
+    if (wants === null || now.found.length || !now.asking.open) return now;
+    if (!said && !now.sections.some((each) => each.state === "in-document")) return now;
+    await spend(deps.db, "drafts", worker.id);
+    return store.ask(worker, id, { section: null, said });
+  }
+
+  on("GET", "/drafts", "designs.submit", async (c) => c.json(await store.list(c.get("worker"))));
+
+  on("POST", "/drafts", "designs.submit", async (c) => {
+    const worker = c.get("worker");
+    const form = c.req.header("Content-Type")?.startsWith("multipart/form-data")
+      ? await c.req.parseBody({ all: true })
+      : null;
+    const input = check(StartSchema, form ?? (await json(c)));
+    let { name, aiSystem } = input;
+    let teamId = teamOf(worker, input.team);
+    if (input.design) {
+      const team = await sent.teamOf(worker.orgId, input.design);
+      const [design] = await sent.list(worker.orgId, undefined, input.design);
+      // Only its own team sends a new version, even when the person can see others.
+      if (!design || !team || !worker.teams.some((own) => own.id === team)) {
+        return c.json({ error: "No such design." }, 404);
+      }
+      ({ name, aiSystem } = design);
+      teamId = team;
+    }
+    cleanName(name);
+    const [slip] = sensitive(input.said ?? "");
+    if (slip) {
+      throw new BadBody(`${slip.says} (${slip.shown}) is in there. Take it out and send it again.`);
+    }
+    let from = { body: "", files: [], pictures: false, unseen: [] } as Parameters<
+      typeof store.start
+    >[2];
+    if (form) {
+      await spend(deps.db, "uploads", worker.id);
+      const { read, keep } = await readFiles(form, deps.files, worker.orgId);
+      const start = startedFrom(read);
+      if (start.body.length > DESIGN_LIMITS.text) {
+        throw new BadBody("That's too long to review as one design. Send only the design itself.");
+      }
+      if (!start.body) throw new BadBody("There's nothing in there to read.");
+      from = { ...start, files: await keep() };
+    }
+    const id = await store.start(
+      worker,
+      { name, teamId, aiSystem, designId: input.design ?? null },
+      from,
+    );
+    return c.json(await fill(c, id, input.said || null), 201);
+  });
+
+  on("GET", "/drafts/:id", "designs.submit", async (c) =>
+    c.json(await store.view(c.get("worker"), param(c, "id"))),
+  );
+
+  on("PUT", "/drafts/:id", "designs.submit", async (c) => {
+    const worker = c.get("worker");
+    const { name, team, aiSystem } = check(DetailsSchema, await json(c));
+    const to = { name: cleanName(name), teamId: teamOf(worker, team), aiSystem };
+    return c.json(await store.rename(worker, param(c, "id"), to));
+  });
+
+  on("DELETE", "/drafts/:id", "designs.submit", async (c) => {
+    await store.remove(c.get("worker"), param(c, "id"));
+    return c.body(null, 204);
+  });
+
+  on("PUT", "/drafts/:id/sections/:section", "designs.submit", async (c) => {
+    const section = check(SectionSchema, param(c, "section"));
+    const what = check(WriteSchema, await json(c));
+    return c.json(await store.write(c.get("worker"), param(c, "id"), section, what));
+  });
+
+  on("POST", "/drafts/:id/ask", "designs.submit", async (c) => {
+    const worker = c.get("worker");
+    const input = check(AskSchema, await json(c));
+    await spend(deps.db, "drafts", worker.id);
+    return c.json(await store.ask(worker, param(c, "id"), input), 202);
+  });
+
+  on("POST", "/drafts/:id/found", "designs.submit", async (c) => {
+    const { ids, how } = check(FoundSchema, await json(c));
+    const id = param(c, "id");
+    const now = await store.settle(c.get("worker"), id, ids, how);
+    // With nothing left to sort out, Desk can start on the gaps.
+    return c.json(now.found.length || now.turns.length ? now : await fill(c, id));
+  });
+
+  for (const type of ["markdown", "word"] as const) {
+    on("GET", `/drafts/:id/document/${type}`, "designs.submit", async (c) => {
+      const { name, text } = await store.document(c.get("worker"), param(c, "id"));
+      const word = type === "word";
+      const file = `SD ${name.replace(/[^\p{L}\p{N} ._-]/gu, " ").trim()}.${word ? "docx" : "md"}`;
+      const plain = file.normalize("NFKD").replace(/[^\x20-\x7e]/g, "");
+      c.header(
+        "Content-Disposition",
+        `attachment; filename="${plain}"; filename*=UTF-8''${encodeURIComponent(file)}`,
+      );
+      c.header("Content-Type", word ? WORD_TYPE : "text/markdown; charset=utf-8");
+      return c.body(word ? wordFile(text) : text);
+    });
+  }
+
+  on("POST", "/drafts/:id/send", "designs.submit", async (c) => {
+    const worker = c.get("worker");
+    const { draft, text, steering } = await store.submission(worker, param(c, "id"));
+    const found = intake([{ name: "design.md", text }]);
+    if (found.missing.length) {
+      throw new DesignRefused("not-ready", "It still needs a summary, a diagram, data and systems.");
+    }
+    if (found.text.length > DESIGN_LIMITS.text) {
+      throw new BadBody("That's too long to review as one design.");
+    }
+    await countReview(c, []);
+    const submission = {
+      ...found,
+      source: {
+        kind: "document" as const,
+        files: draft.files.length ? draft.files.map((file) => file.name) : [`SD ${draft.name}.md`],
+        sha256: sha256(found.text),
+      },
+      files: draft.files,
+      stage: "design" as const,
+      byId: worker.id,
+      steering,
+      draftId: draft.id,
+    };
+    return received(
+      c,
+      draft.design_id
+        ? await sent.resubmit(worker.orgId, draft.design_id, submission)
+        : await sent.submit(
+            worker.orgId,
+            { name: draft.name, teamId: draft.team_id, aiSystem: draft.ai_system },
+            submission,
+          ),
+    );
+  });
+}

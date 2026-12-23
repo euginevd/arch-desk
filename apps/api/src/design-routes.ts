@@ -3,7 +3,9 @@ import {
   DESIGN_LIMITS,
   type DesignFile,
   intake,
-  readDesignFile,
+  readAnyFile,
+  sensitive,
+  steering,
   WHAT_TO_ADD,
 } from "@arch-desk/checks";
 import { readDesignRepo, type RepoReader } from "@arch-desk/engine";
@@ -19,6 +21,7 @@ import { z } from "zod";
 import { waitingFor } from "./budget.ts";
 import { designView } from "./design-view.ts";
 import { DESIGN_REVIEW, DesignRefused, designs, type Submission, sha256 } from "./designs.ts";
+import type { FileStore } from "./files.ts";
 import { feedback } from "./feedback.ts";
 import { NotInstalled, REPO_REF } from "./github.ts";
 import { engineStatus } from "./jobs.ts";
@@ -82,6 +85,30 @@ const MissSchema = z.strictObject({
 /** Stores the files of a design that's been checked. */
 type Keep = () => Promise<Submission["files"]>;
 
+/** The files in a form, read, and a way to keep them once the rest of it is right. */
+export async function readFiles(form: { files?: unknown }, store: FileStore, orgId: string) {
+  const sent = [form.files].flat().filter((each): each is File => each instanceof File);
+  if (!sent.length) throw new BadBody("Add at least one file.");
+  if (sent.length > DESIGN_LIMITS.files) {
+    throw new BadBody(`Send ${DESIGN_LIMITS.files} files at most.`);
+  }
+  const names = sent.map((file) => file.name.replace(/^.*[\\/]/, "").slice(-200));
+  if (new Set(names).size < names.length) throw new BadBody("Two files have the same name.");
+  const read: DesignFile[] = [];
+  const sizes: { name: string; bytes: Uint8Array }[] = [];
+  for (const [i, file] of sent.entries()) {
+    const name = names[i] ?? "design";
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    read.push(await readAnyFile(name, bytes));
+    sizes.push({ name, bytes });
+  }
+  const keep: Keep = () =>
+    Promise.all(
+      sizes.map(async ({ name, bytes }) => ({ name, ...(await store.put(orgId, bytes)) })),
+    );
+  return { names, read, keep };
+}
+
 export function designRoutes(on: On, deps: WorkDeps) {
   const store = designs(deps.db);
   const view = designView(deps.db, deps.terms);
@@ -99,21 +126,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
     await spend(deps.db, "uploads", id);
     if (c.req.header("Content-Type")?.startsWith("multipart/form-data")) {
       const form = await c.req.parseBody({ all: true });
-      const sent = [form.files].flat().filter((each): each is File => each instanceof File);
-      if (!sent.length) throw new BadBody("Add at least one file.");
-      if (sent.length > DESIGN_LIMITS.files) {
-        throw new BadBody(`Send ${DESIGN_LIMITS.files} files at most.`);
-      }
-      const names = sent.map((file) => file.name.replace(/^.*[\\/]/, "").slice(-200));
-      if (new Set(names).size < names.length) throw new BadBody("Two files have the same name.");
-      const read: DesignFile[] = [];
-      const sizes: { name: string; bytes: Uint8Array }[] = [];
-      for (const [i, file] of sent.entries()) {
-        const name = names[i] ?? "design";
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        read.push(readDesignFile(name, bytes));
-        sizes.push({ name, bytes });
-      }
+      const { names, read, keep } = await readFiles(form, deps.files, orgId);
       const found = whole(intake(read));
       const kind = read.every((file) => file.diagram)
         ? ("diagram" as const)
@@ -124,25 +137,22 @@ export function designRoutes(on: On, deps: WorkDeps) {
           ...found,
           source: { kind, files: names, sha256: sha256(found.text) },
           files: [],
+          steering: steering(found.text, read.flatMap((file) => file.unseen ?? [])),
         },
         // Kept only once the rest of what was sent is right, so a refused design leaves nothing.
-        keep: () =>
-          Promise.all(
-            sizes.map(async ({ name, bytes }) => ({
-              name,
-              ...(await deps.files.put(orgId, bytes)),
-            })),
-          ),
+        keep,
       };
     }
     const fields = await json(c);
     const { repo, branch, path } = check(RepoSchema, fields);
     const { commit, reader } = await openRepo(deps.rules, repo, branch);
     const files = await readDesignRepo(reader, path);
+    const found = whole(intake(files));
     return {
       fields,
       submission: {
-        ...whole(intake(files)),
+        ...found,
+        steering: steering(found.text),
         source: { kind: "repo", repo, commit, files: files.map((file) => file.name) },
         files: [],
       },
@@ -343,6 +353,8 @@ export function designRoutes(on: On, deps: WorkDeps) {
     c.header("Content-Disposition", `attachment; filename="${draft.miss}-test-design.json"`);
     return c.json(draft);
   });
+
+  return { countReview, received };
 }
 
 /** Intake's answer, refused when there's more than the agents can be given. */
@@ -351,6 +363,13 @@ function whole<T extends { text: string }>(found: T): T {
     throw new BadBody("That's too long to review as one design. Send only the design itself.");
   }
   if (!found.text) throw new BadBody("There's nothing in there to read.");
+  // Sent straight in, so nobody has said it's a false alarm. A draft is where they can.
+  const [slip] = sensitive(found.text);
+  if (slip) {
+    throw new BadBody(
+      `${slip.says} (${slip.shown}) looks to be in there, so nothing was saved. Take it out and send it again, or upload it from Home if it isn't one.`,
+    );
+  }
   return found;
 }
 

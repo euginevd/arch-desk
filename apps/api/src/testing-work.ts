@@ -6,6 +6,8 @@ import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
 import { DESK_QUESTION } from "./desk.ts";
 import { deskAnswerer } from "./desk-runner.ts";
+import { draftWriter } from "./draft-writer.ts";
+import { DRAFT_TURN } from "./drafts.ts";
 import { designReview } from "./design-runner.ts";
 import { DESIGN_REVIEW } from "./designs.ts";
 import { memoryStore } from "./files.ts";
@@ -101,6 +103,7 @@ export function engine(
       [DESIGN_REVIEW]: designReview({ modelsFor }),
       [FINDING_QUESTION]: questionAnswerer({ modelsFor }),
       [DESK_QUESTION]: deskAnswerer({ modelFor: () => playing(desk) }),
+      [DRAFT_TURN]: draftWriter({ modelFor: () => playing(desk) }),
     },
     hasModel: true,
     pollMs: 10,

@@ -215,6 +215,16 @@
   }
 
   .hello-designs a {
-    padding-block: 6px;
+    padding-block: 5px;
+  }
+
+  .hello .ideas {
+    margin-top: 8px;
+  }
+}
+
+@media (width > 1180px) and (height <= 800px) {
+  .workspace:has(> .hello) {
+    padding-block: 14px 18px;
   }
 }

@@ -4,3 +4,7 @@ export * from "./read-file.ts";
 export * from "./sections.ts";
 export * from "./templates.ts";
 export * from "./write-word.ts";
+export * from "./outline.ts";
+export * from "./sensitive.ts";
+export * from "./steering.ts";
+export * from "./pdf.ts";

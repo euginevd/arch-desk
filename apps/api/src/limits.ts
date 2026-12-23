@@ -25,6 +25,8 @@ export const LIMITS = {
   reviews: { each: 20, all: 200, seconds: HOUR, says: "reviews started" },
   /** Designs, saved reviews and logos sent. Each one is read and kept. */
   uploads: { each: 60, all: 600, seconds: HOUR, says: "files sent" },
+  /** What Desk is asked to write in a solution design. Each one is a call to a model. */
+  drafts: { each: 60, all: 1000, seconds: HOUR, says: "answers sent to Desk" },
   /**
    * Every step of signing in, or of adding a first passkey. One sign-in takes two. A whole office can
    * share one address, and a passkey can't be guessed, so there's room for a busy morning.

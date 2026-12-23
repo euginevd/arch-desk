@@ -8,6 +8,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@arch-desk/schemas": "*"
+    "@arch-desk/schemas": "*",
+    "unpdf": "3.1.0"
   }
 }

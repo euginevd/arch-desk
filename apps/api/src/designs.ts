@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { HandedOver } from "@arch-desk/architecture";
+import type { Steering } from "@arch-desk/checks";
 import {
   type Brief,
   type DecisionRecord,
@@ -63,6 +64,10 @@ export interface Submission {
   text: string;
   files: { name: string; sha256: string; bytes: number }[];
   byId: string;
+  /** Words in it that seem meant for the AI reading it. */
+  steering?: Steering[];
+  /** The draft it came from, which goes as this is saved. */
+  draftId?: string;
 }
 
 export type ReviewStatus = "queued" | "running" | "stopped" | "drafted" | "sent-back" | "signed";
@@ -365,8 +370,8 @@ export function designs(db: Db) {
   ) {
     await tx.query(
       `INSERT INTO design_versions
-         (design_id, version, org_id, stage, source, parts, missing, body, sha256, submitted_by)
-       VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8, $9, $10)`,
+         (design_id, version, org_id, stage, source, parts, missing, body, sha256, submitted_by, steering)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8, $9, $10, $11::jsonb)`,
       [
         designId,
         version,
@@ -378,8 +383,16 @@ export function designs(db: Db) {
         secret(s.text),
         sha256(s.text),
         s.byId,
+        secretJson(s.steering ?? []),
       ],
     );
+    if (s.draftId) {
+      // Only once: a second press finds it gone, and nothing is saved twice.
+      const { rows } = await tx.query("DELETE FROM solution_drafts WHERE id = $1 RETURNING id", [
+        s.draftId,
+      ]);
+      if (!rows.length) throw new DesignRefused("missing", "That draft has been sent already.");
+    }
     for (const file of s.files) {
       await tx.query(
         "INSERT INTO design_files (design_id, version, name, sha256, bytes) VALUES ($1, $2, $3, $4, $5)",

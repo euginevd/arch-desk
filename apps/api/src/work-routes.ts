@@ -14,6 +14,7 @@ import { savedReviewRoutes } from "./saved-review-routes.ts";
 import { decisionRoutes } from "./decision-routes.ts";
 import { deskRoutes } from "./desk-routes.ts";
 import { designRoutes } from "./design-routes.ts";
+import { draftRoutes } from "./draft-routes.ts";
 import { templateRoutes } from "./template-routes.ts";
 import { DesignRefused } from "./designs.ts";
 import type { FileStore } from "./files.ts";
@@ -76,7 +77,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   const words = limit(1024 * 1024, "That's too long.");
   routes.use("/*", (c: Context<WorkEnv, string>, next) => {
     const path = c.req.path.slice(WORK.prefix.length);
-    if (/^\/designs(\/|$)/.test(path)) return designFiles(c, next);
+    if (/^\/(designs|drafts)(\/|$)/.test(path)) return designFiles(c, next);
     if (/^\/saved-reviews(\/|$)/.test(path)) return saved(c, next);
     return words(c, next);
   });
@@ -199,7 +200,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
       : c.json({ error: "That alert has closed, or someone has handled it." }, 404);
   });
 
-  designRoutes(on, deps);
+  draftRoutes(on, deps, designRoutes(on, deps));
   templateRoutes(on);
   decisionRoutes(on, deps);
   savedReviewRoutes(on, deps);

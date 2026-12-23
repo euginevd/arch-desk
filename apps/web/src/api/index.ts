@@ -1,6 +1,7 @@
 /* The whole API, one name for each area. A new area is a file beside this one and a line below. */
 import { createAgents } from "./agents";
 import { createCall, type Hooks } from "./client";
+import { createDrafts } from "./drafts";
 import { createDesigns } from "./designs";
 import { createHome } from "./home";
 import { createMessages } from "./messages";
@@ -17,6 +18,7 @@ import { createTesting } from "./testing";
 export type * from "./agents";
 export { ApiError, problem } from "./client";
 export type * from "./designs";
+export * from "./drafts";
 export type * from "./home";
 export type * from "./messages";
 export type * from "./review";
@@ -34,6 +36,7 @@ export function createApi(hooks?: Hooks) {
   const call = createCall(hooks);
   return {
     designs: createDesigns(call),
+    drafts: createDrafts(call),
     home: createHome(call),
     messages: createMessages(call),
     review: createReview(call),

@@ -1,10 +1,12 @@
 import { memo, type ReactNode } from "react";
+import { Flowchart } from "./Flowchart";
+import { flowchart } from "./chart-layout";
 
 /*
  * Someone else's Markdown, shown safely. React writes every word as text, so HTML shows as the
  * characters it is, and nothing is hidden from the person reading. A link or a picture shows its
  * address, and is never followed or loaded. It covers what designs use: paragraphs, lists,
- * tables, quotes and code. A Mermaid diagram stays as its code.
+ * tables, quotes and code. A Mermaid diagram stays as its code, unless the page asks for it drawn.
  */
 
 type Block =
@@ -168,9 +170,11 @@ interface MarkdownProps {
   text: string;
   /** Words to mark: what an open finding quotes. */
   quote?: string | null;
+  /** Draws a Mermaid flowchart that's simple enough. */
+  drawn?: boolean;
 }
 
-export const Markdown = memo(function Markdown({ text, quote = null }: MarkdownProps) {
+export const Markdown = memo(function Markdown({ text, quote = null, drawn }: MarkdownProps) {
   const marked = (words: string) => (holds(words, quote) ? "md-quoted" : undefined);
   return (
     <div className="md">
@@ -178,8 +182,12 @@ export const Markdown = memo(function Markdown({ text, quote = null }: MarkdownP
         switch (block.is) {
           case "rule":
             return <hr key={at} />;
-          case "code":
-            return (
+          case "code": {
+            const chart =
+              drawn && block.language.toLowerCase() === "mermaid" ? flowchart(block.text) : null;
+            return chart ? (
+              <Flowchart key={at} chart={chart} />
+            ) : (
               <figure key={at} className={`md-code ${marked(block.text) ?? ""}`}>
                 {block.language && (
                   <figcaption>
@@ -193,6 +201,7 @@ export const Markdown = memo(function Markdown({ text, quote = null }: MarkdownP
                 <pre tabIndex={0}>{block.text}</pre>
               </figure>
             );
+          }
           case "quote":
             return (
               <blockquote key={at} className={marked(block.text)}>

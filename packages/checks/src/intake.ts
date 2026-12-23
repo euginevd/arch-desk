@@ -10,6 +10,10 @@ export interface DesignFile {
   text: string;
   /** A diagram file counts as the diagram, whatever it says inside. */
   diagram?: boolean;
+  /** It has pictures in it, and any of them could be the diagram. */
+  pictures?: boolean;
+  /** Words in the file that don't show on its page, such as white ones. */
+  unseen?: readonly string[];
 }
 
 export interface Intake {
@@ -28,7 +32,7 @@ export const WHAT_TO_ADD: Record<Part, string> = {
   systems: "Systems: every system it touches.",
 };
 
-interface Section {
+export interface Section {
   heading: string;
   level: number;
   body: string;
@@ -81,7 +85,7 @@ export function headings(
 }
 
 /** Splits markdown at its headings. A section holds the smaller sections under it. */
-function sections(text: string): Section[] {
+export function sections(text: string): Section[] {
   const lines = text.split(LINES);
   const found = headings(lines);
   return found.map((each, i) => {
@@ -99,22 +103,32 @@ function sections(text: string): Section[] {
   });
 }
 
-/** How well a heading names a part: 3 exactly, 2 its last word, 1 its first, 0 not at all. */
-function fits(heading: string, part: Part): number {
+/** Other names people give a part. They count only when no heading uses the part's own. */
+const ALSO: Record<Part, readonly string[]> = {
+  summary: ["overview", "introduction", "purpose"],
+  diagram: [],
+  data: [],
+  systems: ["system", "integrations", "interfaces", "dependencies"],
+};
+
+/** How well a heading has these names: 3 exactly, 2 as its last word, 1 as its first, 0 not at all. */
+export function named(heading: string, names: readonly string[]): number {
   const words = heading
     .toLowerCase()
     .replace(/^[\s\d.)(]+/, "")
     .replace(/[^a-z\s-]/g, " ")
     .trim()
     .split(/[\s-]+/);
-  const names = part === "diagram" ? ["diagram", "diagrams"] : [part];
   if (words.length === 1 && names.includes(words[0] ?? "")) return 3;
   if (names.includes(words.at(-1) ?? "")) return 2;
   return names.includes(words[0] ?? "") ? 1 : 0;
 }
+const fits = (heading: string, part: Part): number =>
+  named(heading, part === "diagram" ? ["diagram", "diagrams"] : [part]) ||
+  named(heading, ALSO[part]) / 10;
 
 /** Headings with nothing under them but more headings don't count as an answer. */
-const hasWords = (body: string) =>
+export const hasWords = (body: string) =>
   without(body, "<!--", "-->")
     .split(/\r?\n/)
     .some((line) => /[\p{L}\p{N}]/u.test(line) && !/^\s{0,3}#{1,6}\s/.test(line));

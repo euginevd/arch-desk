@@ -1,0 +1,731 @@
+import {
+  AssistantMark,
+  Button,
+  ButtonLink,
+  Dialog,
+  ErrorNotice,
+  IconButton,
+  LinkButton,
+  Loading,
+  Notice,
+  Select,
+  Textarea,
+} from "@arch-desk/ui";
+import {
+  ArrowUp,
+  Check,
+  CircleAlert,
+  Download,
+  FileText,
+  Quote,
+  ShieldAlert,
+  Trash2,
+} from "lucide-react";
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type Draft, type DraftSection, draftUrl, problem, type Received, templateUrl } from "../api";
+import { Sent } from "../components/Sent";
+import type { PageProps } from "../menu";
+import { href } from "../route";
+import { useChange, useLoaded } from "../use-loaded";
+import { usePoll } from "../use-poll";
+import { Markdown } from "./design/Markdown";
+import { count } from "../design-words";
+import "./design/design.css";
+import "./DraftPage.css";
+
+/** How often it looks while Desk is writing. */
+const POLL_MS = 1000;
+const TEMPLATE: Record<string, string> = {
+  "privacy-assessment": "privacy assessment",
+  "exception-request": "exception request",
+};
+
+/** #/requester/draft starts one, and #/requester/draft/<id> is one that's on the go. */
+export function DraftPage(props: PageProps) {
+  const id = props.path[1];
+  return id ? <Open key={id} {...props} id={id} /> : <Start {...props} />;
+}
+
+function Start({ api }: PageProps) {
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    api.drafts.start({}).then(
+      (draft) => {
+        if (live) window.location.replace(href("requester", "draft", draft.id));
+      },
+      (caught: unknown) => {
+        if (live) setError(problem(caught));
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [api]);
+  return error ? <ErrorNotice>{error}</ErrorNotice> : <Loading>Opening a new draft…</Loading>;
+}
+
+function Open({ api, me, id }: PageProps & { id: string }) {
+  const { drafts } = api;
+  const load = useCallback(() => drafts.open(id), [drafts, id]);
+  const { data: draft, error, set, reload } = useLoaded(load);
+  const change = useChange();
+  const [sent, setSent] = useState<Received | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const writing = draft?.turns.at(-1)?.status === "waiting";
+  usePoll(reload, writing && !change.busy, POLL_MS);
+  /** Runs one change, and shows the draft it answers with. */
+  const run = (work: () => Promise<Draft>) =>
+    change.run(async () => {
+      set(await work());
+    });
+
+  if (error) return <ErrorNotice>{error}</ErrorNotice>;
+  if (!draft) return <Loading>Opening your draft…</Loading>;
+  const { sections } = draft;
+  const good = sections.filter((each) => ["done", "in-document"].includes(each.state)).length;
+  return (
+    <div className="draft">
+      <header className="draft-head">
+        <div className="draft-title">
+          <Name key={draft.name} draft={draft} onSave={(name) => void run(() => save({ name }))} />
+          <p>
+            {draft.design ? `The next version of ${draft.design.id}` : "Solution design, draft"}
+            {me.teams.length > 1 && !draft.design ? (
+              <>
+                {" for "}
+                <Select
+                  aria-label="Project team"
+                  value={draft.team.id}
+                  onChange={(event) => {
+                    const team = event.target.value;
+                    void run(() => save({ team }));
+                  }}
+                >
+                  {me.teams.map((each) => (
+                    <option key={each.id} value={each.id}>
+                      {each.name}
+                    </option>
+                  ))}
+                </Select>
+              </>
+            ) : (
+              ` for ${draft.team.name}`
+            )}
+          </p>
+        </div>
+        <div className="draft-actions">
+          <ButtonLink variant="secondary" href={draftUrl(id, "markdown")} download>
+            <Download size={15} strokeWidth={1.75} aria-hidden="true" />
+            Markdown
+          </ButtonLink>
+          <ButtonLink variant="secondary" href={draftUrl(id, "word")} download>
+            <Download size={15} strokeWidth={1.75} aria-hidden="true" />
+            Word
+          </ButtonLink>
+          <IconButton
+            label="Delete this draft"
+            onClick={() => {
+              setLeaving(true);
+            }}
+          >
+            <Trash2 size={17} strokeWidth={1.75} aria-hidden="true" />
+          </IconButton>
+          <Button
+            disabled={!draft.ready || change.busy || writing}
+            aria-describedby="draft-left"
+            onClick={() => {
+              void change.run(async () => {
+                setSent(await drafts.send(id));
+              });
+            }}
+          >
+            Submit for review
+          </Button>
+        </div>
+      </header>
+      <div className="draft-both">
+        <Talk
+          draft={draft}
+          busy={change.busy}
+          error={change.error}
+          onSay={(said) => run(() => drafts.ask(id, said))}
+        />
+        <section className="draft-page" aria-label="Your solution design">
+          <Progress sections={sections} good={good} draft={draft} />
+          <div className="draft-paper">
+            {draft.found.length > 0 && (
+              <FoundCard
+                draft={draft}
+                busy={change.busy}
+                onSettle={(ids, how) => void run(() => drafts.settle(id, ids, how))}
+              />
+            )}
+            <Sections
+              draft={draft}
+              busy={change.busy || writing}
+              onWrite={(section, what) => run(() => drafts.write(id, section, what))}
+            />
+            {draft.also.map((each) => (
+              <p key={each.template} className="draft-also">
+                <FileText size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  {each.why}{" "}
+                  <a href={templateUrl(each.template, "word")} download>
+                    Get the {TEMPLATE[each.template]} template
+                  </a>
+                </span>
+              </p>
+            ))}
+            {!draft.design && (
+              <label className="draft-ai">
+                <input
+                  type="checkbox"
+                  checked={draft.aiSystem}
+                  onChange={(event) => {
+                    const aiSystem = event.target.checked;
+                    void run(() => save({ aiSystem }));
+                  }}
+                />
+                This solution uses AI
+              </label>
+            )}
+          </div>
+        </section>
+      </div>
+      {leaving && (
+        <Dialog
+          title="Delete this draft?"
+          onClose={() => {
+            setLeaving(false);
+          }}
+          actions={
+            <>
+              <Button
+                disabled={change.busy}
+                onClick={() => {
+                  void change.run(async () => {
+                    await drafts.remove(id);
+                    window.location.assign(href("requester"));
+                  });
+                }}
+              >
+                Delete it
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setLeaving(false);
+                }}
+              >
+                Keep it
+              </Button>
+            </>
+          }
+        >
+          <p>What's written here and the files you uploaded to it go for good.</p>
+        </Dialog>
+      )}
+      {sent && (
+        <Sent
+          received={sent}
+          architect={draft.team.architect}
+          onClose={() => {
+            window.location.assign(href("requests", sent.id));
+          }}
+        />
+      )}
+    </div>
+  );
+
+  function save(to: { name?: string; team?: string; aiSystem?: boolean }) {
+    if (!draft) throw new Error("It isn't open yet");
+    return drafts.details(id, {
+      name: draft.name || "Untitled solution",
+      team: draft.team.id,
+      aiSystem: draft.aiSystem,
+      ...to,
+    });
+  }
+}
+
+/** The design's name, typed where it shows. */
+function Name({ draft, onSave }: { draft: Draft; onSave: (name: string) => void }) {
+  const [name, setName] = useState(draft.name);
+  if (draft.design) return <h1>{draft.name}</h1>;
+  const done = () => {
+    if (name.trim() && name.trim() !== draft.name) onSave(name.trim());
+  };
+  return (
+    <h1>
+      <input
+        aria-label="Name of the solution"
+        placeholder="Name your solution"
+        maxLength={300}
+        value={name}
+        onChange={(event) => {
+          setName(event.target.value);
+        }}
+        onBlur={done}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+        }}
+      />
+    </h1>
+  );
+}
+
+const LOOK = {
+  "in-document": "in-document",
+  "to-check": "to-check",
+  done: "done",
+  empty: "blank",
+} as const;
+
+/** How far along it is, and what's left before it can go. */
+function Progress({
+  sections,
+  good,
+  draft,
+}: {
+  sections: readonly DraftSection[];
+  good: number;
+  draft: Draft;
+}) {
+  const check = sections.filter((each) => each.state === "to-check").length;
+  const empty = sections.filter((each) => each.state === "empty").length;
+  const left = [
+    draft.found.length > 0 && `${count(draft.found.length, "thing")} to sort out`,
+    check > 0 && `${String(check)} to check`,
+    empty > 0 && `${String(empty)} to write`,
+    !draft.name && "a name to give it",
+  ].filter((each) => typeof each === "string");
+  return (
+    <div className="draft-progress">
+      <span className="draft-bar" aria-hidden="true">
+        {sections.map((each) => (
+          <i key={each.id} className={LOOK[each.state]} />
+        ))}
+      </span>
+      <p id="draft-left" role="status">
+        {left.length ? (
+          <>
+            <b>
+              {good} of {sections.length} sections ready
+            </b>
+            , {new Intl.ListFormat("en-AU").format(left)}
+          </>
+        ) : (
+          <b>Everything's ready. Submit it when you are.</b>
+        )}
+      </p>
+    </div>
+  );
+}
+
+const list = (names: readonly string[]) => new Intl.ListFormat("en-AU").format(names);
+
+/** The conversation: what Desk asks, what they say, and which sections came of it. */
+function Talk({
+  draft,
+  busy,
+  error,
+  onSay,
+}: {
+  draft: Draft;
+  busy: boolean;
+  error: string | null;
+  onSay: (said: string) => Promise<boolean>;
+}) {
+  const id = useId();
+  const [text, setText] = useState("");
+  const [saying, setSaying] = useState<string | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const { turns, sections, files, asking, found } = draft;
+  const last = turns.at(-1);
+  const working = saying !== null || last?.status === "waiting";
+  const heading = (section: string) => sections.find((each) => each.id === section)?.heading ?? "";
+  const shut = !asking.open || found.length > 0;
+  const seen = `${String(turns.length)} ${String(last?.status)} ${saying ?? ""}`;
+  useEffect(() => {
+    const box = end.current?.parentElement;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [seen]);
+
+  async function say(said: string) {
+    if (!said.trim() || busy || working || shut) return;
+    setSaying(said.trim());
+    setText("");
+    // A message that didn't go comes back, so nothing they typed is lost.
+    if (!(await onSay(said.trim()))) setText(said);
+    setSaying(null);
+  }
+  const has = sections.filter((each) => each.state === "in-document").length;
+  const check = sections.some((each) => each.state === "to-check");
+  return (
+    <section className="draft-talk" aria-label="Draft it with Desk">
+      <div className="draft-said" aria-live="polite">
+        <Bubble>
+          {files.length > 0 || has > 0 ? (
+            <>
+              <p>
+                I checked {files.length ? list(files) : "your document"} against the template.{" "}
+                {has === sections.length
+                  ? "It has every section."
+                  : `It has ${String(has)} of the ${String(sections.length)} sections.`}
+              </p>
+              {found.length > 0 ? (
+                <p>
+                  I also found something that looks private. Sort that out first, on the right.
+                  Nothing goes to the AI until you do.
+                </p>
+              ) : (
+                has < sections.length && (
+                  <p>Only the gaps need you. Check them on the right, or tell me here.</p>
+                )
+              )}
+            </>
+          ) : (
+            <>
+              <p>
+                Tell me about your solution and I'll write it up as we go. Rough notes are fine, and
+                so is "not known yet".
+              </p>
+              {!turns.length && <p className="draft-ask">{draft.next}</p>}
+            </>
+          )}
+        </Bubble>
+        {turns.map((turn, i) => (
+          <div key={turn.id} className="draft-turn">
+            {turn.said && <p className="draft-mine">{turn.said}</p>}
+            {turn.status === "done" && (
+              <Bubble>
+                <p>
+                  {turn.wrote.length ? (
+                    <>
+                      I've written <b>{list(turn.wrote.map(heading))}</b>.
+                    </>
+                  ) : (
+                    "I didn't find anything to add from that."
+                  )}
+                </p>
+                {turn.ask && <p className="draft-ask">{turn.ask}</p>}
+                {i === turns.length - 1 && !turn.ask && (
+                  <p>
+                    {draft.next ??
+                      (check
+                        ? "Every section has something in it now. Read each one on the right and say if it's right."
+                        : "That's all of it. Read it through once, then submit it for review.")}
+                  </p>
+                )}
+              </Bubble>
+            )}
+            {turn.status === "failed" && <Notice tone="warn">{turn.problem}</Notice>}
+          </div>
+        ))}
+        {saying !== null && last?.said !== saying && <p className="draft-mine">{saying}</p>}
+        {working && (
+          <p className="draft-working" role="status">
+            <AssistantMark size={18} working /> Writing it up…
+          </p>
+        )}
+        <div ref={end} />
+      </div>
+      {error && <ErrorNotice>{error}</ErrorNotice>}
+      {!asking.open && <Notice tone="warn">{asking.says}</Notice>}
+      <form
+        className="draft-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void say(text);
+        }}
+      >
+        <label htmlFor={id} className="visually-hidden">
+          Your answer
+        </label>
+        <textarea
+          id={id}
+          rows={1}
+          maxLength={4000}
+          placeholder={found.length ? "Sort out what I found first" : "Type your answer, or paste your notes"}
+          value={text}
+          readOnly={shut || working}
+          onChange={(event) => {
+            setText(event.target.value);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            void say(text);
+          }}
+        />
+        <Button type="submit" aria-label="Send" className="ask-send" disabled={shut || working || !text.trim()}>
+          <ArrowUp size={19} strokeWidth={2} aria-hidden="true" />
+        </Button>
+      </form>
+      <p className="draft-foot">Desk only writes what you tell it. You check every section.</p>
+    </section>
+  );
+}
+
+const Bubble = ({ children }: { children: ReactNode }) => (
+  <div className="draft-desk">
+    <AssistantMark size={22} />
+    <div>{children}</div>
+  </div>
+);
+
+/** What looked like a password or someone's details. It's settled before the AI reads anything. */
+function FoundCard({
+  draft: { found },
+  busy,
+  onSettle,
+}: {
+  draft: Draft;
+  busy: boolean;
+  onSettle: (ids: readonly string[], how: "remove" | "fine") => void;
+}) {
+  return (
+    <section className="draft-found" aria-labelledby="draft-found">
+      <h2 id="draft-found">
+        <ShieldAlert size={18} strokeWidth={1.75} aria-hidden="true" />
+        Sort this out before the AI reads it
+      </h2>
+      <ul>
+        {found.map((each) => (
+          <li key={each.id}>
+            <span>
+              <b>{each.says}</b>
+              <small>
+                <code>{each.shown}</code>, line {each.line}
+              </small>
+            </span>
+            <Button
+              small
+              disabled={busy}
+              onClick={() => {
+                onSettle([each.id], "remove");
+              }}
+            >
+              Take it out
+            </Button>
+            <Button
+              small
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                onSettle([each.id], "fine");
+              }}
+            >
+              False alarm
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <p>
+        If you take it out, we don't keep the file you uploaded either. A false alarm goes in the
+        audit log under your name, without the words.
+      </p>
+    </section>
+  );
+}
+
+type Say = (section: string, what: Parameters<PageProps["api"]["drafts"]["write"]>[2]) => Promise<boolean>;
+
+/** The document. One that came as a file shows its gaps first, and the rest when it's asked for. */
+function Sections({ draft, busy, onWrite }: { draft: Draft; busy: boolean; onWrite: Say }) {
+  const [whole, setWhole] = useState(false);
+  const inFile = draft.sections.filter((each) => each.state === "in-document");
+  const shown =
+    whole || !inFile.length
+      ? draft.sections
+      : draft.sections.filter((each) => each.state !== "in-document");
+  return (
+    <>
+      {inFile.length > 0 && (
+        <p className="draft-has">
+          <Check size={16} strokeWidth={2.25} aria-hidden="true" />
+          <span>
+            Already in your document: {list(inFile.map((each) => each.heading.toLowerCase()))}.
+          </span>
+          <LinkButton
+            onClick={() => {
+              setWhole(!whole);
+            }}
+          >
+            {whole ? "Show only the gaps" : "Show all of it"}
+          </LinkButton>
+        </p>
+      )}
+      {shown.map((each) => (
+        <Section
+          key={`${each.id} ${each.text ?? ""}`}
+          section={each}
+          picture={each.id === "diagram" && draft.pictures}
+          busy={busy}
+          onWrite={onWrite}
+        />
+      ))}
+    </>
+  );
+}
+
+const STATE = {
+  "in-document": "In your document",
+  "to-check": "Check this",
+  done: "Checked",
+  empty: "Still to write",
+} as const;
+
+function Section({
+  section,
+  picture,
+  busy,
+  onWrite,
+}: {
+  section: DraftSection;
+  /** The diagram could be a picture in one of the files. */
+  picture: boolean;
+  busy: boolean;
+  onWrite: Say;
+}) {
+  const { id, heading, guide, state, text, from, by, needed } = section;
+  const [editing, setEditing] = useState(false);
+  const [words, setWords] = useState(text ?? "");
+  const Icon = state === "to-check" ? CircleAlert : Check;
+  const write = (what: Parameters<Say>[1]) => {
+    void onWrite(id, what).then((worked) => {
+      if (worked) setEditing(false);
+    });
+  };
+  const unknown = !needed && (
+    <Button
+      small
+      variant="secondary"
+      disabled={busy}
+      onClick={() => {
+        write({ notKnown: true });
+      }}
+    >
+      Not known yet
+    </Button>
+  );
+  return (
+    <article className={`draft-section ${LOOK[state]}`} aria-labelledby={`draft-${id}`}>
+      <header>
+        <h2 id={`draft-${id}`}>{heading}</h2>
+        <span className={state === "empty" ? "visually-hidden" : "draft-state"}>
+          {state !== "empty" && <Icon size={14} strokeWidth={2.25} aria-hidden="true" />}
+          {STATE[state]}
+        </span>
+        {state === "done" && !editing && (
+          <LinkButton
+            aria-label={`Change ${heading}`}
+            onClick={() => {
+              setEditing(true);
+            }}
+          >
+            Change
+          </LinkButton>
+        )}
+      </header>
+      {editing ? (
+        <>
+          <Textarea
+            aria-label={heading}
+            rows={6}
+            maxLength={8000}
+            value={words}
+            onChange={(event) => {
+              setWords(event.target.value);
+            }}
+          />
+          <div className="draft-choices">
+            <Button
+              small
+              disabled={busy || !words.trim()}
+              onClick={() => {
+                write({ text: words.trim() });
+              }}
+            >
+              Save
+            </Button>
+            <LinkButton
+              onClick={() => {
+                setEditing(false);
+                setWords(text ?? "");
+              }}
+            >
+              Cancel
+            </LinkButton>
+          </div>
+        </>
+      ) : (
+        <>
+          {text === null ? <p className="draft-guide">{guide}</p> : <Markdown text={text} drawn />}
+          {state === "to-check" && by === "desk" && from && (
+            <p className="draft-from">
+              <Quote size={13} strokeWidth={2} aria-hidden="true" />
+              <span>From your words: “{from}”</span>
+            </p>
+          )}
+          {state === "to-check" && (
+            <div className="draft-choices">
+              <Button
+                small
+                variant="secondary"
+                className="draft-right"
+                disabled={busy}
+                aria-label={`${heading} is right`}
+                onClick={() => {
+                  write({ right: true });
+                }}
+              >
+                <Check size={15} strokeWidth={2.5} aria-hidden="true" />
+                That's right
+              </Button>
+              <Button
+                small
+                variant="secondary"
+                aria-label={`Change ${heading}`}
+                onClick={() => {
+                  setEditing(true);
+                }}
+              >
+                Change it
+              </Button>
+              {unknown}
+            </div>
+          )}
+          {state === "empty" && (
+            <div className="draft-choices">
+              <Button
+                small
+                variant="secondary"
+                aria-label={`Write ${heading}`}
+                onClick={() => {
+                  setEditing(true);
+                }}
+              >
+                Write it
+              </Button>
+              {picture && (
+                <Button
+                  small
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    write({ picture: true });
+                  }}
+                >
+                  It's a picture in my file
+                </Button>
+              )}
+              {unknown}
+            </div>
+          )}
+        </>
+      )}
+    </article>
+  );
+}

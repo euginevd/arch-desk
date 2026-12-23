@@ -12,6 +12,8 @@
     "./db": "./src/db.ts",
     "./desk": "./src/desk.ts",
     "./desk-runner": "./src/desk-runner.ts",
+    "./draft-writer": "./src/draft-writer.ts",
+    "./drafts": "./src/drafts.ts",
     "./github": "./src/github.ts",
     "./jobs": "./src/jobs.ts",
     "./log": "./src/log.ts",
