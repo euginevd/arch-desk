@@ -38,7 +38,12 @@ const toSign = (over: Partial<ToSign> = {}): ToSign => ({
       },
     ],
     fixed: 1,
-    coverage: { finished: ["security-architect", "chief-architect"], of: 2, standards: 6 },
+    coverage: {
+      finished: ["security-architect", "chief-architect"],
+      of: 2,
+      standards: 6,
+      builtIn: false,
+    },
   },
   ...over,
 });
@@ -85,7 +90,26 @@ describe("a named architect's Home", () => {
     expect(screen.getByText("2 designs are awaiting your decision.")).toBeVisible();
     expect(screen.getByText("1 more design needs you")).toBeVisible();
     expect((await links("Review queue")).map(({ to }) => to)).toEqual(["#/designs/D-0002"]);
-    expect(screen.getByText("All mandatory checks passed")).toBeVisible();
+    expect(screen.getByText("No open findings")).toBeVisible();
+  });
+
+  it("gives no reason for the only one, and says when no AI model did the review", async () => {
+    const only = toSign({ serious: { high: 0, medium: 0 } });
+    const coverage = { finished: [], of: 5, standards: 58, builtIn: true };
+    if (only.draft) only.draft = { ...only.draft, open: [], coverage };
+    open(ALEX, { namedArchitect: work({ toSign: [only] }) });
+    const next = await screen.findByRole("region", { name: "Priority review" });
+    expect(next).not.toHaveTextContent("First because");
+    expect(next).toHaveTextContent("Built-in checks only, with no AI model");
+    expect(next).not.toHaveTextContent("58");
+  });
+
+  it("says a tie is broken by the due date", async () => {
+    const calm = { serious: { high: 0, medium: 0 } };
+    open(ALEX, {
+      namedArchitect: work({ toSign: [toSign(calm), toSign({ ...calm, id: "D-2" })] }),
+    });
+    expect(await screen.findByText("First because of the earliest due date.")).toBeVisible();
   });
 
   it("lists messages, go-live reviews and stopped reviews that wait on them", async () => {

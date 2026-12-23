@@ -60,7 +60,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 
 | Page | What it shows |
 | --- | --- |
-| Home, for an architect | The priority review: why it comes first, what the Chief reviewer recommends, the design's own context, the key findings, what the AI review covered and when the decision is due. Then the review queue, which holds only the other designs that need this person. Beside it, approval conditions and exceptions by date, and a standard that several designs have missed lately, linked to each finding. A card with nothing to show isn't there |
+| Home, for an architect | The priority review: why it comes first, what the Chief reviewer recommends, the design's own context, the key findings, what the AI review covered (or that only the built-in checks ran) and when the decision is due. Then the review queue, which holds only the other designs that need this person. Beside it, approval conditions and exceptions by date, and a standard that several designs have missed lately, linked to each finding. A card with nothing to show isn't there |
 | Home, for a reviewer | The same page, asking for a review instead of a decision. A design leaves the list once they've recommended something |
 | Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one and one to draft one. The first finding or task that needs them and the latest message from a person, with a link to all of them, their latest three designs, and the templates |
 | Overview, for an administrator | Whether everything is running, the agents and what they're doing now, and the last seven days. No designs |

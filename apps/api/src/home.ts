@@ -1,3 +1,4 @@
+import { onlyBuiltIn } from "./built-in.ts";
 import type { DesignResult, Finding, Task } from "@arch-desk/schemas";
 import { agentLabel, agentName, toAdd } from "./board.ts";
 import { comments } from "./comments.ts";
@@ -54,7 +55,13 @@ export interface ToSign extends DesignSummary {
     /** How many the version before had, and this one fixed. */
     fixed: number;
     /** What the agents did: who finished, by name, out of how many, and how many standards they had. */
-    coverage: { finished: string[]; of: number; standards: number };
+    coverage: {
+      finished: string[];
+      of: number;
+      standards: number;
+      /** No AI model answered, so only a few known problems were looked for. */
+      builtIn: boolean;
+    };
     /** What reviewers think it should come to. */
     recommended: { by: string; result: DesignResult }[];
   } | null;
@@ -315,7 +322,12 @@ export function home(db: Db, practice = false, writing: string | null = null) {
               .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level))
               .map(({ id, title, why, level, rule }) => ({ id, title, why, level, rule })),
             fixed: findings.filter((finding) => finding.status === "fixed").length,
-            coverage: { finished, of: agents.length, standards: standards.size },
+            coverage: {
+              finished,
+              of: agents.length,
+              standards: standards.size,
+              builtIn: onlyBuiltIn(found.record.versions.models),
+            },
             recommended: said.map(({ by, result }) => ({ by, result })),
           },
         };

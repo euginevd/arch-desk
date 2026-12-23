@@ -42,7 +42,7 @@ describe("the reviews", () => {
     expect(mine).toHaveTextContent("29 Dec 20264 working days left");
     expect(rowOf(/Hospital cover/)).toHaveTextContent("AI review in progress");
     expect(rowOf(/Member website/)).toHaveTextContent("Information needed");
-    expect(rowOf(/Policy wording/)).toHaveTextContent("All mandatory checks passedApproved");
+    expect(rowOf(/Policy wording/)).toHaveTextContent("No open findingsApproved");
     expect(rowOf(/Policy wording/)).toHaveTextContent("Decided 20 Dec 2026");
   });
 
