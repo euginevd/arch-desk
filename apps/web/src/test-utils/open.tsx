@@ -50,6 +50,7 @@ export function openApp(me: Me, fakes: Fakes = {}) {
   const onSignedOut = vi.fn();
   const session = { testAccounts: () => Promise.resolve([]), me: () => Promise.resolve(me) };
   const api = {
+    review: {},
     settings: {},
     testing: {},
     ...fakes,

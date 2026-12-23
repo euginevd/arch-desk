@@ -49,7 +49,14 @@ interface Init {
   json?: unknown;
   /** Sent as it is: a file, or a form with files in it. */
   body?: Blob | FormData;
+  /** For something polled. The answer is UNCHANGED while the server's ETag stays the same. */
+  seen?: Seen;
 }
+/** The ETag of what the page already has. A new answer puts its own in here. */
+export interface Seen {
+  tag: string | null;
+}
+export const UNCHANGED = Symbol("unchanged");
 /** `path` starts after /api/work. The answer still has to be checked. */
 export type Call = (path: string, init?: Init) => Promise<unknown>;
 
@@ -58,7 +65,7 @@ export const at = (base: string, ...parts: string[]): string =>
   [base, ...parts.map(encodeURIComponent)].join("/");
 
 /** One request. The sign-in calls use this. Everything else goes through `createCall`. */
-export const request: Call = async (path, { method = "GET", json, body } = {}) => {
+export const request: Call = async (path, { method = "GET", json, body, seen } = {}) => {
   let response: Response;
   try {
     response = await fetch(`${PREFIX}${path}`, {
@@ -67,6 +74,7 @@ export const request: Call = async (path, { method = "GET", json, body } = {}) =
       headers: {
         Accept: "application/json",
         ...(json === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(seen?.tag ? { "If-None-Match": seen.tag } : {}),
       },
       body: json === undefined ? (body ?? null) : JSON.stringify(json),
     });
@@ -74,8 +82,12 @@ export const request: Call = async (path, { method = "GET", json, body } = {}) =
     throw new ApiError(0, "We couldn't reach the server.");
   }
   if (response.status === 204) return null;
+  if (seen && response.status === 304) return UNCHANGED;
   const answer: unknown = await response.json().catch(() => null);
-  if (response.ok) return answer;
+  if (response.ok) {
+    if (seen) seen.tag = response.headers.get("ETag");
+    return answer;
+  }
   const { data } = ErrorSchema.safeParse(answer);
   throw new ApiError(response.status, data?.error ?? "Something went wrong.", {
     reason: data?.reason,

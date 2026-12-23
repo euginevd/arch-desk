@@ -1,7 +1,10 @@
 import { EmptyState, PageHeader } from "@arch-desk/ui";
+import type { PageProps } from "../menu";
+import { DesignPage } from "./DesignPage";
 
 /** Every design, by stage. #/designs/<id> is one design's review page. */
-export function DesignsPage() {
+export function DesignsPage(props: PageProps) {
+  if (props.path[0]) return <DesignPage {...props} />;
   return (
     <>
       <PageHeader title="Designs" line="Every design being worked on, from intake to signature." />
