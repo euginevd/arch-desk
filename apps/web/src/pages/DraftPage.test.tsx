@@ -96,21 +96,21 @@ it("stops everything until what looks private is sorted out", async () => {
 
 it("is sent once it's ready", async () => {
   const send = vi.fn(() => Promise.resolve(received()));
-  const user = open(
-    aDraft({ ready: true, sections: [aSection({ state: "done", text: "Yes." })] }),
-    {
-      send,
-    },
-  );
+  const ready = aDraft({ ready: true, sections: [aSection({ state: "done", text: "Yes." })] });
+  const later = "2026-12-20T02:00:00.000Z";
+  const details = answers({ ...ready, aiSystem: false, updatedAt: later });
+  const user = open(ready, { send, details });
   expect(await screen.findByText("Everything's ready. Submit it when you are.")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Submit for review" }));
   // Not until they've said it's right.
   const ask = within(await screen.findByRole("dialog", { name: "Submit AML alert triage?" }));
   expect(ask.getByRole("button", { name: "Submit for review" })).toBeDisabled();
+  await user.click(ask.getByRole("checkbox", { name: /^This solution uses AI/, checked: true }));
+  expect(details).toHaveBeenCalledWith("a", expect.objectContaining({ aiSystem: false }));
   await user.click(ask.getByRole("checkbox", { name: /I've read this and it's correct/ }));
   await user.click(ask.getByRole("button", { name: "Submit for review" }));
   expect(await screen.findByRole("dialog", { name: "Your design is in" })).toBeVisible();
-  expect(send).toHaveBeenCalledOnce();
+  expect(send).toHaveBeenCalledExactlyOnceWith("a", later);
 });
 
 it("deletes one only when they say so twice", async () => {
