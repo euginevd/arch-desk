@@ -15,8 +15,8 @@
     <link rel="stylesheet" href="ui/styles/tokens.css" />
     <link rel="stylesheet" href="ui/styles/base.css" />
     <link rel="stylesheet" href="ui/styles/parts.css" />
-    <link rel="stylesheet" href="styles.css" integrity="sha384-G2MGxQDWbw1mIOvNcT1ACfakF/Lp5x+eRt7YgaTK8wb5aZfSSUXeNjdXL2sRzUaW" />
-    <script src="app.js" integrity="sha384-mlT9a9TKIK3xbdu25jBdc/BhcHEA7iPBKnlGFNlhbT1qMBMiuDBailye+GryGkag" defer></script>
+    <link rel="stylesheet" href="styles.css" integrity="sha384-UV+QmsDAVvP0eWUNruPxFEu/bJ6GNMxD1gwI+5hedbnf4DIoA0upJgo6DY0PMlku" />
+    <script src="app.js" integrity="sha384-+tXMltUp7mp0Um5BNaJhddVJglidqRLD1ZB7If4GDlrUwsMvEXVFGpAJWCTmIb6+" defer></script>
   </head>
   <body>
     <svg width="0" height="0" class="sprite" aria-hidden="true">
@@ -30,6 +30,7 @@
       <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5" /><path d="M20 21a8 8 0 0 0-16 0" /></symbol>
       <symbol id="i-signer" viewBox="0 0 24 24"><path d="M2 21a8 8 0 0 1 10.821-7.487" /><path d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" /><circle cx="10" cy="8" r="5" /></symbol>
       <symbol id="i-admin" viewBox="0 0 24 24"><path d="m14.305 19.53.923-.382" /><path d="m15.228 16.852-.923-.383" /><path d="m16.852 15.228-.383-.923" /><path d="m16.852 20.772-.383.924" /><path d="m19.148 15.228.383-.923" /><path d="m19.53 21.696-.382-.924" /><path d="M2 21a8 8 0 0 1 10.434-7.62" /><path d="m20.772 16.852.924-.383" /><path d="m20.772 19.148.924.383" /><circle cx="10" cy="8" r="5" /><circle cx="18" cy="18" r="3" /></symbol>
+      <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></symbol>
       <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></symbol>
       <symbol id="i-tick" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
     </svg>
@@ -48,7 +49,7 @@
         <div class="hero">
           <div class="pitch">
             <h1>AI reviews the design. <em>You make the call.</em></h1>
-            <p class="lede">Five AI architects check each design against your standards. A named architect signs the decision, with a clear record of why.</p>
+            <p class="lede">Five AI architecture reviewers check each design against your standards. A named architect signs the decision, with a clear record of why.</p>
           </div>
           <nav aria-label="The three portals">
             <ul class="doors">
@@ -80,7 +81,8 @@
         <!-- One design's way through. data-step says how far it's got, and styles.css draws each step.
              It starts at the end, so the page still makes sense with no script or no motion. -->
         <figure class="story" id="story" data-step="5">
-          <div class="desk" role="img" aria-label="One design's way through. Sam Rivera sends in the AML alert agents. Four AI architects read it, and the security architect finds that words in a payment could steer the agents. Alex sends it back, and Sam fixes that line. The chief architect drafts the decision, and Alex Reid signs it with one condition.">
+          <h2 class="story-name">See a review, step by step</h2>
+          <div class="desk" role="img" aria-label="One design's way through. Sam Rivera sends in the AML alert agents. Four AI reviewers read it, and the security architect finds that words in a payment could steer the agents. Alex sends it back, and Sam fixes that line. The chief architect drafts the decision, and Alex Reid, the lead architect, approves version 2 and signs it, with one condition still open.">
             <svg class="threads" id="threads"></svg>
 
             <div class="paper design">
@@ -92,10 +94,10 @@
               <p>Six agents gather the evidence for each anti-money laundering alert. An analyst makes every decision, and lodges every report by hand.</p>
               <div class="diagram">
                 <h3>Diagram</h3>
-                <svg viewBox="0 0 440 112">
-                  <path d="M76 56H98M172 56C186 56 180 18 196 18M172 56H196M172 56C186 56 180 94 196 94M276 18C292 18 286 56 300 56M276 56H300M276 94C292 94 286 56 300 56M368 56H386" />
-                  <g><rect x="2" y="42" width="74" height="28" rx="6" /><rect x="98" y="42" width="74" height="28" rx="6" /><rect x="196" y="4" width="80" height="28" rx="6" /><rect class="touched" x="196" y="42" width="80" height="28" rx="6" /><rect x="196" y="80" width="80" height="28" rx="6" /><rect x="300" y="42" width="68" height="28" rx="6" /><rect x="386" y="42" width="52" height="28" rx="14" /></g>
-                  <g class="names"><text x="39" y="60">Case system</text><text x="135" y="60">Triage</text><text x="236" y="22">Diligence</text><text x="236" y="60">Transactions</text><text x="236" y="98">Screening</text><text x="334" y="60">Drafting</text><text x="412" y="60">Analyst</text></g>
+                <svg viewBox="-8 0 448 112">
+                  <path d="M78 56H98M172 56C186 56 180 18 196 18M172 56H196M172 56C186 56 180 94 196 94M276 18C292 18 286 56 300 56M276 56H300M276 94C292 94 286 56 300 56M368 56H386" />
+                  <g><rect x="-7" y="42" width="85" height="28" rx="6" /><rect x="98" y="42" width="74" height="28" rx="6" /><rect x="196" y="4" width="80" height="28" rx="6" /><rect class="touched" x="196" y="42" width="80" height="28" rx="6" /><rect x="196" y="80" width="80" height="28" rx="6" /><rect x="300" y="42" width="68" height="28" rx="6" /><rect x="386" y="42" width="52" height="28" rx="14" /></g>
+                  <g class="names"><text x="35.5" y="60">Case system</text><text x="135" y="60">Triage</text><text x="236" y="22">Diligence</text><text x="236" y="60">Transactions</text><text x="236" y="98">Screening</text><text x="334" y="60">Drafting</text><text x="412" y="60">Analyst</text></g>
                 </svg>
               </div>
               <h3>Data</h3>
@@ -104,33 +106,36 @@
               <p>The evidence for each alert stays in the evidence store after it's closed.</p>
             </div>
 
-            <ul class="readers">
-            <li class="reader r-building">
-              <span class="tile"><svg><use href="#i-building" /></svg></span>
-              <b>Enterprise architect</b>
-              <span class="says"><span class="found medium">Nobody owns the evidence store</span></span>
-            </li>
-            <li class="reader r-shapes">
-              <span class="tile"><svg><use href="#i-shapes" /></svg></span>
-              <b>Domain architect</b>
-              <span class="says"><span class="found fine">Customer records stay in Australia</span></span>
-            </li>
-            <li class="reader r-pencil">
-              <span class="tile"><svg><use href="#i-pencil" /></svg></span>
-              <b>Solution architect</b>
-              <span class="says"><span class="found low">The case system asks too often</span></span>
-            </li>
-            <li class="reader r-shield">
-              <span class="tile"><svg><use href="#i-shield" /></svg></span>
-              <b>Security architect</b>
-              <span class="says"><span class="found high">Payment words could steer the agents</span><span class="found fine fixed">Payment references marked as data</span></span>
-            </li>
-            <li class="reader r-compass">
-              <span class="tile"><svg><use href="#i-compass" /></svg></span>
-              <b>Chief architect</b>
-              <span class="says"><span class="found fine">Suggests signing, with one condition</span></span>
-            </li>
-            </ul>
+            <div class="team">
+              <h3>AI architecture reviewers</h3>
+              <ul class="readers">
+              <li class="reader r-building">
+                <span class="tile"><svg><use href="#i-building" /></svg></span>
+                <b>Enterprise architect</b>
+                <span class="says"><span class="found medium">Nobody owns the evidence store</span></span>
+              </li>
+              <li class="reader r-shapes">
+                <span class="tile"><svg><use href="#i-shapes" /></svg></span>
+                <b>Domain architect</b>
+                <span class="says"><span class="found fine">Customer records stay in Australia</span></span>
+              </li>
+              <li class="reader r-pencil">
+                <span class="tile"><svg><use href="#i-pencil" /></svg></span>
+                <b>Solution architect</b>
+                <span class="says"><span class="found low">The case system asks too often</span></span>
+              </li>
+              <li class="reader r-shield">
+                <span class="tile"><svg><use href="#i-shield" /></svg></span>
+                <b>Security architect</b>
+                <span class="says"><span class="found high">Payment words could steer the agents</span><span class="found fine fixed">Payment references marked as data</span></span>
+              </li>
+              <li class="reader r-compass">
+                <span class="tile"><svg><use href="#i-compass" /></svg></span>
+                <b>Chief architect</b>
+                <span class="says"><span class="found fine">Suggests signing, with one condition</span></span>
+              </li>
+              </ul>
+            </div>
 
             <div class="right">
               <div class="paper finding">
@@ -142,33 +147,35 @@
                 <p class="swap next"><span class="was">Alex sent it back to Sam</span><span class="now"><span class="tick"><svg><use href="#i-tick" /></svg></span>Sam fixed it in version 2</span></p>
               </div>
               <div class="paper decision">
-                <p class="waiting">The decision goes here, once the architects have read the design.</p>
+                <p class="waiting">The decision goes here, once the reviewers have read the design.</p>
                 <div class="decided">
-                  <p class="kind">Decision</p>
+                  <p class="kind">Decision on version 2</p>
                   <h2>Approved, with one condition</h2>
                   <p>An analyst still makes every decision, and customer records stay in Australia.</p>
-                  <h3>Condition</h3>
+                  <h3>Condition <span class="chip open">Still open</span></h3>
                   <p>Name an owner for the evidence store, and say how long evidence is kept.</p>
                   <p class="by">Head of financial crime, by 22 January 2027</p>
                 </div>
                 <div class="sign">
                   <svg viewBox="0 0 190 56"><path pathLength="1" d="M8 44C20 34 34 8 40 8s-4 34 2 34 8-16 12-16-2 16 4 16 10-32 14-32-8 32-2 32 12-14 17-14-8 14-1 14 10-13 15-13-3 13 4 13c10 0 16-26 24-26s-10 28-2 28 16-20 22-20 2 14 26 6" /></svg>
-                  <p><b>Alex Reid</b> Lead architect</p>
+                  <p>Decided and signed by <b>Alex Reid</b></p>
+                  <p>Lead architect, 23 December 2026</p>
                 </div>
               </div>
             </div>
           </div>
 
-          <figcaption class="rail">
-            <button type="button" class="hold" id="hold" aria-label="Pause" hidden><svg aria-hidden="true"><use href="#i-pause" /></svg></button>
+          <div class="rail" id="rail" hidden>
+            <button type="button" class="hold" id="hold"><svg aria-hidden="true"><use href="#i-pause" /></svg><span>Pause</span></button>
+            <button type="button" class="hold" id="replay"><svg aria-hidden="true"><use href="#i-replay" /></svg><span>Replay</span></button>
             <ol id="steps">
               <li><button type="button">Sam sends in a design</button></li>
-              <li><button type="button">The AI architects read it</button></li>
+              <li><button type="button">The AI reviewers read it</button></li>
               <li><button type="button">One finds a problem</button></li>
               <li><button type="button">Sam fixes it</button></li>
               <li><button type="button">Alex signs the decision</button></li>
             </ol>
-          </figcaption>
+          </div>
         </figure>
       </main>
     </div>

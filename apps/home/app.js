@@ -3,9 +3,10 @@
 const story = document.getElementById("story");
 const threads = document.getElementById("threads");
 const hold = document.getElementById("hold");
+const replay = document.getElementById("replay");
 const buttons = [...document.querySelectorAll("#steps button")];
 /** How long each step stays, in milliseconds. styles.css fills its line over the same time. */
-const STAYS = [3000, 4600, 5200, 4400, 7000];
+const STAYS = [3000, 4600, 5200, 4400, 10_000];
 /** On a narrow screen the parts sit one under another, so the whole story shows at once. */
 const moves = matchMedia("(width > 1020px) and (prefers-reduced-motion: no-preference)");
 
@@ -51,10 +52,14 @@ function show(next) {
   });
 }
 
+function label(says, icon) {
+  hold.querySelector("span").textContent = says;
+  hold.querySelector("use").setAttribute("href", icon);
+}
+
 function play() {
   story.classList.add("playing");
-  hold.setAttribute("aria-label", "Pause");
-  hold.querySelector("use").setAttribute("href", "#i-pause");
+  label("Pause", "#i-pause");
   timer = setTimeout(
     () => {
       show((step % STAYS.length) + 1);
@@ -67,8 +72,7 @@ function play() {
 function stop() {
   clearTimeout(timer);
   story.classList.remove("playing");
-  hold.setAttribute("aria-label", "Play");
-  hold.querySelector("use").setAttribute("href", "#i-play");
+  label("Play", "#i-play");
 }
 
 buttons.forEach((button, index) => {
@@ -86,7 +90,15 @@ hold.addEventListener("click", () => {
   play();
 });
 
-hold.hidden = false;
+replay.addEventListener("click", () => {
+  stop();
+  story.dataset.step = "";
+  void story.offsetWidth; // So the first step starts over, even from itself.
+  show(1);
+  play();
+});
+
+document.getElementById("rail").hidden = false;
 drawThreads();
 new ResizeObserver(drawThreads).observe(story);
 document.fonts.ready.then(drawThreads);

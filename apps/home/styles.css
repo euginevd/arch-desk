@@ -71,7 +71,7 @@ main {
   flex-direction: column;
   justify-content: space-between;
   gap: 40px;
-  padding: 56px 0 60px;
+  padding: 64px 0 60px;
 }
 
 /* What it is, and the three ways in beside it. */
@@ -93,6 +93,7 @@ h1 em {
 
 .lede {
   max-width: 35em;
+  text-wrap: balance;
   margin-top: 22px;
   color: var(--ink-2);
   font-size: 17.5px;
@@ -158,7 +159,7 @@ h1 em {
 
 .door-words span {
   color: var(--ink-2);
-  font-size: 13.5px;
+  font-size: 14.5px;
 }
 
 .door-go {
@@ -179,17 +180,24 @@ h1 em {
   margin: 0;
 }
 
+.story-name {
+  margin-bottom: 18px;
+  color: var(--ink-2);
+  font-size: 16px;
+  font-weight: 500;
+}
+
 .desk {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr) minmax(0, 1.12fr);
+  grid-template-columns: minmax(0, 1.36fr) minmax(0, 1.06fr) minmax(0, 1.12fr);
   align-items: center;
-  gap: 72px;
+  gap: 60px;
 }
 
 .desk p,
 .desk h3 {
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .desk p {
@@ -219,7 +227,9 @@ h1 em {
 
 .paper-top p {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
+  gap: 0 12px;
   margin-top: 4px;
   color: var(--ink-3);
 }
@@ -246,7 +256,7 @@ h1 em {
 
 .diagram text {
   fill: var(--ink);
-  font-size: 11px;
+  font-size: 12px;
   text-anchor: middle;
 }
 
@@ -280,6 +290,12 @@ h1 em {
 }
 
 /* The five AI architects. */
+.team h3 {
+  margin-bottom: 20px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
 .readers {
   display: grid;
   gap: 34px;
@@ -294,7 +310,7 @@ h1 em {
 
 .reader b {
   align-self: end;
-  font-size: 15px;
+  font-size: 16.5px;
   line-height: 1.35;
 }
 
@@ -319,7 +335,7 @@ h1 em {
   align-self: start;
   min-height: 1.4em;
   color: var(--ink-2);
-  font-size: 13.5px;
+  font-size: 15px;
   line-height: 1.4;
 }
 
@@ -394,6 +410,12 @@ h1 em {
   font-weight: 500;
 }
 
+.chip.open {
+  margin: 0 0 0 6px;
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
 .next {
   margin-top: 18px;
 }
@@ -449,8 +471,8 @@ h1 em {
 
 .desk .by {
   margin-top: 4px;
-  color: var(--ink-3);
-  font-size: 13px;
+  color: var(--ink-2);
+  font-size: 15px;
 }
 
 .sign {
@@ -472,13 +494,12 @@ h1 em {
   stroke-dasharray: 1;
 }
 
-.sign p {
+.sign svg + p {
   padding-top: 9px;
   border-top: 1px solid var(--line-3);
 }
 
 .sign b {
-  margin-right: 6px;
   color: var(--ink);
 }
 
@@ -650,24 +671,35 @@ h1 em {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 10px;
   margin-top: 34px;
 }
 
 .hold {
   display: grid;
   flex: none;
+  grid-auto-flow: column;
+  place-content: center;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  gap: 8px;
+  min-width: 96px;
+  height: 42px;
+  padding: 0 14px;
   border: 1px solid var(--line-3);
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   background: var(--bg);
   color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background 0.2s;
 }
 
-.hold[hidden] {
+.hold:hover {
+  background: var(--acc-tint);
+}
+
+.rail[hidden] {
   display: none;
 }
 
@@ -680,18 +712,20 @@ h1 em {
   display: grid;
   flex: 1;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
+  margin-left: 14px;
 }
 
 .rail li button {
   position: relative;
   width: 100%;
-  min-height: 40px;
-  padding: 10px 0 0;
+  min-height: 42px;
+  padding: 9px 0 6px;
   border: 0;
+  border-radius: 0 0 8px 8px;
   background: none;
-  color: var(--ink-3);
-  font-size: 14px;
+  color: var(--ink-2);
+  font-size: 15.5px;
   text-align: left;
   cursor: pointer;
 }
@@ -712,6 +746,10 @@ h1 em {
   background: var(--acc-d);
   transform: scaleX(0);
   transform-origin: left;
+}
+
+.rail li button:hover::before {
+  background: var(--acc);
 }
 
 .rail li button:hover,
@@ -744,7 +782,7 @@ h1 em {
 }
 
 .playing .rail li:nth-child(5) button[aria-current]::after {
-  animation-duration: 7s;
+  animation-duration: 10s;
 }
 
 @keyframes fill {
@@ -753,10 +791,11 @@ h1 em {
   }
 }
 
-/* Shorter screens: trim the spacing, then, on the shortest, leave out the diagram. */
+/* Shorter screens: trim the spacing, then, on the shortest, leave out the
+   diagram and the decision's summary. */
 @media (height <= 1100px) and (width > 1020px) {
   .top {
-    padding: 16px 0;
+    padding: 12px 0;
   }
 
   main {
@@ -769,7 +808,7 @@ h1 em {
   }
 
   .lede {
-    margin-top: 12px;
+    margin-top: 10px;
   }
 
   .doors a {
@@ -778,15 +817,30 @@ h1 em {
 
   .desk p,
   .desk h3 {
-    font-size: 14px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .desk {
+    grid-template-columns: minmax(0, 1.42fr) minmax(0, 1.1fr) minmax(0, 1.1fr);
+    gap: 48px;
+  }
+
+  .story-name {
+    margin-bottom: 8px;
+    font-size: 15px;
   }
 
   .design {
-    padding: 22px 28px;
+    padding: 18px 28px;
   }
 
   .design h3 {
-    margin-top: 12px;
+    margin-top: 9px;
+  }
+
+  .team h3 {
+    margin-bottom: 12px;
   }
 
   .readers {
@@ -810,12 +864,13 @@ h1 em {
   }
 
   .rail {
-    margin-top: 20px;
+    margin-top: 16px;
   }
 }
 
 @media (height <= 860px) and (width > 1020px) {
-  .diagram {
+  .diagram,
+  .decided h2 + p {
     display: none;
   }
 }
