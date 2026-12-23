@@ -192,11 +192,13 @@ export function ReviewView({ api, org, id, canControl, onOpen }: ReviewViewProps
         const add = (kind: ReviewEvent["kind"]) => (message: MessageEvent<string>) => {
           const seq = Number(message.lastEventId);
           const data = JSON.parse(message.data) as Record<string, unknown>;
+          // The engine stopped partway and started the phase again: what it had saved is gone.
+          const cleared = typeof data.clearedAfter === "number" ? data.clearedAfter : Infinity;
           setEvents((before) =>
             before.some((each) => each.seq === seq)
               ? before
               : [
-                  ...before,
+                  ...before.filter((each) => each.seq <= cleared),
                   {
                     seq,
                     kind,

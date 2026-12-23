@@ -458,6 +458,24 @@ describe("reviews", () => {
     expect(reviews.calls.stopReview).toHaveBeenCalledWith("r-1");
   });
 
+  it("drops the steps of a phase that started again, so none shows twice", async () => {
+    go("#/reviews/r-1");
+    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    expect(await screen.findByText("Running")).toBeInTheDocument();
+    const source = FakeEventSource.last;
+    act(() => {
+      source?.emit("status", 1, { status: "running" });
+      source?.emit("step", 2, scopeStep);
+      source?.emit("step", 3, testStep);
+    });
+    expect(screen.getByText("2 steps")).toBeInTheDocument();
+    act(() => {
+      source?.emit("status", 4, { status: "running", clearedAfter: 1 });
+      source?.emit("step", 5, scopeStep);
+    });
+    expect(screen.getByText("1 step")).toBeInTheDocument();
+  });
+
   it("starts a stopped review again", async () => {
     const user = userEvent.setup();
     reviews = fakeReviews(aReview({ status: "stopped", reason: "Stopped from the desk." }));

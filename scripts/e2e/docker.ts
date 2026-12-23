@@ -2,8 +2,8 @@
  * npm run e2e:docker [-- --runs 2] [--health-assist ../health-assist]
  *
  * The whole review (e2e/drive.ts) on the real stack, with the real model: health-assist from its
- * own repo in Docker with both review gaps open, and arch-desk's database and API in Docker on
- * health-assist's network. Each run starts both stacks from nothing (fresh volumes) and tears
+ * own repo in Docker with both review gaps open, and arch-desk's database, API and engine in
+ * Docker on health-assist's network. Each run starts both stacks from nothing (fresh volumes) and tears
  * them down after, so the second run finds the gaps open again.
  *
  * Needs ANTHROPIC_API_KEY and ANTHROPIC_WORKSPACE_ID in the environment: both the reviewer and
@@ -99,7 +99,7 @@ for (let run = 1; run <= RUNS; run++) {
   try {
     down();
     target(["up", "--build", "--wait", "postgres", "context", "api", "agent"]);
-    desk(["up", "--build", "--wait", "postgres", "api"]);
+    desk(["up", "--build", "--wait", "postgres", "api", "worker"]);
     const result = await drive({
       api: "http://127.0.0.1:8100",
       endpoint: "http://health-assist-api-1:8000",

@@ -15,7 +15,7 @@ This page says what's built today, what's still planned and the order of work.
 | Sign-in | Passkeys for the architect, and demo accounts on a local machine | Five roles, and single sign-on |
 | Web app | An architect side and a customer side | One app, where a person's role decides what they see |
 | Coding agents | Nothing | The same reviews as skills |
-| Engine | Runs inside the server, one review at a time | Its own container, with reviews side by side |
+| Engine | Its own container, with 10 reviews side by side | The same, for design reviews too |
 | Where it runs | One machine, with Docker | The organisation's own cloud too |
 
 ## 2. Scope

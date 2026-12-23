@@ -281,3 +281,20 @@ export function githubApp(settings: GitHubAppSettings): GitHub {
     },
   };
 }
+
+/** The GitHub App from the settings, if they name one. */
+export function githubFrom(config: {
+  GITHUB_APP_ID?: string;
+  GITHUB_APP_PRIVATE_KEY?: string;
+  GITHUB_APP_SLUG: string;
+  GITHUB_API_URL?: string;
+}): GitHub | null {
+  return config.GITHUB_APP_ID && config.GITHUB_APP_PRIVATE_KEY
+    ? githubApp({
+        appId: config.GITHUB_APP_ID,
+        privateKey: config.GITHUB_APP_PRIVATE_KEY,
+        slug: config.GITHUB_APP_SLUG,
+        apiUrl: config.GITHUB_API_URL,
+      })
+    : null;
+}

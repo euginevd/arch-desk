@@ -1,4 +1,3 @@
-import { DEFAULT_BUDGETS } from "@arch-desk/assurance";
 import { DEFAULT_MODEL } from "@arch-desk/engine";
 import { z } from "zod";
 
@@ -48,13 +47,8 @@ const EnvSchema = z
         .regex(/^[a-z0-9.-]+$/, "PASSKEY_RP_ID is a bare domain, like desk.arcvault.com.au")
         .optional(),
     ),
-    // The reviewer's model. Without a key the desk can't start a review, and says so.
-    ANTHROPIC_API_KEY: optional,
-    // Only when the key is scoped to a workspace.
-    ANTHROPIC_WORKSPACE_ID: optional,
+    // The model a queued review names. The engine records the one it ran on, and holds the key.
     REVIEW_MODEL: z.string().min(1).default(DEFAULT_MODEL),
-    // Input plus output tokens one review may use before it is stopped.
-    REVIEW_MAX_TOKENS: z.coerce.number().int().positive().default(DEFAULT_BUDGETS.maxTokens),
     // Seals each test endpoint's token at rest. Without it, endpoints can't be added or tested.
     ENDPOINT_KEY: optional.pipe(
       z

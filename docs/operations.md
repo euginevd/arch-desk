@@ -24,7 +24,7 @@ The rest of this page is what the software does in Container and Self-hosted.
 | Sign-ins | Failures jump |
 | Spending | The organisation nears its monthly budget |
 
-Today's app has a health check, and counts the tokens each review uses. Tokens are the units AI models charge by.
+Today's server and engine each have a health check, and the app counts the tokens each review uses. Tokens are the units AI models charge by.
 
 ## 3. Cost
 
@@ -35,8 +35,9 @@ Today's app has a health check, and counts the tokens each review uses. Tokens a
 ## 4. Recovery
 
 - **Backups:** the database and uploaded files are backed up every day. A restore is tested every three months.
-- **A crash:** the review carries on from its last saved step.
-- **No AI model:** reviews wait in the queue. Architects can still read every design, and sign a draft that's already complete.
+- **A crash:** the review carries on from its last saved step. Another engine, or the same one once it restarts, takes the review about a minute after the crash. After three crashes on the same work, the review fails and says why. That's today's, with one limit: a go-live review starts the phase it was in again, and keeps the phases before it.
+- **A planned stop:** the engine takes nothing new and gives running work 50 seconds to finish. It puts the rest back in the queue. That's today's.
+- **No AI model:** reviews wait in the queue. Today the app also won't start a new one, and says why. Architects can still read every design, and sign a draft that's already complete.
 
 ## 5. Upgrades
 

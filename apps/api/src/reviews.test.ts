@@ -24,17 +24,19 @@ import {
 } from "@arch-desk/assurance/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
-import { createApp, sealerFrom } from "./app.ts";
+import { createApp } from "./app.ts";
 import { APP } from "./audiences.ts";
 import { signSession } from "./session.ts";
 import { loadConfig } from "./config.ts";
+import { sealerFrom } from "./crypto.ts";
 import type { Db } from "./db.ts";
 import { githubApp } from "./github.ts";
+import { checkIn } from "./jobs.ts";
 import { preparer } from "./prepare.ts";
 import { reviews, type Review, type ReviewEventRow } from "./reviews.ts";
 import { createRunner, type Runner } from "./runner.ts";
 import { systems } from "./systems.ts";
-import { fakeGitHub, testDb } from "./testing.ts";
+import { cuttable, fakeGitHub, testDb } from "./testing.ts";
 
 const ORIGIN = "http://localhost:5173";
 const config = loadConfig({
@@ -88,7 +90,7 @@ async function setUp(
     opts.withRunner === false
       ? null
       : createRunner({
-          data: reviews(db),
+          db,
           model: scriptedModel(opts.script ?? [...THREAT_REVIEW, ...GOOD_REVIEW], {
             delayMs: opts.delayMs,
           }),
@@ -454,7 +456,7 @@ describe("the stop button", () => {
 });
 
 describe("refusals", () => {
-  it("can't start without a model key", async () => {
+  it("can't start without an engine", async () => {
     const t = await setUp({ withRunner: false });
     const response = await t.start();
     expect(response.status).toBe(503);
@@ -1259,27 +1261,124 @@ describe("sign off", () => {
   }, 40_000);
 });
 
-describe("a restart", () => {
-  it("marks a review left running as failed, saying why", async () => {
-    const db: Db = await testDb();
-    const { rows } = await db.query<{ id: string }>(
-      `INSERT INTO reviews (org_id, system_id, method_version, status, target, model)
-       VALUES ('health-assist', 'health-assist-ivy', 'v0', 'running', 'health-assist-local', 'x') RETURNING id`,
+describe("an engine that stops partway", () => {
+  /** A review whose engine loses the database once `steps` steps are saved: a crash, in effect. */
+  async function crashed(
+    t: Awaited<ReturnType<typeof setUp>>,
+    id: string,
+    script: typeof GOOD_REVIEW,
+    steps: number,
+  ) {
+    const cut = cuttable(t.db);
+    const first = runnerOn(cut.db, script, 15);
+    first.start();
+    await vi.waitFor(
+      async () => {
+        expect((await reviews(t.db).steps(id)).length).toBeGreaterThanOrEqual(steps);
+      },
+      { timeout: 15_000, interval: 5 },
     );
-    const runner = createRunner({
-      data: reviews(db),
-      model: scriptedModel([]),
-      prepare: () => Promise.reject(new Error("not used")),
+    cut.cut();
+    await first.close();
+    await t.db.query(
+      "UPDATE jobs SET lease_until = now() - interval '1 second' WHERE status = 'running'",
+    );
+  }
+  const runnerOn = (db: Db, script: typeof GOOD_REVIEW, delayMs?: number) =>
+    createRunner({
+      db,
+      model: scriptedModel(script, { delayMs }),
+      prepare: preparer({
+        systems: systems(db),
+        sealer: sealerFrom(config),
+        github: githubApp({ ...gh, slug: "arcvault-desk" }),
+      }),
       budgets: {},
+      writer: fixedWriter(),
       pollMs: 20,
       log: () => undefined,
     });
-    runner.start();
-    await finish(runner);
-    const review = await reviews(db).review(rows[0]?.id ?? "");
-    expect(review).toMatchObject({
-      status: "failed",
-      reason: "The API restarted while the review ran.",
+  const accept = (t: Awaited<ReturnType<typeof setUp>>, id: string) =>
+    t.request(`/api/desk/reviews/${id}/plan`, {
+      method: "POST",
+      body: { acceptRest: true },
+      cookie: t.architect,
     });
+
+  it("starts the phase again on another engine, keeps the plan and repeats no step", async () => {
+    const t = await setUp();
+    t.runner?.start();
+    const { id } = (await (await t.start()).json()) as Review;
+    await finish(t.runner);
+    const plan = (await t.show(id)).events;
+    expect((await accept(t, id)).status).toBe(202);
+    await crashed(t, id, GOOD_REVIEW, 9);
+    const seen = (await t.show(id)).events.at(-1)?.seq ?? 0;
+
+    const second = runnerOn(t.db, GOOD_REVIEW);
+    second.start();
+    await finish(second);
+    const { review, events } = await t.show(id);
+    expect(review).toMatchObject({ status: "waiting_for_sign_off", proposed: { result: "no-go" } });
+    // The plan's events are the very same rows: that phase never ran again.
+    expect(events.slice(0, plan.length)).toEqual(plan);
+    const steps = events.filter((e) => e.kind === "step").map((e) => StepSchema.parse(e.data));
+    expect(steps.map((step) => step.n)).toEqual(Array.from({ length: 13 }, (_, i) => i + 1));
+    expect(events.filter((e) => e.kind === "status").map((e) => e.data)).toEqual([
+      { status: "running" },
+      { status: "waiting_for_plan" },
+      { status: "running" },
+      {
+        status: "running",
+        reason: "The engine stopped partway, so this phase started again.",
+        clearedAfter: plan.length + 1,
+      },
+      { status: "waiting_for_sign_off", decision: "no-go" },
+    ]);
+    // A browser that was following is told: nothing new hides behind a number it has seen.
+    expect(events.find((e) => "clearedAfter" in (e.data as object))?.seq).toBe(seen + 1);
+  }, 40_000);
+
+  it("stops at once when the desk asks after the engine has gone", async () => {
+    const t = await setUp({ withRunner: true });
+    const { id } = (await (await t.start()).json()) as Review;
+    await crashed(t, id, THREAT_REVIEW, 1);
+    expect((await t.show(id)).review.status).toBe("running");
+    await t.request(`/api/desk/reviews/${id}/stop`, { method: "POST", cookie: t.architect });
+    expect((await t.show(id)).review).toMatchObject({
+      status: "stopped",
+      reason: "Stopped from the desk.",
+    });
+    expect((await t.start()).status).toBe(202);
+  }, 20_000);
+
+  it("fails with a plain reason once it has stopped the engine three times", async () => {
+    const t = await setUp();
+    const { id } = (await (await t.start()).json()) as Review;
+    await t.db.query(
+      "UPDATE jobs SET status = 'running', worker = 'gone', attempts = 3, crashes = 2, lease_until = now() - interval '1 second'",
+    );
+    await t.db.query("UPDATE reviews SET status = 'running'");
+    t.runner?.start();
+    await finish(t.runner);
+    const { review, events } = await t.show(id);
+    const reason = "The engine stopped 3 times while working on this, so it won't try again.";
+    expect(review).toMatchObject({ status: "failed", reason });
+    expect(events.at(-1)?.data).toEqual({ status: "failed", reason });
+  });
+});
+
+describe("the engine in its own container", () => {
+  it("starts a review only while an engine with a model is running, and says what's wrong", async () => {
+    const t = await setUp({ withRunner: false });
+    const refused = async () => ((await (await t.start()).json()) as { error?: string }).error;
+    expect(await refused()).toBe("Reviews can't run yet: the review engine isn't running.");
+    await checkIn(t.db, { id: "w1", hasModel: false });
+    expect(await refused()).toBe("Reviews can't run yet: the review engine has no model key.");
+    await checkIn(t.db, { id: "w2", hasModel: true });
+    expect((await t.start()).status).toBe(202);
+    // One that went quiet doesn't count.
+    await t.db.query("UPDATE engine_status SET seen_at = now() - interval '1 minute'");
+    expect(await refused()).toBe("Reviews can't run yet: the review engine isn't running.");
   });
 });

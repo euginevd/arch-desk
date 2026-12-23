@@ -15,6 +15,11 @@ export interface Db {
 
 export function postgres(url: string): Db {
   const pool = new pg.Pool({ connectionString: url, max: 10 });
+  // An idle connection the database dropped, as in a restart. The next query opens another, and
+  // without this the process would stop.
+  pool.on("error", (error) => {
+    console.error(`A database connection was lost: ${error.message}`);
+  });
   const wrap = (client: pg.Pool | pg.PoolClient): Omit<Db, "transaction" | "close"> => ({
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller names its row type
     async query<T>(sql: string, params: unknown[] = []) {

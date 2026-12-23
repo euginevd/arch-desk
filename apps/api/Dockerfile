@@ -1,4 +1,4 @@
-# The server, with the review engine. Build from the repo root:
+# The server. Reviews run in the engine's own container (apps/worker). Build from the repo root:
 #   docker build -f apps/api/Dockerfile .
 # Node runs the TypeScript source as it is, so there's no build step.
 FROM node:26.13.1-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1 AS install
