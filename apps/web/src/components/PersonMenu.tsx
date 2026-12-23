@@ -120,7 +120,7 @@ export function PersonMenu({ api, me, onMe, onSignedOut }: PersonMenuProps) {
           </div>
           {accounts.length > 0 && (
             <>
-              <h2>See the demo as</h2>
+              <h2>Switch to</h2>
               <ul className="person-switch">
                 {accounts.map((account) => (
                   <li key={account.key}>

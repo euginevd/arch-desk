@@ -49,15 +49,15 @@ describe("each portal's own door", () => {
     open();
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeVisible();
     expect(screen.getByText(portal)).toBeVisible();
-    expect(await screen.findByRole("button", { name: `Try as ${name}${job}` })).toBeVisible();
+    expect(await screen.findByRole("button", { name: `Continue as ${name}${job}` })).toBeVisible();
     expect(screen.getAllByRole("button")).toHaveLength(2);
   });
 
   it("changes with the address", async () => {
     open();
-    await screen.findByRole("button", { name: /Try as Alex/ });
+    await screen.findByRole("button", { name: /Continue as Alex/ });
     go("overview");
-    expect(screen.getByRole("button", { name: /Try as Jordan/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Continue as Jordan/ })).toBeVisible();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Every AI agent");
   });
 });
@@ -66,13 +66,13 @@ it("signs the demo's person in, or says why it can't", async () => {
   const sam = someone("project_team");
   const testSignIn = vi
     .fn()
-    .mockRejectedValueOnce(new ApiError(404, "That demo account doesn't exist."))
+    .mockRejectedValueOnce(new ApiError(404, "That account doesn't exist."))
     .mockResolvedValue(sam);
   at("requester");
   const { user, onSignedIn } = open({ testSignIn });
-  const button = await screen.findByRole("button", { name: /Try as Sam/ });
+  const button = await screen.findByRole("button", { name: /Continue as Sam/ });
   await user.click(button);
-  expect(await screen.findByRole("alert")).toHaveTextContent("That demo account doesn't exist.");
+  expect(await screen.findByRole("alert")).toHaveTextContent("That account doesn't exist.");
   expect(onSignedIn).not.toHaveBeenCalled();
   await user.click(button);
   expect(testSignIn).toHaveBeenLastCalledWith("project-team");
@@ -82,7 +82,7 @@ it("signs the demo's person in, or says why it can't", async () => {
 it("offers no demo person when it isn't a demo, and says how to get in", async () => {
   open({ testAccounts: () => Promise.reject(new ApiError(404, "Not found.")) });
   expect(await screen.findByText(/An administrator adds you/)).toBeVisible();
-  expect(screen.queryByRole("button", { name: /Try as/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Continue as/ })).toBeNull();
 });
 
 it("puts the work login first where there is one", async () => {

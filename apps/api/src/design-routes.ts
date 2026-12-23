@@ -28,6 +28,7 @@ import { designSearch, type SearchAnswer } from "./design-search.ts";
 import { designView } from "./design-view.ts";
 import { DESIGN_REVIEW, DesignRefused, designs, type Submission, sha256 } from "./designs.ts";
 import { drawnIn } from "./drawn.ts";
+import { inTodaysWords } from "./old-words.ts";
 import { pdfFile } from "./pdf-file.ts";
 import { WORD_TYPE } from "./template-routes.ts";
 import type { FileStore } from "./files.ts";
@@ -332,7 +333,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
       if (page.textDeleted) return c.json({ error: "That version's words were deleted." }, 404);
       const { decision } = page;
       const signed = decision?.status === "signed" || decision?.status === "superseded";
-      const text = copyOf(kept.text, {
+      const text = copyOf(inTodaysWords(kept.text), {
         ...{ design: id, name: page.name, version: number },
         status: !signed
           ? decision?.status === "sent-back"

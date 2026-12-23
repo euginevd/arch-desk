@@ -481,12 +481,12 @@ describe("a missed problem", () => {
       }),
     });
     fireEvent.submit(screen.getByRole("form", { name: "A missed problem" }));
-    expect(await screen.findByRole("link", { name: "Get the test design" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Get the file" })).toHaveAttribute(
       "href",
       "/api/work/misses/M-0001/export",
     );
     expect(recordMiss).toHaveBeenCalledWith("r-1", miss);
-    expect(screen.getByText(/rewrite it as made-up/)).toBeInTheDocument();
+    expect(screen.getByText(/change every name and number/)).toBeInTheDocument();
   });
 
   it("isn't for a project team", async () => {

@@ -84,7 +84,7 @@ export function SignInAgain({ api, me, onSignedIn, onClose }: SignInAgainProps) 
               disabled={busy}
               onClick={() => void signIn(() => api.testSignIn(account.key))}
             >
-              Use the demo account
+              Continue as {me.name}
             </Button>
           )}
           <Button variant="secondary" onClick={onClose}>

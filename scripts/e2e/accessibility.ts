@@ -53,7 +53,7 @@ interface Person {
 const PEOPLE: Person[] = [
   {
     name: "requester",
-    door: { page: "requester", button: /^Try as Sam/ },
+    door: { page: "requester", button: /^Continue as Sam/ },
     pages: [
       "requester",
       "requests",
@@ -67,7 +67,7 @@ const PEOPLE: Person[] = [
   },
   {
     name: "architect",
-    door: { page: "home", button: /^Try as Alex/ },
+    door: { page: "home", button: /^Continue as Alex/ },
     pages: [
       ...["home", "designs", "decisions", "standards"],
       ...["go-live", "go-live/D-0008", "go-live/D-0009", "portfolio", "portfolio/PP-0001"],
@@ -85,7 +85,7 @@ const PEOPLE: Person[] = [
   },
   {
     name: "administrator",
-    door: { page: "overview", button: /^Try as Jordan/ },
+    door: { page: "overview", button: /^Continue as Jordan/ },
     pages: [
       ...["overview", "agents", "standards", "standards/connection", "security", "audit"],
       ...SETTINGS.map((each) => `settings/${each}`),

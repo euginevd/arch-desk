@@ -12,7 +12,7 @@ The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the 
 | --- | --- |
 | One menu for everyone, with items hidden by role | Three portals in the one app: Requester, Architect and Admin. Each has a short menu of its own |
 | Home changed with the person's role | Each portal has its own first page |
-| One demo user, Casey, with every role | One demo person on each portal's sign-in page: Sam, Alex and Jordan. Casey is still in the menu under your name |
+| One seeded user, Casey, with every role | One seeded person on each portal's sign-in page: Sam, Alex and Jordan. Casey is still in the menu under your name |
 | Decisions and Standards on the architect's menu | Off it. Links, search and the assistant open them |
 | Rules connection and Audit log in Settings | Connections, under Platform, and Audit log, under Governance, in the Admin portal |
 | Go-live testing on the menu | Go-live, in the Architect portal, while Assurance Team is switched on |
@@ -25,9 +25,9 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 
 - **Three doors:** each portal has its own sign-in page, and the project page links to all three. Whichever one people use, they land on their own first page.
 - **Real use:** people log in with a passkey or their work login. [Architecture 7](architecture.md#7-deployment) says how each deployment option signs them in.
-- **Demo:** each sign-in page lets anyone in as a made-up person, without a password, and everything in it is made up. They can change to someone else in the menu under their name.
+- **One-click sign-in:** with `DEMO` on, each sign-in page lets anyone in as one of the people it starts with, without a password. Admin, Security says when it's on. They can change to someone else in the menu under their name.
 
-| Portal | Its address | Demo person |
+| Portal | Its address | Who signs in |
 | --- | --- | --- |
 | Requester portal | `#/requester` | Sam Rivera, solution architect |
 | Architect portal | `#/home` | Alex Reid, lead architect, or Noah Williams, design reviewer |

@@ -24,8 +24,8 @@ import { standInPlanners } from "@arch-desk/portfolio/testing";
 // says so, and the record names this instead of a model. It never runs outside a demo.
 
 /** What the record has where a model's name goes. */
-export const PRACTICE = "Practice answers (no AI model)";
-export const SAYS = "Practice review, with no AI model.";
+export const PRACTICE = "Built-in checks (no AI model)";
+export const SAYS = "Built-in checks, with no AI model.";
 
 /** One thing the practice review looks for in a design. */
 interface Sign {
@@ -173,7 +173,7 @@ const chief = (given: Given) =>
         architects: ["enterprise", "domain", "solution", "security"].map((each) => ({
           agent: `${each}-architect`,
           rules: ruleIds(given),
-          focus: "Look for the few problems the practice review knows.",
+          focus: "Look for the few problems the built-in checks know.",
         })),
       }
     : (() => {
@@ -278,9 +278,7 @@ function checked(given: Given) {
       const quote = sentences(text).find((each) => sign.bad.test(each));
       if (!rule || !quote || sign.answered?.test(text)) return [];
       const { title, why, fix } = sign.finding;
-      return [
-        { rule: rule.id, title, quote, why: `Practice check, with no AI model. ${why}`, fix },
-      ];
+      return [{ rule: rule.id, title, quote, why, fix }];
     }),
   };
 }
@@ -326,7 +324,7 @@ function deskSays(result: ToolResult): unknown {
   if (!lines.length) return none;
   return {
     ...{ found: true, next: "", action: null },
-    headline: "Practice answer, with no AI model. Here's what I found.",
+    headline: "Built-in answer, with no AI model. Here's what I found.",
     points: lines.slice(0, 6),
   };
 }
@@ -364,7 +362,7 @@ export function practiceModel(agent: Agent): LanguageModel {
     case DIAGRAM_READER:
       return answer(() => ({
         is: "diagram",
-        code: 'flowchart LR\n  a["Practice drawing"] -->|no AI model is on| b["Change this to match your picture"]',
+        code: 'flowchart LR\n  a["Your picture"] -->|no AI model is on| b["Change this to match your picture"]',
         unsure: ["All of it. No AI model is switched on, so nothing has read your picture."],
       }));
     case "chief-architect":
@@ -374,7 +372,7 @@ export function practiceModel(agent: Agent): LanguageModel {
         if (modelsThreats(given)) return threats(given);
         if (given.part("ask")) {
           const { why, fix } = json(given, "finding") as { why: string; fix: string };
-          return { answer: `Practice answer, with no AI model. ${why} ${fix}` };
+          return { answer: `Built-in answer, with no AI model. ${why} ${fix}` };
         }
         return reviewed(agent.name, given);
       });

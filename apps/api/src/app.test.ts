@@ -63,8 +63,8 @@ describe("demo sign-in", () => {
     const response = await post("/api/work/test-sign-in", { account: "project-team" });
     expect(await response.json()).toEqual({
       name: "Sam Rivera",
-      email: "sam@demo.example",
-      workspace: "Sample company",
+      email: "sam@financialgroup.example",
+      workspace: "Financial Group",
       logo: null,
       roles: ["project_team"],
       teams: [{ id: "claims", name: "Financial crime" }],

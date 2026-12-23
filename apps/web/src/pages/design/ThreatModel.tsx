@@ -89,13 +89,13 @@ function Threat({ threat, open, onToggle }: ThreatProps) {
           onToggle(event.currentTarget.open);
         }}
       >
-        <summary>How it happens, and how to test it</summary>
+        <summary>How it happens, and how to check it</summary>
         <dl className="kv">
           <dt>Where</dt>
           <dd>{threat.where}</dd>
           <dt>How it happens</dt>
           <dd>{threat.how}</dd>
-          <dt>How to test it</dt>
+          <dt>How to check it</dt>
           <dd>{threat.test}</dd>
           <dt>Why this level</dt>
           <dd>
@@ -203,7 +203,7 @@ function Kept({ model, page }: { model: ThreatModel; page: ReviewedDesign }) {
         <p>
           <b>{agentLabel(model.writtenBy)}</b>, {at(model.writtenAt)}, for {model.askedBy}
           <small>
-            {model.ranOn.startsWith("Made up") && `${model.ranOn}. `}
+            {model.ranOn.startsWith("No AI model") && `${model.ranOn}. `}
             Threat models aren&apos;t scored for accuracy yet, so check it yourself.
           </small>
         </p>

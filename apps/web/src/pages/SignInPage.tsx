@@ -223,7 +223,9 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
                       >
                         <Avatar name={name} />
                         <span>
-                          {busy === key ? "Signing in…" : `Try as ${name.split(" ")[0] ?? name}`}
+                          {busy === key
+                            ? "Signing in…"
+                            : `Continue as ${name.split(" ")[0] ?? name}`}
                           <small>{label}</small>
                         </span>
                         <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />

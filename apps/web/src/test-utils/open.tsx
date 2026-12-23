@@ -19,8 +19,8 @@ export function someone(role: Role, over: Partial<Me> = {}): Me {
   const name = NAMES[role];
   return {
     name,
-    email: `${name.split(" ")[0]?.toLowerCase() ?? ""}@demo.example`,
-    workspace: "Sample company",
+    email: `${name.split(" ")[0]?.toLowerCase() ?? ""}@financialgroup.example`,
+    workspace: "Financial Group",
     logo: null,
     roles: [role],
     teams: role === "project_team" ? [{ id: "claims", name: "Claims" }] : [],

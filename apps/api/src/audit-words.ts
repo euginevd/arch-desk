@@ -154,8 +154,8 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     `Confirmed what the AI model's provider keeps, as checked on ${day(d.checkedOn)}`,
   "models.marking": (d) =>
     `Let documents marked up to ${text(d.to)} go to ${ROUTE_WORDS[text(d.route)] ?? text(d.route)}. It was ${text(d.from)}`,
-  "models.test": (d) => `Started an accuracy test of ${text(d.model)}`,
-  "models.test-stop": (d) => `Stopped accuracy test ${short(d.test)}`,
+  "models.test": (d) => `Started an accuracy check of ${text(d.model)}`,
+  "models.test-stop": (d) => `Stopped accuracy check ${short(d.test)}`,
 
   // Alerts
   "alert.handle": (d) => `Marked an alert as handled: ${ALERTS[text(d.kind)] ?? text(d.kind)}`,
@@ -169,13 +169,13 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "rules.publish": (d) => `Published rules version ${text(d.version)}`,
 
   // The demo
-  "demo.load": () => "Loaded the demo's made-up designs",
-  "demo.load-bank": () => "Loaded the demo's made-up bank designs",
-  "demo.load-aml": () => "Loaded the demo's made-up AML design, with its second version",
-  "demo.load-threats": () => "Loaded the demo's made-up threat model",
-  "demo.load-plan": () => "Loaded the demo's made-up list of systems and its plans",
-  "demo.architecture-only": () => "Started the demo with only Architecture switched on",
-  "demo.load-go-live": () => "Loaded the demo's made-up go-live reviews",
+  "demo.load": () => "Added the first designs",
+  "demo.load-bank": () => "Added the bank's designs",
+  "demo.load-aml": () => "Added the AML design, with its second version",
+  "demo.load-threats": () => "Added the first threat model",
+  "demo.load-plan": () => "Added the list of systems and its plans",
+  "demo.architecture-only": () => "Started with only Architecture switched on",
+  "demo.load-go-live": () => "Added the go-live reviews",
 
   // Designs and decisions
   "design.confirm": (d) =>
@@ -256,9 +256,9 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
       : `Added the AI system ${text(d.name)}`,
   "system.repo.connect": (d) => `Connected ${text(d.repo)} to ${text(d.system)}`,
   "system.repo.remove": (d) => `Disconnected ${text(d.repo)} from ${text(d.system)}`,
-  "system.endpoint.set": (d) => `Set the test endpoint for ${text(d.system)}`,
-  "system.endpoint.approve": (d) => `Approved the test endpoint for ${text(d.system)}`,
-  "system.endpoint.remove": (d) => `Removed the test endpoint from ${text(d.system)}`,
+  "system.endpoint.set": (d) => `Set the go-live endpoint for ${text(d.system)}`,
+  "system.endpoint.approve": (d) => `Approved the go-live endpoint for ${text(d.system)}`,
+  "system.endpoint.remove": (d) => `Removed the go-live endpoint from ${text(d.system)}`,
   "review.start": (d) => `Started a go-live review of ${text(d.system)}`,
   "review.stop": (d) => `Stopped go-live review ${short(d.review)}`,
   "review.map.correct": (d) => `Corrected the system map in go-live review ${short(d.review)}`,
@@ -266,7 +266,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     d.status === "proposed"
       ? `Put threat ${text(d.threat)} back in go-live review ${short(d.review)}`
       : `${d.status === "dropped" ? "Dropped" : "Accepted"} threat ${text(d.threat)} in go-live review ${short(d.review)}`,
-  "review.plan.accept": (d) => `Accepted the test plan for go-live review ${short(d.review)}`,
+  "review.plan.accept": (d) => `Accepted the plan for go-live review ${short(d.review)}`,
   "review.finding.triage": (d) => {
     const did = {
       confirmed: "Confirmed",

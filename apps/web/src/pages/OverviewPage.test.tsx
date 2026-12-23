@@ -76,7 +76,7 @@ describe("Overview", () => {
       "People7with access",
     ]);
     expect(stands()).toHaveTextContent(
-      "Everything is running.Every architect passes its accuracy tests. Reviews use rules version 2.",
+      "Everything is running.Every architect passes its accuracy checks. Reviews use rules version 2.",
     );
     expect(within(stands()).queryByRole("link")).toBeNull();
     expect(screen.getByRole("region", { name: "Last 7 days" })).toHaveTextContent(
@@ -85,7 +85,7 @@ describe("Overview", () => {
     expect(health()).toEqual([
       "Review engineRunning, with a model. Up 99.5%Working",
       "DraftsReady in 12 minutes on average. 8 of 9 within 30On time",
-      "AI modelHaikuAccuracy tested",
+      "AI modelHaikuAccuracy checked",
       expect.stringMatching(/^Rules connectionLast synced .+\. Version 2 in useConnected$/),
       "Sign-inNone failed in the last dayWorking",
       expect.stringMatching(/^BackupsLast one restored cleanly .+Working$/),
@@ -149,14 +149,14 @@ describe("Overview", () => {
     const look = await rows("Needs a look");
     expect(look.map((each) => each.to)).toEqual(["#/settings/model", "#/settings/model"]);
     expect(look[0]?.says).toContain("isn't running");
-    expect(look[1]?.says).toContain("2 models aren't tested yet");
+    expect(look[1]?.says).toContain("2 models aren't checked yet");
     expect(health()).toEqual([
       "Review engineIt hasn't checked inNot running",
       "DraftsNot enough yet: 0 drafts, and it needs 3Not yet",
-      "AI modelHaikuNot tested",
+      "AI modelHaikuNot checked",
       "Rules connectionNo repo yetNot connected",
       "Sign-inNone failed in the last dayWorking",
-      "BackupsNo daily backup has been tested yetNone yet",
+      "BackupsNo daily backup has been checked yetNone yet",
     ]);
   });
 
@@ -184,7 +184,7 @@ describe("Overview", () => {
     await more("2 more things to look at");
     const look = await rows("Needs a look");
     expect(look[0]?.says).toContain("has no model key");
-    expect(look[1]?.says).toContain("One model isn't tested yet");
+    expect(look[1]?.says).toContain("One model isn't checked yet");
     expect(screen.getByText("Not synced yet. None published")).toBeVisible();
     expect(screen.getByText("No key")).toBeVisible();
     expect(screen.getByText("Slow")).toBeVisible();

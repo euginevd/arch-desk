@@ -148,8 +148,8 @@ describe("the demo's data", () => {
     ).body;
     const older = (await call("p-sam", "GET", `/audit?before=${String(next)}`)).text;
     const log = JSON.stringify(entries) + older;
-    expect(log).toContain("Loaded the demo's made-up bank designs");
-    expect(log).toContain("Loaded the demo's made-up go-live reviews");
+    expect(log).toContain("Added the bank's designs");
+    expect(log).toContain("Added the go-live reviews");
   });
 
   it("gives an older demo the company's new name, and its people their new addresses", async () => {
@@ -161,7 +161,7 @@ describe("the demo's data", () => {
     const tom = await db.query("SELECT email FROM people WHERE id = 'p-tom'");
     expect([org.rows, tom.rows]).toEqual([
       [{ name: "Example Bank" }],
-      [{ email: "sam@demo.example" }],
+      [{ email: "sam@financialgroup.example" }],
     ]);
     // A name someone chose is kept.
     await seedDemo(db, "Another name");
@@ -218,10 +218,10 @@ describe("the demo's data", () => {
   const asBefore = async () => {
     // Tom's first: Sam Rivera has the address Sam Okafor had.
     await db.query(
-      "UPDATE people SET name = 'Tom Walsh', email = 'tom@demo.example' WHERE id = 'p-tom'",
+      "UPDATE people SET name = 'Tom Walsh', email = 'tom@financialgroup.example' WHERE id = 'p-tom'",
     );
     await db.query(
-      "UPDATE people SET name = 'Sam Okafor', email = 'sam@demo.example' WHERE id = 'p-sam'",
+      "UPDATE people SET name = 'Sam Okafor', email = 'sam@financialgroup.example' WHERE id = 'p-sam'",
     );
   };
   const everyone = async () =>
@@ -247,8 +247,14 @@ describe("the demo's data", () => {
     expect(await everyone()).not.toEqual(now);
 
     await load();
-    expect(await nameAndEmail("p-tom")).toEqual({ name: "Sam Rivera", email: "sam@demo.example" });
-    expect(await nameAndEmail("p-sam")).toEqual({ name: "Nia Okafor", email: "nia@demo.example" });
+    expect(await nameAndEmail("p-tom")).toEqual({
+      name: "Sam Rivera",
+      email: "sam@financialgroup.example",
+    });
+    expect(await nameAndEmail("p-sam")).toEqual({
+      name: "Nia Okafor",
+      email: "nia@financialgroup.example",
+    });
     expect(await everyone()).toEqual(now);
     expect(await work()).toEqual(before);
 
@@ -275,9 +281,12 @@ describe("the demo's data", () => {
     await load();
     expect(await nameAndEmail("p-sam")).toEqual({
       name: "Samuel Okafor",
-      email: "sam@demo.example",
+      email: "sam@financialgroup.example",
     });
-    expect(await nameAndEmail("p-tom")).toEqual({ name: "Tom Walsh", email: "tom@demo.example" });
+    expect(await nameAndEmail("p-tom")).toEqual({
+      name: "Tom Walsh",
+      email: "tom@financialgroup.example",
+    });
   });
 
   it("loads once, however often the server starts", async () => {
@@ -336,7 +345,7 @@ describe("the demo's data", () => {
     for (const { body, finding } of rows) {
       const { evidence, title } = FindingSchema.parse(finding);
       expect(evidence.kind === "quoted" && quoteIsIn(body, evidence.quote), title).toBe(true);
-      expect(body).toContain("This design is made up for the demo.");
+      expect(body).toContain("Solution design for review.");
     }
     for (const each of DEMO_RULES) RuleSchema.parse(each);
   });

@@ -54,7 +54,7 @@ function serve(path: string, init?: RequestInit): Response {
   if (route === "test-accounts") return json(ACCOUNTS);
   if (route === "test-sign-in") {
     const me = PEOPLE[body.account ?? ""];
-    if (!me || demoGone) return json({ error: "That demo account doesn't exist." }, 404);
+    if (!me || demoGone) return json({ error: "That account doesn't exist." }, 404);
     signIn(me);
     return json(me);
   }
@@ -108,11 +108,11 @@ describe("signing in", () => {
   it("offers a passkey first, then the portal's demo people", async () => {
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
-    const demo = await screen.findByRole("button", { name: /Try as Alex.*Lead architect/ });
+    const demo = await screen.findByRole("button", { name: /Continue as Alex.*Lead architect/ });
     const passkey = screen.getByRole("button", { name: "Sign in with a passkey" });
     expect(passkey).toBeEnabled();
     expect(passkey.compareDocumentPosition(demo)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(screen.getAllByRole("button", { name: /^Try as/ })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /^Continue as/ })).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Back to the project page" })).toHaveAttribute(
       "href",
       "http://localhost:5172/",
@@ -121,9 +121,9 @@ describe("signing in", () => {
   });
 
   it.each([
-    ["requester", "Requester portal", /Try as Sam.*Solution architect/, "Designs"],
-    ["home", "Architect portal", /Try as Alex.*Lead architect/, "Reviews"],
-    ["overview", "Admin portal", /Try as Jordan.*Platform administrator/, "AI operations"],
+    ["requester", "Requester portal", /Continue as Sam.*Solution architect/, "Designs"],
+    ["home", "Architect portal", /Continue as Alex.*Lead architect/, "Reviews"],
+    ["overview", "Admin portal", /Continue as Jordan.*Platform administrator/, "AI operations"],
   ])("signs in with one click at #/%s, the %s", async (page, portal, button, item) => {
     const user = userEvent.setup();
     window.history.replaceState(null, "", `/#/${page}`);
@@ -173,7 +173,7 @@ describe("signing in", () => {
       [ALEX, "#/home"],
       [JORDAN, "#/overview"],
     ] as const) {
-      await user.click(await screen.findByRole("button", { name: /Sample company/ }));
+      await user.click(await screen.findByRole("button", { name: /Financial Group/ }));
       await user.click(await screen.findByRole("button", { name: new RegExp(`^${next.name}`) }));
       await waitFor(() => {
         expect(window.location.hash).toBe(first);
@@ -185,10 +185,10 @@ describe("signing in", () => {
   it("shows the server's reason when a demo sign-in fails", async () => {
     const user = userEvent.setup();
     render(<App />);
-    const button = await screen.findByRole("button", { name: /^Try as Alex/ });
+    const button = await screen.findByRole("button", { name: /^Continue as Alex/ });
     demoGone = true;
     await user.click(button);
-    expect(await screen.findByRole("alert")).toHaveTextContent("That demo account doesn't exist.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("That account doesn't exist.");
   });
 
   it("signs in with a passkey, and goes straight in with a live session", async () => {
@@ -274,7 +274,7 @@ describe("a change that needs a recent sign-in", () => {
 
   it("takes the demo account in the demo", async () => {
     const user = await removeSam();
-    await user.click(await screen.findByRole("button", { name: "Use the demo account" }));
+    await user.click(await screen.findByRole("button", { name: /^Continue as / }));
     expect(await screen.findByText("Sam Rivera is removed.")).toBeVisible();
   });
 

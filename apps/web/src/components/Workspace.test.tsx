@@ -275,7 +275,7 @@ describe("each page", () => {
 describe("the menu under your name", () => {
   const openMenu = async () => {
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Sample company/ }));
+    await user.click(screen.getByRole("button", { name: /Financial Group/ }));
     return { user, box: screen.getByRole("region", { name: "You and your workspace" }) };
   };
 
@@ -283,7 +283,7 @@ describe("the menu under your name", () => {
     at("home");
     openApp(someone("administrator", { logo: "/api/work/workspace/logo?v=1" }));
     const { user, box } = await openMenu();
-    expect(within(box).getByText("Sample company")).toBeVisible();
+    expect(within(box).getByText("Financial Group")).toBeVisible();
     expect(box.querySelector("img")).toHaveAttribute("src", "/api/work/workspace/logo?v=1");
     expect(within(box).getByRole("link", { name: "Workspace settings" })).toBeVisible();
     await user.keyboard("{Escape}");

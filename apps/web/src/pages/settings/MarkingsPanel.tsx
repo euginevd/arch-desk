@@ -16,7 +16,7 @@ const ROUTES: Record<string, string> = {
 };
 
 /** The highest confidential marking that may go to the AI, for each way of reaching a model. */
-export function MarkingsPanel({ api }: { api: GateApi }) {
+export function MarkingsPanel({ api, connected }: { api: GateApi; connected: boolean }) {
   const { data, error: loadError, set } = useLoaded(api.markings);
   const { busy, error, run } = useChange();
   const [done, setDone] = useState("");
@@ -35,7 +35,7 @@ export function MarkingsPanel({ api }: { api: GateApi }) {
             <Field
               key={route}
               label={ROUTES[route] ?? route}
-              hint={route === data.inUse ? "In use now." : "Not connected."}
+              hint={connected && route === data.inUse ? "In use now." : "Not connected."}
             >
               <Select
                 value={highest}

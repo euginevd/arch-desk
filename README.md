@@ -303,9 +303,9 @@ npm start
 
 Open the project page on http://localhost:5172 and pick a portal, or go straight to one. There's no password:
 
-- **Requester:** http://localhost:5173/#/requester, then **Try as Sam**
-- **Architect:** http://localhost:5173/#/home, then **Try as Alex**
-- **Admin:** http://localhost:5173/#/overview, then **Try as Jordan**
+- **Requester:** http://localhost:5173/#/requester, then **Continue as Sam**
+- **Architect:** http://localhost:5173/#/home, then **Continue as Alex**
+- **Admin:** http://localhost:5173/#/overview, then **Continue as Jordan**
 
 The menu under your name changes to someone else, or to Casey, who has every role. There's nothing to fill in: arch-desk makes its own keys on the first start.
 

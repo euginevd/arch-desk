@@ -2,7 +2,7 @@ import { CHECKERS, draftFrom, findingsFrom, planner, ROADMAP } from "@arch-desk/
 import type { Task } from "@arch-desk/schemas";
 import { setFeature } from "./catalogue.ts";
 import type { Db } from "./db.ts";
-import { DEMO_RULES, DEMO_RULES_SOURCE, OLD_RULES_SOURCE } from "./demo-data.ts";
+import { DEMO_RULES, DEMO_RULES_SOURCE, OLD_RULES_SOURCES } from "./demo-data.ts";
 import { demoSystems, type PlannersSaid, theLastPlan, thePlan } from "./demo-portfolio-data.ts";
 import { sha256 } from "./designs.ts";
 import { cancel } from "./jobs.ts";
@@ -13,7 +13,7 @@ import { DEMO_ORG } from "./seed.ts";
 // The demo's portfolio: a made-up list of systems, one plan that's signed and one waiting. It's
 // loaded by itself, so a demo that started before there was a Portfolio Team gets it too.
 
-const NO_MODEL = "Made up for the demo";
+const NO_MODEL = "No AI model";
 const ORG = DEMO_ORG.id;
 const [ALEX, PRIYA, MEI, JORDAN] = ["p-alex", "p-priya", "p-mei", "p-jordan"] as const;
 
@@ -37,7 +37,7 @@ export async function loadDemoPortfolio(db: Db): Promise<boolean> {
     );
     const inUse = await rules(tx).inUse(ORG);
     if (before.length || known.length < 4) return false;
-    if (!inUse || ![DEMO_RULES_SOURCE.repo, OLD_RULES_SOURCE].includes(inUse.version.source)) {
+    if (!inUse || ![DEMO_RULES_SOURCE.repo, ...OLD_RULES_SOURCES].includes(inUse.version.source)) {
       return false;
     }
     // Someone may have made plans already. Theirs stay as they are.

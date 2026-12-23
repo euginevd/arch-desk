@@ -109,6 +109,7 @@ export function ModelSection({ api, me }: PageProps) {
             <ModelRow
               key={model.id}
               model={model}
+              connected={!data.practice}
               busy={busy}
               onSwitch={can("models.choose") ? () => void choose(model.id, model.name) : undefined}
               onTest={
@@ -123,13 +124,13 @@ export function ModelSection({ api, me }: PageProps) {
         </ul>
       </Panel>
       <p className="muted small model-note">
-        A model can be used once all five architects pass their accuracy tests on it.
+        A model can be used once all five architects pass their accuracy checks on it.
         {price && ` Prices are for a million tokens, checked ${day(price.checkedOn)}.`}
         {inUse.chosenBy &&
           inUse.chosenAt &&
           ` ${inUse.chosenBy} chose the one in use (${when(inUse.chosenAt)}).`}
       </p>
-      <MarkingsPanel api={api.gate} />
+      <MarkingsPanel api={api.gate} connected={!data.practice} />
       {provider(false)}
       <BudgetPanel
         budget={budget.data}

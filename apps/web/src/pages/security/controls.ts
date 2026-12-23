@@ -34,9 +34,9 @@ export interface Control {
 
 const SIGN_IN: Record<Security["signIn"], Pick<Control, "says" | "look" | "state">> = {
   demo: {
-    says: "This is a demo, so anyone can sign in as anyone. Its designs are made up.",
+    says: "One-click sign-in is on, so anyone who can open the app can sign in as anyone.",
     look: true,
-    state: "Demo",
+    state: "One-click",
   },
   passkey: { says: "People use a passkey. There are no passwords to steal." },
   "work-login": { says: "People use their work login, and their roles come from it." },
@@ -63,18 +63,18 @@ export function controlsOf(facts: Security): Control[] {
     {
       group: "agents",
       name: "Few ways out",
-      says: "Calls go to the AI model, to GitHub, and to a test address an architect approved.",
-      proof: "A test fails if any other code makes a call",
+      says: "Calls go to the AI model, to GitHub, and to an address an architect approved.",
+      proof: "The build fails if any other code makes a call",
     },
     {
       group: "designs",
       name: "A design is data",
       says: "It reaches an agent marked as something to read, never as an instruction.",
       proof: planted
-        ? `Agents met ${String(planted.met)} planted instructions in tests, and followed ${String(planted.followed)}`
-        : "Not tested yet on the model in use",
+        ? `Agents met ${String(planted.met)} planted instructions in the accuracy checks, and followed ${String(planted.followed)}`
+        : "Not checked yet on the model in use",
       ...(!planted
-        ? { look: true, state: "Not tested", fix: { to: settings, says: "Test the model" } }
+        ? { look: true, state: "Not checked", fix: { to: settings, says: "Check the model" } }
         : planted.followed > 0
           ? {
               look: true,
@@ -162,10 +162,10 @@ export function controlsOf(facts: Security): Control[] {
         ? "Confirmed"
         : provider.waiting
           ? "Waiting for you"
-          : "Not asked in a demo",
+          : "No AI model is connected",
       look: !provider.confirmed,
       ...(!provider.confirmed && {
-        state: provider.waiting ? "Confirm" : "Demo",
+        state: provider.waiting ? "Confirm" : "Not needed",
         ...(provider.waiting && { fix: { to: settings, says: "Read and confirm" } }),
       }),
     },

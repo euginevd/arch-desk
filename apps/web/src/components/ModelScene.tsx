@@ -40,10 +40,10 @@ const SWITCHED = 13_200;
 const LOOP = 16_000;
 
 const STEPS = [
-  { until: A_GOES, says: "Jordan tests model A" },
+  { until: A_GOES, says: "Jordan checks model A" },
   { until: A_ENDS, says: "Each architect gets a score" },
   { until: B_COMES, says: "One misses its pass mark" },
-  { until: B_ENDS, says: "So Jordan tests model B" },
+  { until: B_ENDS, says: "So Jordan checks model B" },
   { until: SWITCHED - 200, says: "All five pass" },
   { until: LOOP, says: "Jordan switches to model B" },
 ];

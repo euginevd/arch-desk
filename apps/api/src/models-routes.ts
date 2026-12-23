@@ -39,7 +39,7 @@ const BudgetSchema = z.strictObject({
     .nullable(),
 });
 
-const NOT_TESTED = "It hasn't passed its accuracy tests for every architect yet.";
+const NOT_TESTED = "It hasn't passed its accuracy checks for every architect yet.";
 
 const body = async <T>(c: WorkContext, schema: z.ZodType<T>): Promise<T | null> => {
   const parsed = schema.safeParse(await c.req.json().catch(() => null));
@@ -122,8 +122,8 @@ export function modelsRoutes(on: On, { db, terms, practice }: ModelsDeps) {
         message: tested
           ? null
           : stops
-            ? "This model isn't tested for the agents' versions now, so reviews stop until it is. Test it, or switch to one that's tested."
-            : "Not tested yet. It's the model the agents come with, so it stays in use until you switch.",
+            ? "This model isn't checked for the agents' versions now, so reviews stop until it is. Check it, or switch to one that's been checked."
+            : "Not checked yet. It's the model the agents come with, so it stays in use until you switch.",
       },
       models,
       /** What each provider keeps, and who confirmed it. */
@@ -156,7 +156,7 @@ export function modelsRoutes(on: On, { db, terms, practice }: ModelsDeps) {
     }
     if (!passed(model, scores)) {
       return c.json(
-        { error: `${NOT_TESTED} Test ${modelName(model)} first.`, reason: "not-tested" },
+        { error: `${NOT_TESTED} Check ${modelName(model)} first.`, reason: "not-tested" },
         409,
       );
     }
@@ -187,7 +187,7 @@ export function modelsRoutes(on: On, { db, terms, practice }: ModelsDeps) {
     if (!(await body(c, ConfirmSchema))) {
       return c.json(
         {
-          error: "Testing a model costs money. Check the estimate, then confirm.",
+          error: "Checking a model costs money. Read the estimate, then confirm.",
           reason: "confirm",
           estimate: estimateFor(model, budget),
         },
@@ -195,7 +195,7 @@ export function modelsRoutes(on: On, { db, terms, practice }: ModelsDeps) {
       );
     }
     if (passed(model, await allScores(db, orgId))) {
-      return c.json({ error: `${modelName(model)} is tested already.`, reason: "tested" }, 409);
+      return c.json({ error: `${modelName(model)} is checked already.`, reason: "tested" }, 409);
     }
     if (budget.state === "reached") {
       return c.json(
@@ -203,7 +203,7 @@ export function modelsRoutes(on: On, { db, terms, practice }: ModelsDeps) {
         409,
       );
     }
-    const down = await noEngine(db, "The test can't run yet");
+    const down = await noEngine(db, "The check can't run yet");
     if (down) return c.json({ error: down, reason: "no-engine" }, 503);
     try {
       const id = await tests.start(orgId, model, byId);
@@ -214,7 +214,7 @@ export function modelsRoutes(on: On, { db, terms, practice }: ModelsDeps) {
     }
   });
 
-  const noTest = (c: WorkContext) => c.json({ error: "No such test." }, 404);
+  const noTest = (c: WorkContext) => c.json({ error: "No such check." }, 404);
 
   // One test, for a page that's watching it.
   on("GET", "/models/tests/:id", "models.read", async (c) => {
