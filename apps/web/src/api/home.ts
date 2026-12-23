@@ -1,6 +1,6 @@
 /* Home, for each role the person has. A role they don't have is null. */
 import { z } from "zod";
-import type { Call } from "./client";
+import { at, type Call } from "./client";
 import { DesignSummarySchema } from "./designs";
 
 const DesignSchema = z.object({ id: z.string(), name: z.string() });
@@ -29,6 +29,22 @@ export const EndingExceptionSchema = z.object({
   fixAsked: z.object({ by: z.string() }).nullable(),
 });
 export type EndingException = z.infer<typeof EndingExceptionSchema>;
+
+export const AlertSchema = z.object({
+  id: z.string(),
+  kind: z.enum(["queue", "review", "findings", "sign-ins", "budget"]),
+  title: z.string(),
+  detail: z.string(),
+  todo: z.string(),
+  openedAt: z.string(),
+  /** What to look for in the server's log. */
+  trace: z.string().nullable(),
+});
+export type Alert = z.infer<typeof AlertSchema>;
+
+/** Null where there isn't enough to measure yet. */
+const Average = z.number().nullable();
+const UptimeSchema = z.object({ percent: Average, since: z.string().nullable() });
 
 export const HomeSchema = z.object({
   projectTeam: z
@@ -79,12 +95,32 @@ export const HomeSchema = z.object({
   administrator: z
     .object({
       people: z.number(),
-      engine: z.object({ running: z.boolean(), hasModel: z.boolean() }),
+      speed: z.object({
+        /** How many it takes before there's an average, and the days they're from. */
+        needs: z.number(),
+        days: z.number(),
+        signed: z.object({ count: z.number(), averageHours: Average }),
+        drafts: z.object({
+          count: z.number(),
+          averageMinutes: Average,
+          inTime: z.number(),
+          target: z.number(),
+        }),
+      }),
+      accuracy: z.object({ above: z.number(), scored: z.number(), agents: z.number() }),
+      uptime: UptimeSchema.extend({ days: z.number() }),
+      alerts: z.array(AlertSchema),
+      engine: z.object({ running: z.boolean(), hasModel: z.boolean(), uptime: UptimeSchema }),
+      model: z.object({
+        names: z.array(z.string()),
+        tested: z.boolean(),
+        untested: z.array(z.string()),
+      }),
       rules: z
         .object({ repo: z.string(), branch: z.string(), lastSyncedAt: z.string().nullable() })
         .nullable(),
       inUse: z.object({ number: z.number(), publishedAt: z.string().nullable() }).nullable(),
-      budget: z.string().nullable(),
+      signIn: z.object({ failedToday: z.number() }),
       changes: z.array(
         z.object({
           id: z.number(),
@@ -110,6 +146,12 @@ export const HomeSchema = z.object({
 export type Home = z.infer<typeof HomeSchema>;
 
 export function createHome(call: Call) {
-  return { get: async () => HomeSchema.parse(await call("/home")) };
+  return {
+    get: async () => HomeSchema.parse(await call("/home")),
+    /** Takes an alert off Home. */
+    handled: async (alert: string) => {
+      await call(at("/alerts", alert, "handled"), { method: "POST" });
+    },
+  };
 }
 export type HomeApi = ReturnType<typeof createHome>;
