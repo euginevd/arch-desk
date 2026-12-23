@@ -1,8 +1,12 @@
 import { Avatar, useEscape } from "@arch-desk/ui";
+import { Check } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Me, SessionApi, TestAccount } from "../api";
+import { firstPage } from "../menu";
+import { portalsOf } from "../portals";
 import { go, href } from "../route";
 import { WorkspaceTile } from "./WorkspaceTile";
+import "./PersonMenu.css";
 
 interface PersonMenuProps {
   api: SessionApi;
@@ -73,8 +77,9 @@ export function PersonMenu({ api, me, onMe, onSignedOut }: PersonMenuProps) {
     try {
       const next = await api.testSignIn(account.key);
       close();
-      go("home");
       onMe(next);
+      // Straight to the first page of their own portal.
+      go(firstPage(portalsOf(next)[0] ?? "architect", next));
     } catch {
       setAccounts([]);
     } finally {
@@ -116,15 +121,28 @@ export function PersonMenu({ api, me, onMe, onSignedOut }: PersonMenuProps) {
           {accounts.length > 0 && (
             <>
               <h2>See the demo as</h2>
-              <ul className="rows">
+              <ul className="person-switch">
                 {accounts.map((account) => (
                   <li key={account.key}>
-                    <button type="button" disabled={busy} onClick={() => void seeAs(account)}>
-                      {account.name}
-                      <small>
-                        {account.label}
-                        {account.name === me.name && ", now"}
-                      </small>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className={account.name === me.name ? "now" : undefined}
+                      onClick={() => void seeAs(account)}
+                    >
+                      <Avatar name={account.name} />
+                      <span>
+                        {account.name}
+                        <small>
+                          {account.label}
+                          {account.name === me.name && (
+                            <span className="visually-hidden">, now</span>
+                          )}
+                        </small>
+                      </span>
+                      {account.name === me.name && (
+                        <Check size={16} strokeWidth={2} aria-hidden="true" />
+                      )}
                     </button>
                   </li>
                 ))}

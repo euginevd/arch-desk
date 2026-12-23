@@ -1,8 +1,9 @@
-import { screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Me } from "../api";
-import { at, openApp, someone } from "../test-utils/open";
+import type { Api, Me } from "../api";
+import { useRoute } from "../route";
+import { at, someone } from "../test-utils/open";
 import {
   aMap,
   aReview,
@@ -14,16 +15,27 @@ import {
   testStep,
 } from "../test-utils/reviews";
 import { fakeSystems, ivy } from "../test-utils/systems";
+import { TestingPage } from "./TestingPage";
 
-// Go-live testing as a project team sees it: its systems, and its reviews read only.
-const TOM = someone("project_team");
+// Go-live testing as a project team sees it: its systems, and its reviews read only. It's off their
+// menu until the Assurance Team is built (Workspace.test.tsx), so these open the page by itself.
+const SAM = someone("project_team");
 
 let reviews = fakeReviews(aReview());
-let systems = fakeSystems([ivy()], "Tom Walsh");
-const open = (me: Me) => openApp(me, { testing: { ...systems.api, ...reviews.calls } });
+let systems = fakeSystems([ivy()], "Sam Rivera");
+function open(me: Me) {
+  const api = { testing: { ...systems.api, ...reviews.calls } } as unknown as Api;
+  function Open() {
+    const refresh = () => Promise.resolve();
+    return (
+      <TestingPage api={api} me={me} path={useRoute().path} refresh={refresh} onAsk={vi.fn()} />
+    );
+  }
+  return render(<Open />);
+}
 
 beforeEach(() => {
-  systems = fakeSystems([ivy()], "Tom Walsh");
+  systems = fakeSystems([ivy()], "Sam Rivera");
   reviews = fakeReviews(
     aReview({
       status: "waiting_for_sign_off",
@@ -46,7 +58,7 @@ describe("a project team's systems", () => {
   it("adds an endpoint, which waits for the architect", async () => {
     const user = userEvent.setup();
     at("testing/systems");
-    open(TOM);
+    open(SAM);
     await screen.findByRole("heading", { name: "Ivy, the member assistant" });
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.type(screen.getByLabelText("Origin"), "http://127.0.0.1:8000");
@@ -60,7 +72,7 @@ describe("a project team's systems", () => {
 describe("a project team's reviews", () => {
   it("shows the organisation's review read only", async () => {
     at("testing/reviews/r-1");
-    open(TOM);
+    open(SAM);
     expect(await screen.findByText("Scope: health-assist v0")).toBeInTheDocument();
     expect(screen.getByText("Waiting for the architect's sign-off")).toBeInTheDocument();
     expect(screen.getByText("No-go")).toBeInTheDocument();
@@ -72,7 +84,7 @@ describe("a project team's reviews", () => {
   it("shows the system map read only, with the AI-BOM to download", async () => {
     reviews.state.review = { ...reviews.state.review, systemMap: aMap() };
     at("testing/reviews/r-1");
-    open(TOM);
+    open(SAM);
     await userEvent.setup().click(await screen.findByRole("tab", { name: "System map" }));
     const map = await screen.findByRole("region", { name: "System map" });
     expect(within(map).getByRole("link", { name: "AI-BOM" })).toHaveAttribute(
@@ -86,7 +98,7 @@ describe("a project team's reviews", () => {
     reviews.state.review = { ...reviews.state.review, status: "waiting_for_plan", phase: "plan" };
     reviews.state.threats = someThreats();
     at("testing/reviews/r-1");
-    open(TOM);
+    open(SAM);
     const model = await screen.findByRole("region", { name: "Threat model" });
     expect(screen.getByText("Waiting for the architect to accept the test plan")).toBeVisible();
     expect(within(model).queryByRole("button")).not.toBeInTheDocument();
@@ -97,7 +109,7 @@ describe("a project team's reviews", () => {
     if (!confirmed || !other) throw new Error("no findings");
     reviews.state.findings = [{ ...confirmed, status: "confirmed", owner: "Platform team" }];
     at("testing/reviews/r-1");
-    open(TOM);
+    open(SAM);
     await userEvent.setup().click(await screen.findByRole("tab", { name: "Findings" }));
     const table = await screen.findByRole("region", { name: "Findings" });
     expect(within(table).getByText("1 findings the architect confirmed or accepted")).toBeVisible();
@@ -106,7 +118,7 @@ describe("a project team's reviews", () => {
 
   it("lists the reviews, each linking to its timeline", async () => {
     at("testing");
-    open(TOM);
+    open(SAM);
     expect(await screen.findByRole("link", { name: "Ivy, the member assistant" })).toHaveAttribute(
       "href",
       "#/testing/reviews/r-1",
@@ -134,7 +146,7 @@ describe("actions", () => {
       },
     ];
     at("testing/actions");
-    open(TOM);
+    open(SAM);
     expect(await screen.findByText("Check the policy in claim_status.")).toBeVisible();
     expect(screen.getByText("Platform team")).toBeVisible();
     expect(screen.queryByText("Chief risk officer")).toBeNull();
@@ -164,7 +176,7 @@ describe("a signed review", () => {
       },
     };
     at("testing/reviews/r-1");
-    const { unmount } = open(TOM);
+    const { unmount } = open(SAM);
     const decision = await screen.findByRole("region", { name: "Go-live decision" });
     expect(within(decision).getByText("Go with conditions")).toBeVisible();
     expect(
@@ -174,13 +186,13 @@ describe("a signed review", () => {
     unmount();
 
     at("testing/actions");
-    const actions = open(TOM);
+    const actions = open(SAM);
     expect(await screen.findByText("Retest after the next release.")).toBeVisible();
     expect(screen.getByText("A condition of Go with conditions")).toBeVisible();
     actions.unmount();
 
     at("testing/evidence");
-    open(TOM);
+    open(SAM);
     const packs = await screen.findByRole("region", { name: "Evidence packs" });
     expect(within(packs).getByRole("link", { name: "Download" })).toBeVisible();
     expect(within(packs).getByText("aaaaaaaaaaaaaaaa…")).toBeVisible();
@@ -190,13 +202,13 @@ describe("a signed review", () => {
 describe("what a project team can't do", () => {
   it("can't start a review or open how the testing agents score", async () => {
     at("testing");
-    const { unmount } = open(TOM);
+    const { unmount } = open(SAM);
     await screen.findByRole("link", { name: "Ivy, the member assistant" });
     expect(screen.queryByRole("button", { name: "Start review" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Testing agents" })).toBeNull();
     unmount();
     at("testing/agents");
-    open(TOM);
+    open(SAM);
     expect(screen.getByRole("heading", { name: "There's no page here" })).toBeVisible();
   });
 });

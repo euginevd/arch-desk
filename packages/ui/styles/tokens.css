@@ -27,6 +27,7 @@
   --acc-d: #0b6b74;
   --acc-tint: #e3f0f0;
   --acc-edge: #b5d8d9;
+  --acc-light: #4fc3c4; /* on dark: the footer's links when pointed at */
   --acc-glow: rgb(23 144 154 / 12%);
 
   /* States: the text colour, its tint and its edge */

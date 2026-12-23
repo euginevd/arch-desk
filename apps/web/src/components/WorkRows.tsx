@@ -1,8 +1,9 @@
-import { AssistantMark, Badge, type Tone } from "@arch-desk/ui";
+import { Badge, type Tone } from "@arch-desk/ui";
 import type { ReactNode } from "react";
 import type { DesignSummary } from "../api";
 import { type Standing, standing } from "../design-words";
 import { href } from "../route";
+import { AgentIcon } from "./AgentIcon";
 import "./WorkRows.css";
 
 export interface Work {
@@ -15,13 +16,13 @@ export interface Work {
   sub: string;
   why: string;
   by: string;
-  /** An agent said so, which shows the agents' mark. */
-  agent?: boolean;
+  /** The agent that said so, such as "chief-architect". */
+  agent?: string | undefined;
   badge: { tone: Tone; says: string };
   stage?: ReactNode;
 }
 
-function Row({ href: to, onOpen, children }: Pick<Work, "href" | "onOpen"> & Children) {
+function Row({ href: to, onOpen, children }: RowProps) {
   return onOpen ? (
     <button type="button" className="work-row" onClick={onOpen}>
       {children}
@@ -32,7 +33,9 @@ function Row({ href: to, onOpen, children }: Pick<Work, "href" | "onOpen"> & Chi
     </a>
   );
 }
-interface Children {
+interface RowProps {
+  href: string | undefined;
+  onOpen: (() => void) | undefined;
   children: ReactNode;
 }
 
@@ -69,7 +72,7 @@ export function WorkRows({
     <ul className={firstUp ? "work-rows first-up" : "work-rows"} aria-label={label}>
       {rows.map((row) => (
         <li key={row.key}>
-          <Row {...row}>
+          <Row href={row.href} onOpen={row.onOpen}>
             <span className="work-id">{row.id}</span>
             <span className="work-what">
               <b>{row.title}</b>
@@ -78,7 +81,7 @@ export function WorkRows({
             <span className="work-why">
               <b>{row.why}</b>
               <small>
-                {row.agent && <AssistantMark size={15} />}
+                {row.agent && <AgentIcon agent={row.agent} />}
                 {row.by}
               </small>
             </span>
@@ -93,18 +96,27 @@ export function WorkRows({
   );
 }
 
-/** How far a design has come. An AI system has go-live testing after its design is signed. */
-function Strip({ at, aiSystem }: { at: Standing; aiSystem: boolean }) {
+/** How far a design has come: intake, the architects, then signed. */
+export function Strip({
+  at,
+  says = true,
+}: {
+  at: Standing;
+  /** Not used: go-live testing isn't built. The requester's page still passes it. */
+  aiSystem?: boolean;
+  /** Off where the words around it already say the stage. */
+  says?: boolean;
+}) {
   return (
     <>
       <span className="strip" aria-hidden="true">
-        {Array.from({ length: aiSystem ? 5 : 3 }, (_, step) => (
+        {Array.from({ length: 3 }, (_, step) => (
           <i
             key={step}
             className={
               step < at.stage
                 ? "strip-done"
-                : step > at.stage || at.stage > 2
+                : step > at.stage
                   ? undefined
                   : at.stopped
                     ? "strip-stopped"
@@ -113,24 +125,24 @@ function Strip({ at, aiSystem }: { at: Standing; aiSystem: boolean }) {
           />
         ))}
       </span>
-      <small className="strip-says">{at.stageSays}</small>
+      {says && <small className="strip-says">{at.stageSays}</small>}
     </>
   );
 }
 
-/** A design as a row, for the person looking. */
-export function designRow(design: DesignSummary, signs: boolean): Work {
+/** A design as a row, for the person looking. A requester's opens in their own portal. */
+export function designRow(design: DesignSummary, signs: boolean, page = "designs"): Work {
   const at = standing(design, signs);
   return {
     key: design.id,
-    href: href("designs", design.id),
+    href: href(page, design.id),
     id: design.id,
     title: design.name,
-    sub: `${design.aiSystem ? "AI system: design and go-live" : "Design only"}, ${design.team.name}`,
+    sub: `${design.team.name}${design.aiSystem ? ", AI system" : ""}`,
     why: at.why,
     by: at.by,
-    agent: /^(Intake|Architecture|Chief)/.test(at.by),
+    agent: at.by.startsWith("Chief") ? "chief-architect" : undefined,
     badge: at.badge,
-    stage: <Strip at={at} aiSystem={design.aiSystem} />,
+    stage: <Strip at={at} />,
   };
 }

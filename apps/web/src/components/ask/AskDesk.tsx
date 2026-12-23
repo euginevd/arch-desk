@@ -1,6 +1,7 @@
 import {
   AssistantMark,
   Button,
+  classes,
   Drawer,
   ErrorNotice,
   IconButton,
@@ -9,9 +10,21 @@ import {
   Notice,
   Textarea,
 } from "@arch-desk/ui";
-import { CheckCircle2, CircleAlert, CircleSlash, Plus, Search, Send, Square } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  CheckCircle2,
+  CircleAlert,
+  CircleSlash,
+  CornerDownRight,
+  Maximize2,
+  Minimize2,
+  Plus,
+  Search,
+  Send,
+  Square,
+} from "lucide-react";
+import { type ReactNode, type Ref, useEffect, useId, useRef, useState } from "react";
 import type { DeskAction, DeskAnswer, DeskTurn } from "../../api";
+import { ago } from "../../when";
 import type { DeskState } from "./use-desk";
 import "./ask-desk.css";
 
@@ -31,7 +44,7 @@ export function AskDeskButton({ desk }: { desk: DeskState }) {
       onClick={desk.open ? desk.close : desk.show}
     >
       <AssistantMark size={22} />
-      <span className="ask-pill-label">Ask the desk</span> <span className="ask-tag">AI</span>
+      <span className="ask-pill-label">Ask the desk</span>
     </button>
   );
 }
@@ -53,18 +66,27 @@ export function AskDesk({ desk, name, starters }: AskDeskProps) {
   const { turns, sending, working, waiting, card, busy, start } = desk;
   const composer = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  const latest = useRef<HTMLParagraphElement>(null);
   const id = useId();
+  const Size = desk.wide ? Minimize2 : Maximize2;
   const fresh = !turns.length && sending === null;
+  const last = turns.at(-1);
   const shut = start !== null && !start.asking.open;
   const locked = working || busy || card !== null;
 
+  const waitsOnThem = card !== null;
   // Keeps the newest line in view as steps, answers and cards arrive.
   const seen = `${String(turns.length)} ${sending ?? ""} ${String(turns.at(-1)?.steps.length)} ${String(turns.at(-1)?.status)} ${String(turns.at(-1)?.action)} ${desk.error ?? ""}`;
   useEffect(() => {
-    if (!fresh && typeof end.current?.scrollIntoView === "function") {
-      end.current.scrollIntoView({ block: "end" });
+    if (fresh || typeof end.current?.scrollIntoView !== "function") return;
+    end.current.scrollIntoView({ block: "end" });
+    // A card's buttons stay in view. A long answer is read from its top, so its question does.
+    if (waitsOnThem) return;
+    const top = end.current.closest(".drawer-body")?.getBoundingClientRect().top ?? 0;
+    if (latest.current && latest.current.getBoundingClientRect().top < top + 16) {
+      latest.current.scrollIntoView({ block: "start" });
     }
-  }, [seen, fresh]);
+  }, [seen, fresh, waitsOnThem]);
 
   // A pressed chip or card goes away and takes the focus with it, so it comes back to the box.
   const refocus = () => {
@@ -86,18 +108,30 @@ export function AskDesk({ desk, name, starters }: AskDeskProps) {
       mark={<AssistantMark size={22} />}
       onClose={desk.close}
       actions={
-        <IconButton
-          label="New conversation"
-          onClick={() => {
-            desk.startOver();
-            refocus();
-          }}
-        >
-          <Plus size={18} strokeWidth={1.75} aria-hidden="true" />
-        </IconButton>
+        <>
+          {!fresh && (
+            <IconButton
+              label="New conversation"
+              onClick={() => {
+                desk.startOver();
+                refocus();
+              }}
+            >
+              <Plus size={18} strokeWidth={1.75} aria-hidden="true" />
+            </IconButton>
+          )}
+          <IconButton
+            className="ask-widen"
+            label={desk.wide ? "Make it narrower" : "Make it wider"}
+            onClick={desk.toggleWide}
+          >
+            <Size size={16} strokeWidth={1.75} aria-hidden="true" />
+          </IconButton>
+        </>
       }
       footer={
         <>
+          {desk.error && <ErrorNotice>{desk.error}</ErrorNotice>}
           <form
             className="ask-form"
             onSubmit={(event) => {
@@ -160,15 +194,15 @@ export function AskDesk({ desk, name, starters }: AskDeskProps) {
         </>
       }
     >
-      <div className="ask-body" aria-live="polite">
+      <div className={classes("ask-body", desk.wide && "wide")} aria-live="polite">
         {shut && <Notice tone="warn">{start.asking.says}</Notice>}
         {fresh && (
           <div className="ask-hero">
             <AssistantMark size={64} />
             <h3>Ask the desk anything</h3>
             <p>
-              Ask about a design, a finding, a rule or a decision. It works with your access, and
-              nothing is signed or sent until you confirm.
+              It works with your access and shows where each answer came from. Nothing is signed or
+              sent until you confirm.
             </p>
             <ul className="ask-chips">
               {starters.map((each) => (
@@ -191,7 +225,7 @@ export function AskDesk({ desk, name, starters }: AskDeskProps) {
               <>
                 <h3>Earlier</h3>
                 <ul className="ask-past">
-                  {start.past.map((each) => (
+                  {start.past.slice(0, 5).map((each) => (
                     <li key={each.id}>
                       <LinkButton
                         disabled={busy}
@@ -202,6 +236,7 @@ export function AskDesk({ desk, name, starters }: AskDeskProps) {
                       >
                         {each.title}
                       </LinkButton>
+                      <small>{ago(each.at)}</small>
                     </li>
                   ))}
                 </ul>
@@ -213,8 +248,9 @@ export function AskDesk({ desk, name, starters }: AskDeskProps) {
           <Turn
             key={turn.id}
             turn={turn}
+            asked={i === turns.length - 1 && sending === null ? latest : undefined}
             onFollow={followed}
-            onNext={i === turns.length - 1 && !locked && !shut ? ask : undefined}
+            onAgain={i === turns.length - 1 && !locked && !shut ? ask : undefined}
           />
         ))}
         {card?.answer?.action && (
@@ -234,14 +270,19 @@ export function AskDesk({ desk, name, starters }: AskDeskProps) {
             }}
           />
         )}
-        {sending !== null && <p className="ask-bubble mine">{sending}</p>}
+        {sending !== null && (
+          <p ref={latest} className="ask-bubble mine">
+            {sending}
+          </p>
+        )}
         {working && (
           <p className="ask-working" role="status">
             <AssistantMark size={16} working /> Working on it…
           </p>
         )}
-        {desk.error && <ErrorNotice>{desk.error}</ErrorNotice>}
-        {!working && !card && turns.length > 0 && <TurnLine turn={turns.at(-1)} />}
+        {!locked && !shut && last?.status === "answered" && (
+          <FollowUps ideas={followUps(last, turns, starters)} onAsk={ask} />
+        )}
         <div ref={end} />
       </div>
     </Drawer>
@@ -262,27 +303,81 @@ export function emphasised(text: string): ReactNode[] {
     );
 }
 
-/** What the last answer took: "3 steps · 4.2 s". */
+/** What an answer took: "3 steps · 4.2 s". */
 export function turnLine({ steps, seconds }: Pick<DeskTurn, "steps" | "seconds">): string {
   const n = steps.length;
   const took = seconds === null ? "" : ` · ${seconds.toFixed(1)} s`;
   return `${String(n)} ${n === 1 ? "step" : "steps"}${took}`;
 }
 
-function TurnLine({ turn }: { turn: DeskTurn | undefined }) {
-  return turn?.status === "answered" ? <p className="ask-took">{turnLine(turn)}</p> : null;
+/** The answer's own next question. Without one, what else is worth asking on this page. */
+export function followUps(
+  { answer }: Pick<DeskTurn, "answer">,
+  turns: readonly Pick<DeskTurn, "question">[],
+  starters: readonly string[],
+): string[] {
+  if (answer?.next) return [answer.next];
+  return starters.filter((each) => !turns.some(({ question }) => question === each)).slice(0, 2);
 }
 
+function FollowUps({
+  ideas,
+  onAsk,
+}: {
+  ideas: readonly string[];
+  onAsk: (question: string) => void;
+}) {
+  if (!ideas.length) return null;
+  return (
+    <ul className="ask-next" aria-label="Ask next">
+      {ideas.map((each) => (
+        <li key={each}>
+          <button
+            type="button"
+            onClick={() => {
+              onAsk(each);
+            }}
+          >
+            <CornerDownRight size={14} strokeWidth={1.75} aria-hidden="true" />
+            {each}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What it looked up, one line each. Steps of one kind share a card, so its name isn't repeated. */
+function Steps({ steps }: { steps: DeskTurn["steps"] }) {
+  const kinds = [...new Set(steps.map((each) => each.title))];
+  return kinds.map((title) => (
+    <div key={title} className="ask-step">
+      <Search size={16} strokeWidth={1.75} aria-hidden="true" />
+      <strong>{title}</strong>
+      <ul>
+        {steps
+          .filter((each) => each.title === title && each.detail)
+          .map((each, i) => (
+            <li key={String(i)}>{each.detail}</li>
+          ))}
+      </ul>
+    </div>
+  ));
+}
+
+/** How something ended. */
 function Step({
-  icon: Icon = Search,
+  icon: Icon,
   tone,
   title,
   detail,
+  children,
 }: {
-  icon?: typeof Search;
+  icon: typeof Search;
   tone?: "done" | "bad";
   title: string;
   detail?: string;
+  children?: ReactNode;
 }) {
   return (
     <div className={tone ? `ask-step ${tone}` : "ask-step"}>
@@ -291,29 +386,44 @@ function Step({
         <strong>{title}</strong>
         {detail && <span className="muted"> · {detail}</span>}
       </span>
+      {children}
     </div>
   );
 }
 
 function Turn({
   turn,
-  onNext,
+  asked,
+  onAgain,
   onFollow,
 }: {
   turn: DeskTurn;
-  onNext?: ((question: string) => void) | undefined;
+  /** Where its question is, for the newest one. */
+  asked?: Ref<HTMLParagraphElement> | undefined;
+  /** For the newest one, when it can be asked again. */
+  onAgain?: ((question: string) => void) | undefined;
   onFollow: () => void;
 }) {
   const { answer } = turn;
   return (
     <>
-      <p className="ask-bubble mine">{turn.question}</p>
-      {turn.steps.map((step, i) => (
-        <Step key={String(i)} {...step} />
-      ))}
-      {answer && <Answer answer={answer} onNext={onNext} onFollow={onFollow} />}
+      <p ref={asked} className="ask-bubble mine">
+        {turn.question}
+      </p>
+      <Steps steps={turn.steps} />
+      {answer && <Answer answer={answer} took={turnLine(turn)} onFollow={onFollow} />}
       {turn.status === "failed" && (
-        <Step icon={CircleAlert} tone="bad" title={turn.problem ?? "No answer this time"} />
+        <Step icon={CircleAlert} tone="bad" title={turn.problem ?? "No answer this time"}>
+          {onAgain && (
+            <LinkButton
+              onClick={() => {
+                onAgain(turn.question);
+              }}
+            >
+              Ask it again
+            </LinkButton>
+          )}
+        </Step>
       )}
       {turn.status === "stopped" && (
         <Step icon={CircleSlash} title="Stopped" detail="ask again when you're ready" />
@@ -329,12 +439,12 @@ function Turn({
 }
 
 function Answer({
-  answer: { headline, points, sources, next },
-  onNext,
+  answer: { headline, points, sources },
+  took,
   onFollow,
 }: {
   answer: DeskAnswer;
-  onNext: ((question: string) => void) | undefined;
+  took: string;
   onFollow: () => void;
 }) {
   return (
@@ -344,20 +454,25 @@ function Answer({
         <ul className="ask-points">
           {points.map((point, i) => {
             const source = sources[point.source - 1];
+            // Its number stays on the line with the last word.
+            const [words, lastWord] = splitLast(point.text);
             return (
               <li key={String(i)}>
-                {emphasised(point.text)}
-                {source && (
-                  <a
-                    className="ask-cite"
-                    href={source.href}
-                    title={source.label}
-                    onClick={onFollow}
-                    aria-label={`Source ${String(point.source)}: ${source.label}`}
-                  >
-                    {point.source}
-                  </a>
-                )}
+                {emphasised(words)}
+                <span className="ask-last">
+                  {emphasised(lastWord)}
+                  {source && (
+                    <a
+                      className="ask-cite"
+                      href={source.href}
+                      title={source.label}
+                      onClick={onFollow}
+                      aria-label={`Source ${String(point.source)}: ${source.label}`}
+                    >
+                      {point.source}
+                    </a>
+                  )}
+                </span>
               </li>
             );
           })}
@@ -367,29 +482,26 @@ function Answer({
         <ol className="ask-sources" aria-label="Sources">
           {sources.map((source, i) => (
             <li key={String(i)}>
-              {String(i + 1)} ·{" "}
               <a href={source.href} onClick={onFollow}>
+                <span className="ask-cite" aria-hidden="true">
+                  {i + 1}
+                </span>
                 {source.label}
               </a>
             </li>
           ))}
         </ol>
       )}
-      {next && onNext && (
-        <p className="ask-next">
-          <span>Next</span>
-          <button
-            type="button"
-            onClick={() => {
-              onNext(next);
-            }}
-          >
-            {next}
-          </button>
-        </p>
-      )}
+      <p className="ask-took">{took}</p>
     </div>
   );
+}
+
+/** The words before the last one, and the last one. Bold words that hold a space aren't split. */
+export function splitLast(text: string): [string, string] {
+  const space = text.trimEnd().lastIndexOf(" ") + 1;
+  const words = text.slice(0, space);
+  return (words.split("**").length - 1) % 2 ? [text, ""] : [words, text.slice(space)];
 }
 
 const RESULT = { approve: "Approve", "approve-with-conditions": "Approve with conditions" };
@@ -471,7 +583,7 @@ function ConfirmCard({
         <ul aria-label="Conditions">
           {action.conditions.map((each, i) => (
             <li key={String(i)}>
-              {each.text} <span className="muted">{`${each.owner}, by ${day(each.dueOn)}`}</span>
+              {each.text} <small>{`${each.owner}, by ${day(each.dueOn)}`}</small>
             </li>
           ))}
         </ul>

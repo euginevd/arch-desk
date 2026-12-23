@@ -31,6 +31,8 @@ const EnvSchema = z
     DEMO: flag,
     // Adds the demo's organisation, people and designs if they aren't there. Alone, it's local only.
     SEED_DEMO: flag,
+    // The company the demo is for: the name beside each person's.
+    DEMO_COMPANY: z.string().trim().min(1).max(80).default("Sample company"),
     // The demo's sign-in. Alone, it's local only: the API refuses to start with it anywhere else.
     LOCAL_SIGN_IN: flag,
     // Signs every session.

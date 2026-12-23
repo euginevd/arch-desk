@@ -170,7 +170,7 @@ describe("a review from a coding agent", () => {
     });
     expect(draft.origin).toMatchObject({
       tool: "A test",
-      loadedBy: "Tom Walsh",
+      loadedBy: "Sam Rivera",
       rules: { used: 1, inUse: 1 },
       rulesNote: null,
     });

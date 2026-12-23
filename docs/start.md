@@ -23,7 +23,15 @@ cp .env.example .env
 docker compose up --detach --wait
 ```
 
-The last line is the one that starts it. It downloads the images, makes the keys it needs, sets up the database and waits until everything is healthy. Then open <http://localhost:5173> and press **Continue as Casey**. Casey is the demo user, with every role and no password. You can also try one role at a time. The project page is on <http://localhost:5172>.
+The last line is the one that starts it. It downloads the images, makes the keys it needs, sets up the database and waits until everything is healthy. Then open the project page on <http://localhost:5172> and pick a portal, or go straight to one. No one needs a password:
+
+| Portal | Open | Then press |
+| --- | --- | --- |
+| Requester, to send designs in | <http://localhost:5173/#/requester> | **Try as Sam** |
+| Architect, to decide and sign | <http://localhost:5173/#/home> | **Try as Alex** |
+| Admin, to run arch-desk | <http://localhost:5173/#/overview> | **Try as Jordan** |
+
+To change to someone else, open the menu under your name at the top right. Casey is there too, with every role and all three portals.
 
 There's nothing to fill in. The keys are made on your computer the first time, and kept in a Docker volume that only these containers read.
 
@@ -43,7 +51,7 @@ docker compose exec api node src/enrol.ts --email you@example.com --name "Your N
 docker compose run --rm setup keys
 ```
 
-5. In Settings, connect your rules and add your people.
+5. In the Admin portal, connect your rules under Standards, Connection. Add your people in Settings.
 
 To run reviews, put `ANTHROPIC_API_KEY` in `.env` and run step 2 again. Reviews cost money. Until there's a key, the app works and says why it can't start one.
 

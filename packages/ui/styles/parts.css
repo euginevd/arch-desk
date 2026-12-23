@@ -36,13 +36,14 @@
 }
 
 .topnav {
+  flex: 0 0 auto;
   min-width: 0;
 }
 
 .topnav ul {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .topnav a {
@@ -50,7 +51,7 @@
   align-items: center;
   gap: 7px;
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 10px;
   border-radius: var(--radius-small);
   color: var(--ink-2);
   font-size: 0.93rem;
@@ -96,12 +97,15 @@
   overflow-x: auto;
 }
 
+/* The first screen fills the window under the menu bar, so the footer starts below it. */
 .workspace {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
   flex-direction: column;
   width: 100%;
   min-width: 0;
+  min-height: calc(100vh - var(--header-h) - 1px);
+  min-height: calc(100svh - var(--header-h) - 1px);
   max-width: var(--page-width);
   margin: 0 auto;
   padding: 22px 28px 40px;
@@ -109,6 +113,83 @@
 
 .workspace:focus {
   outline: none;
+}
+
+/* ---------- Footer ---------- */
+
+.foot {
+  flex: none;
+  padding: 24px 0 26px;
+  background: var(--ink);
+  color: var(--line-3);
+  font-size: 13px;
+}
+
+.foot-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 28px;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+.foot-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.foot-nav a,
+.foot-nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.foot-nav .foot-round {
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--ink-2);
+  border-radius: 8px;
+}
+
+.foot-nav a:hover,
+.foot-nav button:hover {
+  border-color: currentcolor;
+  color: var(--acc-light);
+}
+
+.foot :focus-visible {
+  outline-color: var(--acc-light);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .foot-nav a,
+  .foot-nav button {
+    min-height: 44px;
+  }
+
+  .foot-nav .foot-round {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 @media (max-width: 900px) {
@@ -122,6 +203,7 @@
   }
 
   .topbar-in .topnav {
+    flex: 1 1 100%;
     order: 3;
     width: 100%;
     margin: 0;
@@ -136,6 +218,10 @@
     padding: 18px 16px 40px;
   }
 
+  .foot-in {
+    padding: 0 16px;
+  }
+
   h1 {
     font-size: 1.9rem;
   }
@@ -143,7 +229,7 @@
 
 /* On a phone, a bar that also names the workspace keeps the logo and drops the word. */
 @media (max-width: 640px) {
-  .two-rows .logo-name {
+  .two-rows .logo-words {
     display: none;
   }
 }
@@ -164,8 +250,21 @@
   box-shadow: 0 6px 14px -8px rgb(16 23 22 / 60%);
 }
 
+.logo-words {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+}
+
+.logo-words small {
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .logo-name {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.6px;
@@ -943,16 +1042,6 @@ textarea.input {
   color: var(--acc-d);
 }
 
-.banner {
-  padding: 7px 28px;
-  border-bottom: 1px solid var(--info-edge);
-  background: var(--info-tint);
-  color: var(--info);
-  font-size: var(--text-small);
-  font-weight: 500;
-  text-align: center;
-}
-
 .loading {
   display: flex;
   align-items: center;
@@ -1107,6 +1196,35 @@ textarea.input {
   background: var(--acc-tint);
   color: var(--acc-d);
   font-size: 0.7rem;
+}
+
+/* An agent's own icon: apps/web/src/components/AgentIcon.tsx. */
+.agent-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 30%;
+  background: var(--ink);
+  color: var(--acc-light);
+}
+
+.agent-icon svg {
+  width: 50%;
+  height: 50%;
+}
+
+.agent-icon.large {
+  width: 48px;
+  height: 48px;
+}
+
+/* Its team isn't switched on yet. */
+.agent-icon.coming {
+  border: 1px solid var(--acc-edge);
+  background: var(--bg);
+  color: var(--acc-d);
 }
 
 .meter {

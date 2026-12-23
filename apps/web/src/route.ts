@@ -9,11 +9,19 @@ export interface Route {
   path: readonly string[];
 }
 
+/** What used to be in Settings, for an old link. */
+const MOVED: Partial<Record<string, readonly [page: string, ...path: string[]]>> = {
+  audit: ["audit"],
+  rules: ["standards", "connection"],
+};
+
 export function parseRoute(hash: string): Route {
   const [page = "", ...path] = hash
     .replace(/^#?\/*/, "")
     .split("/")
     .filter(Boolean);
+  const moved = page === "settings" ? MOVED[path[0] ?? ""] : undefined;
+  if (moved) return { page: moved[0], path: moved.slice(1) };
   return { page: page || "home", path };
 }
 

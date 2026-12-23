@@ -25,8 +25,9 @@ Each role gets this:
 | Named architect | Every design in the organisation, and its portfolio plan | Review, send back, sign, and accept a finding until a set date |
 | Rules owner | The rules, their history and the repo they come from | Change the rules in Git, then check and publish each version |
 | Risk and audit | Signed records, evidence and the audit log | Read only |
-| Administrator | Everything in Settings ([Experience 2.5](experience.md#25-settings)) and how the app is running, but no designs | Manage them |
+| Administrator | Everything in Settings ([Experience 2.5](experience.md#25-settings)), the rules, the audit log and how the app is running, but no designs | Manage them. Only a rules owner publishes a version of the rules |
 
+- The web app has three portals, and a person's roles decide which ones open ([Experience 2](experience.md#2-portals-and-menus)). A portal only sets what the menu shows. The server checks the role on every request.
 - Nobody signs a design they submitted. Signing also needs a fresh sign-in from the last 10 minutes, which is today's rule.
 
 ## 3. Threats
@@ -37,7 +38,7 @@ Each role gets this:
 | An agent reaches something it shouldn't | The engine checks every tool call in code. The agent has no open internet, and calls only approved addresses | Built |
 | The wrong person signs | Roles, passkeys and an audit entry for every sign-off | Built. Single sign-on is built as code, and not tried on a real tenant yet |
 | The assistant does something the person didn't mean | It has only that person's access, and nothing is signed or sent until they confirm it | Built |
-| The demo's test login is left on in a real install | The server won't start with it on, unless the whole install is set up as a demo with its own made-up data | Built. Anyone who can open a demo can sign in as anyone, so put one online with no model key, or a small monthly budget |
+| The demo's sign-in is left on in a real install | The server won't start with it on, unless the whole install is set up as a demo with its own made-up data | Built. Anyone who can open a demo can sign in as anyone, so put one online with no model key, or a small monthly budget |
 | A design leaks through the AI model | The provider agrees not to keep designs or train on them | An administrator has to confirm the terms before a real design goes to the model. The agreement itself is between the organisation and the provider |
 | A secret leaks | Secrets are sealed when stored, and never put in a prompt or a log | Built |
 | Someone floods it with reviews | A limit for each person and for the whole app | Built |

@@ -51,7 +51,7 @@ beforeEach(async () => {
     "standards/std-950.md": rule("STD-950", "Every door is locked."),
     "standards/std 951.md": rule("STD-951", "Every window is locked."),
   });
-  // A second team, so there's a design Tom can't see.
+  // A second team, so there's a design Sam can't see.
   await db.query(
     "INSERT INTO people (id, name, email) VALUES ('p-ana', 'Ana Silva', 'ana@example.org')",
   );
@@ -237,8 +237,9 @@ describe("one rule", () => {
     expect(await designsOf("p-alex")).toEqual([mine.design, theirs.design].sort());
     expect(await designsOf("p-tom")).toEqual([mine.design]);
     expect(await designsOf("p-ana")).toEqual([theirs.design]);
-    // A rules owner opens no designs, so it isn't an empty list.
+    // A rules owner and an administrator open no designs, so it isn't an empty list.
     expect((await see("p-mei")).openReviews).toBeNull();
+    expect((await see("p-jordan")).openReviews).toBeNull();
     expect(await see("p-tom")).toMatchObject({
       why: "an open door lets anyone in.",
       passes: "each door has a lock.",

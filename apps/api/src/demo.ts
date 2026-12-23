@@ -49,7 +49,7 @@ const [TEAM, TOM, ALEX, PRIYA, MEI, JORDAN] = [
  * loads the made-up data where that's asked for. It's safe to run on every start.
  */
 export async function startDemo(
-  config: Pick<Config, "LOCAL_SIGN_IN" | "SEED_DEMO">,
+  config: Pick<Config, "LOCAL_SIGN_IN" | "SEED_DEMO"> & Partial<Pick<Config, "DEMO_COMPANY">>,
   db: Db,
   files: FileStore,
 ): Promise<void> {
@@ -65,7 +65,7 @@ export async function startDemo(
     );
   }
   if (!config.SEED_DEMO) return;
-  await seedDemo(db);
+  await seedDemo(db, config.DEMO_COMPANY);
   if (await loadDemoWork(db, files)) log("demo-loaded");
 }
 
@@ -264,7 +264,7 @@ async function load(
     ORG,
     {
       name: "Rosa Lim",
-      email: "rosa@health-assist.example",
+      email: "rosa@demo.example",
       roles: ["project_team"],
       teams: [otherTeam],
     },

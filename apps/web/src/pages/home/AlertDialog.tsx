@@ -10,7 +10,7 @@ const GO: Record<Alert["kind"], { to: string; says: string } | null> = {
   queue: { to: href("settings", "model"), says: "Open AI model" },
   review: null,
   findings: { to: href("agents"), says: "Open Agents" },
-  "sign-ins": { to: href("settings", "audit"), says: "Open the audit log" },
+  "sign-ins": { to: href("audit"), says: "Open the audit log" },
   budget: { to: href("settings", "model"), says: "Open the budget" },
 };
 

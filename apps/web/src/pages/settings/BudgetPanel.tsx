@@ -14,16 +14,7 @@ import type { Budget } from "../../api";
 import { useChange } from "../../use-loaded";
 import { day } from "../../when";
 import { usd } from "./money";
-
-/** Each kind of work, in words. One that's new here shows by its own name. */
-const WORK: Record<string, string> = {
-  "design-review": "Design reviews",
-  "go-live-review": "Go-live testing",
-  "model-test": "Model tests",
-  "finding-question": "Questions about findings",
-  "desk-question": "Ask the desk",
-};
-const TONE = { none: "accent", ok: "accent", near: "warn", reached: "bad" } as const;
+import { TONE, WORK } from "./work-kinds";
 
 type Save = (monthlyUsd: number | null) => Promise<void>;
 

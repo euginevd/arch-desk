@@ -82,6 +82,8 @@ export interface Budget {
   spentUsd: number;
   /** The same, by kind of work, such as design-review, desk-question or model-test. */
   spentOn: Record<string, number>;
+  /** The same, by agent, dearest first. Null is a call that wasn't one agent's. */
+  spentBy: { agent: string | null; usd: number; calls: number; tokens: number }[];
   /** Tokens on a model with no price here. They aren't in spentUsd. */
   unpricedTokens: number;
   /** none: there's no limit. near: 80% or more is gone. reached: new reviews wait. */
@@ -112,6 +114,13 @@ export async function budgetOf(db: Db, orgId: string): Promise<Budget> {
               COALESCE(sum(input_tokens + output_tokens) FILTER (WHERE cost_usd IS NULL), 0)::float8
                 AS unpriced
          FROM model_usage WHERE org_id = $1 AND at >= ${MONTH_START} GROUP BY kind ORDER BY kind`,
+    [orgId],
+  );
+  const { rows: agents } = await db.query<Budget["spentBy"][number]>(
+    `SELECT agent, COALESCE(sum(cost_usd), 0)::float8 AS usd, count(*)::int AS calls,
+              COALESCE(sum(input_tokens + output_tokens), 0)::float8 AS tokens
+         FROM model_usage WHERE org_id = $1 AND at >= ${MONTH_START}
+        GROUP BY agent ORDER BY usd DESC, agent`,
     [orgId],
   );
   const { rows: months } = await db.query<{ from: Date; until: Date; waiting: number }>(
@@ -150,6 +159,7 @@ export async function budgetOf(db: Db, orgId: string): Promise<Budget> {
     monthlyUsd,
     spentUsd,
     spentOn: Object.fromEntries(kinds.map((each) => [each.kind, each.usd])),
+    spentBy: agents,
     unpricedTokens: kinds.reduce((sum, each) => sum + each.unpriced, 0),
     state,
     message,

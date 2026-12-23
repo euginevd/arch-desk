@@ -1,5 +1,9 @@
 import { theFive } from "@arch-desk/architecture";
+import type { Task } from "@arch-desk/schemas";
 import { MODELS, modelIdFor } from "@arch-desk/engine";
+import { budgetOf } from "./budget.ts";
+import { agentLabel, agentName } from "./board.ts";
+import { DESK_ASSISTANT } from "./desk-agent.ts";
 import { agentScore, allScores, modelName, standingOf } from "./accuracy.ts";
 import { type Alert, openAlerts } from "./alerts.ts";
 import { type AuditEntry, auditPage } from "./audit-words.ts";
@@ -20,6 +24,9 @@ const ENOUGH = 3;
 /** A draft is due this long after a complete design comes in (docs/architecture.md 8, NFR-01). */
 const DRAFT_MINUTES = 30;
 const CHANGES = 4;
+const WEEK_DAYS = 7;
+/** How many of the agents' latest steps show. */
+const ACTIVITY = 12;
 const DAY_MS = 86_400_000;
 /** The same 26 hours the backup container's own health check uses. */
 const BACKUP_LATE_MS = 26 * 3_600_000;
@@ -53,6 +60,95 @@ export interface AdministratorHome {
   /** The newest daily backup that restored cleanly, or null before the first. */
   backups: { checkedAt: string | null; late: boolean };
   changes: AuditEntry[];
+  week: { days: number; sentIn: number; signed: number; spentUsd: number };
+  /** Work of every kind. */
+  queue: { waiting: number; running: number };
+  /** The agents at work now, by name. */
+  working: string[];
+  /** What they're doing and did last, newest first. It has ids, never a design's name. */
+  activity: {
+    agent: string;
+    label: string;
+    says: string;
+    version: number;
+    at: string;
+    working: boolean;
+  }[];
+  budget: {
+    spentUsd: number;
+    monthlyUsd: number | null;
+    state: "none" | "ok" | "near" | "reached";
+  };
+}
+
+interface WeekRow {
+  sentIn: number;
+  signed: number;
+  spentUsd: number;
+  waiting: number;
+  running: number;
+  asking: boolean;
+}
+const WEEK = `
+  SELECT (SELECT count(DISTINCT design_id)::int FROM design_versions
+           WHERE org_id = $1 AND submitted_at > now() - $2 * interval '1 day') AS "sentIn",
+         (SELECT count(*)::int FROM decision_records
+           WHERE org_id = $1 AND kind = 'design' AND issued IS NOT NULL
+             AND decided_at > now() - $2 * interval '1 day') AS signed,
+         (SELECT COALESCE(sum(cost_usd), 0)::float8 FROM model_usage
+           WHERE org_id = $1 AND at > now() - $2 * interval '1 day') AS "spentUsd",
+         (SELECT count(*)::int FROM jobs WHERE org_id = $1 AND status = 'queued') AS waiting,
+         (SELECT count(*)::int FROM jobs WHERE org_id = $1 AND status = 'running') AS running,
+         EXISTS (SELECT 1 FROM jobs WHERE org_id = $1 AND status = 'running'
+                    AND kind = 'desk-question') AS asking`;
+
+/** The last week in four numbers, who's working now, and the last things they did. */
+async function workOf(
+  db: Db,
+  orgId: string,
+): Promise<Pick<AdministratorHome, "week" | "queue" | "working" | "activity">> {
+  const [counts, reviews] = await Promise.all([
+    db.query<WeekRow>(WEEK, [orgId, WEEK_DAYS]),
+    db.query<{ design: string; version: number; tasks: Task[]; live: boolean; loaded: boolean }>(
+      `SELECT r.design_id AS design, r.design_version AS version, r.tasks,
+              EXISTS (SELECT 1 FROM jobs j WHERE j.kind = 'design-review' AND j.ref = r.id::text
+                         AND j.status = 'running') AS live,
+              EXISTS (SELECT 1 FROM loaded_reviews l WHERE l.review_id = r.id) AS loaded
+         FROM design_reviews r WHERE r.org_id = $1 ORDER BY r.updated_at DESC LIMIT 20`,
+      [orgId],
+    ),
+  ]);
+  const row = counts.rows[0];
+  if (!row) throw new Error("The database gave no counts");
+  const { sentIn, signed, spentUsd, waiting, running, asking } = row;
+  const DOES: Record<string, [now: string, done: string]> = {
+    plan: ["Planning", "Planned"],
+    join: ["Drafting", "Drafted"],
+  };
+  const activity = reviews.rows.flatMap(({ design, version, tasks, live, loaded }) =>
+    tasks.flatMap((task): AdministratorHome["activity"] => {
+      const [now, done] = DOES[task.step] ?? ["Reviewing", "Reviewed"];
+      const working = live && task.status === "running";
+      const at = working ? task.startedAt : task.finishedAt;
+      if (!at || !(working || task.status === "done")) return [];
+      const says = `${working ? now : done} ${design}${loaded ? " in a coding agent" : ""}`;
+      const { agent } = task;
+      return [{ agent: agentName(agent), label: agentLabel(agent), says, version, at, working }];
+    }),
+  );
+  return {
+    week: { days: WEEK_DAYS, sentIn, signed, spentUsd },
+    queue: { waiting, running },
+    working: [
+      ...new Set([
+        ...activity.filter((each) => each.working).map((each) => each.agent),
+        ...(asking ? [DESK_ASSISTANT] : []),
+      ]),
+    ],
+    activity: activity
+      .sort((a, b) => Number(b.working) - Number(a.working) || Date.parse(b.at) - Date.parse(a.at))
+      .slice(0, ACTIVITY),
+  };
 }
 
 /** A new version, sent in after a signature, starts the count again. */
@@ -126,10 +222,12 @@ export async function administratorHome(db: Db, orgId: string): Promise<Administ
       rules(db).connection(orgId),
       rules(db).versions(orgId),
     ]);
-  const [failedToday, log, checkedAt] = await Promise.all([
+  const [failedToday, log, checkedAt, work, budget] = await Promise.all([
     countFailedSignIns(db, orgId, new Date(Date.now() - DAY_MS)),
     auditPage(db, orgId, null, NOT_CHANGES),
     lastBackup(db),
+    workOf(db, orgId),
+    budgetOf(db, orgId),
   ]);
   const agents = theFive();
   const scored = agents.flatMap(
@@ -166,5 +264,11 @@ export async function administratorHome(db: Db, orgId: string): Promise<Administ
       late: !checkedAt || Date.now() - checkedAt.getTime() > BACKUP_LATE_MS,
     },
     changes: log.entries.slice(0, CHANGES),
+    ...work,
+    budget: {
+      spentUsd: budget.spentUsd,
+      monthlyUsd: budget.monthlyUsd,
+      state: budget.state,
+    },
   };
 }

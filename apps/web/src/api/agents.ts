@@ -44,6 +44,21 @@ export const AgentSchema = z.object({
   model: z.object({ id: z.string(), name: z.string() }),
   /** Null: not scored yet. */
   score: ScoreSchema.nullable(),
+  /** What it's made of. Null for an agent that isn't kept in files. */
+  made: z
+    .object({
+      persona: z.string(),
+      skills: z.array(z.object({ name: z.string(), description: z.string() })),
+      tools: z.array(z.string()),
+      reads: z.array(z.string()),
+      limits: z.object({
+        steps: z.number(),
+        outputTokens: z.number(),
+        totalTokens: z.number(),
+        minutes: z.number(),
+      }),
+    })
+    .nullable(),
 });
 export type AgentDetails = z.infer<typeof AgentSchema>;
 

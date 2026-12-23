@@ -11,7 +11,7 @@ Agents check a design the way an architecture team would and draft the decision.
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
 [![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](teams/assurance)<br>
-[![Tests](https://img.shields.io/badge/tests-1054%20passing-2EA44F)](#engineering-assurance)
+[![Tests](https://img.shields.io/badge/tests-1168%20passing-2EA44F)](#engineering-assurance)
 [![End to end](https://img.shields.io/badge/end%20to%20end-every%20pull%20request-0B6B74)](.github/workflows/ci.yml)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
@@ -71,7 +71,7 @@ If testing shows the design was wrong, the system doesn't go live and the design
 
 | Part | What it does | Today |
 | --- | --- | --- |
-| Web app | Everything people see in a browser | Built, with a demo anyone can open in one click |
+| Web app | Everything people see in a browser: a portal each for requesters, architects and administrators | Built, with a demo anyone can open in one click |
 | Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is there as code |
 | Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, for designs and AI systems |
 | Checks | Plain code checks, starting at intake | Built |
@@ -120,26 +120,38 @@ Anything a project team, a repository or a test target sends is untrusted, and s
 
 ## See it work
 
-The demo user, Casey, signs in with one click. The demo opens with six made-up designs, each at a different stage. This is one a named architect has signed: the decision and what it rests on, what each of the five architects found, and the design itself below.
+There's one web app with three portals. In the demo, one made-up person works in each, and signs in with one click:
+
+| Portal | Its menu | Demo person |
+| --- | --- | --- |
+| **Requester:** send a design in and see where it's up to | Home, Messages, Designs | Sam Rivera, solution architect |
+| **Architect:** read what the agents found, then sign or send back | Today, Designs | Alex Reid, lead architect |
+| **Admin:** see how the agents do, what they cost and who did what | Overview, Agents, Standards, Security, Audit | Jordan Lee, platform administrator |
+
+The demo opens with six made-up designs, each at a different stage. This is one a named architect has signed: the decision on the right, and what the agents found on the left, each with the words it quotes and the rule it rests on.
 
 <p align="center">
-  <img src="docs/screens/design-review/design-signed-1680.png" alt="A signed design in arch-desk: the decision with its evidence pack, the checks beside it, and a card for each of the five architects." width="100%">
+  <img src="docs/screens/design-review/design-signed-1680.png" alt="A signed design in arch-desk: two findings, each with its quote, rule and architects, beside the signed decision and its evidence pack." width="100%">
 </p>
 
 <details>
-<summary><b>More screens:</b> sign-in, Home, Designs, Decisions and Agents</summary>
+<summary><b>More screens:</b> sign-in, and the pages of each portal</summary>
 
-| Sign-in, with the demo user | Home, for a named architect |
+| Sign-in, to the Architect portal | Today, for a named architect |
 | --- | --- |
-| <img src="docs/screens/design-review/sign-in-1680.png" alt="The sign-in page, with a button to continue as the demo user and five roles to try."> | <img src="docs/screens/design-review/home-1680.png" alt="Home, with the ask box and what is waiting on the architect."> |
+| <img src="docs/screens/design-review/sign-in-1680.png" alt="The Architect portal's sign-in page, with a button to try it as Alex."> | <img src="docs/screens/design-review/home-1680.png" alt="Today, with what is waiting on the architect."> |
 
 | Designs | Decisions |
 | --- | --- |
-| <img src="docs/screens/design-review/designs-1680.png" alt="The Designs board, with a column for each stage."> | <img src="docs/screens/design-review/decisions-1680.png" alt="The register of decisions, with exceptions that end soon at the top."> |
+| <img src="docs/screens/design-review/designs-1680.png" alt="The Designs board, with a column for each stage."> | <img src="docs/screens/design-review/decisions-1680.png" alt="The decision log, with exceptions that end soon at the top."> |
+
+| Home, for a requester | Overview, for an administrator |
+| --- | --- |
+| <img src="docs/screens/design-review/requester-1680.png" alt="A requester's home, with one box to ask a question or send in a design."> | <img src="docs/screens/design-review/overview-1680.png" alt="How arch-desk is running: the agents, what they did last and the health checks."> |
 
 | Agents |
 | --- |
-| <img src="docs/screens/design-review/agents-1680.png" alt="Each agent's version and accuracy score."> |
+| <img src="docs/screens/design-review/agents-1680.png" alt="How the five architects review a design, with each one's score and version."> |
 
 </details>
 
@@ -157,8 +169,8 @@ ok   drafts a fix and a guardrail for the finding
 ok   the leak is fixed on retest (fixed)
 ok   maps to 10 checked control entries
 ok   signs go with conditions (200)
-ok   the desk's pack matches the recorded SHA-256
-ok   the customer downloads the same pack
+ok   the architect's pack matches the recorded SHA-256
+ok   the project team downloads the same pack
 ok   a signed review is read only (409)
 run 1: passed in 5.3s
 ```
@@ -261,7 +273,7 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1054<!-- /count --> tests pass on every change: <!-- count:engine -->353<!-- /count --> in the engine and the teams, <!-- count:api -->321<!-- /count --> in the API and <!-- count:web -->350<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1168<!-- /count --> tests pass on every change: <!-- count:engine -->353<!-- /count --> in the engine and the teams, <!-- count:api -->334<!-- /count --> in the API and <!-- count:web -->451<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request. It says nothing about how good a real model is |
 | Accuracy scores | The five architects find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). The designs are few |
 | Ask the desk's scores | It answers with the right source, says when it doesn't know, and keeps back what the person can't open | Every mark met on 23 December 2026 with Claude Haiku 5.5: 26 questions, each asked twice |
@@ -288,13 +300,19 @@ cp .env.example .env
 npm start
 ```
 
-Open http://localhost:5173 and press **Continue as Casey**. Casey is the demo user, with every role, so there's no password and every page is there to try. The project page is on http://localhost:5172. There's nothing to fill in: arch-desk makes its own keys on the first start.
+Open the project page on http://localhost:5172 and pick a portal, or go straight to one. There's no password:
+
+- **Requester:** http://localhost:5173/#/requester, then **Try as Sam**
+- **Architect:** http://localhost:5173/#/home, then **Try as Alex**
+- **Admin:** http://localhost:5173/#/overview, then **Try as Jordan**
+
+The menu under your name changes to someone else, or to Casey, who has every role. There's nothing to fill in: arch-desk makes its own keys on the first start.
 
 `npm start` builds from source. Once the container images are published, `docker compose up --detach --wait` does the same without Node ([Start](docs/start.md)). There are guides for [backups](docs/backups.md), [releases](docs/releases.md) and [monitoring](docs/monitoring.md) too.
 
-For a real install, set `DEMO` to nothing and make the first passkey, as below. To use a full set of rules, sign in as the administrator and connect a rules repo in Settings, such as `euginevd/reef-architecture`.
+For a real install, set `DEMO` to nothing and make the first passkey, as below. To use a full set of rules, sign in as the administrator and connect a rules repo under Standards, Connection, such as `euginevd/reef-architecture`.
 
-To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, then connect the system's sources on the Systems page:
+To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as an architect and open http://localhost:5173/#/testing, which isn't on the menu yet. Then connect the system's sources under Systems:
 
 - **A GitHub repository**, read through a GitHub App installed on that one repository. Set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY`.
 - **A test endpoint**, optional. It's sealed with `ENDPOINT_KEY`, and the architect approves it before it can be tested. Without one, the review is a design review of the AI system and Test shows "Not tested".
@@ -311,7 +329,7 @@ To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add
 | `npm run e2e:local` | The full run through the API: scripted model, stand-in target, in-memory database |
 | `npm run e2e:local -- --browser` | The same, clicked through in Chromium. Run `npm run build` first |
 | `node scripts/e2e/single-sign-on.ts` | Single sign-on in a browser, against a stand-in for Microsoft Entra ID |
-| `node scripts/e2e/accessibility.ts` | Checks every page against WCAG 2.2 AA |
+| `node scripts/e2e/accessibility.ts` | Checks every page of each portal against WCAG 2.2 AA, as the person who works there. Run `npm run build` first |
 | `node scripts/send-designs.ts` | Sends designs to a running demo and times each draft. With a key, it costs money |
 | `npm run stub` | A stand-in target on 127.0.0.1:8790 |
 | `npm run review -- --endpoint http://127.0.0.1:8790` | One review from the command line, printed as it's saved. Needs a key |
@@ -333,7 +351,7 @@ The architect signs in with a passkey: Face ID, Touch ID, Windows Hello or a sec
 docker compose exec api node src/enrol.ts --email you@example.com --name "Your Name"
 ```
 
-The link works once, for 24 hours. After that, add a passkey for each other device in Settings. Adding or removing one needs a sign-in from the last 10 minutes, and the app never removes your last one.
+The link works once, for 24 hours. After that, add a passkey for each other device under **Your passkeys**, in the menu under your name. Adding or removing one needs a sign-in from the last 10 minutes, and the app never removes your last one.
 
 Passkeys belong to one domain: the host of the first `WEB_ORIGINS` entry, or `PASSKEY_RP_ID`. The demo (`DEMO`) never shares a database with a real organisation: the server won't start with both.
 
@@ -423,7 +441,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | --- | --- |
 | Built and tested | The go-live review of an AI system, from scope to a signed decision: six agents, passkeys, the audit log and the evidence pack |
 | Switched on | Type check, lint, tests and both scripted full runs, on every pull request and push to `main` |
-| Built and tested | The review of any design by five architects, from intake to a signature, against the organisation's own rules, with five roles, Ask the desk and a demo |
+| Built and tested | The review of any design by five architects, from intake to a signature, against the organisation's own rules, with five roles in three portals, Ask the desk and a demo |
 | Built, and tested in one coding agent | The same review as skills. Codex and Grok Build are [still to test](https://github.com/euginevd/arch-desk/issues/122) |
 | Built and tested | Running it: sealed designs, limits, alerts, budgets, daily backups that are restored to test them, and going back a release ([requirements](docs/requirements.md)) |
 | Built, not tried for real | Single sign-on with Microsoft Entra ID, tested against a stand-in. Publishing signed containers, written and not run yet |

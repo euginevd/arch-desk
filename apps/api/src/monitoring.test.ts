@@ -513,7 +513,7 @@ describe("for the organisation's own monitoring", () => {
     for (const line of text.trimEnd().split("\n")) {
       expect(line).toMatch(/^(# (HELP|TYPE) archdesk_\w+ .+|archdesk_\w+(\{[^}]+\})? [\d.e+-]+)$/);
     }
-    expect(text).not.toMatch(/Secret|health-assist|Tom|D-\d/);
+    expect(text).not.toMatch(/Secret|health-assist|Sam|Rivera|D-\d/);
   });
 
   it("is ready when the database answers, and says how the engine is", async () => {
