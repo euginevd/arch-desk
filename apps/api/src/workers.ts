@@ -1,3 +1,4 @@
+import { isFeature } from "./catalogue.ts";
 import type { Db } from "./db.ts";
 import type { Role, Worker } from "./roles.ts";
 
@@ -10,9 +11,14 @@ export async function findWorker(db: Db, id: string): Promise<Worker | null> {
     org_id: string;
     org_name: string;
     roles: Role[];
+    features: string[];
+    logo: string | null;
   }>(
     `SELECT p.id, p.name, p.email, o.id AS org_id, o.name AS org_name,
-            jsonb_agg(r.role ORDER BY r.role) AS roles
+            jsonb_agg(r.role ORDER BY r.role) AS roles,
+            (SELECT coalesce(jsonb_agg(f.feature ORDER BY f.feature), '[]')
+               FROM org_features f WHERE f.org_id = o.id) AS features,
+            (SELECT l.sha256 FROM workspace_logos l WHERE l.org_id = o.id) AS logo
        FROM people p
        JOIN person_roles r ON r.person_id = p.id
        JOIN organisations o ON o.id = r.org_id
@@ -37,5 +43,7 @@ export async function findWorker(db: Db, id: string): Promise<Worker | null> {
     orgName: row.org_name,
     roles: row.roles,
     teams: teams.rows,
+    features: row.features.filter(isFeature),
+    logo: row.logo,
   };
 }

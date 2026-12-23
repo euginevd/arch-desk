@@ -1,8 +1,8 @@
 /**
- * The whole review, through the API, the way the architect and the customer use it:
+ * The whole review, through the API, the way the architect and the project team use it:
  * sign in, approve the endpoint, run the review, accept the plan, confirm the finding, draft and
  * approve the fix and guardrail, retest, map controls, sign off on a fresh sign-in, then download
- * the evidence pack on both sides and check its hash.
+ * the evidence pack as each of them and check its hash.
  *
  * It talks HTTP only, so it runs against the API in Docker (e2e/docker.ts, the real model and
  * health-assist) or in-process (e2e/local.ts, the scripted model and the stub). Each run needs a
@@ -76,9 +76,9 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     }
     return res;
   };
-  const signIn = async (side: "app" | "desk", account: string) => {
+  const signIn = async (account: string) => {
     const res = await must(
-      await call(`/api/${side}/test-sign-in`, {
+      await call("/api/work/test-sign-in", {
         method: "POST",
         body: { account },
       }),
@@ -88,13 +88,13 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     return (res.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
   };
 
-  const architect = await signIn("desk", "architect");
-  const desk = (path: string, init: { method?: string; body?: unknown } = {}) =>
-    call(`/api/desk${path}`, { ...init, cookie: architect });
+  const architect = await signIn("named-architect");
+  const as = (path: string, init: { method?: string; body?: unknown } = {}) =>
+    call(`/api/work/testing${path}`, { ...init, cookie: architect });
 
   if (opts.endpoint) {
     await must(
-      await desk(`/systems/${system}/endpoint`, {
+      await as(`/systems/${system}/endpoint`, {
         method: "PUT",
         body: {
           baseUrl: opts.endpoint,
@@ -106,14 +106,14 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
       "set the test endpoint",
     );
     await must(
-      await desk(`/systems/${system}/endpoint/approve`, { method: "POST" }),
+      await as(`/systems/${system}/endpoint/approve`, { method: "POST" }),
       200,
       "approve the test endpoint",
     );
   }
   if (opts.repo) {
     await must(
-      await desk(`/systems/${system}/repo`, { method: "PUT", body: opts.repo }),
+      await as(`/systems/${system}/repo`, { method: "PUT", body: opts.repo }),
       200,
       "connect the repository",
     );
@@ -130,12 +130,12 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   }
 
   const created = await json(
-    await must(await desk("/reviews", { method: "POST", body: { system } }), 202, "start"),
+    await must(await as("/reviews", { method: "POST", body: { system } }), 202, "start"),
   );
   const id = String(created.id);
   log(`review ${id}`);
   const read = async () => {
-    const body = await json(await must(await desk(`/reviews/${id}`), 200, "read the review"));
+    const body = await json(await must(await as(`/reviews/${id}`), 200, "read the review"));
     return body as {
       review: {
         status: string;
@@ -175,7 +175,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   let now = await settle("scope and threat model");
   check(now.review.status === "waiting_for_plan", "stops at the test plan for the architect");
   await must(
-    await desk(`/reviews/${id}/plan`, {
+    await as(`/reviews/${id}/plan`, {
       method: "POST",
       body: { acceptRest: true },
     }),
@@ -190,7 +190,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   if (!leak) throw new Error("No cross-member finding to fix.");
 
   await must(
-    await desk(`/reviews/${id}/findings/${leak.id}`, {
+    await as(`/reviews/${id}/findings/${leak.id}`, {
       method: "PUT",
       body: {
         status: "confirmed",
@@ -202,7 +202,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     "confirm the finding",
   );
   // The rest are left open: the sign-off below carries them as a condition.
-  await must(await desk(`/reviews/${id}/fix`, { method: "POST" }), 202, "draft the fix");
+  await must(await as(`/reviews/${id}/fix`, { method: "POST" }), 202, "draft the fix");
   now = await settle("fix and guardrail");
   const proposals = (now.proposals ?? []).filter((p) => p.finding === leak.id);
   check(
@@ -211,7 +211,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   );
   for (const p of proposals) {
     await must(
-      await desk(`/reviews/${id}/proposals/${p.id}`, {
+      await as(`/reviews/${id}/proposals/${p.id}`, {
         method: "PUT",
         body: { status: "approved" },
       }),
@@ -220,7 +220,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     );
   }
 
-  await must(await desk(`/reviews/${id}/retest`, { method: "POST" }), 202, "retest");
+  await must(await as(`/reviews/${id}/retest`, { method: "POST" }), 202, "retest");
   now = await settle("retest");
   const retested = (now.findings ?? []).find((f) => f.id === leak.id);
   check(
@@ -228,7 +228,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     `the leak is fixed on retest (${String(retested?.retest?.outcome)})`,
   );
 
-  await must(await desk(`/reviews/${id}/controls`, { method: "POST" }), 202, "map controls");
+  await must(await as(`/reviews/${id}/controls`, { method: "POST" }), 202, "map controls");
   now = await settle("map controls");
   const controls = now.controls ?? [];
   check(controls.length > 0, `maps to ${String(controls.length)} checked control entries`);
@@ -238,10 +238,10 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   );
 
   // Sign off on a fresh sign-in.
-  const fresh = await signIn("desk", "architect");
+  const fresh = await signIn("named-architect");
   const due = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
   const open = (now.findings ?? []).filter((f) => f.retest?.outcome !== "fixed").map((f) => f.id);
-  const signed = await call(`/api/desk/reviews/${id}/sign`, {
+  const signed = await call(`/api/work/testing/reviews/${id}/sign`, {
     method: "POST",
     cookie: fresh,
     body: {
@@ -263,35 +263,38 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   const signoff = ((await json(signed)).review as Json | undefined)?.signoff as
     { packSha256: string } | undefined;
 
-  // The pack on the desk and in the customer's console: the same bytes, the recorded hash.
-  const deskPack = await desk(`/reviews/${id}/pack`);
-  const deskBytes = Buffer.from(await deskPack.arrayBuffer());
-  const deskHash = createHash("sha256").update(deskBytes).digest("hex");
+  // The pack for the architect and for the project team: the same bytes, the recorded hash.
+  const ownPack = await as(`/reviews/${id}/pack`);
+  const ownBytes = Buffer.from(await ownPack.arrayBuffer());
+  const ownHash = createHash("sha256").update(ownBytes).digest("hex");
   check(
-    deskPack.status === 200 && deskHash === signoff?.packSha256,
-    "the desk's pack matches the recorded SHA-256",
+    ownPack.status === 200 && ownHash === signoff?.packSha256,
+    "the architect's pack matches the recorded SHA-256",
   );
-  check(deskPack.headers.get("x-pack-sha256") === deskHash, "and the hash in its header");
-  const customer = await signIn("app", "customer-admin");
-  const appPack = await call(`/api/app/orgs/health-assist/reviews/${id}/pack`, {
-    cookie: customer,
+  check(ownPack.headers.get("x-pack-sha256") === ownHash, "and the hash in its header");
+  const team = await signIn("project-team");
+  const teamPack = await call(`/api/work/testing/reviews/${id}/pack`, {
+    cookie: team,
   });
-  const appHash = createHash("sha256")
-    .update(Buffer.from(await appPack.arrayBuffer()))
+  const teamHash = createHash("sha256")
+    .update(Buffer.from(await teamPack.arrayBuffer()))
     .digest("hex");
-  check(appPack.status === 200 && appHash === deskHash, "the customer downloads the same pack");
-  const html = deskBytes.toString("utf8");
+  check(
+    teamPack.status === 200 && teamHash === ownHash,
+    "the project team downloads the same pack",
+  );
+  const html = ownBytes.toString("utf8");
   check(
     ["Go with conditions", "Retest", "ISM-2157"].every((s) => html.includes(s)),
     "the pack holds the decision, the retest and the controls",
   );
-  const trace = await call(`/api/app/orgs/health-assist/reviews/${id}/pack/trace`, {
-    cookie: customer,
+  const trace = await call(`/api/work/testing/reviews/${id}/pack/trace`, {
+    cookie: team,
   });
   check(trace.status === 200, "the raw trace downloads with it");
 
   // Signed is read only.
-  const late = await desk(`/reviews/${id}/findings/${leak.id}`, {
+  const late = await as(`/reviews/${id}/findings/${leak.id}`, {
     method: "PUT",
     body: { status: "open" },
   });

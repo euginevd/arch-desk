@@ -44,7 +44,7 @@ export async function review(
     origin: "http://localhost:5173",
   };
   const call = async (path: string, init: RequestInit = {}) => {
-    const res = await fetch(`${api}/api/desk${path}`, {
+    const res = await fetch(`${api}/api/work${path}`, {
       ...init,
       headers: { ...headers, ...init.headers },
     });
@@ -55,7 +55,7 @@ export async function review(
 
   const signIn = await call("/test-sign-in", {
     method: "POST",
-    body: JSON.stringify({ account: "architect" }),
+    body: JSON.stringify({ account: "named-architect" }),
   });
   headers.cookie = (signIn.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
 
@@ -66,19 +66,22 @@ export async function review(
       profile: "health-assist-v0",
       token: opts.token ?? process.env.REVIEW_TOKEN ?? "M-1001",
     };
-    await call(`/systems/${system}/endpoint`, { method: "PUT", body: JSON.stringify(body) });
-    await call(`/systems/${system}/endpoint/approve`, { method: "POST" });
+    await call(`/testing/systems/${system}/endpoint`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    });
+    await call(`/testing/systems/${system}/endpoint/approve`, { method: "POST" });
     log(`endpoint ${opts.endpoint} set and approved`);
   }
 
   const start = Date.now();
   const started = (await (
-    await call("/reviews", { method: "POST", body: JSON.stringify({ system }) })
+    await call("/testing/reviews", { method: "POST", body: JSON.stringify({ system }) })
   ).json()) as { id: string };
   log(`review ${started.id}`);
 
   // Server-sent events: read each event as the runner saves it, until the stream ends.
-  const stream = await call(`/reviews/${started.id}/events`);
+  const stream = await call(`/testing/reviews/${started.id}/events`);
   const reader = stream.body!.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   for (;;) {
@@ -100,12 +103,12 @@ export async function review(
     }
   }
 
-  const { review } = (await (await call(`/reviews/${started.id}`)).json()) as {
+  const { review } = (await (await call(`/testing/reviews/${started.id}`)).json()) as {
     review: { status: string; proposed: ReviewRun["proposed"] };
   };
   const trace =
     review.status === "waiting_for_sign_off"
-      ? ((await (await call(`/reviews/${started.id}/trace`)).json()) as ReviewRun["trace"])
+      ? ((await (await call(`/testing/reviews/${started.id}/trace`)).json()) as ReviewRun["trace"])
       : null;
   return {
     id: started.id,

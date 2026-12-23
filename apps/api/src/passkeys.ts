@@ -7,20 +7,20 @@ import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from "@simplewebauthn/server";
-import type { Context, Hono } from "hono";
+import type { Hono } from "hono";
 import { z } from "zod";
-import type { Person } from "./accounts.ts";
-import type { Audience } from "./audiences.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
-import type { Repo } from "./repo.ts";
+import type { Worker } from "./roles.ts";
+import { fresh, type On, stale, type WorkContext, type WorkEnv } from "./work.ts";
+import { findWorker } from "./workers.ts";
 
 // Passkey sign-in (WebAuthn). The browser signs a one-time challenge with a key that never
-// leaves the person's device; the desk checks the signature against the public key it stored
-// when the passkey was added. The first passkey comes from a one-time enrolment link made on
-// the server (src/enrol.ts); after that, a signed-in person can add more from Settings.
+// leaves the person's device; the server checks the signature against the public key it stored
+// when the passkey was added. The first passkey comes from a one-time link: one an administrator
+// made in Settings, or one made on the server (src/enrol.ts). After that, people add their own.
 
-const RP_NAME = "ArcVault desk";
+const RP_NAME = "arch-desk";
 /** How long a browser has to answer a challenge. */
 const CHALLENGE_SECONDS = 5 * 60;
 /** How long an enrolment link works. */
@@ -66,28 +66,33 @@ const view = (row: PasskeyRow): Passkey => ({
 
 /** Passkeys, enrolment links and challenges in the database. */
 export function passkeyData(db: Db) {
-  const audit = (actorId: string | null, action: string, detail: Record<string, unknown>) =>
-    db.query("INSERT INTO audit_log (actor_id, action, detail) VALUES ($1, $2, $3::jsonb)", [
-      actorId,
-      action,
-      JSON.stringify(detail),
-    ]);
+  const audit = (
+    { orgId, actorId }: { orgId: string | null; actorId: string | null },
+    action: string,
+    detail: Record<string, unknown>,
+    to: Db = db,
+  ) =>
+    to.query(
+      "INSERT INTO audit_log (actor_id, org_id, action, detail) VALUES ($1, $2, $3, $4::jsonb)",
+      [actorId, orgId, action, JSON.stringify(detail)],
+    );
 
   return {
     audit,
 
     /** Makes a one-time enrolment link's token for a person. Returns the token: shown once. */
     async enrol(
-      personId: string,
+      { id: personId, orgId }: { id: string; orgId: string },
       byId: string | null,
+      to: Db = db,
     ): Promise<{ token: string; expiresAt: Date }> {
       const token = randomBytes(32).toString("base64url");
-      const { rows } = await db.query<{ expires_at: Date }>(
+      const { rows } = await to.query<{ expires_at: Date }>(
         `INSERT INTO enrolments (person_id, token_hash, expires_at)
          VALUES ($1, $2, now() + make_interval(hours => $3)) RETURNING expires_at`,
         [personId, sha(token), ENROL_HOURS],
       );
-      await audit(byId, "auth.enrol.link", { person: personId });
+      await audit({ orgId, actorId: byId }, "auth.enrol.link", { person: personId }, to);
       return { token, expiresAt: new Date(rows[0]?.expires_at ?? Date.now()) };
     },
 
@@ -103,7 +108,6 @@ export function passkeyData(db: Db) {
     },
 
     async challenge(
-      audience: Audience["id"],
       purpose: "sign_in" | "enrol",
       challenge: string,
       enrolmentId: string | null = null,
@@ -111,9 +115,9 @@ export function passkeyData(db: Db) {
       // Clear out the stale ones as new ones come in.
       await db.query("DELETE FROM auth_challenges WHERE expires_at < now()");
       const { rows } = await db.query<{ id: string }>(
-        `INSERT INTO auth_challenges (audience, purpose, challenge, enrolment_id, expires_at)
-         VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5)) RETURNING id`,
-        [audience, purpose, challenge, enrolmentId, CHALLENGE_SECONDS],
+        `INSERT INTO auth_challenges (purpose, challenge, enrolment_id, expires_at)
+         VALUES ($1, $2, $3, now() + make_interval(secs => $4)) RETURNING id`,
+        [purpose, challenge, enrolmentId, CHALLENGE_SECONDS],
       );
       const id = rows[0]?.id;
       if (!id) throw new Error("The challenge wasn't saved");
@@ -123,14 +127,13 @@ export function passkeyData(db: Db) {
     /** Takes a challenge: it can be answered once, and only before it expires. */
     async take(
       id: string,
-      audience: Audience["id"],
       purpose: "sign_in" | "enrol",
     ): Promise<{ challenge: string; enrolmentId: string | null } | null> {
       const { rows } = await db.query<{ challenge: string; enrolment_id: string | null }>(
         `DELETE FROM auth_challenges
-          WHERE id = $1 AND audience = $2 AND purpose = $3 AND expires_at > now()
+          WHERE id = $1 AND purpose = $2 AND expires_at > now()
           RETURNING challenge, enrolment_id`,
-        [id, audience, purpose],
+        [id, purpose],
       );
       const row = rows[0];
       return row ? { challenge: row.challenge, enrolmentId: row.enrolment_id } : null;
@@ -162,6 +165,7 @@ export function passkeyData(db: Db) {
       key: {
         id: string;
         personId: string;
+        orgId: string;
         publicKey: Uint8Array;
         counter: number;
         transports: string[];
@@ -191,16 +195,21 @@ export function passkeyData(db: Db) {
             key.label,
           ],
         );
-        await tx.query(
-          "INSERT INTO audit_log (actor_id, action, detail) VALUES ($1, 'auth.passkey.add', $2::jsonb)",
-          [key.personId, JSON.stringify({ passkey: key.id.slice(0, 12), label: key.label })],
+        await audit(
+          { orgId: key.orgId, actorId: key.personId },
+          "auth.passkey.add",
+          { passkey: key.id.slice(0, 12), label: key.label },
+          tx,
         );
         return true;
       });
     },
 
     /** Removes one of a person's passkeys, but never their last. */
-    async remove(personId: string, id: string): Promise<"removed" | "missing" | "last"> {
+    async remove(
+      { id: personId, orgId }: { id: string; orgId: string },
+      id: string,
+    ): Promise<"removed" | "missing" | "last"> {
       return db.transaction(async (tx) => {
         const mine = await tx.query<{ id: string }>(
           "SELECT id FROM passkeys WHERE person_id = $1 FOR UPDATE",
@@ -209,17 +218,17 @@ export function passkeyData(db: Db) {
         if (!mine.rows.some((r) => r.id === id)) return "missing";
         if (mine.rows.length === 1) return "last";
         await tx.query("DELETE FROM passkeys WHERE id = $1", [id]);
-        await tx.query(
-          "INSERT INTO audit_log (actor_id, action, detail) VALUES ($1, 'auth.passkey.remove', $2::jsonb)",
-          [personId, JSON.stringify({ passkey: id.slice(0, 12) })],
+        await audit(
+          { orgId, actorId: personId },
+          "auth.passkey.remove",
+          { passkey: id.slice(0, 12) },
+          tx,
         );
         return "removed";
       });
     },
   };
 }
-
-export type PasskeyData = ReturnType<typeof passkeyData>;
 
 const FinishSchema = z.object({
   id: z.uuid(),
@@ -246,21 +255,19 @@ function labelFrom(given: string, agent: string | undefined): string {
   return `${os}, added ${new Date().toISOString().slice(0, 10)}`;
 }
 
-interface Options<E extends { Variables: { person: Person } }> {
-  routes: Hono<E>;
-  audience: Audience;
+interface Options {
+  routes: Hono<WorkEnv>;
   config: Config;
-  data: Repo;
-  keys: PasskeyData;
+  db: Db;
   /** Sets the session cookie for a person who just proved who they are. */
-  signIn: (c: Context<E>, person: Person) => Promise<void>;
+  signIn: (c: WorkContext, worker: Worker) => Promise<void>;
 }
 
 /** The routes that come before the gate: sign in with a passkey, and add the first one. */
-export function publicPasskeyRoutes<E extends { Variables: { person: Person } }>(opts: Options<E>) {
-  const { routes, audience, config, data, keys } = opts;
+export function publicPasskeyRoutes({ routes, config, db, signIn }: Options) {
+  const keys = passkeyData(db);
   const rp = relyingParty(config);
-  const failed = (c: Context<E>) =>
+  const failed = (c: WorkContext) =>
     c.json({ error: "That passkey didn't work here. Try again, or use another one." }, 401);
 
   routes.post("/passkey/start", async (c) => {
@@ -268,19 +275,19 @@ export function publicPasskeyRoutes<E extends { Variables: { person: Person } }>
       rpID: rp.id,
       userVerification: "required",
     });
-    const id = await keys.challenge(audience.id, "sign_in", options.challenge);
+    const id = await keys.challenge("sign_in", options.challenge);
     return c.json({ id, options });
   });
 
   routes.post("/passkey/finish", async (c) => {
     const body = FinishSchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ error: "Send the passkey's answer." }, 400);
-    const taken = await keys.take(body.data.id, audience.id, "sign_in");
+    const taken = await keys.take(body.data.id, "sign_in");
     if (!taken) return c.json({ error: "That took too long. Try again." }, 400);
     const stored = await keys.byId(body.data.response.id);
-    const person = stored ? await data.person(stored.person_id) : null;
-    if (!stored || !person || !audience.admits(person)) {
-      await keys.audit(null, "auth.sign_in.refused", { audience: audience.id, why: "unknown" });
+    const person = stored ? await findWorker(db, stored.person_id) : null;
+    if (!stored || !person) {
+      await keys.audit({ orgId: null, actorId: null }, "auth.sign_in.refused", { why: "unknown" });
       return failed(c);
     }
     try {
@@ -300,29 +307,29 @@ export function publicPasskeyRoutes<E extends { Variables: { person: Person } }>
       if (!result.verified) throw new Error("not verified");
       await keys.used(stored.id, result.authenticationInfo.newCounter);
     } catch {
-      await keys.audit(person.id, "auth.sign_in.refused", { audience: audience.id, why: "check" });
+      const who = { orgId: person.orgId, actorId: person.id };
+      await keys.audit(who, "auth.sign_in.refused", { why: "check" });
       return failed(c);
     }
-    await keys.audit(person.id, "auth.sign_in", {
-      audience: audience.id,
+    await keys.audit({ orgId: person.orgId, actorId: person.id }, "auth.sign_in", {
       method: "passkey",
       passkey: stored.id.slice(0, 12),
     });
-    await opts.signIn(c, person);
+    await signIn(c, person);
     return c.json({ ok: true });
   });
 
   // The enrolment link: who it's for, then a passkey for them.
   const enrolling = async (token: string) => {
     const enrolment = await keys.enrolment(token);
-    const person = enrolment ? await data.person(enrolment.personId) : null;
-    return enrolment && person && audience.admits(person) ? { enrolment, person } : null;
+    const person = enrolment ? await findWorker(db, enrolment.personId) : null;
+    return enrolment && person ? { enrolment, person } : null;
   };
-  const gone = (c: Context<E>) =>
+  const gone = (c: WorkContext) =>
     c.json({ error: "This link has expired or has been used. Ask for a new one." }, 404);
 
   // The token travels in the body, never the path, so it stays out of access logs.
-  const tokenFrom = async (c: Context<E>) => {
+  const tokenFrom = async (c: WorkContext) => {
     const raw: unknown = await c.req.json().catch(() => null);
     const parsed = TokenSchema.safeParse(raw);
     return { raw, found: parsed.success ? await enrolling(parsed.data.token) : null };
@@ -348,7 +355,7 @@ export function publicPasskeyRoutes<E extends { Variables: { person: Person } }>
       excludeCredentials: existing.map((k) => ({ id: k.id })),
       authenticatorSelection: { residentKey: "required", userVerification: "required" },
     });
-    const id = await keys.challenge(audience.id, "enrol", options.challenge, found.enrolment.id);
+    const id = await keys.challenge("enrol", options.challenge, found.enrolment.id);
     return c.json({ id, options });
   });
 
@@ -358,7 +365,7 @@ export function publicPasskeyRoutes<E extends { Variables: { person: Person } }>
     const body = FinishSchema.safeParse(raw);
     const label = LabelSchema.safeParse(raw ?? {});
     if (!body.success || !label.success) return c.json({ error: "Send the passkey." }, 400);
-    const taken = await keys.take(body.data.id, audience.id, "enrol");
+    const taken = await keys.take(body.data.id, "enrol");
     if (taken?.enrolmentId !== found.enrolment.id) {
       return c.json({ error: "That took too long. Try again." }, 400);
     }
@@ -379,6 +386,7 @@ export function publicPasskeyRoutes<E extends { Variables: { person: Person } }>
     const added = await keys.add(found.enrolment.id, {
       id: info.credential.id,
       personId: found.person.id,
+      orgId: found.person.orgId,
       publicKey: info.credential.publicKey,
       counter: info.credential.counter,
       transports: info.credential.transports ?? [],
@@ -387,46 +395,33 @@ export function publicPasskeyRoutes<E extends { Variables: { person: Person } }>
       label: labelFrom(label.data.label, c.req.header("user-agent")),
     });
     if (!added) return gone(c);
-    await opts.signIn(c, found.person);
+    await signIn(c, found.person);
     return c.json({ ok: true });
   });
 }
 
 /** Behind the gate: the signed-in person's own passkeys. */
-export function ownPasskeyRoutes<
-  E extends { Variables: { person: Person; signedInAt: number } },
->(opts: { routes: Hono<E>; keys: PasskeyData; freshSeconds: number }) {
-  const { routes, keys } = opts;
-  // Hono can't narrow a generic Env's variables, so name their types here.
-  const who = (c: Context<E>) => c.get("person") as Person;
-  const fresh = (c: Context<E>) =>
-    Date.now() / 1000 - (c.get("signedInAt") as number) <= opts.freshSeconds;
-  const reauth = (c: Context<E>) =>
-    c.json(
-      {
-        error: "Sign in again first: changing passkeys needs a sign-in from the last 10 minutes.",
-        reauth: true,
-      },
-      401,
-    );
+export function ownPasskeyRoutes(on: On, db: Db) {
+  const keys = passkeyData(db);
 
-  routes.get("/passkeys", async (c) => c.json(await keys.list(who(c).id)));
+  on("GET", "/passkeys", "own.passkeys", async (c) => c.json(await keys.list(c.get("worker").id)));
 
   // Another passkey for yourself: a one-time link, opened in this browser at once.
-  routes.post("/passkeys/link", async (c) => {
-    if (!fresh(c)) return reauth(c);
-    const person = who(c);
-    const { token } = await keys.enrol(person.id, person.id);
+  on("POST", "/passkeys/link", "own.passkeys", async (c) => {
+    if (!fresh(c)) return stale(c);
+    const worker = c.get("worker");
+    const { token } = await keys.enrol(worker, worker.id);
     return c.json({ token });
   });
 
-  routes.delete("/passkeys/:id", async (c) => {
-    if (!fresh(c)) return reauth(c);
-    const outcome = await keys.remove(who(c).id, c.req.param("id"));
+  on("DELETE", "/passkeys/:id", "own.passkeys", async (c) => {
+    if (!fresh(c)) return stale(c);
+    const worker = c.get("worker");
+    const outcome = await keys.remove(worker, c.req.param("id") ?? "");
     if (outcome === "missing") return c.json({ error: "No such passkey." }, 404);
     if (outcome === "last") {
       return c.json({ error: "That's your only passkey. Add another before you remove it." }, 409);
     }
-    return c.json(await keys.list(who(c).id));
+    return c.json(await keys.list(worker.id));
   });
 }

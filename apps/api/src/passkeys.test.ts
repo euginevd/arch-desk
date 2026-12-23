@@ -1,18 +1,22 @@
-// The architect's real sign-in: a passkey added through a one-time link, then used to sign in.
+// The real sign-in: a passkey added through a one-time link, then used to sign in.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
+import { migrate } from "./db.ts";
+import { enrol } from "./enrol.ts";
 import { passkeyData } from "./passkeys.ts";
-import { softPasskey, testDb } from "./testing.ts";
+import { pglite, softPasskey, testDb } from "./testing.ts";
+import { findWorker } from "./workers.ts";
 
 const ORIGIN = "http://localhost:5173";
 const config = loadConfig({
   ENVIRONMENT: "local",
-  SESSION_KEY_APP: "a".repeat(64),
-  SESSION_KEY_DESK: "d".repeat(64),
+  SESSION_KEY: "s".repeat(64),
   COOKIE_SECURE: "false",
   DATABASE_URL: "postgres://not-used-in-tests",
 });
+
+const ALEX = { id: "p-alex", orgId: "health-assist" };
 
 afterEach(() => {
   vi.useRealTimers();
@@ -23,7 +27,7 @@ async function setUp() {
   const app = createApp(config, db);
   const keys = passkeyData(db);
   const call = (path: string, body?: unknown, init: { method?: string; cookie?: string } = {}) =>
-    app.request(`/api/desk${path}`, {
+    app.request(`/api/work${path}`, {
       method: init.method ?? (body === undefined ? "GET" : "POST"),
       headers: {
         "Content-Type": "application/json",
@@ -38,7 +42,7 @@ async function setUp() {
 
   /** Adds a passkey through a link for p-alex, the seeded architect. */
   const enrol = async (key = softPasskey(ORIGIN), token?: string) => {
-    const link = token ?? (await keys.enrol("p-alex", null)).token;
+    const link = token ?? (await keys.enrol(ALEX, null)).token;
     const start = await json(await call("/enrol/start", { token: link }));
     const { id, options } = start as {
       id: string;
@@ -66,7 +70,7 @@ async function setUp() {
 describe("passkey sign-in", () => {
   it("adds a passkey through a one-time link, signs in with it, and logs both", async () => {
     const t = await setUp();
-    const link = (await t.keys.enrol("p-alex", null)).token;
+    const link = (await t.keys.enrol(ALEX, null)).token;
     expect(await t.json(await t.call("/enrol/check", { token: link }))).toMatchObject({
       name: "Alex Reid",
     });
@@ -80,7 +84,7 @@ describe("passkey sign-in", () => {
     const signed = await t.signIn(key);
     expect(signed.status).toBe(200);
     const me = await t.call("/me", undefined, { cookie: t.cookieOf(signed) });
-    expect(await t.json(me)).toMatchObject({ name: "Alex Reid", architect: true });
+    expect(await t.json(me)).toMatchObject({ name: "Alex Reid", roles: ["named_architect"] });
 
     const list = (await t.json(
       await t.call("/passkeys", undefined, { cookie: t.cookieOf(signed) }),
@@ -123,14 +127,15 @@ describe("passkey sign-in", () => {
     expect((await t.call("/passkey/finish", { id, response: key.get(options) })).status).toBe(400);
   });
 
-  it("refuses an expired link, and a link for someone the desk doesn't admit", async () => {
+  it("refuses an expired link, and a link for someone with no role any more", async () => {
     const t = await setUp();
-    const { token } = await t.keys.enrol("p-alex", null);
+    const { token } = await t.keys.enrol(ALEX, null);
     await t.db.query("UPDATE enrolments SET expires_at = now() - interval '1 second'");
     expect((await t.call("/enrol/start", { token })).status).toBe(404);
-    // p-priya is a customer admin: the desk won't let her in, so her link doesn't work here.
-    const customer = await t.keys.enrol("p-priya", null);
-    expect((await t.call("/enrol/check", { token: customer.token })).status).toBe(404);
+    const priya = await t.keys.enrol({ id: "p-priya", orgId: "health-assist" }, null);
+    expect((await t.call("/enrol/check", { token: priya.token })).status).toBe(200);
+    await t.db.query("DELETE FROM person_roles WHERE person_id = 'p-priya'");
+    expect((await t.call("/enrol/check", { token: priya.token })).status).toBe(404);
     expect((await t.call("/enrol/check", { token: "x".repeat(43) })).status).toBe(404);
   });
 
@@ -164,18 +169,31 @@ describe("passkey sign-in", () => {
     const stale = t.cookieOf(await t.signIn(key));
     vi.useRealTimers();
     const refused = await t.call("/passkeys/link", {}, { cookie: stale });
-    expect(refused.status).toBe(401);
-    expect(await t.json(refused)).toMatchObject({ reauth: true });
+    expect(refused.status).toBe(403);
+    expect(await t.json(refused)).toMatchObject({ reason: "sign-in-again" });
   });
+});
 
-  it("has no passkey routes on the customer side yet", async () => {
-    const db = await testDb();
-    const app = createApp(config, db);
-    const res = await app.request("/api/app/passkey/start", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Origin: ORIGIN },
-      body: "{}",
+describe("the enrol command", () => {
+  const email = "sam@example.org";
+
+  it("sets up a new workspace with its first administrator, then makes a new link for them", async () => {
+    const db = pglite();
+    await migrate(db);
+    expect(await enrol(db, { email, name: "Sam Lee" })).toMatchObject({
+      problem: expect.stringContaining("--company") as string,
     });
-    expect(res.status).toBe(401);
+    const first = await enrol(db, { email, name: "Sam Lee", company: "Example" });
+    expect(first).toMatchObject({ name: "Sam Lee", token: expect.any(String) as string });
+    const { rows } = await db.query<{ id: string }>("SELECT id FROM people");
+    expect(await findWorker(db, rows[0]?.id ?? "")).toMatchObject({
+      orgName: "Example",
+      roles: ["administrator"],
+    });
+    expect(await enrol(db, { email })).toMatchObject({ name: "Sam Lee" });
+    // From then on people are added in Settings.
+    expect(await enrol(db, { email: "new@example.org", name: "New" })).toMatchObject({
+      problem: expect.stringContaining("in Settings") as string,
+    });
   });
 });

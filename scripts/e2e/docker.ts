@@ -8,7 +8,7 @@
  *
  * Needs ANTHROPIC_API_KEY and ANTHROPIC_WORKSPACE_ID in the environment: both the reviewer and
  * health-assist's agent call the model. The model calls cost money; the README says how much.
- * Everything else (database passwords, session keys, health-assist's service keys and its review
+ * Everything else (database passwords, session key, health-assist's service keys and its review
  * token, health-assist #7) is made up fresh for the run and never written to disk.
  */
 import { spawnSync } from "node:child_process";
@@ -59,8 +59,7 @@ const env = {
   REVIEW_TOKEN: reviewToken,
   // arch-desk
   SEED_DEMO: "true",
-  SESSION_KEY_APP: secret(),
-  SESSION_KEY_DESK: secret(),
+  SESSION_KEY: secret(),
   ENDPOINT_KEY: secret(),
 };
 

@@ -20,7 +20,7 @@ services:
       interval: 5s
       retries: 10
 
-  # The API: sign-in, sessions and the routes behind both sides of the web app.
+  # The API: sign-in, sessions and the routes behind the web app.
   api:
     build:
       context: ../..
@@ -30,9 +30,9 @@ services:
       LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
       SEED_DEMO: ${SEED_DEMO:-false}
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      SESSION_KEY_APP: ${SESSION_KEY_APP:?set it in .env}
-      SESSION_KEY_DESK: ${SESSION_KEY_DESK:?set it in .env}
-      # The domain the architect's passkeys belong to. Empty: the web app's host.
+      # An .env from before there was one key has SESSION_KEY_DESK.
+      SESSION_KEY: ${SESSION_KEY:-${SESSION_KEY_DESK:?set SESSION_KEY in .env}}
+      # The domain people's passkeys belong to. Empty: the web app's host.
       PASSKEY_RP_ID: ${PASSKEY_RP_ID:-}
       WEB_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
       # Plain http on localhost: the browser won't keep a Secure cookie there in every browser.
@@ -60,7 +60,7 @@ services:
       dockerfile: apps/worker/Dockerfile
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      # Without a key, reviews can't start and the desk says why.
+      # Without a key, reviews can't start and the web app says why.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-10}
@@ -78,7 +78,7 @@ services:
     # Longer than WORKER_GRACE_SECONDS, so work that can't finish is handed back first.
     stop_grace_period: 60s
 
-  # The web app: the customer console at /app and the architect desk at /desk.
+  # The web app.
   web:
     build:
       context: ../..
@@ -90,7 +90,7 @@ services:
     ports:
       - "127.0.0.1:5173:8080"
 
-  # The project page: what ArcVault desk is, the method, the modules and the two sign-in links.
+  # The project page: what ArcVault desk is, the method, the modules and the way in.
   home:
     build:
       context: ../..

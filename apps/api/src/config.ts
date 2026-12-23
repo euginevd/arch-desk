@@ -26,9 +26,8 @@ const EnvSchema = z
     SEED_DEMO: flag,
     // The demo accounts. Local only: the API refuses to start with them anywhere else.
     LOCAL_SIGN_IN: flag,
-    // One key per audience, so a customer's session can never be read as the architect's.
-    SESSION_KEY_APP: key("SESSION_KEY_APP"),
-    SESSION_KEY_DESK: key("SESSION_KEY_DESK"),
+    // Signs every session.
+    SESSION_KEY: key("SESSION_KEY"),
     // Where the web app is served from. A state-changing request from anywhere else is refused.
     WEB_ORIGINS: z
       .string()
@@ -86,18 +85,9 @@ const EnvSchema = z
     message: "Set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY together, or neither",
     path: ["GITHUB_APP_PRIVATE_KEY"],
   })
-  .refine(
-    (env) =>
-      env.ENDPOINT_KEY === undefined ||
-      (env.ENDPOINT_KEY !== env.SESSION_KEY_APP && env.ENDPOINT_KEY !== env.SESSION_KEY_DESK),
-    {
-      message: "ENDPOINT_KEY must differ from the session keys",
-      path: ["ENDPOINT_KEY"],
-    },
-  )
-  .refine((env) => env.SESSION_KEY_APP !== env.SESSION_KEY_DESK, {
-    message: "SESSION_KEY_APP and SESSION_KEY_DESK must be different",
-    path: ["SESSION_KEY_DESK"],
+  .refine((env) => env.ENDPOINT_KEY !== env.SESSION_KEY, {
+    message: "ENDPOINT_KEY must differ from SESSION_KEY",
+    path: ["ENDPOINT_KEY"],
   })
   .refine((env) => env.COOKIE_SECURE || env.ENVIRONMENT === "local", {
     message: "COOKIE_SECURE=false is only allowed when ENVIRONMENT=local",
@@ -107,7 +97,9 @@ const EnvSchema = z
 export type Config = z.infer<typeof EnvSchema>;
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
-  const parsed = EnvSchema.safeParse(env);
+  // An .env from before there was one app has a key for each side. The desk's becomes the one key.
+  const SESSION_KEY = env.SESSION_KEY || env.SESSION_KEY_DESK;
+  const parsed = EnvSchema.safeParse({ ...env, SESSION_KEY });
   if (!parsed.success) {
     const problems = parsed.error.issues.map(
       (issue) => `${issue.path.join(".")}: ${issue.message}`,
