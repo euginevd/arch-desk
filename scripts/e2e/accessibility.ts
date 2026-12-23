@@ -56,7 +56,7 @@ const PEOPLE: Person[] = [
   {
     name: "architect",
     door: { page: "home", button: /^Try as Alex/ },
-    pages: ["home", "designs", "decisions", "standards", "testing"],
+    pages: ["home", "designs", "decisions", "standards", "go-live"],
     lists: [
       { from: "designs", page: "designs" },
       { from: "decisions", page: "decisions" },

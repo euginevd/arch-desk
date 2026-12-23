@@ -13,6 +13,8 @@ export const MessageSchema = z.object({
     "accepted",
     "fix-asked",
     "answer",
+    "go-live-fix",
+    "go-live-signed",
   ]),
   /** `agent` is an agent's name, such as "security-architect", or null for a person. */
   from: z.object({ name: z.string(), agent: z.string().nullable() }),

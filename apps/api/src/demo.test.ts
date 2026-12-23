@@ -127,8 +127,13 @@ describe("the demo's data", () => {
     ]);
     expect(tom.justFinished.length).toBeGreaterThan(0);
     expect((await homeOf("p-sam")).riskAudit?.newlySigned).toHaveLength(6);
-    const log = (await call("p-sam", "GET", "/audit")).text;
+    const { next, entries } = (
+      await call<{ next: number; entries: { what: string }[] }>("p-sam", "GET", "/audit")
+    ).body;
+    const older = (await call("p-sam", "GET", `/audit?before=${String(next)}`)).text;
+    const log = JSON.stringify(entries) + older;
     expect(log).toContain("Loaded the demo's made-up designs");
+    expect(log).toContain("Loaded the demo's made-up go-live reviews");
   });
 
   it("gives an older demo the company's new name, and its people their new addresses", async () => {

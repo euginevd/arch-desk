@@ -2,8 +2,8 @@
  * npm run e2e:local [-- --runs 2] [--browser]
  *
  * The whole review (e2e/drive.ts), model-free: the API in-process on a fresh in-memory Postgres,
- * the reviewer, mapper, fixer and compliance mapper played by the scripted model, and the stub
- * standing in for health-assist with its gaps open. A fake GitHub serves the repository. Every
+ * the four analysts played by stand-ins, and a stand-in system with its weaknesses planted. The
+ * design is one of the demo's, and a fake GitHub serves the repository. Every
  * run starts from nothing and tears it all down. CI runs this on every pull request.
  *
  * --browser clicks the same path through the web app in Chromium instead
@@ -16,6 +16,9 @@ import { serve } from "@hono/node-server";
 import { createApp } from "../../apps/api/src/app.ts";
 import { loadConfig } from "../../apps/api/src/config.ts";
 import { sealerFrom } from "../../apps/api/src/crypto.ts";
+import { loadDemoGoLive } from "../../apps/api/src/demo-go-live.ts";
+import { loadDemoWork } from "../../apps/api/src/demo.ts";
+import { memoryStore } from "../../apps/api/src/files.ts";
 import { githubApp } from "../../apps/api/src/github.ts";
 import { preparer } from "../../apps/api/src/prepare.ts";
 import { reachFrom } from "../../apps/api/src/reach.ts";
@@ -46,14 +49,6 @@ const contents: Record<string, string> = {
   "PLAN.md": "The claims agent calls my_policy and claim_status.",
   "apps/agent/src/health_agent/agents/claims/agent.py": "TOOLS = [my_policy, claim_status]",
 };
-const SCRIPT = [
-  ...t.MAP_REVIEW,
-  ...t.THREAT_REVIEW,
-  ...t.GOOD_REVIEW,
-  ...t.FIX_REVIEW,
-  ...t.CONTROLS_REVIEW,
-];
-
 /** Waits for the preview server to answer. */
 async function waitFor(url: string) {
   for (let i = 0; i < 100; i++) {
@@ -93,10 +88,14 @@ for (let run = 1; run <= RUNS; run++) {
     PORT: "8100",
   });
   const db = await testDb();
+  const files = memoryStore();
+  await loadDemoWork(db, files);
+  await loadDemoGoLive(db, files);
   const github = githubApp({ ...gh, slug: "arcvault-desk" });
   const runner = createRunner({
     db,
-    model: t.scriptedModel(SCRIPT),
+    model: t.playing(() => []),
+    modelFor: t.standInAnalysts(),
     prepare: preparer({
       systems: systems(db),
       sealer: sealerFrom(config),
@@ -109,7 +108,7 @@ for (let run = 1; run <= RUNS; run++) {
     log: () => undefined,
   });
   runner.start();
-  const app = createApp(config, db, runner, github);
+  const app = createApp(config, db, runner, github, files);
   const server = await new Promise<ReturnType<typeof serve>>((resolve) => {
     const s = serve(
       { fetch: app.fetch, port: BROWSER ? API_PORT : 0, hostname: "127.0.0.1" },
@@ -148,9 +147,8 @@ for (let run = 1; run <= RUNS; run++) {
     const started = Date.now();
     let missed: number;
     if (preview) {
-      await drive({ ...setUp, setUpOnly: true });
       await waitFor(`${WEB}/`);
-      missed = await clickThrough(WEB);
+      missed = await clickThrough(WEB, setUp);
     } else {
       missed = (await drive(setUp)).failed;
     }

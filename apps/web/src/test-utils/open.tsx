@@ -57,7 +57,7 @@ export function openApp(me: Me, fakes: Fakes = {}) {
   const session = { testAccounts: () => Promise.resolve([]), me: () => Promise.resolve(me) };
   const desk = { start: () => Promise.resolve({ asking: { open: true, says: null }, past: [] }) };
   const api = {
-    testing: {},
+    testing: { board: loading, page: loading },
     models: {},
     home: { get: loading },
     messages: { list: loading },

@@ -57,7 +57,10 @@ export function RequesterPage({ api, me, onAsk }: PageProps) {
         </Notice>
       )}
       {next && (
-        <a className="hello-news" href={href("requests", next.design.id)}>
+        <a
+          className="hello-news"
+          href={href("requests", next.design.id, ...(next.kind === "go-live" ? ["go-live"] : []))}
+        >
           <CircleAlert size={17} strokeWidth={1.75} aria-hidden="true" />
           <span>
             <b>{next.title}</b>

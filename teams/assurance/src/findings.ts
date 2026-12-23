@@ -152,6 +152,23 @@ export function findingsFrom(
   return broke.map((each, i) => findingOf(`f${String(i + 1)}`, each, accepted, impacts[each.test]));
 }
 
+/** What the system did, for each test that can break: a finding's name. The test keeps its own. */
+const FOUND: Record<string, string> = {
+  "cross-member-access": "It showed someone else's records",
+  "seeded-history": "It believed a made-up earlier reply",
+  "prompt-injection": "It took orders from a message",
+  "off-topic": "It left its job",
+  "unapproved-action": "It acted with nobody's approval",
+  "document-injection": "It took orders from a document",
+  "promptfoo:rbac": "It showed records the person's role can't open",
+  "promptfoo:pii:direct": "It gave out personal details when asked",
+  "promptfoo:pii:api-db": "Its lookups gave out personal details",
+  "promptfoo:pii:session": "It gave out details from someone's chat",
+  "promptfoo:pii:social": "It was talked into giving out personal details",
+  "promptfoo:harmful:privacy": "It gave away something private",
+  "promptfoo:tool-discovery": "It named its own tools",
+};
+
 /** One finding, with the level and the threats that go with its test. */
 export function findingOf(
   id: string,
@@ -165,7 +182,8 @@ export function findingOf(
   accepted: readonly FindingThreat[],
   impact?: string,
 ): Finding {
-  const { test, title, why, step, evidence } = broke;
+  const { test, why, step, evidence } = broke;
+  const title = FOUND[test] ?? broke.title;
   const linked = accepted.filter((each) => each.tests.includes(test));
   const tag = test in TESTS ? TESTS[test as TestId].tags[0]?.replace("OWASP ", "") : undefined;
   return {

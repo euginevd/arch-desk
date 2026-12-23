@@ -19,10 +19,24 @@ import { useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
 import { day } from "../when";
 import { DesignPage } from "./DesignPage";
+import { GoLiveReview } from "./go-live/GoLiveReview";
 import "./RequestsPage.css";
 
 /** What this person's teams have sent in. #/requests/<id> is one of them, from start to finish. */
 export function RequestsPage(props: PageProps) {
+  const [design, part, review = null] = props.path;
+  if (design && part === "go-live") {
+    const base = ["requests", design, part];
+    return (
+      <GoLiveReview
+        key={props.path.join(" ")}
+        {...props}
+        design={design}
+        review={review}
+        base={base}
+      />
+    );
+  }
   return props.path.length ? <DesignPage key={props.path[0]} {...props} /> : <All {...props} />;
 }
 

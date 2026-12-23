@@ -17,6 +17,7 @@ import { AgentsPage } from "./pages/AgentsPage";
 import { AuditPage } from "./pages/AuditPage";
 import { DecisionsPage } from "./pages/DecisionsPage";
 import { DesignsPage } from "./pages/DesignsPage";
+import { GoLivePage } from "./pages/GoLivePage";
 import { HomePage } from "./pages/HomePage";
 import { MessagesPage } from "./pages/MessagesPage";
 import { OverviewPage } from "./pages/OverviewPage";
@@ -27,7 +28,6 @@ import { SecurityPage } from "./pages/SecurityPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StandardsPage } from "./pages/StandardsPage";
 import { sectionsFor } from "./pages/settings/sections";
-import { TestingPage } from "./pages/TestingPage";
 import { type PortalId, PORTALS, portalsOf } from "./portals";
 
 // The pages, and who sees each one. To add a page, write its file in pages/ and add an entry here.
@@ -108,6 +108,15 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     Page: DesignsPage,
   },
   {
+    id: "go-live",
+    label: "Go-live",
+    portals: ["architect"],
+    bar: ["architect"],
+    icon: FlaskConical,
+    shows: (me) => opens("architect", "testing.read")(me) && me.features.includes("assurance-team"),
+    Page: GoLivePage,
+  },
+  {
     id: "overview",
     label: "Overview",
     portals: ["admin"],
@@ -160,16 +169,6 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     icon: ClipboardCheck,
     shows: can("decisions.read"),
     Page: DecisionsPage,
-  },
-  {
-    id: "testing",
-    label: "Go-live testing",
-    portals: ["architect"],
-    // Off the menu until the Assurance Team is built.
-    bar: [],
-    icon: FlaskConical,
-    shows: (me) => opens("architect", "testing.read")(me) && me.features.includes("assurance-team"),
-    Page: TestingPage,
   },
 ];
 

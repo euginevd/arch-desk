@@ -287,6 +287,17 @@ function OneVersion({ api, me, id, version, linked, base, onAsk }: OneVersionPro
                 }
               : undefined
           }
+          goLive={
+            page.aiSystem &&
+            may.latest &&
+            decision?.status === "signed" &&
+            me.features.includes("assurance-team") &&
+            me.can.includes("testing.read")
+              ? base === "requests"
+                ? href(base, id, "go-live")
+                : href("go-live", id)
+              : undefined
+          }
           onCarryOn={() =>
             void change.run(async () => {
               await api.carryOn(id);

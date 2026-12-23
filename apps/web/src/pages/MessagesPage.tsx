@@ -67,14 +67,16 @@ export function MessagesPage({ api, me }: PageProps) {
   );
 }
 
-/** The design, at the version and the finding it's about. */
-const link = ({ design, version, finding }: Message) =>
-  href(
-    "requests",
-    design.id,
-    ...(version === null ? [] : [String(version)]),
-    ...(finding === null ? [] : [finding]),
-  );
+/** The design, at the version and the finding it's about, or its go-live page. */
+const link = ({ kind, design, version, finding }: Message) =>
+  kind.startsWith("go-live")
+    ? href("requests", design.id, "go-live")
+    : href(
+        "requests",
+        design.id,
+        ...(version === null ? [] : [String(version)]),
+        ...(finding === null ? [] : [finding]),
+      );
 
 /** "3 hours ago" for the last day, then the day and time. */
 const sentAt = (at: string) => (Date.now() - Date.parse(at) < DAY_MS ? ago(at) : when(at));

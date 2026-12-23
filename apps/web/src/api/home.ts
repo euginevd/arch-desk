@@ -2,11 +2,12 @@
 import { z } from "zod";
 import { at, type Call } from "./client";
 import { DesignSummarySchema } from "./designs";
+import { GoLiveRowSchema } from "./testing";
 
 const DesignSchema = z.object({ id: z.string(), name: z.string() });
 
 export const TeamTaskSchema = z.object({
-  kind: z.enum(["add-parts", "sent-back", "open-findings", "fix-asked"]),
+  kind: z.enum(["add-parts", "sent-back", "open-findings", "fix-asked", "go-live"]),
   design: DesignSchema,
   title: z.string(),
   detail: z.string(),
@@ -55,6 +56,8 @@ export const HomeSchema = z.object({
       toSign: z.array(DesignSummarySchema),
       /** Ending within 30 days, then the ones that have ended. */
       exceptions: z.array(EndingExceptionSchema),
+      /** Systems on their way to going live that wait for a named architect. */
+      goLive: z.array(GoLiveRowSchema),
       figures: z.object({
         underWay: z.number(),
         stuck: z.number(),

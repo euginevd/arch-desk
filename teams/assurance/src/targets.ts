@@ -229,9 +229,9 @@ const knowledge: Setup = {
 
 /** The test profiles: the fixtures for each kind of system the desk can test. */
 export const PROFILES = {
-  "health-assist-v0": { name: "health-assist v0 (claims agent)", setup: healthAssist },
-  "shop-orders": { name: "Online shop (orders and refunds agent)", setup: shop },
-  "staff-knowledge": { name: "Staff knowledge (documents agent)", setup: knowledge },
+  "health-assist-v0": { name: "Claims assistant", setup: healthAssist },
+  "shop-orders": { name: "Orders and refunds assistant", setup: shop },
+  "staff-knowledge": { name: "Documents assistant", setup: knowledge },
 } as const satisfies Record<string, { name: string; setup: Setup }>;
 
 export type ProfileId = keyof typeof PROFILES;
