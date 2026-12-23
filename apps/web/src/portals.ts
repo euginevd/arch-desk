@@ -9,19 +9,19 @@ export const PORTALS = {
     page: "requester",
     line: "Send in a design and see where it's up to.",
     /** Who signs in with one click in a demo (apps/api/src/accounts.ts). */
-    demo: "project-team",
+    demo: ["project-team"],
   },
   architect: {
     name: "Architect portal",
     page: "home",
     line: "Five AI architects do the checking. You decide.",
-    demo: "named-architect",
+    demo: ["named-architect", "reviewer"],
   },
   admin: {
     name: "Admin portal",
     page: "overview",
     line: "See what each agent does, how well it scores and what it costs.",
-    demo: "administrator",
+    demo: ["administrator"],
   },
 } as const;
 export type PortalId = keyof typeof PORTALS;
@@ -30,7 +30,7 @@ export const PORTAL_IDS = Object.keys(PORTALS) as PortalId[];
 
 const ROLES: Record<PortalId, readonly string[]> = {
   requester: ["project_team"],
-  architect: ["named_architect"],
+  architect: ["named_architect", "reviewer"],
   admin: ["administrator", "rules_owner", "risk_audit"],
 };
 

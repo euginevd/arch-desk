@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Db } from "./db.ts";
 import { gitHubWeb, REPO_REF } from "./github.ts";
 import { connectRules, type RulesDeps, RulesRefused, syncRules } from "./rules.ts";
+import { reviews } from "./roles.ts";
 import { RepoNameSchema } from "./system-routes.ts";
 import { ruleUse } from "./rule-use.ts";
 import type { On, WorkContext } from "./work.ts";
@@ -196,9 +197,9 @@ export function standardsRoutes(on: On, db: Db, deps: RulesDeps) {
     const rule = inUse?.rules.find((each) => each.id === c.req.param("rule"));
     if (!inUse || !rule) return c.json({ error: "No such rule in use." }, 404);
     const counts = (await use.counts(orgId)).get(rule.id);
-    // A named architect opens any design, and a project team only its own. A rules owner opens
+    // A reviewer or a named architect opens any design, and a project team only its own. A rules owner opens
     // none, so there the list is null.
-    const all = roles.includes("named_architect");
+    const all = reviews({ roles });
     const some = roles.includes("project_team");
     const file = rule.path.split("/").map(encodeURIComponent).join("/");
     return c.json({

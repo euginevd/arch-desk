@@ -15,11 +15,12 @@ import {
 } from "@arch-desk/ui";
 import { ArrowLeft, ArrowRight, MessageSquare, Undo2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { DesignFinding, DraftsApi, Me, ReviewApi, ReviewedDesign } from "../api";
+import type { Api, DesignFinding, DraftsApi, Me, ReviewApi, ReviewedDesign } from "../api";
 import type { PageProps } from "../menu";
 import { go, href, useRoute } from "../route";
 import { useChange } from "../use-loaded";
 import { when } from "../when";
+import { AddFinding } from "./design/AddFinding";
 import { AgentLanes } from "./design/AgentLanes";
 import "./design/design.css";
 import { Brief } from "./design/Brief";
@@ -33,6 +34,7 @@ import { MissDialog, Misses } from "./design/Misses";
 import { UploadDesign } from "../components/UploadDesign";
 import { Notices } from "./design/Notices";
 import { Precedents } from "./design/Precedents";
+import { Recommend, Recommendations } from "./design/Recommend";
 import { NewVersion } from "./design/NewVersion";
 import { SignForm } from "./design/SignForm";
 import { hasThreats, Threats } from "./design/ThreatModel";
@@ -77,6 +79,7 @@ export function DesignPage({ api, me, path, onAsk, onRead }: PageProps) {
       key={[id, version, ...(linked === "sign" ? [null, null] : [linked, message])].join(" ")}
       {...{
         api: api.review,
+        standards: api.rules.standards,
         drafts: api.drafts,
         me,
         id,
@@ -93,6 +96,7 @@ export function DesignPage({ api, me, path, onAsk, onRead }: PageProps) {
 
 interface OneVersionProps {
   api: ReviewApi;
+  standards: Api["rules"]["standards"];
   drafts: DraftsApi;
   me: Me;
   id: string;
@@ -108,13 +112,13 @@ interface OneVersionProps {
 }
 
 function OneVersion(props: OneVersionProps) {
-  const { api, drafts, me, id, version, linked, message, base, onAsk, onRead } = props;
+  const { api, standards, drafts, me, id, version, linked, message, base, onAsk, onRead } = props;
   const { page, error, reload } = useDesign(api, id, version);
   const [picked, setPicked] = useState<Tab | null>(
     linked === "messages" ? "messages" : linked === "comments" ? "design" : null,
   );
   const [opened, setOpened] = useState<{ finding: DesignFinding; start?: Doing } | null>(null);
-  const [doing, setDoing] = useState<"new-version" | "miss" | null>(null);
+  const [doing, setDoing] = useState<"new-version" | "miss" | "add" | null>(null);
   // Kept here, so what someone has written isn't lost when they look at another tab.
   const [writing, setWriting] = useState<Writing>({ words: "", about: null });
   const [said, setSaid] = useState<string | null>(null);
@@ -273,6 +277,13 @@ function OneVersion(props: OneVersionProps) {
               open(each);
             }}
             onMissed={canMiss ? miss : undefined}
+            onAdd={
+              may.add
+                ? () => {
+                    setDoing("add");
+                  }
+                : undefined
+            }
           />
         ))}
       {tab === "brief" && review && <Misses misses={review.misses} />}
@@ -372,6 +383,7 @@ function OneVersion(props: OneVersionProps) {
         })
       }
     >
+      {may.recommend && decision && <Recommend api={api} decision={decision} onDone={done} />}
       {may.decide && (
         <div className="decision-do decide">
           <ButtonLink href={href(base, id, "sign")}>
@@ -439,6 +451,13 @@ function OneVersion(props: OneVersionProps) {
       {doing === "miss" && review && (
         <MissDialog api={api} page={page} reviewId={review.id} onClose={close} onDone={finish} />
       )}
+      {doing === "add" && decision && (
+        <AddFinding
+          {...{ api, standards, page, decisionId: decision.id }}
+          onClose={close}
+          onDone={finish}
+        />
+      )}
       <Toast
         message={said}
         onClose={() => {
@@ -457,6 +476,7 @@ function OneVersion(props: OneVersionProps) {
           line={`${page.name}, version ${String(page.shown)}, from ${page.submittedBy.name}`}
         />
         {notes}
+        <Recommendations list={decision.recommendations} />
         <SignForm
           key={message}
           api={api}
@@ -521,6 +541,7 @@ function OneVersion(props: OneVersionProps) {
           </div>
           <div className="desk-beside">
             {verdict}
+            {decision && <Recommendations list={decision.recommendations} />}
             {brief && <Precedents list={brief.precedents} />}
           </div>
         </div>

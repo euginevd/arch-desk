@@ -108,7 +108,9 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
     }
   }
 
-  const demoUser = demoPeople.find((each) => each.key === portal.demo);
+  const demoUsers = portal.demo.flatMap(
+    (key: string) => demoPeople.find((each) => each.key === key) ?? [],
+  );
   const message = error ?? problem;
   // One main button: the work login where there is one, else the passkey.
   const workButton = workLogin && (!token || enrolling) && (
@@ -208,30 +210,26 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
                       Safari or Firefox.
                     </ErrorNotice>
                   )}
-                  {demoUser && !token && (
-                    <>
-                      <p className="or">or</p>
+                  {demoUsers.length > 0 && !token && <p className="or">or</p>}
+                  {!token &&
+                    demoUsers.map(({ key, name, label }) => (
                       <Button
+                        key={key}
                         wide
                         variant="secondary"
                         className="demo-person"
                         disabled={busy !== null}
-                        onClick={() =>
-                          void signIn(demoUser.key, () => api.testSignIn(demoUser.key), inWords)
-                        }
+                        onClick={() => void signIn(key, () => api.testSignIn(key), inWords)}
                       >
-                        <Avatar name={demoUser.name} />
+                        <Avatar name={name} />
                         <span>
-                          {busy === demoUser.key
-                            ? "Signing in…"
-                            : `Try as ${demoUser.name.split(" ")[0] ?? demoUser.name}`}
-                          <small>{demoUser.label}</small>
+                          {busy === key ? "Signing in…" : `Try as ${name.split(" ")[0] ?? name}`}
+                          <small>{label}</small>
                         </span>
                         <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
                       </Button>
-                    </>
-                  )}
-                  {!token && !demoUser && (
+                    ))}
+                  {!token && !demoUsers.length && (
                     <p className="fine">
                       {workButton
                         ? "New here? Use your work login. It works once someone gives you a role in your organisation's directory."

@@ -23,6 +23,8 @@ interface BriefProps {
   /** Shows the finding's words in the whole design. */
   onShow: (finding: DesignFinding) => void;
   onMissed?: (() => void) | undefined;
+  /** Adds a finding of their own. */
+  onAdd?: (() => void) | undefined;
 }
 
 /** The first few sentences of the design's own summary. */
@@ -52,10 +54,11 @@ function chartOf({ sections }: ReviewedDesign) {
 const TONE = { high: "bad", medium: "warn", low: "good" } as const;
 
 /**
- * What a named architect needs to decide: what it is, what changed, and what matters, the most
+ * What a reviewer or an approver needs to weigh it up: what it is, what changed, and what matters, the most
  * serious first. The whole design is one tab away.
  */
-export function Brief({ page, changes, rules, accepts, onOpen, onShow, onMissed }: BriefProps) {
+export function Brief(props: BriefProps) {
+  const { page, changes, rules, accepts, onOpen, onShow, onMissed, onAdd } = props;
   const findings = byUrgency(page.review?.findings ?? []);
   const matters = findings.filter((each) => each.level !== "low" || each.status !== "open");
   const low = findings.filter((each) => each.level === "low" && each.status === "open");
@@ -119,10 +122,11 @@ export function Brief({ page, changes, rules, accepts, onOpen, onShow, onMissed 
             ))}
           </p>
         )}
-        {onMissed && (
+        {(onAdd ?? onMissed) && (
           <p className="brief-low">
             Did the agents miss something?{" "}
-            <LinkButton onClick={onMissed}>Record a missed problem</LinkButton>
+            {onAdd && <LinkButton onClick={onAdd}>Add a finding</LinkButton>}
+            {onMissed && <LinkButton onClick={onMissed}>Record a missed problem</LinkButton>}
           </p>
         )}
       </section>
@@ -217,7 +221,7 @@ function Matter({ finding, n, version, first, rules, accepts, onOpen, onShow }: 
           <p>{finding.why}</p>
           <div className="matter-quote">
             <p>
-              <EvidenceWords evidence={finding.evidence} />
+              <EvidenceWords evidence={finding.evidence} by={finding.addedBy?.name} />
             </p>
             <p className="matter-from">
               {finding.section && (
@@ -250,7 +254,7 @@ function Matter({ finding, n, version, first, rules, accepts, onOpen, onShow }: 
               ))}
             </div>
           ) : (
-            <FoundBy refs={finding.raisedBy} />
+            <FoundBy finding={finding} />
           )}
           {!provisional && (
             <div className="matter-do">
@@ -272,7 +276,7 @@ function Matter({ finding, n, version, first, rules, accepts, onOpen, onShow }: 
                   onOpen(finding);
                 }}
               >
-                Ask or see more
+                {finding.raisedBy.length ? "Ask or see more" : "See more"}
               </Button>
             </div>
           )}

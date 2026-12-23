@@ -20,6 +20,7 @@ import { href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { POLL_MS, usePoll } from "../use-poll";
 import { ago } from "../when";
+import { RECOMMENDS } from "./design/Recommend";
 import { toneOf } from "./go-live/words";
 import "./HomePage.css";
 
@@ -38,7 +39,10 @@ export function HomePage({ api, me, onAsk }: PageProps) {
   return (
     <div className="desk-home">
       <div className="desk-top">
-        <PageHeader {...greeting(me.name)} line={work && architecture && lineFor(work)} />
+        <PageHeader
+          {...greeting(me.name)}
+          line={work && architecture && lineFor(work, me.can.includes("decisions.decide"))}
+        />
         <AskBox prompt="Ask about any design or past decision" onAsk={onAsk} />
       </div>
       {error ? (
@@ -51,7 +55,7 @@ export function HomePage({ api, me, onAsk }: PageProps) {
       ) : (
         work &&
         (architecture ? (
-          <Waiting work={work} />
+          <Waiting work={work} signs={me.can.includes("decisions.decide")} />
         ) : (
           <div className="desk-cols desk-alone">
             <WaitingRows rows={goLiveRows(work)} title="Waiting on you" />
@@ -63,8 +67,8 @@ export function HomePage({ api, me, onAsk }: PageProps) {
 }
 
 /** "Six designs are waiting on you. Three are quick." */
-function lineFor({ toSign }: Work): string {
-  if (!toSign.length) return "No designs are waiting for your decision.";
+function lineFor({ toSign }: Work, signs: boolean): string {
+  if (!toSign.length) return `No designs are waiting for your ${signs ? "decision" : "review"}.`;
   const quick = toSign.filter(({ serious }) => !serious.high && !serious.medium).length;
   const all = `${capital(inWords(toSign.length, "design"))} ${toSign.length === 1 ? "is" : "are"} waiting on you.`;
   return quick && quick < toSign.length
@@ -72,18 +76,21 @@ function lineFor({ toSign }: Work): string {
     : all;
 }
 
-function Waiting({ work }: { work: Work }) {
+function Waiting({ work, signs }: { work: Work; signs: boolean }) {
   const [next, ...rest] = work.toSign;
   const rows = rowsFor(work, rest);
   const { underWay, withTeams } = work.figures;
   return (
     <>
       {next ? (
-        <Next design={next} />
+        <Next design={next} signs={signs} />
       ) : (
-        <section className="next clear" aria-label="Your next decision">
+        <section
+          className="next clear"
+          aria-label={signs ? "Your next decision" : "Your next review"}
+        >
           <div className="next-main">
-            <h2>Nothing needs your decision right now.</h2>
+            <h2>Nothing needs your {signs ? "decision" : "review"} right now.</h2>
             <p>A design shows here once the architects have finished with it.</p>
           </div>
         </section>
@@ -98,7 +105,7 @@ function Waiting({ work }: { work: Work }) {
           </p>
         </WaitingRows>
         <div className="desk-side">
-          <FollowUp work={work} />
+          <FollowUp work={work} title={signs ? "Dates you set" : "Dates to watch"} />
           {work.pattern && <Noticed pattern={work.pattern} />}
         </div>
       </div>
@@ -153,13 +160,13 @@ const SUGGESTS = {
 } as const;
 
 /** The one to decide first, as a question. */
-function Next({ design }: { design: ToSign }) {
+function Next({ design, signs }: { design: ToSign; signs: boolean }) {
   const { draft, serious, team, name, version, answerIn } = design;
   return (
-    <section className="next" aria-label="Your next decision">
+    <section className="next" aria-label={signs ? "Your next decision" : "Your next review"}>
       <div className="next-main">
         <p className="next-kicker">
-          <b>Decide this first</b>
+          <b>{signs ? "Decide" : "Review"} this first</b>
           <span>{team.name}</span>
           <span>Version {version}</span>
         </p>
@@ -174,7 +181,7 @@ function Next({ design }: { design: ToSign }) {
         )}
         <div className="next-go">
           <ButtonLink href={href("designs", design.id)}>
-            Open the decision
+            Open the {signs ? "decision" : "review"}
             <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
           </ButtonLink>
           <TimeLeft days={answerIn} />
@@ -191,6 +198,14 @@ function Next({ design }: { design: ToSign }) {
             <span>Each one has a suggested fix</span>
           </li>
         )}
+        {draft?.recommended.map(({ by, result }) => (
+          <li key={by}>
+            <Badge tone="info">Reviewed</Badge>
+            <span>
+              {by} {RECOMMENDS[result]}
+            </span>
+          </li>
+        ))}
         {draft && draft.fixed.length > 0 && (
           <li>
             <Badge tone="good">{draft.fixed.length} fixed</Badge>
@@ -257,7 +272,7 @@ const start = (words: string, most = 90) =>
   words.length <= most ? words : `${words.slice(0, most).replace(/\s+\S*$/, "")}…`;
 
 /** The dates they set: conditions to be met, and gaps they accepted until then. */
-function FollowUp({ work: { conditions, exceptions } }: { work: Work }) {
+function FollowUp({ work: { conditions, exceptions }, title }: { work: Work; title: string }) {
   const dates = [
     ...conditions.map((each) => ({
       key: `${each.decisionId} ${String(each.n)}`,
@@ -279,13 +294,13 @@ function FollowUp({ work: { conditions, exceptions } }: { work: Work }) {
   return (
     <section className="desk-card" aria-labelledby="follow-up">
       <h2 id="follow-up">
-        Dates you set
+        {title}
         <a href={href("decisions", "conditions")}>
           {dates.length > DATES ? `All ${String(dates.length)}` : "See all"}
         </a>
       </h2>
       {dates.length ? (
-        <ul className="desk-dates" aria-label="Dates you set">
+        <ul className="desk-dates" aria-label={title}>
           {dates.slice(0, DATES).map(({ key, to, on, late, title, sub }) => (
             <li key={key}>
               <a href={to}>
@@ -299,7 +314,7 @@ function FollowUp({ work: { conditions, exceptions } }: { work: Work }) {
           ))}
         </ul>
       ) : (
-        <p className="desk-none">Conditions show here once you&apos;ve signed with some.</p>
+        <p className="desk-none">Conditions show here once a design is signed with some.</p>
       )}
     </section>
   );

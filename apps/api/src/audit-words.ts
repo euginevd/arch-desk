@@ -207,6 +207,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "review.carry-on": (d) => `Told the review of design ${text(d.design)} to carry on`,
   "finding.accept": (d) =>
     `Accepted finding ${text(d.finding)} on ${text(d.decision)} until ${day(d.endsOn)}`,
+  "finding.add": (d) => `Added finding ${text(d.finding)} to design ${text(d.design)}`,
   "finding.claim-fixed": (d) =>
     `Said finding ${text(d.finding)} on design ${text(d.design)} is fixed`,
   "finding.unclaim-fixed": (d) =>
@@ -220,6 +221,8 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     `Asked for the fix behind exception ${text(d.exception)} on design ${text(d.design)}`,
   "condition.done": (d) =>
     `Closed condition ${text(d.condition)} of ${text(d.decision)} on design ${text(d.design)}`,
+  "decision.recommend": (d) =>
+    `Recommended an answer on ${text(d.decision)} for design ${text(d.design)}: ${result(d)}`,
   "decision.edit": (d) => `Edited the draft ${text(d.decision)} for design ${text(d.design)}`,
   "decision.pack": (d) => `Made the evidence pack for ${text(d.decision)}`,
   "decision.export": (d) => `Exported ${count(d.count, "signed decision")}`,

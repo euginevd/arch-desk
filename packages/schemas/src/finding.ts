@@ -4,6 +4,7 @@ import {
   LevelSchema,
   Line,
   Paragraph,
+  PersonRefSchema,
   RuleIdSchema,
   TimeSchema,
 } from "./common.ts";
@@ -39,24 +40,26 @@ export type FindingStatus = (typeof FINDING_STATUSES)[number];
 export const FindingSchema = NewFindingSchema.extend({
   id: z.string().min(1),
   /** Who raised it. Two or more when the chief architect merged the same problem. */
-  raisedBy: z.array(AgentRefSchema).min(1),
+  raisedBy: z.array(AgentRefSchema),
+  /** The person who added it, when no agent raised it. */
+  addedBy: PersonRefSchema.optional(),
   /** Each architect's own words, kept when findings are merged. */
-  reasons: z
-    .array(
-      z.strictObject({
-        agent: AgentRefSchema,
-        level: LevelSchema,
-        why: Paragraph,
-        evidence: EvidenceSchema,
-      }),
-    )
-    .min(1),
+  reasons: z.array(
+    z.strictObject({
+      agent: AgentRefSchema,
+      level: LevelSchema,
+      why: Paragraph,
+      evidence: EvidenceSchema,
+    }),
+  ),
   status: z.enum(FINDING_STATUSES),
   /** The day it was fixed, for Reporting. */
   fixedAt: TimeSchema.nullable(),
   /** The exception that covers it, once a named architect accepts it. */
   exceptionId: z.string().nullable(),
 }).superRefine((f, c) => {
+  if (!f.addedBy && (!f.raisedBy.length || !f.reasons.length))
+    c.addIssue({ code: "custom", path: ["raisedBy"], message: "Say who raised it" });
   if (f.status === "fixed" && !f.fixedAt)
     c.addIssue({ code: "custom", path: ["fixedAt"], message: "Say when it was fixed" });
   if (f.status === "accepted" && !f.exceptionId)

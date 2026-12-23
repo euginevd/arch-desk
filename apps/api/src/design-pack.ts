@@ -85,7 +85,7 @@ function findingOf(finding: Finding, exceptions: readonly ExceptionView[]): stri
   return `
   <article class="finding">
     <h3>${esc(finding.id)}: ${esc(finding.title)} <span class="sev">${SEVERITY[finding.level]}</span> <span class="status">${STATUS[finding.status]}</span></h3>
-    <p class="meta">Rule ${esc(finding.rule)} · ${esc(finding.where)} · raised by ${esc(finding.raisedBy.join(", "))}</p>
+    <p class="meta">Rule ${esc(finding.rule)} · ${esc(finding.where)} · raised by ${esc(finding.addedBy?.name ?? finding.raisedBy.join(", "))}</p>
     <p><b>${evidence.kind === "quoted" ? "Quoted" : "Worked out"}:</b> ${esc(evidence.kind === "quoted" ? evidence.quote : evidence.reasoning)}</p>
     <p><b>Why:</b> ${esc(finding.why)}</p>
     <p><b>Fix:</b> ${esc(finding.fix)}</p>
