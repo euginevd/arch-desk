@@ -19,6 +19,14 @@ export interface Given {
 /** Returns the answer to hand over. Throw to fail the call. */
 export type Answers = (given: Given, call: number) => unknown;
 
+/** Reads a prompt, or an input file, the way a stand-in needs it. */
+export const givenIn = (system: string, prompt: string): Given => ({
+  system,
+  prompt,
+  part: (name) =>
+    new RegExp(`<(data-\\w+) name="${name}">\\n([^]*?)\\n</\\1>`).exec(prompt)?.[2] ?? "",
+});
+
 const textOf = (options: LanguageModelV4CallOptions, role: string) =>
   options.prompt
     .filter((message) => message.role === role)
@@ -39,10 +47,7 @@ export function answering(answers: Answers, modelId = "stand-in"): LanguageModel
     supportedUrls: {},
     doGenerate: () => Promise.reject(new Error("The stand-in only streams.")),
     doStream: async (options) => {
-      const prompt = textOf(options, "user");
-      const part = (name: string) =>
-        new RegExp(`<(data-\\w+) name="${name}">\\n([^]*?)\\n</\\1>`).exec(prompt)?.[2] ?? "";
-      const given = { system: textOf(options, "system"), prompt, part };
+      const given = givenIn(textOf(options, "system"), textOf(options, "user"));
       const answer = await answers(given, ++calls);
       const parts: LanguageModelV4StreamPart[] = [
         { type: "stream-start", warnings: [] },
