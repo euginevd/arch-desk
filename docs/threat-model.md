@@ -87,6 +87,12 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - The record, the findings and the design's SHA-256 stay. With no limit set, everything is kept.
 - **Open:** a signed evidence pack never changes, so it still holds the design. Short quotes in findings and older backups do too. The page says so.
 
+### A draft sends something private to the model
+
+- Code looks for passwords, keys and personal details in what's uploaded or typed before a draft can be sent to the model (`packages/checks/src/sensitive.ts`). Taking one out also drops the file it came in. A false alarm is logged under the person's name, without the words.
+- Words that seem meant for the AI, hidden or not, are shown to the architect who signs (`packages/checks/src/steering.ts`). They stop nothing by themselves.
+- **Open:** both find common shapes, so something unusual can get past.
+
 ### A log gives a design away
 
 - An error's own words can hold a design, because a database quotes the row it refused. The logs get only the kind of error and where it happened (`apps/api/src/safe-error.ts`).
@@ -95,7 +101,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 ### An upload is made to do harm
 
 - Each request has a size limit. Unpacked files share one 20 MB limit, and reading any file takes time in line with its length (`packages/checks/src/read-file.ts`).
-- A design is only ever read as text. The page shows Markdown with no HTML in it, and answers from the API can't load or run anything.
+- A design is read as text, except a PDF, whose pages also go to the two architects who read the diagram. The page shows Markdown with no HTML in it, and answers from the API can't load or run anything.
 
 ### A review runs away with cost or time
 

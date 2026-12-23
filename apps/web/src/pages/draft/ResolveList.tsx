@@ -76,7 +76,11 @@ export function ResolveList(props: ResolveListProps) {
                 <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
               </button>
               {open && (
-                <Item key={`${item.is} ${item.change?.after ?? ""}`} item={item} {...props} />
+                <Item
+                  key={`${item.is} ${item.change?.after ?? ""} ${item.passed?.answer ?? ""}`}
+                  item={item}
+                  {...props}
+                />
               )}
             </li>
           );
@@ -92,7 +96,7 @@ function Item({ item, draft, drafts, busy, run, onAsk }: ResolveListProps & { it
   const { rule, change, passed, example } = item;
   const [way, setWay] = useState<Way>("none");
   const [words, setWords] = useState(change?.after ?? "");
-  const [details, setDetails] = useState("");
+  const [details, setDetails] = useState(passed?.answer ?? "");
   const [to, setTo] = useState(draft.people[0]?.id ?? "");
   const settle = (how: Settle) => void run(() => drafts.settleFinding(draft.id, item.id, how));
   const ask = (said: string | null) => void run(() => drafts.fix(draft.id, item.id, said));
@@ -272,7 +276,7 @@ function Item({ item, draft, drafts, busy, run, onAsk }: ResolveListProps & { it
                     ? "Type your answer"
                     : "Add the details, or leave it empty and Desk will try"
                 }
-                value={details || (passed?.answer ?? "")}
+                value={details}
                 onChange={(event) => {
                   setDetails(event.target.value);
                 }}
@@ -282,7 +286,7 @@ function Item({ item, draft, drafts, busy, run, onAsk }: ResolveListProps & { it
                   small
                   disabled={busy || !draft.asking.open || (!!item.ask && !details.trim())}
                   onClick={() => {
-                    ask((details || (passed?.answer ?? "")).trim() || null);
+                    ask(details.trim() || null);
                   }}
                 >
                   Resolve it
