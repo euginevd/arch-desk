@@ -129,8 +129,7 @@ function Glance({ work: { designs, waiting } }: { work: Work }) {
               <small>
                 {latest.name}. {at.stageSays}
               </small>
-              {/* The three stages to a signature. Go-live testing isn't one of them. */}
-              <Strip at={at} aiSystem={false} says={false} />
+              <Strip at={at} says={false} />
             </>
           )}
         </Card>

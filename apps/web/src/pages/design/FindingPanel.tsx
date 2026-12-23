@@ -60,6 +60,8 @@ interface FindingPanelProps {
   rules: boolean;
   /** Shows its words in the design. Left out where they show already. */
   onShow?: (() => void) | undefined;
+  /** Starts a message about it. */
+  onWrite: () => void;
   onClose: () => void;
   onChanged: (says: string) => Promise<void>;
 }
@@ -73,6 +75,7 @@ export function FindingPanel({
   start,
   rules,
   onShow,
+  onWrite,
   onClose,
   onChanged,
 }: FindingPanelProps) {
@@ -212,6 +215,11 @@ export function FindingPanel({
                     {label}
                   </Button>
                 ))}
+              {may.write && (
+                <Button variant="secondary" onClick={onWrite}>
+                  {may.own ? "Write to the architect" : "Write to the team"}
+                </Button>
+              )}
             </div>
             {doing === "fixed" && open && (
               <FixedForm api={api} finding={finding} reviewId={reviewId} onDone={done} />

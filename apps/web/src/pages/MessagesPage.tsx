@@ -8,12 +8,11 @@ import {
   Skeleton,
 } from "@arch-desk/ui";
 import { ChevronRight, ListChecks } from "lucide-react";
-import { useEffect } from "react";
+import { useCallback, useState } from "react";
 import type { Message } from "../api";
 import { AgentIcon } from "../components/AgentIcon";
 import type { PageProps } from "../menu";
 import { href } from "../route";
-import { useSeen } from "../seen";
 import { useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
 import { ago, when } from "../when";
@@ -24,14 +23,22 @@ const EVERY_MS = 30_000;
 const DAY_MS = 86_400_000;
 
 /** What the agents and the architects have written to this person's teams, newest first. */
-export function MessagesPage({ api, me }: PageProps) {
-  const { data: messages, error, reload } = useLoaded(api.messages.list);
+export function MessagesPage({ api, onRead }: PageProps) {
+  // Opening the inbox reads it. What was new stays marked until the person leaves.
+  const [was, setWas] = useState<ReadonlySet<string>>(new Set());
+  const load = useCallback(async () => {
+    const list = await api.messages.list();
+    const ids = list.filter((each) => each.unread).map((each) => each.id);
+    if (ids.length) {
+      setWas((before) => new Set([...before, ...ids]));
+      // One that didn't save is only still new next time.
+      api.messages.read(ids).then(onRead, () => undefined);
+    }
+    return list;
+  }, [api, onRead]);
+  const { data: messages, error, reload } = useLoaded(load);
   usePoll(reload, messages !== null, EVERY_MS);
-  const { before, saw } = useSeen(me.email);
-  useEffect(() => {
-    if (messages?.length) saw(messages.map((each) => each.id));
-  });
-  const fresh = messages?.filter((each) => !before.has(each.id)).length ?? 0;
+  const fresh = messages?.filter((each) => was.has(each.id)).length ?? 0;
   return (
     <div className="inbox">
       <PageHeader
@@ -52,7 +59,7 @@ export function MessagesPage({ api, me }: PageProps) {
             <ul className="inbox-list">
               {list.map((each) => (
                 <li key={each.id}>
-                  <Row message={each} fresh={!before.has(each.id)} />
+                  <Row message={each} fresh={was.has(each.id)} />
                 </li>
               ))}
             </ul>
@@ -67,14 +74,17 @@ export function MessagesPage({ api, me }: PageProps) {
   );
 }
 
-/** The design, at the version and the finding it's about. */
-const link = ({ design, version, finding }: Message) =>
+/** The design, at the version and the finding it's about, or at what someone wrote on it. */
+const link = ({ id, kind, design, version, finding }: Message) =>
   href(
     "requests",
     design.id,
-    ...(version === null ? [] : [String(version)]),
-    ...(finding === null ? [] : [finding]),
+    ...(kind === "message" ? ["messages", id.replace(/^message /, "")] : where(version, finding)),
   );
+const where = (version: number | null, finding: string | null) => [
+  ...(version === null ? [] : [String(version)]),
+  ...(finding === null ? [] : [finding]),
+];
 
 /** "3 hours ago" for the last day, then the day and time. */
 const sentAt = (at: string) => (Date.now() - Date.parse(at) < DAY_MS ? ago(at) : when(at));

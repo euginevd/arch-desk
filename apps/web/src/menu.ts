@@ -42,6 +42,8 @@ export interface PageProps {
   refresh: () => Promise<void>;
   /** Opens Ask the desk with this question already asked. */
   onAsk: (question: string) => void;
+  /** They've read some messages, so the count on the menu is out of date. */
+  onRead: () => void;
 }
 
 export interface Page {

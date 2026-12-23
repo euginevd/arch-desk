@@ -99,7 +99,14 @@ describe("the review page's calls", () => {
     const { review } = createApi();
     const question = {
       ...{ id: "q", about: "why", question: null, agent: "security-architect" },
-      ...{ status: "waiting", answer: null, problem: null, askedBy: "Tom", askedAt: "now" },
+      ...{
+        status: "waiting",
+        answer: null,
+        problem: null,
+        askedBy: "Tom",
+        askedAt: "now",
+        endedAt: null,
+      },
     };
     fetched.mockResolvedValueOnce(
       answer({ questions: [question], left: 9, asking: { open: true, says: null } }),

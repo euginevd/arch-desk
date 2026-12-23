@@ -127,6 +127,7 @@ export const design = (over: Partial<ReviewedDesign> = {}): ReviewedDesign =>
         decision: { status: "draft" },
       },
     ],
+    messages: 0,
     waiting: null,
     asking: { open: true, says: null },
     review: review(),

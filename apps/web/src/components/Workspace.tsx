@@ -5,6 +5,7 @@ import type { Api, Me } from "../api";
 import { barFor, firstPage, MENU, pageFor, SETTINGS } from "../menu";
 import { href, type Route } from "../route";
 import { PORTAL_IDS, type PortalId, PORTALS, portalsOf } from "../portals";
+import { useUnread } from "../use-unread";
 import { AskDesk, AskDeskButton } from "./ask/AskDesk";
 import { starters } from "./ask/starters";
 import { useDesk } from "./ask/use-desk";
@@ -56,6 +57,10 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   };
   const desk = useDesk(api.desk, [route.page, ...route.path].join("/"), onChanged);
 
+  // A quiet count beside Messages.
+  const inbox = portal === "requester" && me.can.includes("messages.read");
+  const { unread, look: onRead } = useUnread(api.messages.unread, inbox);
+
   useEffect(() => {
     document.title = `${page?.label ?? "No page here"} · ${PORTALS[portal].name}`;
   }, [page, portal]);
@@ -78,7 +83,10 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             onAsk={me.can.includes("designs.read") ? desk.onAsk : undefined}
           />
         }
-        nav={barFor(portal, me).map(({ id, label, icon }) => ({ id, label, icon, href: href(id) }))}
+        nav={barFor(portal, me).map(({ id, label, icon }) => ({
+          ...{ id, label, icon, href: href(id) },
+          ...(id === "messages" && unread > 0 && { count: unread, counts: "unread" }),
+        }))}
         current={route.page}
         assistant={<AskDeskButton desk={desk} />}
         user={
@@ -107,6 +115,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             path={route.path}
             refresh={refresh}
             onAsk={desk.onAsk}
+            onRead={onRead}
           />
         ) : (
           <PageHeader

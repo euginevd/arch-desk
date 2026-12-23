@@ -28,7 +28,14 @@ function open(me: Me) {
   function Open() {
     const refresh = () => Promise.resolve();
     return (
-      <TestingPage api={api} me={me} path={useRoute().path} refresh={refresh} onAsk={vi.fn()} />
+      <TestingPage
+        api={api}
+        me={me}
+        path={useRoute().path}
+        refresh={refresh}
+        onAsk={vi.fn()}
+        onRead={vi.fn()}
+      />
     );
   }
   return render(<Open />);

@@ -15,7 +15,7 @@ CREATE TABLE design_messages (
   -- Sealed (vault.ts), so the server checks how long it is.
   words text NOT NULL CHECK (words <> ''),
   written_by text NOT NULL REFERENCES people (id),
-  written_at timestamptz NOT NULL DEFAULT now(),
+  written_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   FOREIGN KEY (review_id, finding_id) REFERENCES design_findings (review_id, id),
   CHECK ((review_id IS NULL) = (finding_id IS NULL))
 );

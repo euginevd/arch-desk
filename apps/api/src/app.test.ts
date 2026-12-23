@@ -71,6 +71,8 @@ describe("demo sign-in", () => {
       can: [
         "home.read",
         "messages.read",
+        "conversation.read",
+        "conversation.write",
         "designs.read",
         "designs.submit",
         "reviews.load",

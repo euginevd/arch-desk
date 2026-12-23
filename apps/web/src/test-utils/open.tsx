@@ -60,13 +60,19 @@ export function openApp(me: Me, fakes: Fakes = {}) {
     testing: {},
     models: {},
     home: { get: loading },
-    messages: { list: loading },
+    messages: { list: loading, unread: loading, read: loading },
     designs: { list: loading },
     review: { open: loading },
     decisions: { list: loading, filters: loading, exceptions: loading, trail: loading },
     agents: { teams: loading },
     rules: { standards: loading, rule: loading, setUp: loading },
     ...fakes,
+    ...(fakes.messages && {
+      messages: { unread: loading, read: loading, ...fakes.messages },
+    }),
+    ...(fakes.review && {
+      review: { messages: () => Promise.resolve([]), readMessages: loading, ...fakes.review },
+    }),
     settings: {
       ...{ retention: loading, security: loading, audit: loading, auditFilters: loading },
       ...fakes.settings,

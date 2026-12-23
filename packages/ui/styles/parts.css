@@ -72,6 +72,18 @@
   font-weight: 500;
 }
 
+.nav-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--acc-tint);
+  color: var(--acc-d);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+
 /* The page scrolls sideways inside the menu, so its focus ring sits inside too. */
 .topnav a:focus-visible {
   outline-offset: -2px;
