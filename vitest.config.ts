@@ -26,6 +26,8 @@ const screens = (name: string, root: string) => ({
 
 export default defineConfig({
   test: {
+    // The server logs a line for each change. Only a failed test's are worth reading.
+    silent: "passed-only",
     projects: [
       node("engine", "packages/engine"),
       node("schemas", "packages/schemas"),

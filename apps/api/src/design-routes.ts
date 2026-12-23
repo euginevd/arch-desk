@@ -132,6 +132,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
   /** What the person hears back: accepted, or what to add. */
   async function received(c: WorkContext, saved: { id: string; version: number }) {
     const { orgId } = c.get("worker");
+    c.set("madeDesign", saved.id);
     const at = await store.version(orgId, saved.id, saved.version);
     if (!at) throw new Error("The design wasn't saved");
     if (at.missing.length) {

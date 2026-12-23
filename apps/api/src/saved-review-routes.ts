@@ -81,6 +81,7 @@ export function savedReviewRoutes(on: On, deps: WorkDeps) {
         isNew: { teamId: team, aiSystem, name },
         separate,
       });
+      c.set("madeDesign", loaded.id);
       return c.json(loaded, 201);
     }),
   );

@@ -829,7 +829,12 @@ export function designs(db: Db) {
         );
         if (!rows[0]) throw new Error("The review wasn't saved");
         const review = toReview(rows[0]);
-        await enqueue(tx, { orgId, kind: DESIGN_REVIEW, ref: review.id });
+        await enqueue(tx, {
+          orgId,
+          kind: DESIGN_REVIEW,
+          ref: review.id,
+          traceId: at.design.traceId,
+        });
         return review;
       }),
 

@@ -189,10 +189,25 @@ describe("Home for the other roles", () => {
       riskAudit: null,
       administrator: {
         people: expect.any(Number) as number,
-        engine: { running: false, hasModel: false },
+        // Nothing has run here yet, so there's nothing to measure, and it says so.
+        speed: {
+          needs: 3,
+          days: 90,
+          signed: { count: 0, averageHours: null },
+          drafts: { count: 0, averageMinutes: null, inTime: 0, target: 30 },
+        },
+        accuracy: { above: 5, scored: 5, agents: 5 },
+        uptime: { percent: null, since: null, days: 30 },
+        alerts: [],
+        engine: { running: false, hasModel: false, uptime: { percent: null, since: null } },
+        model: {
+          names: [expect.any(String)],
+          tested: true,
+          untested: expect.any(Array) as string[],
+        },
         rules: null,
         inUse: { number: 3, publishedAt: expect.any(String) as string },
-        budget: null,
+        signIn: { failedToday: 0 },
         // Counts and ids, never a design's words.
         changes: expect.any(Array) as unknown[],
       },

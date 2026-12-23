@@ -14,6 +14,7 @@ import {
 } from "@arch-desk/assurance";
 import type { LanguageModel } from "@arch-desk/engine";
 import type { Db } from "./db.ts";
+import { failureOf, type Log, log as writeLog, traceFromId } from "./log.ts";
 import type { JobContext, JobHandler, Loop } from "./loop.ts";
 import { createLoop } from "./loop.ts";
 import { type Prepared, type Prepare, Refused } from "./prepare.ts";
@@ -40,7 +41,7 @@ export interface GoLiveOptions {
   writer?: EngineWriter | null;
   /** How often to look for the stop button, in milliseconds. */
   pollMs?: number;
-  log?: (message: string) => void;
+  log?: Log;
 }
 
 export interface RunnerOptions extends GoLiveOptions {
@@ -66,13 +67,19 @@ interface PhaseEnd {
   decision?: string;
 }
 
+/** The reason when a person stopped it. Every other stop is a limit. */
+const STOPPED_BY_PERSON = "Stopped from the desk.";
+/** Why a phase that didn't finish is an administrator's to look at, or undefined when it isn't. */
+const troubleOf = (outcome: { status: string; reason?: string }) =>
+  outcome.status === "failed"
+    ? ("failed" as const)
+    : outcome.status === "stopped" && outcome.reason !== STOPPED_BY_PERSON
+      ? ("limit" as const)
+      : undefined;
+
 export function goLiveReview(opts: GoLiveOptions): JobHandler {
   const pollMs = opts.pollMs ?? 1000;
-  const log =
-    opts.log ??
-    ((message: string) => {
-      console.log(message);
-    });
+  const log = opts.log ?? writeLog;
 
   /** Saves how the phase ended, its last event and the job's own end together, or none of it. */
   const end = (
@@ -80,11 +87,12 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
     review: Review,
     last: PhaseEnd,
     save: (data: Reviews) => Promise<void>,
+    trouble?: "failed" | "limit",
   ) =>
     job.finish(
       last.status === "stopped" || last.status === "failed"
-        ? { status: last.status, error: last.reason }
-        : { status: "done" },
+        ? { status: last.status, error: last.reason, trouble }
+        : { status: "done", trouble },
       async (tx) => {
         const data = reviews(tx);
         await save(data);
@@ -110,9 +118,12 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
       const reason =
         error instanceof Refused ? error.message : "The review couldn't read its sources.";
       if (!(error instanceof Refused)) {
-        log(
-          `Review ${review.id} couldn't start: ${error instanceof Error ? error.message : String(error)}`,
-        );
+        log("review-no-sources", {
+          trace: traceFromId(review.id),
+          org: review.orgId,
+          ref: review.id,
+          ...failureOf(error),
+        });
       }
       if (job.signal.aborted) throw error;
       await job.finish({ status: "failed", error: reason }, (tx) =>
@@ -210,8 +221,13 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
           outcome.status === "stopped" || outcome.status === "failed"
             ? `The fixer didn't finish: ${outcome.reason}`
             : "The fixer didn't finish.";
-        await end(job, review, { status: "waiting_for_sign_off", reason }, (tx) =>
-          tx.proposed(review, { tokens: review.tokens + outcome.tokens, reason, proposals: [] }),
+        await end(
+          job,
+          review,
+          { status: "waiting_for_sign_off", reason },
+          (tx) =>
+            tx.proposed(review, { tokens: review.tokens + outcome.tokens, reason, proposals: [] }),
+          troubleOf(outcome),
         );
       } else if (outcome.status === "planned") {
         await end(job, review, { status: "waiting_for_plan" }, (tx) =>
@@ -242,8 +258,12 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
         );
       } else {
         const { status, reason, tokens } = outcome;
-        await end(job, review, { status, reason }, (tx) =>
-          tx.finish(review.id, { status, reason, tokens }),
+        await end(
+          job,
+          review,
+          { status, reason },
+          (tx) => tx.finish(review.id, { status, reason, tokens }),
+          troubleOf(outcome),
         );
       }
     } finally {
@@ -271,16 +291,22 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
       reason: string | null,
       summary: string | null,
       results: Parameters<Reviews["retested"]>[1]["results"],
+      trouble?: "failed" | "limit",
     ) => {
       const why = reason ? { reason } : {};
-      await end(job, review, { status: "waiting_for_sign_off", ...why }, (tx) =>
-        tx.retested(review, {
-          tokens: review.tokens + tokens,
-          ...why,
-          all,
-          summary,
-          results,
-        }),
+      await end(
+        job,
+        review,
+        { status: "waiting_for_sign_off", ...why },
+        (tx) =>
+          tx.retested(review, {
+            tokens: review.tokens + tokens,
+            ...why,
+            all,
+            summary,
+            results,
+          }),
+        trouble,
       );
     };
     if (!sources.target) {
@@ -330,7 +356,8 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
         })),
       );
     } else {
-      await back(outcome.tokens, `The retest didn't finish: ${outcome.reason}`, null, []);
+      const reason = `The retest didn't finish: ${outcome.reason}`;
+      await back(outcome.tokens, reason, null, [], troubleOf(outcome));
     }
   }
 
@@ -365,12 +392,17 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
     const reason =
       outcome.status === "mapped" ? null : `The compliance mapper didn't finish: ${outcome.reason}`;
     const why = reason ? { reason } : {};
-    await end(job, review, { status: "waiting_for_sign_off", ...why }, (tx) =>
-      tx.mapped(review, {
-        tokens: review.tokens + outcome.tokens,
-        ...why,
-        mappings: outcome.status === "mapped" ? outcome.mappings : null,
-      }),
+    await end(
+      job,
+      review,
+      { status: "waiting_for_sign_off", ...why },
+      (tx) =>
+        tx.mapped(review, {
+          tokens: review.tokens + outcome.tokens,
+          ...why,
+          mappings: outcome.status === "mapped" ? outcome.mappings : null,
+        }),
+      troubleOf(outcome),
     );
   }
 

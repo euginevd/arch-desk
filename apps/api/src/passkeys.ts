@@ -12,6 +12,7 @@ import { z } from "zod";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
 import type { Worker } from "./roles.ts";
+import { recordSignInFailure } from "./sign-in-failures.ts";
 import { fresh, type On, stale, type WorkContext, type WorkEnv } from "./work.ts";
 import { findWorker } from "./workers.ts";
 
@@ -288,6 +289,7 @@ export function publicPasskeyRoutes({ routes, config, db, signIn }: Options) {
     const person = stored ? await findWorker(db, stored.person_id) : null;
     if (!stored || !person) {
       await keys.audit({ orgId: null, actorId: null }, "auth.sign_in.refused", { why: "unknown" });
+      await recordSignInFailure(db, { orgId: null, method: "passkey" });
       return failed(c);
     }
     try {
@@ -309,6 +311,7 @@ export function publicPasskeyRoutes({ routes, config, db, signIn }: Options) {
     } catch {
       const who = { orgId: person.orgId, actorId: person.id };
       await keys.audit(who, "auth.sign_in.refused", { why: "check" });
+      await recordSignInFailure(db, { orgId: person.orgId, method: "passkey" });
       return failed(c);
     }
     await keys.audit({ orgId: person.orgId, actorId: person.id }, "auth.sign_in", {

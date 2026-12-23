@@ -23,6 +23,7 @@ import * as made from "./demo-data.ts";
 import { DESIGN_REVIEW, designs, type Draft, sha256, type Submission } from "./designs.ts";
 import type { FileStore } from "./files.ts";
 import { cancel } from "./jobs.ts";
+import { log } from "./log.ts";
 import { people } from "./people.ts";
 import { rules } from "./rules.ts";
 import { DEMO_ORG, OLD_DEMO_ORG, seedDemo } from "./seed.ts";
@@ -65,7 +66,7 @@ export async function startDemo(
   }
   if (!config.SEED_DEMO) return;
   await seedDemo(db);
-  if (await loadDemoWork(db, files)) console.log("Loaded the demo's made-up designs");
+  if (await loadDemoWork(db, files)) log("demo-loaded");
 }
 
 /**

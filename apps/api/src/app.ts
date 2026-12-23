@@ -1,14 +1,17 @@
 import { Hono } from "hono";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
+import { routePath } from "hono/route";
 import { secureHeaders } from "hono/secure-headers";
 import { WORK } from "./audiences.ts";
 import type { Config } from "./config.ts";
 import { sealerFrom } from "./crypto.ts";
 import type { Db } from "./db.ts";
 import { type FileStore, folderStore } from "./files.ts";
+import { failureOf, log } from "./log.ts";
+import { metrics } from "./metrics.ts";
 import { type GitHub, githubFrom, gitHubWeb, publicGitHub } from "./github.ts";
-import { noEngine } from "./jobs.ts";
+import { engineStatus, noEngine } from "./jobs.ts";
 import { preparer } from "./prepare.ts";
 import { reviews } from "./reviews.ts";
 import { rules } from "./rules.ts";
@@ -73,12 +76,25 @@ export function createApp(
       return c.json({ ok: false, error: "The database isn't answering." }, 503);
     }
   });
+  // Whether it can take work now. The server is still useful with no engine: people can read and
+  // sign. So only the database makes it not ready, and the answer says how the engine is.
+  app.get("/api/ready", async (c) => {
+    try {
+      const { running, hasModel } = await engineStatus(db);
+      const engine = hasModel ? "running" : running ? "no-model" : "not-running";
+      return c.json({ ok: true, database: "answering", engine });
+    } catch {
+      return c.json({ ok: false, database: "not-answering", engine: "unknown" }, 503);
+    }
+  });
+  metrics(app, config, db);
   app.route(WORK.prefix, workRoutes(config, workDeps(config, db, runner, github, files)).routes);
   app.notFound((c) => c.json({ error: "Not found." }, 404));
   app.onError((error, c) => {
     // A refusal the middleware raised (such as a cross-site post) keeps its own status.
     if (error instanceof HTTPException) return error.getResponse();
-    console.error("Request failed", error);
+    // The pattern, not the address: an address can hold what someone typed.
+    log("request-failed", { method: c.req.method, route: routePath(c), ...failureOf(error) });
     return c.json({ error: "Something went wrong." }, 500);
   });
   return app;

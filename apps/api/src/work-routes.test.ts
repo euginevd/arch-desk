@@ -137,6 +137,7 @@ describe("the five roles", () => {
   // Written out from docs/security.md 2, not read from the code, so a change has to be made twice.
   const ALLOWED: Record<string, Role[]> = {
     "GET /home": [...ROLES],
+    "POST /alerts/:id/handled": ["administrator"],
     "GET /designs": ["project_team", "named_architect"],
     "POST /designs": ["project_team"],
     "GET /designs/:id": ["project_team", "named_architect"],
