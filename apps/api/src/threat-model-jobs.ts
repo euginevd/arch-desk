@@ -147,6 +147,60 @@ export function threatModelJobs(db: Db, terms: Pick<ProviderTerms, "stop"> = ASK
   };
 }
 
+/** Keeps a finished one that was asked for, with its page. One stopped in the meantime stays so. */
+export async function keepThreatModel(
+  tx: Db,
+  done: {
+    id: string;
+    orgId: string;
+    reviewId: string;
+    askedBy: string;
+    design: { id: string; name: string; version: number; sha256: string };
+    model: ThreatModel;
+    writtenBy: string;
+    ranOn: string;
+  },
+): Promise<void> {
+  const { id, orgId, reviewId, askedBy, design, model, writtenBy, ranOn } = done;
+  const body = JSON.stringify(model);
+  const writtenAt = new Date().toISOString();
+  // Held, so it's either finished before the decision and locked with it, or after.
+  await tx.query("SELECT 1 FROM design_reviews WHERE id = $1 FOR NO KEY UPDATE", [reviewId]);
+  const { rows: decided } = await tx.query<{ id: string }>(
+    "SELECT id FROM decision_records WHERE review_id = $1 AND status <> 'draft'",
+    [reviewId],
+  );
+  const after = decided[0]?.id ?? null;
+  const page = buildThreatModelPage(
+    {
+      ...{ id, designId: design.id, version: design.version, model, sha256: sha256(body) },
+      ...{ writtenBy, ranOn, askedBy, writtenAt },
+    },
+    design,
+    after,
+  );
+  const { rows: written } = await tx.query(
+    `UPDATE threat_models
+        SET status = 'done', body = $2, sha256 = $3, html = $4, agent = $5, model = $6,
+            ended_at = $7
+      WHERE id = $1 AND status = 'waiting' RETURNING id`,
+    [id, secret(body), sha256(body), secret(page), writtenBy, ranOn, writtenAt],
+  );
+  if (!written.length) return;
+  if (after) await workedOn(tx, after, writtenBy);
+  await tx.query(
+    `INSERT INTO audit_log (actor_id, org_id, action, detail)
+     VALUES (NULL, $1, 'threat-model.write', $2::jsonb)`,
+    [
+      orgId,
+      JSON.stringify({
+        ...{ threatModel: id, design: design.id, version: design.version, agent: writtenBy },
+        ...{ threats: model.threats.length, sha256: sha256(body) },
+      }),
+    ],
+  );
+}
+
 /** Writes one threat model. A try that fails is made once more, like a review's own steps. */
 export function threatModelWriter(opts: {
   modelsFor: (choice: ModelChoice, scores: readonly Score[]) => (agent: Agent) => LanguageModel;
@@ -247,56 +301,18 @@ export function threatModelWriter(opts: {
         agent: string;
         ranOn: string;
       };
-      const body = JSON.stringify(saved.model);
-      const writtenAt = new Date().toISOString();
-      await context.finish({ status: "done" }, async (tx) => {
-        // Held, so it's either finished before the decision and locked with it, or after.
-        await tx.query("SELECT 1 FROM design_reviews WHERE id = $1 FOR NO KEY UPDATE", [review.id]);
-        const { rows: decided } = await tx.query<{ id: string }>(
-          "SELECT id FROM decision_records WHERE review_id = $1 AND status <> 'draft'",
-          [review.id],
-        );
-        const after = decided[0]?.id ?? null;
-        const page = buildThreatModelPage(
-          {
-            id: job.ref,
-            designId: at.design.id,
+      await context.finish({ status: "done" }, (tx) =>
+        keepThreatModel(tx, {
+          ...{ id: job.ref, orgId: job.orgId, reviewId: review.id, askedBy: asked.by },
+          design: {
+            id: at.design.id,
+            name: at.design.name,
             version: at.version,
-            model: saved.model,
-            sha256: sha256(body),
-            writtenBy: saved.agent,
-            ranOn: saved.ranOn,
-            askedBy: asked.by,
-            writtenAt,
+            sha256: at.sha256,
           },
-          { name: at.design.name, sha256: at.sha256 },
-          after,
-        );
-        const { rows: written } = await tx.query(
-          `UPDATE threat_models
-              SET status = 'done', body = $2, sha256 = $3, html = $4, agent = $5, model = $6,
-                  ended_at = $7
-            WHERE id = $1 AND status = 'waiting' RETURNING id`,
-          [job.ref, secret(body), sha256(body), secret(page), saved.agent, saved.ranOn, writtenAt],
-        );
-        if (!written.length) return;
-        if (after) await workedOn(tx, after, saved.agent);
-        await tx.query(
-          `INSERT INTO audit_log (actor_id, org_id, action, detail)
-           VALUES (NULL, $1, 'threat-model.write', $2::jsonb)`,
-          [
-            job.orgId,
-            JSON.stringify({
-              threatModel: job.ref,
-              design: at.design.id,
-              version: at.version,
-              agent: saved.agent,
-              threats: saved.model.threats.length,
-              sha256: sha256(body),
-            }),
-          ],
-        );
-      });
+          ...{ model: saved.model, writtenBy: saved.agent, ranOn: saved.ranOn },
+        }),
+      );
     },
     async failed(tx, job) {
       await fail(tx, job.ref, COULD_NOT);

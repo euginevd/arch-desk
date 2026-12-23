@@ -104,6 +104,7 @@ export const threatModel = (
 ): NonNullable<ThreatModels["kept"]> => ({
   id: "TM-0001",
   writtenBy: "security-architect@1.2.0",
+  ranOn: "claude-haiku-5-5",
   askedBy: "Alex Reid",
   writtenAt: "2026-12-20T02:00:00.000Z",
   lockedWith: null,
@@ -128,6 +129,7 @@ export const threatModel = (
     {
       id: "T-01",
       title: "Text in a case changes what the model does",
+      at: ["B1", "D1"],
       where: "The edge of the model",
       quote: QUOTE,
       how: "A note has an instruction in it, and the model follows it.",
@@ -145,6 +147,7 @@ export const threatModel = (
     {
       id: "T-02",
       title: "Someone reads names in the logs",
+      at: ["A1"],
       where: "Customer names",
       quote: QUOTE,
       how: "The log keeps the whole request.",

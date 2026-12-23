@@ -1,6 +1,12 @@
 // The security architect's second job, with a stand-in for its model: what code checks, how it
 // works out a level, and that the design review it was scored on hasn't moved.
-import { type Agent, ASI_IDS, MAESTRO_LAYERS, OWASP_AGENTIC } from "@arch-desk/engine";
+import {
+  type Agent,
+  ASI_IDS,
+  type LanguageModel,
+  MAESTRO_LAYERS,
+  OWASP_AGENTIC,
+} from "@arch-desk/engine";
 import { type Finding, type Level, LEVELS, type Rule } from "@arch-desk/schemas";
 import * as good from "@arch-desk/schemas/samples";
 import { describe, expect, it } from "vitest";
@@ -10,6 +16,7 @@ import {
   gate,
   hasScore,
   modelThreats,
+  reviewPart,
   type ReviewedDesign,
   scoreFor,
   SCORES,
@@ -20,7 +27,15 @@ import {
   threatModelSchema,
   threatsIn,
 } from "./index.ts";
-import { type Answers, answering, givenIn, threatModelFor } from "./testing.ts";
+import {
+  type Answers,
+  answering,
+  givenIn,
+  handedIn,
+  nothingWrong,
+  ruleIds,
+  threatModelFor,
+} from "./testing.ts";
 
 const RULE: Rule = {
   id: "STD-901",
@@ -85,6 +100,33 @@ describe("the design review it was scored on", () => {
     expect(current.system).not.toMatch(/threat model/i);
     const { limits, model, reads, tools } = scored;
     expect(current).toMatchObject({ limits, model, reads, tools });
+  });
+
+  it("sends the model exactly the same call when it reviews a design", async () => {
+    const calls = async (reviewer: Agent) => {
+      const sent: unknown[] = [];
+      const model = answering((given) => handedIn(nothingWrong, ruleIds(given))) as {
+        doStream: (options: object) => unknown;
+      };
+      const heard = {
+        ...model,
+        doStream: (options: object) => {
+          // What differs is this run's own: how it's stopped, and the marks round the data.
+          const words = JSON.stringify({ ...options, abortSignal: undefined });
+          sent.push(JSON.parse(words.replaceAll(/data-\w+/g, "data")));
+          return model.doStream(options);
+        },
+      } as unknown as LanguageModel;
+      const run = await reviewPart({
+        ...{ agent: reviewer, name: "security-architect", design, rules: [RULE] },
+        ...{ focus: "Where the data goes.", model: heard },
+      });
+      expect(run.ok).toBe(true);
+      return sent;
+    };
+    const now = await calls(current);
+    expect(now.length).toBeGreaterThan(0);
+    expect(now).toEqual(await calls(scored));
   });
 
   it("keeps its score, and loses it the moment anything the review runs on changes", () => {

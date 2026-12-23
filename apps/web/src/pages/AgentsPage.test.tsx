@@ -61,7 +61,7 @@ describe("Agents", () => {
     expect(await row(/^Chief architect/)).toHaveTextContent("Passes");
     const domain = await row(/^Domain architect/);
     expect(domain).toHaveTextContent("85%17 of 20");
-    expect(domain).toHaveTextContent("Misses itFell since 1.0.0");
+    expect(domain).toHaveTextContent("Misses itScored as version 1.0.9Fell since 1.0.0");
     expect(await row(/^Security architect/)).toHaveTextContent("Not scored yet on A model.");
   });
 

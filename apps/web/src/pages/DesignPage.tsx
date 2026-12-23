@@ -29,10 +29,11 @@ import { Messages } from "./design/Messages";
 import { MissDialog, Misses } from "./design/Misses";
 import { NewVersion } from "./design/NewVersion";
 import { SignForm } from "./design/SignForm";
+import { hasThreats, Threats } from "./design/ThreatModel";
 import { useDesign } from "./design/use-design";
 import { mayDo, now, progress, sameFinding } from "./design/words";
 
-type Tab = "findings" | "design" | "agents" | "messages" | "history";
+type Tab = "findings" | "threats" | "design" | "agents" | "messages" | "history";
 
 /** What's worth seeing first, until the person picks a tab. */
 function firstTab({ review }: ReviewedDesign): Tab {
@@ -88,7 +89,9 @@ function OneVersion({ api, me, id, version, linked, base, onAsk }: OneVersionPro
     setFollow(null);
     setOpened({ finding: named });
   }
-  const tab = picked ?? (page ? firstTab(page) : "findings");
+  // The threats' tab can go, when nobody can start one any more.
+  const gone = picked === "threats" && page !== null && !hasThreats(page);
+  const tab = (gone ? null : picked) ?? (page ? firstTab(page) : "findings");
 
   const section = tab === "design" ? opened?.finding.section : null;
   useEffect(() => {
@@ -164,8 +167,13 @@ function OneVersion({ api, me, id, version, linked, base, onAsk }: OneVersionPro
     ["drafted", "sent-back", "signed"].includes(review?.status ?? "");
   const found = review?.findings.length ?? 0;
   const messages = saidOn(page);
+  const threats = hasThreats(page);
+  const modelled = page.threatModel?.kept?.threats.length ?? 0;
   const tabs: { id: Tab; label: string }[] = [
     { id: "findings", label: found ? `Findings ${String(found)}` : "Findings" },
+    ...(threats
+      ? [{ id: "threats" as const, label: modelled ? `Threats ${String(modelled)}` : "Threats" }]
+      : []),
     { id: "design", label: "Design" },
     { id: "agents", label: "Agents' work" },
     { id: "messages", label: messages ? `Messages ${String(messages)}` : "Messages" },
@@ -256,6 +264,7 @@ function OneVersion({ api, me, id, version, linked, base, onAsk }: OneVersionPro
                   {review && <Misses misses={review.misses} />}
                 </>
               )}
+              {tab === "threats" && <Threats api={api} page={page} onAsked={done} />}
               {tab === "design" && <DesignText page={page} open={finding ?? null} onOpen={open} />}
               {tab === "agents" && <AgentLanes page={page} onOpen={open} />}
               {tab === "messages" && (

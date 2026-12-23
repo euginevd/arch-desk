@@ -145,6 +145,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
 
   // The demo
   "demo.load": () => "Loaded the demo's made-up designs",
+  "demo.load-threats": () => "Loaded the demo's made-up threat model",
 
   // Designs and decisions
   "design.submit": (d) => `Sent in design ${text(d.design)}, version ${text(d.version)}`,
@@ -233,7 +234,17 @@ export const AUDIT_PAGE = 50;
 
 /** The log in four parts, so it can be filtered. Each action is in one, by how it starts. */
 export const AUDIT_KINDS = {
-  work: ["design.", "review.", "finding.", "miss.", "exception.", "decision.", "desk.", "system."],
+  work: [
+    "threat-model.",
+    "design.",
+    "review.",
+    "finding.",
+    "miss.",
+    "exception.",
+    "decision.",
+    "desk.",
+    "system.",
+  ],
   rules: ["rules."],
   settings: ["workspace.", "module.", "person.", "team.", "models.", "alert.", "demo."],
   "sign-ins": ["auth."],

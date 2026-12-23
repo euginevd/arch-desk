@@ -88,13 +88,20 @@ function parts(model: ThreatModel, top: 2 | 3): string {
   }`;
 }
 
+/** The demo's own, which no model wrote (NO_MODEL in demo.ts). */
+const madeUp = (kept: Pick<KeptThreatModel, "ranOn">) => kept.ranOn.startsWith("Made up");
+
 const facts = (kept: Omit<KeptThreatModel, "decision" | "designId" | "version">) => `
   <dl>
     <dt>Threat model</dt><dd>${esc(kept.id)}, asked for by ${esc(kept.askedBy)}</dd>
-    <dt>Written by</dt><dd>${esc(kept.writtenBy)} on ${esc(kept.ranOn)}, ${esc(day(kept.writtenAt))}</dd>
+    <dt>Written by</dt><dd>${esc(kept.writtenBy)}${madeUp(kept) ? "" : ` on ${esc(kept.ranOn)}`}, ${esc(day(kept.writtenAt))}</dd>
     <dt>SHA-256</dt><dd><code>${esc(kept.sha256)}</code></dd>
   </dl>
-  <p class="small">An agent wrote this. It hasn't been scored for accuracy at this job yet, so a person checks it.</p>`;
+  <p class="small">${
+    madeUp(kept)
+      ? `${esc(kept.ranOn)}. No model wrote this.`
+      : "An agent wrote this. It hasn't been scored for accuracy at this job yet, so a person checks it."
+  }</p>`;
 
 /** The section of a decision's evidence pack. */
 export const threatModelSection = (kept: KeptThreatModel | null): string => `

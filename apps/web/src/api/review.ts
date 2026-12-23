@@ -140,7 +140,9 @@ export type DesignPart = z.infer<typeof PartSchema>;
 const ThreatSchema = z.object({
   id: z.string(),
   title: z.string(),
-  /** The names of the parts of the design it's about. */
+  /** The ids of the assets, boundaries and flows it's about. */
+  at: z.array(z.string()),
+  /** The same, by name. */
   where: z.string(),
   quote: z.string(),
   how: z.string(),
@@ -168,6 +170,8 @@ export type ModelledThreat = z.infer<typeof ThreatSchema>;
 const KeptThreatModelSchema = z.object({
   id: z.string(),
   writtenBy: z.string(),
+  /** The AI model that answered. */
+  ranOn: z.string(),
   askedBy: z.string(),
   writtenAt: z.string(),
   /** The decision it was locked with. */

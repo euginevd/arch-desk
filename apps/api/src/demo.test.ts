@@ -1,11 +1,12 @@
 // The demo (#99): what stops it opening a real install, and the made-up work it loads.
 import { quoteIsIn } from "@arch-desk/checks";
+import { type ReviewedDesign, textFor, threatModelSchema } from "@arch-desk/architecture";
 import { FindingSchema, RuleSchema } from "@arch-desk/schemas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
-import { DEMO_RULES } from "./demo-data.ts";
-import { loadDemoWork, NO_MODEL, startDemo } from "./demo.ts";
+import { CLAIM_PHOTOS, DEMO_RULES } from "./demo-data.ts";
+import { loadDemoThreats, loadDemoWork, NO_MODEL, startDemo } from "./demo.ts";
 import { designs, type DesignSummary } from "./designs.ts";
 import { enrol } from "./enrol.ts";
 import { memoryStore } from "./files.ts";
@@ -17,6 +18,7 @@ import { OLD_DEMO_ORG, seedDemo } from "./seed.ts";
 import { pglite, testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 import { workCaller } from "./testing-work.ts";
+import { threatModels } from "./threat-models.ts";
 
 const ORG = "health-assist";
 const BASE = {
@@ -267,5 +269,78 @@ describe("the demo's data", () => {
     await db.query("DELETE FROM person_roles WHERE person_id = 'p-priya'");
     expect(await loadDemoWork(db, memoryStore())).toBe(false);
     expect(await count("designs")).toBe(0);
+  });
+
+  describe("its threat model", () => {
+    const photos = async () =>
+      (
+        await db.query<{ id: string }>("SELECT id FROM designs WHERE name = $1", [
+          CLAIM_PHOTOS.name,
+        ])
+      ).rows;
+    const kept = async (id = "") => threatModels(db).current(ORG, id, 1);
+
+    it("is on the design that waits for a signature, made up, and quotes what it could read", async () => {
+      await load();
+      const id = (await photos())[0]?.id ?? "";
+      const model = await kept(id);
+      expect(model).toMatchObject({ askedBy: "Alex Reid", ranOn: NO_MODEL, decision: null });
+      expect(model?.model.threats.map((each) => each.level)).toEqual([
+        "high",
+        "medium",
+        "medium",
+        "low",
+      ]);
+      const at = await designs(db).version(ORG, id, 1);
+      if (!at) throw new Error("There's no such version");
+      const given = threatModelSchema({
+        text: textFor("security-architect", { ...at, id, name: at.design.name } as ReviewedDesign),
+        ...{ rules: [], findings: [] },
+      });
+      expect(given.safeParse(CLAIM_PHOTOS.threats).error?.issues ?? []).toEqual([]);
+      const log = (await workCaller(db)("p-sam", "GET", "/audit")).text;
+      expect(log).toContain("Loaded the demo's made-up threat model");
+    });
+
+    it("comes once to a demo loaded before there were any, and joins what's signed as its own record", async () => {
+      await loadDemoWork(db, memoryStore());
+      const id = (await photos())[0]?.id ?? "";
+      expect(await kept(id)).toBeNull();
+      const call = workCaller(db);
+      type Page = { decision: { id: string; says: { result: string; conditions: unknown[] } } };
+      const { decision } = (await call<Page>("p-alex", "GET", `/designs/${id}`)).body;
+      const signed = await call("p-alex", "POST", `/decisions/${decision.id}/decide`, {
+        result: decision.says.result,
+        conditions: decision.says.conditions,
+        reasons: "It does its job.",
+      });
+      expect(signed.status).toBe(200);
+      await load();
+      expect(await kept(id)).toMatchObject({ decision: null });
+      await load();
+      expect(await count("threat_models")).toBe(1);
+    });
+
+    it("leaves alone a design a person sent in, and one with other words", async () => {
+      await loadDemoWork(db, memoryStore());
+      // As if it ran on a real model: the review isn't the demo's.
+      const id = (await photos())[0]?.id ?? "";
+      const { rows } = await db.query<{ id: string }>(
+        "SELECT id FROM design_reviews WHERE design_id = $1",
+        [id],
+      );
+      const review = await designs(db).review(ORG, rows[0]?.id ?? "");
+      if (!review) throw new Error("There's no review");
+      await db.query("UPDATE design_reviews SET tasks = $2::jsonb WHERE id = $1", [
+        review.id,
+        JSON.stringify(review.tasks.map((task) => ({ ...task, model: "a-real-model" }))),
+      ]);
+      expect(await loadDemoThreats(db)).toBe(false);
+      await db.query("UPDATE designs SET name = 'Another reader' WHERE name = $1", [
+        CLAIM_PHOTOS.name,
+      ]);
+      expect(await loadDemoThreats(db)).toBe(false);
+      expect(await count("threat_models")).toBe(0);
+    });
   });
 });

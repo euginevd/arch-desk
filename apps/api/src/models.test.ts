@@ -109,6 +109,7 @@ describe("the Agents page", () => {
         ]) as unknown[],
         tools: [],
         reads: expect.any(Array) as string[],
+        jobs: expect.any(Array) as string[],
         limits: architect("security-architect").limits,
       },
     });
