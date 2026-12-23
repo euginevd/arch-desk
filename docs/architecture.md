@@ -177,7 +177,7 @@ How that works:
 - **Read only:** the skill never changes the rules. The person's own access may allow more, so the repo's owner still controls who can change a rule.
 - **Agents stay offline:** plain code gets the rules before any agent starts. Codex asks before it goes online, and a folder avoids that.
 
-**In the web app,** once for the whole organisation, from a Git repo only. The server's side of these steps is today's, and the screens are new:
+**In the web app,** once for the whole organisation, from a Git repo only. It's built:
 
 1. An administrator opens Settings, then Rules connection, and enters the repo and the branch.
 2. They give arch-desk read-only access to that one repo. On GitHub that's an app that can only read files, and a private repo works the same way. A public repo needs no access at all. The app's key is a secret ([Security 1](security.md#1-assets)).
@@ -187,7 +187,7 @@ How that works:
 **With no rules connected:**
 
 - **In a coding agent:** the review doesn't start. The skill says so and offers `connect`, with reef-architecture as the sample. Other people can use that sample once its repo is public.
-- **In the web app:** no review starts until a version is published. The demo connects to reef-architecture, the same way as any other repo.
+- **In the web app:** no review starts until a version is published. The demo starts with a few made-up rules, and its administrator can connect reef-architecture the same way as any other repo.
 
 ## 6. Models
 

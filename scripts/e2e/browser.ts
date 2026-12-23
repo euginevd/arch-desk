@@ -125,7 +125,7 @@ export async function clickThrough(web: string, log = (l: string) => console.log
     await signIn(admin, "administrator");
     const items = await admin.getByRole("navigation", { name: "Main" }).innerText();
     check(items.split(/\s*\n\s*/).join() === "Home,Agents", "an administrator's menu is their own");
-    await admin.getByRole("link", { name: "Settings" }).click();
+    await admin.getByRole("link", { name: "Settings", exact: true }).click();
     await admin.getByRole("textbox", { name: "Company name" }).fill("Harbour Health");
     await admin.getByRole("button", { name: "Save" }).click();
     await admin.locator(".who-detail", { hasText: "Harbour Health" }).waitFor();
