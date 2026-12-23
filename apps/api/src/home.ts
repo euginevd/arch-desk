@@ -1,0 +1,279 @@
+import type { Task } from "@arch-desk/schemas";
+import { agentLabel, agentName, toAdd } from "./board.ts";
+import type { Db } from "./db.ts";
+import { type DesignSummary, designs, type ExceptionView, type Handed } from "./designs.ts";
+import { register, type RegisterRow } from "./register.ts";
+import type { Worker } from "./roles.ts";
+import { teamsSeen } from "./work.ts";
+import { rules, type RulesVersionSummary } from "./rules.ts";
+
+// Home, for each role a person has (docs/experience.md 2.1). One request, so it's one moment in
+// time. A role the person doesn't have is null.
+
+/** One thing waiting on a project team. */
+export interface TeamTask {
+  kind: "add-parts" | "sent-back" | "open-findings" | "fix-asked";
+  design: { id: string; name: string };
+  /** What to do, such as "Add a diagram". */
+  title: string;
+  /** Why, in a sentence. */
+  detail: string;
+  /** Who is asking. */
+  from: string;
+  since: string;
+  days: number;
+}
+
+/** Something an agent finished lately. */
+export interface JustFinished {
+  /** Such as "security-architect", or "intake" for the check before them. */
+  agent: string;
+  label: string;
+  /** Follows the label: "finished Case summaries with 2 findings". */
+  says: string;
+  design: { id: string; name: string };
+  version: number;
+  at: string;
+}
+
+export interface Home {
+  projectTeam: { waiting: TeamTask[]; designs: DesignSummary[] } | null;
+  namedArchitect: {
+    /** Drafts this person can sign. One they submitted isn't here. */
+    toSign: DesignSummary[];
+    /** Ending within 30 days, then the ones that have ended. */
+    exceptions: ExceptionView[];
+    figures: {
+      underWay: number;
+      stuck: number;
+      exceptionsEnding: number;
+      signedThisMonth: number;
+    };
+  } | null;
+  /** Versions loaded from Git that are newer than the one in use. */
+  rulesOwner: { waiting: RulesVersionSummary[] } | null;
+  riskAudit: { newlySigned: RegisterRow[] } | null;
+  /** How the app is running comes later (#105). */
+  administrator: { ready: false; says: string } | null;
+  /** For project teams and named architects. Empty for anyone else. */
+  justFinished: JustFinished[];
+}
+
+const DAY_MS = 86_400_000;
+/** How far back "just finished" looks, and how many it shows. */
+const RECENT_DAYS = 14;
+const RECENT = 10;
+const NEWLY_SIGNED = 10;
+
+const count = (n: number, noun: string) => `${String(n)} ${noun}${n === 1 ? "" : "s"}`;
+const since = (at: string) => ({
+  since: at,
+  days: Math.max(0, Math.floor((Date.now() - Date.parse(at)) / DAY_MS)),
+});
+
+export function home(db: Db) {
+  const store = designs(db);
+
+  async function justFinished(orgId: string, teamIds?: readonly string[]): Promise<JustFinished[]> {
+    const [reviews, intake] = await Promise.all([
+      db.query<{
+        design_id: string;
+        name: string;
+        design_version: number;
+        tasks: Task[];
+        answers: Handed[];
+      }>(
+        `SELECT r.design_id, d.name, r.design_version, r.tasks, r.answers
+           FROM design_reviews r JOIN designs d ON d.id = r.design_id
+          WHERE r.org_id = $1 AND ($2::text[] IS NULL OR d.team_id = ANY($2::text[]))
+            AND r.updated_at > now() - $3 * interval '1 day'
+          ORDER BY r.updated_at DESC LIMIT 20`,
+        [orgId, teamIds ?? null, RECENT_DAYS],
+      ),
+      db.query<{
+        design_id: string;
+        name: string;
+        version: number;
+        missing: DesignSummary["missing"];
+        submitted_at: Date;
+      }>(
+        `SELECT v.design_id, d.name, v.version, v.missing, v.submitted_at
+           FROM design_versions v JOIN designs d ON d.id = v.design_id
+          WHERE v.org_id = $1 AND ($2::text[] IS NULL OR d.team_id = ANY($2::text[]))
+            AND v.missing <> '[]' AND v.submitted_at > now() - $3 * interval '1 day'
+          ORDER BY v.submitted_at DESC LIMIT $4`,
+        [orgId, teamIds ?? null, RECENT_DAYS, RECENT],
+      ),
+    ]);
+    const finished = reviews.rows.flatMap((row) =>
+      row.tasks.flatMap((task): JustFinished[] => {
+        if (task.status !== "done" || !task.finishedAt || task.step === "plan") return [];
+        const found = row.answers.find((each) => each.architect === task.step)?.found ?? 0;
+        return [
+          {
+            agent: agentName(task.agent),
+            label: agentLabel(task.agent),
+            says:
+              task.step === "join"
+                ? `drafted the decision for ${row.name}`
+                : `finished ${row.name} with ${found ? count(found, "finding") : "no findings"}`,
+            design: { id: row.design_id, name: row.name },
+            version: row.design_version,
+            at: task.finishedAt,
+          },
+        ];
+      }),
+    );
+    const checked = intake.rows.map((row): JustFinished => ({
+      agent: "intake",
+      label: "Intake check",
+      says: `sent ${row.name} back: ${toAdd(row.missing).toLowerCase()}`,
+      design: { id: row.design_id, name: row.name },
+      version: row.version,
+      at: new Date(row.submitted_at).toISOString(),
+    }));
+    return [...finished, ...checked]
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+      .slice(0, RECENT);
+  }
+
+  /** What a project team has to do next, oldest first. */
+  async function teamTasks(orgId: string, own: DesignSummary[], teamIds: string[]) {
+    // Findings the team has already said it fixed aren't waiting on it.
+    const { rows } = await db.query<{ design_id: string; n: number }>(
+      `SELECT r.design_id, count(*)::int AS n
+         FROM design_findings f
+         JOIN design_reviews r ON r.id = f.review_id AND r.status = 'drafted'
+         JOIN designs d ON d.id = r.design_id
+        WHERE r.org_id = $1 AND d.team_id = ANY($2::text[]) AND f.status = 'open'
+          AND NOT EXISTS (SELECT 1 FROM finding_claims c
+                           WHERE c.review_id = f.review_id AND c.finding_id = f.id)
+        GROUP BY r.design_id`,
+      [orgId, teamIds],
+    );
+    const tasks = own.flatMap((each): TeamTask[] => {
+      const design = { id: each.id, name: each.name };
+      if (!each.review && each.missing.length) {
+        return [
+          {
+            kind: "add-parts",
+            design,
+            title: toAdd(each.missing),
+            detail: "The review can't start without it.",
+            from: "Intake check",
+            ...since(each.since),
+          },
+        ];
+      }
+      if (each.review?.status === "sent-back") {
+        return [
+          {
+            kind: "sent-back",
+            design,
+            title: "Send a new version",
+            detail: each.openFindings
+              ? `${count(each.openFindings, "finding")} open on this version.`
+              : "The named architect sent this version back.",
+            from: "Named architect",
+            ...since(each.since),
+          },
+        ];
+      }
+      const open = rows.find((row) => row.design_id === each.id)?.n ?? 0;
+      return each.review?.status === "drafted" && open
+        ? [
+            {
+              kind: "open-findings",
+              design,
+              title: open === 1 ? "Answer the open finding" : "Answer the open findings",
+              detail: `${count(open, "finding")} open. Fix ${open === 1 ? "it" : "them"}, or ask for an exception.`,
+              from: "Chief architect",
+              ...since(each.since),
+            },
+          ]
+        : [];
+    });
+    const asked = (await store.exceptions(orgId, { teamIds })).flatMap((each): TeamTask[] =>
+      each.fixAsked && each.state !== "closed"
+        ? [
+            {
+              kind: "fix-asked",
+              design: { id: each.designId, name: each.designName },
+              title: `Fix ${each.findingId}: ${each.title}`,
+              detail:
+                each.fixAsked.note ??
+                (each.state === "ended"
+                  ? "Its exception has ended."
+                  : `Its exception ends in ${count(each.daysLeft, "day")}.`),
+              from: each.fixAsked.by,
+              ...since(each.fixAsked.at),
+            },
+          ]
+        : [],
+    );
+    return [...tasks, ...asked].sort((a, b) => Date.parse(a.since) - Date.parse(b.since));
+  }
+
+  async function architectHome(worker: Worker, all: DesignSummary[]) {
+    const { orgId } = worker;
+    const [exceptions, signed, own] = await Promise.all([
+      store.exceptions(orgId),
+      db.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM decision_records
+          WHERE org_id = $1 AND issued IS NOT NULL
+            AND date_trunc('month', decided_at AT TIME ZONE 'Australia/Sydney')
+              = date_trunc('month', now() AT TIME ZONE 'Australia/Sydney')`,
+        [orgId],
+      ),
+      db.query<{ design_id: string }>(
+        "SELECT DISTINCT design_id FROM design_versions WHERE org_id = $1 AND submitted_by = $2",
+        [orgId, worker.id],
+      ),
+    ]);
+    const mine = new Set(own.rows.map((row) => row.design_id));
+    const ending = exceptions.filter((each) => each.state === "ending");
+    return {
+      toSign: all.filter((each) => each.review?.status === "drafted" && !mine.has(each.id)),
+      exceptions: [...ending, ...exceptions.filter((each) => each.state === "ended")],
+      figures: {
+        underWay: all.filter((each) =>
+          ["queued", "running"].includes(each.review?.status ?? "none"),
+        ).length,
+        stuck: all.filter((each) => each.stuck).length,
+        exceptionsEnding: ending.length,
+        signedThisMonth: signed.rows[0]?.n ?? 0,
+      },
+    };
+  }
+
+  return async (worker: Worker): Promise<Home> => {
+    const { orgId, roles, teams } = worker;
+    const has = (role: Worker["roles"][number]) => roles.includes(role);
+    const sees = has("named_architect") || has("project_team");
+    const teamIds = teams.map((team) => team.id);
+    const all = sees ? await store.list(orgId, teamsSeen(worker)) : [];
+    const own = all.filter((each) => teamIds.includes(each.team.id));
+    const [waiting, architect, versions, signed, finished] = await Promise.all([
+      has("project_team") ? teamTasks(orgId, own, teamIds) : null,
+      has("named_architect") ? architectHome(worker, all) : null,
+      has("rules_owner") ? rules(db).versions(orgId) : null,
+      has("risk_audit") ? register(db).signed(orgId, NEWLY_SIGNED) : null,
+      sees ? justFinished(orgId, teamsSeen(worker)) : [],
+    ]);
+    const inUse = versions?.find((each) => each.status === "published")?.number ?? 0;
+    return {
+      projectTeam: waiting && { waiting, designs: own },
+      namedArchitect: architect,
+      rulesOwner: versions && {
+        waiting: versions.filter(
+          (each) => each.number > inUse && (each.status === "draft" || each.status === "broken"),
+        ),
+      },
+      riskAudit: signed && { newlySigned: signed },
+      administrator: has("administrator")
+        ? { ready: false, says: "How arch-desk is running will show here." }
+        : null,
+      justFinished: finished,
+    };
+  };
+}

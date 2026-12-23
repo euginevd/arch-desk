@@ -13,6 +13,7 @@
     "./jobs": "./src/jobs.ts",
     "./loop": "./src/loop.ts",
     "./prepare": "./src/prepare.ts",
+    "./questions": "./src/questions.ts",
     "./reviews": "./src/reviews.ts",
     "./runner": "./src/runner.ts",
     "./systems": "./src/systems.ts",

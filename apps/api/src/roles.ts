@@ -12,13 +12,19 @@ export const ROLES = [
 export type Role = (typeof ROLES)[number];
 
 export const CAN = {
+  "home.read": ROLES,
   "designs.read": ["project_team", "named_architect"],
   "designs.submit": ["project_team"],
   "reviews.carry-on": ["named_architect"],
+  "findings.claim-fixed": ["project_team"],
+  "findings.ask": ["project_team", "named_architect"],
+  "findings.mark": ["named_architect"],
   "findings.accept": ["named_architect"],
+  "decisions.edit": ["named_architect"],
   "decisions.decide": ["named_architect"],
   "decisions.read": ["named_architect", "risk_audit"],
   "exceptions.read": ["named_architect", "risk_audit"],
+  "exceptions.ask-fix": ["named_architect"],
   "rules.read": ["project_team", "named_architect", "rules_owner"],
   "rules.versions": ["rules_owner", "administrator"],
   "rules.sync": ["rules_owner", "administrator"],

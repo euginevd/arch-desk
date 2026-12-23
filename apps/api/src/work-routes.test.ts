@@ -85,9 +85,10 @@ function setUp() {
       body: form ? body : body === undefined ? undefined : JSON.stringify(body),
     });
     const text = await response.text();
+    const isJson = response.headers.get("Content-Type")?.startsWith("application/json");
     return {
       status: response.status,
-      body: (text ? JSON.parse(text) : null) as Record<string, unknown>,
+      body: (isJson ? JSON.parse(text) : null) as Record<string, unknown>,
     };
   };
   const send = (person: string, files: Record<string, string>, path = "/designs") => {
@@ -135,6 +136,7 @@ const PEOPLE: Record<Role, string> = {
 describe("the five roles", () => {
   // Written out from docs/security.md 2, not read from the code, so a change has to be made twice.
   const ALLOWED: Record<string, Role[]> = {
+    "GET /home": [...ROLES],
     "GET /designs": ["project_team", "named_architect"],
     "POST /designs": ["project_team"],
     "GET /designs/:id": ["project_team", "named_architect"],
@@ -142,10 +144,23 @@ describe("the five roles", () => {
     "POST /designs/:id/carry-on": ["named_architect"],
     "GET /decisions": ["named_architect", "risk_audit"],
     "GET /decisions/:id": ["named_architect", "risk_audit"],
+    "GET /decisions/:id/trail": ["named_architect", "risk_audit"],
+    "GET /decisions/:id/pack": ["named_architect", "risk_audit"],
+    "GET /decisions/filters": ["named_architect", "risk_audit"],
+    "GET /decisions/export": ["named_architect", "risk_audit"],
+    "PUT /decisions/:id/draft": ["named_architect"],
     "POST /decisions/:id/findings/:finding/accept": ["named_architect"],
     "POST /decisions/:id/decide": ["named_architect"],
     "GET /exceptions": ["named_architect", "risk_audit"],
     "POST /exceptions/:id/extend": ["named_architect"],
+    "POST /exceptions/:id/ask-fix": ["named_architect"],
+    "PUT /reviews/:review/findings/:finding/fixed": ["project_team"],
+    "GET /reviews/:review/findings/:finding/questions": ["project_team", "named_architect"],
+    "POST /reviews/:review/findings/:finding/questions": ["project_team", "named_architect"],
+    "PUT /reviews/:review/findings/:finding/mark": ["named_architect"],
+    "POST /reviews/:review/misses": ["named_architect"],
+    "GET /misses": ["named_architect"],
+    "GET /misses/:id/export": ["named_architect"],
     "GET /audit": ["risk_audit", "administrator"],
     "GET /rules": ["rules_owner", "administrator"],
     "PUT /rules/connection": ["administrator"],

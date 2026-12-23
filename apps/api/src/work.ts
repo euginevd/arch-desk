@@ -1,5 +1,6 @@
 import type { Context } from "hono";
-import type { z } from "zod";
+import { z } from "zod";
+import type { DesignRefused } from "./designs.ts";
 import type { Action, Worker } from "./roles.ts";
 
 // What every file of work routes shares: the signed-in person, the shape of a route, and the
@@ -27,6 +28,8 @@ export const fresh = (c: WorkContext) =>
 export const stale = (c: WorkContext) =>
   c.json({ error: "Sign in again to do this.", reason: "sign-in-again" }, 403);
 
+export const Words = (max: number) => z.string().trim().min(1).max(max);
+
 /** The body isn't right, in words for the person. */
 export class BadBody extends Error {}
 export const check = <T>(schema: z.ZodType<T>, value: unknown): T => {
@@ -36,3 +39,24 @@ export const check = <T>(schema: z.ZodType<T>, value: unknown): T => {
   throw new BadBody(`${issue?.path.join(".") || "The request"}: ${issue?.message ?? "not right"}`);
 };
 export const json = async (c: WorkContext) => (await c.req.json().catch(() => null)) as unknown;
+export const param = (c: WorkContext, name: string) => c.req.param(name) ?? "";
+
+/** Whose designs this person may open: every team's for a named architect, else only their own. */
+export const teamsSeen = (worker: Worker): string[] | undefined =>
+  worker.roles.includes("named_architect") ? undefined : worker.teams.map((team) => team.id);
+
+/** The status that goes with a refusal. */
+export function refusalStatus(reason: DesignRefused["reason"]): 403 | 404 | 409 | 429 | 503 {
+  switch (reason) {
+    case "missing":
+      return 404;
+    case "own-design":
+      return 403;
+    case "too-many":
+      return 429;
+    case "no-engine":
+      return 503;
+    default:
+      return 409;
+  }
+}

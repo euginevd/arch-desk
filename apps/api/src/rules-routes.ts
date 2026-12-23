@@ -2,7 +2,7 @@ import { z } from "zod";
 import { REPO_REF } from "./github.ts";
 import { connectRules, type RulesDeps, RulesRefused, syncRules } from "./rules.ts";
 import { RepoNameSchema } from "./system-routes.ts";
-import type { On, WorkContext } from "./work-routes.ts";
+import type { On, WorkContext } from "./work.ts";
 
 // The rules connection and its versions. Each route names what the person needs to be able to do.
 

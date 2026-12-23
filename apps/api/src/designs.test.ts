@@ -227,7 +227,11 @@ describe("a signed record", () => {
     const { rows } = await db.query<{ action: string; detail: unknown }>(
       "SELECT action, detail FROM audit_log WHERE action ~ '^(design|decision)' ORDER BY id",
     );
-    expect(rows.map((row) => row.action)).toEqual(["design.submit", "decision.sign"]);
+    expect(rows.map((row) => row.action)).toEqual([
+      "design.submit",
+      "decision.sign",
+      "decision.pack",
+    ]);
     expect(JSON.stringify(rows)).not.toContain("customer's name");
   });
 });

@@ -1,0 +1,171 @@
+import { ConditionSchema, Line, Paragraph, RECORD_STATUSES } from "@arch-desk/schemas";
+import type { RecordStatus } from "@arch-desk/schemas";
+import { z } from "zod";
+import { type DecisionFilter, designs } from "./designs.ts";
+import { decisionsCsv, register } from "./register.ts";
+import { check, fresh, json, param, stale, Words } from "./work.ts";
+import type { WorkDeps } from "./work-routes.ts";
+import type { On, WorkContext } from "./work.ts";
+
+// Decisions: the register, editing a draft, signing it or sending it back, and exceptions.
+
+/** The draft's revision as the person read it. When it's given, a newer one is refused. */
+const Revision = z.number().int().positive().optional();
+const AcceptSchema = z.strictObject({ reason: Words(4000), endsOn: z.iso.date() });
+const ExtendSchema = z.strictObject({ reason: Words(4000) });
+const DecideSchema = z.discriminatedUnion("result", [
+  z.strictObject({ result: z.literal("send-back"), reasons: Words(4000), revision: Revision }),
+  z.strictObject({
+    result: z.enum(["approve", "approve-with-conditions"]),
+    reasons: Words(4000),
+    conditions: z.array(ConditionSchema).max(40).default([]),
+    revision: Revision,
+  }),
+]);
+
+const AskFixSchema = z.strictObject({ note: Words(1000).optional() });
+const EditSchema = z.strictObject({
+  revision: z.number().int().positive(),
+  summary: Paragraph.optional(),
+  conditions: z.array(ConditionSchema).max(40).optional(),
+  /** The words of every open point, in the order the draft shows them. */
+  openPoints: z.array(Paragraph).max(200).optional(),
+  tradeOffs: z
+    .array(z.strictObject({ option: Line, chosen: z.boolean(), why: Paragraph }))
+    .max(48)
+    .optional(),
+});
+const Few = z.string().trim().min(1).max(100).optional();
+const FilterSchema = z.object({
+  /** One or more, with commas between them. */
+  status: z
+    .string()
+    .transform((value) => value.split(","))
+    .pipe(z.array(z.enum(RECORD_STATUSES)))
+    .optional(),
+  /** A design's id. */
+  system: Few,
+  /** The team of agents: architecture or assurance. */
+  team: z.enum(["architecture", "assurance"]).optional(),
+  projectTeam: Few,
+  /** A person's id. */
+  signedBy: Few,
+  /** Words in the design's name, or an id. */
+  q: Few,
+});
+
+const SIGNED: readonly RecordStatus[] = ["signed", "superseded"];
+
+export function decisionRoutes(on: On, deps: WorkDeps) {
+  const store = designs(deps.db);
+  const book = register(deps.db);
+  const noDecision = (c: WorkContext) => c.json({ error: "No such decision." }, 404);
+
+  // Risk and audit reads what was signed. Drafts are the architect's.
+  const visible = (c: WorkContext): readonly RecordStatus[] | undefined =>
+    c.get("worker").roles.includes("named_architect") ? undefined : SIGNED;
+  /** The filters in the address, held to what the person may see. */
+  const filterOf = (c: WorkContext): DecisionFilter | null => {
+    const asked = check(FilterSchema, c.req.query());
+    // Only one team of agents drafts design decisions so far.
+    if (asked.team && asked.team !== "architecture") return null;
+    const may = visible(c);
+    return {
+      statuses:
+        asked.status && may ? asked.status.filter((s) => may.includes(s)) : (asked.status ?? may),
+      system: asked.system,
+      projectTeam: asked.projectTeam,
+      signedBy: asked.signedBy,
+      words: asked.q,
+    };
+  };
+
+  on("GET", "/decisions", "decisions.read", async (c) => {
+    const filter = filterOf(c);
+    return c.json(filter ? await store.decisions(c.get("worker").orgId, filter) : []);
+  });
+
+  on("GET", "/decisions/filters", "decisions.read", async (c) =>
+    c.json(await book.filters(c.get("worker").orgId, visible(c))),
+  );
+
+  // Signed decisions only, whoever asks. It takes the same filters as the register.
+  on("GET", "/decisions/export", "decisions.read", async (c) => {
+    const filter = filterOf(c);
+    const statuses = SIGNED.filter((status) => filter?.statuses?.includes(status) ?? true);
+    const found = filter
+      ? await store.decisions(c.get("worker").orgId, { ...filter, statuses })
+      : [];
+    c.header("Content-Type", "text/csv; charset=utf-8");
+    c.header("Content-Disposition", 'attachment; filename="signed-decisions.csv"');
+    return c.body(decisionsCsv(found));
+  });
+
+  on("GET", "/decisions/:id", "decisions.read", async (c) => {
+    const found = await store.decision(c.get("worker").orgId, param(c, "id"));
+    const may = visible(c);
+    return found && (!may || may.includes(found.record.status)) ? c.json(found) : noDecision(c);
+  });
+
+  on("GET", "/decisions/:id/trail", "decisions.read", async (c) => {
+    const trail = await book.trail(c.get("worker").orgId, param(c, "id"), visible(c));
+    return trail ? c.json(trail) : noDecision(c);
+  });
+
+  on("GET", "/decisions/:id/pack", "decisions.read", async (c) => {
+    const id = param(c, "id");
+    const pack = await store.pack(c.get("worker").orgId, id);
+    if (!pack) return c.json({ error: "This decision isn't signed, so it has no pack." }, 404);
+    c.header("Content-Type", "text/html; charset=utf-8");
+    c.header("Content-Disposition", `attachment; filename="${id}-evidence-pack.html"`);
+    c.header("X-Pack-SHA256", pack.sha256);
+    return c.body(pack.html);
+  });
+
+  on("PUT", "/decisions/:id/draft", "decisions.edit", async (c) => {
+    const { orgId, id: byId } = c.get("worker");
+    const edit = check(EditSchema, await json(c));
+    return c.json(await store.editDraft(orgId, param(c, "id"), edit, byId));
+  });
+
+  on("POST", "/decisions/:id/findings/:finding/accept", "findings.accept", async (c) => {
+    const { orgId, id } = c.get("worker");
+    if (!fresh(c)) return stale(c);
+    const body = check(AcceptSchema, await json(c));
+    const exception = await store.acceptFinding(orgId, param(c, "id"), param(c, "finding"), {
+      ...body,
+      byId: id,
+    });
+    return c.json({ exception }, 201);
+  });
+
+  on("POST", "/decisions/:id/decide", "decisions.decide", async (c) => {
+    const { orgId, id: byId, name: byName } = c.get("worker");
+    const id = param(c, "id");
+    const body = check(DecideSchema, await json(c));
+    if (body.result === "send-back") {
+      await store.sendBack(orgId, id, { reasons: body.reasons, byId, revision: body.revision });
+      return c.json(await store.decision(orgId, id));
+    }
+    if (!fresh(c)) return stale(c);
+    return c.json(await store.sign(orgId, id, { ...body, byId, byName }));
+  });
+
+  on("GET", "/exceptions", "exceptions.read", async (c) =>
+    c.json(await store.exceptions(c.get("worker").orgId)),
+  );
+
+  on("POST", "/exceptions/:id/ask-fix", "exceptions.ask-fix", async (c) => {
+    const { orgId, id: byId } = c.get("worker");
+    const { note } = check(AskFixSchema, (await json(c)) ?? {});
+    await store.askForFix(orgId, param(c, "id"), { note: note ?? null, byId });
+    return c.body(null, 204);
+  });
+
+  on("POST", "/exceptions/:id/extend", "findings.accept", async (c) => {
+    const { orgId, id } = c.get("worker");
+    if (!fresh(c)) return stale(c);
+    const { reason } = check(ExtendSchema, await json(c));
+    return c.json(await store.extendException(orgId, param(c, "id"), { reason, byId: id }), 201);
+  });
+}
