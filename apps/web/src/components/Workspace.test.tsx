@@ -109,7 +109,7 @@ describe("who sees what", () => {
       ...["Products", "People and roles", "Connections", "Workspace"],
     ]);
     expect(pages("AI operations")).toEqual([
-      ...["Agents", "AI model", "Accuracy", "Security", "Versions", "Cost"],
+      ...["Agents", "AI model", "Evaluations", "Security", "Versions", "Cost"],
     ]);
     expect(pages("Governance")).toEqual([
       ...["Standards", "Templates", "Decision log", "Audit log"],
@@ -279,23 +279,51 @@ describe("the menu under your name", () => {
     return { user, box: screen.getByRole("region", { name: "You and your workspace" }) };
   };
 
-  it("shows the company's name, its logo and its settings", async () => {
+  it("says who's signed in, their job and their company, with its logo", async () => {
     at("home");
-    openApp(someone("administrator", { logo: "/api/work/workspace/logo?v=1" }));
+    openApp(
+      someone("administrator", {
+        job: "Platform administrator",
+        logo: "/api/work/workspace/logo?v=1",
+      }),
+    );
     const { user, box } = await openMenu();
-    expect(within(box).getByText("Financial Group")).toBeVisible();
+    for (const words of ["Jordan Lee", "Platform administrator", "Financial Group"]) {
+      expect(within(box).getByText(words)).toBeVisible();
+    }
     expect(box.querySelector("img")).toHaveAttribute("src", "/api/work/workspace/logo?v=1");
-    expect(within(box).getByRole("link", { name: "Workspace settings" })).toBeVisible();
     await user.keyboard("{Escape}");
     expect(box).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Jordan Lee/ })).toHaveFocus();
   });
 
-  it("closes when something else is clicked, and offers no settings to a project team", async () => {
+  it.each(["project_team", "named_architect", "administrator"] as const)(
+    "has the same rows for %s, and the arrow keys go through them",
+    async (role) => {
+      at(role === "project_team" ? "requester" : "home");
+      openApp(someone(role));
+      const user = userEvent.setup();
+      const button = screen.getByRole("button", { name: /Financial Group/ });
+      button.focus();
+      await user.keyboard("{ArrowDown}");
+      const rows = ["Architecture library", "All portals", "Manage passkeys", "Sign out"];
+      for (const row of rows) {
+        expect(document.activeElement).toHaveTextContent(row);
+        await user.keyboard("{ArrowDown}");
+      }
+      expect(document.activeElement).toHaveTextContent(rows[0] ?? "");
+      await user.keyboard("{ArrowUp}");
+      expect(document.activeElement).toHaveTextContent("Sign out");
+      await user.keyboard("{Escape}");
+      expect(button).toHaveFocus();
+      expect(screen.queryByRole("region", { name: "You and your workspace" })).toBeNull();
+    },
+  );
+
+  it("closes when something else is clicked", async () => {
     at("home");
     openApp(someone("project_team"));
     const { user, box } = await openMenu();
-    expect(within(box).queryByRole("link", { name: "Workspace settings" })).toBeNull();
     await user.click(screen.getByRole("heading", { level: 1 }));
     expect(box).not.toBeInTheDocument();
   });

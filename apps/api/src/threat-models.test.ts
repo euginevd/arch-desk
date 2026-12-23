@@ -160,7 +160,7 @@ describe("a threat model of a reviewed design", () => {
     expect(page.headers.get("Content-Disposition")).toContain(`${tm}-threat-model.html`);
     expect(page.headers.get("X-Threat-Model-SHA256")).toBe(threatModel?.kept?.sha256);
     expect(page.text).toContain("Text in a case changes what the model does");
-    expect(page.text).toContain("hasn't been scored for accuracy");
+    expect(page.text).toContain("hasn't been evaluated at this job");
 
     expect(await threats(id)).toEqual({
       threatModel: tm,

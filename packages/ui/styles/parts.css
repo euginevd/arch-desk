@@ -760,7 +760,13 @@ textarea.input {
 /* The ring is drawn outside the box, so a panel in the page's flow keeps room for it. */
 .workspace > .panel,
 [role="tabpanel"] > .panel {
-  margin: 6px 6px 18px;
+  margin: var(--card-inset, 6px) var(--card-inset, 6px) 18px;
+}
+
+/* A portal with many cards on a page has one thin border on each. */
+.flat-cards {
+  --double-ring: var(--lift);
+  --card-inset: 0px;
 }
 
 .panel-head {
@@ -845,7 +851,7 @@ textarea.input {
 .workspace > .table-wrap,
 [role="tabpanel"] > .table-wrap {
   flex: none;
-  margin: 6px 6px 18px;
+  margin: var(--card-inset, 6px) var(--card-inset, 6px) 18px;
 }
 
 /* Inside a panel, the panel is the card. */
@@ -1185,7 +1191,7 @@ textarea.input {
   display: grid;
   justify-items: start;
   gap: 6px;
-  margin: 6px 6px 18px;
+  margin: var(--card-inset, 6px) var(--card-inset, 6px) 18px;
   padding: 20px 24px;
   border: 1px dashed var(--line-3);
   border-radius: var(--radius-card);

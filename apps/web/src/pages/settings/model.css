@@ -67,7 +67,7 @@
 }
 
 .model-note {
-  margin: -10px 6px 24px;
+  margin: -10px var(--card-inset, 6px) 24px;
 }
 
 .model-back {

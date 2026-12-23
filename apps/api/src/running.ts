@@ -18,8 +18,8 @@ import { uptime, type Uptime, UPTIME_DAYS } from "./uptime.ts";
 // The administrator's Home: how arch-desk is running. Every figure is measured from its own
 // records. Where there isn't enough to measure yet it's null, and the page says so.
 
-/** How far back speed looks, and how many it takes before an average means anything. */
-const SPEED_DAYS = 90;
+/** How far back speed looks, the same as uptime, and how many it takes before an average means anything. */
+const SPEED_DAYS = UPTIME_DAYS;
 const ENOUGH = 3;
 /** A draft is due this long after a complete design comes in (docs/architecture.md 8, NFR-01). */
 const DRAFT_MINUTES = 30;
@@ -52,11 +52,16 @@ export interface AdministratorHome {
   alerts: Alert[];
   engine: { running: boolean; hasModel: boolean; uptime: Uptime };
   model: {
+    /** What the reviewers are set to use. */
     names: string[];
     tested: boolean;
     untested: string[];
+    /** Rules in code answer instead, so no model is used. */
     practice: boolean;
+    /** The model that still writes in a draft then, or null. */
     writingHelp: string | null;
+    /** What answered in the newest review that ran here, from its own record. Null: none has. */
+    ran: { by: string; at: string } | null;
   };
   /** Where the rules come from, or null before a repo is connected. */
   rules: { repo: string; branch: string; lastSyncedAt: string | null } | null;
@@ -69,6 +74,8 @@ export interface AdministratorHome {
   week: { days: number; sentIn: number; signed: number; spentUsd: number };
   /** Work of every kind. */
   queue: { waiting: number; running: number };
+  /** Designs in an AI review now: with the agents, or waiting for them. */
+  reviews: { running: number; waiting: number };
   /** The agents at work now, by name. */
   working: string[];
   /** What they're doing and did last, newest first. It has ids, never a design's name. */
@@ -93,6 +100,8 @@ interface WeekRow {
   spentUsd: number;
   waiting: number;
   running: number;
+  reviewing: number;
+  reviewsWaiting: number;
   asking: boolean;
 }
 const WEEK = `
@@ -105,6 +114,10 @@ const WEEK = `
            WHERE org_id = $1 AND at > now() - $2 * interval '1 day') AS "spentUsd",
          (SELECT count(*)::int FROM jobs WHERE org_id = $1 AND status = 'queued') AS waiting,
          (SELECT count(*)::int FROM jobs WHERE org_id = $1 AND status = 'running') AS running,
+         (SELECT count(*)::int FROM jobs WHERE org_id = $1 AND status = 'running'
+             AND kind = 'design-review') AS reviewing,
+         (SELECT count(*)::int FROM jobs WHERE org_id = $1 AND status = 'queued'
+             AND kind = 'design-review') AS "reviewsWaiting",
          EXISTS (SELECT 1 FROM jobs WHERE org_id = $1 AND status = 'running'
                     AND kind = 'desk-question') AS asking`;
 
@@ -112,7 +125,11 @@ const WEEK = `
 async function workOf(
   db: Db,
   orgId: string,
-): Promise<Pick<AdministratorHome, "week" | "queue" | "working" | "activity">> {
+): Promise<
+  Pick<AdministratorHome, "week" | "queue" | "reviews" | "working" | "activity"> & {
+    ran: AdministratorHome["model"]["ran"];
+  }
+> {
   const [counts, reviews] = await Promise.all([
     db.query<WeekRow>(WEEK, [orgId, WEEK_DAYS]),
     db.query<{ design: string; version: number; tasks: Task[]; live: boolean; loaded: boolean }>(
@@ -127,6 +144,17 @@ async function workOf(
   const row = counts.rows[0];
   if (!row) throw new Error("The database gave no counts");
   const { sentIn, signed, spentUsd, waiting, running, asking } = row;
+  // A review made in a coding agent only says what it used, so it doesn't count here.
+  const ran = reviews.rows
+    .filter((each) => !each.loaded)
+    .flatMap((each) => each.tasks)
+    .flatMap(({ status, model, finishedAt }) =>
+      status === "done" && finishedAt ? [{ by: modelName(model), at: finishedAt }] : [],
+    )
+    .reduce<AdministratorHome["model"]["ran"]>(
+      (newest, each) => (newest && newest.at >= each.at ? newest : each),
+      null,
+    );
   const DOES: Record<string, [now: string, done: string]> = {
     plan: ["Planning", "Planned"],
     join: ["Drafting", "Drafted"],
@@ -145,6 +173,8 @@ async function workOf(
   return {
     week: { days: WEEK_DAYS, sentIn, signed, spentUsd },
     queue: { waiting, running },
+    reviews: { running: row.reviewing, waiting: row.reviewsWaiting },
+    ran,
     working: [
       ...new Set([
         ...activity.filter((each) => each.working).map((each) => each.agent),
@@ -233,7 +263,7 @@ export async function administratorHome(
       rules(db).connection(orgId),
       rules(db).versions(orgId),
     ]);
-  const [failedToday, log, checkedAt, work, budget] = await Promise.all([
+  const [failedToday, log, checkedAt, { ran, ...work }, budget] = await Promise.all([
     countFailedSignIns(db, orgId, new Date(Date.now() - DAY_MS)),
     auditPage(db, orgId, null, NOT_CHANGES),
     lastBackup(db),
@@ -264,6 +294,7 @@ export async function administratorHome(
       names: used.map(modelName),
       tested: used.every(tested),
       untested: MODELS.filter(({ id }) => !tested(id)).map(({ name }) => name),
+      ran,
     },
     rules: connection && {
       repo: connection.repo,

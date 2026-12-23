@@ -101,10 +101,8 @@
   top: calc(100% + 10px);
   right: 0;
   z-index: 40;
-  display: grid;
-  gap: 12px;
   width: min(320px, calc(100vw - 32px));
-  padding: 20px 22px;
+  padding: 8px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--bg);
@@ -114,38 +112,91 @@
 .person-menu-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+  padding: 12px 12px 16px;
+}
+
+.person-menu-head .avatar {
+  width: 46px;
+  height: 46px;
+  font-size: 1rem;
 }
 
 .person-menu-head > span:last-child {
   display: grid;
-  justify-items: start;
   min-width: 0;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
-.person-menu a,
-.person-menu .link-button {
-  font-size: var(--text-small);
+.person-menu-head b {
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 
-.person-menu-links {
+.person-menu-head img {
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
+/* Where to go in the workspace, then your own account. The whole row is the link. */
+.person-menu-rows {
   display: grid;
-  justify-items: start;
-  gap: 8px;
-}
-
-.person-menu-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 12px;
+  gap: 2px;
+  padding: 8px 0;
   border-top: 1px solid var(--line-2);
 }
 
-.person-menu-foot small {
+.person-menu-rows > * {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-control);
+  text-align: left;
+  text-decoration: none;
+}
+
+.person-menu-rows > p {
+  color: var(--ink-2);
+}
+
+.person-menu-rows > button {
+  cursor: pointer;
+}
+
+.person-menu-rows > :is(a, button):hover {
+  background: var(--soft);
+}
+
+.person-menu-rows > :focus-visible {
+  outline-offset: -2px;
+  background: var(--soft);
+}
+
+.person-menu-rows svg {
+  flex: none;
+  color: var(--ink-2);
+}
+
+.person-menu-version {
+  display: block;
+  padding: 9px 12px 5px;
+  border-top: 1px solid var(--line-2);
   color: var(--ink-3);
-  font-size: var(--text-small);
+  font-size: 11.5px;
+  text-align: right;
 }
 
 .workspace-tile {
@@ -218,7 +269,7 @@
 }
 
 .prefs-body > .panel {
-  margin: 14px 6px 24px;
+  margin: 14px var(--card-inset, 6px) 24px;
 }
 
 .prefs-body > .notice,
@@ -231,7 +282,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 24px;
-  padding: 14px 6px 6px;
+  padding: 14px var(--card-inset, 6px) 6px;
 }
 
 .team-cards .panel-head {
@@ -626,7 +677,7 @@
 
 .workspace > .button {
   align-self: flex-start;
-  margin: 0 6px 10px;
+  margin: 0 var(--card-inset, 6px) 10px;
 }
 
 /* ---------- A page that's all tabs ---------- */

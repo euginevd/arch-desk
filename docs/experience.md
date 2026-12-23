@@ -50,7 +50,8 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 - **Off the menu:** Standards for an architect, Standards for a project team, and Decisions for risk and audit. Links, search and the assistant open them.
 - **Search:** finds a page or a design, and words inside a design, from every page of the Architect and Admin portals. A requester has a filter on Designs instead. Anyone can ask the assistant a question across the designs they may see, such as which ones hold data overseas.
 - **Admin's sections** each have a second bar with their pages ([2.5](#25-admin-sections)).
-- **Library** is in the menu under a person's name, and at the bottom of a standard's page. It lists every published standard, pattern and template by topic, folded, with a search. Nobody changes anything there.
+- **The menu under a person's name** is the same in every portal: who they are, their job and company, then Architecture library and All portals, then Manage passkeys and Sign out. The arrow keys move through it and Escape closes it. **All portals** only goes to the project page. Opening another portal there still needs a sign-in as someone who works in it.
+- **Architecture library** is in the menu under a person's name, and at the bottom of a standard's page. It lists every published standard, pattern and template by topic, folded, with a search. Nobody changes anything there.
 - **Portfolio** is on the architect's menu only while Portfolio Team is switched on ([2.11](#211-portfolio)).
 - **Reviews and Decisions** are on the menu only while Architecture Team is switched on. Links to a design or a past decision still open it. Home is shared by the three teams and shows only what belongs to the ones that are on.
 - **Go-live** shows only while Assurance Team is switched on. A project team has no menu item for it: its design's page opens its part, and Home says when it's waiting on the team ([5](#5-go-live)).
@@ -104,14 +105,16 @@ One Admin role opens all three sections for now.
 | Section | Its pages |
 | --- | --- |
 | Platform | Products, People and roles, Connections, Workspace |
-| AI operations | Agents, AI model, Accuracy, Security, Versions, Cost |
+| AI operations | Agents, AI model, Evaluations, Security, Versions, Cost |
 | Governance | Standards, Templates, Decision log, Audit log |
 
 - **Products:** Architecture Team, Assurance Team and Portfolio Team each have a switch. One always stays on. Switching one off takes its pages off the menus, and its records stay.
 - **People and roles:** add a person, change someone's roles, and see what each role can do.
 - **Connections:** where the standards come from, and where a signed design can be published. GitHub is the only one built. Confluence, SharePoint and Notion say "Not connected", and uploading files says "Coming later".
 - **Workspace:** the company's name and logo. The arch-desk name and logo stay the same.
-- **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Accuracy tested". Only a tested one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.
+- **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Evaluated". Only an evaluated one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.
+- **Agents:** who does what in a review, with the human architect's decision in its own box. Each agent shows what its evaluation measured, on what, when and for which version, then its permissions, its limits and what its last step in a review really used. Only an administrator can read an agent's instructions.
+- **Evaluations:** the same measures for every agent, side by side. "Not evaluated" means no run is recorded.
 - **Templates:** the four templates, their versions and downloads, and the switch for copying the prompt.
 
 Links to the old addresses still work.

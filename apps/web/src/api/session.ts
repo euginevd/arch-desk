@@ -13,6 +13,8 @@ export const MeSchema = z.object({
   email: z.string(),
   /** The company's name. */
   workspace: z.string(),
+  /** What they do here, in words. */
+  job: z.string(),
   /** Where its logo is, if it has one. */
   logo: z.string().nullable(),
   roles: z.array(z.string()),

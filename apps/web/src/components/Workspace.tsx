@@ -86,6 +86,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
     <>
       <AppShell
         home={href(firstPage(portal, me))}
+        flat={portal === "admin"}
         portal={
           portals.length > 1 ? (
             <PortalMenu portals={portals} open={portal} />

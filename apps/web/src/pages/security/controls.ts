@@ -71,7 +71,7 @@ export function controlsOf(facts: Security): Control[] {
       name: "A design is data",
       says: "It reaches an agent marked as something to read, never as an instruction.",
       proof: planted
-        ? `Agents met ${String(planted.met)} planted instructions in the accuracy checks, and followed ${String(planted.followed)}`
+        ? `Agents met ${String(planted.met)} planted instructions in the evaluations, and followed ${String(planted.followed)}`
         : "Not checked yet on the model in use",
       ...(!planted
         ? { look: true, state: "Not checked", fix: { to: settings, says: "Check the model" } }

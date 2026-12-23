@@ -9,13 +9,17 @@ import { builtTeams } from "./agents/words";
 import "./agents/agents.css";
 
 const VIEWS = [
-  { id: "team", label: "Agents", line: "Who does what, how well, and what it costs." },
-  { id: "scores", label: "Accuracy", line: "How each agent did on designs with known problems." },
+  { id: "team", label: "Agents", line: "Who does what in a review, and what each agent can use." },
+  {
+    id: "scores",
+    label: "Evaluations",
+    line: "How each agent did on designs with known problems.",
+  },
   { id: "versions", label: "Versions", line: "What each agent is on now, and what changed." },
   { id: "cost", label: "Cost", line: "What each agent spent on the AI model." },
 ] as const;
 
-/** The agents, and a page each for their accuracy, versions and cost. #/agents/<name> opens one. */
+/** The agents, and a page each for their evaluations, versions and cost. #/agents/<name> opens one. */
 export function AgentsPage({ api, me, path }: PageProps) {
   const { data: teams, error } = useLoaded(api.agents.teams);
   // What it costs is the administrator's to see.
