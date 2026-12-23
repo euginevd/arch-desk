@@ -135,7 +135,7 @@ function forged(change: (file: SavedReview) => void, from = first): SavedReview 
 }
 
 describe("a review from a coding agent", () => {
-  it("is loaded, sent back, loaded again as the next version, and signed", async () => {
+  it("is loaded, loaded again as the next version, and signed", async () => {
     await publish(1, RULES);
     const looked = await send("p-tom", first, {}, "/check");
     expect(looked).toMatchObject({
@@ -188,10 +188,7 @@ describe("a review from a coding agent", () => {
 
     // A high finding holds it up here as it would any other.
     expect(await decide(decision)).toMatchObject({ status: 409, body: { reason: "high-open" } });
-    // The next version has to wait for this one, as usual.
-    expect((await send("p-tom", second, { stage: "design" })).status).toBe(409);
-    await decide(decision, { result: "send-back", conditions: undefined, reasons: "Fix F-01." });
-
+    // The next version takes this one back, as usual, so nobody has to send it back first.
     const next = await send("p-tom", second, {}, "/check");
     expect(next.body).toMatchObject({ joins: { id, team: { name: "Claims" } } });
     const two = await send("p-tom", second, { stage: "build" });

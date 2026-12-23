@@ -299,7 +299,7 @@ describe("the demo's data", () => {
     ]);
 
     // As it was before there were messages.
-    const forget = () => db.exec("TRUNCATE design_messages");
+    const forget = () => db.exec("TRUNCATE design_messages CASCADE");
     await forget();
     await load();
     await load();
@@ -390,8 +390,8 @@ describe("the demo's data", () => {
         ...{ rules: [], findings: [] },
       });
       expect(given.safeParse(CLAIM_PHOTOS.threats).error?.issues ?? []).toEqual([]);
-      const log = (await workCaller(db)("p-sam", "GET", "/audit")).text;
-      expect(log).toContain("Loaded the demo's made-up threat model");
+      const { rows } = await db.query("SELECT 1 FROM audit_log WHERE action = 'demo.load-threats'");
+      expect(rows).toHaveLength(1);
     });
 
     it("comes once to a demo loaded before there were any, and joins what's signed as its own record", async () => {

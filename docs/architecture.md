@@ -118,7 +118,7 @@ All three can also install skills from a plugin. One skills folder in the repo f
 
 | What | Where it's kept | The rule |
 | --- | --- | --- |
-| Designs | Uploaded files in file storage. A repo stays where it is | Each review names the exact version it read |
+| Designs | The text in the database, and uploaded files in file storage, which the engine can only read. A repo stays where it is | Each review names the exact version it read |
 | Rules | Files in Git, in the organisation's own repo. Reef's will be in the reef-architecture repo | A change to a rule goes through a pull request. arch-desk only reads the repo, which can be private. The skills can read a folder instead ([5.2](#52-rules-connection)) |
 | List of systems | Files in the rules repo's systems/ folder, plus every signed design | Each portfolio plan names the version it used |
 | The review record, with its findings and draft | Database | Can change until the record is signed |

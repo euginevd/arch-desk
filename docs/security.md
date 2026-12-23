@@ -21,7 +21,7 @@ Each role gets this:
 
 | Role | Can see | Can do |
 | --- | --- | --- |
-| Project team | Its own designs and reviews, and the rules | Submit, answer questions, send a new version, and write to the architects |
+| Project team | Its own designs and reviews, the rules and the templates. A draft is seen only by the person who started it | Draft, submit, answer questions, send a new version, and write to the architects |
 | Named architect | Every design in the organisation, and its portfolio plan | Review, send back, sign, accept a finding until a set date, and write to the team |
 | Rules owner | The rules, their history and the repo they come from | Change the rules in Git, then check and publish each version |
 | Risk and audit | Signed records, evidence and the audit log | Read only |
@@ -41,6 +41,7 @@ Each role gets this:
 | The demo's sign-in is left on in a real install | The server won't start with it on, unless the whole install is set up as a demo with its own made-up data | Built. Anyone who can open a demo can sign in as anyone, so put one online with no model key, or a small monthly budget |
 | A design leaks through the AI model | The provider agrees not to keep designs or train on them | An administrator has to confirm the terms before a real design goes to the model. The agreement itself is between the organisation and the provider |
 | A secret leaks | Secrets are sealed when stored, and never put in a prompt or a log | Built |
+| A design is uploaded with a password or someone's details in it | Code looks for them first, and the AI gets nothing until they're taken out or called a false alarm, which goes in the audit log | Built. It finds common shapes, not everything |
 | Someone floods it with reviews | A limit for each person and for the whole app | Built |
 | A release is tampered with | Container images are signed, and list what's inside them | Written, and it runs with the first publish |
 

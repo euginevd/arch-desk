@@ -217,7 +217,7 @@ describe("an agent reaches something it shouldn't", () => {
     const yaml = readdirSync(`${root}teams`, { recursive: true, encoding: "utf8" })
       .filter((path) => path.endsWith("/agent.yaml") && !/versions|node_modules/.test(path))
       .map((path) => readFileSync(`${root}teams/${path}`, "utf8"));
-    expect(yaml).toHaveLength(16);
+    expect(yaml).toHaveLength(20);
     const tools = [
       ...yaml.flatMap((text) => [
         ...(/^tools:\n((?: {2}- .+\n)+)/m.exec(text)?.[1] ?? "").matchAll(/- (\w+)/g),

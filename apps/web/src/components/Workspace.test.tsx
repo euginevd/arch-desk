@@ -30,7 +30,7 @@ const SEES: Record<Role, Sees> = {
     portal: "Requester portal",
     menu: ["Home", "Designs"],
     first: "requester",
-    offMenu: ["messages", "standards"],
+    offMenu: ["standards"],
     settings: [],
   },
   named_architect: {

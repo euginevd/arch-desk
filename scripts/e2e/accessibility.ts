@@ -63,6 +63,7 @@ const PEOPLE: Person[] = [
       "requests/D-0007/go-live",
     ],
     lists: [{ from: "designs", page: "requests" }],
+    over: starting,
   },
   {
     name: "architect",
@@ -227,14 +228,27 @@ async function look(page: Page, where: string) {
   await keyboard(page, where);
 }
 
+/** A requester's upload, and a draft that has just been started. */
+async function starting(page: Page) {
+  await page.goto(`${WEB}/#/requester`);
+  await page.getByRole("button", { name: "Upload solution design" }).click();
+  await page.getByRole("dialog", { name: "Upload solution design" }).waitFor();
+  await axe(page, "upload (laptop)");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Draft solution design" }).click();
+  await page.getByRole("region", { name: "Your solution design" }).waitFor();
+  await look(page, "draft");
+}
 async function search(page: Page) {
   await page.goto(`${WEB}/#/home`);
   await page.getByRole("button", { name: "Search" }).click();
   await page.getByRole("dialog", { name: "Search" }).waitFor();
   await axe(page, "search (laptop)");
+  await page.keyboard.press("Escape");
 }
 /** The design that waits for a signature: the form, each tab, and one finding open beside it. */
 async function signingAndDesk(page: Page) {
+  await search(page);
   await page.goto(`${WEB}/#/designs/D-0006`);
   await page.getByRole("textbox", { name: "Your reasons" }).waitFor();
   const tabs = page.getByRole("main").getByRole("tab");
