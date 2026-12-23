@@ -92,7 +92,7 @@ export const CARD_ORDERS = {
       fix: "Keep the chat on the server, and never take facts about a person from it.",
     }),
   ] satisfies DemoFinding[],
-  condition: "Test that the order lookup checks who's asking, before it goes live.",
+  condition: "Prove that the order lookup checks who's asking, before it goes live.",
   review: {
     profile: "shop-orders",
     endpoint: "https://card-orders.preview.example",
@@ -189,7 +189,7 @@ export const STAFF_GUIDES = {
       fix: "Take a guide out when a newer one replaces it.",
     }),
   ] satisfies DemoFinding[],
-  condition: "Keep each team's private guides to that team, and test it before go-live.",
+  condition: "Keep each team's private guides to that team, and check it before go-live.",
   review: {
     profile: "staff-knowledge",
     endpoint: "https://staff-guides.preview.example",

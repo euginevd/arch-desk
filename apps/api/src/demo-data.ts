@@ -387,7 +387,7 @@ export const AML_AGENTS = {
       days: 30,
     },
     {
-      text: "Treat payment references as data, and test it with an instruction hidden in one.",
+      text: "Treat payment references as data, and check it with an instruction hidden in one.",
       owner: "Project lead",
       days: 45,
     },

@@ -101,7 +101,7 @@ async function load(tx: Db, files: FileStore, inUse: InUse, name: (id: string) =
       result: "approve-with-conditions",
       conditions: [{ text: from.condition, owner: "Project lead", dueOn: inDays(30) }],
     });
-    await sign(decision, at.signedBy, "It's sound, as long as the tests hold.", from.condition);
+    await sign(decision, at.signedBy, "It's sound, as long as the lookup holds.", from.condition);
     return { ...design, decision };
   };
 
@@ -109,7 +109,7 @@ async function load(tx: Db, files: FileStore, inUse: InUse, name: (id: string) =
   const status = await signed(made.CARD_ORDERS, {
     ...{ teamId: TEAM, byId: SAM, signedBy: ALEX },
     summary:
-      "Customers get an answer at any hour, and it only reads their orders. The lookup needs tests.",
+      "Customers get an answer at any hour, and it only reads their orders. The lookup needs checking.",
   });
   await goLive(tx, made.CARD_ORDERS, made.CARD_ORDERS.review, {
     ...{ design: status, teamBy: SAM, architect: signer(ALEX), upTo: "fix" },
@@ -149,7 +149,7 @@ async function load(tx: Db, files: FileStore, inUse: InUse, name: (id: string) =
     result: "approve-with-conditions",
     conditions: [{ text: shop.condition, owner: "Project lead", dueOn: inDays(30) }],
   });
-  await sign(allowed, ALEX, "It's a good start. Test the refunds first.", shop.condition);
+  await sign(allowed, ALEX, "It's a good start. Check the refunds first.", shop.condition);
   await goLive(tx, shop, shop.firstReview, {
     ...{ design: { ...first, decision: allowed }, teamBy: SAM, architect: signer(ALEX) },
     ...{ upTo: "sign", daysAgo: 9, result: "no-go", wrong: shop.wrong },
