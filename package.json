@@ -23,6 +23,7 @@
     "stub": "npm run stub -w teams/assurance",
     "review": "node scripts/review.ts",
     "test:review": "node scripts/test-review.ts",
+    "agent:release": "node scripts/agent-release.ts",
     "e2e:local": "node scripts/e2e/local.ts",
     "e2e:docker": "node scripts/e2e/docker.ts"
   },

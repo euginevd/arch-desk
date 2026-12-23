@@ -1,0 +1,20 @@
+{
+  "mapper": {
+    "1.0.0": "e194766d658e2fd86e0d8230fa249c0f288684ef8f75991a74bf34d1f9506444"
+  },
+  "threat-modeller": {
+    "1.0.0": "ecbd695e3a5dcd0d48ae1fe64459b7fa65fd3f7f23f4c3e1cd2ddc8b322cb694"
+  },
+  "reviewer": {
+    "1.0.0": "12c4e8c67ce7cf2c19dffc8b7b4271f73ddb163c0024b63acd2e245440ebb3b8"
+  },
+  "fixer": {
+    "1.0.0": "d85d6730dc367ee37b3c09c586c5264509d7bd62d68b18ebbb83b3a0bdbede5e"
+  },
+  "compliance-mapper": {
+    "1.0.0": "111faaa47ec36b32e4129be8d8df3a1acb4f3a1489d213c3de50f7d6642cad02"
+  },
+  "design-reviewer": {
+    "1.0.0": "d4a73562358b16a28b119166eab791f36b6efd2bdf9a4e8c2c1a8ae81926bf26"
+  }
+}

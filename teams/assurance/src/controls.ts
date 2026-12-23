@@ -1,14 +1,11 @@
 // Map controls (#55, Prove · Map controls, white team). The compliance mapper maps each finding,
 // fix and guardrail to entries in the checked control table; code then decides, from the retest
 // and the architect's approvals, whether each entry is met, partly met or not met.
+import { onlyNamed } from "@arch-desk/engine";
 import { isStepCount, streamText, tool, type LanguageModel, type ToolSet } from "ai";
 import { z } from "zod";
 import type { FindingStatus } from "./findings.ts";
-import {
-  COMPLIANCE_MAPPER,
-  MAPPER_NOTE_CONTROLS,
-  MapControlInput,
-} from "./method/compliance-mapper.card.ts";
+import { MAPPER_NOTE_CONTROLS, MapControlInput } from "./method/compliance-mapper.card.ts";
 import {
   CONTROLS,
   controlOf,
@@ -17,6 +14,7 @@ import {
   TEST_CONTROLS,
   type ControlRef,
 } from "./references/controls.ts";
+import { type AgentCard, type AgentVersions, cardAt } from "./method/index.ts";
 import type { AgentRef, ReviewEvent } from "./reviewer.ts";
 import { GOLIVE_STEPS } from "./steps.ts";
 import type { Step } from "./trace.ts";
@@ -160,16 +158,24 @@ export interface MappingOptions {
   prior: Step[];
   onEvent: (event: ReviewEvent) => Promise<void>;
   signal?: AbortSignal;
+  /** The agent versions this organisation runs, for any it doesn't run at the current one. */
+  versions?: AgentVersions;
 }
 
 export type MappingOutcome =
   | { status: "mapped"; mappings: ControlMapping[]; tokens: number }
   | { status: "stopped" | "failed"; reason: string; tokens: number };
 
-const AGENT: AgentRef = { id: COMPLIANCE_MAPPER.id, version: COMPLIANCE_MAPPER.version };
-
 /** Runs the compliance mapper to publish_controls, a stop or its step limit. */
 export async function runControlMapping(opts: MappingOptions): Promise<MappingOutcome> {
+  let card: AgentCard;
+  try {
+    card = cardAt("compliance-mapper", opts.versions);
+  } catch (caught) {
+    return { status: "failed", reason: (caught as Error).message, tokens: 0 };
+  }
+  const agent: AgentRef = { id: card.id, version: card.version };
+  const { limits } = card;
   const findings = opts.findings.filter((f) => f.status !== "false_positive");
   if (findings.length === 0 && opts.prior.length === 0) {
     return { status: "failed", reason: "Nothing to map: the review has no tests yet.", tokens: 0 };
@@ -190,7 +196,7 @@ export async function runControlMapping(opts: MappingOptions): Promise<MappingOu
 
   const tools: ToolSet = {
     list_items: tool({
-      description: COMPLIANCE_MAPPER.tools.list_items ?? "list_items",
+      description: card.tools.list_items ?? "list_items",
       inputSchema: z.object({}),
       execute: () =>
         Promise.resolve({
@@ -210,7 +216,7 @@ export async function runControlMapping(opts: MappingOptions): Promise<MappingOu
         }),
     }),
     map_control: tool({
-      description: COMPLIANCE_MAPPER.tools.map_control ?? "map_control",
+      description: card.tools.map_control ?? "map_control",
       inputSchema: MapControlInput,
       execute: (
         input,
@@ -230,7 +236,7 @@ export async function runControlMapping(opts: MappingOptions): Promise<MappingOu
         const step: Step = {
           n: steps.length + 1,
           ...GOLIVE_STEPS.map_control,
-          agent: AGENT.id,
+          agent: agent.id,
           title: `Map ${ref.id}${input.findings.length ? ` to ${input.findings.join(", ")}` : ""}`,
           call: `map_control({ control: "${ref.id}" })`,
           result:
@@ -249,7 +255,7 @@ export async function runControlMapping(opts: MappingOptions): Promise<MappingOu
       },
     }),
     publish_controls: tool({
-      description: COMPLIANCE_MAPPER.tools.publish_controls ?? "publish_controls",
+      description: card.tools.publish_controls ?? "publish_controls",
       inputSchema: z.object({}),
       execute: (): Promise<{ published: boolean; error?: string; entries?: number }> => {
         const left = unmapped();
@@ -267,21 +273,27 @@ export async function runControlMapping(opts: MappingOptions): Promise<MappingOu
 
   const flush = async (text: string) => {
     const note = text.trim();
-    if (note) await opts.onEvent({ kind: "note", text: note.slice(0, 1000), agent: AGENT });
+    if (note) await opts.onEvent({ kind: "note", text: note.slice(0, 1000), agent });
     const ready = pending;
     pending = [];
-    for (const step of ready) await opts.onEvent({ kind: "step", step, agent: AGENT });
+    for (const step of ready) await opts.onEvent({ kind: "step", step, agent });
   };
 
+  const timeUp = AbortSignal.timeout(limits.maxMs);
+  const late = (): MappingOutcome => ({
+    status: "stopped",
+    reason: `The mapper took longer than ${String(limits.maxMs / 1000)} seconds.`,
+    tokens,
+  });
   try {
     const run = streamText({
       model: opts.model,
-      instructions: COMPLIANCE_MAPPER.prompt,
+      instructions: card.prompt,
       prompt: "Map the review's findings, fixes and guardrails to the checked control table.",
-      tools,
-      stopWhen: [isStepCount(COMPLIANCE_MAPPER.limits.maxSteps), () => published],
-      maxOutputTokens: COMPLIANCE_MAPPER.limits.maxOutputTokens,
-      abortSignal: opts.signal,
+      tools: onlyNamed(Object.keys(card.tools), tools),
+      stopWhen: [isStepCount(limits.maxSteps), () => published, () => tokens > limits.maxTokens],
+      maxOutputTokens: limits.maxOutputTokens,
+      abortSignal: opts.signal ? AbortSignal.any([opts.signal, timeUp]) : timeUp,
       onStepEnd: async (step) => {
         tokens += step.usage.totalTokens ?? 0;
         await flush(step.text);
@@ -294,12 +306,21 @@ export async function runControlMapping(opts: MappingOptions): Promise<MappingOu
     await flush("");
     if (opts.signal?.aborted)
       return { status: "stopped", reason: "Stopped from the desk.", tokens };
+    if (timeUp.aborted && !published) return late();
     if (failure) throw failure instanceof Error ? failure : new Error("The model call failed.");
   } catch (caught) {
     await flush("").catch(() => undefined);
     if (opts.signal?.aborted)
       return { status: "stopped", reason: "Stopped from the desk.", tokens };
+    if (timeUp.aborted) return late();
     return { status: "failed", reason: (caught as Error).message, tokens };
+  }
+  if (!published && tokens > limits.maxTokens) {
+    return {
+      status: "stopped",
+      reason: `The mapper used its ${String(limits.maxTokens)} tokens.`,
+      tokens,
+    };
   }
   if (!published) {
     const left = unmapped();

@@ -29,14 +29,34 @@ Every agent in every team is set up the same way. It has its own folder inside i
 - **Settings:** its version, its AI model, the tools it can use and its limits. The engine enforces the tools and limits in code, so an agent can't get past them by ignoring its persona.
 - **Change history:** what changed in each version, and why.
 
-The file names are *proposed*:
+The files are:
 
 ```
 teams/architecture/security-architect/
   PERSONA.md      persona and rules
   skills/         one folder per skill, each with a SKILL.md
-  agent.yaml      version, model, tools and limits
+  agent.yaml      version, model, tools, what it reads and its limits
   CHANGELOG.md    what changed in each version, and why
+  versions/       a copy of each released version, to go back to
+```
+
+An agent.yaml looks like this:
+
+```yaml
+name: security-architect
+version: 1.2.0
+model: claude-haiku-5-5
+tools: # an agent with none has []
+  - find_past_decisions
+reads: # the parts of the work it's handed
+  - diagram
+  - data
+  - security-rules
+limits:
+  steps: 12 # calls to the model
+  outputTokens: 6000 # written in one step
+  totalTokens: 200000 # in and out, across the run
+  minutes: 10
 ```
 
 ### 3.1 Versions
@@ -48,6 +68,8 @@ teams/architecture/security-architect/
 | Wording only | Patch | Nothing |
 
 Every review records each agent with its version, such as `security-architect@1.2.0`.
+
+To release a change, edit the agent's files, then run `npm run agent:release` with the agent, the level and why. It sets the version, adds the line to the change history and keeps a copy. A test fails if an agent's files changed without a new version.
 
 An agent can be upgraded without changing the app. *Proposed:* each organisation chooses when to take a new version, and can go back to the one before.
 
