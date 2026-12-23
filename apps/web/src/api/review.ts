@@ -45,6 +45,8 @@ const DesignFindingSchema = z.object({
   why: z.string(),
   fix: z.string(),
   raisedBy: z.array(z.string()),
+  /** The person who added it, when no agent raised it. */
+  addedBy: PersonSchema.optional(),
   reasons: z.array(
     z.object({ agent: z.string(), level: LevelSchema, why: z.string(), evidence: EvidenceSchema }),
   ),
@@ -122,6 +124,16 @@ const DesignDecisionSchema = z.object({
   decided: z.object({ by: z.string(), at: z.string(), reasons: z.string() }).nullable(),
   replaces: z.string().nullable(),
   replacedBy: z.string().nullable(),
+  /** What reviewers think it should come to. Empty for a project team. */
+  recommendations: z.array(
+    z.object({
+      by: z.string(),
+      result: ResultSchema,
+      note: z.string(),
+      at: z.string(),
+      mine: z.boolean(),
+    }),
+  ),
   /** Why the Sign button is off. */
   blocks: z.array(z.object({ reason: z.string(), message: z.string() })),
 });
@@ -395,6 +407,11 @@ export type NewVersion = { stage: ReviewedDesign["stage"] } & (
   { files: readonly File[] } | { repo: string; branch?: string; path?: string }
 );
 
+export type NewFinding = Pick<
+  DesignFinding,
+  "title" | "rule" | "where" | "evidence" | "level" | "why" | "fix"
+>;
+
 export interface DraftChange {
   /** The revision the person was looking at. */
   revision: number;
@@ -546,7 +563,18 @@ export function createReview(call: Call) {
       await call(at("/reviews", review, "misses"), { method: "POST", json: miss });
     },
 
+    addFinding: async (decision: string, found: NewFinding) => {
+      await call(at("/decisions", decision, "findings"), { method: "POST", json: found });
+    },
+
     // The decision
+    /** What a reviewer thinks it should come to. The approver decides. */
+    recommend: async (
+      decision: string,
+      said: { result: z.infer<typeof ResultSchema>; note: string; revision: number },
+    ) => {
+      await call(at("/decisions", decision, "recommendation"), { method: "PUT", json: said });
+    },
     accept: async (decision: string, id: string, until: { reason: string; endsOn: string }) => {
       await call(at("/decisions", decision, "findings", id, "accept"), {
         method: "POST",

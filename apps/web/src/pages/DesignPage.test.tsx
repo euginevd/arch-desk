@@ -7,6 +7,7 @@ import {
   type FindingQuestions,
   type ReviewApi,
   type ReviewedDesign,
+  type Standards,
   type Wrote,
 } from "../api";
 import {
@@ -1161,6 +1162,83 @@ describe("the threats", () => {
   ])("have no tab while %s", async (_, who, page) => {
     await openPage(who, page);
     expect(tab()).not.toBeInTheDocument();
+  });
+});
+
+describe("reviewing it", () => {
+  const noah = someone("reviewer");
+
+  it("recommends a decision, and can't sign", async () => {
+    const recommend = vi.fn<ReviewApi["recommend"]>(() => Promise.resolve());
+    await openPage(noah, design(), { recommend });
+    expect(screen.queryByRole("link", { name: /Review and sign/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Accept until a date" })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Send back" }));
+    type("Why", " Mask the references first. ");
+    press("Send to the approver");
+    await screen.findByText("Sent to the approver");
+    const said = { result: "send-back", note: "Mask the references first.", revision: 1 };
+    expect(recommend).toHaveBeenCalledWith("DR-0001", said);
+  });
+
+  it("adds a finding, which is high when its standard is a must", async () => {
+    const addFinding = vi.fn<ReviewApi["addFinding"]>(() => Promise.resolve());
+    const standards = () =>
+      Promise.resolve({
+        rules: [{ id: "STD-7", name: "Owners", strength: "must" }],
+      } as unknown as Standards);
+    at("designs/D-1");
+    openApp(noah, {
+      review: { open: () => Promise.resolve({ page: design(), tag: null }), addFinding },
+      rules: { standards },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Add a finding" }));
+    const pick = await screen.findByLabelText("Which standard does it miss?");
+    fireEvent.change(pick, { target: { value: "STD-7" } });
+    expect(screen.getByLabelText("How serious?", { exact: false })).toHaveValue("high");
+    type("What's the problem?", "Nobody owns it");
+    fireEvent.change(screen.getByLabelText("What shows it?"), { target: { value: "missing" } });
+    type("What's missing", "An owner.");
+    type("Why does it matter?", "It goes stale.");
+    type("What would fix it?", "Name one.");
+    press("Add it");
+    await screen.findByText("Added your finding");
+    expect(addFinding).toHaveBeenCalledWith(
+      "DR-0001",
+      expect.objectContaining({
+        ...{ rule: "STD-7", level: "high" },
+        evidence: { kind: "worked-out", reasoning: "An owner." },
+      }),
+    );
+  });
+
+  it("shows the approver what a reviewer said, here and while signing", async () => {
+    const said = [
+      {
+        ...{ by: "Noah Williams", result: "approve" as const, note: "Good to go." },
+        ...{ at: "2026-12-22T00:00:00Z", mine: false },
+      },
+    ];
+    const page = design({ decision: decision({ recommendations: said }) });
+    for (const path of ["designs/D-1", SIGN]) {
+      const { unmount } = await openPage(alex, page, {}, path);
+      const box = screen.getByRole("region", { name: "What reviewers say" });
+      expect(box).toHaveTextContent("Noah Williams recommends signing");
+      expect(box).toHaveTextContent("Good to go.");
+      unmount();
+    }
+  });
+
+  it("names the person who added a finding, and asks no agent about it", async () => {
+    const added = {
+      ...finding(),
+      ...{ raisedBy: [], reasons: [], addedBy: { id: "p-noah", name: "Noah Williams" } },
+    };
+    await openPage(alex, design({ review: review({ findings: [added] }) }));
+    expect(screen.getByText("Added by Noah Williams")).toBeVisible();
+    press("See more");
+    const panel = screen.getByRole("dialog");
+    expect(within(panel).queryByRole("button", { name: "Ask why" })).toBeNull();
   });
 });
 

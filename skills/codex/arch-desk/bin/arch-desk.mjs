@@ -19714,7 +19714,9 @@ var FINDING_STATUSES = ["open", "fixed", "accepted"];
 var FindingSchema = NewFindingSchema.extend({
   id: external_exports.string().min(1),
   /** Who raised it. Two or more when the chief architect merged the same problem. */
-  raisedBy: external_exports.array(AgentRefSchema).min(1),
+  raisedBy: external_exports.array(AgentRefSchema),
+  /** The person who added it, when no agent raised it. */
+  addedBy: PersonRefSchema.optional(),
   /** Each architect's own words, kept when findings are merged. */
   reasons: external_exports.array(
     external_exports.strictObject({
@@ -19723,13 +19725,15 @@ var FindingSchema = NewFindingSchema.extend({
       why: Paragraph,
       evidence: EvidenceSchema
     })
-  ).min(1),
+  ),
   status: external_exports.enum(FINDING_STATUSES),
   /** The day it was fixed, for Reporting. */
   fixedAt: TimeSchema.nullable(),
   /** The exception that covers it, once a named architect accepts it. */
   exceptionId: external_exports.string().nullable()
 }).superRefine((f, c) => {
+  if (!f.addedBy && (!f.raisedBy.length || !f.reasons.length))
+    c.addIssue({ code: "custom", path: ["raisedBy"], message: "Say who raised it" });
   if (f.status === "fixed" && !f.fixedAt)
     c.addIssue({ code: "custom", path: ["fixedAt"], message: "Say when it was fixed" });
   if (f.status === "accepted" && !f.exceptionId)

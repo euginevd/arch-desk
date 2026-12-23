@@ -1,4 +1,12 @@
-import { Button, Drawer, ErrorNotice, LevelBadge, LinkButton, StatusBadge } from "@arch-desk/ui";
+import {
+  Avatar,
+  Button,
+  Drawer,
+  ErrorNotice,
+  LevelBadge,
+  LinkButton,
+  StatusBadge,
+} from "@arch-desk/ui";
 import { useState } from "react";
 import type { DesignFinding, ReviewApi, ReviewedDesign } from "../../api";
 import { useChange } from "../../use-loaded";
@@ -82,7 +90,9 @@ export function FindingPanel({
   const [doing, setDoing] = useState<Doing | null>(start ?? null);
   const change = useChange();
   const { review, decision } = page;
-  const { ruleIs, exception, reasons, mark, provisional } = finding;
+  const { ruleIs, exception, reasons, mark, provisional, raisedBy, addedBy } = finding;
+  // The agents only answer for what they raised.
+  const agents = raisedBy.length > 0;
   const reviewId = review?.id ?? "";
   const open = finding.status === "open";
   const done = async (says: string) => {
@@ -99,14 +109,20 @@ export function FindingPanel({
     {
       id: "ask",
       label: finding.questions ? `Questions (${String(finding.questions)})` : "Ask why",
-      shows: may.ask || finding.questions > 0,
+      shows: agents && (may.ask || finding.questions > 0),
     },
-    { id: "mark", label: mark ? "Change your mark" : "Right or wrong?", shows: may.mark },
+    { id: "mark", label: mark ? "Change your mark" : "Right or wrong?", shows: agents && may.mark },
   ];
   return (
     <Drawer
-      title={agentList(finding.raisedBy)}
-      mark={<AgentIcon agent={finding.raisedBy[0]?.split("@")[0] ?? ""} />}
+      title={addedBy ? `Added by ${addedBy.name}` : agentList(raisedBy)}
+      mark={
+        addedBy ? (
+          <Avatar name={addedBy.name} />
+        ) : (
+          <AgentIcon agent={raisedBy[0]?.split("@")[0] ?? ""} />
+        )
+      }
       onClose={onClose}
     >
       <div className="finding">
@@ -127,7 +143,7 @@ export function FindingPanel({
           <dd>{finding.where}</dd>
           <dt>Evidence</dt>
           <dd className="evidence">
-            <EvidenceWords evidence={finding.evidence} />
+            <EvidenceWords evidence={finding.evidence} by={addedBy?.name} />
             {onShow && (
               <LinkButton className="small" onClick={onShow}>
                 See it in the design

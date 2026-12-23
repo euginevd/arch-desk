@@ -5,6 +5,7 @@
 export const TEST_ACCOUNTS: readonly { key: string; label: string; personId: string }[] = [
   { key: "demo-user", label: "Every role", personId: "p-casey" },
   { key: "project-team", label: "Solution architect", personId: "p-tom" },
+  { key: "reviewer", label: "Design reviewer", personId: "p-noah" },
   { key: "named-architect", label: "Lead architect", personId: "p-alex" },
   { key: "rules-owner", label: "Rules owner", personId: "p-mei" },
   { key: "risk-audit", label: "Risk and audit", personId: "p-sam" },

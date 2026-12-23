@@ -105,14 +105,14 @@ afterEach(() => {
 });
 
 describe("signing in", () => {
-  it("offers a passkey first, then one demo person", async () => {
+  it("offers a passkey first, then the portal's demo people", async () => {
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
     const demo = await screen.findByRole("button", { name: /Try as Alex.*Lead architect/ });
     const passkey = screen.getByRole("button", { name: "Sign in with a passkey" });
     expect(passkey).toBeEnabled();
     expect(passkey.compareDocumentPosition(demo)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(screen.getAllByRole("button", { name: /^Try as/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Try as/ })).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Back to the project page" })).toHaveAttribute(
       "href",
       "http://localhost:5172/",

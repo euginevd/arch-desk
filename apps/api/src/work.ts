@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import type { RecordStatus } from "@arch-desk/schemas";
 import type { DesignRefused, Designs } from "./designs.ts";
-import type { Action, Worker } from "./roles.ts";
+import { type Action, reviews, type Worker } from "./roles.ts";
 
 // What every file of work routes shares: the signed-in person, the shape of a route, and the
 // checks that come up again and again.
@@ -47,13 +47,13 @@ export const check = <T>(schema: z.ZodType<T>, value: unknown): T => {
 export const json = async (c: WorkContext) => (await c.req.json().catch(() => null)) as unknown;
 export const param = (c: WorkContext, name: string) => c.req.param(name) ?? "";
 
-/** Whose designs this person may open: every team's for a named architect, else only their own. */
+/** Whose designs this person may open: every team's for a reviewer or a named architect, else only their own. */
 export const teamsSeen = (worker: Worker): string[] | undefined =>
-  worker.roles.includes("named_architect") ? undefined : worker.teams.map((team) => team.id);
+  reviews(worker) ? undefined : worker.teams.map((team) => team.id);
 
 /**
- * Whether the person can open this design: any design for a named architect, and only their own
- * teams' for a project team. Anyone else gets the same answer as for one that isn't there.
+ * Whether the person can open this design: any design for a reviewer or a named architect, and
+ * only their own teams' for a project team. Anyone else gets the same answer as for one that isn't there.
  */
 export async function opensDesign(
   store: Designs,
@@ -62,13 +62,13 @@ export async function opensDesign(
 ): Promise<boolean> {
   const team = await store.teamOf(worker.orgId, designId);
   if (team === null) return false;
-  return worker.roles.includes("named_architect") || worker.teams.some((own) => own.id === team);
+  return reviews(worker) || worker.teams.some((own) => own.id === team);
 }
 
 export const SIGNED: readonly RecordStatus[] = ["signed", "superseded"];
-/** The decisions this person may read, or undefined for all. Drafts are the architect's. */
+/** The decisions this person may read, or undefined for all. Drafts are for reviewers and architects. */
 export const decisionsSeen = (worker: Worker): readonly RecordStatus[] | undefined =>
-  worker.roles.includes("named_architect") ? undefined : SIGNED;
+  reviews(worker) ? undefined : SIGNED;
 
 /** The status that goes with a refusal. */
 export function refusalStatus(reason: DesignRefused["reason"]): 403 | 404 | 409 | 429 | 503 {

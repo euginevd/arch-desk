@@ -33,7 +33,7 @@ export function StartFrom({
               small
               variant="secondary"
               disabled={busy}
-              aria-label={`Start from ${each.name}`}
+              aria-label={`Start from this: ${each.name}`}
               onClick={() => {
                 onPick(each.id);
               }}

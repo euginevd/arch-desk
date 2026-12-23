@@ -325,7 +325,9 @@ it("starts an empty one from a design that's been signed", async () => {
     await screen.findByRole("region", { name: "Start from one that's been signed" }),
   );
   expect(card.getAllByRole("listitem")).toHaveLength(1);
-  await userEvent.click(card.getByRole("button", { name: "Start from Lending policy search" }));
+  await userEvent.click(
+    card.getByRole("button", { name: "Start from this: Lending policy search" }),
+  );
   expect(reuse).toHaveBeenCalledWith("a", "D-0001");
   expect(await screen.findByText(/signed version 1\. Change what's different/)).toBeVisible();
 });

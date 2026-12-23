@@ -75,6 +75,7 @@ Agents don't chat. Everything goes through one shared review record, and code ch
 - **Kept apart:** the four can't see each other's entries.
 - **Same problem twice:** the chief architect merges the findings and keeps both reasons.
 - **Different levels:** the higher one stands until the named architect decides.
+- **Something they missed:** a reviewer or the named architect can add a finding once the draft is in. It counts like an agent's and carries the person's name. Breaking a must rule makes it high, and it can only make the suggested decision stricter.
 
 ### 2.3 Failures
 

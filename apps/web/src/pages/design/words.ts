@@ -46,6 +46,10 @@ export interface May {
   decide: boolean;
   /** Say a finding is right or wrong, and record what was missed. */
   mark: boolean;
+  /** Add a finding the agents didn't raise, while nobody has decided. */
+  add: boolean;
+  /** Say what it should come to, for whoever decides. Not for someone who can decide. */
+  recommend: boolean;
   ask: boolean;
   /** Write to whoever is on the other side of the design. Signed or not. */
   write: boolean;
@@ -58,6 +62,11 @@ export function mayDo(page: ReviewedDesign, me: Me): May {
   const own = me.teams.some((team) => team.id === page.team.id);
   const status = page.review?.status;
   const { decision } = page;
+  // Nobody weighs in on a design they submitted.
+  const open =
+    latest &&
+    decision?.status === "draft" &&
+    !decision.blocks.some((block) => block.reason === "own-design");
   return {
     latest,
     own,
@@ -68,11 +77,9 @@ export function mayDo(page: ReviewedDesign, me: Me): May {
       latest &&
       can("reviews.carry-on") &&
       (status === "stopped" || (!page.review && !page.missing.length)),
-    decide:
-      latest &&
-      can("decisions.decide") &&
-      decision?.status === "draft" &&
-      !decision.blocks.some((block) => block.reason === "own-design"),
+    decide: open && can("decisions.decide"),
+    add: open && can("findings.add"),
+    recommend: open && can("decisions.recommend") && !can("decisions.decide"),
     mark: latest && can("findings.mark"),
     ask: latest && can("findings.ask"),
     write: latest && can("conversation.write"),

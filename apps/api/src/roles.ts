@@ -4,6 +4,7 @@ import type { Feature } from "./catalogue.ts";
 // the server checks it on every request against the roles in the database.
 export const ROLES = [
   "project_team",
+  "reviewer",
   "named_architect",
   "rules_owner",
   "risk_audit",
@@ -16,9 +17,9 @@ export const CAN = {
   // What was written to their own teams. A named architect's work is on Home.
   "messages.read": ["project_team"],
   // What a project team and the architects write to each other on a design.
-  "conversation.read": ["project_team", "named_architect"],
-  "conversation.write": ["project_team", "named_architect"],
-  "designs.read": ["project_team", "named_architect"],
+  "conversation.read": ["project_team", "reviewer", "named_architect"],
+  "conversation.write": ["project_team", "reviewer", "named_architect"],
+  "designs.read": ["project_team", "reviewer", "named_architect"],
   "designs.submit": ["project_team"],
   // The blank documents people start from. They hold no rules and no work.
   "templates.read": ROLES,
@@ -27,24 +28,30 @@ export const CAN = {
   "reviews.load": ["project_team", "named_architect"],
   "reviews.carry-on": ["named_architect"],
   "findings.claim-fixed": ["project_team"],
-  "findings.ask": ["project_team", "named_architect"],
+  "findings.ask": ["project_team", "reviewer", "named_architect"],
+  // One the agents didn't raise. It weighs on the decision like any other.
+  "findings.add": ["reviewer", "named_architect"],
   "findings.mark": ["named_architect"],
   "findings.accept": ["named_architect"],
   "threat-models.ask": ["named_architect"],
+  // What changed since the last version, and how the same gap was decided before.
+  "briefs.read": ["reviewer", "named_architect"],
+  // What a reviewer thinks it should come to. It decides nothing.
+  "decisions.recommend": ["reviewer", "named_architect"],
   "decisions.edit": ["named_architect"],
   "decisions.decide": ["named_architect"],
   // An administrator and risk and audit read only what's signed.
-  "decisions.read": ["named_architect", "risk_audit", "administrator"],
-  "conditions.read": ["named_architect", "risk_audit", "administrator"],
+  "decisions.read": ["reviewer", "named_architect", "risk_audit", "administrator"],
+  "conditions.read": ["reviewer", "named_architect", "risk_audit", "administrator"],
   "conditions.close": ["named_architect"],
-  "exceptions.read": ["named_architect", "risk_audit", "administrator"],
+  "exceptions.read": ["reviewer", "named_architect", "risk_audit", "administrator"],
   "exceptions.ask-fix": ["named_architect"],
-  "rules.read": ["project_team", "named_architect", "rules_owner", "administrator"],
+  "rules.read": ["project_team", "reviewer", "named_architect", "rules_owner", "administrator"],
   "rules.versions": ["rules_owner", "administrator"],
   "rules.sync": ["rules_owner", "administrator"],
   "rules.publish": ["rules_owner", "administrator"],
   "rules.connect": ["administrator"],
-  "agents.read": ["named_architect", "administrator"],
+  "agents.read": ["reviewer", "named_architect", "administrator"],
   "models.read": ["administrator"],
   "models.choose": ["administrator"],
   "models.test": ["administrator"],
@@ -77,11 +84,16 @@ export type Action = keyof typeof CAN;
 /** What only happens while Architecture is on: sending a design in, reviewing it and deciding. */
 export const ARCHITECTURE: ReadonlySet<Action> = new Set<Action>([
   ...(["designs.submit", "reviews.load", "reviews.carry-on", "findings.ask"] as const),
+  ...(["findings.add", "decisions.recommend"] as const),
   ...(["threat-models.ask", "decisions.edit", "decisions.decide"] as const),
 ]);
 
 export const can = (roles: readonly Role[], action: Action): boolean =>
   (CAN[action] as readonly Role[]).some((role) => roles.includes(role));
+
+/** They open every team's designs, drafts included, and see what an architect sees on each. */
+export const reviews = (worker: Pick<Worker, "roles">): boolean =>
+  worker.roles.includes("reviewer") || worker.roles.includes("named_architect");
 
 /** Everything these roles can do. The web app shows its menu from this. */
 export const allowed = (roles: readonly Role[]): Action[] =>
@@ -90,6 +102,7 @@ export const allowed = (roles: readonly Role[]): Action[] =>
 /** Each role in words, as Settings shows them. */
 export const ROLE_WORDS: Record<Role, { name: string; does: string }> = {
   project_team: { name: "Project team", does: "Submits designs and answers questions" },
+  reviewer: { name: "Reviewer", does: "Reads designs, adds findings and recommends a decision" },
   named_architect: { name: "Named architect", does: "Reviews, sends back and signs" },
   rules_owner: { name: "Rules owner", does: "Changes the rules, then checks and publishes them" },
   risk_audit: { name: "Risk and audit", does: "Reads signed records and the audit log" },

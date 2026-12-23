@@ -94,6 +94,7 @@ export const decision = (over: Partial<Decision> = {}): Decision => ({
   decided: null,
   replaces: null,
   replacedBy: null,
+  recommendations: [],
   blocks: [],
   ...over,
 });
