@@ -155,7 +155,7 @@ function Card({ design, signs }: { design: DesignSummary; signs: boolean }) {
         <Who design={design} signs={signs} />
         <span className={stuck ? "board-late" : undefined}>
           {signed
-            ? day(design.since)
+            ? `Signed ${day(design.since)}`
             : stuck
               ? days
                 ? `Stuck ${count(days, "day")}`
@@ -181,7 +181,7 @@ function Who({ design: { who, team }, signs }: { design: DesignSummary; signs: b
       </span>
     );
   }
-  if (who.turn === "nobody") return <span className="board-who">Signed</span>;
+  if (who.turn === "nobody") return null;
   const person = {
     "project-team": team.name,
     "named-architect": signs ? "You" : "Named architect",

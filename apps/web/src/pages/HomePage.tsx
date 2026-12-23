@@ -12,8 +12,8 @@ import { JustFinished } from "./home/JustFinished";
 import { waitingRows } from "./home/waiting";
 import "./HomePage.css";
 
-/** With this many waiting or fewer, there's room to show what the agents finished too. */
-const LITTLE = 4;
+/** With little waiting on a tall window, there's room to show what the agents finished too. */
+const hasRoom = (waiting: number) => !waiting || (waiting <= 4 && window.innerHeight >= 1000);
 
 /** The Architect portal's first page: what needs this person today. */
 export function HomePage({ api, me }: PageProps) {
@@ -59,7 +59,7 @@ function Today({
       ) : (
         <p className="home-none">Designs to sign and exceptions about to end show up here.</p>
       )}
-      <JustFinished items={finished} open={waiting.length <= LITTLE} />
+      <JustFinished items={finished} open={hasRoom(waiting.length)} />
     </>
   );
 }

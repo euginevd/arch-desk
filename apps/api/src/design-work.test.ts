@@ -482,6 +482,18 @@ describe("the register", () => {
     expect(
       (await app.call("p-alex", "GET", "/decisions/export?status=draft")).text.split("\r\n"),
     ).toHaveLength(2);
+    expect((await app.call("p-sam", "GET", "/decisions/export?q=secret-words")).status).toBe(200);
+    // A project team can't, and nothing is logged for it.
+    expect((await app.call("p-tom", "GET", "/decisions/export")).status).toBe(403);
+    const { rows } = await db.query<{ actor_id: string; detail: unknown }>(
+      "SELECT actor_id, detail FROM audit_log WHERE action = 'decision.export' ORDER BY id",
+    );
+    expect(rows).toEqual([
+      { actor_id: "p-alex", detail: { count: 1, filters: [] } },
+      { actor_id: "p-alex", detail: { count: 1, filters: ["status"] } },
+      { actor_id: "p-alex", detail: { count: 0, filters: ["status"] } },
+      { actor_id: "p-sam", detail: { count: 0, filters: ["q"] } },
+    ]);
   });
 
   it("lists every signed record a version of an agent worked on", async () => {

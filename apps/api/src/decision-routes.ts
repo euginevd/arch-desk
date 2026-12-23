@@ -103,6 +103,17 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
     const found = filter
       ? await store.decisions(c.get("worker").orgId, { ...filter, statuses })
       : [];
+    const { orgId, id } = c.get("worker");
+    // Which filters were on, not what was typed: the words could be a design's.
+    const filters = Object.keys(FilterSchema.shape).filter((name) => c.req.query(name));
+    await deps.db.query(
+      "INSERT INTO audit_log (actor_id, org_id, action, detail) VALUES ($1, $2, 'decision.export', $3::jsonb)",
+      [
+        id,
+        orgId,
+        JSON.stringify({ count: found.filter(({ record }) => record.signature).length, filters }),
+      ],
+    );
     c.header("Content-Type", "text/csv; charset=utf-8");
     c.header("Content-Disposition", 'attachment; filename="signed-decisions.csv"');
     return c.body(decisionsCsv(found));

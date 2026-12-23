@@ -172,6 +172,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     `Asked for the fix behind exception ${text(d.exception)} on design ${text(d.design)}`,
   "decision.edit": (d) => `Edited the draft ${text(d.decision)} for design ${text(d.design)}`,
   "decision.pack": (d) => `Made the evidence pack for ${text(d.decision)}`,
+  "decision.export": (d) => `Exported ${count(d.count, "signed decision")}`,
   "exception.extend": (d) => `Extended exception ${text(d.extends)} until ${day(d.endsOn)}`,
   "decision.send-back": (d) => `Sent design ${text(d.design)} back`,
   "decision.sign": (d) => `Signed ${text(d.decision)} for design ${text(d.design)}: ${result(d)}`,
