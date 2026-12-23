@@ -42,7 +42,7 @@
   font: 11px var(--font-mono);
 }
 
-.palette-scrim {
+.scrim.palette-scrim {
   align-items: start;
   padding-top: 14vh;
 }
@@ -80,17 +80,22 @@
   font: inherit;
 }
 
-.palette ul {
+.palette-list {
   max-height: min(420px, 56vh);
   overflow: auto;
   padding: 8px;
 }
 
-.palette li.muted {
-  padding: 10px 12px;
+.palette-list:empty {
+  display: none;
 }
 
-.palette li button {
+.palette-none {
+  padding: 18px 20px;
+  color: var(--ink-2);
+}
+
+.palette-list button {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -107,19 +112,19 @@
   cursor: pointer;
 }
 
-.palette li button span {
+.palette-list button span {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.palette li small {
+.palette-list small {
   color: var(--ink-3);
   font-size: var(--text-label);
 }
 
-.palette li button:hover,
-.palette li button[aria-current] {
+.palette-list button:hover,
+.palette-list button[aria-selected="true"] {
   background: var(--soft);
 }
 

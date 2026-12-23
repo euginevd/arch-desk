@@ -21,6 +21,7 @@ const PAGE = /^[\w-]+(\/[\w.-]+)*$/;
  */
 export function useDesk(api: DeskApi, page: string, onChanged: () => void) {
   const [open, setOpen] = useState(false);
+  const [wide, setWide] = useState(false);
   const [start, setStart] = useState<DeskStart | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [current, setCurrent] = useState<DeskConversation | null>(null);
@@ -132,6 +133,11 @@ export function useDesk(api: DeskApi, page: string, onChanged: () => void) {
 
   return {
     open,
+    /** Twice the width, for a long answer. */
+    wide,
+    toggleWide: () => {
+      setWide(!wide);
+    },
     start,
     startError,
     turns: current?.turns ?? [],

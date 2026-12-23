@@ -34,7 +34,7 @@ const SPECIALISTS = (
   at: [x, 84] as Point,
   /** The design's way up to it, and its finding's way down to the chief. */
   reads: swing([DESIGN[0], DESIGN[1] - 44], [x, 156]),
-  tells: swing([x, 156], [CHIEF[0], CHIEF[1] - 56]),
+  tells: swing([x, 168], [CHIEF[0], CHIEF[1] - 56]),
   late: index * 420,
 }));
 

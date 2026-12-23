@@ -119,13 +119,22 @@
   text-align: left;
 }
 
-/* A long question takes one line here. */
-.ask-past li,
-.ask-past button {
-  max-width: 100%;
+.ask-past li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
 }
 
+.ask-past small {
+  flex: none;
+  color: var(--ink-3);
+  font-size: 0.74rem;
+}
+
+/* A long question takes one line here. */
 .ask-past button {
+  min-width: 0;
   overflow: hidden;
   text-align: left;
   text-overflow: ellipsis;
@@ -144,7 +153,9 @@
   overflow-wrap: anywhere;
 }
 
+/* Room above it when it's scrolled to the top. */
 .ask-bubble.mine {
+  scroll-margin-top: 18px;
   align-self: flex-end;
   border-bottom-left-radius: 18px;
   border-bottom-right-radius: 6px;
@@ -167,7 +178,23 @@
 }
 
 .ask-step > span {
+  flex: 1;
   min-width: 0;
+}
+
+.ask-step ul {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--ink-2);
+}
+
+.ask-step li {
+  animation: ask-in 0.3s var(--ease) both;
+}
+
+.ask-step .link-button {
+  flex: none;
 }
 
 .ask-step svg {
@@ -237,8 +264,14 @@
   background: var(--info-edge);
 }
 
+.ask-last {
+  white-space: nowrap;
+}
+
 .ask-sources {
-  margin: 8px 0 0;
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
   color: var(--ink-2);
@@ -246,42 +279,54 @@
 }
 
 .ask-sources a {
-  color: inherit;
-  text-decoration: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  color: var(--ink-2);
+  text-decoration-color: var(--line-3);
+  text-underline-offset: 3px;
+}
+
+.ask-sources .ask-cite {
+  flex: none;
+  margin-left: 0;
 }
 
 .ask-sources a:hover {
   color: var(--ink);
-  text-decoration: underline;
+  text-decoration-color: currentcolor;
 }
 
 .ask-next {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  color: var(--ink-2);
-  font-size: 0.78rem;
-}
-
-.ask-body .ask-next {
-  margin-top: 10px;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
 }
 
 .ask-next button {
-  padding: 5px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 14px 6px 11px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border-radius: 17px;
   background: var(--bg);
   color: var(--ink);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.86rem;
   text-align: left;
   cursor: pointer;
 }
 
+.ask-next button svg {
+  flex: none;
+  color: var(--acc-d);
+}
+
 .ask-next button:hover {
   border-color: var(--line-3);
+  background: var(--bg-work);
 }
 
 /* What waits on the person. Nothing happens until its button is pressed. */
@@ -303,8 +348,10 @@
   font-size: 0.87rem;
 }
 
-.ask-confirm .muted {
+.ask-confirm li small {
+  display: block;
   color: var(--ink-2);
+  font-size: var(--text-label);
 }
 
 .ask-confirm label {
@@ -325,12 +372,39 @@
   font-size: 0.9rem;
 }
 
-.ask-took {
+.ask-body .ask-took {
+  margin-top: 10px;
   color: var(--ink-3);
   font-size: 0.74rem;
 }
 
+/* ---------- Wider, for a long answer ---------- */
+
+.drawer.floating:has(.ask-body) {
+  transition: width 0.3s var(--ease);
+}
+
+.drawer.floating:has(.ask-body.wide) {
+  width: min(760px, calc(100vw - 24px));
+}
+
+.ask-body.wide .ask-hero {
+  align-self: center;
+  width: min(460px, 100%);
+}
+
+/* A phone has no more width to give. */
+@media (width <= 560px) {
+  .icon-button.ask-widen {
+    display: none;
+  }
+}
+
 /* ---------- The box to ask in ---------- */
+
+.drawer-foot > .notice {
+  margin: 0 14px 10px;
+}
 
 .drawer.floating .drawer-foot {
   padding: 0;
@@ -358,11 +432,14 @@
     0 0 0 5px var(--acc-glow);
 }
 
+/* It grows with what's typed, up to eight lines. */
 .ask-form textarea,
 .ask-form textarea:focus {
+  field-sizing: content;
   flex: 1;
   min-width: 0;
-  min-height: 0;
+  min-height: 3.7rem;
+  max-height: 12.5rem;
   padding: 6px 0;
   border: 0;
   outline: none;
@@ -426,7 +503,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ask-step {
+  .drawer.floating:has(.ask-body) {
+    transition: none;
+  }
+
+  .ask-step,
+  .ask-step li {
     animation: none;
   }
 }

@@ -7,7 +7,7 @@ import type { DeskAction, DeskAnswer, DeskConversation, DeskTurn } from "../../a
 import { createApi } from "../../api";
 import { ApiError } from "../../api/client";
 import { at, go, openApp, someone } from "../../test-utils/open";
-import { emphasised, turnLine } from "./AskDesk";
+import { emphasised, followUps, splitLast, turnLine } from "./AskDesk";
 import { starters } from "./starters";
 
 const turn = (over: Partial<DeskTurn> = {}): DeskTurn => ({
@@ -76,7 +76,7 @@ describe("the panel", () => {
     expect(screen.getByRole("heading", { name: "Ask the desk anything" })).toBeVisible();
     expect(box()).toHaveFocus();
 
-    screen.getByRole("link", { name: "Home" }).focus();
+    screen.getByRole("link", { name: "Today" }).focus();
     await user.keyboard("{Escape}");
     expect(box()).toBeVisible();
     await user.click(box());
@@ -100,7 +100,15 @@ describe("the panel", () => {
     const asks = vi
       .fn()
       .mockResolvedValueOnce(
-        talk(turn({ steps: [{ title: "Looked up", detail: "what's waiting" }], answer: answer() })),
+        talk(
+          turn({
+            steps: [
+              { title: "Looked up", detail: "what's waiting" },
+              { title: "Looked up", detail: "design D-1001" },
+            ],
+            answer: answer(),
+          }),
+        ),
       )
       .mockResolvedValue(waiting);
     const { user } = await openPanel({
@@ -110,9 +118,12 @@ describe("the panel", () => {
     expect(asks).toHaveBeenCalledWith({ question: "What needs me today?", page: "home" });
     expect(await screen.findByText("One design needs you today.")).toBeVisible();
     expect(screen.getByText("Travel claims").tagName).toBe("STRONG");
-    expect(screen.getByText("Looked up").closest(".ask-step")).toHaveTextContent(
-      "Looked up · what's waiting",
-    );
+    const looked = screen.getByText("Looked up").closest<HTMLElement>(".ask-step");
+    expect(
+      within(looked ?? document.body)
+        .getAllByRole("listitem")
+        .map((each) => each.textContent),
+    ).toEqual(["what's waiting", "design D-1001"]);
     expect(within(screen.getByRole("list", { name: "Sources" })).getByRole("link")).toHaveAttribute(
       "href",
       "#/decisions/DEC-1",
@@ -120,7 +131,7 @@ describe("the panel", () => {
     expect(
       screen.getByRole("link", { name: "Source 1: Draft decision, Travel claims" }),
     ).toHaveAttribute("href", "#/decisions/DEC-1");
-    expect(screen.getByText("1 step · 4.2 s")).toBeVisible();
+    expect(screen.getByText("2 steps · 4.2 s")).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Sign Travel claims" }));
     expect(asks).toHaveBeenLastCalledWith({
@@ -218,9 +229,36 @@ describe("the panel", () => {
     const { user } = await openPanel({ desk: { ask: asks } });
     await ask(user);
     expect(await screen.findByText("I couldn't answer that one. Try again.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Ask it again" })).toBeVisible();
     await ask(user, "And now?");
     expect(await screen.findByRole("alert")).toHaveTextContent("You've asked 50 questions");
     expect(box()).toHaveValue("And now?");
+  });
+
+  it("asks a question that failed again", async () => {
+    const asks = vi.fn().mockResolvedValue(talk(turn({ status: "failed", problem: "No luck." })));
+    const { user } = await openPanel({ desk: { ask: asks } });
+    await ask(user);
+    await user.click(await screen.findByRole("button", { name: "Ask it again" }));
+    expect(asks).toHaveBeenLastCalledWith({
+      question: "What needs me today?",
+      conversation: "c-1",
+      page: "home",
+    });
+  });
+
+  it("gets wider for a long answer, and stays that way when it's opened again", async () => {
+    const { user } = await openPanel();
+    await user.click(screen.getByRole("button", { name: "Make it wider" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: /Ask the desk/ }));
+    await user.click(screen.getByRole("button", { name: "Make it narrower" }));
+    expect(screen.getByRole("button", { name: "Make it wider" })).toBeVisible();
+  });
+
+  it("has nothing to start over until something is asked", async () => {
+    await openPanel();
+    expect(screen.queryByRole("button", { name: "New conversation" })).toBeNull();
   });
 
   it("opens an earlier conversation again", async () => {
@@ -469,6 +507,7 @@ describe("the questions it suggests", () => {
     expect(idea("What needs me today?")).toBeVisible();
     go("designs/D-1001");
     expect(screen.getByRole("button", { name: "What is still open on D-1001?" })).toBeVisible();
+    expect(idea("Is D-1001 ready to sign?")).toBeVisible();
     go("standards");
     expect(screen.getByRole("button", { name: "Which rule gets broken the most?" })).toBeVisible();
   });
@@ -479,6 +518,22 @@ describe("the words", () => {
     render(<p>{emphasised("**Ends:** 4 January, in 8 days. <b>not markup</b>")}</p>);
     expect(screen.getByText("Ends:").tagName).toBe("STRONG");
     expect(screen.getByText(/in 8 days\. <b>not markup<\/b>/)).toBeVisible();
+  });
+
+  it("keeps a source's number beside the last word, and never cuts bold words in two", () => {
+    expect(splitLast("It ends soon.")).toEqual(["It ends ", "soon."]);
+    expect(splitLast("It ends in **8 days**")).toEqual(["It ends in **8 days**", ""]);
+    expect(splitLast("Soon.")).toEqual(["", "Soon."]);
+  });
+
+  it("follows an answer with its own next question, or two that weren't asked yet", () => {
+    const ideas = ["What needs me today?", "What is stuck?", "Who signed?", "Why?"];
+    const asked = [turn()];
+    expect(followUps(turn({ answer: answer() }), asked, ideas)).toEqual(["Sign Travel claims"]);
+    expect(followUps(turn({ answer: answer({ next: null }) }), asked, ideas)).toEqual([
+      "What is stuck?",
+      "Who signed?",
+    ]);
   });
 
   it("counts one step in the singular", () => {

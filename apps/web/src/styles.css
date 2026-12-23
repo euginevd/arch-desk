@@ -135,31 +135,6 @@
   font-weight: 500;
 }
 
-.person-menu .rows {
-  margin-top: -10px;
-}
-
-.person-menu .rows li {
-  padding: 0;
-}
-
-.person-menu .rows button {
-  width: 100%;
-  padding: 9px 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font-size: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.person-menu .rows button:hover {
-  text-decoration: underline;
-  text-decoration-color: var(--line-3);
-  text-underline-offset: 3px;
-}
-
 .person-menu-foot {
   display: flex;
   align-items: center;

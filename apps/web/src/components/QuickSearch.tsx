@@ -19,11 +19,11 @@ interface QuickSearchProps {
   pages: readonly { id: string; label: string }[];
   /** For someone who can read designs. */
   designs?: (() => Promise<DesignSummary[]>) | undefined;
-  /** For someone who can ask Desk. */
+  /** For someone who can ask the desk. */
   onAsk?: ((question: string) => void) | undefined;
 }
 
-/** What matches: pages first, then up to eight designs by number, name or team, then asking Desk. */
+/** What matches: pages first, then up to eight designs by number, name or team, then asking the desk. */
 export function hitsFor(
   query: string,
   pages: QuickSearchProps["pages"],
@@ -31,6 +31,8 @@ export function hitsFor(
   asks: boolean,
 ): Hit[] {
   const wanted = query.trim().toLowerCase();
+  // A requester's designs have a page of their own.
+  const home = pages.some((page) => page.id === "requests") ? "requests" : "designs";
   const matches = (text: string) => text.toLowerCase().includes(wanted);
   return [
     ...pages
@@ -43,9 +45,9 @@ export function hitsFor(
         id: design.id,
         label: design.name,
         hint: `${design.id}, ${design.team.name}`,
-        to: href("designs", design.id),
+        to: href(home, design.id),
       })),
-    ...(asks && wanted ? [{ id: "ask", label: query.trim(), hint: "Ask Desk" }] : []),
+    ...(asks && wanted ? [{ id: "ask", label: query.trim(), hint: "Ask the desk" }] : []),
   ];
 }
 
@@ -118,6 +120,13 @@ function Palette({ pages, designs, onAsk, onClose }: QuickSearchProps & { onClos
     };
   }, [load]);
   const hits = hitsFor(query, pages, found, Boolean(onAsk));
+  // The arrow keys move between the hits while the box keeps the focus.
+  const current = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (typeof current.current?.scrollIntoView === "function") {
+      current.current.scrollIntoView({ block: "nearest" });
+    }
+  }, [at]);
 
   function choose(hit: Hit | undefined) {
     if (!hit) return;
@@ -142,13 +151,17 @@ function Palette({ pages, designs, onAsk, onClose }: QuickSearchProps & { onClos
       >
         <label className="palette-search" htmlFor={id}>
           <Search size={18} strokeWidth={1.75} aria-hidden="true" />
-          <span className="visually-hidden">Find a design or a page, or ask Desk</span>
+          <span className="visually-hidden">Find a design or a page, or ask the desk</span>
           <input
             id={id}
             data-autofocus
+            role="combobox"
+            aria-expanded={hits.length > 0}
+            aria-controls={`${id}-list`}
+            aria-activedescendant={hits[at] && `${id}-${String(at)}`}
             autoComplete="off"
             maxLength={200}
-            placeholder="Find a design or a page, or ask Desk"
+            placeholder="Find a design or a page, or ask the desk"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -164,24 +177,31 @@ function Palette({ pages, designs, onAsk, onClose }: QuickSearchProps & { onClos
           />
           <kbd aria-hidden="true">Esc</kbd>
         </label>
-        <ul>
+        <div className="palette-list" id={`${id}-list`} role="listbox" aria-label="What was found">
           {hits.map((hit, index) => (
-            <li key={hit.id}>
-              <button
-                type="button"
-                aria-current={index === at ? "true" : undefined}
-                onClick={() => {
-                  choose(hit);
-                }}
-              >
-                {!hit.to && <AssistantMark size={20} />}
-                <span>{hit.label}</span>
-                <small>{hit.hint}</small>
-              </button>
-            </li>
+            <button
+              key={hit.id}
+              type="button"
+              role="option"
+              id={`${id}-${String(index)}`}
+              ref={index === at ? current : undefined}
+              tabIndex={-1}
+              aria-selected={index === at}
+              onClick={() => {
+                choose(hit);
+              }}
+            >
+              {!hit.to && <AssistantMark size={20} />}
+              <span>{hit.label}</span>
+              <small>{hit.hint}</small>
+            </button>
           ))}
-          {!hits.length && <li className="muted">Nothing matches.</li>}
-        </ul>
+        </div>
+        {!hits.length && (
+          <p className="palette-none" role="status">
+            Nothing matches.
+          </p>
+        )}
       </div>
     </div>,
     document.body,

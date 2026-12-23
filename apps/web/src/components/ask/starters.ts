@@ -10,9 +10,14 @@ export function starters(me: Me, { page, path }: Route): string[] {
   const can = (action: string) => me.can.includes(action);
   const signs = can("decisions.decide");
   const picks: (string | false | undefined)[] = [];
-  if (page === "designs" && path[0] && can("designs.read")) {
-    picks.push(`What is still open on ${path[0]}?`);
+  if (["designs", "requests"].includes(page) && path[0] && can("designs.read")) {
+    picks.push(
+      `What is still open on ${path[0]}?`,
+      signs ? `Is ${path[0]} ready to sign?` : `What should we fix first on ${path[0]}?`,
+      `Which rules does ${path[0]} break?`,
+    );
   }
+  if (page === "designs" && signs) picks.push("Which designs are stuck, and why?");
   if (page === "standards" && can("rules.read")) {
     picks.push(
       signs && MOST_BROKEN,
