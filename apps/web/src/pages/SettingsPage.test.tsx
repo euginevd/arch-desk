@@ -49,16 +49,25 @@ beforeEach(() => {
       name: "Architecture Team",
       does: "Reviews every design.",
       note: null,
-      agents: [{ name: "Chief reviewer", does: "Joins the answers." }],
+      agents: [{ name: "Chief reviewer", does: "Joins the answers.", planned: false }],
       on: true,
+      built: { got: 1, of: 1 },
+      evaluated: { got: 1, of: 1 },
+      active: 0,
     },
     {
       id: "assurance-team",
       name: "Assurance Team",
       does: "Tests what was built.",
       note: "Built later.",
-      agents: [{ name: "Test analyst", does: "Runs the tests." }],
+      agents: [
+        { name: "Test analyst", does: "Runs the tests.", planned: false },
+        { name: "Risk analyst", does: "Checks suppliers.", planned: true },
+      ],
       on: true,
+      built: { got: 1, of: 2 },
+      evaluated: { got: 0, of: 1 },
+      active: 0,
     },
   ];
 });
@@ -114,11 +123,27 @@ describe("Teams and agents", () => {
     const flip = screen.getByRole("switch", { name: "Assurance Team" });
     expect(flip).toBeChecked();
     await user.click(flip);
+    // Nothing changes until it's confirmed.
+    expect(switchTeam).not.toHaveBeenCalled();
+    const dialog = within(screen.getByRole("dialog", { name: "Disable Assurance Team?" }));
+    expect(dialog.getByText(/The server refuses it/)).toBeVisible();
+    expect(dialog.getByText(/audit log with your name/)).toBeVisible();
+    await user.click(dialog.getByRole("button", { name: "Disable it" }));
     expect(switchTeam).toHaveBeenCalledWith("assurance-team", false);
     await waitFor(() => {
       expect(flip).not.toBeChecked();
     });
     expect(onMe).toHaveBeenCalled();
+  });
+
+  it("keeps being switched on apart from being ready", async () => {
+    open("teams", { teams: () => Promise.resolve(teams) });
+    const assurance = await screen.findByRole("region", { name: "Assurance Team" });
+    expect(within(assurance).getByText("Enabled")).toBeVisible();
+    const ready = within(assurance).getByRole("region", { name: /How ready/ });
+    expect(ready).toHaveTextContent("Partially implementedNot evaluated");
+    expect(ready).toHaveTextContent("1 of 2 agents are built, and none has been evaluated.");
+    expect(within(assurance).getByText("Planned")).toBeVisible();
   });
 
   it("says why a team can't be switched off", async () => {
@@ -127,6 +152,7 @@ describe("Teams and agents", () => {
       switchTeam: () => Promise.reject(new ApiError(409, "A go-live review is running.")),
     });
     await user.click(await screen.findByRole("switch", { name: "Assurance Team" }));
+    await user.click(screen.getByRole("button", { name: "Disable it" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("A go-live review is running.");
     expect(screen.getByRole("switch", { name: "Assurance Team" })).toBeChecked();
   });

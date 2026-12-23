@@ -8,7 +8,7 @@ import { aRule, aVersion } from "../../test-utils/rules-and-models";
 const INSTALL = "https://github.com/apps/an-app/installations/new";
 const connection: Connection = {
   ...{ repo: "example-org/rules", branch: "main", access: "app", connectedBy: "Jordan Lee" },
-  ...{ connectedAt: "2026-12-05T01:00:00.000Z", lastSyncedAt: null },
+  ...{ connectedAt: "2026-12-05T01:00:00.000Z", lastSyncedAt: null, lastTriedAt: null, lastProblem: null },
 };
 const NOTHING: RulesSetUp = { connection: null, versions: [], inUse: null, installUrl: INSTALL };
 const JORDAN = someone("administrator");

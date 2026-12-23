@@ -21,7 +21,7 @@ const SECTIONS: readonly Section[] = [
   {
     id: "teams",
     label: "Products",
-    line: "Turn each one on or off. One that's off leaves the menus and keeps its records.",
+    line: "What's switched on, and how ready each one is. The two are separate.",
     needs: "teams.manage",
     Section: TeamsSection,
   },

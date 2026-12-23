@@ -1,31 +1,13 @@
 import { ErrorNotice, Input, Loading, PageHeader } from "@arch-desk/ui";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
-import { type RuleRow, templateUrl } from "../api";
+import { templateUrl } from "../api";
 import type { PageProps } from "../menu";
 import { go, href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { RuleDrawer } from "./rules/RuleDrawer";
-import { count, TYPE } from "./rules/words";
+import { count, topicOf, TOPICS, TYPE } from "./rules/words";
 import "./LibraryPage.css";
-
-/** Each topic, and the words in a rule's name or text that put it there. The first that fits wins. */
-const TOPICS: readonly [topic: string, words: RegExp][] = [
-  ["AI", /\b(agents?|ai|models?)\b/i],
-  ["Access", /sign.?in|login|identit|\baccess\b|long-lived/i],
-  ["Data", /\b(data|encrypt\w*|keys?|label\w*|records?|class)\b/i],
-  ["Network and hosting", /network|private|internet|cloud|region|production|\bprod\b/i],
-  ["Building and change", /\b(change\w*|merge\w*|code|librar\w*|build)\b/i],
-  [
-    "Running and recovery",
-    /\b(logs?|alerts?|incident|backups?|budget|speed|recover\w*|fail\w*)\b/i,
-  ],
-  ["Suppliers", /supplier|vendor|third.part/i],
-];
-export const topicOf = ({ name, text }: Pick<RuleRow, "name" | "text">): string =>
-  TOPICS.find(([, words]) => words.test(name))?.[0] ??
-  TOPICS.find(([, words]) => words.test(text))?.[0] ??
-  "Everything else";
 
 /** Everything a design is checked against, folded up by topic. To read, not to change. */
 export function LibraryPage({ api, path }: PageProps) {
@@ -39,8 +21,7 @@ export function LibraryPage({ api, path }: PageProps) {
     has(each.id, each.name, each.owner, each.text),
   );
   const papers = (templates ?? []).filter((each) => has(each.name, each.about));
-  const topics = [...TOPICS.map(([topic]) => topic), "Everything else"]
-    .map((topic) => ({ topic, rules: rules.filter((each) => topicOf(each) === topic) }))
+  const topics = TOPICS.map((topic) => ({ topic, rules: rules.filter((each) => topicOf(each) === topic) }))
     .filter((each) => each.rules.length);
   const version = data?.inUse ? `Version ${String(data.inUse.number)}` : "";
   const rule = path[0];

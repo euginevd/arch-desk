@@ -2,10 +2,10 @@ import { z } from "zod";
 import type { Db } from "./db.ts";
 import { gitHubWeb, REPO_REF } from "./github.ts";
 import { connectRules, type RulesDeps, RulesRefused, syncRules } from "./rules.ts";
-import { reviews } from "./roles.ts";
+import { can, reviews } from "./roles.ts";
 import { RepoNameSchema } from "./system-routes.ts";
 import { ruleUse } from "./rule-use.ts";
-import type { On, WorkContext } from "./work.ts";
+import { decisionsSeen, type On, type WorkContext } from "./work.ts";
 
 // The rules connection and its versions. Each route names what the person needs to be able to do.
 
@@ -147,14 +147,15 @@ export function rulesRoutes(on: On, deps: RulesDeps) {
 export function standardsRoutes(on: On, db: Db, deps: RulesDeps) {
   const store = deps.rules;
   const use = ruleUse(db);
+  const web = (path: string) => `${deps.webUrl ?? gitHubWeb()}/${path}`;
 
   on("GET", "/standards", "rules.read", async (c) => {
     const { orgId } = c.get("worker");
-    const [connection, inUse, latest, counts] = await Promise.all([
+    const [connection, inUse, latest, coverage] = await Promise.all([
       store.connection(orgId),
       store.inUse(orgId),
       store.latest(orgId),
-      use.counts(orgId),
+      use.coverage(orgId),
     ]);
     const published = inUse?.version.version
       ? await store.summary(orgId, inUse.version.version)
@@ -165,10 +166,14 @@ export function standardsRoutes(on: On, db: Db, deps: RulesDeps) {
       // The repo the rules in use came from, or the one connected before any are.
       repo: published?.repo ?? connection?.repo ?? null,
       branch: published?.branch ?? connection?.branch ?? null,
+      repoLink: published || connection ? web(published?.repo ?? connection?.repo ?? "") : null,
       lastSyncedAt: connection?.lastSyncedAt ?? null,
+      lastTriedAt: connection?.lastTriedAt ?? null,
+      lastProblem: connection?.lastProblem ?? null,
       inUse: published && {
         number: published.number,
         commit: published.commit,
+        commitLink: `${web(published.repo)}/commit/${published.commit}`,
         publishedBy: published.publishedBy,
         publishedAt: published.publishedAt,
       },
@@ -185,18 +190,17 @@ export function standardsRoutes(on: On, db: Db, deps: RulesDeps) {
       },
       rules: (inUse?.rules ?? []).map(({ id, name, owner, type, strength, text }) => ({
         ...{ id, name, owner, type, strength, text },
-        reviews: counts.get(id)?.reviews ?? 0,
-        brokenThisMonth: counts.get(id)?.broken ?? 0,
+        coverage: coverage(id),
       })),
     });
   });
 
   on("GET", "/standards/:rule", "rules.read", async (c) => {
-    const { orgId, roles, teams } = c.get("worker");
+    const worker = c.get("worker");
+    const { orgId, roles, teams } = worker;
     const inUse = await store.inUse(orgId);
     const rule = inUse?.rules.find((each) => each.id === c.req.param("rule"));
     if (!inUse || !rule) return c.json({ error: "No such rule in use." }, 404);
-    const counts = (await use.counts(orgId)).get(rule.id);
     // A reviewer or a named architect opens any design, and a project team only its own. A rules owner opens
     // none, so there the list is null.
     const all = reviews({ roles });
@@ -206,9 +210,12 @@ export function standardsRoutes(on: On, db: Db, deps: RulesDeps) {
       ...rule,
       version: inUse.version.version,
       // The file as it was when this version loaded.
-      link: `${deps.webUrl ?? gitHubWeb()}/${inUse.version.source}/blob/${inUse.version.commit ?? ""}/${file}`,
-      reviews: counts?.reviews ?? 0,
-      brokenThisMonth: counts?.broken ?? 0,
+      link: web(`${inUse.version.source}/blob/${inUse.version.commit ?? ""}/${file}`),
+      coverage: (await use.coverage(orgId))(rule.id),
+      // The records it was found in, for someone who can read the decision log.
+      findings: can(roles, "decisions.read")
+        ? await use.findings(orgId, rule.id, decisionsSeen(worker))
+        : null,
       openReviews:
         all || some
           ? await use.open(orgId, rule.id, all ? undefined : teams.map((team) => team.id))

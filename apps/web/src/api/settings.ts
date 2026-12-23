@@ -8,9 +8,13 @@ export const TeamSchema = z.object({
   does: z.string(),
   /** What isn't built yet, if anything. */
   note: z.string().nullable(),
-  agents: z.array(z.object({ name: z.string(), does: z.string() })),
-  /** Architecture Team can't be switched off. */
+  agents: z.array(z.object({ name: z.string(), does: z.string(), planned: z.boolean() })),
+  /** Switched on. It says nothing about being ready. */
   on: z.boolean(),
+  built: z.object({ got: z.number(), of: z.number() }),
+  evaluated: z.object({ got: z.number(), of: z.number() }),
+  /** Its work that's waiting or running now. */
+  active: z.number(),
 });
 export type Team = z.infer<typeof TeamSchema>;
 

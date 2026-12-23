@@ -135,6 +135,33 @@ export function toAnswer({ rules, findings, tradeOffs }: HandIn): Answer {
   });
 }
 
+/** What one reviewer said about each rule: `toAnswer`'s words, read back. */
+export interface Verdicts {
+  met: string[];
+  broken: string[];
+  /** The design was silent on it, or its answer to the finding held. */
+  unclear: string[];
+}
+
+/** Reads the rules back out of an answer's `checked`. A rule it doesn't name has no verdict. */
+export function verdictsIn(checked: string): Verdicts {
+  const after = (start: string) => {
+    const list = new RegExp(`(?:^|\\. )${start}: ([A-Z]+-\\d+(?:, [A-Z]+-\\d+)*)`).exec(checked);
+    return list?.[1]?.split(", ") ?? [];
+  };
+  const letGo = [...checked.matchAll(/(?:^|\. )Looked at and let go: ([A-Z]+-\d+),/g)];
+  const broken = after("Broken");
+  return {
+    met: after("Met"),
+    broken,
+    unclear: [
+      ...after("The parts it read don't say"),
+      // One finding on a rule can be let go while another stands.
+      ...letGo.map((each) => each[1] ?? "").filter((id) => !broken.includes(id)),
+    ],
+  };
+}
+
 /** Who always checks each type of rule. The chief reviewer adds others where they can help. */
 const USUAL: Record<Rule["type"], Architect> = {
   principle: "enterprise-architect",
