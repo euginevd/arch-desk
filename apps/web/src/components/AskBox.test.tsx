@@ -26,6 +26,9 @@ it("passes a question on, and asks nothing when it's empty", async () => {
   await user.type(box, " One{Shift>}{Enter}{/Shift}two {Enter}");
   expect(onAsk).toHaveBeenLastCalledWith("One\ntwo");
   expect(box).toHaveValue("");
+  await user.type(box, "Why?");
+  await user.click(screen.getByRole("button", { name: "Ask" }));
+  expect(onAsk).toHaveBeenLastCalledWith("Why?");
 });
 
 it("has one way to send a design in when the page is for that", async () => {

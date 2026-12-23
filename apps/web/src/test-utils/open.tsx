@@ -67,7 +67,13 @@ export function openApp(me: Me, fakes: Fakes = {}) {
     agents: { teams: loading },
     rules: { standards: loading, rule: loading, setUp: loading },
     ...fakes,
-    settings: { retention: loading, ...fakes.settings },
+    settings: {
+      retention: loading,
+      audit: loading,
+      auditFilters: loading,
+      security: loading,
+      ...fakes.settings,
+    },
     desk: { ...desk, ...fakes.desk },
     session: { ...session, ...fakes.session },
   } as unknown as Api;

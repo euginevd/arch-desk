@@ -16,7 +16,7 @@ const sections = () =>
     .getAllByRole("link")
     .map((link) => link.textContent);
 
-// docs/experience.md 2 and 2.7. What each role's portal, menu and settings are, in full, and the
+// docs/experience.md 2 and 2.5. What each role's portal, menu and settings are, in full, and the
 // pages it can open that its menu leaves out.
 interface Sees {
   portal: string;
@@ -45,31 +45,23 @@ const SEES: Record<Role, Sees> = {
     menu: ["Standards"],
     first: "standards",
     offMenu: [],
-    settings: ["Rules connection"],
+    settings: [],
   },
   risk_audit: {
     portal: "Admin portal",
     menu: ["Audit"],
     first: "audit",
     offMenu: ["decisions"],
-    settings: ["Audit log"],
+    settings: [],
   },
   administrator: {
     portal: "Admin portal",
     menu: ["Overview", "Agents", "Standards", "Security", "Audit"],
     first: "overview",
     offMenu: [],
-    settings: [
-      "Workspace",
-      "Teams and agents",
-      "People and roles",
-      "AI model",
-      "Rules connection",
-      "Audit log",
-    ],
+    settings: ["Workspace", "Teams and agents", "People and roles", "AI model"],
   },
 };
-const settings = { audit: () => Promise.resolve({ entries: [], next: null }) };
 /** Someone with every role, as the demo's Casey is. */
 const casey = () =>
   someone("administrator", {
@@ -83,7 +75,7 @@ describe("who sees what", () => {
   it.each(ROLES)("gives %s only its own portal, menu and settings", async (role) => {
     const sees = SEES[role];
     at(sees.first);
-    openApp(someone(role), { settings });
+    openApp(someone(role));
     // The bar across the top. A page's own title is a header too, but not this one.
     expect(screen.getAllByRole("banner")[0]).toHaveTextContent(sees.portal);
     // One portal, so there's nothing to change to.
@@ -111,7 +103,7 @@ describe("who sees what", () => {
   it("adds up the roles of someone with more than one", () => {
     at("audit");
     const both = someone("rules_owner", { roles: ["rules_owner", "risk_audit"] });
-    openApp({ ...both, can: [...both.can, ...someone("risk_audit").can] }, { settings });
+    openApp({ ...both, can: [...both.can, ...someone("risk_audit").can] });
     expect(menu()).toEqual(["Standards", "Audit"]);
   });
 
@@ -140,7 +132,7 @@ describe("who sees what", () => {
 
   it("only asks about actions the server knows", async () => {
     const { sectionsFor } = await import("../pages/settings/sections");
-    expect(sectionsFor(casey())).toHaveLength(6);
+    expect(sectionsFor(casey())).toHaveLength(4);
     expect(MENU.every((page) => page.shows(casey()))).toBe(true);
   });
 });
@@ -187,6 +179,19 @@ describe("the way in", () => {
       expect(window.location.hash).toBe("#/designs/D-0001");
       unmount();
     }
+  });
+});
+
+describe("what used to be in Settings", () => {
+  it.each([
+    ["rules_owner", "settings/rules", "Standards"],
+    ["administrator", "settings/rules", "Standards"],
+    ["risk_audit", "settings/audit", "Audit"],
+    ["administrator", "settings/audit", "Audit"],
+  ] as const)("opens for %s from the old address, %s", (role, old, title) => {
+    at(old);
+    openApp(someone(role));
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeVisible();
   });
 });
 
@@ -240,7 +245,7 @@ describe("each page", () => {
     "%s, for %s, has one title, and says where it is in the tab",
     (id, role, label) => {
       at(id);
-      openApp(someone(role), { decisions: fakeDecisions(), settings });
+      openApp(someone(role), { decisions: fakeDecisions() });
       expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
       expect(document.title).toBe(`${label} · ${SEES[role].portal}`);
       const link = within(screen.getByRole("navigation", { name: "Main" })).queryByRole("link", {

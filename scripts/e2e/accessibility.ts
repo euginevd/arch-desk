@@ -29,7 +29,7 @@ const API_PORT = Number(process.env.E2E_API_PORT ?? 8134);
 const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 5234);
 const WEB = `http://localhost:${String(WEB_PORT)}`;
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
-const SETTINGS = ["workspace", "teams", "people", "model", "rules", "audit"];
+const SETTINGS = ["workspace", "teams", "people", "model"];
 
 interface Person {
   /** For the lines this prints. */
@@ -66,15 +66,15 @@ const PEOPLE: Person[] = [
     name: "administrator",
     door: { page: "overview", button: /^Try as Jordan/ },
     pages: [
-      ...["overview", "agents", "standards", "security", "audit"],
+      ...["overview", "agents", "standards", "standards/connection", "security", "audit"],
       ...SETTINGS.map((each) => `settings/${each}`),
     ],
   },
-  { name: "rules owner", account: "rules-owner", pages: ["standards", "settings/rules"] },
+  { name: "rules owner", account: "rules-owner", pages: ["standards", "standards/connection"] },
   {
     name: "risk and audit",
     account: "risk-audit",
-    pages: ["audit", "decisions", "settings/audit"],
+    pages: ["audit", "decisions"],
   },
   { name: "every role", account: "demo-user", pages: [], over: portalMenu },
 ];

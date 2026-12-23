@@ -1,0 +1,50 @@
+/* The demo's people in the menu under your name. The menu itself is in styles.css. */
+
+.person-switch {
+  display: grid;
+  gap: 2px;
+  margin: -4px -10px 0;
+}
+
+.person-switch button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-control);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.person-switch button:not(:disabled):hover,
+.person-switch button.now {
+  background: var(--soft);
+}
+
+.person-switch button:disabled {
+  cursor: default;
+}
+
+.person-switch button > span:nth-child(2) {
+  flex: 1;
+}
+
+.person-switch small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.person-switch svg {
+  flex: none;
+  color: var(--acc-d);
+}

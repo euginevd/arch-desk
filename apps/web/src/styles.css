@@ -135,31 +135,6 @@
   font-weight: 500;
 }
 
-.person-menu .rows {
-  margin-top: -10px;
-}
-
-.person-menu .rows li {
-  padding: 0;
-}
-
-.person-menu .rows button {
-  width: 100%;
-  padding: 9px 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font-size: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.person-menu .rows button:hover {
-  text-decoration: underline;
-  text-decoration-color: var(--line-3);
-  text-underline-offset: 3px;
-}
-
 .person-menu-foot {
   display: flex;
   align-items: center;
@@ -518,88 +493,6 @@
   animation: page-in 0.7s 0.1s var(--ease) both;
 }
 
-/* The team's agents: the lead in the middle, the others around it. */
-.team-scene {
-  position: relative;
-  max-width: 560px;
-  height: clamp(300px, 34vh, 400px);
-  margin-top: clamp(20px, 5vh, 56px);
-  animation: page-in 0.7s 0.2s var(--ease) both;
-}
-
-.team-scene > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.team-scene > svg path {
-  vector-effect: non-scaling-stroke;
-  fill: none;
-  stroke: var(--acc-edge);
-  stroke-width: 2.5;
-  stroke-dasharray: 1 9;
-  stroke-linecap: round;
-  animation: flow 1.6s linear infinite;
-}
-
-@keyframes flow {
-  to {
-    stroke-dashoffset: 20;
-  }
-}
-
-.team-scene li {
-  position: absolute;
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  width: 120px;
-  margin-left: -60px;
-  color: var(--ink-2);
-  font-size: var(--text-control);
-}
-
-/* The lead, then the four corners. Each tile's middle is where its line ends. */
-.team-scene li:nth-child(1) {
-  top: calc(44.4% - 52px);
-  left: 50%;
-  color: var(--ink);
-  font-weight: 500;
-}
-
-.team-scene li:nth-child(2) {
-  top: calc(17.2% - 38px);
-  left: 13.6%;
-}
-
-.team-scene li:nth-child(3) {
-  top: calc(17.2% - 38px);
-  left: 86.4%;
-}
-
-.team-scene li:nth-child(4) {
-  top: calc(74.4% - 38px);
-  left: 13.6%;
-}
-
-.team-scene li:nth-child(5) {
-  top: calc(74.4% - 38px);
-  left: 86.4%;
-}
-
-.team-scene .agent-icon {
-  width: 76px;
-  height: 76px;
-  box-shadow: var(--shadow);
-}
-
-.team-scene li:first-child .agent-icon {
-  width: 104px;
-  height: 104px;
-}
-
 /* The card, in a glass ring. */
 .signin-shell {
   padding: 9px;
@@ -708,10 +601,6 @@
 
   .signin-lede {
     margin-inline: auto;
-  }
-
-  .team-scene {
-    display: none;
   }
 }
 

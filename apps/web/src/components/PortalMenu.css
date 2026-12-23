@@ -33,8 +33,9 @@
   left: -52px;
   z-index: 40;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
-  width: 300px;
+  width: min(320px, calc(100vw - 32px));
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
@@ -63,8 +64,15 @@
 }
 
 .portal-menu li small {
+  /* The logo's small line never wraps. This one can. */
+  white-space: normal;
   display: block;
   color: var(--ink-3);
   font-size: 12px;
   font-weight: 400;
+}
+
+.portal-menu li svg {
+  flex: none;
+  color: var(--acc-d);
 }

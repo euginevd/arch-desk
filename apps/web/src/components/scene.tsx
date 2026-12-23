@@ -68,15 +68,87 @@ export function ScenePerson({ name, at, signs }: { name: string; at: Point; sign
   );
 }
 
+/** What something in the picture is, where it isn't an agent or a person. */
+export function SceneLabel({
+  at,
+  shown = true,
+  children,
+}: {
+  at: Point;
+  shown?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <span className={classes("scene-label", !shown && "hidden")} style={place(at)}>
+      {children}
+    </span>
+  );
+}
+
+/** A curve between two rows of a picture, and where something is along it, from 0 to 1. */
+export function swing([fromX, fromY]: Point, [toX, toY]: Point) {
+  const bend = (fromY + toY) / 2;
+  return {
+    d: `M${String(fromX)} ${String(fromY)}C${String(fromX)} ${String(bend)} ${String(toX)} ${String(bend)} ${String(toX)} ${String(toY)}`,
+    at: (t: number): Point => {
+      const u = 1 - t;
+      const on = (from: number, near: number, far: number, to: number) =>
+        u ** 3 * from + 3 * u * u * t * near + 3 * u * t * t * far + t ** 3 * to;
+      return [on(fromX, fromX, toX, toX), on(fromY, bend, bend, toY)];
+    },
+  };
+}
+
+/** A name being signed. */
+export function SceneSignature({ drawn }: { drawn: number }) {
+  if (drawn === 0) return null;
+  return (
+    <path
+      className="journey-signature"
+      pathLength={1}
+      strokeDasharray="1"
+      strokeDashoffset={1 - drawn}
+      d="M-22 30c5 -16 10 -14 8 -4s6 4 9 -3 5 9 9 2 6 4 16 -1"
+    />
+  );
+}
+
+/** On a corner: an amber question, or a green tick. */
+export function SceneMark({
+  at,
+  kind,
+  says = "?",
+}: {
+  at: Point;
+  kind: "asks" | "signed";
+  says?: string;
+}) {
+  return (
+    <g
+      className={classes("journey-mark", kind === "signed" && "signed")}
+      transform={`translate(${at.join(" ")})`}
+    >
+      <circle r="14" />
+      {kind === "signed" ? (
+        <path d="M-6 0l4 4 8 -8" />
+      ) : (
+        <text textAnchor="middle" y="6">
+          {says}
+        </text>
+      )}
+    </g>
+  );
+}
+
 /** The design itself: a line turns amber while there's a question on it, and green once answered. */
 export function DesignSheet({
   asking,
   answered,
-  signing,
+  signing = 0,
 }: {
-  asking: boolean;
-  answered: boolean;
-  signing: number;
+  asking?: boolean;
+  answered?: boolean;
+  signing?: number;
 }) {
   return (
     <g className="journey-page">
@@ -86,29 +158,9 @@ export function DesignSheet({
         className={classes("journey-line", asking && "asked", answered && "answered")}
         d="M-22 -4h40"
       />
-      {signing > 0 && (
-        <path
-          className="journey-signature"
-          pathLength={1}
-          strokeDasharray="1"
-          strokeDashoffset={1 - signing}
-          d="M-22 30c5 -16 10 -14 8 -4s6 4 9 -3 5 9 9 2 6 4 16 -1"
-        />
-      )}
-      {asking && (
-        <g className="journey-mark" transform="translate(34 -43)">
-          <circle r="14" />
-          <text textAnchor="middle" y="6">
-            ?
-          </text>
-        </g>
-      )}
-      {signing === 1 && (
-        <g className="journey-mark signed" transform="translate(34 -43)">
-          <circle r="14" />
-          <path d="M-6 0l4 4 8 -8" />
-        </g>
-      )}
+      <SceneSignature drawn={signing} />
+      {asking && <SceneMark at={[34, -43]} kind="asks" />}
+      {signing === 1 && <SceneMark at={[34, -43]} kind="signed" />}
     </g>
   );
 }

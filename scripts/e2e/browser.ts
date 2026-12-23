@@ -137,7 +137,10 @@ export async function clickThrough(web: string, log = (l: string) => console.log
     await admin.getByRole("button", { name: "Save" }).first().click();
     await admin.locator(".who-detail", { hasText: "Harbour Health" }).waitFor();
     check(true, "a new company name shows at the top right");
-    await admin.getByRole("link", { name: "Audit log" }).click();
+    await admin
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Audit" })
+      .click();
     await admin
       .getByText(/Harbour Health/)
       .nth(1)
