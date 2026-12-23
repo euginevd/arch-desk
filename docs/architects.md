@@ -34,6 +34,8 @@ None of them can:
 - go on the internet
 - talk to another agent directly
 
+A PDF also goes whole, up to 20 pages and 10 MB, to the solution and security architects, because they read the diagram. Past that they read only its words, and the named architect is told.
+
 The engine enforces all of this in code ([Architecture 3](architecture.md#3-agent-files)). It hands each agent only what's in the table, and gives it no tool for the rest.
 
 ## 2. Workflow

@@ -237,8 +237,8 @@ function OneVersion({ api, drafts, me, id, version, linked, base, onAsk }: OneVe
           {newer && (
             <Notice tone="warn">
               Version {page.version} came in while you had version {first} open, so this page has
-              moved on to it. <a href={href(base, id, String(first))}>See version {first}</a>,
-              which is kept as it was.
+              moved on to it. <a href={href(base, id, String(first))}>See version {first}</a>, which
+              is kept as it was.
             </Notice>
           )}
           {!may.latest && (
