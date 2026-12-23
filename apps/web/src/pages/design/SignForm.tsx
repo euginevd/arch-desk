@@ -22,7 +22,8 @@ import {
 import { day } from "../../when";
 import { dateBox, RESULT } from "./words";
 
-interface Row extends DesignCondition {
+/** A condition being written. */
+export interface Row extends DesignCondition {
   key: number;
 }
 interface Words {
@@ -38,13 +39,13 @@ const wordsOf = (says: DesignDraft): Words => ({
   conditions: says.conditions.map((each, key) => ({ ...each, key })),
 });
 /** The rows someone has started. An empty one is left out. */
-const filled = (rows: readonly Row[]): DesignCondition[] =>
+export const filled = (rows: readonly Row[]): DesignCondition[] =>
   rows
     .map(({ text, owner, dueOn }) => ({ text: text.trim(), owner: owner.trim(), dueOn }))
     .filter(({ text, owner, dueOn }) => text || owner || dueOn);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-function Conditions({
+export function Conditions({
   rows,
   needed,
   onChange,
@@ -120,7 +121,7 @@ function Conditions({
 }
 
 /** Asks before a link takes the person away from words they haven't sent. */
-function useLeaving(dirty: boolean) {
+export function useLeaving(dirty: boolean) {
   const [to, setTo] = useState<string | null>(null);
   useEffect(() => {
     if (!dirty) return;

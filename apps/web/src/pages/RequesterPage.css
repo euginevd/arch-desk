@@ -229,6 +229,13 @@
   }
 }
 
+.hello-words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .hello-news.asked {
   align-items: flex-start;
   border-color: var(--line);

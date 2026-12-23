@@ -8,7 +8,7 @@ import type { DesignPage } from "./design-view.ts";
 import { designs } from "./designs.ts";
 import type { Home } from "./home.ts";
 import { LIMITS } from "./limits.ts";
-import type { Message } from "./messages.ts";
+import type { Unread } from "./messages.ts";
 import { testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 import { engine, workApp } from "./testing-work.ts";
@@ -55,7 +55,7 @@ const talk = async (person: string, id: string) =>
 const open = (person: string, id: string, upTo: string) =>
   app.call(person, "POST", `/designs/${id}/messages/read`, { upTo });
 const unread = async (person: string) =>
-  (await app.call<{ unread: number }>(person, "GET", "/messages/unread")).body.unread;
+  (await app.call<Unread[]>(person, "GET", "/messages")).body.length;
 const waiting = async (person: string) =>
   (await app.call<Home>(person, "GET", "/home")).body.namedArchitect?.messages.map(
     (each) => each.words,
@@ -267,33 +267,27 @@ describe("what's been read", () => {
     expect(await waiting("p-alex")).toEqual(["Two"]);
   });
 
-  it("counts a requester's inbox, and is the same wherever they read it", async () => {
+  it("tells a project team what it hasn't read, and only on its own designs", async () => {
     const { id, review } = await drafted();
-    const list = async () => (await app.call<Message[]>("p-tom", "GET", "/messages")).body;
     expect(await unread("p-tom")).toBe(0);
     const about = { review, finding: "F-01" };
     const first = (await say("p-alex", id, "Who owns it?", about)).body.id;
     await say("p-tom", id, "The Head of data.");
-    await say("p-priya", id, "Thanks.");
-    expect(await list()).toMatchObject([
-      { kind: "message", from: { name: "Priya Natarajan" }, title: "Wrote to you", unread: true },
-      {
-        ...{ id: `message ${first}`, title: "Wrote to you about F-01", words: "Who owns it?" },
-        ...{ finding: "F-01", version: null, unread: true },
-      },
+    const last = (await say("p-priya", id, "Thanks.")).body.id;
+    expect((await app.call<Unread[]>("p-tom", "GET", "/messages")).body).toMatchObject([
+      { by: "Priya Natarajan", words: "Thanks.", finding: null },
+      { id: first, by: "Alex Reid", words: "Who owns it?", finding: "F-01", design: { id } },
     ]);
-    expect(await unread("p-tom")).toBe(2);
 
-    // Read on the design's page, then in the inbox.
     await open("p-tom", id, first);
     expect(await unread("p-tom")).toBe(1);
-    const ids = (await list()).map((each) => each.id);
-    await app.call("p-tom", "POST", "/messages/read", { ids: [...ids, "made up"] });
+    await open("p-tom", id, last);
     expect(await unread("p-tom")).toBe(0);
-    const { rows } = await db.query("SELECT message FROM message_reads WHERE person_id = 'p-tom'");
-    expect(rows).toHaveLength(2);
-    // Someone else on the team hasn't read them.
+    // Someone else on the team hasn't read them, and another team never sees them.
     expect(await unread("p-casey")).toBe(2);
     expect(await unread("p-ana")).toBe(0);
+    for (const other of ["p-alex", "p-mei", "p-jordan"]) {
+      expect((await app.call(other, "GET", "/messages")).status).toBe(403);
+    }
   });
 });

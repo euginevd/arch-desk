@@ -35,6 +35,7 @@
     "./threat-models": "./src/threat-models.ts",
     "./testing": "./src/testing.ts",
     "./testing-designs": "./src/testing-designs.ts",
+    "./testing-go-live": "./src/testing-go-live.ts",
     "./testing-work": "./src/testing-work.ts",
     "./data-key-env": "./src/data-key-env.ts",
     "./db-tls": "./src/db-tls.ts",

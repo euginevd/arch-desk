@@ -5,7 +5,6 @@ import {
   FlaskConical,
   House,
   LayoutDashboard,
-  Mail,
   Map as MapIcon,
   type LucideIcon,
   ScrollText,
@@ -13,13 +12,13 @@ import {
   UsersRound,
 } from "lucide-react";
 import type { ComponentType } from "react";
-import type { Api, Me } from "./api";
+import type { Api, Me, Unread } from "./api";
 import { AgentsPage } from "./pages/AgentsPage";
 import { AuditPage } from "./pages/AuditPage";
 import { DecisionsPage } from "./pages/DecisionsPage";
 import { DesignsPage } from "./pages/DesignsPage";
+import { GoLivePage } from "./pages/GoLivePage";
 import { HomePage } from "./pages/HomePage";
-import { MessagesPage } from "./pages/MessagesPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { PasskeysPage } from "./pages/PasskeysPage";
 import { PortfolioPage } from "./pages/PortfolioPage";
@@ -29,7 +28,6 @@ import { SecurityPage } from "./pages/SecurityPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StandardsPage } from "./pages/StandardsPage";
 import { sectionsFor } from "./pages/settings/sections";
-import { TestingPage } from "./pages/TestingPage";
 import { type PortalId, PORTALS, portalsOf } from "./portals";
 
 // The pages, and who sees each one. To add a page, write its file in pages/ and add an entry here.
@@ -44,7 +42,9 @@ export interface PageProps {
   refresh: () => Promise<void>;
   /** Opens Ask the desk with this question already asked. */
   onAsk: (question: string) => void;
-  /** They've read some messages, so the count on the menu is out of date. */
+  /** What an architect wrote to a project team that this person hasn't read. */
+  unread: readonly Unread[];
+  /** They've read some, so that's out of date. */
   onRead: () => void;
 }
 
@@ -76,15 +76,6 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     Page: RequesterPage,
   },
   {
-    id: "messages",
-    label: "Messages",
-    portals: ["requester"],
-    bar: [],
-    icon: Mail,
-    shows: opens("requester"),
-    Page: MessagesPage,
-  },
-  {
     id: "requests",
     label: "Designs",
     portals: ["requester"],
@@ -110,6 +101,15 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     icon: FileText,
     shows: opens("architect", "designs.read"),
     Page: DesignsPage,
+  },
+  {
+    id: "go-live",
+    label: "Go-live",
+    portals: ["architect"],
+    bar: ["architect"],
+    icon: FlaskConical,
+    shows: (me) => opens("architect", "testing.read")(me) && me.features.includes("assurance-team"),
+    Page: GoLivePage,
   },
   {
     id: "portfolio",
@@ -174,16 +174,6 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     icon: ClipboardCheck,
     shows: can("decisions.read"),
     Page: DecisionsPage,
-  },
-  {
-    id: "testing",
-    label: "Go-live testing",
-    portals: ["architect"],
-    // Off the menu until the Assurance Team is built.
-    bar: [],
-    icon: FlaskConical,
-    shows: (me) => opens("architect", "testing.read")(me) && me.features.includes("assurance-team"),
-    Page: TestingPage,
   },
 ];
 

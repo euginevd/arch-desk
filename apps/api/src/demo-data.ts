@@ -81,7 +81,7 @@ export interface DemoVersion {
   findings: DemoFinding[];
 }
 
-const design = (name: string, parts: Record<string, string>) =>
+export const design = (name: string, parts: Record<string, string>) =>
   [
     `# ${name}`,
     "This design is made up for the demo.",

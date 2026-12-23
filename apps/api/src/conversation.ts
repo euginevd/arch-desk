@@ -52,9 +52,6 @@ interface SaidRow {
   version: number | null;
 }
 
-/** What message_reads calls one, and its id in the inbox. */
-export const readName = (id: string) => `message ${id}`;
-
 const iso = (value: Date | string) => new Date(value).toISOString();
 const toSaid = (row: SaidRow): Said => {
   const finding = row.finding ? FindingSchema.parse(row.finding) : null;
@@ -75,7 +72,7 @@ const SAID = `
   SELECT m.id, m.n, p.name AS by, m.side, m.written_by = $2 AS mine, m.words, m.written_at,
          f.body AS finding, r.design_version AS version,
          EXISTS (SELECT 1 FROM message_reads s
-                  WHERE s.person_id = $2 AND s.message = 'message ' || m.id) AS read
+                  WHERE s.person_id = $2 AND s.message_id = m.id) AS read
     FROM design_messages m
     JOIN people p ON p.id = m.written_by
     LEFT JOIN design_findings f ON f.review_id = m.review_id AND f.id = m.finding_id
@@ -138,8 +135,8 @@ export function conversation(db: Db) {
       upTo: string,
     ): Promise<void> {
       await db.query(
-        `INSERT INTO message_reads (person_id, message)
-         SELECT $2, 'message ' || m.id FROM design_messages m
+        `INSERT INTO message_reads (person_id, message_id)
+         SELECT $2, m.id FROM design_messages m
           WHERE m.org_id = $1 AND m.design_id = $3 AND m.written_by <> $2
             AND m.n <= (SELECT n FROM design_messages WHERE id = $4 AND design_id = $3)
          ON CONFLICT DO NOTHING`,
@@ -175,7 +172,7 @@ export function conversation(db: Db) {
            JOIN people p ON p.id = m.written_by
           WHERE m.side = 'team' AND NOT d.team_id = ANY($3::text[])
             AND NOT EXISTS (SELECT 1 FROM message_reads s
-                             WHERE s.person_id = $2 AND s.message = 'message ' || m.id)
+                             WHERE s.person_id = $2 AND s.message_id = m.id)
           ORDER BY m.n`,
         [orgId, id, teams.map((team) => team.id)],
       );

@@ -62,7 +62,18 @@ export function DesignPage({ api, me, path, onAsk, onRead }: PageProps) {
   return (
     <OneVersion
       key={[id, version, linked, message].join(" ")}
-      {...{ api: api.review, drafts: api.drafts, me, id, version, linked, message, base, onAsk, onRead }}
+      {...{
+        api: api.review,
+        drafts: api.drafts,
+        me,
+        id,
+        version,
+        linked,
+        message,
+        base,
+        onAsk,
+        onRead,
+      }}
     />
   );
 }
@@ -253,8 +264,8 @@ function OneVersion(props: OneVersionProps) {
           {newer && (
             <Notice tone="warn">
               Version {page.version} came in while you had version {first} open, so this page has
-              moved on to it. <a href={href(base, id, String(first))}>See version {first}</a>,
-              which is kept as it was.
+              moved on to it. <a href={href(base, id, String(first))}>See version {first}</a>, which
+              is kept as it was.
             </Notice>
           )}
           {!may.latest && (
@@ -337,6 +348,17 @@ function OneVersion(props: OneVersionProps) {
               ? () => {
                   onAsk(`Why does ${page.name} (${page.id}) stand where it does?`);
                 }
+              : undefined
+          }
+          goLive={
+            page.aiSystem &&
+            may.latest &&
+            decision?.status === "signed" &&
+            me.features.includes("assurance-team") &&
+            me.can.includes("testing.read")
+              ? base === "requests"
+                ? href(base, id, "go-live")
+                : href("go-live", id)
               : undefined
           }
           onCarryOn={() =>

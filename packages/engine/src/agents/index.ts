@@ -5,6 +5,7 @@ export {
   type AgentLimits,
   forJob,
   loadAgent,
+  loadKept,
   loadTeam,
   resolveAgent,
   SEMVER,

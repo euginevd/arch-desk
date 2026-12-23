@@ -21,8 +21,9 @@ import { GO_LIVE_REVIEW, reviews } from "@arch-desk/api/reviews";
 import { goLiveReview } from "@arch-desk/api/runner";
 import { THREAT_MODEL } from "@arch-desk/api/threat-models";
 import { cuttable, testDb } from "@arch-desk/api/testing";
+import { signDesign } from "@arch-desk/api/testing-go-live";
 import { stubTarget } from "@arch-desk/assurance";
-import { scriptedModel, THREAT_REVIEW } from "@arch-desk/assurance/testing";
+import { playing, standInAnalysts } from "@arch-desk/assurance/testing";
 import { type Json, runWorkflow, type Stage } from "@arch-desk/engine";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadConfig } from "./config.ts";
@@ -88,11 +89,13 @@ describe("ten at once", () => {
   it("runs ten go-live reviews side by side, and an eleventh waits its turn", async () => {
     const db = await testDb();
     const ids: string[] = [];
+    const { designId, decisionId } = await signDesign(db);
     for (let i = 0; i < 11; i++) {
       const id = `system-${String(i)}`;
       await db.query("INSERT INTO ai_systems (id, org_id, name) VALUES ($1, $2, $1)", [id, ORG]);
       const review = await reviews(db).queue({
         system: { id, orgId: ORG },
+        design: { id: designId, decisionId, version: 1 },
         target: "http://127.0.0.1:1",
         repoFullName: null,
         model: "scripted",
@@ -113,7 +116,8 @@ describe("ten at once", () => {
             async run(each, context) {
               most = Math.max(most, ++now);
               await goLiveReview({
-                model: scriptedModel(THREAT_REVIEW),
+                model: playing(() => []),
+                modelFor: standInAnalysts(),
                 prepare: async () => {
                   await door.enter();
                   return { target: stubTarget("http://127.0.0.1:1"), repo: null };
@@ -132,7 +136,7 @@ describe("ten at once", () => {
     expect(most).toBe(10);
     for (const id of ids) {
       expect(await reviews(db).review(id)).toMatchObject({ status: "waiting_for_plan" });
-      expect(await reviews(db).steps(id)).toHaveLength(2);
+      expect(await reviews(db).steps(id)).toHaveLength(1);
     }
   });
 

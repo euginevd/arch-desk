@@ -27,7 +27,7 @@ The core review, available as Skills and as a Container ([Context 1.2](context.m
 
 ## 2. Next
 
-Assurance Team starts work, and arch-desk keeps track of what was decided.
+Assurance Team tests what was built, and arch-desk keeps track of what was decided. AI assurance and Compliance mapping are built. How well their agents do on a real model isn't measured yet.
 
 | Item | What it does | Why it matters |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Assurance Team starts work, and arch-desk keeps track of what was decided.
 
 ## 3. Later
 
-Links to the rest of the business, the Self-hosted option, and Portfolio Team last.
+Links to the rest of the business and the Self-hosted option. Portfolio Team is built.
 
 | Item | What it does | Why it matters |
 | --- | --- | --- |

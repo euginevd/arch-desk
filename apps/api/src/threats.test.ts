@@ -205,14 +205,15 @@ describe("an agent reaches something it shouldn't", () => {
       "packages/engine/src/model.ts",
       // An approved test endpoint, checked each time it's called.
       "packages/engine/src/outbound.ts",
-      // The practice target the tests run. It listens, on this machine only.
-      "teams/assurance/src/stub.ts",
+      // The stand-ins the tests run against. They listen, on this machine only.
+      "teams/assurance/src/stand-ins/serve.ts",
       "teams/assurance/src/watch-calls.ts",
     ]);
   });
 
   it("gives no agent a tool that takes an address, and refuses one it wasn't given", async () => {
-    // The architects have no tools at all. The assistant's only read, as the person asking.
+    // The architects have no tools at all, and the test analyst names a test from a fixed list.
+    // The six retired agents are here too: kept to be read, and nothing runs them.
     const yaml = readdirSync(`${root}teams`, { recursive: true, encoding: "utf8" })
       .filter((path) => path.endsWith("/agent.yaml") && !/versions|node_modules/.test(path))
       .map((path) => readFileSync(`${root}teams/${path}`, "utf8"));

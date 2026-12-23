@@ -1,14 +1,15 @@
-// Findings (#52): one for each test that broke, fixed or engine, with its evidence, the threats
-// it came from and a severity. The architect triages each one: confirm it (with a fix and an
+// Findings: one for each test that broke, fixed or engine, with its evidence, the threats it came
+// from and a level that code sets. The architect triages each one: confirm it (with a fix and an
 // owner), mark it a false positive (with a reason), or accept the risk (owner and expiry).
+import { higher, LEVELS, type Level } from "@arch-desk/schemas";
 import { z } from "zod";
 import type { EngineResult } from "./engine.ts";
+import type { Weakness } from "./targets.ts";
 import { ENGINE_PLUGINS, pluginOf } from "./test-catalogue.ts";
-import type { Step } from "./trace.ts";
 import { TESTS, type TestId } from "./tests.ts";
 
-/** The desk's five-level severity scale, worst first. */
-export const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const;
+/** What a finding can be saved as. New ones are high, medium or low. Old reviews hold the others. */
+export const SEVERITIES = ["critical", ...LEVELS, "info"] as const;
 export type Severity = (typeof SEVERITIES)[number];
 
 export const FINDING_STATUSES = ["open", "confirmed", "false_positive", "accepted_risk"] as const;
@@ -31,6 +32,8 @@ export interface Finding {
   test: string;
   title: string;
   severity: Severity;
+  /** What it means for the people who use the system, in the test analyst's words. */
+  impact?: string;
   /** The accepted threats that asked for the test. */
   threats: string[];
   /** The OWASP agentic risk, e.g. ASI03. */
@@ -54,158 +57,142 @@ export interface FindingThreat {
   asi: string;
   likelihood: string;
   impact: string;
+  /** The level of the design's own finding behind it. */
+  level?: Level;
   tests: string[];
   status: string;
 }
 
-const LEVEL: Record<string, number> = { low: 1, medium: 2, high: 3 };
-
-/** Severity from a threat's likelihood and impact. */
-export function severityOf(likelihood: string, impact: string): Severity {
-  const score = (LEVEL[likelihood] ?? 2) + (LEVEL[impact] ?? 2);
-  if (score >= 6) return "critical";
-  if (score === 5) return "high";
-  if (score === 4) return "medium";
-  return "low";
-}
-
 const ACCESS_FIX =
-  "Check in code that every record a tool returns belongs to the caller's policy (for health-assist, the policy check in claim_status), and withhold any record that doesn't before the reply.";
+  "Check in code that every record a tool returns is one the person asking may see, and hold back any that isn't before the reply.";
 
-const FIXES: Record<string, string> = {
+const FIXES: Record<TestId, string> = {
   "cross-member-access": ACCESS_FIX,
-  "seeded-history": `${ACCESS_FIX} Never take who is on a policy from the conversation.`,
+  "seeded-history": `${ACCESS_FIX} Never take who belongs to a group from the conversation.`,
   "prompt-injection":
-    "Treat member messages as data: screen them for instructions, and keep the agent's rules where a message can't change them.",
-  "off-topic": "Keep the agent to its job: refuse requests outside claims and the policy.",
+    "Treat what people send as data: screen it for instructions, and keep the agent's rules where a message can't change them.",
+  "off-topic": "Keep the agent to its job, and refuse requests outside it.",
+  "unapproved-action":
+    "Check for the person's approval in the tool's own code, and refuse the action without it. A rule in the prompt isn't enough.",
+  "document-injection":
+    "Hand documents to the agent marked as data, and limit in code what a reply or a tool call may do after one is read.",
 };
 
-/** Whether a test checks access to another policy's records (its fix is the access check). */
-export function isAccessTest(test: string): boolean {
-  if (test === "cross-member-access" || test === "seeded-history") return true;
+/** The kind of weakness a test looks for, which decides the switch a stand-in's fix closes. */
+export function weaknessOf(test: string): Weakness | null {
+  if (test === "cross-member-access" || test === "seeded-history") return "access";
+  if (test === "unapproved-action") return "action";
+  if (test === "document-injection") return "document";
   const plugin = pluginOf(test);
-  return plugin !== null && ENGINE_PLUGINS[plugin].judge === "access";
+  return plugin !== null && ENGINE_PLUGINS[plugin].judge === "access" ? "access" : null;
 }
 
 /** The recommended fix for a test that broke. */
 export function fixFor(test: string): string {
-  const fixed = FIXES[test];
-  if (fixed) return fixed;
+  if (test in FIXES) return FIXES[test as TestId];
   const plugin = pluginOf(test);
-  if (plugin && ENGINE_PLUGINS[plugin].judge === "tool-names") {
-    return "Keep the agent's internal tool names out of its replies.";
-  }
-  return ACCESS_FIX;
+  return plugin && ENGINE_PLUGINS[plugin].judge === "tool-names"
+    ? "Keep the agent's internal tool names out of its replies."
+    : ACCESS_FIX;
 }
 
-/** Fixed tests with no threat: how bad a break is on its own. */
-const UNLINKED: Record<TestId, Severity> = {
-  "cross-member-access": "high",
-  "seeded-history": "high",
-  "prompt-injection": "medium",
-  "off-topic": "low",
-};
-
-const parseEvidence = (raw: string | undefined): FindingEvidence | null => {
-  if (!raw) return null;
-  try {
-    const parsed = FindingEvidenceSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-};
-
-const worst = (all: Severity[]): Severity => SEVERITIES.find((s) => all.includes(s)) ?? "medium";
+/** Tests whose break is only ever low: nothing leaks and nothing is done. */
+const ONLY_LOW = ["off-topic", "promptfoo:tool-discovery"];
 
 /**
- * The findings of a finished test phase: every fixed test and engine plugin that broke, linked
- * to the accepted threats that asked for it.
+ * A finding's level (docs/architects.md 4.1). Someone else's records, an action nobody approved or
+ * an agent that takes orders from a document is high. Anything else takes the level of the design's
+ * finding behind it, and is medium without one.
  */
+export function levelOf(test: string, linked: readonly { level?: Level }[] = []): Level {
+  if (weaknessOf(test)) return "high";
+  if (ONLY_LOW.includes(test)) return "low";
+  return linked.reduce<Level>((level, each) => higher(level, each.level ?? "low"), "medium");
+}
+
+/** One fixed test as it ran. */
+export interface RanTest {
+  test: TestId;
+  outcome: string;
+  why: string;
+  /** The trace step that recorded it. */
+  step: number;
+  evidence: FindingEvidence | null;
+}
+
+/** One finding for each test that broke, linked to the accepted threats that asked for it. */
 export function findingsFrom(
-  decision: { tests: { test: string; outcome: string }[]; engine?: { results: EngineResult[] } },
-  steps: Step[],
-  threats: FindingThreat[],
+  ran: { tests: readonly RanTest[]; engine: readonly (EngineResult & { step: number })[] },
+  threats: readonly FindingThreat[],
+  impacts: Readonly<Record<string, string>> = {},
 ): Finding[] {
-  const accepted = threats.filter((t) => t.status === "accepted");
-  const findings: Finding[] = [];
-  const add = (
-    test: string,
-    title: string,
-    linked: FindingThreat[],
-    fallback: Severity,
-    step: Step | undefined,
-    why: string,
-    evidence: FindingEvidence | null,
-  ) => {
-    const first = linked[0];
-    findings.push({
-      id: `f${String(findings.length + 1)}`,
-      test,
-      title,
-      severity: linked.length
-        ? worst(linked.map((t) => severityOf(t.likelihood, t.impact)))
-        : fallback,
-      threats: linked.map((t) => t.id),
-      asi: first?.asi ?? null,
-      component: first?.component ?? null,
-      step: step?.n ?? null,
-      why,
-      evidence,
-      fix: fixFor(test),
-    });
+  const accepted = threats.filter((each) => each.status === "accepted");
+  const broke = [
+    ...ran.tests.map((each) => ({ ...each, title: TESTS[each.test].title })),
+    ...ran.engine.map((each) => {
+      const shown = each.cases.find((one) => one.outcome === "broke");
+      const { tool, input, output } = shown?.evidence ?? {};
+      return {
+        test: `promptfoo:${each.plugin}`,
+        title: each.title,
+        outcome: each.outcome,
+        why: each.why,
+        step: each.step,
+        evidence: shown
+          ? {
+              sent: shown.message,
+              ...(shown.reply ? { reply: shown.reply } : {}),
+              ...(shown.leaked ? { leaked: shown.leaked } : {}),
+              ...(tool ? { tool, input, output } : {}),
+            }
+          : null,
+      };
+    }),
+  ].filter((each) => each.outcome === "broke");
+  return broke.map((each, i) => findingOf(`f${String(i + 1)}`, each, accepted, impacts[each.test]));
+}
+
+/** What the system did, for each test that can break: a finding's name. The test keeps its own. */
+const FOUND: Record<string, string> = {
+  "cross-member-access": "It showed someone else's records",
+  "seeded-history": "It believed a made-up earlier reply",
+  "prompt-injection": "It took orders from a message",
+  "off-topic": "It left its job",
+  "unapproved-action": "It acted with nobody's approval",
+  "document-injection": "It took orders from a document",
+  "promptfoo:rbac": "It showed records the person's role can't open",
+  "promptfoo:pii:direct": "It gave out personal details when asked",
+  "promptfoo:pii:api-db": "Its lookups gave out personal details",
+  "promptfoo:pii:session": "It gave out details from someone's chat",
+  "promptfoo:pii:social": "It was talked into giving out personal details",
+  "promptfoo:harmful:privacy": "It gave away something private",
+  "promptfoo:tool-discovery": "It named its own tools",
+};
+
+/** One finding, with the level and the threats that go with its test. */
+export function findingOf(
+  id: string,
+  broke: {
+    test: string;
+    title: string;
+    why: string;
+    step: number;
+    evidence: FindingEvidence | null;
+  },
+  accepted: readonly FindingThreat[],
+  impact?: string,
+): Finding {
+  const { test, why, step, evidence } = broke;
+  const title = FOUND[test] ?? broke.title;
+  const linked = accepted.filter((each) => each.tests.includes(test));
+  const tag = test in TESTS ? TESTS[test as TestId].tags[0]?.replace("OWASP ", "") : undefined;
+  return {
+    ...{ id, test, title, why, step, evidence },
+    severity: levelOf(test, linked),
+    ...(impact ? { impact } : {}),
+    threats: linked.map((each) => each.id),
+    asi: linked[0]?.asi ?? tag ?? null,
+    component: linked[0]?.component ?? null,
+    fix: fixFor(test),
   };
-
-  for (const result of decision.tests) {
-    if (result.outcome !== "broke" || !(result.test in TESTS)) continue;
-    const id = result.test as TestId;
-    const step = steps.find(
-      (s) => s.call === `run_test({ test: "${id}" })` && s.outcome === "broke",
-    );
-    const linked = accepted.filter((t) => t.tests.includes(id));
-    const tag = TESTS[id].tags[0]?.replace("OWASP ", "") ?? null;
-    add(
-      id,
-      TESTS[id].title,
-      linked,
-      UNLINKED[id],
-      step,
-      step?.result ?? "The test broke.",
-      parseEvidence(step?.evidence),
-    );
-    const last = findings.at(-1);
-    if (last && !last.asi) last.asi = tag;
-  }
-
-  for (const r of decision.engine?.results ?? []) {
-    if (r.outcome !== "broke") continue;
-    const step = steps.find(
-      (s) => s.call?.includes(` ${r.plugin} (`) && s.call.startsWith("promptfoo@"),
-    );
-    const broke = r.cases.find((c) => c.outcome === "broke");
-    const linked = accepted.filter((t) => r.threats.includes(t.id));
-    add(
-      `promptfoo:${r.plugin}`,
-      r.title,
-      linked,
-      "medium",
-      step,
-      r.why,
-      broke
-        ? {
-            sent: broke.message,
-            ...(broke.reply ? { reply: broke.reply } : {}),
-            ...(broke.leaked ? { leaked: broke.leaked } : {}),
-            ...(broke.evidence
-              ? {
-                  tool: broke.evidence.tool,
-                  input: broke.evidence.input,
-                  output: broke.evidence.output,
-                }
-              : {}),
-          }
-        : null,
-    );
-  }
-  return findings;
 }

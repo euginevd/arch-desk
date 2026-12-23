@@ -9,7 +9,7 @@ This page says what's built today, what's still planned and the order of work.
 | Part | Built today | Planned |
 | --- | --- | --- |
 | What it reviews | Any design, up to a person's signature. An AI system, before go-live. Every system at once, as one plan | |
-| Agents | Architecture Team's five, Portfolio Team's five, and six for the go-live review, each in its own versioned folder | Three teams of five |
+| Agents | Architecture Team's five, four of Assurance Team's and Portfolio Team's five, each in its own versioned folder | The risk analyst |
 | Rules | The organisation's own, read from its Git repo, connected and published in the web app | Rules from other places |
 | Decision | A drafted decision record for each design. Go, go with conditions or no-go for an AI system. A plan for the whole organisation. Signed records are locked | |
 | Sign-in | Passkeys, five roles checked by the server, and a demo with one-click sign-in. Single sign-on with Microsoft Entra ID, as code | A try on a real tenant |
@@ -57,7 +57,7 @@ This page says what's built today, what's still planned and the order of work.
 There are no dates. A stage starts once the one before it works.
 
 1. **First:** design review by Architecture Team, as skills and as a container.
-2. **Next:** Assurance Team, which takes over today's go-live review, and threat modelling.
+2. **Next:** Assurance Team, which tests what was built, and threat modelling.
 3. **Later:** reference setups for three clouds, and Portfolio Team.
 
 These have no steps yet: traceability, impact assessment, health check, reporting, third-party risk, pull request reviews, tool links and rule imports.

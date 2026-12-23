@@ -12,6 +12,7 @@ import { scoreWords } from "./words";
 type From = readonly [who: string, does: string];
 const CREWS: Partial<Record<keyof typeof TEAMS, { title: string; from: From }>> = {
   architecture: { title: "How a design is reviewed", from: ["Project team", "Sends a design"] },
+  assurance: { title: "How a built system is tested", from: ["Project team", "Connects it"] },
   portfolio: { title: "How every system is planned", from: ["Named architect", "Asks for a plan"] },
 };
 const DESK = "desk-assistant";

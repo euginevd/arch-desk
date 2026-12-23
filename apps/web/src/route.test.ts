@@ -6,8 +6,9 @@ describe("addresses", () => {
   it("reads the page, and what's after it", () => {
     expect(parseRoute("")).toEqual({ page: "home", path: [] });
     expect(parseRoute("#/designs")).toEqual({ page: "designs", path: [] });
+    // Links to the old testing pages still open the review they name.
     expect(parseRoute("#/testing/reviews/r-1")).toEqual({
-      page: "testing",
+      page: "go-live",
       path: ["reviews", "r-1"],
     });
     // Two sections of Settings that have a page of their own now.

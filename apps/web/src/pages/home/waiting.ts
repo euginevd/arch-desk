@@ -1,4 +1,5 @@
 import type { EndingException, Home, TeamAsks } from "../../api";
+import { goLiveRow } from "../GoLivePage";
 import { designRow, type Work } from "../../components/WorkRows";
 import { count } from "../../design-words";
 import { href } from "../../route";
@@ -44,8 +45,10 @@ export const waitingRows = ({
   toSign,
   messages,
   exceptions,
+  goLive,
 }: NonNullable<Home["namedArchitect"]>): Work[] => [
   ...toSign.map((each) => designRow(each, true)),
   ...messages.map(messageRow),
+  ...goLive.map(goLiveRow),
   ...exceptions.map(exceptionRow),
 ];

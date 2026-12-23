@@ -21,6 +21,7 @@ import { createApp } from "../../apps/api/src/app.ts";
 import { loadConfig } from "../../apps/api/src/config.ts";
 import { loadDemoThreats, loadDemoWork } from "../../apps/api/src/demo.ts";
 import { loadDemoPortfolio } from "../../apps/api/src/demo-portfolio.ts";
+import { loadDemoGoLive } from "../../apps/api/src/demo-go-live.ts";
 import { memoryStore } from "../../apps/api/src/files.ts";
 import { createLoop } from "../../apps/api/src/loop.ts";
 import { testDb } from "../../apps/api/src/testing.ts";
@@ -55,27 +56,27 @@ const PEOPLE: Person[] = [
     door: { page: "requester", button: /^Try as Sam/ },
     pages: [
       "requester",
-      "messages",
       "requests",
       "requests/D-0006/messages",
       "standards",
       "passkeys",
+      "requests/D-0007/go-live",
     ],
     lists: [{ from: "designs", page: "requests" }],
-    over: search,
   },
   {
     name: "architect",
     door: { page: "home", button: /^Try as Alex/ },
     pages: [
-      ...["home", "designs", "decisions", "standards", "testing"],
-      ...["portfolio", "portfolio/PP-0001"],
+      ...["home", "designs", "decisions", "standards"],
+      ...["go-live", "go-live/D-0008", "go-live/D-0009", "portfolio", "portfolio/PP-0001"],
     ],
     lists: [
       { from: "designs", page: "designs" },
       { from: "decisions", page: "decisions" },
     ],
     over: async (page) => {
+      await search(page);
       await signingAndDesk(page);
       await threatModels(page);
       await thePlan(page);
@@ -112,6 +113,7 @@ const config = loadConfig({
 await loadDemoWork(db, files);
 await loadDemoThreats(db);
 await loadDemoPortfolio(db);
+await loadDemoGoLive(db, files);
 const server = serve({
   fetch: createApp(config, db, null, null, files).fetch,
   port: API_PORT,
@@ -226,7 +228,7 @@ async function look(page: Page, where: string) {
 }
 
 async function search(page: Page) {
-  await page.goto(`${WEB}/#/requester`);
+  await page.goto(`${WEB}/#/home`);
   await page.getByRole("button", { name: "Search" }).click();
   await page.getByRole("dialog", { name: "Search" }).waitFor();
   await axe(page, "search (laptop)");
@@ -273,6 +275,7 @@ async function threatModels(page: Page) {
   await look(page, "no threat model yet");
   await start.click();
   await everything("a threat model just written");
+}
 /** The newest plan: each tab, and one change and one system open beside it. */
 async function thePlan(page: Page) {
   await page.goto(`${WEB}/#/portfolio`);

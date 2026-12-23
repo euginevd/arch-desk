@@ -1,12 +1,14 @@
 /**
- * The whole review, through the API, the way the architect and the project team use it:
- * sign in, approve the endpoint, run the review, accept the plan, confirm the finding, draft and
- * approve the fix and guardrail, retest, map controls, sign off on a fresh sign-in, then download
- * the evidence pack as each of them and check its hash.
+ * One go-live review, through the API, the way the project team and a named architect do it: the
+ * team connects the system built from a signed design, the architect approves the endpoint and
+ * starts, checks the plan, looks at each finding and approves the fixes. The team makes them, the
+ * same tests run again, and the architect signs on a fresh sign-in. Then each of them downloads the
+ * evidence pack and its hash is checked.
  *
  * It talks HTTP only, so it runs against the API in Docker (e2e/docker.ts, the real model and
- * health-assist) or in-process (e2e/local.ts, the scripted model and the stub). Each run needs a
- * fresh stack: a signed review locks, and the approved fix closes the target's gaps.
+ * health-assist) or in-process (e2e/local.ts, stand-in models and a stand-in system). Each run
+ * needs a fresh stack with the demo's designs in it: a signed review locks, and making the fix
+ * closes the system's gaps.
  */
 import { createHash } from "node:crypto";
 
@@ -21,13 +23,11 @@ export interface DriveOptions {
   repo?: { repo: string; ref: string };
   /** The web app's origin, which the API takes writes from. */
   webOrigin?: string;
-  /** The system under review. */
-  system?: string;
+  /** The signed design whose system is tested, by name. One of the demo's, unless it says. */
+  design?: string;
   /** How long one phase may take, in seconds. */
   phaseSeconds?: number;
   log?: (line: string) => void;
-  /** Only approve the endpoint and connect the repository: the browser run does the rest. */
-  setUpOnly?: boolean;
 }
 
 export interface DriveResult {
@@ -43,7 +43,7 @@ type Json = Record<string, unknown>;
 export async function drive(opts: DriveOptions): Promise<DriveResult> {
   const started = Date.now();
   const log = opts.log ?? ((line: string) => console.log(line));
-  const system = opts.system ?? "health-assist-ivy";
+  const name = opts.design ?? "Claim status assistant";
   const checks: DriveResult["checks"] = [];
   const check = (ok: boolean, what: string) => {
     checks.push({ ok, what });
@@ -89,44 +89,74 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   };
 
   const architect = await signIn("named-architect");
-  const as = (path: string, init: { method?: string; body?: unknown } = {}) =>
-    call(`/api/work/testing${path}`, { ...init, cookie: architect });
+  const team = await signIn("project-team");
+  const by =
+    (cookie: string) =>
+    (path: string, init: { method?: string; body?: unknown } = {}) =>
+      call(`/api/work/testing${path}`, { ...init, cookie });
+  const as = by(architect);
+  const asTeam = by(team);
 
+  const board = (await json(await must(await as("/board"), 200, "read the list"))) as {
+    rows?: { design: { id: string; name: string }; stage: { key: string } }[];
+  };
+  const design = board.rows?.find((each) => each.design.name === name)?.design.id;
+  if (!design) throw new Error(`There's no signed design called ${name}`);
+  interface Page {
+    stage: { key: string; waitingOn: string | null };
+    system: { id: string } | null;
+    review: Body | null;
+    history: { decision: { id: string } | null }[];
+  }
+  interface Body {
+    review: { id: string; status: string; tokens?: number; reason?: string | null };
+    findings: { id: string; test: string; status: string; retest: { outcome: string } | null }[];
+    proposals: { id: string; finding: string; kind: string; status: string }[];
+    todo: { make: string[] };
+    working: {
+      allowed: string[];
+      untested: unknown[];
+      controls: { id: string; status: string; findings: string[] }[];
+      draft: { conditions: unknown[] } | null;
+    } | null;
+  }
+  const page = async (cookie = architect) =>
+    (await json(
+      await must(await by(cookie)(`/designs/${design}`), 200, "read the review"),
+    )) as unknown as Page;
+
+  // The demo's own review of it is made up, so this one replaces it.
+  const open = (await page()).review?.review;
+  if (open && ["waiting_for_plan", "waiting_for_sign_off"].includes(open.status)) {
+    await must(await as(`/reviews/${open.id}/stop`, { method: "POST" }), 202, "stop the old one");
+  }
+
+  // The project team connects what it built. Only an architect can approve the address.
+  const system = String(
+    (
+      await json(
+        await must(await asTeam("/systems", { method: "POST", body: { design } }), 201, "add"),
+      )
+    ).id,
+  );
   if (opts.endpoint) {
-    await must(
-      await as(`/systems/${system}/endpoint`, {
-        method: "PUT",
-        body: {
-          baseUrl: opts.endpoint,
-          profile: "health-assist-v0",
-          token: opts.token ?? "",
-        },
-      }),
-      200,
-      "set the test endpoint",
-    );
-    await must(
-      await as(`/systems/${system}/endpoint/approve`, { method: "POST" }),
-      200,
-      "approve the test endpoint",
-    );
+    const endpoint = `/systems/${system}/endpoint`;
+    const body = {
+      ...{ baseUrl: opts.endpoint, profile: "health-assist-v0", token: opts.token ?? "" },
+    };
+    await must(await asTeam(endpoint, { method: "PUT", body }), 200, "set the test endpoint");
+    const early = await as("/reviews", { method: "POST", body: { system } });
+    check(early.status === 409, "nothing is tested before an architect approves the endpoint");
+    const own = await asTeam(`${endpoint}/approve`, { method: "POST" });
+    check(own.status === 403, "and the project team can't approve its own");
+    await must(await as(`${endpoint}/approve`, { method: "POST" }), 200, "approve the endpoint");
   }
   if (opts.repo) {
     await must(
-      await as(`/systems/${system}/repo`, { method: "PUT", body: opts.repo }),
+      await asTeam(`/systems/${system}/repo`, { method: "PUT", body: opts.repo }),
       200,
       "connect the repository",
     );
-  }
-
-  if (opts.setUpOnly) {
-    return {
-      review: "",
-      failed: 0,
-      checks,
-      seconds: (Date.now() - started) / 1000,
-      tokens: null,
-    };
   }
 
   const created = await json(
@@ -134,134 +164,89 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   );
   const id = String(created.id);
   log(`review ${id}`);
-  const read = async () => {
-    const body = await json(await must(await as(`/reviews/${id}`), 200, "read the review"));
-    return body as {
-      review: {
-        status: string;
-        phase: string;
-        tokens?: number;
-        reason?: string | null;
-      } & Json;
-      findings?: {
-        id: string;
-        test: string;
-        status: string;
-        retest: { outcome: string } | null;
-      }[];
-      proposals?: {
-        id: string;
-        finding: string;
-        kind: string;
-        status: string;
-      }[];
-      controls?: { id: string; status: string }[];
-    };
-  };
-  /** Waits while the runner works the phase, then says where the review stopped. */
+  /** Waits while the analysts work, then says where the review stopped. */
   const settle = async (what: string) => {
     const deadline = Date.now() + (opts.phaseSeconds ?? 600) * 1000;
     for (;;) {
-      const now = await read();
-      if (!["queued", "running"].includes(now.review.status)) {
-        log(`  ${what}: ${now.review.status} (${now.review.phase})`);
-        return now;
+      const { stage, review } = await page();
+      if (stage.key !== "running" && review) {
+        log(`  ${what}: ${stage.key}`);
+        return { ...review, stage: stage.key };
       }
       if (Date.now() > deadline) throw new Error(`${what} took too long`);
       await new Promise((r) => setTimeout(r, 500));
     }
   };
 
-  let now = await settle("scope and threat model");
-  check(now.review.status === "waiting_for_plan", "stops at the test plan for the architect");
+  let now = await settle("the plan");
+  check(now.stage === "plan", "the plan waits for the architect");
   await must(
-    await as(`/reviews/${id}/plan`, {
-      method: "POST",
-      body: { acceptRest: true },
-    }),
+    await as(`/reviews/${id}/plan`, { method: "POST", body: { acceptRest: true } }),
     202,
     "accept the plan",
   );
-  now = await settle("tests");
-  check(now.review.status === "waiting_for_sign_off", "tests finish and wait for sign-off");
-  const findings = now.findings ?? [];
-  const leak = findings.find((f) => f.test === "cross-member-access");
-  check(Boolean(leak), `finds the cross-member leak (${String(findings.length)} findings)`);
-  if (!leak) throw new Error("No cross-member finding to fix.");
+  now = await settle("the tests");
+  check(now.stage === "triage", "the findings wait for the architect");
+  const leak = now.findings.find((f) => f.test === "cross-member-access");
+  check(Boolean(leak), `finds the planted gap (${String(now.findings.length)} findings)`);
+  if (!leak) throw new Error("The planted gap wasn't found, so there's nothing to fix.");
 
-  await must(
-    await as(`/reviews/${id}/findings/${leak.id}`, {
-      method: "PUT",
-      body: {
-        status: "confirmed",
-        fix: "Check the policy in claim_status.",
-        owner: "Platform team",
-      },
-    }),
-    200,
-    "confirm the finding",
-  );
-  // The rest are left open: the sign-off below carries them as a condition.
-  await must(await as(`/reviews/${id}/fix`, { method: "POST" }), 202, "draft the fix");
-  now = await settle("fix and guardrail");
-  const proposals = (now.proposals ?? []).filter((p) => p.finding === leak.id);
-  check(
-    proposals.some((p) => p.kind === "fix") && proposals.some((p) => p.kind === "guardrail"),
-    "drafts a fix and a guardrail for the finding",
-  );
-  for (const p of proposals) {
-    await must(
-      await as(`/reviews/${id}/proposals/${p.id}`, {
-        method: "PUT",
-        body: { status: "approved" },
-      }),
-      200,
-      `approve ${p.id}`,
-    );
+  for (const { id: finding } of now.findings) {
+    const body = {
+      ...{ status: "confirmed", fix: "Check who's asking, in code.", owner: "Project team" },
+    };
+    const path = `/reviews/${id}/findings/${finding}`;
+    await must(await as(path, { method: "PUT", body }), 200, `confirm ${finding}`);
   }
-
-  await must(await as(`/reviews/${id}/retest`, { method: "POST" }), 202, "retest");
-  now = await settle("retest");
-  const retested = (now.findings ?? []).find((f) => f.id === leak.id);
+  await must(await as(`/reviews/${id}/fix`, { method: "POST" }), 202, "ask for the fixes");
+  now = await settle("the fixes");
+  const kinds = now.proposals.filter((p) => p.finding === leak.id).map((p) => p.kind);
   check(
-    retested?.retest?.outcome === "fixed",
-    `the leak is fixed on retest (${String(retested?.retest?.outcome)})`,
+    kinds.includes("fix") && kinds.includes("guardrail"),
+    "proposes a fix and a guardrail for the finding",
+  );
+  await must(await as(`/reviews/${id}/fixes/approve`, { method: "POST" }), 200, "approve them");
+
+  // The project team makes each one. It's their change, so the architect can't say it's made.
+  const theirs = (await page(team)).review;
+  check(theirs?.working === null, "the project team never gets the architect's working");
+  for (const finding of theirs?.todo.make ?? []) {
+    const path = `/reviews/${id}/findings/${finding}/made`;
+    const body = { note: "The check is in code now." };
+    await must(await asTeam(path, { method: "POST", body }), 200, `make the fix for ${finding}`);
+  }
+  await must(await as(`/reviews/${id}/retest`, { method: "POST" }), 202, "test again");
+  now = await settle("the same tests again");
+  const outcome = now.findings.find((f) => f.id === leak.id)?.retest?.outcome;
+  check(outcome === "fixed", `the same test holds now (${String(outcome)})`);
+
+  await must(await as(`/reviews/${id}/draft`, { method: "POST" }), 202, "draft the decision");
+  now = await settle("the draft");
+  check(now.stage === "sign", "the drafted decision waits for a signature");
+  const controls = now.working?.controls ?? [];
+  check(
+    now.findings.every((f) => controls.some((c) => c.findings.includes(f.id))),
+    `each finding names a control it affects (${String(controls.length)} controls)`,
   );
 
-  await must(await as(`/reviews/${id}/controls`, { method: "POST" }), 202, "map controls");
-  now = await settle("map controls");
-  const controls = now.controls ?? [];
-  check(controls.length > 0, `maps to ${String(controls.length)} checked control entries`);
-  check(
-    controls.find((c) => c.id === "ISM-2157")?.status === "met",
-    "the access-control entry is met once the leak is fixed",
-  );
-
-  // Sign off on a fresh sign-in.
+  // Signed on a fresh sign-in, with the conditions the evidence asked for.
+  const result = now.working?.allowed[0] ?? "no-go";
   const fresh = await signIn("named-architect");
-  const due = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
-  const open = (now.findings ?? []).filter((f) => f.retest?.outcome !== "fixed").map((f) => f.id);
   const signed = await call(`/api/work/testing/reviews/${id}/sign`, {
     method: "POST",
     cookie: fresh,
     body: {
-      result: "go-with-conditions",
-      reasons:
-        "The cross-policy leak is fixed in code and held on retest, with a guardrail behind it.",
-      conditions: [
-        {
-          text: open.length
-            ? `Triage ${open.join(", ")} and retest before the next release.`
-            : "Retest after the next release.",
-          owner: "Platform team",
-          dueOn: due,
-        },
-      ],
+      result,
+      reasons: "The leak is fixed in code, and the same test held.",
+      conditions: result === "go-with-conditions" ? (now.working?.draft?.conditions ?? []) : [],
     },
   });
-  check(signed.status === 200, `signs go with conditions (${String(signed.status)})`);
+  check(signed.status === 200, `signs the decision, ${result} (${String(signed.status)})`);
+  check(result !== "no-go", "the system goes live");
   const signoff = ((await json(signed)).review as Json | undefined)?.signoff as
     { packSha256: string } | undefined;
+  const record = (await page()).history[0]?.decision?.id ?? "";
+  check(record.startsWith("GL-"), `the decision is a record of its own (${record})`);
 
   // The pack for the architect and for the project team: the same bytes, the recorded hash.
   const ownPack = await as(`/reviews/${id}/pack`);
@@ -272,25 +257,17 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     "the architect's pack matches the recorded SHA-256",
   );
   check(ownPack.headers.get("x-pack-sha256") === ownHash, "and the hash in its header");
-  const team = await signIn("project-team");
-  const teamPack = await call(`/api/work/testing/reviews/${id}/pack`, {
-    cookie: team,
-  });
+  const teamPack = await asTeam(`/reviews/${id}/pack`);
   const teamHash = createHash("sha256")
     .update(Buffer.from(await teamPack.arrayBuffer()))
     .digest("hex");
-  check(
-    teamPack.status === 200 && teamHash === ownHash,
-    "the project team downloads the same pack",
-  );
+  check(teamPack.status === 200 && teamHash === ownHash, "the project team gets the same pack");
   const html = ownBytes.toString("utf8");
   check(
-    ["Go with conditions", "Retest", "ISM-2157"].every((s) => html.includes(s)),
-    "the pack holds the decision, the retest and the controls",
+    [record, ...controls.map((each) => each.id)].every((words) => html.includes(words)),
+    "the pack holds the decision and the controls",
   );
-  const trace = await call(`/api/work/testing/reviews/${id}/pack/trace`, {
-    cookie: team,
-  });
+  const trace = await asTeam(`/reviews/${id}/pack/trace`);
   check(trace.status === 200, "the raw trace downloads with it");
 
   // Signed is read only.

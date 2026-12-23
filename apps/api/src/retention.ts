@@ -122,9 +122,7 @@ async function deleteMessages(tx: Db): Promise<void> {
        DELETE FROM design_messages m USING organisations o
         WHERE o.id = m.org_id AND NOT design_is_open(m.design_id)
           AND m.written_at < now() - make_interval(days => o.keep_designs_days)
-       RETURNING m.id, m.org_id, m.design_id, o.keep_designs_days AS days),
-     unread AS (
-       DELETE FROM message_reads WHERE message IN (SELECT 'message ' || id FROM gone))
+       RETURNING m.org_id, m.design_id, o.keep_designs_days AS days)
      SELECT org_id, design_id, days, count(*)::int AS n FROM gone GROUP BY org_id, design_id, days`,
   );
   for (const { org_id, design_id, days, n } of rows) {

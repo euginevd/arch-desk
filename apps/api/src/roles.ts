@@ -56,6 +56,8 @@ export const CAN = {
   "portfolio.read": ["named_architect"],
   "portfolio.plan": ["named_architect"],
   "portfolio.decide": ["named_architect"],
+  // Only the team that built the system says a fix is made.
+  "testing.fix": ["project_team"],
   // Settings
   "workspace.manage": ["administrator"],
   "teams.manage": ["administrator"],

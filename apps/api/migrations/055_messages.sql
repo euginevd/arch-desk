@@ -1,4 +1,4 @@
--- 053: what a named architect and a project team write to each other on a design, and what each
+-- 055: what a named architect and a project team write to each other on a design, and what each
 -- person has read. A message changes nothing else: not the design, a finding or a decision.
 
 CREATE TABLE design_messages (
@@ -36,11 +36,10 @@ $$;
 CREATE TRIGGER design_messages_fixed BEFORE UPDATE OR DELETE ON design_messages
   FOR EACH ROW EXECUTE FUNCTION design_message_is_fixed();
 
--- What each person has read in Messages, by the name messages.ts gives each one. Most aren't saved
--- anywhere as messages, so it's a name and not a reference.
+-- What each person has read.
 CREATE TABLE message_reads (
   person_id text NOT NULL REFERENCES people (id) ON DELETE CASCADE,
-  message text NOT NULL CHECK (length(message) BETWEEN 1 AND 200),
+  message_id uuid NOT NULL REFERENCES design_messages (id) ON DELETE CASCADE,
   read_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (person_id, message)
+  PRIMARY KEY (person_id, message_id)
 );

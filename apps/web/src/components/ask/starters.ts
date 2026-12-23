@@ -34,7 +34,7 @@ export function starters(me: Me, { page, path }: Route): string[] {
       "Which designs were sent back, and why?",
     );
   }
-  if (page === "testing" && can("testing.read")) picks.push("Which go-live reviews are open?");
+  if (page === "go-live" && can("testing.read")) picks.push("Which go-live reviews are open?");
   if (signs) picks.push(NEEDS_ME, "What is stuck?", PATTERN);
   if (can("designs.submit")) {
     picks.push(PATTERN, "What is missing from our designs?", "What is still open on our designs?");

@@ -1,5 +1,5 @@
 import { theFive } from "@arch-desk/architecture";
-import { METHOD } from "@arch-desk/assurance";
+import { ANALYSTS } from "@arch-desk/assurance";
 import { checkPicks } from "@arch-desk/engine";
 import { PLANNERS } from "@arch-desk/portfolio";
 import { DESK_ASSISTANT } from "./desk-agent.ts";
@@ -12,7 +12,7 @@ import { DESIGN_WRITER, FINDING_FIXER } from "./draft-writer.ts";
 export function startAgents(): void {
   const known = [
     ...theFive().map((agent) => agent.name),
-    ...METHOD.cards.map((card) => card.id),
+    ...ANALYSTS,
     ...PLANNERS,
     DESK_ASSISTANT,
     DESIGN_WRITER,

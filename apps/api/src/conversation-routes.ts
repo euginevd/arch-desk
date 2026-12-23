@@ -3,10 +3,11 @@ import { conversation, MESSAGE_LENGTH } from "./conversation.ts";
 import type { Db } from "./db.ts";
 import { designs } from "./designs.ts";
 import { spend } from "./limits.ts";
-import { inbox } from "./messages.ts";
+import { unreadFrom } from "./messages.ts";
 import { check, json, type On, opensDesign, param, type WorkContext, Words } from "./work.ts";
 
-// Messages: a project team's inbox, and what it and the architects write to each other on a design.
+// Messages: what a project team and the architects write to each other on a design, and what the
+// team hasn't read yet.
 
 const NewMessageSchema = z.strictObject({
   words: Words(MESSAGE_LENGTH),
@@ -14,23 +15,14 @@ const NewMessageSchema = z.strictObject({
   about: z.strictObject({ review: z.uuid(), finding: Words(20) }).optional(),
 });
 const ReadSchema = z.strictObject({ upTo: z.uuid() });
-/** The inbox shows 50, so there's never a reason to name more. */
-const ReadInboxSchema = z.strictObject({ ids: z.array(Words(200)).max(100) });
 
 export function conversationRoutes(on: On, { db }: { db: Db }) {
   const store = designs(db);
   const talk = conversation(db);
-  const box = inbox(db);
 
-  on("GET", "/messages", "messages.read", async (c) => c.json(await box.list(c.get("worker"))));
-  on("GET", "/messages/unread", "messages.read", async (c) =>
-    c.json({ unread: (await box.list(c.get("worker"))).filter((each) => each.unread).length }),
+  on("GET", "/messages", "messages.read", async (c) =>
+    c.json(await unreadFrom(db, c.get("worker"))),
   );
-  on("POST", "/messages/read", "messages.read", async (c) => {
-    const { ids } = check(ReadInboxSchema, await json(c));
-    await box.read(c.get("worker"), ids);
-    return c.body(null, 204);
-  });
 
   /** The design in the address, or null when it isn't theirs to open. */
   const opened = async (c: WorkContext) => {

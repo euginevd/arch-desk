@@ -21,6 +21,19 @@ interface WorkspaceProps {
   onSignedOut: () => void;
 }
 
+/** The same thing's address in the other portal. */
+function twinOf({ page, path }: Route): [string, ...string[]] | null {
+  const [design, part, ...rest] = path;
+  if (page === "designs") return ["requests", ...path];
+  if (page === "go-live") {
+    return design && design !== "reviews"
+      ? ["requests", design, "go-live", ...path.slice(1)]
+      : ["requests"];
+  }
+  if (page !== "requests") return null;
+  return design && part === "go-live" ? ["go-live", design, ...rest] : ["designs", ...path];
+}
+
 /** Everything after sign-in: the menu this person's roles give them, and the open page. */
 export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps) {
   const page = pageFor(route.page, me);
@@ -30,14 +43,14 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   const portal = !page || page.portals.includes(picked) ? picked : (page.portals[0] ?? picked);
   if (portal !== picked) setPicked(portal);
   const searchable = [...MENU, SETTINGS].filter(
-    (each) => each.id !== "testing" && each.portals.includes(portal) && each.shows(me),
+    (each) => each.portals.includes(portal) && each.shows(me),
   );
   // Someone who came in by another portal's door goes to their own. A design has a page in two.
-  const twin = { designs: "requests", requests: "designs" }[route.page];
+  const twin = twinOf(route);
   const instead = page
     ? null
-    : twin && pageFor(twin, me)
-      ? href(twin, ...route.path)
+    : twin && pageFor(twin[0], me)
+      ? href(...twin)
       : PORTAL_IDS.some((id) => PORTALS[id].page === route.page)
         ? href(firstPage(portal, me))
         : null;
@@ -52,14 +65,14 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   // open design keeps itself up to date, and may hold words they haven't sent.
   const [changes, setChanges] = useState(0);
   const onChanged = () => {
-    if (!(["designs", "requests"].includes(route.page) && route.path.length))
+    if (!(["designs", "requests", "go-live"].includes(route.page) && route.path.length))
       setChanges((n) => n + 1);
   };
   const desk = useDesk(api.desk, [route.page, ...route.path].join("/"), onChanged);
 
-  // A quiet count beside Messages.
+  // A quiet count beside Designs, for what an architect wrote.
   const inbox = portal === "requester" && me.can.includes("messages.read");
-  const { unread, look: onRead } = useUnread(api.messages.unread, inbox);
+  const { unread, look: onRead } = useUnread(api.messages.list, inbox);
 
   useEffect(() => {
     document.title = `${page?.label ?? "No page here"} · ${PORTALS[portal].name}`;
@@ -88,7 +101,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
         }
         nav={barFor(portal, me).map(({ id, label, icon }) => ({
           ...{ id, label, icon, href: href(id) },
-          ...(id === "messages" && unread > 0 && { count: unread, counts: "unread" }),
+          ...(id === "requests" && unread.length > 0 && { count: unread.length, counts: "unread" }),
         }))}
         current={route.page}
         // The requester's Home is all about the chat, and so is a draft, so a second way in isn't needed.
@@ -118,6 +131,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             me={me}
             path={route.path}
             refresh={refresh}
+            unread={unread}
             onAsk={desk.onAsk}
             onRead={onRead}
           />

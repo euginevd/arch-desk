@@ -13,21 +13,35 @@ import { useState } from "react";
 import type { DesignSummary, DraftRow, TeamTask } from "../api";
 import { AgentIcon } from "../components/AgentIcon";
 import { UploadDesign } from "../components/UploadDesign";
-import { isMoving, standing } from "../design-words";
+import { count, isMoving, standing } from "../design-words";
 import type { PageProps } from "../menu";
 import { href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
 import { day } from "../when";
 import { DesignPage } from "./DesignPage";
+import { GoLiveReview } from "./go-live/GoLiveReview";
 import "./RequestsPage.css";
 
 /** What this person's teams have sent in. #/requests/<id> is one of them, from start to finish. */
 export function RequestsPage(props: PageProps) {
+  const [design, part, review = null] = props.path;
+  if (design && part === "go-live") {
+    const base = ["requests", design, part];
+    return (
+      <GoLiveReview
+        key={props.path.join(" ")}
+        {...props}
+        design={design}
+        review={review}
+        base={base}
+      />
+    );
+  }
   return props.path.length ? <DesignPage key={props.path[0]} {...props} /> : <All {...props} />;
 }
 
-function All({ api }: PageProps) {
+function All({ api, unread }: PageProps) {
   // Home has the designs and what each one needs from the team, from the same moment.
   const { data: home, error, reload } = useLoaded(api.home.get);
   const { data: drafts } = useLoaded(api.drafts.list);
@@ -40,6 +54,7 @@ function All({ api }: PageProps) {
   const designs = every.filter((each) => has(each.id, each.name, standing(each, false).badge.says));
   const unsent = (drafts ?? []).filter((each) => has(each.name || "Untitled solution", "draft"));
   const tasks = (id: string) => waiting.filter((each) => each.design.id === id);
+  const wrote = (id: string) => unread.filter((each) => each.design.id === id).length;
   const signed = designs.filter((each) => each.column === "signed");
   // What needs this person comes first. Each half stays newest first.
   const going = designs
@@ -95,8 +110,8 @@ function All({ api }: PageProps) {
               `${String(designs.length + unsent.length)} of your designs match "${filter.trim()}"`}
           </p>
           <Unsent drafts={unsent} />
-          <Group title="In progress" designs={going} tasks={tasks} />
-          <Group title="Signed" designs={signed} tasks={tasks} />
+          <Group title="In progress" designs={going} {...{ tasks, wrote }} />
+          <Group title="Signed" designs={signed} {...{ tasks, wrote }} />
         </>
       ) : (
         <EmptyState title="No designs yet" action={ask}>
@@ -154,10 +169,13 @@ function Group({
   title,
   designs,
   tasks,
+  wrote,
 }: {
   title: string;
   designs: readonly DesignSummary[];
   tasks: (id: string) => TeamTask[];
+  /** How many messages this person hasn't read on it. */
+  wrote: (id: string) => number;
 }) {
   if (!designs.length) return null;
   return (
@@ -168,7 +186,7 @@ function Group({
       <ul className="mine-cards" aria-label={title}>
         {designs.map((each) => (
           <li key={each.id}>
-            <Card design={each} tasks={tasks(each.id)} />
+            <Card design={each} tasks={tasks(each.id)} wrote={wrote(each.id)} />
           </li>
         ))}
       </ul>
@@ -179,7 +197,12 @@ function Group({
 const STAGES = ["Sent in", "Architects", "Decision", "Signed"];
 
 /** One design: where it's up to, and what it needs from the team. The whole card opens it. */
-function Card({ design, tasks }: { design: DesignSummary; tasks: readonly TeamTask[] }) {
+interface CardProps {
+  design: DesignSummary;
+  tasks: readonly TeamTask[];
+  wrote: number;
+}
+function Card({ design, tasks, wrote }: CardProps) {
   const at = standing(design, false);
   const [task, ...more] = tasks;
   const working = isMoving(design) ? design.who.agents : [];
@@ -191,6 +214,7 @@ function Card({ design, tasks }: { design: DesignSummary; tasks: readonly TeamTa
         <b>{design.name}</b>
         {/* What the team has to do is said below, once. */}
         {!task && <Badge tone={at.badge.tone}>{at.badge.says}</Badge>}
+        {wrote > 0 && <Badge tone="accent">{count(wrote, "new message")}</Badge>}
         <small>
           {design.id}, sent in {day(design.submittedAt)}
           {version}

@@ -1,7 +1,7 @@
 import { theFive } from "@arch-desk/architecture";
-import { METHOD } from "@arch-desk/assurance";
+import { DOES as ANALYST_DOES, theAnalysts } from "@arch-desk/assurance";
 import { type Agent, modelIdFor } from "@arch-desk/engine";
-import { DOES, type Planner, thePlanners } from "@arch-desk/portfolio";
+import { DOES as PLANNER_DOES, type Planner, thePlanners } from "@arch-desk/portfolio";
 import { agentScore, allScores, doesOf, modelName, type ScoreView, titleOf } from "./accuracy.ts";
 import type { Db } from "./db.ts";
 import { deskAssistant } from "./desk-agent.ts";
@@ -106,18 +106,17 @@ export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
         name: "Assurance Team",
         does: "Tests what was built",
         state: assurance ? "on" : "off",
-        // The go-live agents all run on the one model in the server's settings. The accuracy tests
-        // are for designs, so these have no score.
+        // The analysts all run on the one model in the server's settings. Nobody has scored them yet.
         agents: assurance
-          ? METHOD.cards.map((card) => ({
-              name: card.id,
-              title: card.name,
-              does: card.job,
-              version: card.version,
-              ...released(card.changelog),
+          ? theAnalysts().map((agent) => ({
+              name: agent.name,
+              title: titleOf(agent.name),
+              does: ANALYST_DOES[agent.name as keyof typeof ANALYST_DOES],
+              version: agent.version,
+              ...released(agent.changelog),
               model: { id: deps.goLiveModel, name: modelName(deps.goLiveModel) },
               score: null,
-              made: null,
+              made: madeOf(agent),
             }))
           : [],
       },
@@ -131,7 +130,7 @@ export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
           ? thePlanners().map((agent) => ({
               name: agent.name,
               title: titleOf(agent.name),
-              does: DOES[agent.name as Planner],
+              does: PLANNER_DOES[agent.name as Planner],
               version: agent.version,
               ...released(agent.changelog),
               model: { id: agent.model, name: modelName(agent.model) },
