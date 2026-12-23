@@ -211,7 +211,7 @@ describe("the demo's data", () => {
                 { level: "low" },
               ],
               fixed: 1,
-              coverage: { of: 5, standards: 6 },
+              coverage: { of: 5, standards: 6, builtIn: false },
             },
           },
         ],

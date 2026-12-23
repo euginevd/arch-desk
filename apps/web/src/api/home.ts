@@ -84,7 +84,12 @@ const ToSignSchema = DesignSummarySchema.extend({
       /** How many this version fixed. */
       fixed: z.number(),
       /** The agents that finished, out of how many, and how many standards they had. */
-      coverage: z.object({ finished: z.array(z.string()), of: z.number(), standards: z.number() }),
+      coverage: z.object({
+        finished: z.array(z.string()),
+        of: z.number(),
+        standards: z.number(),
+        builtIn: z.boolean(),
+      }),
       /** What reviewers think it should come to. */
       recommended: z.array(z.object({ by: z.string(), result: Result })),
     })

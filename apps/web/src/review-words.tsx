@@ -27,7 +27,7 @@ export function findingsOf({
   accepted,
 }: Pick<DesignSummary, "serious" | "openFindings" | "accepted">): string {
   if (!openFindings) {
-    return accepted ? `${count(accepted, "finding")} accepted` : "All mandatory checks passed";
+    return accepted ? `${count(accepted, "finding")} accepted` : "No open findings";
   }
   const level = high ? "High" : medium ? "Medium" : "Low";
   return `${count(openFindings, "finding")} · ${level} severity`;
@@ -73,23 +73,27 @@ const overdue = ({ answerIn }: DesignSummary) => Number((answerIn ?? 0) >= 0);
 export const byPriority = (a: DesignSummary, b: DesignSummary) =>
   overdue(a) - overdue(b) || rank(a) - rank(b) || a.since.localeCompare(b.since);
 
-/** Why a design comes first, in the order byPriority looks at things. */
-export function whyFirst(first: DesignSummary, others: readonly DesignSummary[]): string {
+/**
+ * Why a design comes first, in the order byPriority looks at things. null when it's the only one,
+ * or nothing sets it apart.
+ */
+export function whyFirst(first: DesignSummary, others: readonly DesignSummary[]): string | null {
+  if (!others.length) return null;
   const { serious, answerIn } = first;
   const late = (answerIn ?? 0) < 0;
   const risk = serious.high
     ? count(serious.high, "high-severity finding")
     : serious.medium
       ? count(serious.medium, "medium-severity finding")
-      : "no serious findings";
+      : null;
   const reasons = [
     ...(late ? [`${count(-(answerIn ?? 0), "working day")} overdue`] : []),
-    risk,
+    ...(risk ? [risk] : []),
     ...(others.some((each) => overdue(each) === overdue(first) && rank(each) === rank(first))
-      ? ["the earliest due date at that level"]
+      ? [risk ? "the earliest due date at that level" : "the earliest due date"]
       : []),
   ];
-  return new Intl.ListFormat("en-AU").format(reasons);
+  return reasons.length ? new Intl.ListFormat("en-AU").format(reasons) : null;
 }
 
 /** The first few sentences of a design's own summary, or null when it doesn't start with any. */
