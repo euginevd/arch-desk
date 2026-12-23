@@ -1,3 +1,4 @@
-# These run in Linux containers, so they keep Linux line endings on every computer.
-*.sh text eol=lf
-Dockerfile text eol=lf
+# Every text file has the same line endings on every computer, so images build the same from Windows.
+* text=auto eol=lf
+*.png binary
+*.woff2 binary

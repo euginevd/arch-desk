@@ -4,8 +4,8 @@ What each requirement in [Architecture 8](architecture.md#8-requirements) measur
 
 | ID | Requirement | Result |
 | --- | --- | --- |
-| NFR-01 | A draft is ready within 30 minutes of a complete design | SPEED |
-| NFR-02 | 10 reviews can run at once | SIZE |
+| NFR-01 | A draft is ready within 30 minutes of a complete design | **Met.** The slowest of 13 drafts took 2.0 minutes |
+| NFR-02 | 10 reviews can run at once | **Met.** 10 of 10 ran at the same time, and all were drafted within a minute |
 | NFR-03 | Designs, records and AI models stay in the country the organisation picks | **Partly met.** See [below](#location) |
 | NFR-04 | Signed records are kept for seven years, or longer | **Met by design.** Nothing in the app deletes a signed record, and the database refuses to. Seven years can't be measured yet |
 | NFR-05 | One ID follows a design from intake to signature | **Met.** A test follows one ID through intake, each agent, the draft and the signature |
@@ -15,7 +15,12 @@ What each requirement in [Architecture 8](architecture.md#8-requirements) measur
 
 `scripts/send-designs.ts` sent 10 of the test designs to the app in Docker, all in the same second. The model was Claude Haiku 5.5, on the real API, and the engine was one container.
 
-TIMES
+| What was sent | Rules | Drafts ready in | Cost |
+| --- | --- | --- | --- |
+| 10 test designs at once | The demo's made-up few | 0.6 to 0.9 minutes | US$0.11 |
+| 3 Reef designs at once ([examples](../examples/README.md)) | Reef's 57 | 1.7 to 2.0 minutes | US$0.08 |
+
+These are short designs. A longer one takes longer, and so does a slower model.
 
 ## Location
 

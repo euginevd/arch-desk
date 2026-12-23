@@ -214,7 +214,7 @@ The last column says which controls are tested in code today, and which are plan
 
 ## The worked example: Reef Financial Group
 
-Reef is a fictional Australian financial services group. Its rules live in their own repo, reef-architecture, and none of them are copied here. Three of its solutions will go through a review as if they were new designs:
+Reef is a fictional Australian financial services group. Its rules live in their own repo, reef-architecture, and none of them are copied here. Three of its solutions went through a review as if they were new designs:
 
 | Order | Design | Why it's there |
 | --- | --- | --- |
@@ -222,7 +222,7 @@ Reef is a fictional Australian financial services group. Its rules live in their
 | 2 | [travel-claims](https://github.com/euginevd/travel-claims), for travel insurance claims | The same rules on a different business |
 | 3 | health-assist, for health insurance claims | Health information puts the data rules to work |
 
-None of the three has been through a design review yet.
+All three have been reviewed on a real model. The agents suggest sending each one back, and a named architect hasn't decided yet ([examples](examples/README.md)).
 
 ### Review workflow
 
