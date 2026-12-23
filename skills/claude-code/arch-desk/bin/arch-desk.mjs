@@ -23707,7 +23707,6 @@ var TRIES = 2;
 var ANSWER_BYTES = 1e6;
 var STEPS = ["plan", ...ARCHITECTS, "join"];
 var agentFor = (step) => architect(step === "plan" || step === "join" ? CHIEF : step);
-var spoken = (name) => name.replace("-", " ");
 var Run = class _Run {
   folder;
   input;
@@ -23849,7 +23848,7 @@ ${JSON.stringify(external_exports.toJSONSchema(shape, { io: "input", unrepresent
       } else if (state?.status === "failed") {
         const doing = { plan: " while planning the review", join: " while writing the draft" };
         gaps.push(
-          `The ${spoken(agent2)} failed twice${step === "plan" || step === "join" ? doing[step] : ""}.
+          `The ${agentWords(agent2)} failed twice${step === "plan" || step === "join" ? doing[step] : ""}.
 ${state.problem ?? ""}`
         );
       }
@@ -23965,7 +23964,7 @@ import { join as join8, relative as relative3 } from "node:path";
 // skills/src/page.ts
 var plain4 = (text2) => text2.replace(/\s+/g, " ").trim().replace(/[\\`*_[\]<>|#~]/g, "\\$&");
 var capital = (text2) => text2.charAt(0).toUpperCase() + text2.slice(1);
-var agent = (ref) => capital((ref.split("@")[0] ?? ref).replace("-", " "));
+var agent = (ref) => capital(agentWords(ref));
 var bullets = (items, none) => items.length ? items.map((each) => `- ${each}`).join("\n") : none;
 var NOT_SIGNED = "> This is a draft. Nothing here is approved. A named architect signs it in the arch-desk web app.";
 function rulesLine({ rules }) {

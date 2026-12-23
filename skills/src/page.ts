@@ -1,5 +1,5 @@
 import type { SavedReview } from "@arch-desk/architecture";
-import { DESIGN_RESULT_LABEL, type Finding } from "@arch-desk/schemas";
+import { agentWords, DESIGN_RESULT_LABEL, type Finding } from "@arch-desk/schemas";
 
 // The draft as Markdown, for people. Its words come from a model that read the design, so nothing
 // in them can become a link, a picture or a heading.
@@ -10,7 +10,7 @@ const plain = (text: string) =>
     .trim()
     .replace(/[\\`*_[\]<>|#~]/g, "\\$&");
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-const agent = (ref: string) => capital((ref.split("@")[0] ?? ref).replace("-", " "));
+const agent = (ref: string) => capital(agentWords(ref));
 const bullets = (items: string[], none: string) =>
   items.length ? items.map((each) => `- ${each}`).join("\n") : none;
 

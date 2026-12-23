@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Agent, checkReleases, loadTeam } from "@arch-desk/engine";
+import { agentWords } from "@arch-desk/schemas";
 import { build } from "esbuild";
 import { stringify } from "yaml";
 import { houseRules } from "./src/agent-text.ts";
@@ -113,7 +114,7 @@ function team(): { files: Files; agents: Agent[] } {
 const agentPage = (agent: Agent, extra: object) =>
   `---\n${stringify({
     name: agent.name,
-    description: `The ${agent.name.replace("-", " ")} in an arch-desk review (${agent.ref}). Only the review-design skill starts it, with an input file from the arch-desk command.`,
+    description: `The ${agentWords(agent.name)} in an arch-desk review (${agent.ref}). Only the review-design skill starts it, with an input file from the arch-desk command.`,
     tools: "Read, Write",
     ...extra,
   })}---\n\n${agent.system}\n\n${houseRules}\n`;

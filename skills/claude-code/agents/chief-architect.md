@@ -1,6 +1,6 @@
 ---
 name: chief-architect
-description: The chief architect in an arch-desk review (chief-architect@1.1.0).
+description: The chief reviewer in an arch-desk review (chief-architect@1.1.0).
   Only the review-design skill starts it, with an input file from the arch-desk
   command.
 tools: Read, Write

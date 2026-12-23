@@ -195,7 +195,7 @@ function Group({
   );
 }
 
-const STAGES = ["Sent in", "Architects", "Decision", "Signed"];
+const STAGES = ["Sent in", "AI review", "Decision", "Signed"];
 
 /** One design: where it's up to, and what it needs from the team. The whole card opens it. */
 interface CardProps {
