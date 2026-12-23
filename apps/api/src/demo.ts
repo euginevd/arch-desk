@@ -80,7 +80,7 @@ export async function startDemo(
 }
 
 /**
- * Puts a finished threat model on the demo's claim photo reader, once. The design has to be the
+ * Puts a finished threat model on the demo's AML alert agents, once. The design has to be the
  * demo's own, word for word, with the review made up here. One a person sent in is never touched,
  * and neither is one that already has a threat model. Answers whether it was added.
  */
@@ -92,7 +92,7 @@ export async function loadDemoThreats(db: Db): Promise<boolean> {
       [ORG],
     );
     if (before.rows.length) return false;
-    const { name, text, threats } = made.CLAIM_PHOTOS;
+    const { name, text, threats } = made.AML_AGENTS;
     const { text: words } = intake([readDesignFile("Design.md", new TextEncoder().encode(text))]);
     const { rows } = await tx.query<{ design: string; review: string; sha256: string; by: string }>(
       `SELECT d.id AS design, r.id AS review, v.sha256, p.name AS by
@@ -142,7 +142,7 @@ export async function loadDemoWork(db: Db, files: FileStore): Promise<boolean> {
     // Held, so two servers starting together load it once.
     await tx.query("SELECT 1 FROM organisations WHERE id = $1 FOR UPDATE", [ORG]);
     const before = await tx.query(
-      "SELECT 1 FROM audit_log WHERE org_id = $1 AND action = 'demo.load'",
+      "SELECT 1 FROM audit_log WHERE org_id = $1 AND action = 'demo.load-bank'",
       [ORG],
     );
     const { rows: known } = await tx.query<{ id: string; name: string }>(
@@ -151,53 +151,15 @@ export async function loadDemoWork(db: Db, files: FileStore): Promise<boolean> {
         GROUP BY p.id`,
       [ORG, [TOM, ALEX, PRIYA, MEI, JORDAN], TEAM],
     );
-    if (before.rows.length) await addMessages(tx);
     if (before.rows.length || known.length < 5) return false;
     const inUse = await rulesInUse(tx);
     if (!inUse) return false;
     // The log is only ever added to, so this is how a later start knows.
-    await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.load')", [ORG]);
+    await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.load-bank')", [ORG]);
     const name = (id: string) => known.find((each) => each.id === id)?.name ?? id;
     await load(tx, files, inUse, name);
-    await addMessages(tx);
     return true;
   });
-}
-
-/**
- * A few words between the architect and the team on the design that waits for a signature. A demo
- * from before there were messages gets them too. It only touches the demo's own design, as the demo
- * wrote it: still a draft, and with nobody's messages on it.
- */
-async function addMessages(tx: Db): Promise<void> {
-  const { name, text, messages } = made.CLAIM_PHOTOS;
-  const written = intake([readDesignFile("Design.md", new TextEncoder().encode(text))]).text;
-  const { rows } = await tx.query<{ id: string; review: string }>(
-    `SELECT d.id, r.id AS review FROM designs d
-       JOIN design_versions v ON v.design_id = d.id
-       JOIN design_reviews r ON r.design_id = d.id AND r.status = 'drafted'
-       JOIN design_findings f ON f.review_id = r.id AND f.id = $6
-      WHERE d.org_id = $1 AND d.team_id = $2 AND d.name = $3 AND v.sha256 = $4
-        AND v.submitted_by = $5
-        AND NOT EXISTS (SELECT 1 FROM design_versions w WHERE w.design_id = d.id AND w.version > 1)
-        AND NOT EXISTS (SELECT 1 FROM design_messages m WHERE m.design_id = d.id)
-        -- Both still have the roles they write in.
-        AND EXISTS (SELECT 1 FROM project_team_members WHERE team_id = $2 AND person_id = $5)
-        AND EXISTS (SELECT 1 FROM person_roles WHERE person_id = $7 AND role = 'named_architect')
-      ORDER BY d.id LIMIT 1`,
-    [ORG, TEAM, name, sha256(written), TOM, messages.finding, ALEX],
-  );
-  const at = rows[0];
-  if (!at) return;
-  const about = { review: at.review, finding: messages.finding };
-  const say = (id: string, teams: string[], words: string) =>
-    conversation(tx).write(
-      { orgId: ORG, id, teams: teams.map((team) => ({ id: team, name: team })) },
-      at.id,
-      { words, about },
-    );
-  await say(ALEX, [], messages.asks);
-  await say(TOM, [TEAM], messages.answers);
 }
 
 export const inDays = (days: number) =>
@@ -308,11 +270,11 @@ async function load(
   const refused = await draft(search, {
     findings: first.findings,
     summary:
-      "Staff would find policy wording faster. But member names go overseas, and one login is shared.",
+      "Lenders would find the right rule faster. But customer names go overseas, and one login is shared.",
     result: "send-back",
   });
   await store.sendBack(ORG, refused, {
-    reasons: "Keep member names in the home region, then send it again.",
+    reasons: "Keep customer names in the home region, then send it again.",
     byId: ALEX,
   });
   const again = await store.resubmit(ORG, search.id, await submission(second.text, TOM));
@@ -354,23 +316,23 @@ async function load(
   // Sent back.
   const quotes = await store.submit(
     ORG,
-    { name: made.COVER_QUOTES.name, teamId: TEAM, aiSystem: made.COVER_QUOTES.aiSystem },
-    await submission(made.COVER_QUOTES.text, TOM),
+    { name: made.LOAN_CHECKS.name, teamId: TEAM, aiSystem: made.LOAN_CHECKS.aiSystem },
+    await submission(made.LOAN_CHECKS.text, TOM),
   );
   const quotesDraft = await draft(quotes, {
-    findings: made.COVER_QUOTES.findings,
+    findings: made.LOAN_CHECKS.findings,
     summary: "The questions are clear. But the tool turns people down with nobody checking.",
     result: "send-back",
   });
-  await store.sendBack(ORG, quotesDraft, { reasons: made.COVER_QUOTES.sentBack, byId: PRIYA });
+  await store.sendBack(ORG, quotesDraft, { reasons: made.LOAN_CHECKS.sentBack, byId: PRIYA });
 
   // Another team's, which the demo's project team can't see.
-  const { id: otherTeam } = await people(tx).addTeam(ORG, "Member services", JORDAN);
-  const { person: rosa } = await people(tx).add(
+  const { id: otherTeam } = await people(tx).addTeam(ORG, "Branches", JORDAN);
+  const { person: nina } = await people(tx).add(
     ORG,
     {
-      name: "Rosa Lim",
-      email: "rosa@demo.example",
+      name: "Nina Patel",
+      email: "nina@demo.example",
       roles: ["project_team"],
       teams: [otherTeam],
     },
@@ -379,7 +341,7 @@ async function load(
   const roster = await store.submit(
     ORG,
     { name: made.ROSTER.name, teamId: otherTeam, aiSystem: made.ROSTER.aiSystem },
-    await submission(made.ROSTER.text, rosa.id),
+    await submission(made.ROSTER.text, nina.id),
   );
   const rosterDraft = await draft(roster, {
     findings: made.ROSTER.findings,
@@ -402,7 +364,7 @@ async function load(
   const notes = await store.submit(
     ORG,
     { name: made.VISIT_NOTES.name, teamId: otherTeam, aiSystem: made.VISIT_NOTES.aiSystem },
-    await submission(made.VISIT_NOTES.text, rosa.id),
+    await submission(made.VISIT_NOTES.text, nina.id),
   );
   const stopped = await start(notes);
   const now = new Date().toISOString();
@@ -426,36 +388,30 @@ async function load(
   });
 
   // Finished, and waiting for a named architect to sign.
-  const photos = await store.submit(
+  const aml = await store.submit(
     ORG,
-    { name: made.CLAIM_PHOTOS.name, teamId: TEAM, aiSystem: made.CLAIM_PHOTOS.aiSystem },
-    await submission(made.CLAIM_PHOTOS.text, TOM),
+    { name: made.AML_AGENTS.name, teamId: TEAM, aiSystem: made.AML_AGENTS.aiSystem },
+    await submission(made.AML_AGENTS.text, TOM),
   );
-  await draft(photos, {
-    findings: made.CLAIM_PHOTOS.findings,
-    summary:
-      "The design does its job, and the member checks every field. The photo store needs an owner.",
-    result: "approve-with-conditions",
-    conditions: [
-      {
-        text: "Name an owner for the photo store, and say when photos are deleted.",
-        owner: "Head of data",
-        dueOn: inDays(30),
-      },
-    ],
-    tradeOffs: [
-      {
-        option: "The member checks what was read",
-        chosen: true,
-        why: "One more step, and a wrong amount is caught before it's sent.",
-      },
-      {
-        option: "Send the claim straight away",
-        chosen: false,
-        why: "A misread receipt gets paid.",
-      },
-    ],
+  const { findings, summary, conditions, tradeOffs, messages } = made.AML_AGENTS;
+  const waits = await draft(aml, {
+    ...{ findings, summary, tradeOffs, result: "approve-with-conditions" },
+    conditions: conditions.map(({ days, ...each }) => ({ ...each, dueOn: inDays(days) })),
   });
+  // The architect has asked about one finding, and the team has answered.
+  const { rows } = await tx.query<{ review_id: string }>(
+    "SELECT review_id FROM decision_records WHERE id = $1",
+    [waits],
+  );
+  const about = { review: rows[0]?.review_id ?? "", finding: messages.finding };
+  const say = (id: string, teams: string[], words: string) =>
+    conversation(tx).write(
+      { orgId: ORG, id, teams: teams.map((team) => ({ id: team, name: team })) },
+      aml.id,
+      { words, about },
+    );
+  await say(ALEX, [], messages.asks);
+  await say(TOM, [TEAM], messages.answers);
 }
 
 export interface InUse {

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
 import type { Said } from "./conversation.ts";
-import { CLAIM_PHOTOS, DEMO_RULES } from "./demo-data.ts";
+import { AML_AGENTS, DEMO_RULES } from "./demo-data.ts";
 import { loadDemoThreats, loadDemoWork, NO_MODEL, startDemo } from "./demo.ts";
 import { loadDemoGoLive } from "./demo-go-live.ts";
 import { designs, type DesignSummary } from "./designs.ts";
@@ -99,15 +99,15 @@ describe("the demo's data", () => {
     expect(
       Object.fromEntries(all.map((each) => [each.name, [each.column, each.review?.status]])),
     ).toEqual({
-      "Policy wording search": ["signed", "signed"],
-      "Member website move": ["intake", undefined],
-      "Hospital cover quotes": ["intake", "sent-back"],
-      "Contact centre roster": ["signed", "signed"],
+      "Lending policy search": ["signed", "signed"],
+      "Online banking move": ["intake", undefined],
+      "Home loan pre-approval": ["intake", "sent-back"],
+      "Branch roster": ["signed", "signed"],
       "Branch visit notes": ["architecture", "stopped"],
-      "Claim photo reader": ["architecture", "drafted"],
-      "Claim status assistant": ["signed", "signed"],
+      "AML alert agents": ["architecture", "drafted"],
+      "Card order tracker": ["signed", "signed"],
       "Staff guide helper": ["signed", "signed"],
-      "Equipment shop assistant": ["signed", "signed"],
+      "Rewards shop assistant": ["signed", "signed"],
     });
     // The demo's project team sees only its own six.
     expect((await call<DesignSummary[]>("p-tom", "GET", "/designs")).body).toHaveLength(6);
@@ -115,7 +115,7 @@ describe("the demo's data", () => {
     const homeOf = async (id: string) => (await call<Home>(id, "GET", "/home")).body;
     expect(await homeOf("p-alex")).toMatchObject({
       namedArchitect: {
-        toSign: [{ name: "Claim photo reader" }],
+        toSign: [{ name: "AML alert agents" }],
         exceptions: [{ daysLeft: 12 }, { daysLeft: 27 }],
         figures: { underWay: 0, stuck: 2, exceptionsEnding: 2, signedThisMonth: 6 },
       },
@@ -135,7 +135,7 @@ describe("the demo's data", () => {
     ).body;
     const older = (await call("p-sam", "GET", `/audit?before=${String(next)}`)).text;
     const log = JSON.stringify(entries) + older;
-    expect(log).toContain("Loaded the demo's made-up designs");
+    expect(log).toContain("Loaded the demo's made-up bank designs");
     expect(log).toContain("Loaded the demo's made-up go-live reviews");
   });
 
@@ -176,10 +176,10 @@ describe("the demo's data", () => {
       ]),
     );
     expect(stages).toEqual({
-      "Policy wording search": ["connect", "team"],
-      "Claim status assistant": ["make-fixes", "team"],
+      "Lending policy search": ["connect", "team"],
+      "Card order tracker": ["make-fixes", "team"],
       "Staff guide helper": ["sign", "architect"],
-      "Equipment shop assistant": ["live", null],
+      "Rewards shop assistant": ["live", null],
     });
     expect((await board("p-tom")).map((each) => each.design.name)).not.toContain(
       "Staff guide helper",
@@ -280,7 +280,7 @@ describe("the demo's data", () => {
     ]).toEqual(before);
   });
 
-  it("has a team and an architect writing to each other, on older demos too", async () => {
+  it("has a team and an architect writing to each other", async () => {
     await load();
     const call = workCaller(db);
     const talk = async () =>
@@ -297,24 +297,6 @@ describe("the demo's data", () => {
     expect((await call<Home>("p-alex", "GET", "/home")).body.namedArchitect?.messages).toEqual([
       expect.objectContaining({ by: "Sam Rivera", design: expect.anything() as unknown }),
     ]);
-
-    // As it was before there were messages.
-    const forget = () => db.exec("TRUNCATE design_messages CASCADE");
-    await forget();
-    await load();
-    await load();
-    expect(await talk()).toEqual(both);
-
-    // Someone else's design with the same name stays as it is, and so does one that's decided.
-    await forget();
-    await db.query("UPDATE designs SET name = 'Renamed' WHERE id = 'D-0006'");
-    await load();
-    expect(await count("design_messages")).toBe(0);
-    await db.query("UPDATE designs SET name = 'Claim photo reader' WHERE id = 'D-0006'");
-    const [draft] = await designs(db).decisions(ORG, { statuses: ["draft"] });
-    await designs(db).sendBack(ORG, draft?.record.id ?? "", { reasons: "No.", byId: "p-alex" });
-    await load();
-    expect(await count("design_messages")).toBe(0);
   });
 
   it("leaves nothing for an engine to run, and says no model wrote it", async () => {
@@ -365,11 +347,8 @@ describe("the demo's data", () => {
 
   describe("its threat model", () => {
     const photos = async () =>
-      (
-        await db.query<{ id: string }>("SELECT id FROM designs WHERE name = $1", [
-          CLAIM_PHOTOS.name,
-        ])
-      ).rows;
+      (await db.query<{ id: string }>("SELECT id FROM designs WHERE name = $1", [AML_AGENTS.name]))
+        .rows;
     const kept = async (id = "") => threatModels(db).current(ORG, id, 1);
 
     it("is on the design that waits for a signature, made up, and quotes what it could read", async () => {
@@ -389,7 +368,7 @@ describe("the demo's data", () => {
         text: textFor("security-architect", { ...at, id, name: at.design.name } as ReviewedDesign),
         ...{ rules: [], findings: [] },
       });
-      expect(given.safeParse(CLAIM_PHOTOS.threats).error?.issues ?? []).toEqual([]);
+      expect(given.safeParse(AML_AGENTS.threats).error?.issues ?? []).toEqual([]);
       const { rows } = await db.query("SELECT 1 FROM audit_log WHERE action = 'demo.load-threats'");
       expect(rows).toHaveLength(1);
     });
@@ -429,7 +408,7 @@ describe("the demo's data", () => {
       ]);
       expect(await loadDemoThreats(db)).toBe(false);
       await db.query("UPDATE designs SET name = 'Another reader' WHERE name = $1", [
-        CLAIM_PHOTOS.name,
+        AML_AGENTS.name,
       ]);
       expect(await loadDemoThreats(db)).toBe(false);
       expect(await count("threat_models")).toBe(0);

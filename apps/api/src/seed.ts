@@ -80,6 +80,11 @@ export async function seedDemo(db: Db, company: string = DEMO_ORG.name): Promise
         [now.name, now.email, id, from],
       );
     }
+    // The team kept its id when the demo became a bank's. A name someone changed since stays.
+    await tx.query(
+      "UPDATE project_teams SET name = 'Financial crime' WHERE id = 'claims' AND org_id = $1 AND name = 'Claims'",
+      [org.id],
+    );
     const inserted = await tx.query<{ id: string }>(
       "INSERT INTO organisations (id, name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING RETURNING id",
       [org.id, org.name],
@@ -128,7 +133,7 @@ export async function seedDemo(db: Db, company: string = DEMO_ORG.name): Promise
       );
     }
     await tx.query(
-      "INSERT INTO project_teams (id, org_id, name) VALUES ('claims', 'health-assist', 'Claims') ON CONFLICT DO NOTHING",
+      "INSERT INTO project_teams (id, org_id, name) VALUES ('claims', 'health-assist', 'Financial crime') ON CONFLICT DO NOTHING",
     );
     // Who looks after the team, unless someone has been picked since.
     await tx.query(

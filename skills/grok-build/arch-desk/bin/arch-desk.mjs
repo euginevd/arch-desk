@@ -20593,7 +20593,7 @@ var TEMPLATES = [
     ]
   }
 ];
-var templateById = (id) => TEMPLATES.find((each) => each.id === id);
+var templateById = (id2) => TEMPLATES.find((each) => each.id === id2);
 
 // packages/checks/src/write-word.ts
 var HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -20625,12 +20625,12 @@ var NAMES = {
 };
 var SECTION_IDS = Object.keys(NAMES);
 var NEEDED = ["summary", "diagram", "data", "systems"];
-var OUTLINE = SECTION_IDS.map((id) => {
+var OUTLINE = SECTION_IDS.map((id2) => {
   const found = templateById("solution-design")?.sections.find(
-    ({ heading }) => heading.toLowerCase() === id
+    ({ heading }) => heading.toLowerCase() === id2
   );
-  if (!found) throw new Error(`The solution design template has no ${id}`);
-  return { id, ...found, needed: NEEDED.includes(id) };
+  if (!found) throw new Error(`The solution design template has no ${id2}`);
+  return { id: id2, ...found, needed: NEEDED.includes(id2) };
 });
 
 // teams/architecture/src/team.ts

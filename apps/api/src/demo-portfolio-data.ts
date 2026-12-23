@@ -30,20 +30,28 @@ const system = (
 
 /** A few dates are counted from the day the demo loads, so something is always about to end. */
 export const demoSystems = (): System[] => [
+  system("APP", "Banking app", {
+    owner: "Head of operations",
+    runsOn: "The cloud, in the home region",
+    dataClass: "Restricted",
+    recoveryTier: "1",
+    yearlyCost: 260_000,
+    endOfLife: inDays(1500),
+    about: "Where customers see their accounts and make payments.",
+  }),
   system("ARC", "Letter archive", {
-    owner: "Head of member services",
+    owner: "Head of operations",
     yearlyCost: 38_000,
     endOfLife: inDays(1400),
     about: "Keeps scanned letters and finds them again. One team uses it.",
   }),
-  system("CLM", "Claims system", {
-    owner: "Head of claims",
-    runsOn: "The cloud, in the home region",
+  system("COR", "Core banking", {
+    owner: "Head of technology",
     dataClass: "Restricted",
     recoveryTier: "1",
-    yearlyCost: 420_000,
-    endOfLife: inDays(1800),
-    about: "Takes each claim from the first form to the last payment.",
+    yearlyCost: 510_000,
+    endOfLife: inDays(230),
+    about: "Holds every account, what's in it and what it costs a customer.",
   }),
   system("DOC", "Document store", {
     owner: "Head of data",
@@ -56,45 +64,37 @@ export const demoSystems = (): System[] => [
     lifecycle: "retired",
     about: "Turned faxes into email. Nobody has sent one since it was switched off.",
   }),
-  system("MEM", "Member app", {
-    owner: "Head of member services",
+  system("LND", "Lending system", {
+    owner: "Head of lending",
     runsOn: "The cloud, in the home region",
     dataClass: "Restricted",
     recoveryTier: "1",
-    yearlyCost: 260_000,
-    endOfLife: inDays(1500),
-    about: "Where members see their cover and send in a claim.",
+    yearlyCost: 420_000,
+    endOfLife: inDays(1800),
+    about: "Takes each loan from the first form to the last repayment.",
   }),
-  system("PAY", "Claims payments", {
+  system("PAY", "Overnight payments", {
     owner: "Head of finance",
     dataClass: "Restricted",
     recoveryTier: "1",
     endOfLife: inDays(1100),
-    about: "Pays claims every night. It calls the policy system for each one, one at a time.",
+    about: "Makes payments every night. It calls core banking for each one, one at a time.",
   }),
   system("PHN", "Contact centre phones", {
-    owner: "Head of member services",
+    owner: "Head of operations",
     yearlyCost: 140_000,
     endOfLife: inDays(-24),
     about: "Answers calls and sends each one to the right team.",
-  }),
-  system("POL", "Policy system", {
-    owner: "Head of technology",
-    dataClass: "Restricted",
-    recoveryTier: "1",
-    yearlyCost: 510_000,
-    endOfLife: inDays(230),
-    about: "Holds every policy, what it covers and what it costs a member.",
   }),
   system("RPT", "Reporting", {
     owner: "Head of finance",
     yearlyCost: 120_000,
     endOfLife: inDays(1300),
-    about: "Builds the monthly reports. Someone types the premium rates in by hand.",
+    about: "Builds the monthly reports. Someone types the interest rates in by hand.",
   }),
-  system("RTE", "Premium rates sheet", {
+  system("RTE", "Interest rates sheet", {
     runsOn: "A shared drive",
-    about: "Holds the premium rates. The team opens it with one shared login.",
+    about: "Holds the interest rates. The team opens it with one shared login.",
   }),
 ];
 
@@ -137,7 +137,7 @@ const joined = (
 const found = (
   systems: readonly System[],
 ): Pick<PlannersSaid, "application" | "technology" | "cost"> => {
-  const [phones, policy] = [dateOf(systems, "PHN"), dateOf(systems, "POL")];
+  const [phones, policy] = [dateOf(systems, "PHN"), dateOf(systems, "COR")];
   return {
     application: {
       gaps: blank(systems, "owner"),
@@ -171,39 +171,39 @@ const found = (
         },
         {
           kind: "end-of-life",
-          title: "The policy system's support is about to end",
-          systems: ["POL"],
+          title: "Core banking's support is about to end",
+          systems: ["COR"],
           rule: null,
-          evidence: [{ system: "POL", quote: `end of life: ${policy}` }],
-          why: "Claims, payments and the member app all depend on it.",
+          evidence: [{ system: "COR", quote: `end of life: ${policy}` }],
+          why: "Lending, payments and the banking app all depend on it.",
           fix: "Move it to a version that's still supported.",
         },
         {
           kind: "technical-debt",
-          title: "Premium rates sit behind one shared login",
+          title: "Interest rates sit behind one shared login",
           systems: ["RTE"],
           rule: "STD-903",
           evidence: [{ system: "RTE", quote: "The team opens it with one shared login." }],
-          why: "Nobody can tell who changed a rate that every member pays.",
-          fix: "Hold the rates in the policy system, where each person signs in as themselves.",
+          why: "Nobody can tell who changed a rate that every customer pays.",
+          fix: "Hold the rates in core banking, where each person signs in as themselves.",
         },
         {
           kind: "technical-debt",
-          title: "Payments call the policy system one at a time",
+          title: "Payments call core banking one at a time",
           systems: ["PAY"],
           rule: "PAT-901",
           evidence: [
-            { system: "PAY", quote: "It calls the policy system for each one, one at a time." },
+            { system: "PAY", quote: "It calls core banking for each one, one at a time." },
           ],
-          why: "When the policy system is slow, nobody gets paid that night.",
-          fix: "Take policy changes from the shared queue.",
+          why: "When core banking is slow, nothing is paid that night.",
+          fix: "Take account changes from the shared queue.",
         },
         {
           kind: "technical-debt",
           title: "Rates are typed into the reports by hand",
           systems: ["RPT"],
           rule: null,
-          evidence: [{ system: "RPT", quote: "Someone types the premium rates in by hand." }],
+          evidence: [{ system: "RPT", quote: "Someone types the interest rates in by hand." }],
           why: "One slip puts a wrong rate in every report.",
           fix: "Read the rates from where they're held.",
         },
@@ -219,7 +219,8 @@ const found = (
           why: "The document store already does this work.",
         },
       ],
-      checked: "Every yearly cost in the list. Claims payments and the premium rates have none.",
+      checked:
+        "Every yearly cost in the list. Overnight payments and the interest rates have none.",
     },
   };
 };
@@ -258,24 +259,24 @@ export const thePlan = (systems: readonly System[]): PlannersSaid => ({
     steps: [
       PHONES(systems),
       {
-        title: "Move the policy system to a supported version",
+        title: "Move core banking to a supported version",
         change: "improve",
-        systems: ["POL"],
-        by: dateOf(systems, "POL"),
+        systems: ["COR"],
+        by: dateOf(systems, "COR"),
         waitsFor: [],
         why: "Three other systems depend on it, and its support is about to end.",
       },
       LETTERS,
       {
-        title: "Send policy changes to payments by queue",
+        title: "Send account changes to payments by queue",
         change: "improve",
         systems: ["PAY"],
         by: null,
         waitsFor: [2],
-        why: "The policy system has to be on its new version before it can send changes out.",
+        why: "Core banking has to be on its new version before it can send changes out.",
       },
       {
-        title: "Hold premium rates in the policy system",
+        title: "Hold interest rates in core banking",
         change: "replace",
         systems: ["RTE"],
         by: null,
@@ -294,7 +295,7 @@ export const thePlan = (systems: readonly System[]): PlannersSaid => ({
     clashes: [
       {
         steps: [4, 5],
-        text: "Payments and the premium rates both change the policy system, and both wait for the same step. Its owner has to say which goes first.",
+        text: "Payments and the interest rates both change core banking, and both wait for the same step. Its owner has to say which goes first.",
       },
     ],
   },
@@ -303,7 +304,7 @@ export const thePlan = (systems: readonly System[]): PlannersSaid => ({
     {
       PHN: PHONES_RESULT,
       ARC: ARCHIVE_RESULT,
-      POL: {
+      COR: {
         result: "improve",
         replacedBy: null,
         why: "It does its job, and only needs a version that's still supported.",
@@ -315,8 +316,8 @@ export const thePlan = (systems: readonly System[]): PlannersSaid => ({
       },
       RTE: {
         result: "replace",
-        replacedBy: "POL",
-        why: "The policy system can hold the rates, with a sign-in for each person.",
+        replacedBy: "COR",
+        why: "Core banking can hold the rates, with a sign-in for each person.",
       },
       RPT: {
         result: "improve",
@@ -326,11 +327,11 @@ export const thePlan = (systems: readonly System[]): PlannersSaid => ({
     },
     {
       summary:
-        "Replace the phones now, because their support has ended. Then bring the policy system up to date: payments, premium rates and reporting all wait for it.",
+        "Replace the phones now, because their support has ended. Then bring core banking up to date: payments, interest rates and reporting all wait for it.",
       disagreements: [
         {
           systems: ["RTE"],
-          text: "The technology planner wants the premium rates sheet gone. The cost planner can't say what that saves, because the list has no cost for it.",
+          text: "The technology planner wants the interest rates sheet gone. The cost planner can't say what that saves, because the list has no cost for it.",
         },
       ],
     },

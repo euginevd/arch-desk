@@ -46,7 +46,7 @@ export async function loadDemoGoLive(db: Db, files: FileStore): Promise<boolean>
     // Held, so two servers starting together load it once.
     await tx.query("SELECT 1 FROM organisations WHERE id = $1 FOR UPDATE", [ORG]);
     const { rows: loaded } = await tx.query<{ action: string }>(
-      "SELECT action FROM audit_log WHERE org_id = $1 AND action IN ('demo.load', 'demo.load-go-live')",
+      "SELECT action FROM audit_log WHERE org_id = $1 AND action IN ('demo.load-bank', 'demo.load-go-live')",
       [ORG],
     );
     const { rows: known } = await tx.query<{ id: string; name: string }>(
@@ -56,7 +56,8 @@ export async function loadDemoGoLive(db: Db, files: FileStore): Promise<boolean>
       [ORG, [SAM, ALEX, PRIYA, JORDAN], TEAM],
     );
     // Only on top of the demo's own designs, and once.
-    if (loaded.map((each) => each.action).join() !== "demo.load" || known.length < 4) return false;
+    if (loaded.map((each) => each.action).join() !== "demo.load-bank" || known.length < 4)
+      return false;
     const inUse = await rulesInUse(tx);
     if (!inUse) return false;
     await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.load-go-live')", [
@@ -85,7 +86,7 @@ async function load(tx: Db, files: FileStore, inUse: InUse, name: (id: string) =
   };
   /** A design sent in and signed on its first version. */
   const signed = async (
-    from: typeof made.CLAIM_STATUS | typeof made.STAFF_GUIDES,
+    from: typeof made.CARD_ORDERS | typeof made.STAFF_GUIDES,
     at: { teamId: string; byId: string; signedBy: string; summary: string },
   ) => {
     const { name: called, aiSystem } = from;
@@ -105,11 +106,12 @@ async function load(tx: Db, files: FileStore, inUse: InUse, name: (id: string) =
   };
 
   // A fix for the demo's project team to make.
-  const status = await signed(made.CLAIM_STATUS, {
+  const status = await signed(made.CARD_ORDERS, {
     ...{ teamId: TEAM, byId: SAM, signedBy: ALEX },
-    summary: "It only reads claims, and members get an answer at any hour. The lookup needs tests.",
+    summary:
+      "Customers get an answer at any hour, and it only reads their orders. The lookup needs tests.",
   });
-  await goLive(tx, made.CLAIM_STATUS, made.CLAIM_STATUS.review, {
+  await goLive(tx, made.CARD_ORDERS, made.CARD_ORDERS.review, {
     ...{ design: status, teamBy: SAM, architect: signer(ALEX), upTo: "fix" },
   });
 
@@ -135,7 +137,7 @@ async function load(tx: Db, files: FileStore, inUse: InUse, name: (id: string) =
   });
 
   // The tests showed the design was wrong. Its next version is live, and the first decision is kept.
-  const shop = made.EQUIPMENT_SHOP;
+  const shop = made.REWARDS_SHOP;
   const first = await store.submit(
     ORG,
     { name: shop.name, teamId: TEAM, aiSystem: shop.aiSystem },
@@ -143,7 +145,7 @@ async function load(tx: Db, files: FileStore, inUse: InUse, name: (id: string) =
   );
   const allowed = await draft(first, {
     findings: shop.first.findings,
-    summary: "Members get help with an order straight away. Refunds need a closer look.",
+    summary: "Customers get help with an order straight away. Refunds need a closer look.",
     result: "approve-with-conditions",
     conditions: [{ text: shop.condition, owner: "Project lead", dueOn: inDays(30) }],
   });

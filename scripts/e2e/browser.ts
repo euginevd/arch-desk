@@ -57,7 +57,7 @@ export async function clickThrough(
 
     // The project team connects what it built, starting from the signed design's own page.
     await sam.getByRole("link", { name: "Designs", exact: true }).click();
-    await sam.getByRole("main").getByText("Policy wording search").first().click();
+    await sam.getByRole("main").getByText("Lending policy search").first().click();
     await sam.getByRole("link", { name: "See its go-live" }).click();
     await sam.getByRole("button", { name: "Connect it" }).click();
     const dialog = sam.getByRole("dialog", { name: "Connect the system" });
@@ -77,7 +77,7 @@ export async function clickThrough(
     await page.getByRole("link", { name: "Go-live", exact: true }).click();
     await main
       .getByRole("list", { name: "Waiting on you" })
-      .getByText("Policy wording search")
+      .getByText("Lending policy search")
       .click();
     const press = (name: string) => main.getByRole("button", { name, exact: true }).click(long);
     await press("Approve it");
@@ -164,7 +164,7 @@ export async function clickThrough(
 
     // Once a new version went live, the first decision stays, and says what replaced it.
     await page.goto(`${web}/#/go-live`);
-    await main.getByText("Equipment shop assistant").click();
+    await main.getByText("Rewards shop assistant").click();
     await main.getByRole("tab", { name: "History" }).click();
     await main.getByText(/Replaced by GL-\d+/).waitFor(long);
     await main.getByRole("link", { name: /^GL-\d+$/ }).click();

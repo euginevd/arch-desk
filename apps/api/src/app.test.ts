@@ -66,7 +66,7 @@ describe("demo sign-in", () => {
       workspace: "Sample company",
       logo: null,
       roles: ["project_team"],
-      teams: [{ id: "claims", name: "Claims" }],
+      teams: [{ id: "claims", name: "Financial crime" }],
       features: ["assurance-team"],
       can: [
         "home.read",
