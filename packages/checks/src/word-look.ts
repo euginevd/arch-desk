@@ -32,6 +32,13 @@ const file = (name: string) => readFileSync(new URL(`../word/${name}`, import.me
 /** Read when a Word file is made and not before, because the skills use this package without them. */
 export const logo = (): Uint8Array => file("logo.png");
 
+/** The same fonts as they are, for a PDF. */
+export const plainFonts = () => ({
+  headings: file("Newsreader-Regular.ttf"),
+  words: file("PlusJakartaSans-Regular.ttf"),
+  bold: file("PlusJakartaSans-Bold.ttf"),
+});
+
 /** Word only takes a font whose first 32 bytes are mixed with a key, which it's then given. */
 export function fontBytes({ source, key }: { source: string; key: string }): Uint8Array {
   const bytes = Buffer.from(file(source));

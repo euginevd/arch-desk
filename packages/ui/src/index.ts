@@ -4,6 +4,7 @@ export { AssistantMark } from "./AssistantMark";
 export { Avatar, initials } from "./Avatar";
 export { Badge, type Level, LevelBadge, type Status, StatusBadge, type Tone } from "./Badge";
 export { Button, ButtonLink, IconButton, LinkButton, Switch } from "./Button";
+export { Connection } from "./Connection";
 export { Dialog } from "./Dialog";
 export { Drawer } from "./Drawer";
 export { EmptyState } from "./EmptyState";

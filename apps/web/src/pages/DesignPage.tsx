@@ -1,3 +1,4 @@
+import { Publish } from "../components/Publish";
 import {
   Badge,
   EmptyState,
@@ -222,6 +223,7 @@ function OneVersion(props: OneVersionProps) {
             actions={
               <span className="design-now">
                 <Badge tone={tone}>{says}</Badge>
+                <Publish page={page} />
               </span>
             }
           />

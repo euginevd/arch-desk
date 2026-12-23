@@ -552,6 +552,10 @@ export const templateText = (template: Template): string =>
     ),
   ].join("\n\n") + "\n";
 
+/** The table under a title, with each value on one line. */
+export const designFacts = (details: readonly (readonly [string, string])[]): string =>
+  factsWith(details.map(([label, value]) => [label, value.replace(/\s*\|\s*|\s*\n\s*/g, " ")]));
+
 /**
  * A finished document in this template: its title, which template it follows, the table under the
  * title and its sections. Word shows the first three at the top and foot of every page.
@@ -562,12 +566,9 @@ export const documentIn = (
   details: readonly (readonly [string, string])[],
   body: string,
 ): string =>
-  [
-    `# ${template.name}: ${name}`,
-    templateMark(template),
-    factsWith(details.map(([label, value]) => [label, value.replace(/\s*\|\s*|\s*\n\s*/g, " ")])),
-    body.trim(),
-  ].join("\n\n") + "\n";
+  [`# ${template.name}: ${name}`, templateMark(template), designFacts(details), body.trim()].join(
+    "\n\n",
+  ) + "\n";
 
 /** The same template with instructions in front, to paste into any AI tool. */
 export const templatePrompt = (template: Template): string =>

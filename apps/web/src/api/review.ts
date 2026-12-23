@@ -516,3 +516,7 @@ export type ReviewApi = ReturnType<typeof createReview>;
 /** A plain link: the browser saves the file as it was sent. */
 export const originalUrl = (id: string, version: number, sha256: string) =>
   `/api/work${at("/designs", id, "versions", String(version), "files", sha256)}`;
+
+/** A plain link: the browser saves a copy to share. */
+export const copyUrl = (id: string, version: number, type: "markdown" | "word" | "pdf") =>
+  `/api/work${at("/designs", id, "versions", String(version), "document", type)}`;

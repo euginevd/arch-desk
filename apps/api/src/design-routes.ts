@@ -2,7 +2,9 @@ import { ARCHITECTS, ASK_ABOUT } from "@arch-desk/architecture";
 import {
   DESIGN_LIMITS,
   type DesignFile,
+  copyOf,
   intake,
+  wordFile,
   readAnyFile,
   tooLong,
   gate as stopsIn,
@@ -22,6 +24,8 @@ import { z } from "zod";
 import { waitingFor } from "./budget.ts";
 import { designView } from "./design-view.ts";
 import { DESIGN_REVIEW, DesignRefused, designs, type Submission, sha256 } from "./designs.ts";
+import { pdfFile } from "./pdf-file.ts";
+import { WORD_TYPE } from "./template-routes.ts";
 import type { FileStore } from "./files.ts";
 import { inputGate } from "./gate.ts";
 import { feedback } from "./feedback.ts";
@@ -276,6 +280,58 @@ export function designRoutes(on: On, deps: WorkDeps) {
     return design ? c.json(design) : noDesign(c);
   });
 
+  // A copy to share. It says which version it is and who approved it, so an old one can be spotted.
+  for (const type of ["markdown", "word", "pdf"] as const) {
+    on("GET", `/designs/:id/versions/:version/document/${type}`, "designs.read", async (c) => {
+      const worker = c.get("worker");
+      const id = param(c, "id");
+      if (!(await opens(worker, id))) return noDesign(c);
+      const number = check(VersionNumber, param(c, "version"));
+      const page = await view.open(worker, id, number);
+      const kept = await store.version(worker.orgId, id, number);
+      if (!page || !kept) return noDesign(c);
+      if (page.textDeleted) return c.json({ error: "That version's words were deleted." }, 404);
+      const { decision } = page;
+      const signed = decision?.status === "signed" || decision?.status === "superseded";
+      const text = copyOf(kept.text, {
+        ...{ design: id, name: page.name, version: number },
+        status: !signed
+          ? decision?.status === "sent-back"
+            ? "Sent back, not approved"
+            : "In review, not approved"
+          : `Approved${decision.says?.conditions.length ? " with conditions" : ""}${decision.status === "superseded" ? ", since replaced" : ""}`,
+        approvedBy:
+          signed && decision.decided
+            ? `${decision.decided.by}, ${longDate(decision.decided.at)}`
+            : null,
+        conditions: signed
+          ? (decision.says?.conditions ?? []).map(
+              (each, i) =>
+                `${String(i + 1)}. ${each.text} (${each.owner}, by ${longDate(each.dueOn)})`,
+            )
+          : [],
+      });
+      const [end, mime] = {
+        markdown: ["md", "text/markdown; charset=utf-8"] as const,
+        word: ["docx", WORD_TYPE] as const,
+        pdf: ["pdf", "application/pdf"] as const,
+      }[type];
+      c.header("Content-Type", mime);
+      c.header(
+        "Content-Disposition",
+        `attachment; filename*=UTF-8''${encodeURIComponent(`SD ${page.name} v${String(number)}.${end}`).replace(/['()*]/g, "")}`,
+      );
+      if (type === "markdown") return c.body(text);
+      if (type === "word") return c.body(wordFile(text));
+      return c.body(
+        await pdfFile(text, {
+          title: `${page.name}, version ${String(number)}`,
+          edge: `${id}, version ${String(number)}. Uncontrolled copy: the approved version is in arch-desk.`,
+        }),
+      );
+    });
+  }
+
   // A file as it was sent. It's only ever saved, never shown in the browser: anyone can send one.
   on("GET", "/designs/:id/versions/:version/files/:sha256", "designs.read", async (c) => {
     const worker = c.get("worker");
@@ -442,3 +498,6 @@ async function openRepo(
     },
   };
 }
+
+const longDate = (at: string) =>
+  new Date(at).toLocaleDateString("en-AU", { dateStyle: "long", timeZone: "Australia/Sydney" });
