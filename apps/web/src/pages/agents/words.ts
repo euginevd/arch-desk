@@ -12,7 +12,7 @@ export function scoreWords({ name, score }: Pick<AgentTeam["agents"][number], "n
   // The assistant answers questions, so its test is its own (npm run evals:assistant).
   if (name === "desk-assistant") return "Tested on its own";
   // It only suggests words for a person to check, and code checks where each came from.
-  if (name === "design-writer") return "Checked by the person";
+  if (name === "design-writer" || name === "finding-fixer") return "Checked by the person";
   if (!score) return "Not scored";
   const { percent } = score.found;
   return percent === null ? "Nothing to find" : `Finds ${String(percent)}%`;

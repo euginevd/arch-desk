@@ -1,5 +1,8 @@
 import {
+  changed,
   covered,
+  isThereOnce,
+  NEEDED,
   type DesignFile,
   joined,
   NOT_KNOWN,
@@ -16,8 +19,10 @@ import { z } from "zod";
 import { budgetOf } from "./budget.ts";
 import type { Db } from "./db.ts";
 import { DesignRefused, type Submission } from "./designs.ts";
+import { feedback } from "./feedback.ts";
 import { engineStatus, enqueue } from "./jobs.ts";
 import { ASKS_NOTHING, type ProviderTerms } from "./provider-terms.ts";
+import { type ItemState, resolving, toConfirm, type ToResolve } from "./resolve.ts";
 import type { Worker } from "./roles.ts";
 import { secret, secretJson } from "./vault.ts";
 
@@ -56,6 +61,7 @@ export interface DraftRow {
   unseen: string[];
   sections: Partial<Record<SectionId, Written>>;
   cleared: string[];
+  items: Partial<Record<string, ItemState>>;
   created_at: Date;
   updated_at: Date;
 }
@@ -84,12 +90,18 @@ export interface DraftView {
   /** A diagram could be one of the pictures in the files. */
   pictures: boolean;
   sections: DraftSection[];
+  /** The open findings on the version before, most serious first. */
+  resolve: ToResolve[];
+  /** Who on the team can be asked. */
+  people: { id: string; name: string }[];
   /** What has to be sorted out before anything goes to the AI. */
   found: Sensitive[];
   /** The last thing Desk was asked, and what it said. */
   turns: {
     id: string;
     section: SectionId | null;
+    /** The finding it was about, when it was about one. */
+    finding: string | null;
     said: string | null;
     status: "waiting" | "done" | "failed";
     wrote: SectionId[];
@@ -190,9 +202,7 @@ export interface Started {
   pictures: boolean;
   unseen: string[];
 }
-export const startedFrom = (
-  read: readonly DesignFile[],
-): Omit<Started, "files"> => ({
+export const startedFrom = (read: readonly DesignFile[]): Omit<Started, "files"> => ({
   body: joined(read),
   pictures: read.some((each) => each.pictures),
   unseen: read.flatMap((each) => each.unseen ?? []),
@@ -201,7 +211,19 @@ export const startedFrom = (
 const isId = (id: string) => z.uuid().safeParse(id).success;
 const missing = () => new DesignRefused("missing", "No such draft.");
 
+/** A question someone on the team passed to this person. */
+export interface Asked {
+  id: string;
+  title: string;
+  question: string;
+  by: string;
+  design: string;
+  at: string;
+}
+
 export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING) {
+  const resolve = resolving(db);
+
   /** The person's own draft, held until the transaction ends. */
   async function own(tx: Db, who: Worker, id: string, hold = false): Promise<DraftRow> {
     const { rows } = isId(id)
@@ -229,10 +251,11 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
 
   async function view(who: Worker, id: string): Promise<DraftView> {
     const draft = await own(db, who, id);
-    const [turns, design, open, architect] = await Promise.all([
+    const [turns, design, open, architect, items, people] = await Promise.all([
       db.query<{
         id: string;
         section: SectionId | null;
+        finding: string | null;
         said: string | null;
         status: "waiting" | "done" | "failed";
         answer: { wrote: SectionId[]; ask: string | null } | null;
@@ -247,6 +270,12 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       db.query<{ name: string }>(
         "SELECT p.name FROM project_teams t JOIN people p ON p.id = t.architect_id WHERE t.id = $1",
         [draft.team_id],
+      ),
+      resolve.list(who, draft),
+      db.query<{ id: string; name: string }>(
+        `SELECT p.id, p.name FROM project_team_members m JOIN people p ON p.id = m.person_id
+          WHERE m.team_id = $1 AND p.id <> $2 ORDER BY p.name`,
+        [draft.team_id, who.id],
       ),
     ]);
     const has = covered([asFile(draft)]);
@@ -284,10 +313,13 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       files: draft.files.map((file) => file.name),
       pictures: draft.pictures && draft.files.length > 0,
       sections,
+      resolve: items,
+      people: people.rows,
       found,
       turns: turns.rows.map((row) => ({
         id: row.id,
         section: row.section,
+        finding: row.finding,
         said: row.said,
         status: row.status,
         wrote: row.answer?.wrote ?? [],
@@ -302,7 +334,13 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       ready:
         !found.length &&
         !!draft.name.trim() &&
-        sections.every((each) => each.state === "in-document" || each.state === "done"),
+        sections.every(
+          (each) =>
+            each.state === "in-document" ||
+            each.state === "done" ||
+            // It had its review without this one, so it can go again without it.
+            (draft.design_id !== null && each.state === "empty" && !each.needed),
+        ),
       updatedAt: new Date(draft.updated_at).toISOString(),
     };
   }
@@ -318,6 +356,10 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         await tx.query("UPDATE solution_drafts SET updated_at = now() WHERE id = $1", [id]);
       })
       .then(() => view(who, id));
+
+  /** The finding, when it's still open on the version before this draft. */
+  const openItem = async (who: Worker, draft: DraftRow, id: string) =>
+    (await resolve.list(who, draft)).find((each) => each.id === id) ?? null;
 
   const saveSections = (tx: Db, id: string, sections: DraftRow["sections"]) =>
     tx.query("UPDATE solution_drafts SET sections = $2::jsonb WHERE id = $1", [
@@ -335,19 +377,47 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
     asking,
 
     /** The person's drafts, newest first. */
-    async list(who: Worker): Promise<{ id: string; name: string; left: number; at: string }[]> {
+    async list(
+      who: Worker,
+    ): Promise<
+      { id: string; name: string; left: number; toResolve: number; next: boolean; at: string }[]
+    > {
       const { rows } = await db.query<DraftRow>(
         `SELECT * FROM solution_drafts WHERE org_id = $1 AND person_id = $2 AND team_id = ANY($3::text[])
             AND (updated_at > created_at OR name <> '')
           ORDER BY updated_at DESC`,
         [who.orgId, who.id, who.teams.map((team) => team.id)],
       );
-      return rows.map((row) => ({
-        id: row.id,
-        name: row.name,
-        left: gapsIn(row).length,
-        at: new Date(row.updated_at).toISOString(),
-      }));
+      return Promise.all(
+        rows.map(async (row) => ({
+          id: row.id,
+          name: row.name,
+          // The next version of a design that had its review only owes what a review needs.
+          left: gapsIn(row).filter((each) => !row.design_id || NEEDED.includes(each)).length,
+          toResolve: (await resolve.list(who, row)).filter((each) => each.is !== "done").length,
+          next: row.design_id !== null,
+          at: new Date(row.updated_at).toISOString(),
+        })),
+      );
+    },
+
+    /** The files a version came in, which the next one keeps until it's given new ones. */
+    async filesOf(designId: string, version: number): Promise<Submission["files"]> {
+      const { rows } = await db.query<Submission["files"][number]>(
+        "SELECT name, sha256, bytes FROM design_files WHERE design_id = $1 AND version = $2",
+        [designId, version],
+      );
+      return rows;
+    },
+
+    /** The one they have on the go for this design. */
+    async openFor(who: Worker, designId: string): Promise<string | null> {
+      const { rows } = await db.query<{ id: string }>(
+        `SELECT id FROM solution_drafts WHERE org_id = $1 AND person_id = $2 AND design_id = $3
+          ORDER BY updated_at DESC LIMIT 1`,
+        [who.orgId, who.id, designId],
+      );
+      return rows[0]?.id ?? null;
     },
 
     /** Starts one, from files that have been read or from nothing. */
@@ -418,7 +488,12 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       who: Worker,
       id: string,
       section: SectionId,
-      input: { text: string } | { right: true } | { notKnown: true } | { picture: true } | { again: true },
+      input:
+        | { text: string }
+        | { right: true }
+        | { notKnown: true; note?: string | undefined }
+        | { picture: true }
+        | { again: true },
     ) =>
       change(who, id, async (tx, draft) => {
         if (covered([asFile(draft)])[section] !== undefined) {
@@ -448,7 +523,8 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
           if (OUTLINE.find((each) => each.id === section)?.needed) {
             throw new DesignRefused("wrong", "A review can't start without this one.");
           }
-          sections[section] = { text: NOT_KNOWN, from: null, by: "person", ok: true };
+          const text = input.note ? `${NOT_KNOWN} ${input.note}` : NOT_KNOWN;
+          sections[section] = { text, from: null, by: "person", ok: true };
         }
         await saveSections(tx, id, sections);
       }),
@@ -464,10 +540,10 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         const kinds = about.map((each) => each.kind);
         const at = { draft: id, kinds };
         if (how === "fine") {
-          await tx.query("UPDATE solution_drafts SET cleared = cleared || $2::text[] WHERE id = $1", [
-            id,
-            about.map((each) => each.id),
-          ]);
+          await tx.query(
+            "UPDATE solution_drafts SET cleared = cleared || $2::text[] WHERE id = $1",
+            [id, about.map((each) => each.id)],
+          );
           await audit(tx, who, "draft.false-alarm", at);
           return;
         }
@@ -509,7 +585,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
     async ask(
       who: Worker,
       id: string,
-      input: { section: SectionId | null; said: string | null },
+      input: { section: SectionId | null; said: string | null; finding?: string | undefined },
     ): Promise<DraftView> {
       const open = await asking(who.orgId);
       if (!open.open) throw new DesignRefused("no-engine", open.says ?? NO_MODEL);
@@ -522,6 +598,9 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         );
       }
       return change(who, id, async (tx, draft) => {
+        if (input.finding && !(await openItem(who, draft, input.finding))) {
+          throw new DesignRefused("missing", "No such finding.");
+        }
         if (foundIn(draft).length) {
           throw new DesignRefused(
             "not-ready",
@@ -538,18 +617,158 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
           throw new DesignRefused("too-many", "That's as much as Desk can write for one design.");
         }
         const { rows: saved } = await tx.query<{ id: string }>(
-          "INSERT INTO draft_turns (draft_id, org_id, section, said) VALUES ($1, $2, $3, $4) RETURNING id",
-          [id, who.orgId, input.section, secret(input.said)],
+          `INSERT INTO draft_turns (draft_id, org_id, section, said, finding)
+           VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+          [id, who.orgId, input.section, secret(input.said), input.finding ?? null],
         );
         await enqueue(tx, { orgId: who.orgId, kind: DRAFT_TURN, ref: saved[0]?.id ?? "" });
       });
+    },
+
+    /**
+     * What the person does about a finding: puts Desk's change in, or their own, takes it back out,
+     * or says it can wait or isn't known yet.
+     */
+    settleItem: (
+      who: Worker,
+      id: string,
+      finding: string,
+      input:
+        | { accept: string | null }
+        | { undo: true }
+        | { todo: true }
+        | { notKnown: string | null }
+        | { reopen: true },
+    ) =>
+      change(who, id, async (tx, draft) => {
+        if (!(await openItem(who, draft, finding))) {
+          throw new DesignRefused("missing", "No such finding.");
+        }
+        const now = draft.items[finding];
+        let body = draft.body;
+        let next: ItemState | undefined;
+        if (now?.is === "done" && !("undo" in input)) {
+          throw new DesignRefused(
+            "decided",
+            "That one is in your document already. Undo it first.",
+          );
+        }
+        if ("accept" in input) {
+          const about = await resolve.finding(who.orgId, draft.design_id ?? "", finding);
+          // In their own words, it takes the place of what the finding quotes.
+          const quote =
+            about?.finding.evidence.kind === "quoted" ? about.finding.evidence.quote : null;
+          const own = now?.change ?? {
+            before: quote && isThereOnce(body, quote) ? quote : null,
+            after: "",
+            under: about?.under ?? null,
+          };
+          const made = { ...own, after: input.accept ?? own.after };
+          if (!made.after) throw new DesignRefused("wrong", "Write what changes first.");
+          // A draft that began as a file keeps its words in one place, so the change goes there.
+          const with_ = changed(body, made);
+          if (with_ === null) {
+            throw new DesignRefused(
+              "changed",
+              "The words this changes aren't in your document any more. Ask Desk again.",
+            );
+          }
+          body = with_;
+          next = { is: "done", change: made };
+        } else if ("undo" in input) {
+          const was = now?.change;
+          if (now?.is !== "done" || !was) return;
+          if (!isThereOnce(body, was.after)) {
+            throw new DesignRefused(
+              "changed",
+              "Those words have changed since, so change them there.",
+            );
+          }
+          body = body.split(was.after).join(was.before ?? "");
+          next = { is: "suggested", change: was };
+        } else if ("todo" in input) next = { ...now, is: "todo" };
+        else if ("notKnown" in input) {
+          next = { ...now, is: "unknown", note: input.notKnown ?? undefined };
+        }
+        const items = { ...draft.items };
+        if (next) items[finding] = next;
+        else delete items[finding];
+        await tx.query("UPDATE solution_drafts SET body = $2, items = $3::jsonb WHERE id = $1", [
+          id,
+          secret(body),
+          secretJson(items),
+        ]);
+      }),
+
+    /** Asks someone on the team who knows. It waits on them until they answer. */
+    pass: (who: Worker, id: string, finding: string, to: string, question: string) =>
+      change(who, id, async (tx, draft) => {
+        const item = await openItem(who, draft, finding);
+        if (!item) throw new DesignRefused("missing", "No such finding.");
+        const { rows } = await tx.query(
+          "SELECT 1 FROM project_team_members WHERE team_id = $1 AND person_id = $2",
+          [draft.team_id, to],
+        );
+        if (!rows.length || to === who.id) {
+          throw new DesignRefused("wrong", "Pick someone else on your team.");
+        }
+        await tx.query(
+          `INSERT INTO draft_asks (draft_id, org_id, finding, title, to_id, question)
+           VALUES ($1, $2, $3, $4, $5, $6)
+           ON CONFLICT (draft_id, finding) DO UPDATE
+             SET to_id = EXCLUDED.to_id, question = EXCLUDED.question, asked_at = now(),
+                 answer = NULL, answered_at = NULL`,
+          [id, who.orgId, finding, secret(item.title), to, secret(question)],
+        );
+        await tx.query("UPDATE solution_drafts SET items = $2::jsonb WHERE id = $1", [
+          id,
+          secretJson({ ...draft.items, [finding]: { ...draft.items[finding], is: "passed" } }),
+        ]);
+      }),
+
+    /** What others on the team are waiting to hear from this person. */
+    async asks(who: Worker): Promise<Asked[]> {
+      const { rows } = await db.query<{
+        id: string;
+        title: string;
+        question: string;
+        by: string;
+        design: string;
+        asked_at: Date;
+      }>(
+        `SELECT a.id, a.title, a.question, p.name AS by, d.name AS design, a.asked_at
+           FROM draft_asks a
+           JOIN solution_drafts d ON d.id = a.draft_id
+           JOIN people p ON p.id = d.person_id
+          WHERE a.org_id = $1 AND a.to_id = $2 AND a.answered_at IS NULL
+            AND d.team_id = ANY($3::text[])
+          ORDER BY a.asked_at`,
+        [who.orgId, who.id, who.teams.map((team) => team.id)],
+      );
+      return rows.map(({ asked_at, ...each }) => ({
+        ...each,
+        at: new Date(asked_at).toISOString(),
+      }));
+    },
+
+    async answer(who: Worker, id: string, words: string): Promise<void> {
+      const { rows } = isId(id)
+        ? await db.query(
+            `UPDATE draft_asks SET answer = $4, answered_at = now()
+              WHERE id = $1 AND org_id = $2 AND to_id = $3 AND answered_at IS NULL RETURNING id`,
+            [id, who.orgId, who.id, secret(words)],
+          )
+        : { rows: [] };
+      if (!rows.length) throw new DesignRefused("missing", "That question isn't waiting any more.");
     },
 
     /** The document as it stands, to download. */
     async document(who: Worker, id: string): Promise<{ name: string; text: string }> {
       const draft = await own(db, who, id);
       const text = wholeText(draft);
-      const titled = /^\s{0,3}#\s/.test(text) ? text : `# ${draft.name || "Solution design"}\n\n${text}`;
+      const titled = /^\s{0,3}#\s/.test(text)
+        ? text
+        : `# ${draft.name || "Solution design"}\n\n${text}`;
       return { name: draft.name || "Solution design", text: `${titled.trim()}\n` };
     },
 
@@ -562,8 +781,23 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       if (!(await view(who, id)).ready) {
         throw new DesignRefused("not-ready", "Check every section first. Some still need you.");
       }
-      const text = wholeText(draft, "ok");
+      const items = await resolve.list(who, draft);
+      const text = [wholeText(draft, "ok"), toConfirm(items)].filter(Boolean).join("\n\n");
       return { draft, text, steering: steering(text, draft.unseen) };
+    },
+
+    /** Says what was fixed, on the version it was found in, so the next review looks for it. */
+    async claimFixes(who: Worker, draft: DraftRow): Promise<void> {
+      const review = draft.design_id && (await resolve.reviewFor(who.orgId, draft.design_id));
+      if (!review) return;
+      for (const each of await resolve.list(who, draft)) {
+        if (each.is !== "done" || !each.change) continue;
+        await feedback(db).claimFixed(
+          who.orgId,
+          { reviewId: review.id, findingId: each.id },
+          { note: `The design now says: ${each.change.after}`.slice(0, 1000), byId: who.id },
+        );
+      }
     },
 
     /** Gone once it's sent, or when the person throws it away. */

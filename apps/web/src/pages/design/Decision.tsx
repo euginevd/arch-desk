@@ -13,6 +13,8 @@ interface DecisionProps {
   busy: boolean;
   onOpen: (finding: DesignFinding) => void;
   onNewVersion: () => void;
+  /** Opens the findings to fix them one by one. Not there when there are none, or it is in a repository. */
+  onResolve?: (() => void) | undefined;
   onCarryOn: () => void;
   /** Asks the desk about this design. */
   onAsk?: (() => void) | undefined;
@@ -101,6 +103,7 @@ export function Decision({
   busy,
   onOpen,
   onNewVersion,
+  onResolve,
   onCarryOn,
   onAsk,
   children,
@@ -170,14 +173,21 @@ export function Decision({
             {review ? "Carry on the review" : "Start the review"}
           </Button>
         )}
+        {onResolve && (
+          <Button disabled={busy} onClick={onResolve}>
+            Resolve the findings
+          </Button>
+        )}
         {may.newVersion && (
           <Button
             variant={
-              review?.status === "signed" || review?.status === "stopped" ? "secondary" : "primary"
+              onResolve || review?.status === "signed" || review?.status === "stopped"
+                ? "secondary"
+                : "primary"
             }
             onClick={onNewVersion}
           >
-            Send in a new version
+            {onResolve ? "Upload a new version" : "Send in a new version"}
           </Button>
         )}
         {signed && may.pack && (

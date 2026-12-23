@@ -282,6 +282,18 @@ function OneVersion({ api, drafts, me, id, version, linked, base, onAsk }: OneVe
           onNewVersion={() => {
             setDoing("new-version");
           }}
+          onResolve={
+            may.newVersion &&
+            page.source.kind !== "repo" &&
+            !page.textDeleted &&
+            review?.findings.some((each) => each.status === "open")
+              ? () =>
+                  void change.run(async () => {
+                    const opened = await drafts.start({ design: id, fromDesign: true });
+                    window.location.assign(href("requester", "draft", opened.id));
+                  })
+              : undefined
+          }
           onAsk={
             me.can.includes("desk.ask")
               ? () => {

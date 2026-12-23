@@ -22,12 +22,20 @@ import {
   Trash2,
 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
-import { type Draft, type DraftSection, draftUrl, problem, type Received, templateUrl } from "../api";
+import {
+  type Draft,
+  type DraftSection,
+  draftUrl,
+  problem,
+  type Received,
+  templateUrl,
+} from "../api";
 import { Sent } from "../components/Sent";
 import type { PageProps } from "../menu";
 import { href } from "../route";
 import { useChange, useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
+import { ResolveList } from "./draft/ResolveList";
 import { Markdown } from "./design/Markdown";
 import { count } from "../design-words";
 import "./design/design.css";
@@ -65,7 +73,7 @@ function Start({ api }: PageProps) {
   return error ? <ErrorNotice>{error}</ErrorNotice> : <Loading>Opening a new draft…</Loading>;
 }
 
-function Open({ api, me, id }: PageProps & { id: string }) {
+function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
   const { drafts } = api;
   const load = useCallback(() => drafts.open(id), [drafts, id]);
   const { data: draft, error, set, reload } = useLoaded(load);
@@ -83,6 +91,8 @@ function Open({ api, me, id }: PageProps & { id: string }) {
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!draft) return <Loading>Opening your draft…</Loading>;
   const { sections } = draft;
+  /** Marked "not known yet" or never answered: a high one holds up the signature, not the sending. */
+  const holds = draft.resolve.filter((each) => each.level === "high" && each.is !== "done").length;
   const good = sections.filter((each) => ["done", "in-document"].includes(each.state)).length;
   return (
     <div className="draft">
@@ -152,6 +162,13 @@ function Open({ api, me, id }: PageProps & { id: string }) {
           onSay={(said) => run(() => drafts.ask(id, said))}
         />
         <section className="draft-page" aria-label="Your solution design">
+          {draft.ready && holds > 0 && (
+            <p className="draft-holds">
+              You can submit it now, but {count(holds, "high finding")} still{" "}
+              {holds === 1 ? "stands" : "stand"}. {draft.team.architect ?? "The named architect"}{" "}
+              can't sign until {holds === 1 ? "it's" : "they're"} fixed or accepted.
+            </p>
+          )}
           <Progress sections={sections} good={good} draft={draft} />
           <div className="draft-paper">
             {draft.found.length > 0 && (
@@ -159,6 +176,15 @@ function Open({ api, me, id }: PageProps & { id: string }) {
                 draft={draft}
                 busy={change.busy}
                 onSettle={(ids, how) => void run(() => drafts.settle(id, ids, how))}
+              />
+            )}
+            {draft.resolve.length > 0 && draft.found.length === 0 && (
+              <ResolveList
+                draft={draft}
+                drafts={drafts}
+                busy={change.busy || writing}
+                run={run}
+                onAsk={onAsk}
               />
             )}
             <Sections
@@ -293,8 +319,15 @@ function Progress({
   draft: Draft;
 }) {
   const check = sections.filter((each) => each.state === "to-check").length;
-  const empty = sections.filter((each) => each.state === "empty").length;
+  const empty = sections.filter(
+    // The next version only owes what a review needs. The rest can go in if they have it.
+    (each) => each.state === "empty" && (each.needed || !draft.design),
+  ).length;
+  const toResolve = draft.resolve.filter((each) =>
+    ["open", "suggested", "asked"].includes(each.is),
+  );
   const left = [
+    toResolve.length > 0 && `${count(toResolve.length, "finding")} to resolve`,
     draft.found.length > 0 && `${count(draft.found.length, "thing")} to sort out`,
     check > 0 && `${String(check)} to check`,
     empty > 0 && `${String(empty)} to write`,
@@ -311,7 +344,7 @@ function Progress({
         {left.length ? (
           <>
             <b>
-              {good} of {sections.length} sections ready
+              {good} of {draft.design ? good + check + empty : sections.length} sections ready
             </b>
             , {new Intl.ListFormat("en-AU").format(left)}
           </>
@@ -344,6 +377,8 @@ function Talk({
   const { turns, sections, files, asking, found } = draft;
   const last = turns.at(-1);
   const working = saying !== null || last?.status === "waiting";
+  /** A change to one finding shows where the finding is. */
+  const here = saying !== null || !last?.finding;
   const heading = (section: string) => sections.find((each) => each.id === section)?.heading ?? "";
   const shut = !asking.open || found.length > 0;
   const seen = `${String(turns.length)} ${String(last?.status)} ${saying ?? ""}`;
@@ -366,7 +401,18 @@ function Talk({
     <section className="draft-talk" aria-label="Draft it with Desk">
       <div className="draft-said" aria-live="polite">
         <Bubble>
-          {files.length > 0 || has > 0 ? (
+          {draft.resolve.length > 0 ? (
+            <>
+              <p>
+                {draft.resolve.length === 1
+                  ? "There's 1 finding to resolve"
+                  : `There are ${String(draft.resolve.length)} findings to resolve`}
+                , most serious first. Open one on the right and I'll write the change into your
+                design.
+              </p>
+              <p>Each one says what the standard wants and who to check with.</p>
+            </>
+          ) : files.length > 0 || has > 0 ? (
             <>
               <p>
                 I checked {files.length ? list(files) : "your document"} against the template.{" "}
@@ -395,36 +441,38 @@ function Talk({
             </>
           )}
         </Bubble>
-        {turns.map((turn, i) => (
-          <div key={turn.id} className="draft-turn">
-            {turn.said && <p className="draft-mine">{turn.said}</p>}
-            {turn.status === "done" && (
-              <Bubble>
-                <p>
-                  {turn.wrote.length ? (
-                    <>
-                      I've written <b>{list(turn.wrote.map(heading))}</b>.
-                    </>
-                  ) : (
-                    "I didn't find anything to add from that."
-                  )}
-                </p>
-                {turn.ask && <p className="draft-ask">{turn.ask}</p>}
-                {i === turns.length - 1 && !turn.ask && (
+        {turns
+          .filter((turn) => !turn.finding)
+          .map((turn, i, turns) => (
+            <div key={turn.id} className="draft-turn">
+              {turn.said && <p className="draft-mine">{turn.said}</p>}
+              {turn.status === "done" && (
+                <Bubble>
                   <p>
-                    {draft.next ??
-                      (check
-                        ? "Every section has something in it now. Read each one on the right and say if it's right."
-                        : "That's all of it. Read it through once, then submit it for review.")}
+                    {turn.wrote.length ? (
+                      <>
+                        I've written <b>{list(turn.wrote.map(heading))}</b>.
+                      </>
+                    ) : (
+                      "I didn't find anything to add from that."
+                    )}
                   </p>
-                )}
-              </Bubble>
-            )}
-            {turn.status === "failed" && <Notice tone="warn">{turn.problem}</Notice>}
-          </div>
-        ))}
+                  {turn.ask && <p className="draft-ask">{turn.ask}</p>}
+                  {i === turns.length - 1 && !turn.ask && (
+                    <p>
+                      {draft.next ??
+                        (check
+                          ? "Every section has something in it now. Read each one on the right and say if it's right."
+                          : "That's all of it. Read it through once, then submit it for review.")}
+                    </p>
+                  )}
+                </Bubble>
+              )}
+              {turn.status === "failed" && <Notice tone="warn">{turn.problem}</Notice>}
+            </div>
+          ))}
         {saying !== null && last?.said !== saying && <p className="draft-mine">{saying}</p>}
-        {working && (
+        {working && here && (
           <p className="draft-working" role="status">
             <AssistantMark size={18} working /> Writing it up…
           </p>
@@ -447,7 +495,9 @@ function Talk({
           id={id}
           rows={1}
           maxLength={4000}
-          placeholder={found.length ? "Sort out what I found first" : "Type your answer, or paste your notes"}
+          placeholder={
+            found.length ? "Sort out what I found first" : "Type your answer, or paste your notes"
+          }
           value={text}
           readOnly={shut || working}
           onChange={(event) => {
@@ -459,7 +509,12 @@ function Talk({
             void say(text);
           }}
         />
-        <Button type="submit" aria-label="Send" className="ask-send" disabled={shut || working || !text.trim()}>
+        <Button
+          type="submit"
+          aria-label="Send"
+          className="ask-send"
+          disabled={shut || working || !text.trim()}
+        >
           <ArrowUp size={19} strokeWidth={2} aria-hidden="true" />
         </Button>
       </form>
@@ -530,7 +585,10 @@ function FoundCard({
   );
 }
 
-type Say = (section: string, what: Parameters<PageProps["api"]["drafts"]["write"]>[2]) => Promise<boolean>;
+type Say = (
+  section: string,
+  what: Parameters<PageProps["api"]["drafts"]["write"]>[2],
+) => Promise<boolean>;
 
 /** The document. One that came as a file shows its gaps first, and the rest when it's asked for. */
 function Sections({ draft, busy, onWrite }: { draft: Draft; busy: boolean; onWrite: Say }) {

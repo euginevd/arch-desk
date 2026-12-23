@@ -17,6 +17,44 @@ const DraftSectionSchema = z.object({
 });
 export type DraftSection = z.infer<typeof DraftSectionSchema>;
 
+const ChangeSchema = z.object({
+  /** The words it takes the place of, or null when it only adds. */
+  before: z.string().nullable(),
+  after: z.string(),
+  under: z.string().nullable(),
+});
+const ToResolveSchema = z.object({
+  /** Such as F-01. */
+  id: z.string(),
+  level: z.enum(["high", "medium", "low"]),
+  title: z.string(),
+  where: z.string(),
+  why: z.string(),
+  quote: z.string().nullable(),
+  fix: z.string(),
+  rule: z
+    .object({
+      id: z.string(),
+      name: z.string(),
+      text: z.string(),
+      /** What meeting it looks like. */
+      good: z.string(),
+      /** Who to check with. */
+      owner: z.string(),
+    })
+    .nullable(),
+  /** A signed design where the same standard was put right. */
+  example: z.object({ id: z.string(), name: z.string() }).nullable(),
+  is: z.enum(["open", "suggested", "asked", "done", "todo", "unknown", "passed"]),
+  change: ChangeSchema.nullable(),
+  ask: z.string().nullable(),
+  note: z.string().nullable(),
+  passed: z
+    .object({ to: z.string(), question: z.string(), answer: z.string().nullable() })
+    .nullable(),
+});
+export type ToResolve = z.infer<typeof ToResolveSchema>;
+
 const FoundSchema = z.object({
   id: z.string(),
   says: z.string(),
@@ -35,11 +73,14 @@ const DraftSchema = z.object({
   files: z.array(z.string()),
   pictures: z.boolean(),
   sections: z.array(DraftSectionSchema),
+  resolve: z.array(ToResolveSchema),
+  people: z.array(z.object({ id: z.string(), name: z.string() })),
   found: z.array(FoundSchema),
   turns: z.array(
     z.object({
       id: z.string(),
       section: z.string().nullable(),
+      finding: z.string().nullable(),
       said: z.string().nullable(),
       status: z.enum(["waiting", "done", "failed"]),
       wrote: z.array(z.string()),
@@ -60,18 +101,47 @@ const DraftRowSchema = z.object({
   name: z.string(),
   /** How many sections still need the person. */
   left: z.number(),
+  /** Findings nobody has fixed yet, on one that answers a review. */
+  toResolve: z.number(),
+  /** The next version of a design that has been sent in. */
+  next: z.boolean(),
   at: z.string(),
 });
 export type DraftRow = z.infer<typeof DraftRowSchema>;
 
 /** What the person says about one section. */
 export type Write =
-  { text: string } | { right: true } | { again: true } | { notKnown: true } | { picture: true };
+  | { text: string }
+  | { right: true }
+  | { again: true }
+  | { notKnown: true; note?: string }
+  | { picture: true };
+
+/** What the person does about a finding. */
+export type Settle =
+  | { accept: string | null }
+  | { undo: true }
+  | { todo: true }
+  | { notKnown: string | null }
+  | { reopen: true };
+
+const AskedSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  question: z.string(),
+  by: z.string(),
+  design: z.string(),
+  at: z.string(),
+});
+/** A question someone on the team passed to this person. */
+export type Asked = z.infer<typeof AskedSchema>;
 
 export interface StartDraft extends Partial<NewDesign> {
   files?: readonly File[] | undefined;
   /** The design it's the next version of. */
   design?: string | undefined;
+  /** Starts from what that design says now. */
+  fromDesign?: true;
   /** What they typed first. */
   said?: string | undefined;
 }
@@ -103,6 +173,16 @@ export function createDrafts(call: Call) {
       draft(at(BASE, id, "ask"), "POST", { said, section }),
     settle: (id: string, ids: readonly string[], how: "remove" | "fine") =>
       draft(at(BASE, id, "found"), "POST", { ids, how }),
+    settleFinding: (id: string, finding: string, how: Settle) =>
+      draft(at(BASE, id, "findings", finding), "PUT", how),
+    fix: (id: string, finding: string, said: string | null) =>
+      draft(at(BASE, id, "findings", finding, "fix"), "POST", { said }),
+    pass: (id: string, finding: string, to: string, question: string) =>
+      draft(at(BASE, id, "findings", finding, "pass"), "POST", { to, question }),
+    asks: async () => z.array(AskedSchema).parse(await call("/asks")),
+    answer: async (id: string, answer: string) => {
+      await call(at("/asks", id), { method: "PUT", json: { answer } });
+    },
     send: async (id: string) =>
       ReceivedSchema.parse(await call(at(BASE, id, "send"), { method: "POST" })),
     remove: async (id: string) => {

@@ -103,3 +103,44 @@ export function withSections(
   }
   return `${[lines.join("\n").trim(), ...end].filter(Boolean).join("\n\n")}\n`;
 }
+
+/** A change to the words of a document: these words become those, or are added to a section. */
+export interface Change {
+  /** The exact words it takes the place of, or null when it only adds. */
+  before: string | null;
+  after: string;
+  /** For one that adds: the heading it goes under. */
+  under: string | null;
+}
+
+/** Whether these words are in the text once, so there's no doubt which ones change. */
+export const isThereOnce = (text: string, words: string) =>
+  words !== "" && text.split(words).length === 2;
+
+/** The document with one change made, or null when what it changes isn't there any more. */
+export function changed(text: string, { before, after, under }: Change): string | null {
+  if (before !== null) {
+    return isThereOnce(text, before) ? text.split(before).join(after) : null;
+  }
+  const lines = text.trimEnd().split(/\r?\n/);
+  const all = headings(lines);
+  const at = all.findIndex((each) => each.heading === under);
+  const own = all[at];
+  if (!own) return `${text.trimEnd()}\n\n## ${under ?? "Changes"}\n\n${after}\n`;
+  const end = all[at + 1]?.line ?? lines.length;
+  let last = end;
+  while (last > own.from + 1 && !lines[last - 1]?.trim()) last--;
+  lines.splice(last, end - last, "", after, ...(end < lines.length ? [""] : []));
+  return `${lines.join("\n").trimEnd()}\n`;
+}
+
+/** Where what isn't known yet is listed, so it travels with the document. */
+export const TO_CONFIRM = "Still to confirm";
+
+/** How many things this document says aren't known yet. */
+export function notKnownIn(text: string): number {
+  return sections(text).reduce((all, { heading, body }) => {
+    if (heading === TO_CONFIRM) return all + body.split("\n").filter((l) => /^- /.test(l)).length;
+    return all + (body.trim().startsWith(NOT_KNOWN.slice(0, -1)) ? 1 : 0);
+  }, 0);
+}

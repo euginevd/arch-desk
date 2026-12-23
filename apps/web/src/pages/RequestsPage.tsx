@@ -5,6 +5,7 @@ import {
   ErrorNotice,
   Loading,
   PageHeader,
+  Input,
   Skeleton,
 } from "@arch-desk/ui";
 import { ArrowRight, Check, CircleAlert, FileUp } from "lucide-react";
@@ -31,8 +32,13 @@ function All({ api }: PageProps) {
   const { data: home, error, reload } = useLoaded(api.home.get);
   const { data: drafts } = useLoaded(api.drafts.list);
   const [sending, setSending] = useState(false);
-  const { designs = [], waiting = [] } = home?.projectTeam ?? {};
-  usePoll(reload, designs.some(isMoving));
+  const [filter, setFilter] = useState("");
+  const { designs: every = [], waiting = [] } = home?.projectTeam ?? {};
+  usePoll(reload, every.some(isMoving));
+  const wanted = filter.trim().toLowerCase();
+  const has = (...words: string[]) => words.join(" ").toLowerCase().includes(wanted);
+  const designs = every.filter((each) => has(each.id, each.name, standing(each, false).badge.says));
+  const unsent = (drafts ?? []).filter((each) => has(each.name || "Untitled solution", "draft"));
   const tasks = (id: string) => waiting.filter((each) => each.design.id === id);
   const signed = designs.filter((each) => each.column === "signed");
   // What needs this person comes first. Each half stays newest first.
@@ -49,9 +55,29 @@ function All({ api }: PageProps) {
       Upload solution design
     </Button>
   );
+  const any = every.length > 0 || !!drafts?.length;
   return (
     <div className="mine">
-      <PageHeader title="Designs" actions={(designs.length > 0 || !!drafts?.length) && ask} />
+      <PageHeader
+        title="Designs"
+        actions={
+          any && (
+            <>
+              <Input
+                type="search"
+                className="mine-filter"
+                aria-label="Filter your designs"
+                placeholder="Filter by name or status"
+                value={filter}
+                onChange={(event) => {
+                  setFilter(event.target.value);
+                }}
+              />
+              {ask}
+            </>
+          )
+        }
+      />
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>
       ) : !home ? (
@@ -59,9 +85,16 @@ function All({ api }: PageProps) {
           <Loading>Loading your designs…</Loading>
           <Skeleton rows={4} />
         </>
-      ) : designs.length || drafts?.length ? (
+      ) : any ? (
         <>
-          <Unsent drafts={drafts ?? []} />
+          <p
+            className={designs.length || unsent.length ? "visually-hidden" : "muted"}
+            role="status"
+          >
+            {wanted &&
+              `${String(designs.length + unsent.length)} of your designs match "${filter.trim()}"`}
+          </p>
+          <Unsent drafts={unsent} />
           <Group title="In progress" designs={going} tasks={tasks} />
           <Group title="Signed" designs={signed} tasks={tasks} />
         </>
@@ -98,11 +131,16 @@ function Unsent({ drafts }: { drafts: readonly DraftRow[] }) {
               <span className="mine-head">
                 <b>{each.name || "Untitled solution"}</b>
                 <Badge tone="neutral">
-                  {each.left
-                    ? `${String(each.left)} section${each.left === 1 ? "" : "s"} to go`
-                    : "Ready to submit"}
+                  {each.toResolve
+                    ? `${String(each.toResolve)} to resolve`
+                    : each.left
+                      ? `${String(each.left)} section${each.left === 1 ? "" : "s"} to go`
+                      : "Ready to submit"}
                 </Badge>
-                <small>Last changed {day(each.at)}</small>
+                <small>
+                  {each.next && "Next version, "}
+                  {each.next ? "last" : "Last"} changed {day(each.at)}
+                </small>
               </span>
             </a>
           </li>

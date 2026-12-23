@@ -2,7 +2,7 @@ import { theFive } from "@arch-desk/architecture";
 import { METHOD } from "@arch-desk/assurance";
 import { checkPicks } from "@arch-desk/engine";
 import { DESK_ASSISTANT } from "./desk-agent.ts";
-import { DESIGN_WRITER } from "./draft-writer.ts";
+import { DESIGN_WRITER, FINDING_FIXER } from "./draft-writer.ts";
 
 /**
  * Checks the versions the install picked in AGENT_VERSIONS, as the server and the engine start, and
@@ -14,6 +14,7 @@ export function startAgents(): void {
     ...METHOD.cards.map((card) => card.id),
     DESK_ASSISTANT,
     DESIGN_WRITER,
+    FINDING_FIXER,
   ];
   const picked = checkPicks(known);
   if (picked.length) console.log(`Agents held at a version: ${picked.join(", ")}`);

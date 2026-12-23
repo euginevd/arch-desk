@@ -630,6 +630,34 @@ export function designs(db: Db) {
       .sort((a, b) => order[a.state] - order[b.state]);
   }
 
+  /**
+   * The team answers the findings before anyone has decided, so the draft for that version ends with
+   * nobody having signed it. The record says who took it back, and keeps the findings.
+   */
+  async function takeBack(tx: Db, orgId: string, designId: string, version: number, byId: string) {
+    const { rows } = await tx.query<{ id: string; review_id: string; status: string }>(
+      `SELECT k.id, k.review_id, k.status FROM decision_records k
+         JOIN design_reviews r ON r.id = k.review_id
+        WHERE r.org_id = $1 AND r.design_id = $2 AND r.design_version = $3 FOR UPDATE OF k`,
+      [orgId, designId, version],
+    );
+    const draft = rows[0];
+    if (draft?.status !== "draft") {
+      throw new DesignRefused("changed", "It has just been decided. Open it again to see how.");
+    }
+    await tx.query(
+      `UPDATE decision_records
+          SET status = 'sent-back', decided_by = $2, decided_at = now(), reasons = $3
+        WHERE id = $1`,
+      [draft.id, byId, secret("Taken back by the project team, to answer the findings.")],
+    );
+    await tx.query(
+      "UPDATE design_reviews SET status = 'sent-back', updated_at = now() WHERE id = $1",
+      [draft.review_id],
+    );
+    await audit(tx, byId, orgId, "decision.take-back", { decision: draft.id, design: designId });
+  }
+
   /** Takes the draft for deciding, and holds it until the transaction ends. */
   async function takeDraft(
     tx: Db,
@@ -698,12 +726,13 @@ export function designs(db: Db) {
           [id, last.version],
         );
         const status = rows[0]?.status;
-        if (status === "queued" || status === "running" || status === "drafted") {
+        if (status === "queued" || status === "running") {
           throw new DesignRefused(
             "not-ready",
-            `Version ${last.version} is still being reviewed. Send a new version once it's decided.`,
+            `The architects are still on version ${last.version}. Send a new version once they've finished.`,
           );
         }
+        if (status === "drafted") await takeBack(tx, orgId, id, last.version, s.byId);
         await addVersion(tx, orgId, id, last.version + 1, s);
         return { id, version: last.version + 1 };
       }),

@@ -1,0 +1,15 @@
+name: finding-fixer
+version: 1.0.0
+model: claude-haiku-5-5
+thinking: low
+tools: []
+reads:
+  - finding
+  - standard
+  - document
+  - said
+limits:
+  steps: 4
+  outputTokens: 4000
+  totalTokens: 150000
+  minutes: 2

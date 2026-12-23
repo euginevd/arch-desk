@@ -71,12 +71,15 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             <small>{PORTALS[portal].name}</small>
           )
         }
+        // A project team has a handful of designs and a chat that finds the rest, so it does without.
         search={
-          <QuickSearch
-            pages={searchable}
-            designs={me.can.includes("designs.read") ? api.designs.list : undefined}
-            onAsk={me.can.includes("designs.read") ? desk.onAsk : undefined}
-          />
+          portal !== "requester" && (
+            <QuickSearch
+              pages={searchable}
+              designs={me.can.includes("designs.read") ? api.designs.list : undefined}
+              onAsk={me.can.includes("designs.read") ? desk.onAsk : undefined}
+            />
+          )
         }
         nav={barFor(portal, me).map(({ id, label, icon }) => ({ id, label, icon, href: href(id) }))}
         current={route.page}

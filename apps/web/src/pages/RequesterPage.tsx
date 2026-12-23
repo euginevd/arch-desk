@@ -1,7 +1,7 @@
-import { AssistantMark, ErrorNotice, Notice } from "@arch-desk/ui";
-import { ArrowRight, CircleAlert } from "lucide-react";
+import { AssistantMark, Button, ErrorNotice, Input, Notice } from "@arch-desk/ui";
+import { ArrowRight, CircleAlert, CircleHelp } from "lucide-react";
 import { useState } from "react";
-import type { DesignSummary, DraftRow, Home, TeamTask } from "../api";
+import type { Asked, DesignSummary, DraftRow, Home, TeamTask } from "../api";
 import { AskBox } from "../components/AskBox";
 import { Ideas } from "../components/Ideas";
 import { UploadDesign } from "../components/UploadDesign";
@@ -35,6 +35,7 @@ const UPLOAD =
 function Hello({ api, me, onAsk }: PageProps) {
   const { data: home, error, reload } = useLoaded(api.home.get);
   const { data: drafts } = useLoaded(api.drafts.list);
+  const { data: asks, reload: again } = useLoaded(api.drafts.asks);
   /** The files an upload starts with, or null while there isn't one. */
   const [sending, setSending] = useState<File[] | null>(null);
   const start = useChange();
@@ -71,6 +72,16 @@ function Hello({ api, me, onAsk }: PageProps) {
           </Notice>
         )}
         {work && <Waiting work={work} />}
+        {asks?.map((each) => (
+          <AskedOfYou
+            key={each.id}
+            ask={each}
+            onAnswer={async (words) => {
+              await api.drafts.answer(each.id, words);
+              await again();
+            }}
+          />
+        ))}
         <AskBox
           large
           prompt="Describe it, ask a question, or drop in a solution design"
@@ -133,16 +144,48 @@ function Waiting({ work: { designs, waiting } }: { work: Work }) {
   );
 }
 
+/** Something a teammate needs from them to finish a design. They answer it here. */
+function AskedOfYou({ ask, onAnswer }: { ask: Asked; onAnswer: (words: string) => Promise<void> }) {
+  const [words, setWords] = useState("");
+  const change = useChange();
+  return (
+    <form
+      className="hello-news asked"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void change.run(() => onAnswer(words.trim()));
+      }}
+    >
+      <CircleHelp size={17} strokeWidth={1.75} aria-hidden="true" />
+      <div>
+        <small>
+          {ask.by} asks about {ask.design}
+        </small>
+        <b>{ask.question}</b>
+        <div className="asked-reply">
+          <Input
+            aria-label={`Answer ${ask.by}`}
+            placeholder="Type your answer"
+            maxLength={2000}
+            value={words}
+            onChange={(event) => {
+              setWords(event.target.value);
+            }}
+          />
+          <Button type="submit" small disabled={change.busy || !words.trim()}>
+            Send it back
+          </Button>
+        </div>
+        {change.error && <ErrorNotice>{change.error}</ErrorNotice>}
+      </div>
+    </form>
+  );
+}
+
 const lower = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
 
 /** Their latest few, sent in or still being written. What's in "Waiting on you" isn't said twice. */
-function Mine({
-  work: { designs, waiting },
-  drafts,
-}: {
-  work: Work;
-  drafts: readonly DraftRow[];
-}) {
+function Mine({ work: { designs, waiting }, drafts }: { work: Work; drafts: readonly DraftRow[] }) {
   const task = (id: string) => waiting.find((each) => each.design.id === id);
   const rows = [
     ...drafts.map((each) => ({ at: each.at, id: each.id, row: <Unsent draft={each} /> })),
@@ -177,11 +220,17 @@ function Unsent({ draft }: { draft: DraftRow }) {
     <a href={href("requester", "draft", draft.id)}>
       <span className="hello-name">
         <b>{draft.name || "Untitled solution"}</b>
-        <small>Draft, last changed {day(draft.at)}</small>
+        <small>
+          {draft.next ? "Next version" : "Draft"}, last changed {day(draft.at)}
+        </small>
       </span>
       <span />
       <span className="hello-where">
-        {draft.left ? `${count(draft.left, "section")} to go` : "Ready to submit"}
+        {draft.toResolve
+          ? `${String(draft.toResolve)} to resolve`
+          : draft.left
+            ? `${count(draft.left, "section")} to go`
+            : "Ready to submit"}
       </span>
       <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
     </a>

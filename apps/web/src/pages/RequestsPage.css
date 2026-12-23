@@ -210,3 +210,7 @@
     padding: 0 4px;
   }
 }
+
+.mine .input.mine-filter {
+  width: 230px;
+}

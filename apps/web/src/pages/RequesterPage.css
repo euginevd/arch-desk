@@ -228,3 +228,23 @@
     padding-block: 14px 18px;
   }
 }
+
+.hello-news.asked {
+  align-items: flex-start;
+  border-color: var(--line);
+}
+
+.hello-news.asked > div {
+  flex: 1;
+}
+
+.asked-reply {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.asked-reply input {
+  flex: 1;
+  min-width: 0;
+}

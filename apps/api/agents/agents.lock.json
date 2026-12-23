@@ -5,5 +5,8 @@
   },
   "design-writer": {
     "1.0.0": "78739e3260cac1174573bfca9ed322bee3abe31254313e21823fda856479ca79"
+  },
+  "finding-fixer": {
+    "1.0.0": "3709bfee75496a6e65305d2a6427f6261867d0d70e4e8e785c9a861fbe7f3024"
   }
 }

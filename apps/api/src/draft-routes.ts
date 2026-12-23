@@ -19,18 +19,20 @@ const StartSchema = z.object({
   aiSystem: Flag.default(false),
   /** The design it's the next version of. */
   design: z.string().max(64).optional(),
+  /** Starts from what that design says now, with no new file. */
+  fromDesign: Flag.default(false),
   /** The first thing they typed, when it starts as a chat. */
   said: z.string().trim().max(4000).optional(),
 });
 const DetailsSchema = z.strictObject({ name: Words(300), team: z.string(), aiSystem: z.boolean() });
-const SectionSchema = z.enum(SECTION_IDS as [string, ...string[]]).transform(
-  (id) => id as (typeof SECTION_IDS)[number],
-);
+const SectionSchema = z
+  .enum(SECTION_IDS as [string, ...string[]])
+  .transform((id) => id as (typeof SECTION_IDS)[number]);
 const WriteSchema = z.union([
   z.strictObject({ text: Words(8000) }),
   z.strictObject({ right: z.literal(true) }),
   z.strictObject({ again: z.literal(true) }),
-  z.strictObject({ notKnown: z.literal(true) }),
+  z.strictObject({ notKnown: z.literal(true), note: Words(1000).optional() }),
   z.strictObject({ picture: z.literal(true) }),
 ]);
 const AskSchema = z.strictObject({
@@ -41,6 +43,17 @@ const FoundSchema = z.strictObject({
   ids: z.array(z.string().max(64)).min(1).max(200),
   how: z.enum(["remove", "fine"]),
 });
+
+const ItemSchema = z.union([
+  z.strictObject({ accept: Words(4000).nullable() }),
+  z.strictObject({ undo: z.literal(true) }),
+  z.strictObject({ todo: z.literal(true) }),
+  z.strictObject({ reopen: z.literal(true) }),
+  z.strictObject({ notKnown: Words(1000).nullable() }),
+]);
+const FixSchema = z.strictObject({ said: Words(4000).nullable().default(null) });
+const PassSchema = z.strictObject({ to: z.string().min(1).max(64), question: Words(1000) });
+const FindingId = z.string().regex(/^F-\d{2,3}$/, "Give a finding's id.");
 
 interface Sending {
   countReview: (c: WorkContext, missing: readonly unknown[]) => Promise<void>;
@@ -105,6 +118,19 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
     let from = { body: "", files: [], pictures: false, unseen: [] } as Parameters<
       typeof store.start
     >[2];
+    if (input.design && input.fromDesign && !form) {
+      // One each: opening it again carries on where they were.
+      const open = await store.openFor(worker, input.design);
+      if (open) return c.json(await store.view(worker, open));
+      const now = await sent.version(worker.orgId, input.design);
+      if (!now || !now.text) throw new BadBody("That version's words have been deleted.");
+      from = {
+        body: now.text,
+        files: await store.filesOf(input.design, now.version),
+        pictures: false,
+        unseen: [],
+      };
+    }
     if (form) {
       await spend(deps.db, "uploads", worker.id);
       const { read, keep } = await readFiles(form, deps.files, worker.orgId);
@@ -120,6 +146,8 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
       { name, teamId, aiSystem, designId: input.design ?? null },
       from,
     );
+    // Working through findings starts with the findings. Desk writes when it's asked to.
+    if (input.fromDesign) return c.json(await store.view(worker, id), 201);
     return c.json(await fill(c, id, input.said || null), 201);
   });
 
@@ -160,6 +188,34 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
     return c.json(now.found.length || now.turns.length ? now : await fill(c, id));
   });
 
+  on("PUT", "/drafts/:id/findings/:finding", "designs.submit", async (c) => {
+    const finding = check(FindingId, param(c, "finding"));
+    const what = check(ItemSchema, await json(c));
+    return c.json(await store.settleItem(c.get("worker"), param(c, "id"), finding, what));
+  });
+
+  // Desk writes the change, from the standard and what the person says.
+  on("POST", "/drafts/:id/findings/:finding/fix", "designs.submit", async (c) => {
+    const worker = c.get("worker");
+    const finding = check(FindingId, param(c, "finding"));
+    const { said } = check(FixSchema, await json(c));
+    await spend(deps.db, "drafts", worker.id);
+    return c.json(await store.ask(worker, param(c, "id"), { section: null, said, finding }), 202);
+  });
+
+  on("POST", "/drafts/:id/findings/:finding/pass", "designs.submit", async (c) => {
+    const finding = check(FindingId, param(c, "finding"));
+    const { to, question } = check(PassSchema, await json(c));
+    return c.json(await store.pass(c.get("worker"), param(c, "id"), finding, to, question));
+  });
+
+  on("GET", "/asks", "designs.submit", async (c) => c.json(await store.asks(c.get("worker"))));
+  on("PUT", "/asks/:id", "designs.submit", async (c) => {
+    const { answer } = check(z.strictObject({ answer: Words(2000) }), await json(c));
+    await store.answer(c.get("worker"), param(c, "id"), answer);
+    return c.body(null, 204);
+  });
+
   for (const type of ["markdown", "word"] as const) {
     on("GET", `/drafts/:id/document/${type}`, "designs.submit", async (c) => {
       const { name, text } = await store.document(c.get("worker"), param(c, "id"));
@@ -180,12 +236,16 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
     const { draft, text, steering } = await store.submission(worker, param(c, "id"));
     const found = intake([{ name: "design.md", text }]);
     if (found.missing.length) {
-      throw new DesignRefused("not-ready", "It still needs a summary, a diagram, data and systems.");
+      throw new DesignRefused(
+        "not-ready",
+        "It still needs a summary, a diagram, data and systems.",
+      );
     }
     if (found.text.length > DESIGN_LIMITS.text) {
       throw new BadBody("That's too long to review as one design.");
     }
     await countReview(c, []);
+    await store.claimFixes(worker, draft);
     const submission = {
       ...found,
       source: {

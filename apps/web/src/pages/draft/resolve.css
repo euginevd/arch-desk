@@ -1,0 +1,184 @@
+/* "To resolve": the findings on the version before, above the document they change. */
+
+.resolve {
+  margin: 14px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.resolve > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 14px 18px 10px;
+}
+
+.resolve h2 {
+  margin: 0;
+  font: 600 1rem var(--font-body);
+}
+
+.resolve > header small {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.resolve li {
+  border-top: 1px solid var(--line-2);
+}
+
+.resolve-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 18px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.resolve-row:hover {
+  background: var(--bg-hover);
+}
+
+.resolve-row b {
+  flex: 1;
+  font-weight: 500;
+}
+
+.resolve-row > svg {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform 0.2s;
+}
+
+.resolve .open .resolve-row > svg {
+  transform: rotate(180deg);
+}
+
+.resolve-is {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.resolve-is.good {
+  color: var(--good);
+}
+
+.resolve-item {
+  display: grid;
+  gap: 12px;
+  padding: 2px 18px 18px;
+}
+
+.resolve-item blockquote {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--warn-edge);
+  color: var(--ink-2);
+}
+
+.resolve-item dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-inner);
+  background: var(--bg-work);
+  font-size: var(--text-control);
+}
+
+.resolve-item dl > div {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 14px;
+}
+
+.resolve-item dt {
+  color: var(--ink-2);
+}
+
+.resolve-item dd {
+  margin: 0;
+}
+
+.resolve-item .draft-choices {
+  gap: 16px;
+  margin: 0;
+}
+
+.resolve-item .draft-choices .link-button {
+  font-size: var(--text-control);
+}
+
+.resolve-before {
+  padding: 10px 14px;
+  border-radius: var(--radius-field);
+  background: var(--bad-tint);
+  color: var(--ink-2);
+  text-decoration: line-through;
+  text-decoration-color: var(--bad);
+}
+
+.resolve-arrow {
+  justify-self: center;
+  margin: -6px 0;
+  color: var(--ink-3);
+}
+
+p.resolve-after,
+.resolve-item .resolve-after {
+  padding: 10px 14px;
+  border-color: var(--good-edge);
+  border-radius: var(--radius-field);
+  background: var(--good-tint);
+}
+
+.resolve-note {
+  display: flex;
+  gap: 10px;
+  font-weight: 500;
+}
+
+.resolve-note svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.resolve-quiet {
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+.resolve-bad {
+  color: var(--bad);
+}
+
+.resolve-form {
+  display: grid;
+  gap: 10px;
+}
+
+.draft-holds {
+  padding: 10px 28px;
+  border-bottom: 1px solid var(--warn-edge);
+  border-radius: 20px 20px 0 0;
+  background: var(--warn-tint);
+  color: var(--warn);
+  font-size: var(--text-control);
+}
+
+@media (width <= 720px) {
+  .resolve-item dl > div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

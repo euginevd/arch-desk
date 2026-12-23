@@ -160,6 +160,8 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
 
   // Designs and decisions
   "design.submit": (d) => `Sent in design ${text(d.design)}, version ${text(d.version)}`,
+  "decision.take-back": (d) =>
+    `Took back design ${text(d.design)} to answer its findings, so ${text(d.decision)} was never signed`,
   "draft.removed": (d) => `Took ${foundWords(d.kinds)} out of a draft before the AI read it`,
   "draft.false-alarm": (d) =>
     `Said what looked like ${foundWords(d.kinds)} in a draft is a false alarm`,
