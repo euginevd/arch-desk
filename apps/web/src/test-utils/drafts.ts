@@ -9,6 +9,7 @@ export const aSection = (over: Partial<DraftSection> = {}): DraftSection => ({
   text: null,
   from: null,
   by: null,
+  was: null,
   ...over,
 });
 
@@ -23,6 +24,8 @@ export const aDraft = (over: Partial<Draft> = {}): Draft => ({
   sections: [aSection()],
   resolve: [],
   people: [],
+  rewrite: null,
+  canRewrite: false,
   found: [],
   turns: [],
   next: "What does it do?",

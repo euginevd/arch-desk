@@ -4,6 +4,7 @@ import {
   type DesignFile,
   intake,
   readAnyFile,
+  tooLong,
   gate as stopsIn,
   whyNot,
   WHAT_TO_ADD,
@@ -127,7 +128,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
     files: readonly DesignFile[],
   ): Promise<T> {
     if (found.text.length > DESIGN_LIMITS.text) {
-      throw new BadBody("That's too long to review as one design. Send only the design itself.");
+      throw new BadBody(tooLong("That", found.text.length));
     }
     if (!found.text) throw new BadBody("There's nothing in there to read.");
     // Sent straight in, so nobody has said it's a false alarm. A draft is where they can.
@@ -273,6 +274,24 @@ export function designRoutes(on: On, deps: WorkDeps) {
     if (c.req.header("If-None-Match") === tag) return c.body(null, 304);
     const design = await view.open(worker, id, version);
     return design ? c.json(design) : noDesign(c);
+  });
+
+  // A file as it was sent. It's only ever saved, never shown in the browser: anyone can send one.
+  on("GET", "/designs/:id/versions/:version/files/:sha256", "designs.read", async (c) => {
+    const worker = c.get("worker");
+    const id = param(c, "id");
+    if (!(await opens(worker, id))) return noDesign(c);
+    const all = await store.files(id, check(VersionNumber, param(c, "version")));
+    const file = all.find((each) => each.sha256 === param(c, "sha256"));
+    const bytes = file && (await deps.files.get(worker.orgId, file.sha256).catch(() => null));
+    if (!bytes) return c.json({ error: "That file isn't kept any more." }, 404);
+    c.header("Content-Type", "application/octet-stream");
+    c.header("X-Content-Type-Options", "nosniff");
+    c.header(
+      "Content-Disposition",
+      `attachment; filename*=UTF-8''${encodeURIComponent(file.name).replace(/['()*]/g, "")}`,
+    );
+    return c.body(new Uint8Array(bytes));
   });
 
   on("POST", "/designs/:id/versions", "designs.submit", async (c) => {

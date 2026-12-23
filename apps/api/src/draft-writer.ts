@@ -1,4 +1,11 @@
-import { isThereOnce, OUTLINE, quoteIsIn, SECTION_IDS, type SectionId } from "@arch-desk/checks";
+import {
+  isThereOnce,
+  numbersIn,
+  OUTLINE,
+  quoteIsIn,
+  SECTION_IDS,
+  type SectionId,
+} from "@arch-desk/checks";
 import {
   type Agent,
   type LanguageModel,
@@ -13,9 +20,10 @@ import { Paragraph } from "@arch-desk/schemas";
 import { z } from "zod";
 import type { Db } from "./db.ts";
 import { APP_AGENTS } from "./desk-agent.ts";
-import { type DraftRow, type Written, gapsIn, wholeText } from "./drafts.ts";
+import { type DraftRow, type Written, fixedIn, gapsIn, keepRewrite, wholeText } from "./drafts.ts";
 import type { JobHandler } from "./loop.ts";
 import { type ItemState, resolving } from "./resolve.ts";
+import { rewriteDesign } from "./rewrite.ts";
 import { secretJson } from "./vault.ts";
 
 // Writes the missing sections of a solution design, in the engine. It only ever suggests: each one
@@ -24,6 +32,8 @@ import { secretJson } from "./vault.ts";
 
 export const DESIGN_WRITER = "design-writer";
 export const FINDING_FIXER = "finding-fixer";
+export const REWRITE_COULD_NOT =
+  "Desk couldn't write your document into the template. Try again, or send it as it is.";
 export const DRAFT_COULD_NOT = "Desk couldn't write that. Try again, or write it yourself.";
 
 let agents: Team | null = null;
@@ -66,17 +76,6 @@ export const writtenSchema = (given: { wanted: readonly SectionId[]; words: stri
     ask: z.string().trim().min(1).max(300).nullable(),
   });
 
-const WORDS = "two three four five six seven eight nine ten eleven twelve".split(" ");
-/** Every number in it, with "four" and "4" as the same one. */
-const numbers = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/\b[a-z]+\b/g, (word) => {
-      const at = WORDS.indexOf(word);
-      return at < 0 ? word : String(at + 2);
-    })
-    .match(/\d+(?:[.,:]\d+)*/g) ?? [];
-
 /** A change that settles a finding, or the question that has to be answered first. */
 export const fixSchema = (given: { document: string; said: string }) =>
   z
@@ -95,8 +94,8 @@ export const fixSchema = (given: { document: string; said: string }) =>
         say("before", "Copy the words exactly from the document, enough of them to be there once");
       }
       // The likeliest thing to be made up, and the easiest to check.
-      const known = new Set(numbers(`${given.document}\n${given.said}`));
-      const made = numbers(after ?? "").filter((each) => !known.has(each));
+      const known = new Set(numbersIn(`${given.document}\n${given.said}`));
+      const made = numbersIn(after ?? "").filter((each) => !known.has(each));
       if (made.length) {
         say("after", `Nobody gave ${made.join(" or ")}. Ask for it, or leave it out`);
       }
@@ -107,6 +106,7 @@ export interface TurnRow {
   draft_id: string;
   section: SectionId | null;
   finding: string | null;
+  rewrites: boolean;
   said: string | null;
   status: "waiting" | "done" | "failed";
   answer: { wrote: SectionId[]; ask: string | null } | null;
@@ -121,6 +121,68 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
         WHERE id = $1 AND status = 'waiting'`,
       [id, DRAFT_COULD_NOT, tokens],
     );
+
+  /** Writes the whole document into the template, however long it is. */
+  async function restyle(
+    turn: TurnRow,
+    draft: DraftRow,
+    jobId: string,
+    context: Parameters<JobHandler["run"]>[1],
+  ) {
+    // Its saved steps hold the document's words, so they go as soon as it's over.
+    const forget = (tx: Db) => tx.query("DELETE FROM job_steps WHERE job_id = $1", [jobId]);
+    const stopped = (error: string, tokens = 0) =>
+      context.finish({ status: "failed", error }, async (tx) => {
+        await tx.query(
+          `UPDATE draft_turns SET status = 'failed', problem = $2, tokens = $3, ended_at = now()
+            WHERE id = $1 AND status = 'waiting'`,
+          [turn.id, REWRITE_COULD_NOT, tokens],
+        );
+        await forget(tx);
+      });
+    let out;
+    try {
+      out = await rewriteDesign(draft.body, {
+        agent: own,
+        model: (agent) => context.meter(opts.modelFor(agent), agent.name),
+        ...{ store: context.store, signal: context.signal },
+        onProgress: async (done, of) => {
+          await context.db.query("UPDATE draft_turns SET answer = $2::jsonb WHERE id = $1", [
+            turn.id,
+            secretJson({ done, of }),
+          ]);
+        },
+      });
+    } catch (error) {
+      if (!(error instanceof ModelRefused)) throw error;
+      await stopped(error.message);
+      return;
+    }
+    if (!out.ok) {
+      await stopped(out.problem, out.tokens);
+      return;
+    }
+    const { rewritten, by, model, tokens } = out;
+    const { texts, ...rewrite } = rewritten;
+    await context.finish({ status: "done" }, async (tx) => {
+      await forget(tx);
+      const { rows } = await tx.query<DraftRow>(
+        "SELECT * FROM solution_drafts WHERE id = $1 FOR UPDATE",
+        [draft.id],
+      );
+      // Thrown away, or changed under it, such as when something private was taken out.
+      if (rows[0]?.body !== draft.body) {
+        await fail(tx, turn.id, tokens);
+        return;
+      }
+      await keepRewrite(tx, draft.id, texts, rewrite);
+      await tx.query(
+        `UPDATE draft_turns SET status = 'done', answer = $2::jsonb, agent = $3, model = $4,
+                tokens = $5, ended_at = now() WHERE id = $1`,
+        [turn.id, secretJson({ wrote: Object.keys(texts), ask: null }), by, model, tokens],
+      );
+    });
+  }
 
   /** Writes the change that would settle a finding. The person puts it in, or doesn't. */
   async function fix(
@@ -159,10 +221,10 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
           standard: rule
             ? { name: rule.name, says: rule.text, meetsIt: rule.passes, doesNot: rule.fails }
             : "Not in use any more.",
-          document: draft.body,
+          document: fixedIn(draft),
           said: said || "Nothing yet.",
         },
-        output: fixSchema({ document: draft.body, said }),
+        output: fixSchema({ document: fixedIn(draft), said }),
       });
     } catch (error) {
       if (!(error instanceof ModelRefused)) throw error;
@@ -212,6 +274,10 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
       );
       const draft = found[0];
       if (!draft) return;
+      if (turn.rewrites) {
+        await restyle(turn, draft, job.id, context);
+        return;
+      }
       if (turn.finding) {
         await fix(turn, turn.finding, draft, job.orgId, context);
         return;

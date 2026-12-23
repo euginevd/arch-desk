@@ -543,3 +543,112 @@
 .draft-right svg {
   color: var(--good);
 }
+
+/* ---------- Their words beside Desk's ---------- */
+
+.draft-section header .draft-compare-open {
+  margin-left: auto;
+}
+
+.draft-section header .draft-compare-open + .link-button {
+  margin-left: 4px;
+}
+
+.draft-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.draft-compare section:first-child {
+  padding-right: 24px;
+  border-right: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+.draft-compare h3 {
+  margin: 0 0 8px;
+  color: var(--ink-3);
+  font: 600 var(--text-label) var(--font-body);
+}
+
+.draft-compare h4 {
+  margin: 10px 0 4px;
+  font: 600 var(--text-control) var(--font-body);
+}
+
+.draft-reading {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.draft-reading progress {
+  width: 120px;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--soft-2);
+  accent-color: var(--acc);
+}
+
+.draft-reading progress::-webkit-progress-bar {
+  border-radius: 3px;
+  background: var(--soft-2);
+}
+
+.draft-reading progress::-webkit-progress-value {
+  border-radius: 3px;
+  background: var(--acc);
+  transition: width 0.4s;
+}
+
+.draft-restyle {
+  align-self: flex-start;
+}
+
+.draft-correct {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius-inner);
+  cursor: pointer;
+}
+
+.draft-correct:has(:checked) {
+  border-color: var(--acc-edge);
+  background: var(--acc-tint);
+}
+
+.draft-correct input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--acc-d);
+}
+
+.draft-correct span {
+  font-weight: 600;
+}
+
+.draft-correct small {
+  display: block;
+  font-weight: 400;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+@media (width <= 900px) {
+  .draft-compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .draft-compare section:first-child {
+    padding: 0 0 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}

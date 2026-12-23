@@ -12,10 +12,14 @@ import { day } from "../../when";
 import { FindingButton } from "./AgentLanes";
 import { Comment, Write } from "./Comment";
 import { isOn, paint, type Picked, rangeOf } from "./comment-place";
+import { DesignOrigin } from "./DesignOrigin";
 import { Markdown } from "./Markdown";
 import { useComments } from "./use-comments";
 import { usePicked } from "./use-picked";
 import { agentLabel, list, type May, plural } from "./words";
+
+/** Says which template it's in, for the Word file's footer. It isn't part of the design. */
+const TEMPLATE_MARK = /^<!-- Template: .* -->\s*/m;
 
 export const sectionId = (id: string) => `design-${id}`;
 
@@ -66,7 +70,7 @@ const Section = memo(function Section({
     <div className={open ? "words open" : "words"} data-words={section.id}>
       {section.heading && <Heading>{section.heading}</Heading>}
       {section.text ? (
-        <Markdown text={section.text} quote={quote} />
+        <Markdown text={section.text.replace(TEMPLATE_MARK, "")} quote={quote} drawn />
       ) : (
         !section.heading && <p className="muted">Nothing here.</p>
       )}
@@ -220,6 +224,7 @@ export function DesignText({ page, open, onOpen, comments: given }: DesignTextPr
         {from(page)}
         {canStart && ". Select any words to comment on them."}
       </p>
+      <DesignOrigin page={page} />
       {resolved > 0 && (
         <p className="comments-resolved">
           <LinkButton

@@ -2,7 +2,7 @@ import { Worker } from "node:worker_threads";
 import { guideFromWord } from "./guide.ts";
 import type { DesignFile } from "./intake.ts";
 import { checkFile, Unsafe } from "./file-safety.ts";
-import { DESIGN_LIMITS, readDesignFile, Unreadable } from "./read-file.ts";
+import { DESIGN_LIMITS, readDesignFile, tooLong, Unreadable } from "./read-file.ts";
 import type { PdfAnswer, PdfLine } from "./pdf-words.ts";
 
 // A PDF as text, for the checks that call no model. The agents get the PDF itself as well, with its
@@ -58,7 +58,7 @@ const askThread = (bytes: Uint8Array) =>
 const WHY = {
   locked: "has a password on it. Save it without one and send it again",
   broken: "isn't a PDF that can be read. Export it again, or send it as Word or Markdown",
-  long: "is too long to review as one design. Send only the design itself",
+  long: "is too long to read as one design. Leave out what isn't about the design, and send it again",
 } as const;
 
 /** What it would do when someone opens it. */
@@ -133,9 +133,7 @@ async function readPdf(name: string, bytes: Uint8Array): Promise<DesignFile> {
     );
   }
   if (text.length > DESIGN_LIMITS.text) {
-    throw new Unreadable(
-      `${name} is too long to review as one design. Send only the design itself.`,
-    );
+    throw new Unreadable(tooLong(name, text.length));
   }
   return {
     name,

@@ -132,7 +132,10 @@ The screen to copy is `apps/dashboard/src/components/Copilot.tsx`, and decision 
 
 One document is required, the solution design. Anything that supports it is optional.
 
-- **Upload:** a PDF, Word or Markdown file. Plain code looks for passwords and personal details first, and nothing goes to the AI until the person takes them out or says it's a false alarm. Then the page shows only the sections that are missing.
+- **Upload:** a PDF, Word or Markdown file. Plain code looks for passwords and personal details first, and nothing goes to the AI until the person takes them out or says it's a false alarm. It can be in any layout.
+- **Rewrite:** Desk writes the document into the solution design template. Code cuts it into pieces, one agent says where each goes and another writes each section, so nothing goes missing without a word. A number or a name that isn't in the document is turned down. A diagram is carried over as it is. A document that follows the template already keeps every word, with no AI. If Desk can't do it, the document can still go as it is.
+- **What changed:** a list of what moved, what was reworded, what's missing and what was left out, with the reason. The person's own words show beside Desk's, and a part that was left out can go back in.
+- **Correct:** nothing is sent until the person says they've read it and it's correct. The audit log keeps who said so, when, and the fingerprint of that version. From then on it's the official design, and the file they uploaded stays attached as the original.
 - **Draft:** no document yet, so Desk asks one question at a time and writes it up. Each part says which of the person's words it came from, and they say if it's right. "Not known yet" is always an answer.
 - **Needed:** a summary, a diagram, the data and the systems. The rest can wait, and the architect is told what isn't known.
 - **To resolve:** after a review, one list of findings with the most serious first. Each says what the standard wants, what good looks like and who to check with. Desk writes the change into the design, and never makes up a fact: if one is missing, it asks. A finding can also go to a teammate, or be left as not known yet.
