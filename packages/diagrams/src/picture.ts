@@ -68,11 +68,15 @@ async function draw(job: PictureJob): Promise<PictureAnswer> {
 export const isPicture = (name: string) => /\.(png|jpe?g|svg)$/i.test(name);
 
 /** The lighter copy of a PNG, a JPEG or an SVG, as a PNG with nothing else in it. */
-export async function lighterCopy(name: string, bytes: Uint8Array): Promise<Picture> {
+export async function lighterCopy(
+  name: string,
+  bytes: Uint8Array,
+  side: number = PICTURE_LIMITS.side,
+): Promise<Picture> {
   const answer = await draw({
     is: /\.svg$/i.test(name) ? "svg" : "photo",
     bytes: Uint8Array.from(bytes),
-    most: PICTURE_LIMITS,
+    most: { ...PICTURE_LIMITS, side },
   });
   if (!answer.ok) throw new BadPicture(`${name} ${WHY[answer.why]}.`);
   return { png: answer.png, width: answer.width, height: answer.height };

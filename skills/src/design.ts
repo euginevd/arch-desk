@@ -13,8 +13,10 @@ import type { ReviewedDesign } from "@arch-desk/architecture";
 import { inProject, readPlain } from "./paths.ts";
 import { Refused } from "./say.ts";
 
+/** One with words in it. A picture has none, and only the web app can redraw one. */
 const isReadable = (name: string) =>
-  (DESIGN_FILE_TYPES as readonly string[]).includes(extname(name).toLowerCase());
+  (DESIGN_FILE_TYPES as readonly string[]).includes(extname(name).toLowerCase()) &&
+  !/\.(png|jpe?g)$/i.test(name);
 
 export interface FoundDesign {
   design: Omit<ReviewedDesign, "version">;

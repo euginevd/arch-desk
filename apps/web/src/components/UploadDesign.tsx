@@ -8,7 +8,7 @@ import "./UploadDesign.css";
 
 /** What the server can read, and the most it takes (packages/checks, read-file.ts). It checks too. */
 const DESIGN = ".pdf,.docx,.md,.txt";
-const SUPPORTING = `${DESIGN},.mmd,.drawio,.svg`;
+const SUPPORTING = `${DESIGN},.mmd,.drawio,.svg,.png,.jpg,.jpeg`;
 const MAX_FILES = 20;
 const MAX_BYTES = 10_000_000;
 
@@ -108,7 +108,8 @@ export function UploadDesign({ api, files = [], design, onClose }: UploadDesignP
           <Drop label="Supporting documents" accept={SUPPORTING} many quiet onFiles={add}>
             <Paperclip size={16} strokeWidth={1.75} aria-hidden="true" />
             <span>
-              Add supporting documents <small>Optional, such as a privacy assessment</small>
+              Add supporting documents{" "}
+              <small>Optional, such as a diagram or a privacy assessment</small>
             </span>
           </Drop>
           {others.length > 0 && (
