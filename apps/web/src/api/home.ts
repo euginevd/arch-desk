@@ -121,6 +121,7 @@ export const HomeSchema = z.object({
         .nullable(),
       inUse: z.object({ number: z.number(), publishedAt: z.string().nullable() }).nullable(),
       signIn: z.object({ failedToday: z.number() }),
+      backups: z.object({ checkedAt: z.string().nullable(), late: z.boolean() }),
       changes: z.array(
         z.object({
           id: z.number(),

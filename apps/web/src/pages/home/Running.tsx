@@ -167,7 +167,7 @@ interface Check {
 }
 
 /** Each part of the app, from what it last said about itself. */
-function healthOf({ engine, model, rules, inUse, speed, signIn, alerts }: Facts): Check[] {
+function healthOf({ engine, model, rules, inUse, speed, signIn, backups, alerts }: Facts): Check[] {
   const { drafts, needs } = speed;
   const up = engine.uptime.percent === null ? "" : `. Up ${String(engine.uptime.percent)}%`;
   return [
@@ -221,6 +221,15 @@ function healthOf({ engine, model, rules, inUse, speed, signIn, alerts }: Facts)
         : "None failed in the last day",
       ...(alerts.some((alert) => alert.kind === "sign-ins")
         ? { tone: "warn", says: "Look" }
+        : { tone: "good", says: "Working" }),
+    },
+    {
+      name: "Backups",
+      detail: backups.checkedAt
+        ? `Last one restored cleanly ${when(backups.checkedAt)}`
+        : "No daily backup has been tested yet",
+      ...(backups.late
+        ? { tone: "warn", says: backups.checkedAt ? "Late" : "None yet" }
         : { tone: "good", says: "Working" }),
     },
   ];

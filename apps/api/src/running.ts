@@ -21,6 +21,8 @@ const ENOUGH = 3;
 const DRAFT_MINUTES = 30;
 const CHANGES = 4;
 const DAY_MS = 86_400_000;
+/** The same 26 hours the backup container's own health check uses. */
+const BACKUP_LATE_MS = 26 * 3_600_000;
 /** In the audit log, but they change nothing. */
 const NOT_CHANGES = ["auth.sign_in", "auth.sign_in.refused", "desk.ask"];
 
@@ -48,6 +50,8 @@ export interface AdministratorHome {
   /** The version reviews use, or null when none is published. */
   inUse: { number: number; publishedAt: string | null } | null;
   signIn: { failedToday: number };
+  /** The newest daily backup that restored cleanly, or null before the first. */
+  backups: { checkedAt: string | null; late: boolean };
   changes: AuditEntry[];
 }
 
@@ -102,6 +106,12 @@ async function speedOf(db: Db, orgId: string): Promise<AdministratorHome["speed"
   };
 }
 
+/** The backup container writes this after each daily backup restores (deploy/container/backup). */
+async function lastBackup(db: Db): Promise<Date | null> {
+  const { rows } = await db.query<{ at: Date }>("SELECT checked_at AS at FROM backup_checks");
+  return rows[0]?.at ?? null;
+}
+
 export async function administratorHome(db: Db, orgId: string): Promise<AdministratorHome> {
   const [everyone, speed, up, engineUp, alerts, engine, choice, scores, connection, versions] =
     await Promise.all([
@@ -116,9 +126,10 @@ export async function administratorHome(db: Db, orgId: string): Promise<Administ
       rules(db).connection(orgId),
       rules(db).versions(orgId),
     ]);
-  const [failedToday, log] = await Promise.all([
+  const [failedToday, log, checkedAt] = await Promise.all([
     countFailedSignIns(db, orgId, new Date(Date.now() - DAY_MS)),
     auditPage(db, orgId, null, NOT_CHANGES),
+    lastBackup(db),
   ]);
   const agents = theFive();
   const scored = agents.flatMap(
@@ -150,6 +161,10 @@ export async function administratorHome(db: Db, orgId: string): Promise<Administ
     },
     inUse: inUse ? { number: inUse.number, publishedAt: inUse.publishedAt } : null,
     signIn: { failedToday },
+    backups: {
+      checkedAt: checkedAt?.toISOString() ?? null,
+      late: !checkedAt || Date.now() - checkedAt.getTime() > BACKUP_LATE_MS,
+    },
     changes: log.entries.slice(0, CHANGES),
   };
 }

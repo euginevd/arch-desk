@@ -209,11 +209,19 @@ describe("Home for the other roles", () => {
         rules: null,
         inUse: { number: 3, publishedAt: expect.any(String) as string },
         signIn: { failedToday: 0 },
+        backups: { checkedAt: null, late: true },
         // Counts and ids, never a design's words.
         changes: expect.any(Array) as unknown[],
       },
       justFinished: [],
     });
+
+    const backups = async () =>
+      (await app.call<Home>("p-jordan", "GET", "/home")).body.administrator?.backups;
+    await db.query("INSERT INTO backup_checks (name) VALUES ('2026-12-23T160000Z-daily')");
+    expect(await backups()).toMatchObject({ checkedAt: expect.any(String) as string, late: false });
+    await db.query("UPDATE backup_checks SET checked_at = now() - interval '27 hours'");
+    expect(await backups()).toMatchObject({ late: true });
   });
 });
 

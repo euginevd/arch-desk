@@ -375,7 +375,7 @@ describe("the wrong person signs", () => {
   it("can't be made to sign from another website", async () => {
     const { decision } = await drafted();
     const token = await app.session("p-alex");
-    for (const type of ["text/plain", "application/x-www-form-urlencoded"]) {
+    for (const type of ["text/plain", "application/x-www-form-urlencoded", "application/json"]) {
       const sent = await app.send(`/decisions/${decision}/decide`, {
         token,
         body: { ...signed, revision: 1 },

@@ -550,6 +550,7 @@ describe("someone who's already here", () => {
 
   it("always leaves an administrator with a passkey", async () => {
     // Another administrator, with a work login, isn't enough.
+    await db.query("DELETE FROM person_roles WHERE person_id = 'p-casey'");
     setRoles(NOOR, ["administrator"]);
     const noor = browser();
     await noor.signIn(NOOR);

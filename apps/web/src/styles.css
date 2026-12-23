@@ -588,6 +588,20 @@
     padding: 22px 30px 20px;
   }
 
+  .demo-user,
+  .demo ul {
+    margin-bottom: 8px;
+  }
+
+  .button + .demo-title {
+    margin-top: 10px;
+  }
+
+  .demo ul {
+    gap: 5px;
+    margin-block: 6px 0;
+  }
+
   .workspace:has(.signin) {
     padding-block: 14px 20px;
   }

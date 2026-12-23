@@ -248,6 +248,7 @@ describe("an administrator's Home", () => {
     rules: { repo: "acme/rules", branch: "main", lastSyncedAt: daysAgo(1) },
     inUse: { number: 2, publishedAt: daysAgo(1) },
     signIn: { failedToday: 0 },
+    backups: { checkedAt: daysAgo(1), late: false },
     changes: [
       { id: 2, at: daysAgo(1), by: "Mei Tanaka", what: "Published version 2" },
       { id: 1, at: daysAgo(1), by: null, what: "Started" },
@@ -277,6 +278,7 @@ describe("an administrator's Home", () => {
       "AI modelHaikuAccuracy tested",
       expect.stringMatching(/^Rules connectionLast synced .+\. Version 2 in useConnected$/),
       "Sign-inNone failed in the last dayWorking",
+      expect.stringMatching(/^BackupsLast one restored cleanly .+Working$/),
     ]);
     expect(screen.getByText("Published version 2")).toBeVisible();
     expect(screen.getByText(/^arch-desk, /)).toBeVisible();
@@ -299,6 +301,7 @@ describe("an administrator's Home", () => {
         model: { names: ["Haiku"], tested: false, untested: ["Haiku", "Sonnet"] },
         rules: null,
         inUse: null,
+        backups: { checkedAt: null, late: true },
         changes: [],
       },
     });
@@ -322,6 +325,7 @@ describe("an administrator's Home", () => {
       "AI modelHaikuNot tested",
       "Rules connectionNo repo yetNot connected",
       "Sign-inNone failed in the last dayWorking",
+      "BackupsNo daily backup has been tested yetNone yet",
     ]);
     expect(screen.getByText("No changes yet.")).toBeVisible();
   });

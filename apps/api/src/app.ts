@@ -82,6 +82,16 @@ export function createApp(
   );
   // A state-changing request must come from the web app's own origin.
   app.use("/api/*", csrf({ origin: config.WEB_ORIGINS }));
+  // The check above only covers what a form can send. This one covers the rest, such as a delete. A
+  // call with no Origin isn't from a browser, so there's no signed-in person's cookie to borrow.
+  app.use("/api/*", async (c, next) => {
+    const origin = c.req.header("Origin");
+    const changes = !["GET", "HEAD", "OPTIONS"].includes(c.req.method);
+    if (changes && origin && !config.WEB_ORIGINS.includes(origin)) {
+      return c.json({ error: "That request came from another site." }, 403);
+    }
+    await next();
+  });
   // Nothing the API returns is cached: it's all about one signed-in person.
   app.use("/api/*", async (c, next) => {
     await next();

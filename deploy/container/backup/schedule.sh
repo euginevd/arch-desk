@@ -21,6 +21,7 @@ while true; do
     started=$(date -u +%s)
     if bash /desk/run.sh now daily && bash /desk/run.sh test; then
       echo "$started" > /backups/.last-daily
+      bash /desk/run.sh record || echo "The administrator's Home won't show this backup." >&2
     else
       echo "The daily backup failed. It's tried again in 10 minutes." >&2
       rest 600

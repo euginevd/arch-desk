@@ -4,7 +4,7 @@ set -euo pipefail
 command=${1:-help}
 shift || true
 case "$command" in
-  setup | keys | now | before-upgrade | schedule | list | test | restore)
+  setup | keys | now | before-upgrade | schedule | list | test | restore | record)
     # shellcheck disable=SC1090
     source "/desk/$command.sh"
     ;;
