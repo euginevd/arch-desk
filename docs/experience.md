@@ -142,7 +142,7 @@ One page takes a design from start to signature:
 
 The web app copies the design of travel-claims, from docs/design-system.md in [its repo](https://github.com/euginevd/travel-claims). Only the logo and the colours change.
 
-The logo is the Doorway ([4.2](#42-logo)). *Proposed:* the assistant has its own mark, five dots in an arch, as drawn in the mock-up.
+The logo is the Doorway ([4.2](#42-logo)). The assistant has its own mark, a spiral stair seen from above: five steps for the AI architects around a white dot for the person. It replaces the five dots drawn in the mock-up. The steps light up once when the mark appears, a slow glow passes up them while the assistant is thinking, and the whole stair breathes while a page is loading. Nothing in it spins. It stays still for anyone who has asked for less motion.
 
 ### 4.1 Mock-up
 
