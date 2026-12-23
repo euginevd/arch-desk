@@ -42,7 +42,7 @@ const SIGNS: readonly Sign[] = [
     by: "domain-architect",
     bad: /\b(evidence|photo|record|data)s?\b[^.]*\b(stays?|kept|stored?|saved)\b[^.]*/i,
     answered: /\b(store|data|records?|evidence)\b[^.]*\b(owned by|owner is|owns)\b|\bowns the\b/i,
-    rule: /own(ed|er)/i,
+    rule: /\bdata\b.*\bowner\b|\bowns?\b.*\bdata\b/i,
     finding: {
       title: "Nobody owns the stored data",
       where: "Data",
@@ -55,7 +55,7 @@ const SIGNS: readonly Sign[] = [
     by: "security-architect",
     bad: /\b(as (they were )?typed|free text|as written by)\b/i,
     answered: /\b(treated|marked|handled) as data\b/i,
-    rule: /input is data|instruction|inject|untrusted/i,
+    rule: /input is data|instruction/i,
     finding: {
       title: "Words from outside could steer the agents",
       where: "Data",
@@ -67,7 +67,7 @@ const SIGNS: readonly Sign[] = [
   {
     by: "solution-architect",
     bad: /\bevery (minute|few seconds|second|\d+ (seconds|minutes))\b/i,
-    rule: /events|approved interface/i,
+    rule: /\bevents\b/i,
     finding: {
       title: "One system keeps asking another for news",
       where: "Systems",
