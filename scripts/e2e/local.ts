@@ -13,11 +13,11 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as t from "@arch-desk/assurance/testing";
 import { serve } from "@hono/node-server";
-import { createApp, sealerFrom } from "../../apps/api/src/app.ts";
+import { createApp } from "../../apps/api/src/app.ts";
 import { loadConfig } from "../../apps/api/src/config.ts";
+import { sealerFrom } from "../../apps/api/src/crypto.ts";
 import { githubApp } from "../../apps/api/src/github.ts";
 import { preparer } from "../../apps/api/src/prepare.ts";
-import { reviews } from "../../apps/api/src/reviews.ts";
 import { createRunner } from "../../apps/api/src/runner.ts";
 import { systems } from "../../apps/api/src/systems.ts";
 import { fakeGitHub, testDb } from "../../apps/api/src/testing.ts";
@@ -91,7 +91,7 @@ for (let run = 1; run <= RUNS; run++) {
   const db = await testDb();
   const github = githubApp({ ...gh, slug: "arcvault-desk" });
   const runner = createRunner({
-    data: reviews(db),
+    db,
     model: t.scriptedModel(SCRIPT),
     prepare: preparer({
       systems: systems(db),

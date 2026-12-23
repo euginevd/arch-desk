@@ -37,3 +37,7 @@ export function sealer(secret: string): Sealer {
     },
   };
 }
+
+/** The sealer from the settings, or null without a key: endpoints can't be added or tested. */
+export const sealerFrom = (config: { ENDPOINT_KEY?: string }): Sealer | null =>
+  config.ENDPOINT_KEY ? sealer(config.ENDPOINT_KEY) : null;

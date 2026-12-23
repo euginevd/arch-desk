@@ -51,6 +51,27 @@ export async function testDb(): Promise<Db> {
 }
 let saved: Promise<Blob> | undefined;
 
+/**
+ * The same database, until it's cut. After that every query fails, so whatever was using it can
+ * neither save nor clean up: what a killed worker leaves behind.
+ */
+export function cuttable(db: Db): { db: Db; cut: () => void } {
+  let gone = false;
+  const alive = <T>(work: () => Promise<T>) =>
+    gone ? Promise.reject(new Error("The connection was cut.")) : work();
+  return {
+    db: {
+      query: (sql, params) => alive(() => db.query(sql, params)),
+      exec: (sql) => alive(() => db.exec(sql)),
+      transaction: (work) => alive(() => db.transaction(work)),
+      close: () => Promise.resolve(),
+    },
+    cut: () => {
+      gone = true;
+    },
+  };
+}
+
 /** A repository the fake GitHub serves. */
 export interface FakeRepo {
   /** The app's installation on it, or null when the app isn't installed. */

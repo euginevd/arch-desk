@@ -3,3 +3,4 @@ export * from "./card.ts";
 export * from "./model.ts";
 export * from "./repo.ts";
 export * from "./rules/index.ts";
+export * from "./workflow.ts";

@@ -31,6 +31,7 @@ export default defineConfig({
       node("schemas", "packages/schemas"),
       node("assurance", "teams/assurance"),
       node("api", "apps/api"),
+      node("worker", "apps/worker"),
       screens("ui", "packages/ui"),
       screens("web", "apps/web"),
     ],

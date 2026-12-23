@@ -61,7 +61,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### Secrets leak
 
-- The model key and the GitHub App key live in `.env` (gitignored) and the host's secret store. `.env.example` has the names with empty values.
+- The model key and the GitHub App key live in `.env` (gitignored) and the host's secret store. In Docker only the engine's container gets the model key, and it opens no port (`deploy/container/compose.yml`). `.env.example` has the names with empty values.
 - Each endpoint's test token is sealed at rest with AES-256-GCM, bound to its system so a copied token won't open elsewhere (`apps/api/src/crypto.ts`).
 - The test token is read in one place, the `Authorization` header to the target (`teams/assurance/src/client.ts`). Prompts and the trace don't carry it.
 

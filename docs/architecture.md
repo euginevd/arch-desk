@@ -59,7 +59,7 @@ The rest of this page is *proposed*, apart from what's in [Decisions 1](decision
 | --- | --- | --- |
 | Web app | Everything people see in a browser | Built for go-live reviews |
 | Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is new |
-| Review engine | Runs each review step by step, and saves as it goes | Built, but it expects an AI system |
+| Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, but it expects an AI system |
 | Checks | The plain code checks, starting at intake | Built for go-live reviews |
 | Teams | The agents, with a switch for each add-on team | The switches, and six old agents to reshape ([Plan](../PLAN.md)) |
 | Skills | Package the agents and checks for a coding agent | New |
@@ -68,7 +68,7 @@ The rest of this page is *proposed*, apart from what's in [Decisions 1](decision
 How they connect:
 
 - The web app talks only to the server.
-- The server puts a review in a queue, and the engine picks it up. It runs in the background, so people can close the browser and come back.
+- The server puts a review in a queue, and the engine picks it up. It runs in the background, so people can close the browser and come back. That's today's.
 - The engine gives each agent only the tools named in its own file.
 - Skills use the agents and checks directly, with no server.
 
@@ -199,7 +199,7 @@ The organisation picks its own cloud, and arch-desk doesn't recommend one. The r
 
 - **Anywhere else:** Kubernetes or another container service works too, without a reference setup.
 - **What stays on:** the database and the engine, because reviews run in the background and the engine keeps watching the queue. The web app and server can switch off when nobody's using them, where the cloud allows it.
-- **The engine:** today it runs inside the server and takes one review at a time. It gets its own container, so reviews can run side by side.
+- **The engine:** it has its own container today, and runs up to 10 reviews side by side. Two engines can share the queue, because each review is held by one engine at a time. Only the engine has the AI model's key. The server starts a review only while an engine with a key is running.
 - **Functions:** AWS Lambda and the like don't suit it, because they don't stay on.
 
 ## 8. Requirements

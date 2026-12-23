@@ -1,0 +1,17 @@
+{
+  "name": "@arch-desk/worker",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The review engine: takes jobs from the queue and runs them side by side.",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=../../.env src/main.ts",
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@arch-desk/api": "*",
+    "@arch-desk/assurance": "*",
+    "@arch-desk/engine": "*",
+    "zod": "4.6.7"
+  }
+}

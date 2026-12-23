@@ -1,6 +1,10 @@
 import type { Db } from "./db.ts";
+import { cancel, enqueue } from "./jobs.ts";
 
 // Reads and writes for reviews and their events: what the desk routes and the job runner use.
+
+/** The kind of job a go-live review queues, one for each phase. The review's id is its ref. */
+export const GO_LIVE_REVIEW = "go-live-review";
 
 /** Where a review is. queued and running are active: a system has at most one active review. */
 export type ReviewStatus =
@@ -350,6 +354,7 @@ export function reviews(db: Db) {
           );
           const row = rows[0];
           if (!row) throw new Error("The review wasn't saved");
+          await enqueue(tx, { orgId: row.org_id, kind: GO_LIVE_REVIEW, ref: row.id });
           await tx.query(
             `INSERT INTO audit_log (actor_id, org_id, action, detail)
              VALUES ($1, $2, 'review.start', $3::jsonb)`,
@@ -425,31 +430,73 @@ export function reviews(db: Db) {
       }));
     },
 
-    /** The runner takes the oldest queued review, so two runners never take the same one. */
-    async claimNext(): Promise<Review | null> {
-      const { rows } = await db.query<ReviewRow>(
-        `UPDATE reviews SET status = 'running', started_at = COALESCE(started_at, now()), updated_at = now()
-          WHERE id = (SELECT id FROM reviews WHERE status = 'queued'
-                       ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-          RETURNING *`,
-      );
-      const row = rows[0];
-      return row ? toReview(row) : null;
+    /**
+     * A phase starts, or starts again after its engine stopped partway. Then what the unfinished
+     * try saved is cleared first, so no step is there twice. Earlier phases aren't touched. null
+     * when the review was stopped before this.
+     */
+    async begin(id: string, model: string | null = null): Promise<Review | null> {
+      return db.transaction(async (tx) => {
+        const { rows } = await tx.query<ReviewRow>(
+          `UPDATE reviews SET status = 'running', model = COALESCE($2, model),
+                  started_at = COALESCE(started_at, now()), updated_at = now()
+            WHERE id = $1 AND status IN ('queued', 'running') RETURNING *`,
+          [id, model],
+        );
+        const row = rows[0];
+        if (!row) return null;
+        const review = toReview(row);
+        const { rows: states } = await tx.query<{ seq: number; status: string }>(
+          `SELECT seq, data->>'status' AS status FROM review_events
+            WHERE review_id = $1 AND kind = 'status' ORDER BY seq DESC LIMIT 1`,
+          [id],
+        );
+        // Every phase ends with a status of its own, so one that says running never finished.
+        const cut = states[0]?.status === "running" ? states[0].seq : null;
+        await reviews(tx).addEvent(
+          review,
+          "status",
+          cut === null
+            ? { status: "running" }
+            : {
+                status: "running",
+                reason: "The engine stopped partway, so this phase started again.",
+                // For a browser that already shows the cleared events.
+                clearedAfter: cut,
+              },
+        );
+        if (cut !== null) {
+          // Added first and cleared second: numbers are never used twice, so a stream that is
+          // following along misses nothing.
+          await tx.query(
+            `DELETE FROM review_events WHERE review_id = $1 AND seq > $2
+                AND seq < (SELECT max(seq) FROM review_events WHERE review_id = $1)`,
+            [id, cut],
+          );
+        }
+        return review;
+      });
     },
 
-    /** The stop button. A queued or waiting review stops at once; a running one when the runner sees it. */
+    /**
+     * The stop button. A queued or waiting review stops at once, and so does one whose engine has
+     * gone. A running one stops when the runner sees it.
+     */
     async requestStop(review: Review, byId: string): Promise<void> {
       await db.transaction(async (tx) => {
+        const idle = await cancel(tx, { kind: GO_LIVE_REVIEW, ref: review.id }, { onlyIdle: true });
         await tx.query(
           `UPDATE reviews SET stop_requested = true, updated_at = now(),
-                  status = CASE WHEN status = 'running' THEN status ELSE 'stopped' END,
+                  status = CASE WHEN status = 'running' AND NOT $2::boolean THEN status
+                    ELSE 'stopped' END,
                   reason = CASE status
                     WHEN 'queued' THEN 'Stopped from the desk before it started.'
                     WHEN 'waiting_for_plan' THEN 'Stopped from the desk before the tests.'
-                    ELSE reason END,
-                  finished_at = CASE WHEN status = 'running' THEN finished_at ELSE now() END
+                    ELSE CASE WHEN $2::boolean THEN 'Stopped from the desk.' ELSE reason END END,
+                  finished_at = CASE WHEN status = 'running' AND NOT $2::boolean THEN finished_at
+                    ELSE now() END
             WHERE id = $1 AND status IN ('queued', 'running', 'waiting_for_plan')`,
-          [review.id],
+          [review.id, idle],
         );
         await tx.query(
           `INSERT INTO audit_log (actor_id, org_id, action, detail)
@@ -569,12 +616,14 @@ export function reviews(db: Db) {
     /** The architect accepts the plan: the review queues again for its test phase. Logged. */
     async acceptPlan(review: Review, plan: unknown, byId: string): Promise<void> {
       await db.transaction(async (tx) => {
-        await tx.query(
+        const { rows } = await tx.query(
           `UPDATE reviews SET phase = 'test', status = 'queued', test_plan = $2::jsonb,
                   stop_requested = false, updated_at = now()
-            WHERE id = $1 AND status = 'waiting_for_plan'`,
+            WHERE id = $1 AND status = 'waiting_for_plan' RETURNING id`,
           [review.id, JSON.stringify(plan)],
         );
+        if (!rows.length) return;
+        await enqueue(tx, { orgId: review.orgId, kind: GO_LIVE_REVIEW, ref: review.id });
         await tx.query(
           `INSERT INTO audit_log (actor_id, org_id, action, detail)
            VALUES ($1, $2, 'review.plan.accept', $3::jsonb)`,
@@ -691,6 +740,7 @@ export function reviews(db: Db) {
           [review.id, phase, JSON.stringify({ all: detail.all === true })],
         );
         if (!rows.length) return false;
+        await enqueue(tx, { orgId: review.orgId, kind: GO_LIVE_REVIEW, ref: review.id });
         await tx.query(
           `INSERT INTO audit_log (actor_id, org_id, action, detail)
            VALUES ($1, $2, $3, $4::jsonb)`,
@@ -1125,20 +1175,14 @@ export function reviews(db: Db) {
       });
     },
 
-    /** At start: a review left running by a stopped API can't carry on, so it fails, saying why. */
-    async recover(): Promise<number> {
-      const { rows } = await db.query<{ id: string; org_id: string }>(
-        `UPDATE reviews SET status = 'failed', reason = 'The API restarted while the review ran.',
-                finished_at = now(), updated_at = now()
-          WHERE status = 'running' RETURNING id, org_id`,
+    /** The review can't go on. It fails with a reason, and what earlier phases saved stays. */
+    async fail(review: { id: string; orgId: string }, reason: string): Promise<void> {
+      const { rows } = await db.query(
+        `UPDATE reviews SET status = 'failed', reason = $2, finished_at = now(), updated_at = now()
+          WHERE id = $1 AND status IN ('queued', 'running') RETURNING id`,
+        [review.id, reason],
       );
-      for (const row of rows) {
-        await addEvent({ id: row.id, orgId: row.org_id }, "status", {
-          status: "failed",
-          reason: "The API restarted while the review ran.",
-        });
-      }
-      return rows.length;
+      if (rows.length) await addEvent(review, "status", { status: "failed", reason });
     },
   };
 }

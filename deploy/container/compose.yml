@@ -37,9 +37,6 @@ services:
       WEB_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
       # Plain http on localhost: the browser won't keep a Secure cookie there in every browser.
       COOKIE_SECURE: "false"
-      # The reviewer's model. Without a key the desk says reviews can't start yet.
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}
       # Seals each test endpoint's token. Without it, endpoints can't be added.
       ENDPOINT_KEY: ${ENDPOINT_KEY:-}
       # The ArcVault desk GitHub App, which reads a connected repository, read only.
@@ -50,6 +47,32 @@ services:
       postgres: { condition: service_healthy }
     ports:
       - "127.0.0.1:8100:8100"
+
+  # The review engine: takes jobs from the queue and runs them side by side. It opens no port. The
+  # model key is here and nowhere else.
+  worker:
+    build:
+      context: ../..
+      dockerfile: apps/worker/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      # Without a key, reviews can't start and the desk says why.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-10}
+      # Opens each test endpoint's token.
+      ENDPOINT_KEY: ${ENDPOINT_KEY:-}
+      # Reads a connected repository, read only.
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
+      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-arcvault-desk}
+    # The API migrates the database, so the queue is there once it's healthy.
+    depends_on:
+      api: { condition: service_healthy }
+    # After a crash it starts again and carries on from the last saved step.
+    restart: on-failure
+    # Longer than WORKER_GRACE_SECONDS, so work that can't finish is handed back first.
+    stop_grace_period: 60s
 
   # The web app: the customer console at /app and the architect desk at /desk.
   web:

@@ -1,0 +1,59 @@
+import { DEFAULT_BUDGETS } from "@arch-desk/assurance";
+import { DEFAULT_MODEL } from "@arch-desk/engine";
+import { z } from "zod";
+
+// Everything the engine reads from its environment, checked once at start. It has no session keys
+// and no web origins: nobody signs in here, and it serves nothing.
+
+// An empty value (as docker compose passes an unset variable) counts as not set.
+const optional = z
+  .string()
+  .optional()
+  .transform((value) => value || undefined);
+
+const EnvSchema = z
+  .object({
+    DATABASE_URL: z.string().startsWith("postgres", "DATABASE_URL must be a postgres:// address"),
+    // The reviewer's model. Without a key reviews wait in the queue, and the desk says why.
+    ANTHROPIC_API_KEY: optional,
+    // Only when the key is scoped to a workspace.
+    ANTHROPIC_WORKSPACE_ID: optional,
+    REVIEW_MODEL: z.string().min(1).default(DEFAULT_MODEL),
+    // Input plus output tokens one review may use before it is stopped.
+    REVIEW_MAX_TOKENS: z.coerce.number().int().positive().default(DEFAULT_BUDGETS.maxTokens),
+    // Reviews at once.
+    WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(100).default(10),
+    // How long running work gets to finish when the container stops. After that it's handed to
+    // another worker. Keep it under the time Docker waits before it kills the container.
+    WORKER_GRACE_SECONDS: z.coerce.number().int().min(0).default(50),
+    // Opens each test endpoint's token. The same key the server seals them with.
+    ENDPOINT_KEY: optional.pipe(
+      z.string().min(32, "ENDPOINT_KEY must be at least 32 characters").optional(),
+    ),
+    // The GitHub App, which reads a connected repository.
+    GITHUB_APP_ID: optional.pipe(z.string().regex(/^\d+$/, "GITHUB_APP_ID is a number").optional()),
+    GITHUB_APP_PRIVATE_KEY: optional,
+    GITHUB_APP_SLUG: z
+      .string()
+      .regex(/^[a-z0-9-]+$/)
+      .default("arcvault-desk"),
+    // Only for tests, or GitHub Enterprise.
+    GITHUB_API_URL: optional.pipe(z.url().optional()),
+  })
+  .refine((env) => !env.GITHUB_APP_ID === !env.GITHUB_APP_PRIVATE_KEY, {
+    message: "Set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY together, or neither",
+    path: ["GITHUB_APP_PRIVATE_KEY"],
+  });
+
+export type WorkerConfig = z.infer<typeof EnvSchema>;
+
+export function loadConfig(env: Record<string, string | undefined>): WorkerConfig {
+  const parsed = EnvSchema.safeParse(env);
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map(
+      (issue) => `${issue.path.join(".")}: ${issue.message}`,
+    );
+    throw new Error(`The engine's settings are wrong:\n- ${problems.join("\n- ")}`);
+  }
+  return parsed.data;
+}

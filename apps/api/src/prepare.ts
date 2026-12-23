@@ -40,7 +40,7 @@ export function preparer(deps: {
         throw new Refused(`The endpoint's test profile isn't one this method knows.`);
       }
       if (!deps.sealer)
-        throw new Refused("The API has no ENDPOINT_KEY to open the endpoint's token.");
+        throw new Refused("The engine has no ENDPOINT_KEY to open the endpoint's token.");
       target = buildTarget({
         name: `${PROFILES[endpoint.profile].name} at ${new URL(endpoint.baseUrl).host}`,
         baseUrl: endpoint.baseUrl,
@@ -54,7 +54,7 @@ export function preparer(deps: {
       if (sources.repo?.fullName !== review.repoFullName) {
         throw new Refused("The repository was disconnected after the review was queued.");
       }
-      if (!deps.github) throw new Refused("The API isn't set up for GitHub yet.");
+      if (!deps.github) throw new Refused("The engine isn't set up for GitHub yet.");
       try {
         repo = await deps.github.scope(
           sources.repo.fullName,

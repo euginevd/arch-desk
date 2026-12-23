@@ -11,7 +11,7 @@ Agents check a design the way an architecture team would and draft the decision.
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
 [![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](teams/assurance)<br>
-[![Tests](https://img.shields.io/badge/tests-352%20passing-2EA44F)](#engineering-assurance)
+[![Tests](https://img.shields.io/badge/tests-428%20passing-2EA44F)](#engineering-assurance)
 [![End to end](https://img.shields.io/badge/end%20to%20end-every%20pull%20request-0B6B74)](.github/workflows/ci.yml)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
@@ -73,7 +73,7 @@ If testing shows the design was wrong, the system doesn't go live and the design
 | --- | --- | --- |
 | Web app | Everything people see in a browser | Built for go-live reviews |
 | Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is planned |
-| Review engine | Runs each review step by step, and saves as it goes | Built, but it expects an AI system |
+| Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, but it expects an AI system |
 | Checks | Plain code checks, starting at intake | Built for go-live reviews |
 | Teams | The agents, with a switch for each add-on team | The switches, and six agents for the go-live review |
 | Skills | Package the agents and checks for a coding agent | Planned |
@@ -221,7 +221,7 @@ Three kinds of evidence are kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->352<!-- /count --> tests pass on every change: <!-- count:engine -->135<!-- /count --> in the engine and the teams, <!-- count:api -->83<!-- /count --> in the API and <!-- count:web -->134<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->428<!-- /count --> tests pass on every change: <!-- count:engine -->194<!-- /count --> in the engine and the teams, <!-- count:api -->99<!-- /count --> in the API and <!-- count:web -->135<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request. It says nothing about how good a real model is |
 | Full run, real model | The agents find a real system's planted gap | Built and run by hand. No result recorded yet |
 
@@ -319,6 +319,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | Folder or document | What it holds |
 | --- | --- |
 | [`apps/api/`](apps/api/) | The server: sign-in, reviews and records, with the numbered database changes |
+| [`apps/worker/`](apps/worker/) | The review engine's own container. It takes reviews from the queue and runs them side by side |
 | [`apps/web/`](apps/web/) | The web app |
 | [`apps/home/`](apps/home/) | The project page |
 | [`packages/engine/`](packages/engine/) | The core every team shares |
