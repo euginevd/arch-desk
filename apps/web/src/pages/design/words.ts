@@ -1,4 +1,3 @@
-import type { Tone } from "@arch-desk/ui";
 import type { DesignFinding, DesignPart, Me, ReviewedDesign } from "../../api";
 import { inWords } from "../../review-words";
 import { when } from "../../when";
@@ -171,15 +170,6 @@ export function headline(page: ReviewedDesign, may: May): Headline {
   }
 }
 
-/** How far it's got, for the row of steps. */
-export function progress(page: ReviewedDesign): { steps: string[]; current: number } {
-  const steps = ["Intake", "Architects", "Signed"];
-  const status = page.review?.status;
-  const current =
-    !status || status === "sent-back" ? 0 : status === "drafted" ? 2 : status === "signed" ? 3 : 1;
-  return { steps, current };
-}
-
 /** Whether two are the same problem, before and after the chief reviewer gave it its number. */
 export const sameFinding = (a: DesignFinding, b: DesignFinding) =>
   a.id === b.id ||
@@ -193,31 +183,21 @@ export function dateBox(daysOn = 0): string {
   return `${String(date.getFullYear())}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
-/** Where it is now, and who has it next. The header says both. */
-export function now(page: ReviewedDesign, may: May): { tone: Tone; says: string; next: string } {
-  const { review, missing } = page;
+/** Who has it next. The badge beside it says where it is. */
+export function next(page: ReviewedDesign, may: May): string {
   const team = may.own ? "You" : page.team.name;
   const signer = may.carryOn || may.decide ? "You" : "A named architect";
-  switch (review?.status) {
-    case undefined:
-      return missing.length
-        ? { tone: "bad", says: "Needs more", next: team }
-        : { tone: "neutral", says: "Waiting", next: "A rules owner" };
-    case "queued":
-      return { tone: "info", says: "In line", next: "The AI reviewers" };
-    case "running":
-      return { tone: "info", says: "In review", next: "The AI reviewers" };
-    case "stopped":
-      return { tone: "bad", says: "Stopped", next: signer };
-    case "drafted":
-      return may.decide
-        ? { tone: "warn", says: "Ready to sign", next: signer }
-        : { tone: "warn", says: "To be signed", next: signer };
-    case "sent-back":
-      return { tone: "warn", says: "Sent back", next: team };
-    case "signed":
-      return { tone: "good", says: "Signed", next: "Nobody" };
-  }
+  return {
+    incomplete: team,
+    waiting: "A rules owner",
+    queued: "The AI reviewers",
+    reviewing: "The AI reviewers",
+    stopped: signer,
+    findings: may.decide ? "You" : team,
+    decision: signer,
+    changes: team,
+    signed: "Nobody",
+  }[page.status.key];
 }
 
 /** Open ones first, then the most serious. */

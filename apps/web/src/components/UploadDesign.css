@@ -120,80 +120,6 @@
   accent-color: var(--acc-d);
 }
 
-.submit-add {
-  display: grid;
-  gap: 6px;
-  margin-top: 10px;
-  padding-left: 18px;
-  list-style: disc;
-  color: var(--ink-2);
-  font-size: var(--text-control);
-}
-
-/* What happens next: four steps down a line. */
-.submit-next {
-  display: grid;
-  margin-top: 18px;
-}
-
-.submit-next li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  gap: 13px;
-  padding-bottom: 18px;
-}
-
-.submit-next li:last-child {
-  padding-bottom: 4px;
-}
-
-.submit-next li:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  top: 34px;
-  bottom: 0;
-  left: 16px;
-  width: 2px;
-  background: var(--soft-2);
-}
-
-.submit-dot {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--soft);
-  color: var(--ink-2);
-}
-
-.submit-next .done .submit-dot {
-  background: var(--good-tint);
-  color: var(--good);
-}
-
-.submit-next b {
-  display: block;
-  font-weight: 500;
-}
-
-.submit-next small {
-  color: var(--ink-2);
-  font-size: var(--text-label);
-}
-
-.submit-agents {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.submit-agents .agent-icon {
-  width: 28px;
-  height: 28px;
-}
-
 .upload-checking {
   display: grid;
   justify-items: center;
@@ -214,4 +140,27 @@
 .upload-checking small {
   color: var(--ink-2);
   font-size: var(--text-label);
+}
+
+.upload-same {
+  display: grid;
+  gap: 6px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.upload-same b {
+  font-weight: 600;
+}
+
+.upload-same p {
+  color: var(--ink-2);
+}
+
+.upload-same span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
 }

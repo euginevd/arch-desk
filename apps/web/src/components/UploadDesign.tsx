@@ -1,4 +1,4 @@
-import { AssistantMark, Button, Dialog, ErrorNotice } from "@arch-desk/ui";
+import { AssistantMark, Button, ButtonLink, Dialog, ErrorNotice } from "@arch-desk/ui";
 import { CloudUpload } from "lucide-react";
 import {
   type DragEvent,
@@ -9,9 +9,10 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Draft, DraftsApi } from "../api";
+import type { Draft, DraftRow, DraftsApi } from "../api";
 import { href } from "../route";
 import { useChange } from "../use-loaded";
+import { day } from "../when";
 import "./UploadDesign.css";
 
 /** What the server can read, and the most it takes (packages/checks, read-file.ts). It checks too. */
@@ -33,7 +34,7 @@ export function nameFrom(file: File | undefined): string {
 }
 
 interface UploadDesignProps {
-  api: Pick<DraftsApi, "start">;
+  api: Pick<DraftsApi, "start" | "list">;
   /** Files that were dropped in. The first one is the solution design. */
   files?: readonly File[] | undefined;
   /** The design it's the next version of. */
@@ -45,9 +46,11 @@ interface UploadDesignProps {
 export function UploadDesign({ api, files = [], design, onClose }: UploadDesignProps) {
   const [main, setMain] = useState<File | null>(null);
   const { busy, error, run, setError } = useChange();
+  /** A draft they already have with this name, and what they just picked. */
+  const [same, setSame] = useState<{ draft: DraftRow; files: readonly File[] } | null>(null);
 
   /** Anything dropped in with the design goes with it. */
-  async function check([first, ...others]: readonly File[]) {
+  async function check([first, ...others]: readonly File[], anew = false) {
     if (!first || busy) return;
     const all = [first, ...others.filter((file) => file.name !== first.name)];
     setMain(first);
@@ -60,9 +63,19 @@ export function UploadDesign({ api, files = [], design, onClose }: UploadDesignP
       return;
     }
     await run(async () => {
+      const name = nameFrom(first);
+      if (!design && !anew && name) {
+        const draft = (await api.list()).find(
+          (each) => !each.of && !each.by && each.name.toLowerCase() === name.toLowerCase(),
+        );
+        if (draft) {
+          setSame({ draft, files: all });
+          return;
+        }
+      }
       const draft: Draft = await api.start({
         files: all,
-        ...(design ? { design: design.id } : { name: nameFrom(first) }),
+        ...(design ? { design: design.id } : { name }),
       });
       window.location.assign(href("requester", "draft", draft.id));
     });
@@ -77,7 +90,7 @@ export function UploadDesign({ api, files = [], design, onClose }: UploadDesignP
   useEffect(() => {
     start();
   }, []);
-  const checking = !!main && !error;
+  const checking = !!main && !error && !same;
   return (
     <Dialog
       title={design ? `Upload version ${String(design.version + 1)}` : "Upload solution design"}
@@ -89,7 +102,26 @@ export function UploadDesign({ api, files = [], design, onClose }: UploadDesignP
       }
     >
       <div className="submit-form">
-        {checking ? (
+        {same ? (
+          <div className="upload-same" role="status">
+            <b>You already have a draft called {same.draft.name}</b>
+            <p>It was last changed {day(same.draft.at)}. Carry on with it, or start another.</p>
+            <span>
+              <ButtonLink href={href("requester", "draft", same.draft.id)}>
+                Open that draft
+              </ButtonLink>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setSame(null);
+                  void check(same.files, true);
+                }}
+              >
+                Start a new one from this file
+              </Button>
+            </span>
+          </div>
+        ) : checking ? (
           <div className="upload-checking" role="status">
             <AssistantMark size={26} working />
             <b>Checking {main.name}</b>

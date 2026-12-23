@@ -109,7 +109,11 @@ it("is sent once it's ready", async () => {
   expect(details).toHaveBeenCalledWith("a", expect.objectContaining({ aiSystem: false }));
   await user.click(ask.getByRole("checkbox", { name: /I've read this and it's correct/ }));
   await user.click(ask.getByRole("button", { name: "Submit for review" }));
-  expect(await screen.findByRole("dialog", { name: "Your design is in" })).toBeVisible();
+  const box = await screen.findByRole("dialog", { name: "Design submitted" });
+  expect(box).toHaveTextContent("AML alert triage");
+  // Nothing says it has begun until the server does.
+  expect(within(box).getAllByText("Waiting")).toHaveLength(5);
+  expect(within(box).getByRole("link", { name: "View progress" })).toHaveFocus();
   expect(send).toHaveBeenCalledExactlyOnceWith("a", later);
 });
 

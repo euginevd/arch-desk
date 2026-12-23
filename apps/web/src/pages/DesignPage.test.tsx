@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { statusOf } from "../../../api/src/board";
 import {
   ApiError,
   type Draft,
@@ -224,12 +225,12 @@ describe("a review that can't finish", () => {
       { newVersion },
     );
     expect(screen.getByText("Diagram: the main parts.")).toBeInTheDocument();
-    expect(screen.getByText("Needs more")).toBeInTheDocument();
+    expect(screen.getByText("Information needed")).toBeInTheDocument();
     expect(screen.getByText("What you need to do")).toBeInTheDocument();
-    press("Send in a new version");
+    press("Submit revised design");
     const box = screen.getByRole("dialog");
     type("Folder or file (optional)", "docs");
-    press("Send in version 2", box);
+    press("Submit version 2", box);
     expect(await screen.findByText("Version 2 is in, but it needs its data")).toBeInTheDocument();
     expect(newVersion).toHaveBeenCalledWith("D-1", {
       stage: "design",
@@ -758,7 +759,13 @@ describe("the brief", () => {
 });
 
 describe("versions", () => {
-  const version = (n: number) => ({ version: n, missing: [], review: null, decision: null });
+  const version = (n: number) => ({
+    version: n,
+    missing: [],
+    status: statusOf([], undefined, 0),
+    review: null,
+    decision: null,
+  });
   const two = { version: 2, versions: [version(2), version(1)] };
 
   const back = () =>
@@ -778,7 +785,7 @@ describe("versions", () => {
     const start = vi.fn(() => Promise.resolve({ id: "d-1" } as Draft));
     await openPage(sam, back(), {}, undefined, { start });
     expect(screen.getByText("Keep the names at home.")).toBeInTheDocument();
-    press("Resolve the findings");
+    press("Address the findings");
     await waitFor(() => {
       expect(window.location.hash).toBe("#/requester/draft/d-1");
     });
@@ -787,7 +794,7 @@ describe("versions", () => {
 
   it("takes the next one as files too", async () => {
     await openPage(sam, back());
-    press("Upload a new version");
+    press("Upload revised design");
     expect(screen.getByRole("dialog", { name: "Upload version 2" })).toBeInTheDocument();
   });
 
@@ -816,7 +823,7 @@ describe("versions", () => {
       "#/requests/D-1/1",
     );
     expect(screen.getByRole("list", { name: "What happened" })).toHaveTextContent(
-      "Version 2 sent in by Sam Rivera",
+      "Version 2 submitted by Sam Rivera",
     );
   });
 });
@@ -912,7 +919,7 @@ describe("the evidence", () => {
 
   it("gives the project team its findings to answer, and nothing to sign", async () => {
     await openPage(sam, design({ decision: decision({ says: null }) }), {}, "requests/D-1");
-    const todo = within(screen.getByRole("region", { name: "Answer the findings" }));
+    const todo = within(screen.getByRole("region", { name: "Address the findings" }));
     fireEvent.click(todo.getByRole("button", { name: /Customer data goes overseas/ }));
     expect(
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Mark as fixed" }),

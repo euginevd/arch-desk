@@ -46,7 +46,7 @@ export function NewVersion({ api, page, onClose, onDone }: NewVersionProps) {
     });
   };
   return (
-    <Dialog title={`Send in version ${next}`} onClose={onClose}>
+    <Dialog title={`Submit version ${next}`} onClose={onClose}>
       <p>
         It starts again at intake. The agents check what you marked as fixed, and this version stays
         on file.
@@ -113,7 +113,7 @@ export function NewVersion({ api, page, onClose, onDone }: NewVersionProps) {
         {change.error && <ErrorNotice>{change.error}</ErrorNotice>}
         <div className="actions">
           <Button type="submit" disabled={change.busy}>
-            {change.busy ? "Sending…" : `Send in version ${next}`}
+            {change.busy ? "Submitting…" : `Submit version ${next}`}
           </Button>
           <Button variant="secondary" onClick={onClose}>
             Cancel

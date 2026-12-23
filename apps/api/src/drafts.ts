@@ -350,7 +350,7 @@ function alsoNeeded(draft: DraftRow): DraftView["also"] {
   ) {
     also.push({
       template: "exception-request",
-      why: "It asks for an exception, so an architect is likely to ask for an exception request.",
+      why: "It asks for an exception, so an architect is likely to ask for an architecture exception request.",
     });
   }
   return also;
@@ -752,7 +752,8 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         name: string;
         left: number;
         toResolve: number;
-        next: boolean;
+        /** The design it's the next version of. */
+        of: string | null;
         /** Who shared it with them, or null when they started it. */
         by: string | null;
         at: string;
@@ -772,7 +773,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
           // The next version of a design that had its review only owes what a review needs.
           left: gapsIn(row).filter((each) => !row.design_id || NEEDED.includes(each)).length,
           toResolve: (await resolve.list(who, row)).filter((each) => each.is !== "done").length,
-          next: row.design_id !== null,
+          of: row.design_id,
           by: row.person_id === who.id ? null : row.by,
           at: new Date(row.updated_at).toISOString(),
         })),

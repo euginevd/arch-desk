@@ -151,6 +151,7 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
               aiSystem: each.aiSystem,
               version: each.version,
               at: each.column,
+              status: each.status.says,
               now: each.who.says,
               days: each.days,
               stuck: each.stuck?.reason ?? null,

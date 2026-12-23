@@ -187,8 +187,8 @@ const DraftRowSchema = z.object({
   left: z.number(),
   /** Findings nobody has fixed yet, on one that answers a review. */
   toResolve: z.number(),
-  /** The next version of a design that has been sent in. */
-  next: z.boolean(),
+  /** The design it's the next version of, or null when it's a new one. */
+  of: z.string().nullable(),
   /** Who shared it, or null when this person started it. */
   by: z.string().nullable(),
   at: z.string(),
