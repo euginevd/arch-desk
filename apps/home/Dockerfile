@@ -6,8 +6,6 @@ USER root
 RUN apk upgrade --no-cache
 COPY apps/home/nginx.conf /etc/nginx/conf.d/default.conf
 COPY apps/home/index.html apps/home/styles.css apps/home/app.js /usr/share/nginx/html/
-COPY apps/home/img /usr/share/nginx/html/img
-COPY apps/home/media /usr/share/nginx/html/media
 # The logo, fonts and styles it shares with the web app.
 COPY packages/ui/logo.svg /usr/share/nginx/html/ui/
 COPY packages/ui/fonts /usr/share/nginx/html/ui/fonts
