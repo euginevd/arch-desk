@@ -1,13 +1,15 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type SessionApi, type TestAccount } from "../api";
 import { at, go, someone } from "../test-utils/open";
 import { SignInPage } from "./SignInPage";
 
+const browser = vi.hoisted(() => ({ supportsPasskeys: true }));
+
 vi.mock("@simplewebauthn/browser", async (load) => ({
   ...(await load<object>()),
-  browserSupportsWebAuthn: () => true,
+  browserSupportsWebAuthn: () => browser.supportsPasskeys,
 }));
 
 const PEOPLE: TestAccount[] = [
@@ -97,4 +99,47 @@ it("puts the work login first where there is one", async () => {
   const work = await screen.findByRole("button", { name: "Sign in with your work login" });
   const passkey = screen.getByRole("button", { name: "Sign in with a passkey" });
   expect(work.compareDocumentPosition(passkey)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+describe("when the browser offers no passkeys", () => {
+  const notADemo = { testAccounts: () => Promise.reject(new ApiError(404, "Not found.")) };
+  const passkeyButton = () => screen.queryByRole("button", { name: "Sign in with a passkey" });
+
+  function openAt(secure: boolean, over: Partial<SessionApi> = {}) {
+    browser.supportsPasskeys = false;
+    vi.stubGlobal("isSecureContext", secure);
+    open(over);
+  }
+
+  afterEach(() => {
+    browser.supportsPasskeys = true;
+    vi.unstubAllGlobals();
+  });
+
+  it("offers only the demo person at an insecure address", async () => {
+    openAt(false);
+    // Nothing flashes up before the server has said it's a demo.
+    expect(passkeyButton()).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(await screen.findByRole("button", { name: /Continue as Alex/ })).toBeEnabled();
+    expect(passkeyButton()).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText("or")).toBeNull();
+  });
+
+  it("asks for the https link at an insecure address that isn't a demo", async () => {
+    openAt(false, notADemo);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Passkeys need a secure address (https). Ask whoever runs arch-desk for its https link.",
+    );
+    expect(passkeyButton()).toBeDisabled();
+  });
+
+  it("asks for a current browser at a secure address", async () => {
+    openAt(true);
+    expect(await screen.findByRole("button", { name: /Continue as Alex/ })).toBeEnabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("This browser can't use passkeys.");
+    expect(passkeyButton()).toBeDisabled();
+    expect(screen.getByText("or")).toBeVisible();
+  });
 });
