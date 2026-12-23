@@ -149,22 +149,20 @@ svg use {
 }
 
 .wm {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.05;
+  display: grid;
+  gap: 4px;
+  line-height: 1;
 }
 
-.wm-name {
-  font-size: 18px;
+.wm b {
+  font-size: 19px;
   font-weight: 600;
   letter-spacing: -0.6px;
 }
 
 .wm small {
-  margin-top: 2px;
-  color: var(--ink-3);
-  font-size: 11.5px;
-  letter-spacing: 0.2px;
+  color: var(--mut);
+  font-size: 12.5px;
 }
 
 .gh {
@@ -223,16 +221,71 @@ h1 em {
 }
 
 /* Sized from the window's height, so the whole page fits without scrolling. */
+.stage {
+  width: clamp(300px, (100svh - 640px) * 16 / 9, 960px);
+  max-width: 100%;
+  margin: 34px 0 0;
+}
+
 .screen {
   display: block;
-  width: clamp(300px, (100svh - 592px) * 16 / 9, 1080px);
-  max-width: 100%;
+  width: 100%;
   height: auto;
-  margin-top: 36px;
   border: 1px solid var(--line);
   border-radius: 24px;
   background: var(--bg-work);
   box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+/* The clip's button, under it: an ink pill with a teal tile. It keeps its place while it plays. */
+.play {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 7px 18px 7px 7px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--bg);
+  font: inherit;
+  font-size: 14.5px;
+  cursor: pointer;
+  transition:
+    opacity 0.25s,
+    transform 0.25s var(--ease);
+}
+
+.play:hover {
+  transform: translateY(-1px);
+}
+
+.play.off:not(:focus-visible) {
+  opacity: 0;
+}
+
+.play b {
+  font-weight: 500;
+}
+
+.play small {
+  color: var(--line-3);
+  font-size: 13px;
+}
+
+.play-tile {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--acc-d);
+}
+
+.play-tile svg {
+  width: 13px;
+  height: 13px;
 }
 
 /* The three teams: a slim row of double-ring cards. Only a team that's built has a way in. */
@@ -379,14 +432,21 @@ h1 em {
     line-height: 1.5;
   }
 
+  .stage {
+    width: clamp(300px, (100svh - 494px) * 16 / 9, 960px);
+    margin-top: 20px;
+  }
+
   .screen {
-    width: clamp(300px, (100svh - 456px) * 16 / 9, 1080px);
-    margin-top: 24px;
     border-radius: 18px;
   }
 
+  .play {
+    margin-top: 12px;
+  }
+
   .teams {
-    margin-top: 20px;
+    margin-top: 14px;
   }
 
   .team-in {
@@ -404,8 +464,11 @@ h1 em {
     width: calc(100% - 32px);
   }
 
+  .stage {
+    margin-top: 28px;
+  }
+
   .screen {
-    margin-top: 32px;
     border-radius: 14px;
   }
 

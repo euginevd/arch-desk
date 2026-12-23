@@ -15,10 +15,12 @@
     <link rel="stylesheet" href="ui/styles/tokens.css" />
     <link rel="stylesheet" href="ui/styles/base.css" />
     <link rel="stylesheet" href="ui/styles/parts.css" />
-    <link rel="stylesheet" href="styles.css" integrity="sha384-ORKt3MlYmESjpBZL8DdTHoCVluHeWbJ+1yjMmOaeuQytYFiUPagFOeWUWxH7t11y" />
+    <link rel="stylesheet" href="styles.css" integrity="sha384-AWYl3fLaPtEiV3oUN4ERC/cuXkVqsWvl1cIFC2/ffyGN/SfmD21lU6mUgxOZaUHY" />
+    <script src="app.js" integrity="sha384-JYW5gwBldpXCqY+8yE71DVsziGIHQGqGhKBUNdiZPFkygyESOV7SRK5ZEJuAzA0h" defer></script>
   </head>
   <body>
     <svg width="0" height="0" class="sprite" aria-hidden="true">
+      <symbol id="i-play" viewBox="0 0 24 24"><path class="solid" d="M8 5.5v13l11-6.5z" /></symbol>
       <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></symbol>
       <symbol id="i-github" viewBox="0 0 24 24"><path class="solid" d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" /></symbol>
     </svg>
@@ -28,7 +30,7 @@
     <header class="top wrap">
       <span class="home-brand">
         <img src="ui/logo.svg" alt="" width="38" height="38" />
-        <span class="wm"><span class="wm-name">arch-desk</span><small>Architecture reviews</small></span>
+        <span class="wm"><b>arch-desk</b><small>Architecture governance</small></span>
       </span>
       <a class="gh" href="https://github.com/euginevd/arch-desk" aria-label="Code on GitHub"><svg aria-hidden="true"><use href="#i-github" /></svg><span>GitHub</span></a>
     </header>
@@ -37,8 +39,11 @@
       <h1 class="rise d1">AI agents review the design. <em>An architect makes the call.</em></h1>
       <p class="lede rise d2">Five AI architects check each design against your organisation's own rules. Every finding shows its evidence, and a named person signs.</p>
 
-      <!-- The app itself, until there's a walkthrough video to put here -->
-      <img class="screen rise d3" src="img/review.jpg" alt="A design review in arch-desk: the chief architect's draft decision, the checks, and what each of the five architects found" width="2880" height="1620" />
+      <!-- A silent sample, until the walkthrough is recorded: swap media/sample.mp4 and its poster -->
+      <figure class="stage rise d3">
+        <video id="clip" class="screen" src="media/sample.mp4" poster="img/sample-poster.jpg" width="1600" height="900" muted playsinline preload="metadata" aria-label="A 15 second sample, with no sound: five AI architects read a design, one finds a problem, and a named architect signs"></video>
+        <button type="button" class="play" id="play"><span class="play-tile"><svg aria-hidden="true"><use href="#i-play" /></svg></span><b>Watch the sample</b><small>15 sec</small></button>
+      </figure>
 
       <section class="teams rise d4" aria-label="The agent teams">
         <article class="team wash-teal">

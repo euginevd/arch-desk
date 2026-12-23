@@ -13,7 +13,7 @@ import type { Home } from "./home.ts";
 import { claim } from "./jobs.ts";
 import { migrate } from "./db.ts";
 import { rules } from "./rules.ts";
-import { OLD_DEMO_ORG } from "./seed.ts";
+import { OLD_DEMO_ORG, seedDemo } from "./seed.ts";
 import { pglite, testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 import { workCaller } from "./testing-work.ts";
@@ -121,6 +121,24 @@ describe("the demo's data", () => {
     expect((await homeOf("p-sam")).riskAudit?.newlySigned).toHaveLength(2);
     const log = (await call("p-sam", "GET", "/audit")).text;
     expect(log).toContain("Loaded the demo's made-up designs");
+  });
+
+  it("gives an older demo the company's new name, and its people their new addresses", async () => {
+    await load();
+    await db.query("UPDATE organisations SET name = 'Health Assist (sample)'");
+    await db.query("UPDATE people SET email = 'tom@health-assist.example' WHERE id = 'p-tom'");
+    await seedDemo(db, "Example Bank");
+    const org = await db.query("SELECT name FROM organisations");
+    const tom = await db.query("SELECT email FROM people WHERE id = 'p-tom'");
+    expect([org.rows, tom.rows]).toEqual([
+      [{ name: "Example Bank" }],
+      [{ email: "tom@demo.example" }],
+    ]);
+    // A name someone chose is kept.
+    await seedDemo(db, "Another name");
+    expect((await db.query("SELECT name FROM organisations")).rows).toEqual([
+      { name: "Example Bank" },
+    ]);
   });
 
   it("loads once, however often the server starts", async () => {

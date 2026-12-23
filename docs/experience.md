@@ -11,7 +11,7 @@ The [mock-up](mock-up/index.html) shows how the web app looks and works ([4.1](#
 ## 1. Sign-in
 
 - **Real use:** people log in and land on Home. [Architecture 7](architecture.md#7-deployment) says how each deployment option signs them in.
-- **Demo:** a test login lets anyone in without a password, and they pick a role to try. A banner says it's a demo, and everything in it is made up. Its rules come from reef-architecture, connected like any other repo.
+- **Demo:** a test login lets anyone in without a password, and everything in it is made up. They can switch roles in the menu under their name. Its rules come from reef-architecture, connected like any other repo.
 - **One app:** there's one for everybody, and a person's role decides what they see ([Security 2](security.md#2-access)).
 
 ## 2. Menu

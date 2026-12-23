@@ -251,7 +251,7 @@
 
 /* On a phone, a bar that also names the workspace keeps the logo and drops the word. */
 @media (max-width: 640px) {
-  .two-rows .logo-name {
+  .two-rows .logo-words {
     display: none;
   }
 }
@@ -272,8 +272,21 @@
   box-shadow: 0 6px 14px -8px rgb(16 23 22 / 60%);
 }
 
+.logo-words {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+}
+
+.logo-words small {
+  color: var(--mut);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .logo-name {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.6px;

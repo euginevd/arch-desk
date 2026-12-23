@@ -5,12 +5,15 @@ export function LogoTile({ size = 34 }: { size?: number }) {
   return <img className="logo-tile" src={logoUrl} width={size} height={size} alt="" />;
 }
 
-/** The Doorway and the name beside it. */
+/** The Doorway, with the name and what it's for beside it. */
 export function Logo() {
   return (
     <span className="logo">
       <LogoTile />
-      <span className="logo-name">arch-desk</span>
+      <span className="logo-words">
+        <span className="logo-name">arch-desk</span>
+        <small>Architecture governance</small>
+      </span>
     </span>
   );
 }

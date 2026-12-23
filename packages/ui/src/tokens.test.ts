@@ -109,10 +109,14 @@ describe("the design's own files", () => {
     expect(home).toContain('src="ui/logo.svg"');
   });
 
-  it("pins the project page's own stylesheet by its hash", () => {
-    const hash = createHash("sha384")
-      .update(read("../../../apps/home/styles.css"))
-      .digest("base64");
-    expect(read("../../../apps/home/index.html")).toContain(`integrity="sha384-${hash}"`);
+  it("pins the project page's own files by their hashes", () => {
+    for (const file of ["styles.css", "app.js"]) {
+      const hash = createHash("sha384")
+        .update(read(`../../../apps/home/${file}`))
+        .digest("base64");
+      expect(read("../../../apps/home/index.html")).toContain(
+        `${file}" integrity="sha384-${hash}"`,
+      );
+    }
   });
 });

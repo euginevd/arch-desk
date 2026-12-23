@@ -23,7 +23,7 @@ cp .env.example .env
 docker compose up --detach --wait
 ```
 
-The last line is the one that starts it. It downloads the images, makes the keys it needs, sets up the database and waits until everything is healthy. Then open <http://localhost:5173> and press **Continue as Casey**. Casey is the demo user, with every role and no password. You can also try one role at a time. The project page is on <http://localhost:5172>.
+The last line is the one that starts it. It downloads the images, makes the keys it needs, sets up the database and waits until everything is healthy. Then open <http://localhost:5173> and press **Try the demo as Casey**. Casey is the demo user, with every role and no password. You can also try one role at a time, in the menu under your name. The project page is on <http://localhost:5172>.
 
 There's nothing to fill in. The keys are made on your computer the first time, and kept in a Docker volume that only these containers read.
 
