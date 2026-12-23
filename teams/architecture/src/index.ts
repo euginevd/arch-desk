@@ -1,4 +1,5 @@
 export * from "./answers.ts";
+export * from "./ask.ts";
 export * from "./draft.ts";
 export * from "./review.ts";
 export * from "./scores.ts";

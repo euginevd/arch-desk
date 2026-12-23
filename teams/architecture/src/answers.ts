@@ -120,7 +120,10 @@ export function complete(
 export type EarlierFinding = Pick<
   Finding,
   "id" | "title" | "rule" | "where" | "level" | "why" | "fix"
->;
+> & {
+  /** The project team's note. The name says it's a claim, because the chief architect reads it. */
+  projectTeamSaysItFixedThis?: string;
+};
 
 /** The highest level among these findings. */
 export const highest = (findings: readonly { level: Level }[]): Level =>

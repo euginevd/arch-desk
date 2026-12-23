@@ -9,7 +9,7 @@ import {
   type StepStore,
   type WorkflowStep,
 } from "@arch-desk/engine";
-import type { Answer, Brief, Finding, Rule, Task } from "@arch-desk/schemas";
+import type { Answer, Brief, Finding, NewFinding, Rule, Task } from "@arch-desk/schemas";
 import type { z } from "zod";
 import {
   answerSchema,
@@ -40,7 +40,30 @@ export interface ReviewInput {
   design: ReviewedDesign;
   rules: readonly Rule[];
   /** The version before's findings that were open or accepted, and what was decided. */
-  earlier?: { findings: readonly Finding[]; decisions: readonly string[] };
+  earlier?: {
+    findings: readonly Finding[];
+    decisions: readonly string[];
+    /** What the project team says it fixed, by finding id. A claim, so the design has to show it. */
+    claims?: Readonly<Record<string, string>>;
+  };
+}
+
+/** What one architect handed over, before the chief architect joins the four. */
+export interface HandedOver {
+  architect: Architect;
+  /** The agent and its version. */
+  agent: string;
+  at: string;
+  checked: string;
+  findings: NewFinding[];
+}
+
+/** How a review is going. */
+export interface Progress {
+  tasks: Task[];
+  briefs: Brief[];
+  /** What each architect has handed over so far. */
+  answers: HandedOver[];
 }
 
 export interface ReviewOptions {
@@ -53,7 +76,7 @@ export interface ReviewOptions {
   /** Called after each run of an agent, whether it answered or not. */
   onRun?: (step: string, run: AgentRun<unknown>) => void;
   /** Called whenever an agent starts, ends or fails, one call at a time. */
-  onProgress?: (now: { tasks: Task[]; briefs: Brief[] }) => void | Promise<void>;
+  onProgress?: (now: Progress) => void | Promise<void>;
 }
 
 export type ReviewOutcome =
@@ -118,12 +141,18 @@ export async function reviewDesign(
 ): Promise<ReviewOutcome> {
   const { design, rules } = input;
   const earlier = input.earlier?.findings ?? [];
+  const claims = input.earlier?.claims ?? {};
   const tasks = new Map<string, Task>(opts.tasks?.map((task) => [task.step, task]));
+  const handed = new Map<Architect, HandedOver>();
   let briefs: Brief[] = [];
 
   let telling = Promise.resolve();
   const tell = () => {
-    const now = { tasks: [...tasks.values()], briefs };
+    const now = {
+      tasks: [...tasks.values()],
+      briefs,
+      answers: ARCHITECTS.flatMap((name) => handed.get(name) ?? []),
+    };
     telling = telling.then(() => opts.onProgress?.(now));
     return telling;
   };
@@ -144,6 +173,20 @@ export async function reviewDesign(
   };
   for (const step of [PLAN, ...ARCHITECTS, JOIN]) change(step, {});
 
+  /** Notes what a saved step says about how far the review is. */
+  const landed = (name: string, result: Json) => {
+    const { answer, agent, at } = result as unknown as Saved<unknown>;
+    change(name, { status: "done", finishedAt: at, problem: null });
+    const own = ARCHITECTS.find((each) => each === name);
+    if (!own) return;
+    const { checked, findings } = answer as Answer;
+    handed.set(own, { architect: own, agent, at, checked, findings });
+  };
+  // A worker can stop after a step is saved and before its progress is, so the steps are read first.
+  for (const [name, result] of Object.entries(await opts.store.load())) landed(name, result);
+
+  /** What each step came back with in this run. It counts once it's saved. */
+  const fresh = new Map<string, Json>();
   /** A step that runs one agent. A refusal is a failure, so the step is tried once more. */
   const step = <T>(
     name: string,
@@ -164,6 +207,7 @@ export async function reviewDesign(
         model: done.model,
         at: new Date().toISOString(),
       };
+      fresh.set(name, saved as unknown as Json);
       return saved as unknown as Json;
     },
   });
@@ -204,7 +248,8 @@ export async function reviewDesign(
           finishedAt: null,
         });
       } else if (event.kind === "saved") {
-        change(event.step, { status: "done", finishedAt: at, problem: null });
+        const result = fresh.get(event.step);
+        if (result !== undefined) landed(event.step, result);
       } else {
         const problem = event.reason.slice(0, 4000) || "No reason given.";
         change(event.step, {
@@ -265,6 +310,7 @@ export async function reviewDesign(
                   level,
                   why,
                   fix,
+                  ...(claims[id] ? { projectTeamSaysItFixedThis: claims[id] } : {}),
                 }),
               ),
             },
