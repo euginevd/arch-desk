@@ -33,6 +33,7 @@ export default defineConfig({
       node("assurance", "teams/assurance"),
       node("api", "apps/api"),
       node("worker", "apps/worker"),
+      node("evals", "evals"),
       screens("ui", "packages/ui"),
       screens("web", "apps/web"),
     ],

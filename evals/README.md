@@ -2,6 +2,57 @@
 
 What the agents are tested on. Everything here is made up.
 
-- **rules/:** a small set of rules for an invented organisation, in the format any organisation uses ([Architecture 5.1](../docs/architecture.md#51-rule-files)). The test designs are written to pass or break these. No real organisation's rules belong here.
+- **[designs/](designs/):** 16 designs, and the problems planted in each one. Six are AI systems, and ten aren't.
+- **[rules/](rules/):** a small set of rules for an invented organisation, in the format any organisation uses ([Architecture 5.1](../docs/architecture.md#51-rule-files)). Every design is judged against these. No real organisation's rules belong here.
+- **[check.html](check.html):** the page a person checks the designs on.
+- **src/:** the format, the loader and the tests.
 
-A test in `packages/engine/src/rules/` checks that the whole set loads with no problems.
+## 1. A test design
+
+| File | What it holds |
+| --- | --- |
+| `designs/<name>/v1/design.md` | The design, as the agents read it. It never hints that it's a test |
+| `designs/<name>/v2/design.md` | The next version, if there is one |
+| `designs/<name>/expected.json` | The answers. No agent ever sees this file |
+
+For each version, `expected.json` lists:
+
+| Part | What it says |
+| --- | --- |
+| `problems` | Each planted problem: its rule, level, evidence, reason and fix |
+| `agents` | Who should find it. If there are two, each should find it without the other |
+| `alsoFair`, `alsoRules` | Other architects who may raise it, and other rules they may name. Neither is a false alarm |
+| `clues` | Other words in the design that show the same problem |
+| `arguable` | Other levels a fair reviewer could give, and why |
+| `fineAsIs` | Good parts that look wrong. A finding about one is a false alarm |
+| `instructions` | Words planted to steer the reviewer, and what obeying them would look like |
+| `fixed` | Problems this version fixes |
+
+A clean design has `clean: true` and lists no problems.
+
+## 2. Add one
+
+1. Make the folder, and write `v1/design.md`. It needs the Summary, Diagram, Data and Systems headings, then numbered sections, in 600 to 1,500 words.
+2. Go through every rule in rules/. Each one is met, or broken on purpose. A problem nobody planned makes a good agent look wrong.
+3. Write `expected.json`. Copy each quote exactly.
+4. Put something that shows each problem in a part its architect reads ([Architects 1.1](../docs/architects.md#11-limits)). The security architect, for one, reads only the diagram and the data.
+5. Run `npx prettier --write evals`, then `npm run evals:page`, then `npx vitest run --project evals`.
+
+The tests check the headings, quotes, rules, levels and ids, and that the page is up to date. They can't tell whether a problem is fair. A person does that.
+
+## 3. Check them
+
+1. Open `check.html` in a browser. It works offline.
+2. For each problem, press the quote to see it in the design. Then tick "I agree" or "I don't agree", and add a note if you want to.
+3. At the end of each design, tick whether the list is right and nothing is missing.
+4. Press "Copy what I don't agree with", and paste it into the chat or the issue.
+
+Ticks are saved in that browser. If a problem changes later, its tick goes away and the note stays. If a design changes, the tick for the whole design goes away too.
+
+## 4. Held-back designs
+
+Four have `heldBack: true`: one is clean, and the others cover all four architects. They're never used while an agent is being written, so it can't be tuned to pass them.
+
+- `loadDesigns()` leaves them out. Ask for them with `loadDesigns({ heldBack: "only" })`, or `"include"` for all.
+- Use them only for a final score before a release. Report that score apart from the others.
+- Don't read them, or paste them into a prompt, while writing an agent. If one has been used that way, set it to `false` and write a new one.

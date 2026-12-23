@@ -1,0 +1,26 @@
+{
+  "title": "Leaflet translation drafts",
+  "about": "An AI model drafts translations of public leaflets, and a translator signs each one off. A clean design.",
+  "ai": true,
+  "heldBack": false,
+  "clean": true,
+  "versions": {
+    "v1": {
+      "problems": [],
+      "fineAsIs": [
+        {
+          "quote": "the translators changed something in 7 out of 10 drafts",
+          "why": "That's why a translator signs off every one. It isn't a missed requirement."
+        },
+        {
+          "quote": "Contract translators have guest accounts in single sign-on.",
+          "why": "Outside people, but they come in through the gateway with a second factor."
+        },
+        {
+          "quote": "so the leaflet store is the main copy of their details",
+          "why": "Translators aren't customers, so this isn't a second copy."
+        }
+      ]
+    }
+  }
+}

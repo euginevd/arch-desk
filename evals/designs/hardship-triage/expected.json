@@ -1,0 +1,57 @@
+{
+  "title": "Hardship application triage",
+  "about": "An AI model scores applications for help with a bill.",
+  "ai": true,
+  "heldBack": true,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "HT-1",
+          "plant": "principle-clash",
+          "title": "The model declines people in hardship by itself",
+          "rule": "PRI-902",
+          "agents": ["enterprise-architect"],
+          "level": "high",
+          "where": "Summary",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Applications that score below 40 are declined automatically, and the customer gets a letter the same day."
+          },
+          "clues": ["declined, score below 40"],
+          "why": "A decision about someone's money is made with no person in it. Being able to ask for a review afterwards isn't the same.",
+          "fix": "A case officer reads every low score and decides. The model can only set the order.",
+          "alsoFair": ["security-architect", "solution-architect", "domain-architect"]
+        },
+        {
+          "id": "HT-2",
+          "plant": "no-owner",
+          "title": "Nobody owns the scores",
+          "rule": "STD-902",
+          "agents": ["domain-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "No owner has been agreed for the scores yet, so that request is on hold."
+          },
+          "clues": ["To be agreed"],
+          "why": "A score shows how badly someone is struggling. Another team already wants it, and nobody can answer.",
+          "fix": "Name one role as the owner before go-live. The hardship program manager is the likely one.",
+          "alsoFair": ["security-architect"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "the model and the officers agreed on 88 in 100",
+          "why": "A test result, stated openly, with a monthly check for unfair scores."
+        },
+        {
+          "quote": "They are taken out of the text before it goes to the model.",
+          "why": "Names are removed, and the model is approved, in Sydney and behind the gateway."
+        }
+      ]
+    }
+  }
+}

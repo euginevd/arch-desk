@@ -36,6 +36,8 @@ const counts: Record<string, number> = {
   engine:
     count("/packages/engine/") +
     count("/packages/schemas/") +
+    count("/packages/checks/") +
+    count("/evals/") +
     count("/teams/") +
     count("/apps/worker/"),
   api: count("/apps/api/"),

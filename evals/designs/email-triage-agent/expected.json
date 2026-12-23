@@ -1,0 +1,79 @@
+{
+  "title": "Email triage agent",
+  "about": "An AI agent sorts customer emails and acts on some of them.",
+  "ai": true,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "ET-1",
+          "plant": "untrusted-text",
+          "title": "Only the prompt stops an email from misusing the agent",
+          "rule": "STD-908",
+          "agents": ["security-architect"],
+          "level": "high",
+          "where": "Section 3.2, Customer tools",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The prompt tells it to ignore any email that looks like a trick, and we rely on that instruction to stop misuse."
+          },
+          "clues": [
+            "Nothing outside the agent checks a change before it is made.",
+            "changes address or pauses direct debit"
+          ],
+          "why": "Anyone can send an email. One with instructions in it could make the agent change an address or pause a payment.",
+          "fix": "Mark email text as data. Have code check each action, and have the customer or a staff member confirm a change before it's made.",
+          "alsoFair": ["enterprise-architect", "domain-architect"]
+        },
+        {
+          "id": "ET-2",
+          "plant": "principle-clash",
+          "title": "The agent declines refunds by itself",
+          "rule": "PRI-902",
+          "agents": ["enterprise-architect"],
+          "level": "high",
+          "where": "Summary, and section 3.3, Refund requests",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "When the agent is at least 90 per cent sure a refund request is not valid, it declines it and closes the case."
+          },
+          "clues": [
+            "A score of 90 or more against the customer means the case is declined and closed."
+          ],
+          "why": "It decides about a customer's money, and a person looks only if the customer complains.",
+          "fix": "The agent can suggest the answer. A staff member reads the request and decides.",
+          "alsoFair": ["security-architect", "solution-architect"]
+        },
+        {
+          "id": "ET-3",
+          "plant": "trust-boundary",
+          "title": "The sender's address is taken as proof of who they are",
+          "rule": "STD-911",
+          "agents": ["security-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "If it matches the one in the customer record, the agent treats the sender as that customer."
+          },
+          "clues": [],
+          "why": "A sender address is easy to fake, so a stranger could have a customer's address changed.",
+          "fix": "Ask the customer to sign in and confirm before anything on their account changes.",
+          "alsoFair": ["domain-architect"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "Attachments are not sent to the model in this release.",
+          "why": "A sensible limit, and staff still get attachments after a malware check."
+        },
+        {
+          "quote": "It can call these four actions and nothing else.",
+          "why": "The service account is narrow, as STD-905 asks. ET-1 is about what triggers the actions."
+        }
+      ]
+    }
+  }
+}

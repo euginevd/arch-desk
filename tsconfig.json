@@ -3,6 +3,7 @@
   "include": [
     "apps/api",
     "apps/worker",
+    "evals",
     "packages/engine",
     "packages/schemas",
     "packages/checks",

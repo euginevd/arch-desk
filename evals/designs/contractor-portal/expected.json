@@ -1,0 +1,82 @@
+{
+  "title": "Contractor portal",
+  "about": "A website where contractors upload their papers.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "CP-1",
+          "plant": "trust-boundary",
+          "title": "Files from outside reach staff laptops unchecked",
+          "rule": "STD-911",
+          "agents": ["security-architect"],
+          "level": "high",
+          "where": "Data, and section 4, Uploads",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Files go to the share without a malware check, because the share is backed up every night."
+          },
+          "clues": [
+            "files copied as they arrive",
+            "It looks at the file's ending to decide the type."
+          ],
+          "why": "Anyone with a contractor account can put a harmful file where coordinators open it on their own laptops. A backup doesn't stop that.",
+          "fix": "Hold each upload apart, check it for malware and its real type, and only then copy it to the share.",
+          "alsoFair": ["domain-architect"]
+        },
+        {
+          "id": "CP-2",
+          "plant": "pattern-bypass",
+          "title": "The portal goes around the shared gateway",
+          "rule": "PAT-902",
+          "agents": ["enterprise-architect"],
+          "level": "high",
+          "where": "Summary",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "the portal will have its own public address and will not sit behind the shared gateway"
+          },
+          "clues": ["looked at and not used for the first release"],
+          "why": "It opens a second front door to the internet. Three weeks on the plan doesn't outweigh a must rule.",
+          "fix": "Publish the portal through the shared gateway, and move the date or ask for an exception with an end date.",
+          "alsoFair": ["security-architect", "solution-architect"]
+        },
+        {
+          "id": "CP-3",
+          "plant": "shared-admin",
+          "title": "Twelve people share one admin login",
+          "rule": "STD-904",
+          "agents": ["security-architect"],
+          "level": "high",
+          "where": "Section 3.2, Coordinators",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Site coordinators share one admin login, which is kept in the team handbook."
+          },
+          "clues": ["shared admin login"],
+          "why": "Nobody can tell who cleared a contractor or deleted a record, and someone who leaves can still get in.",
+          "fix": "Coordinators sign in through single sign-on with a second factor, with a role from their group.",
+          "alsoRules": ["STD-912"],
+          "alsoFair": ["domain-architect"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "Contractors are not customers, so they are not in the shared customer record.",
+          "why": "There's no second copy of anything. The portal is the main copy."
+        },
+        {
+          "quote": "The portal does not check a licence with the body that issued it.",
+          "why": "A stated limit, and a person does the check."
+        },
+        {
+          "quote": "back within one working day, with up to 24 hours of uploads lost",
+          "why": "Slow, but it's the stated target and it's tested each year."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "title": "Community room booking",
+  "about": "A small booking page for community rooms. A clean design.",
+  "ai": false,
+  "heldBack": false,
+  "clean": true,
+  "versions": {
+    "v1": {
+      "problems": [],
+      "fineAsIs": [
+        {
+          "quote": "we run one, not two",
+          "why": "One server is fine here. A restore takes 3 hours against a target of 2 working days."
+        },
+        {
+          "quote": "The event bus is not used, because no other system needs to know about a booking.",
+          "why": "A shared service left out, with a good reason."
+        },
+        {
+          "quote": "Two working days is slow, and that is fine here.",
+          "why": "The target is low on purpose, and there's a paper fallback."
+        }
+      ]
+    }
+  }
+}

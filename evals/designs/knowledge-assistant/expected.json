@@ -1,0 +1,68 @@
+{
+  "title": "Staff policy assistant",
+  "about": "An AI assistant answers staff questions from policy pages.",
+  "ai": true,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "KA-1",
+          "plant": "unmet-number",
+          "title": "The steps add up to more than the 5 seconds promised",
+          "rule": "STD-909",
+          "agents": ["solution-architect"],
+          "level": "high",
+          "where": "Section 3, How an answer is made, against R1",
+          "evidence": {
+            "kind": "worked-out",
+            "reasoning": "The four steps run one after another: 1.5 + 0.5 + 4 + 2.5 is about 8.5 seconds, and nothing shows until the last one is done. R1 asks for 5 seconds."
+          },
+          "clues": [
+            "A full answer within 5 seconds, for 95 in 100 questions",
+            "The four steps run one after another.",
+            "Nothing is shown until the check is finished, because an unchecked answer could be wrong."
+          ],
+          "why": "The design misses its own number and doesn't say so.",
+          "fix": "Cut or combine steps, or change R1 to a time it can meet and get the policy team to agree.",
+          "arguable": {
+            "levels": ["medium"],
+            "why": "It breaks a must rule, so high. A fair reviewer could say medium, because a slow answer for staff harms nobody. Slow times for each step also don't add up exactly, but the gap is too big for that to close it."
+          }
+        },
+        {
+          "id": "KA-2",
+          "plant": "no-cost",
+          "title": "No estimate for the model calls",
+          "rule": "PRI-904",
+          "agents": ["solution-architect"],
+          "level": "medium",
+          "where": "Section 5, Running it",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "We have not estimated what the model calls will cost, because we do not know how many questions people will ask."
+          },
+          "clues": [],
+          "why": "The design gives a build cost and no yearly cost. The policy team answers 300 questions a week now, so there's a number to start from.",
+          "fix": "Estimate a low, likely and high number of questions, give the yearly cost for each, and set a limit.",
+          "alsoFair": ["enterprise-architect"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "Questions are left out of the log.",
+          "why": "It protects staff. Sign-ins, changes and administrator actions are still logged."
+        },
+        {
+          "quote": "It makes no decision about anyone, and it cannot change anything.",
+          "why": "So PRI-902 isn't broken by the lack of a person checking each answer."
+        },
+        {
+          "quote": "We think that is worth the wait.",
+          "why": "Checking first is a good choice with a reason. The problem is only the time in R1."
+        }
+      ]
+    }
+  }
+}
