@@ -622,7 +622,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       if (!open.open) throw new DesignRefused("no-engine", open.says ?? NO_MODEL);
       return change(who, id, async (tx, draft) => {
         // An administrator may have lowered the limit since it was uploaded.
-        const marked = await gate.whyMarked(who.orgId, draft.marking);
+        const marked = await gate.whyMarked(who.orgId, draft.marking, tx);
         if (marked) throw new DesignRefused("wrong", marked);
         if (input.finding && !(await openItem(tx, who, draft, input.finding))) {
           throw new DesignRefused("missing", "No such finding.");

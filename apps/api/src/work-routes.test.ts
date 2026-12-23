@@ -279,6 +279,9 @@ describe("the five roles", () => {
     "POST /models/tests/:id/stop": ["administrator"],
     "GET /models/budget": ["administrator"],
     "PUT /models/budget": ["administrator"],
+    "GET /gate": ["administrator"],
+    "GET /settings/markings": ["administrator"],
+    "PUT /settings/markings": ["administrator"],
   };
 
   it("refuses the wrong role on every route there is", async () => {
@@ -448,7 +451,9 @@ describe("taking in a design", () => {
   it("says why when it can't read what was sent", async () => {
     const t = setUp();
     expect((await t.send("p-tom", {})).body.error).toBe("Add at least one file.");
-    expect((await t.send("p-tom", { "photo.png": "x" })).body.error).toMatch(/can't be read/);
+    expect((await t.send("p-tom", { "photo.png": "x" })).body.error).toMatch(
+      /isn't that kind of picture/,
+    );
     expect((await t.send("p-tom", { "a.md": "x".repeat(10_100_000) })).status).toBe(413);
     expect((await t.send("p-tom", { "a.md": "x".repeat(400_001) })).body.error).toMatch(/too long/);
   });

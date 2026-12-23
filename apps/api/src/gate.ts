@@ -31,8 +31,8 @@ export const FIRST_LIMIT: Marking = "confidential";
 /** The ways to reach a model. Only the first is connected for now. */
 export const ROUTES = ["anthropic", "bedrock-au", "local"] as const;
 export type Route = (typeof ROUTES)[number];
-/** The one in use. When an organisation can pick its route, this is the only line that changes. */
-export const routeInUse = (_db: Db, _orgId: string): Promise<Route> => Promise.resolve("anthropic");
+/** The one in use. When an organisation can pick its route, this is what changes. */
+export const routeInUse = (): Promise<Route> => Promise.resolve("anthropic");
 
 export interface GateEvent {
   at: string;
@@ -73,8 +73,8 @@ export function inputGate(db: Db) {
   const asEvents = (stops: readonly Stop[]) =>
     stops.map(({ group, kind, hidden }) => ({ aim: group, kind, hidden }));
 
-  async function limits(orgId: string): Promise<Record<Route, Marking>> {
-    const { rows } = await db.query<{ route: string; highest: Marking }>(
+  async function limits(orgId: string, tx: Db = db): Promise<Record<Route, Marking>> {
+    const { rows } = await tx.query<{ route: string; highest: Marking }>(
       "SELECT route, highest FROM gate_markings WHERE org_id = $1",
       [orgId],
     );
@@ -85,9 +85,13 @@ export function inputGate(db: Db) {
   }
 
   /** Why something with this marking can't go to the AI, or null. */
-  async function whyMarked(orgId: string, marking: Marking | null): Promise<string | null> {
+  async function whyMarked(
+    orgId: string,
+    marking: Marking | null,
+    tx: Db = db,
+  ): Promise<string | null> {
     if (!marking) return null;
-    const highest = (await limits(orgId))[await routeInUse(db, orgId)];
+    const highest = (await limits(orgId, tx))[await routeInUse()];
     return above(marking, highest)
       ? `It's marked ${MARKING_WORDS[marking]}, and only documents up to ${MARKING_WORDS[highest]} can go to the AI here. Ask an administrator if that's wrong for this one.`
       : null;
@@ -159,7 +163,7 @@ export function inputGate(db: Db) {
 
     setLimit: ({ id, orgId }: Who, route: Route, highest: Marking): Promise<void> =>
       db.transaction(async (tx) => {
-        const from = (await limits(orgId))[route];
+        const from = (await limits(orgId, tx))[route];
         if (from === highest) return;
         await tx.query(
           `INSERT INTO gate_markings (org_id, route, highest) VALUES ($1, $2, $3)
@@ -183,7 +187,7 @@ export function gateRoutes(on: On, db: Db) {
     c.json(await store.view(c.get("worker").orgId)),
   );
   const markings = async (orgId: string) => ({
-    inUse: await routeInUse(db, orgId),
+    inUse: await routeInUse(),
     limits: await store.limits(orgId),
   });
   on("GET", "/settings/markings", "workspace.manage", async (c) =>

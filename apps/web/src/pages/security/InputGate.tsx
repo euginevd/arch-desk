@@ -66,7 +66,7 @@ function Recent({ gate: { stopped, kept, events } }: { gate: Gate }) {
                 {each.hidden && ", hidden"}
               </b>
               <small>
-                {each.by ?? "Someone who has left"}, {PLACES[each.place] ?? each.place},{" "}
+                {each.by ?? "Someone who has left"}, {PLACES[each.place] ?? each.place} ·{" "}
                 {ago(each.at)}
               </small>
             </span>
@@ -88,7 +88,7 @@ function Gaps({ score }: { score: Gate["score"] }) {
         ))}
       </ul>
       <details>
-        <summary>The {score.through.length} attacks that got through</summary>
+        <summary>Attacks that got through: {score.through.length}</summary>
         <ul className="gate-gaps">
           {score.through.map((each) => (
             <li key={each.id}>

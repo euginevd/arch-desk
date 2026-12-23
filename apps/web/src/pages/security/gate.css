@@ -1,7 +1,8 @@
 /* ---------- The first gate: its score, what it stopped, and what isn't tested ---------- */
 
-.gate {
-  margin: 14px 0;
+/* The ring is drawn outside the box, so it needs room on every side. */
+.workspace > .panel.gate {
+  margin: 22px 6px;
 }
 
 .gate-parts {

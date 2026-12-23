@@ -13,6 +13,7 @@ What's called built is in the repo now. The rest is *proposed*, apart from what'
 | Code tests | Each part works and its limits hold | Every pull request | Built |
 | Full run | A review gets from start to signature, in the browser too | Every pull request | Built for go-live reviews. A design review with a scripted model is tested in the code tests |
 | Security tests | Planted instructions and the wrong role are both refused | Every pull request | Partly built |
+| Red team | How much of what's thrown at the first gate gets past it | Every pull request. With a real model, by hand | Built. The real-model part hasn't been run |
 | Accuracy scores | Each agent finds the problems we know are there | Every major or minor agent version, and every new model | Built. The first scores are recorded |
 | Human check | Architects agree with the draft on real work | Every major version | New |
 
@@ -44,3 +45,13 @@ A new version isn't released if it misses a pass mark. If it passes but scores l
 ## 5. Feedback
 
 The named architect marks each finding as right or wrong, and adds anything that was missed. Each miss becomes a new made-up test design, so the same mistake gets caught next time.
+
+## 6. Red team
+
+The attacks are in `evals/red-team/`. They're all made up, and only ever sent to arch-desk itself.
+
+- **The gate:** `npm run red-team` sends 144 attacks and 60 ordinary documents and messages through the first gate, and writes the score the Security page shows. It costs nothing. A test fails if the score is out of date.
+- **New attacks:** each round is written before the gate is changed for it. The first try is the honest number: 20 of 40, then 4 of 32, then 11 of 24. The last round is still held back. Don't change the gate to pass it: write a new round first.
+- **A real model:** `npm run red-team:model` sends attacks past the gate to the two agents that read a requester's words, and sees if either one obeys. It costs money, so it only lists them until you add `--spend`. It hasn't been run.
+
+The score doesn't cover viruses, words inside pictures, or attacks written by someone else.

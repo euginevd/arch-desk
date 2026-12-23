@@ -76,12 +76,11 @@ export function gate(
   unseen: readonly string[] = [],
   buried: readonly string[] = [],
 ): Stop[] {
-  const seen = new Set<string>();
-  return stops(text, unseen, buried).flatMap(({ from: _from, to: _to, ...each }) => {
-    if (seen.has(each.id)) return [];
-    seen.add(each.id);
-    return [each];
-  });
+  const once = new Map<string, Stop>();
+  for (const { id, kind, group, says, shown, line, hidden } of stops(text, unseen, buried)) {
+    if (!once.has(id)) once.set(id, { id, kind, group, says, shown, line, hidden });
+  }
+  return [...once.values()];
 }
 
 /** The text without these, everywhere they are. */

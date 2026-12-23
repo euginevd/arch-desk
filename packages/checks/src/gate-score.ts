@@ -24,4 +24,4 @@ export interface GateScore {
   /** What this score says nothing about. */
   notTested: string[];
 }
-export const GATE_SCORE = score as GateScore;
+export const GATE_SCORE: GateScore = score;

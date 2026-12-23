@@ -47,7 +47,7 @@ export function letters(original: string): Letters {
     const point = each.codePointAt(0) ?? 0;
     if (!isUnseen(point)) {
       const plain = point < 0x7f ? each : (LOOKS_LIKE[each] ?? each.normalize("NFKC"));
-      const same = [...plain].map((c) => LOOKS_LIKE[c] ?? c).join("");
+      const same = Array.from(plain, (c) => LOOKS_LIKE[c] ?? c).join("");
       out.push(same);
       for (let i = 0; i < same.length; i++) places.push(at);
     }
@@ -72,7 +72,7 @@ export function unseenRuns(text: string): Unseen[] {
   for (const match of text.matchAll(
     /(?:\u{1F3F4})?[\u{E0000}-\u{E007F}]{2,}|[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]{4,}/gu,
   )) {
-    const run = [...match[0]];
+    const run = Array.from(match[0]);
     if (run[0] === "\u{1F3F4}" && run.length <= 8) continue;
     const says = run
       .map((each) => (each.codePointAt(0) ?? 0) - 0xe0000)

@@ -60,7 +60,7 @@ const inEdge = (line: string): Marking[] =>
     const level = levelOf(LABEL.exec(part)?.groups?.is ?? part) ?? endsWith(part);
     return level ? [level] : [];
   });
-/** "Reef Bank Confidential" in a header is a marking. In a sentence it might not be. */
+/** "Example Bank Confidential" in a header is a marking. In a sentence it might not be. */
 const endsWith = (part: string): Marking | undefined => {
   const words = plain(part).split(" ");
   return words.length > 1 && words.length <= 5
@@ -80,7 +80,7 @@ function inText(text: string): Marking[] {
     if (alone && (i < front || /^[^a-z]+$/.test(line) || /^\s*(\*\*|__).*\1\s*$/.test(line))) {
       return [alone];
     }
-    // "Reef Bank: Highly Confidential" at the very top.
+    // "Example Bank: Highly Confidential" at the very top.
     if (i < 3 && line.length < 60 && /^[^.|]*:[^.|]*$/.test(line)) {
       const level = levelOf(line.slice(line.indexOf(":") + 1));
       if (level) return [level];

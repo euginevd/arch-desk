@@ -136,7 +136,7 @@ How a design is reviewed, then each agent by its full name, with its icon, score
 
 ### 2.10 Security and Audit
 
-- **Security:** what an agent can reach and what stops it, and what shows that each control is on. Anything that's off, or worth a look, comes first.
+- **Security:** what an agent can reach and what stops it, and what shows that each control is on. Anything that's off, or worth a look, comes first. The first gate has its own part: how it scores against our own attacks, what it stopped lately, and what isn't tested.
 - **Audit:** who did what, and when. Filters cover the kind of entry and the person, and it exports as a CSV file. Nothing in it can be edited or deleted.
 
 ## 3. Review page
