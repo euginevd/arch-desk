@@ -514,7 +514,7 @@
 
 /* ---------- The design's own words, with the findings beside them ---------- */
 
-.design-facts {
+.key-facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--space-3) var(--space-6);
@@ -524,12 +524,12 @@
   background: var(--bg-work);
 }
 
-.design-facts dt {
+.key-facts dt {
   color: var(--ink-3);
   font-size: var(--text-label);
 }
 
-.design-facts dd {
+.key-facts dd {
   display: -webkit-box;
   overflow: hidden;
   margin: 2px 0 0;

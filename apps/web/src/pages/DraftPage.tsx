@@ -204,6 +204,13 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
                 onSettle={(ids, how) => void run(() => drafts.settle(id, ids, how))}
               />
             )}
+            {draft.returned && (
+              <WhatYouChanged
+                returned={draft.returned}
+                busy={change.busy || writing}
+                onPick={(heading, use) => void run(() => drafts.choose(id, heading, use))}
+              />
+            )}
             {draft.check && draft.found.length === 0 && (
               <PrivateCheck
                 check={draft.check}
@@ -239,13 +246,6 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
                   each section is right.
                 </span>
               </p>
-            )}
-            {draft.returned && (
-              <WhatYouChanged
-                returned={draft.returned}
-                busy={change.busy || writing}
-                onPick={(heading, use) => void run(() => drafts.choose(id, heading, use))}
-              />
             )}
             {draft.rewrite && (
               <WhatChanged
@@ -560,7 +560,23 @@ function Talk({
     <section className="draft-talk" aria-label="Draft it with Desk">
       <div className="draft-said" aria-live="polite">
         <Bubble>
-          {draft.resolve.length > 0 ? (
+          {draft.returned && draft.design && !draft.returned.changes.length ? (
+            <p>
+              This is your copy of {draft.design.id}, version {draft.returned.from}, and there's
+              nothing new in it. If you changed it, check you uploaded the right file.
+            </p>
+          ) : draft.returned && draft.design ? (
+            <>
+              <p>
+                This is your copy of {draft.design.id}, version {draft.returned.from}. I've put your
+                changes into the next version.
+              </p>
+              <p>
+                Check them on the right, then submit it. All the architects read it again.
+                {draft.resolve.length > 0 && " The findings from last time are below them."}
+              </p>
+            </>
+          ) : draft.resolve.length > 0 ? (
             <>
               <p>
                 {draft.resolve.length === 1
@@ -570,14 +586,6 @@ function Talk({
                 design.
               </p>
               <p>Each one says what the standard wants and who to check with.</p>
-            </>
-          ) : draft.returned && draft.design ? (
-            <>
-              <p>
-                This is your copy of {draft.design.id}, version {draft.returned.from}. I've put your
-                changes into the next version.
-              </p>
-              <p>Check them on the right, then submit it. All the architects read it again.</p>
             </>
           ) : draft.reused ? (
             <p>
