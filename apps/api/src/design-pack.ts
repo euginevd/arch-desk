@@ -155,7 +155,12 @@ ${threatModelSection(threatModel)}
     <dt>Source</dt><dd>${source}</dd>
     <dt>Rules</dt><dd>${esc(rules.source)}${rules.version ? `, version ${String(rules.version)}` : ""}${rules.commit ? `, commit <code>${esc(rules.commit)}</code>` : ""}</dd>
     ${origin ? `<dt>Made in</dt><dd>${esc(origin.tool)} ${esc(origin.toolVersion)}, a coding agent, as version ${String(origin.version)} there. Loaded by ${esc(origin.loadedBy)} on ${esc(day(origin.loadedAt))}</dd>` : ""}
-    <dt>Agents</dt><dd>${esc(versions.agents.join(", "))}</dd>
+${
+  versions.systems
+    ? `    <dt>List of systems</dt><dd>Version ${String(versions.systems.version)}, ${count(versions.systems.count, "system")}</dd>
+`
+    : ""
+}    <dt>Agents</dt><dd>${esc(versions.agents.join(", "))}</dd>
     <dt>Models</dt><dd>${esc(versions.models.join(", "))}</dd>
     <dt>Draft written by</dt><dd>${esc(record.draftedBy)} on ${esc(day(record.draftedAt))}</dd>
     ${record.replaces ? `<dt>Replaces</dt><dd>${esc(record.replaces)}</dd>` : ""}

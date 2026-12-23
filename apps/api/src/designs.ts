@@ -135,7 +135,12 @@ export interface DesignReview {
 export type Draft = Pick<
   DecisionRecord,
   "draftedBy" | "draftedAt" | "conditions" | "summary" | "openPoints" | "result" | "tradeOffs"
-> & { agents: string[]; models: string[] };
+> & {
+  agents: string[];
+  models: string[];
+  /** The list of systems the enterprise architect was given, if it had one. */
+  systems?: DecisionRecord["versions"]["systems"];
+};
 
 /** An exception, with where it stands today. */
 export interface ExceptionView extends Exception {
@@ -474,7 +479,7 @@ export function designs(db: Db) {
     const at = row.review_id ? await review(from, row.org_id, row.review_id) : null;
     const design = at && (await version(from, row.org_id, at.designId, at.version));
     if (!at || !design) throw new Error(`Decision ${row.id} has lost its review`);
-    const { agents, models, ...draft } = row.body;
+    const { agents, models, systems, ...draft } = row.body;
     const found = await findings(from, at.id);
     const open = new Set(found.filter((f) => f.status === "open").map((f) => f.id));
     const record: DecisionRecord = {
@@ -495,6 +500,7 @@ export function designs(db: Db) {
         rules: at.rules,
         agents,
         models,
+        ...(systems && { systems }),
       },
       submittedAt: design.submittedAt,
       stage: design.stage,

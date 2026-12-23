@@ -39,7 +39,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | Portal | Its menu | Who it's for |
 | --- | --- | --- |
 | Requester | Home, Messages, Designs | A project team |
-| Architect | Today, Designs | A named architect |
+| Architect | Today, Designs, Portfolio | A named architect |
 | Admin | Overview, Agents, Standards, Security, Audit | An administrator. A rules owner sees only Standards, and risk and audit sees only Audit |
 
 - **More than one role:** someone whose roles open two or three portals changes between them under the name at the top left.
@@ -48,7 +48,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 - **Search:** finds a page or a design, from every page.
 - **Settings** is an icon at the top right of the Admin portal ([2.5](#25-settings)).
 - **Go-live testing** is on no menu until Assurance Team is built. A named architect can open it at `#/testing` while the team is switched on.
-- **Portfolio** joins a menu once Portfolio Team is built.
+- **Portfolio** is on the architect's menu only while Portfolio Team is switched on ([2.10](#210-portfolio)).
 
 ### 2.1 First pages
 
@@ -130,6 +130,16 @@ How a design is reviewed, then each agent by its full name, with its icon, score
 - **Security:** what an agent can reach and what stops it, and what shows that each control is on. Anything that's off, or worth a look, comes first.
 - **Audit:** who did what, and when. Filters cover the kind of entry and the person, and it exports as a CSV file. Nothing in it can be edited or deleted.
 
+### 2.10 Portfolio
+
+Every system the organisation runs, and the plan for what changes next. It's laid out like the review page, with the decision beside the evidence:
+
+- **The plan:** what has to be settled first, then the changes as a roadmap, left to right. Lines show what each one waits for, and it builds up in that order. A change opens beside it, with its reason, owner and date.
+- **Systems:** each one's owner, lifecycle, cost and what's flagged. A missing figure says so, and is never shown as zero.
+- **Findings and The planners:** what was found, in the list's own words, and each planner's progress while a plan is being made.
+- **Decide:** the named architect gives their reasons, then signs or sends it back. A signed plan is locked, and the next one signed replaces it. Earlier plans can still be read.
+- **Off:** when the team is switched off, the page is gone and the server refuses its requests.
+
 ## 3. Review page
 
 One page takes a design from start to signature:
@@ -155,7 +165,7 @@ The mock-up is the reference for building the web app. It's one HTML file, [mock
 - **It settles:** the review page, the wording and how each panel behaves. The menus and first pages have changed since ([2](#2-portals-and-menus)).
 - **It doesn't settle:** the data or the code. Its people, reviews and scores are made up. It's one plain page with no build tools, so don't extend its code. Its people have other names than the demo's.
 - **If they disagree:** this page wins.
-- **Not in it:** the three portals, sign-in, Messages, Overview, Security, connecting a rules repo for the first time, a review stopped by a failed agent, editing a draft, downloading the evidence pack, marking a finding right or wrong, the monthly budget and the Portfolio page. Build these from this page, in the same style.
+- **Not in it:** the three portals, sign-in, Messages, Overview, Security, connecting a rules repo for the first time, a review stopped by a failed agent, editing a draft, downloading the evidence pack, marking a finding right or wrong, the monthly budget and the Portfolio page, which is in [2.10](#210-portfolio). Build these from this page, in the same style.
 
 ### 4.2 Logo
 

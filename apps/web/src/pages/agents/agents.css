@@ -8,6 +8,12 @@
   padding: 6px;
 }
 
+.ag-crews {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+}
+
 .ag-flow {
   padding: 34px 0 38px;
 }

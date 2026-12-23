@@ -152,12 +152,13 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "rules.load": (d) =>
     `Loaded rules version ${text(d.version)}, with ${count(d.rules, "rule")}${
       d.problems ? ` and ${count(d.problems, "problem")}` : ""
-    }`,
+    }${d.systems ? `, and a list of ${count(d.systems, "system")}` : ""}`,
   "rules.publish": (d) => `Published rules version ${text(d.version)}`,
 
   // The demo
   "demo.load": () => "Loaded the demo's made-up designs",
   "demo.load-threats": () => "Loaded the demo's made-up threat model",
+  "demo.load-plan": () => "Loaded the demo's made-up list of systems and its plans",
 
   // Designs and decisions
   "design.submit": (d) => `Sent in design ${text(d.design)}, version ${text(d.version)}`,
@@ -199,6 +200,13 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "exception.extend": (d) => `Extended exception ${text(d.extends)} until ${day(d.endsOn)}`,
   "decision.send-back": (d) => `Sent design ${text(d.design)} back`,
   "decision.sign": (d) => `Signed ${text(d.decision)} for design ${text(d.design)}: ${result(d)}`,
+
+  // Portfolio plans
+  "plan.ask": (d) => `Asked for ${text(d.plan)}, a plan for ${count(d.systems, "system")}`,
+  "plan.carry-on": (d) => `Told ${text(d.plan)} to carry on`,
+  "plan.send-back": (d) => `Sent portfolio plan ${text(d.plan)} back`,
+  "plan.sign": (d) =>
+    `Signed portfolio plan ${text(d.plan)}${d.replaces ? `, which replaced ${text(d.replaces)}` : ""}`,
 
   // Ask the desk. The question itself is only the person's to read.
   "threat-model.ask": (d) =>
@@ -264,6 +272,7 @@ export const AUDIT_KINDS = {
     "miss.",
     "exception.",
     "decision.",
+    "plan.",
     "desk.",
     "system.",
     "draft.",

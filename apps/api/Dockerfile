@@ -12,7 +12,8 @@ COPY packages/checks/package.json packages/checks/
 COPY packages/schemas/package.json packages/schemas/
 COPY teams/architecture/package.json teams/architecture/
 COPY teams/assurance/package.json teams/assurance/
-RUN npm ci --ignore-scripts --omit=dev --omit=optional -w apps/api -w packages/engine -w packages/checks -w packages/schemas -w teams/architecture -w teams/assurance
+COPY teams/portfolio/package.json teams/portfolio/
+RUN npm ci --ignore-scripts --omit=dev --omit=optional -w apps/api -w packages/engine -w packages/checks -w packages/schemas -w teams/architecture -w teams/assurance -w teams/portfolio
 # Only the engine runs the go-live tests, so the server goes without the test engine (promptfoo) and
 # the hundreds of packages it brings. Types and source maps go too: nothing reads them here.
 RUN npm pkg delete dependencies.promptfoo -w teams/assurance \
@@ -31,6 +32,7 @@ COPY packages/checks packages/checks
 COPY packages/schemas packages/schemas
 COPY teams/architecture teams/architecture
 COPY teams/assurance teams/assurance
+COPY teams/portfolio teams/portfolio
 COPY apps/api apps/api
 # Where uploaded designs go. 1000 is who owned them before this image, so an older install's
 # files still open. The rest of the image belongs to root, and the server can't change it.

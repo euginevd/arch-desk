@@ -9,6 +9,8 @@ import { DESIGN_REVIEW } from "@arch-desk/api/designs";
 import { folderStore } from "@arch-desk/api/files";
 import { githubFrom } from "@arch-desk/api/github";
 import type { JobHandlers } from "@arch-desk/api/loop";
+import { PORTFOLIO_PLAN } from "@arch-desk/api/portfolio";
+import { portfolioPlan } from "@arch-desk/api/portfolio-runner";
 import { FINDING_QUESTION, questionAnswerer } from "@arch-desk/api/questions";
 import { MODEL_TEST } from "@arch-desk/api/model-tests";
 import { preparer } from "@arch-desk/api/prepare";
@@ -60,6 +62,14 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
     // the scores are the five architects'.
     [DESK_QUESTION]: deskAnswerer({ modelFor: modelsFor({}, []) }),
     [DRAFT_TURN]: draftWriter({ modelFor: modelsFor({}, []) }),
+    // The planners stay on the model in their own files too, until there are scores for them.
+    [PORTFOLIO_PLAN]: portfolioPlan({
+      modelFor: modelsFor({}, []),
+      limits: {
+        tokens: config.DESIGN_REVIEW_MAX_TOKENS,
+        minutes: config.DESIGN_REVIEW_MAX_MINUTES,
+      },
+    }),
     [MODEL_TEST]: modelTest({
       reach(model) {
         const option = MODELS.find((each) => each.id === model);

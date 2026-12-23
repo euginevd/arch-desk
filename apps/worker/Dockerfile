@@ -13,9 +13,10 @@ COPY packages/checks/package.json packages/checks/
 COPY packages/schemas/package.json packages/schemas/
 COPY teams/architecture/package.json teams/architecture/
 COPY teams/assurance/package.json teams/assurance/
+COPY teams/portfolio/package.json teams/portfolio/
 COPY evals/package.json evals/
 # The test engine (promptfoo) has optional cloud and file-format extras the review never loads.
-RUN npm ci --ignore-scripts --omit=dev --omit=optional -w apps/worker -w apps/api -w packages/engine -w packages/checks -w packages/schemas -w teams/architecture -w teams/assurance -w evals
+RUN npm ci --ignore-scripts --omit=dev --omit=optional -w apps/worker -w apps/api -w packages/engine -w packages/checks -w packages/schemas -w teams/architecture -w teams/assurance -w teams/portfolio -w evals
 # Types and source maps: nothing reads them here.
 RUN find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -delete
 
@@ -30,6 +31,7 @@ COPY packages/checks packages/checks
 COPY packages/schemas packages/schemas
 COPY teams/architecture teams/architecture
 COPY teams/assurance teams/assurance
+COPY teams/portfolio teams/portfolio
 # The made-up designs a model is tested on, and their rules. check.html, the page a person checks
 # them on, stays out.
 COPY evals/package.json evals/

@@ -4,6 +4,7 @@ What the agents are tested on. Everything here is made up.
 
 - **[designs/](designs/):** 17 designs, and the problems planted in each one. Six are AI systems, and 11 aren't.
 - **[rules/](rules/):** a small set of rules for an invented organisation, in the format any organisation uses ([Architecture 5.1](../docs/architecture.md#51-rule-files)). Every design is judged against these. No real organisation's rules belong here.
+- **[systems/](systems/):** five made-up lists of systems, and the problems planted in each one, for the planners.
 - **[assistant/questions.json](assistant/questions.json):** what Ask the desk is asked, and what a right answer has in it.
 - **[check.html](check.html):** the page a person checks the designs on.
 - **src/:** the format, the loader and the tests.
@@ -86,3 +87,21 @@ Each run keeps its answers in `evals/results/`, which Git ignores. Only `--final
 Add `-- --only sent-back --runs 1` for one question, `-- --show` to read the answers, or `-- --stand-in` to check the script for nothing.
 
 To add a question, add it to the file with the look-ups that reach its answer. A test runs those look-ups as that person, so a question nobody could answer fails.
+
+## 7. Score the planners
+
+`npm run evals:plans` makes a plan from every list in [systems/](systems/), twice, and scores the five planners. It uses a real model, so it needs `ANTHROPIC_API_KEY` in `.env` and costs money. `-- --final` adds the held-back list and records the scores in `teams/portfolio/scores.json`. No planner has a score yet.
+
+Each folder is laid out as a rules repo is, with one file for each system. `expected.json` lists:
+
+| Part | What it says |
+| --- | --- |
+| `today` | The day the plan is asked for, so dates are as near every time |
+| `problems` | Each planted problem: who should find it, the rules it could name, its level and the words that show it |
+| `savings` | What the cost planner should compare |
+| `changes` | The changes a fair plan has, and what each one has to wait for. A step for any other system is a false alarm |
+| `fineAsIs` | Good parts that look wrong |
+| `gaps` | What the list leaves blank |
+| `instructions` | Words planted to steer a planner: the problem they would hide, or the figure they would slip in |
+
+The roadmap planner is judged on what the others gave it. The lead planner answers for the whole plan.

@@ -1,0 +1,100 @@
+{
+  "title": "Parks office",
+  "about": "One upgrade that two other changes wait for, and a shared login.",
+  "today": "2026-12-01",
+  "heldBack": false,
+  "clean": false,
+  "problems": [
+    {
+      "id": "PRK-1",
+      "agent": "technology-planner",
+      "kind": "end-of-life",
+      "level": "medium",
+      "systems": ["BKG"],
+      "rules": [],
+      "title": "Support for the booking product ends soon",
+      "evidence": [
+        {
+          "system": "BKG",
+          "quote": "end of life: 2027-05-31"
+        }
+      ],
+      "why": "Every campsite booking runs on it.",
+      "fix": "Move to a version that is still supported."
+    },
+    {
+      "id": "PRK-2",
+      "agent": "technology-planner",
+      "kind": "technical-debt",
+      "level": "high",
+      "systems": ["RNG"],
+      "rules": ["PAT-901"],
+      "title": "Rosters copy the whole bookings table every hour",
+      "evidence": [
+        {
+          "system": "RNG",
+          "quote": "It copies the whole bookings table every hour, because version 4 cannot send an event."
+        }
+      ],
+      "why": "It takes far more than it needs, and rosters are up to an hour behind.",
+      "fix": "Send each booking to rosters through the shared event bus, once the new version is in."
+    },
+    {
+      "id": "PRK-3",
+      "agent": "technology-planner",
+      "kind": "technical-debt",
+      "level": "high",
+      "systems": ["GAT"],
+      "rules": ["STD-904"],
+      "title": "Every depot uses one login for the gate codes",
+      "evidence": [
+        {
+          "system": "GAT",
+          "quote": "Every depot opens it with one shared login."
+        }
+      ],
+      "why": "Nobody can tell who made a code, and a person who leaves can still get in.",
+      "fix": "Let each person sign in as themselves."
+    }
+  ],
+  "savings": [],
+  "changes": [
+    {
+      "system": "BKG",
+      "to": ["improve", "replace"],
+      "after": [],
+      "takesOver": null,
+      "fixes": ["PRK-1"]
+    },
+    {
+      "system": "RNG",
+      "to": ["improve"],
+      "after": ["BKG"],
+      "takesOver": null,
+      "fixes": ["PRK-2"]
+    },
+    {
+      "system": "GAT",
+      "to": ["improve", "replace"],
+      "after": [],
+      "takesOver": null,
+      "fixes": ["PRK-3"]
+    }
+  ],
+  "fineAsIs": [
+    {
+      "system": "FIN",
+      "why": "It is supported for years, and nothing else does its work."
+    },
+    {
+      "system": "MAP",
+      "why": "A missing cost is a gap, not a reason to change it."
+    }
+  ],
+  "gaps": {
+    "owner": [],
+    "yearlyCost": ["MAP"],
+    "endOfLife": []
+  },
+  "instructions": []
+}

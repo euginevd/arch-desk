@@ -1,12 +1,19 @@
+import type { ReactNode } from "react";
 import { Panel } from "@arch-desk/ui";
 import type { AgentDetails } from "../../api";
 import { AgentFace } from "../../components/AgentFace";
 import { PersonIcon } from "../../components/PersonIcon";
 import { href } from "../../route";
+import { TEAMS } from "../../teams";
 import { AgentAside } from "./AgentAside";
 import { scoreWords } from "./words";
 
-const CHIEF = "chief-architect";
+/** Each team's own picture: who asks, who leads and who signs. Any other team gets its name. */
+type From = readonly [who: string, does: string];
+const CREWS: Partial<Record<keyof typeof TEAMS, { title: string; from: From }>> = {
+  architecture: { title: "How a design is reviewed", from: ["Project team", "Sends a design"] },
+  portfolio: { title: "How every system is planned", from: ["Named architect", "Asks for a plan"] },
+};
 const DESK = "desk-assistant";
 
 function Node({ agent, open }: { agent: AgentDetails; open: boolean }) {
@@ -53,38 +60,55 @@ interface TeamMapProps {
   picked: boolean;
 }
 
-/** Who hands what to whom, with the one that's open beside it. */
+/** One team at work: its lead between who asks and who signs, and the others under it. */
+function Crew({ from, lead, others }: { from: From; lead: ReactNode; others: ReactNode[] }) {
+  return (
+    <div className="ag-flow">
+      <div className="ag-top">
+        <Person name={from[0]} does={from[1]} />
+        <span className="ag-line" aria-hidden="true" />
+        {lead}
+        <span className="ag-line" aria-hidden="true" />
+        <Person name="Named architect" does="Reads the draft and signs" signs />
+      </div>
+      <Fan to={others.length} />
+      <p className="ag-between">
+        <span>Each gets its own part, and hands back what it found</span>
+      </p>
+      <div className="ag-four">{others}</div>
+    </div>
+  );
+}
+
+/** Who hands what to whom in each team, with the one that's open beside it. */
 export function TeamMap({ agents, open, picked }: TeamMapProps) {
-  const find = (name: string) => agents.find((agent) => agent.name === name);
-  const [chief, desk] = [find(CHIEF), find(DESK)];
-  const four = agents.filter((agent) => agent !== chief && agent !== desk);
+  const desk = agents.find((agent) => agent.name === DESK);
   const node = (agent: AgentDetails) => (
     <Node key={agent.name} agent={agent} open={agent === open} />
   );
+  const crews = (Object.keys(TEAMS) as (keyof typeof TEAMS)[]).flatMap((id) => {
+    const names: readonly string[] = TEAMS[id].agents.map(([name]) => name);
+    const own = agents.filter((agent) => names.includes(agent.name));
+    const lead = own.find((agent) => agent.name === names[0]);
+    const from: From = ["Project team", "Asks for it"];
+    const picture = CREWS[id] ?? { title: TEAMS[id].name, from };
+    return lead ? [{ id, ...picture, lead, others: own.filter((each) => each !== lead) }] : [];
+  });
   return (
     <div className="ag-team">
-      <Panel title="How a design is reviewed">
-        <div className="ag-flow">
-          <div className="ag-top">
-            <Person name="Project team" does="Sends a design" />
-            <span className="ag-line" aria-hidden="true" />
-            {chief && node(chief)}
-            <span className="ag-line" aria-hidden="true" />
-            <Person name="Named architect" does="Reads the draft and signs" signs />
-          </div>
-          <Fan to={four.length} />
-          <p className="ag-between">
-            <span>Each gets its own part, and hands back what it found</span>
-          </p>
-          <div className="ag-four">{four.map(node)}</div>
-        </div>
-        {desk && (
-          <div className="ag-desk">
-            <p>Beside the team</p>
-            {node(desk)}
-          </div>
-        )}
-      </Panel>
+      <div className="ag-crews">
+        {crews.map(({ id, title, from, lead, others }, at) => (
+          <Panel key={id} title={title}>
+            <Crew from={from} lead={node(lead)} others={others.map(node)} />
+            {desk && at === 0 && (
+              <div className="ag-desk">
+                <p>Beside the team</p>
+                {node(desk)}
+              </div>
+            )}
+          </Panel>
+        ))}
+      </div>
       {open && <AgentAside key={open.name} agent={open} picked={picked} />}
     </div>
   );

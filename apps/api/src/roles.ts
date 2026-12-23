@@ -52,6 +52,10 @@ export const CAN = {
   "testing.read": ["project_team", "named_architect"],
   "testing.connect": ["project_team", "named_architect"],
   "testing.run": ["named_architect"],
+  // Every system, and the plan for them. Its routes answer only while Portfolio Team is on.
+  "portfolio.read": ["named_architect"],
+  "portfolio.plan": ["named_architect"],
+  "portfolio.decide": ["named_architect"],
   // Settings
   "workspace.manage": ["administrator"],
   "teams.manage": ["administrator"],

@@ -20,6 +20,7 @@ import { preview } from "vite";
 import { createApp } from "../../apps/api/src/app.ts";
 import { loadConfig } from "../../apps/api/src/config.ts";
 import { loadDemoThreats, loadDemoWork } from "../../apps/api/src/demo.ts";
+import { loadDemoPortfolio } from "../../apps/api/src/demo-portfolio.ts";
 import { memoryStore } from "../../apps/api/src/files.ts";
 import { createLoop } from "../../apps/api/src/loop.ts";
 import { testDb } from "../../apps/api/src/testing.ts";
@@ -66,7 +67,10 @@ const PEOPLE: Person[] = [
   {
     name: "architect",
     door: { page: "home", button: /^Try as Alex/ },
-    pages: ["home", "designs", "decisions", "standards", "testing"],
+    pages: [
+      ...["home", "designs", "decisions", "standards", "testing"],
+      ...["portfolio", "portfolio/PP-0001"],
+    ],
     lists: [
       { from: "designs", page: "designs" },
       { from: "decisions", page: "decisions" },
@@ -74,6 +78,7 @@ const PEOPLE: Person[] = [
     over: async (page) => {
       await signingAndDesk(page);
       await threatModels(page);
+      await thePlan(page);
     },
   },
   {
@@ -106,6 +111,7 @@ const config = loadConfig({
 });
 await loadDemoWork(db, files);
 await loadDemoThreats(db);
+await loadDemoPortfolio(db);
 const server = serve({
   fetch: createApp(config, db, null, null, files).fetch,
   port: API_PORT,
@@ -267,6 +273,23 @@ async function threatModels(page: Page) {
   await look(page, "no threat model yet");
   await start.click();
   await everything("a threat model just written");
+/** The newest plan: each tab, and one change and one system open beside it. */
+async function thePlan(page: Page) {
+  await page.goto(`${WEB}/#/portfolio`);
+  await page.getByRole("list", { name: "The changes, in order" }).waitFor();
+  const tabs = page.getByRole("main").getByRole("tab");
+  for (const tab of await tabs.all()) {
+    await tab.click();
+    await axe(page, `the plan, ${await tab.innerText()} (laptop)`);
+  }
+  for (const name of [/^The plan$/, /^Systems/]) {
+    await tabs.filter({ hasText: name }).click();
+    await page.getByRole("tabpanel").getByRole("button").first().click();
+    await page.getByRole("dialog").waitFor();
+    await axe(page, `one of ${String(name)} (laptop)`);
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+  }
 }
 async function portalMenu(page: Page) {
   await page.goto(`${WEB}/#/home`);

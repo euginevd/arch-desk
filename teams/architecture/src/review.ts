@@ -10,7 +10,7 @@ import {
   type StepStore,
   type WorkflowStep,
 } from "@arch-desk/engine";
-import type { Answer, Brief, Finding, NewFinding, Rule, Task } from "@arch-desk/schemas";
+import type { Answer, Brief, Finding, NewFinding, Rule, System, Task } from "@arch-desk/schemas";
 import type { z } from "zod";
 import {
   complete,
@@ -32,6 +32,7 @@ import {
   raisedIn,
   rulesFor,
 } from "./handout.ts";
+import { KNOWN_SYSTEMS, othersThan, systemsText, withSystems } from "./known-systems.ts";
 import {
   architect,
   type Architect,
@@ -48,6 +49,8 @@ import {
 export interface ReviewInput {
   design: ReviewedDesign;
   rules: readonly Rule[];
+  /** Every system the organisation runs. Left out when Portfolio Team is off. */
+  systems?: readonly System[];
   /** The version before's findings that were open or accepted, and what was decided. */
   earlier?: {
     findings: readonly Finding[];
@@ -124,15 +127,21 @@ export async function reviewPart(given: {
   design: ReviewedDesign;
   rules: readonly Rule[];
   focus: string;
+  /** The organisation's list. Only the enterprise architect uses it. */
+  systems?: readonly System[];
   model: LanguageModel;
   signal?: AbortSignal;
 }): Promise<AgentRun<Answer>> {
   const { agent, name, design, rules, focus, model, signal } = given;
+  const known = name === "enterprise-architect" ? othersThan(design.id, given.systems ?? []) : [];
   const run = await runAgent({
-    agent,
+    agent: known.length ? withSystems(agent) : agent,
     model,
     signal,
-    input: partInput({ name, design, rules, focus }),
+    input: {
+      ...partInput({ name, design, rules, focus }),
+      ...(known.length && { [KNOWN_SYSTEMS]: systemsText(known) }),
+    },
     ...(design.pdfs?.length && seesPdf(name) && { files: design.pdfs }),
     output: handInSchema({ rules, text: textFor(name, design) }),
   });
@@ -269,6 +278,7 @@ export async function reviewDesign(
               design,
               rules: rulesFor(plan, rules),
               focus: plan.focus,
+              systems: input.systems,
               model: opts.modelFor(agent),
               signal,
             });

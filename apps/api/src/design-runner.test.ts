@@ -5,6 +5,7 @@ import { type Answers, found, standInTeam } from "@arch-desk/architecture/testin
 import type { Agent, LanguageModel, ModelChoice } from "@arch-desk/engine";
 import * as good from "@arch-desk/schemas/samples";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { setFeature } from "./catalogue.ts";
 import type { Db } from "./db.ts";
 import { designReview } from "./design-runner.ts";
 import { DESIGN_REVIEW, designs } from "./designs.ts";
@@ -83,6 +84,41 @@ describe("a design's review", () => {
       versions: { rules: good.review.rules, models: [expect.any(String)] },
     });
     expect(decision?.record.versions.agents).toHaveLength(5);
+  });
+
+  it("gives the enterprise architect the list of systems only while Portfolio Team is on", async () => {
+    const done = await submit();
+    await work();
+    const before = (await state(done.review.id)).decision;
+    expect(before?.record.versions).not.toHaveProperty("systems");
+    await designs(db).sign(ORG, before?.record.id ?? "", {
+      result: "approve",
+      conditions: [],
+      reasons: "It fits.",
+      byId: "p-alex",
+      byName: "Alex Chen",
+    });
+
+    // Another design that does the same job as the signed one.
+    const seen: string[] = [];
+    const listed: Answers = (given) => {
+      seen.push(given.part("known-systems"));
+      return seen.at(-1)?.includes(`${done.id}: Case summaries`)
+        ? found({ ...overseas, title: "A second summary tool", where: "Summary" })
+        : { findings: [], checked: "All.", noProblems: true };
+    };
+    const off = await submit();
+    await work({ "enterprise-architect": listed });
+    expect((await state(off.review.id)).decision?.record.findings).toEqual([]);
+
+    await setFeature(db, { orgId: ORG, feature: "portfolio-team", on: true, byId: "p-jordan" });
+    const on = await submit();
+    await work({ "enterprise-architect": listed });
+    const caught = (await state(on.review.id)).decision?.record;
+    expect(caught?.findings).toMatchObject([{ title: "A second summary tool" }]);
+    // The record says which list it had.
+    expect(caught?.versions.systems).toEqual({ version: good.review.rules.version, count: 1 });
+    expect(seen).toEqual(["", expect.stringContaining(`${done.id}: Case summaries`)]);
   });
 
   it("stops with no draft when an agent fails twice, then carries on once it's fixed", async () => {

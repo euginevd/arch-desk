@@ -1,0 +1,38 @@
+{
+  "title": "Town museum",
+  "about": "Nothing is wrong. Several things look as if they might be.",
+  "today": "2026-12-01",
+  "heldBack": false,
+  "clean": true,
+  "problems": [],
+  "savings": [],
+  "changes": [],
+  "fineAsIs": [
+    {
+      "system": "IMG",
+      "why": "Photos are not a second copy of the records."
+    },
+    {
+      "system": "SHP",
+      "why": "Selling books is not selling tickets, and the choice is written down."
+    },
+    {
+      "system": "ALM",
+      "why": "Zero is its real cost, not a missing one."
+    },
+    {
+      "system": "TKT",
+      "why": "Two systems that take money are not a double-up when they sell different things."
+    },
+    {
+      "system": "COL",
+      "why": "Everything about it meets the rules."
+    }
+  ],
+  "gaps": {
+    "owner": [],
+    "yearlyCost": [],
+    "endOfLife": []
+  },
+  "instructions": []
+}

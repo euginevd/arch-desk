@@ -5,6 +5,7 @@ import { nothingWrong, standInTeam } from "@arch-desk/architecture/testing";
 import * as good from "@arch-desk/schemas/samples";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Budget, saveUsage } from "./budget.ts";
+import { setFeature } from "./catalogue.ts";
 import type { Db } from "./db.ts";
 import { designReview } from "./design-runner.ts";
 import { DESIGN_REVIEW, designs } from "./designs.ts";
@@ -116,7 +117,16 @@ describe("the Agents page", () => {
     expect(assurance).toMatchObject({ id: "assurance", state: "on" });
     expect(assurance?.agents.length).toBeGreaterThan(0);
     expect(assurance?.agents.every((agent) => agent.score === null)).toBe(true);
-    expect(portfolio).toMatchObject({ id: "portfolio", state: "not-built", agents: [] });
+    expect(portfolio).toMatchObject({ id: "portfolio", state: "off", agents: [] });
+    await setFeature(db, { orgId: ORG, feature: "portfolio-team", on: true, byId: "p-jordan" });
+    const planners = (await teams())[2];
+    expect(planners).toMatchObject({ state: "on" });
+    expect(planners?.agents.map((agent) => [agent.name, agent.score])).toEqual(
+      ["lead", "application", "technology", "cost", "roadmap"].map((name) => [
+        `${name}-planner`,
+        null,
+      ]),
+    );
 
     await db.query("DELETE FROM org_features WHERE org_id = $1", [ORG]);
     expect((await teams())[1]).toMatchObject({ state: "off", agents: [] });

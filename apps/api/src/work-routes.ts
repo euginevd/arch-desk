@@ -28,6 +28,7 @@ import { failureOf, log, traceFromId, traceOf } from "./log.ts";
 import { addressKey, callerAddress, LimitReached, spend } from "./limits.ts";
 import { modelsRoutes } from "./models-routes.ts";
 import { ownPasskeyRoutes, publicPasskeyRoutes } from "./passkeys.ts";
+import { portfolioRoutes } from "./portfolio-routes.ts";
 import type { ProviderTerms } from "./provider-terms.ts";
 import { type Action, allowed, can, type Worker } from "./roles.ts";
 import { rulesRoutes, standardsRoutes } from "./rules-routes.ts";
@@ -212,6 +213,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   settingsRoutes(on, deps.db);
   securityRoutes(on, config, deps);
   goLiveRoutes(on, deps.goLive);
+  portfolioRoutes(on, deps);
   rulesRoutes(on, deps.rules);
   standardsRoutes(on, deps.db, deps.rules);
   agentsRoutes(on, { db: deps.db, goLiveModel: deps.goLive.model });

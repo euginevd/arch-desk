@@ -24,6 +24,7 @@ import { conversation } from "./conversation.ts";
 import type { Db } from "./db.ts";
 import * as made from "./demo-data.ts";
 import { DESIGN_REVIEW, designs, type Draft, sha256, type Submission } from "./designs.ts";
+import { loadDemoPortfolio } from "./demo-portfolio.ts";
 import type { FileStore } from "./files.ts";
 import { cancel } from "./jobs.ts";
 import { log } from "./log.ts";
@@ -73,6 +74,7 @@ export async function startDemo(
   if (await loadDemoWork(db, files)) log("demo-loaded");
   // By itself, so a demo that was loaded before there were threat models gets it too.
   if (await loadDemoThreats(db)) log("demo-threats-loaded");
+  if (await loadDemoPortfolio(db)) log("demo-portfolio-loaded");
 }
 
 /**

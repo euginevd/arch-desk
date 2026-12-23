@@ -335,6 +335,7 @@ To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add
 | `npm run review -- --endpoint http://127.0.0.1:8790` | One review from the command line, printed as it's saved. Needs a key |
 | `npm run test:review -- --endpoint http://127.0.0.1:8790` | Two reviews, checking that the gap is found. Needs a key |
 | `npm run evals:score` | Scores the architects on the test designs. `-- --final` adds the held-back ones and records the score. Needs a key |
+| `npm run evals:plans` | Scores the planners on made-up lists of systems. `-- --final` adds the held-back one and records the score. Needs a key |
 | `npm run evals:gate` | Checks that every agent version has a score that passes |
 | `npm run evals:assistant` | Scores Ask the desk on questions with known answers. Needs a key |
 | `npm run skills:build` | Builds the three skills from the same agents |
@@ -445,8 +446,9 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | Built and tested with a scripted model | A threat model of a reviewed design, by the security architect. It hasn't been scored on a real model |
 | Built, and tested in one coding agent | The same review as skills. Codex and Grok Build are [still to test](https://github.com/euginevd/arch-desk/issues/122) |
 | Built and tested | Running it: sealed designs, limits, alerts, budgets, daily backups that are restored to test them, and going back a release ([requirements](docs/requirements.md)) |
+| Built and tested with a scripted model | Portfolio Team: five planners turn the list of systems into one plan, with its gaps first, for an architect to sign. It has no accuracy score yet |
 | Built, not tried for real | Single sign-on with Microsoft Entra ID, tested against a stand-in. Publishing signed containers, written and not run yet |
-| Planned | The rest of Assurance Team, Portfolio Team, and reference setups for three clouds |
+| Planned | The rest of Assurance Team, and reference setups for three clouds |
 | Not yet measured | How well the go-live review's agents do on a real model, and what a run costs |
 | Not deployed | It runs locally only. A push doesn't deploy anything |
 | Next | The steps in the [plan](PLAN.md), each with its own [issue](https://github.com/euginevd/arch-desk/issues) |
