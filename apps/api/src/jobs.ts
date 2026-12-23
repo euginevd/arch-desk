@@ -3,6 +3,7 @@ import { heldByBudget } from "./budget.ts";
 import type { Db } from "./db.ts";
 import { traceFromId } from "./log.ts";
 import { beat } from "./uptime.ts";
+import { secret, secretJson } from "./vault.ts";
 
 // The engine's queue. The server adds jobs and workers claim them, each with a lease. Everything a
 // worker writes goes through its lease: once another worker has the job, the first can't save a
@@ -218,7 +219,7 @@ export async function finish(
       [
         ...held(lease),
         end.status,
-        end.error ?? null,
+        secret(end.error),
         end.trouble ?? (end.status === "failed" ? "failed" : null),
       ],
     );
@@ -292,7 +293,7 @@ export function stepStore(db: Db, lease: Lease): StepStore {
     async save(step, result, attempts) {
       await mine.query(
         "INSERT INTO job_steps (job_id, step, result, attempts) VALUES ($1, $2, $3::jsonb, $4)",
-        [lease.id, step, JSON.stringify(result), attempts],
+        [lease.id, step, secretJson(result), attempts],
       );
     },
   };

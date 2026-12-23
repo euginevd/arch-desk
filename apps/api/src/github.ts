@@ -7,9 +7,10 @@ import { z } from "zod";
 // repository. No personal tokens: the API signs as the app, finds the installation, and takes a
 // short-lived token scoped to the one repository, read only.
 
-export const REPO_NAME = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
-// A branch, tag or commit. No "..", no leading "-" or "/", nothing a URL would read as a path.
-export const REPO_REF = /^(?!.*\.\.)(?![-/])[A-Za-z0-9._/-]{1,200}$/;
+// A repo called "." or ".." would be read as a folder in GitHub's own address.
+export const REPO_NAME = /^[A-Za-z0-9-]{1,39}\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;
+// A branch, tag or commit. No "..", no part that's only ".", no leading "-" or "/", nothing a URL would read as a path.
+export const REPO_REF = /^(?!.*\.\.)(?!(?:.*\/)?\.(?:\/|$))(?![-/])[A-Za-z0-9._/-]{1,200}$/;
 
 /** The repository isn't there, or the app isn't installed on it. */
 export class NotInstalled extends Error {}
@@ -75,7 +76,14 @@ const repoUrl = (fullName: string) => {
   return `/repos/${fullName}`;
 };
 
-const encoded = (path: string) => path.split("/").map(encodeURIComponent).join("/");
+const encoded = (path: string) => {
+  const parts = path.split("/");
+  // The address would climb out of this repo's own files. A model can ask for a path like that.
+  if (parts.some((part) => part === "." || part === "..")) {
+    throw new Error("Not a path inside the repository");
+  }
+  return parts.map(encodeURIComponent).join("/");
+};
 
 type Get = (path: string, headers?: Record<string, string>) => Promise<Response>;
 

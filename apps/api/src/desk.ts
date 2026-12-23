@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { budgetOf } from "./budget.ts";
 import type { Db } from "./db.ts";
+import { ASKS_NOTHING, type ProviderTerms } from "./provider-terms.ts";
+import { secret } from "./vault.ts";
 import type { DeskAnswer } from "./desk-answer.ts";
 import type { DeskStep } from "./desk-tools.ts";
 import { DesignRefused } from "./designs.ts";
@@ -91,7 +93,7 @@ const toTurn = (row: TurnRow): DeskTurn => ({
 const isId = (id: string) => z.uuid().safeParse(id).success;
 const missing = () => new DesignRefused("missing", "No such question.");
 
-export function desk(db: Db) {
+export function desk(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING) {
   async function conversation(from: Db, who: Asker, id: string): Promise<DeskConversation | null> {
     if (!isId(id)) return null;
     const { rows } = await from.query<TurnRow>(
@@ -133,6 +135,8 @@ export function desk(db: Db) {
   async function shut(orgId: string): Promise<DesignRefused | null> {
     const { running, hasModel } = await engineStatus(db);
     if (!running || !hasModel) return new DesignRefused("no-engine", NO_MODEL);
+    const stop = await terms.stop(orgId);
+    if (stop) return new DesignRefused("not-ready", stop);
     return (await budgetOf(db, orgId)).state === "reached"
       ? new DesignRefused("not-ready", NO_BUDGET)
       : null;
@@ -199,7 +203,7 @@ export function desk(db: Db) {
         const { rows: saved } = await tx.query<{ id: string }>(
           `INSERT INTO desk_questions (conversation_id, org_id, person_id, question, page, asked_at)
            VALUES ($1, $2, $3, $4, $5, clock_timestamp()) RETURNING id`,
-          [at, who.orgId, who.personId, input.question, input.page],
+          [at, who.orgId, who.personId, secret(input.question), input.page],
         );
         const id = saved[0]?.id;
         if (!id) throw new Error("The question wasn't saved");

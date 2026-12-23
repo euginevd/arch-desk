@@ -20,12 +20,17 @@
     "./model-tests": "./src/model-tests.ts",
     "./prepare": "./src/prepare.ts",
     "./questions": "./src/questions.ts",
+    "./reach": "./src/reach.ts",
     "./reviews": "./src/reviews.ts",
     "./runner": "./src/runner.ts",
     "./systems": "./src/systems.ts",
     "./testing": "./src/testing.ts",
     "./testing-designs": "./src/testing-designs.ts",
-    "./testing-work": "./src/testing-work.ts"
+    "./testing-work": "./src/testing-work.ts",
+    "./data-key-env": "./src/data-key-env.ts",
+    "./db-tls": "./src/db-tls.ts",
+    "./safe-error": "./src/safe-error.ts",
+    "./vault": "./src/vault.ts"
   },
   "scripts": {
     "dev": "node --watch --env-file-if-exists=../../.env src/server.ts",

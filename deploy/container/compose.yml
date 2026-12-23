@@ -34,6 +34,17 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       # An .env from before there was one key has SESSION_KEY_DESK.
       SESSION_KEY: ${SESSION_KEY:-${SESSION_KEY_DESK:?set SESSION_KEY in .env}}
+      # Seals designs and records. The same key in both containers. Lose it and nobody can open them.
+      DATA_KEY: ${DATA_KEY:-}
+      DATA_KEY_OLD: ${DATA_KEY_OLD:-}
+      # The database is in the container next door. One anywhere else needs verify, which uses TLS and
+      # checks its certificate.
+      DATABASE_TLS: ${DATABASE_TLS:-same-machine}
+      DATABASE_CA: ${DATABASE_CA:-}
+      # Test endpoints on your own network.
+      ENDPOINT_PRIVATE_HOSTS: ${ENDPOINT_PRIVATE_HOSTS:-}
+      # Proxies in front of the server. The web container is one.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-1}
       # The domain people's passkeys belong to. Empty: the web app's host.
       PASSKEY_RP_ID: ${PASSKEY_RP_ID:-}
       # Single sign-on. Empty: passkeys only (docs/single-sign-on.md).
@@ -70,7 +81,17 @@ services:
       context: ../..
       dockerfile: apps/worker/Dockerfile
     environment:
+      ENVIRONMENT: ${ENVIRONMENT:?set it in .env}
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      # Seals designs and records. The same key in both containers. Lose it and nobody can open them.
+      DATA_KEY: ${DATA_KEY:-}
+      DATA_KEY_OLD: ${DATA_KEY_OLD:-}
+      # The database is in the container next door. One anywhere else needs verify, which uses TLS and
+      # checks its certificate.
+      DATABASE_TLS: ${DATABASE_TLS:-same-machine}
+      DATABASE_CA: ${DATABASE_CA:-}
+      # Test endpoints on your own network.
+      ENDPOINT_PRIVATE_HOSTS: ${ENDPOINT_PRIVATE_HOSTS:-}
       # Without a key, reviews can't start and the web app says why.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}

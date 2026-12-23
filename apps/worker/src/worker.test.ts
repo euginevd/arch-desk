@@ -426,7 +426,7 @@ describe("a clean stop, as SIGTERM asks", () => {
 });
 
 describe("the engine's settings", () => {
-  const env = { DATABASE_URL: "postgres://not-used" };
+  const env = { ENVIRONMENT: "local", DATABASE_URL: "postgres://not-used" };
 
   it("needs only a database, and runs ten at once", () => {
     expect(loadConfig(env)).toMatchObject({ WORKER_CONCURRENCY: 10 });

@@ -14,3 +14,4 @@ export {
   type ScriptedTurn,
 } from "./scripted-model.ts";
 export { startStub } from "./stub.ts";
+export { watchCalls } from "./watch-calls.ts";

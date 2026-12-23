@@ -11,10 +11,12 @@ import {
   type DesignSummary,
   designs,
   type ExceptionView,
+  TEXT_GONE,
   whyNotSigned,
 } from "./designs.ts";
 import { type Claim, feedback, type Mark, type Miss } from "./feedback.ts";
 import { engineStatus } from "./jobs.ts";
+import { ASKS_NOTHING, type ProviderTerms } from "./provider-terms.ts";
 import { NO_ENGINE } from "./questions.ts";
 import type { Worker } from "./roles.ts";
 import { rules } from "./rules.ts";
@@ -145,7 +147,7 @@ const provisional = (review: DesignReview): Finding[] =>
     })),
   );
 
-export function designView(db: Db) {
+export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING) {
   const store = designs(db);
   const said = feedback(db);
 
@@ -159,7 +161,8 @@ export function designView(db: Db) {
          -- Days waited move on by themselves.
          date_trunc('hour', now()),
          (SELECT max(number) FROM rules_versions WHERE org_id = $1 AND status = 'published'),
-         (SELECT max(version) FROM design_versions WHERE design_id = $2),
+         (SELECT jsonb_build_array(max(version), max(text_deleted_at))
+            FROM design_versions WHERE design_id = $2),
          (SELECT jsonb_agg(jsonb_build_array(id, status, updated_at) ORDER BY design_version)
             FROM design_reviews WHERE design_id = $2),
          (SELECT jsonb_agg(jsonb_build_array(id, status, revision) ORDER BY id)
@@ -179,6 +182,7 @@ export function designView(db: Db) {
       rows[0]?.now,
       await engineStatus(db),
       (await budgetOf(db, worker.orgId)).state,
+      await terms.stop(worker.orgId),
       worker.id,
       worker.roles,
       worker.teams,
@@ -302,11 +306,12 @@ export function designView(db: Db) {
       const own = versions.find((each) => each.version === at?.version);
       if (!summary || !at || !own) return null;
       const architect = worker.roles.includes("named_architect");
-      const [review, files, engine, held] = await Promise.all([
+      const [review, files, engine, held, stop] = await Promise.all([
         own.review && store.review(orgId, own.review.id),
         store.files(id, at.version),
         engineStatus(db),
         own.review && waitingFor(db, { kind: DESIGN_REVIEW, ref: own.review.id }),
+        terms.stop(orgId),
       ]);
       const sections = designSections(at.text, at.parts, at.source.files);
       const findings = review
@@ -332,19 +337,21 @@ export function designView(db: Db) {
         source: at.source,
         files,
         sections,
+        /** Set once this version's text has gone. Its fingerprint still says which text it was. */
+        textDeleted: at.textDeletedAt ? { at: at.textDeletedAt, sha256: at.sha256 } : null,
         versions,
         /** Why the agents haven't started, when that isn't up to them. */
         waiting:
           !review && !at.missing.length
-            ? "No rules were published when this came in, so its review hasn't started."
+            ? (stop ?? "No rules were published when this came in, so its review hasn't started.")
             : (held ??
               (review?.status === "queued" && !(engine.running && engine.hasModel)
                 ? "No engine with a model is running. The review starts when one is."
                 : null)),
         /** Whether an agent can answer a question now, or why not. */
         asking: {
-          open: engine.running && engine.hasModel,
-          says: engine.hasModel ? null : NO_ENGINE,
+          open: engine.running && engine.hasModel && !at.textDeletedAt && !stop,
+          says: at.textDeletedAt ? TEXT_GONE : (stop ?? (engine.hasModel ? null : NO_ENGINE)),
         },
         review: review && {
           id: review.id,

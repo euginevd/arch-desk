@@ -13,7 +13,9 @@ import { FindingSchema } from "@arch-desk/schemas";
 import { z } from "zod";
 import { budgetOf } from "./budget.ts";
 import type { Db } from "./db.ts";
-import { DesignRefused, designs } from "./designs.ts";
+import { ASKS_NOTHING, type ProviderTerms } from "./provider-terms.ts";
+import { secret } from "./vault.ts";
+import { DesignRefused, designs, TEXT_GONE } from "./designs.ts";
 import { engineStatus, enqueue } from "./jobs.ts";
 import { traceOf } from "./log.ts";
 import type { JobHandler } from "./loop.ts";
@@ -84,7 +86,7 @@ const toQuestion = (row: QuestionRow): Question => ({
   endedAt: row.ended_at ? new Date(row.ended_at).toISOString() : null,
 });
 
-export function questions(db: Db) {
+export function questions(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING) {
   return {
     /** Every question on a finding, oldest first. */
     async list(orgId: string, reviewId: string, findingId: string): Promise<Question[]> {
@@ -104,6 +106,8 @@ export function questions(db: Db) {
     ): Promise<Question> {
       const { running, hasModel } = await engineStatus(db);
       if (!running || !hasModel) throw new DesignRefused("no-engine", NO_ENGINE);
+      const stop = await terms.stop(orgId);
+      if (stop) throw new DesignRefused("not-ready", stop);
       if ((await budgetOf(db, orgId)).state === "reached") {
         throw new DesignRefused(
           "not-ready",
@@ -112,13 +116,19 @@ export function questions(db: Db) {
       }
       return db.transaction(async (tx) => {
         // Held, so two questions at once can't both slip under the limit.
-        const { rows: found } = await tx.query<{ body: unknown; design_id: string }>(
-          `SELECT f.body, r.design_id FROM design_reviews r
+        const { rows: found } = await tx.query<{
+          body: unknown;
+          design_id: string;
+          gone: boolean;
+        }>(
+          `SELECT f.body, r.design_id, v.text_deleted_at IS NOT NULL AS gone FROM design_reviews r
+             JOIN design_versions v ON v.design_id = r.design_id AND v.version = r.design_version
              JOIN design_findings f ON f.review_id = r.id
             WHERE r.org_id = $1 AND r.id = $2 AND f.id = $3 FOR NO KEY UPDATE OF r`,
           [orgId, at.reviewId, at.findingId],
         );
         if (!found[0]) throw new DesignRefused("missing", "No such finding.");
+        if (found[0].gone) throw new DesignRefused("not-ready", TEXT_GONE);
         const raised = askable(FindingSchema.parse(found[0].body));
         const agent = input.agent ?? raised[0];
         if (!agent || !raised.includes(agent)) {
@@ -142,7 +152,15 @@ export function questions(db: Db) {
           `INSERT INTO finding_questions
              (org_id, review_id, finding_id, about, question, agent, asked_by)
            VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-          [orgId, at.reviewId, at.findingId, input.about, input.question, agent, input.byId],
+          [
+            orgId,
+            at.reviewId,
+            at.findingId,
+            input.about,
+            secret(input.question),
+            agent,
+            input.byId,
+          ],
         );
         const id = saved[0]?.id ?? "";
         const traceId = (await traceOf(tx, orgId, found[0].design_id))?.trace;
@@ -236,7 +254,7 @@ export function questionAnswerer(opts: {
               SET status = 'answered', answer = $2, answered_by = $3, model = $4, tokens = $5,
                   ended_at = now()
             WHERE id = $1 AND status = 'waiting'`,
-          [job.ref, answer, agent, model, tokens.total],
+          [job.ref, secret(answer), agent, model, tokens.total],
         );
       });
     },

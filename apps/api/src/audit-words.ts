@@ -89,6 +89,10 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "workspace.name": (d) => `Changed the company name to ${text(d.to)}`,
   "workspace.logo": () => "Changed the company logo",
   "workspace.logo.remove": () => "Removed the company logo",
+  "workspace.retention": (d) =>
+    typeof d.to === "number"
+      ? `Set designs to be deleted after ${count(d.to, "day")}`
+      : "Set designs to be kept for good",
   "module.switch": (d) => {
     const name = TEAMS.find((team) => team.feature === d.feature)?.name ?? text(d.feature);
     return `Turned ${name} ${d.on ? "on" : "off"}`;
@@ -123,6 +127,8 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     typeof d.monthlyUsd === "number"
       ? `Set the monthly AI budget to US$${text(d.monthlyUsd)}`
       : "Took away the monthly AI budget",
+  "models.provider.confirm": (d) =>
+    `Confirmed what the AI model's provider keeps, as checked on ${day(d.checkedOn)}`,
   "models.test": (d) => `Started an accuracy test of ${text(d.model)}`,
   "models.test-stop": (d) => `Stopped accuracy test ${short(d.test)}`,
 
@@ -142,6 +148,8 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
 
   // Designs and decisions
   "design.submit": (d) => `Sent in design ${text(d.design)}, version ${text(d.version)}`,
+  "design.text-deleted": (d) =>
+    `Deleted the text of design ${text(d.design)}, version ${text(d.version)}, after ${count(d.days, "day")}`,
   "review.load": (d) =>
     `Loaded a review from a coding agent as design ${text(d.design)}, version ${text(d.version)}${
       d.rules === d.rulesInUse

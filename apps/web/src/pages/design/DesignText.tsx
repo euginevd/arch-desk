@@ -1,6 +1,7 @@
-import { Badge, Button, Panel, StatusBadge } from "@arch-desk/ui";
+import { Badge, Button, Notice, Panel, StatusBadge } from "@arch-desk/ui";
 import { memo } from "react";
 import type { DesignFinding, DesignSection, ReviewedDesign } from "../../api";
+import { day } from "../../when";
 import { FindingButton } from "./AgentLanes";
 import { Markdown } from "./Markdown";
 import { agentLabel, list, plural } from "./words";
@@ -91,17 +92,29 @@ export function DesignText({ page, open, onOpen, onMissed }: DesignTextProps) {
         </>
       }
       actions={
-        onMissed && (
+        onMissed &&
+        !page.textDeleted && (
           <Button variant="secondary" small onClick={onMissed}>
             Record a missed problem
           </Button>
         )
       }
     >
+      {page.textDeleted && (
+        <Notice tone="info">
+          The design&apos;s words and files were deleted on {day(page.textDeleted.at)}, because your
+          organisation only keeps them for so long. The findings and the decision stay. Its
+          fingerprint (SHA-256) is <code>{page.textDeleted.sha256}</code>.
+        </Notice>
+      )}
       {whole.length > 0 && (
         <section className="design-part" aria-label="About the whole design">
           <div className="words">
-            <p className="muted">These are about the whole design, not one part of it.</p>
+            <p className="muted">
+              {page.textDeleted
+                ? "What the agents found, without the words beside it."
+                : "These are about the whole design, not one part of it."}
+            </p>
           </div>
           <Beside findings={whole} onOpen={onOpen} />
         </section>

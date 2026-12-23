@@ -152,7 +152,13 @@ describe("allowlist", () => {
   it("takes only a bare http(s) origin for a target", () => {
     for (const bad of ["ftp://x", "http://a/b", "http://u:p@a", "http://a?x=1"]) {
       expect(() =>
-        buildTarget({ name: "x", baseUrl: bad, profile: "health-assist-v0", token: "M-1001" }),
+        buildTarget({
+          name: "x",
+          baseUrl: bad,
+          profile: "health-assist-v0",
+          token: "M-1001",
+          reach: { local: true, privateHosts: [] },
+        }),
       ).toThrow();
     }
   });

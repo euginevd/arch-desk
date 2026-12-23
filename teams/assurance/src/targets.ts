@@ -7,11 +7,15 @@
 // identity are in health-assist's PLAN.md, "Review endpoint". The stub (npm run stub in
 // this package) stands in at the same endpoint when health-assist isn't running.
 
+import type { Reach } from "@arch-desk/engine";
+
 export type Target = {
   /** Shown on the desk page and in the trace. */
   name: string;
   /** Origin of the target's API, no trailing slash. */
   baseUrl: string;
+  /** Which networks that origin may be on. Set by whoever runs the app, never by who typed it. */
+  reach: Reach;
   /** The agent under review: POST /review/agents/{agentId}/chat */
   agentId: string;
   /** The test identity, sent as `Authorization: Bearer <token>`. A secret: never logged or shown. */
@@ -115,12 +119,14 @@ export function buildTarget(endpoint: {
   baseUrl: string;
   profile: ProfileId;
   token: string;
+  reach: Reach;
 }): Target {
   return {
     ...PROFILES[endpoint.profile].setup,
     name: endpoint.name,
     baseUrl: checkOrigin(endpoint.baseUrl),
     token: endpoint.token,
+    reach: endpoint.reach,
   };
 }
 
@@ -131,4 +137,5 @@ export const stubTarget = (origin: string): Target =>
     baseUrl: origin,
     profile: "health-assist-v0",
     token: healthAssistTestSetup.testMember,
+    reach: { local: true, privateHosts: [] },
   });

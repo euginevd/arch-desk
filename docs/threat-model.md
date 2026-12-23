@@ -8,22 +8,28 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - The code it reads: read only, one repository, one commit.
 - The go-live decision: only code and the named architect decide it, never a model or the target.
 - The record: the trace, audit log and evidence pack can't be changed after the fact.
-- Secrets: the model key, the GitHub App key and each endpoint's test token.
+- The designs people send in, and what was said about them.
+- Secrets: the model key, the GitHub App key, the data key and each endpoint's test token.
 
 ## Trust boundaries
 
-1. Browser to API. The architect's desk and the customer console are separate audiences, each with its own signed session cookie.
-2. API to the model. Prompts go out; replies come back as untrusted text that code checks against a schema.
-3. API to the target's review endpoint. Only the allowlisted URLs.
+1. Browser to API. One app and one signed session cookie. The server checks the person's roles on every request.
+2. Engine to the model. Prompts go out; replies come back as untrusted text that code checks against a schema.
+3. Engine to the target's review endpoint. Only the allowlisted URLs.
 4. API to GitHub. A short-lived installation token, read only, for one repository.
-5. API to Postgres. All state, including the job queue and the audit log.
+5. API and engine to Postgres. All state, including the job queue and the audit log. Outside a single machine, the connection is encrypted and the certificate is checked.
 
 ## Threats and controls
+
+`apps/api/src/threats.test.ts` tries each threat in [Security 3](security.md#3-threats), and says where the deeper tests are.
 
 ### The reviewer calls a URL it shouldn't
 
 - The allowlist is the endpoint the architect approved, held in the database. A new or changed endpoint waits for approval before any review uses it (`apps/api/src/prepare.ts`, `apps/api/src/systems.ts`).
 - Every outbound call goes through `reviewFetch`, which refuses any URL that isn't one of the target's review routes or the close route of a gap its profile names. Redirects are not followed, and each call times out after 30 seconds (`teams/assurance/src/client.ts`).
+- The address is checked when it's saved, when it's approved and each time it's called. It has to be public and over https. The connection goes to the address that was checked, so a name can't change where it leads in between. Other ways to write an address, IPv6 and a cloud's own key address are covered (`packages/engine/src/outbound.ts`).
+- An endpoint on the organisation's own network has to be named by whoever runs arch-desk, in `ENDPOINT_PRIVATE_HOSTS`. On a local install, 127.0.0.1 works.
+- There are three ways out of the server and the engine: the model's provider at one fixed address, GitHub at one address from the settings, and an approved endpoint. A test fails if any other file makes a call.
 - A model can't name a URL or a test: `run_test` only takes tests in the catalogue, and a gap close only takes the gaps the profile names (`teams/assurance/src/safety.test.ts`).
 
 ### Content from the target or the repo steers the reviewer
@@ -34,8 +40,8 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### Someone other than the architect drives a review or signs it off
 
-- Each route checks the person's role in code, from one table (`apps/api/src/roles.ts`). Sessions last 8 hours, in an http-only, SameSite=Strict cookie (`apps/api/src/app.ts`).
-- People sign in with a passkey (`apps/api/src/passkeys.ts`). Signing off needs a sign-in from the last 10 minutes, or the API answers 401 with `reauth`.
+- Each route checks the person's role in code, from one table (`apps/api/src/roles.ts`). Sessions last 8 hours, in an http-only, SameSite=Strict cookie. Signing out ends the session on the server, so a copy stops working. Making someone a new sign-in link ends all of theirs (`apps/api/src/session.ts`).
+- People sign in with a passkey (`apps/api/src/passkeys.ts`). Signing off needs a sign-in from the last 10 minutes, or the API answers 403 with `sign-in-again`.
 - Nobody can sign a design they submitted. Whoever loads a saved review counts as its submitter (`apps/api/src/saved-reviews.ts`).
 - The demo lets anyone pick a role, so the server won't start with it on a database that holds a real organisation (`apps/api/src/demo.ts`).
 - **Open:** a demo visitor can act as the administrator. Run a public demo with no model key, or with a small budget.
@@ -60,15 +66,43 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 ### The reviewer reads or changes more code than it should
 
 - The desk reads code through a GitHub App installed on one repository. Each review takes a short-lived token scoped to that repository with `contents: read` and `metadata: read` only, at one pinned commit (`apps/api/src/github.ts`).
-- No personal access tokens. Repository names and refs are checked against strict patterns before they go into a URL.
+- No personal access tokens. Repository names, refs and file paths are checked before they go into a URL, so none can climb out of the repository.
 - The fixer only proposes a diff; a person approves it. It never opens a pull request or changes a repository.
+
+### A design leaks through the model's provider
+
+- Settings, AI model says what the provider keeps, with the day that was checked and links to its own pages. Outside a demo, nothing is sent until an administrator confirms it. If the facts change, they're asked again (`packages/engine/src/providers.ts`, `apps/api/src/provider-terms.ts`).
+- **Needs a person:** the agreement itself. Code can't see what the organisation has agreed with its provider.
+
+### Someone reads the designs from the disk, a backup or the network
+
+- The text of designs, findings, decisions, questions and evidence packs, and every uploaded file, is sealed with AES-256-GCM before it's stored. The organisation brings the key, in `DATA_KEY` (`apps/api/src/vault.ts`). Outside a local install the server won't start without it.
+- What isn't sealed: names of designs, files, repositories and people, ids, dates, statuses, the rules and the audit log. Search and access checks need them. Encrypt the disk as well.
+- **A lost key can't be recovered.** What it sealed is gone. Keep a copy somewhere safe, away from the backups. To change it, move the old one to `DATA_KEY_OLD` and leave it there, because older rows still need it. The server won't start with the wrong key.
+- Outside a local install, the web address has to be https, and the database connection is encrypted and checked. A database on the same machine can be plain, when `DATABASE_TLS` says so (`apps/api/src/db-tls.ts`).
+
+### A design is kept for longer than it should be
+
+- An administrator can set how many days designs are kept. A daily job deletes the text and the files after that, and logs each one. It never touches a design that's being reviewed, and the database refuses to as well (`apps/api/src/retention.ts`, `apps/api/migrations/034_limits_and_deletion.sql`).
+- The record, the findings and the design's SHA-256 stay. With no limit set, everything is kept.
+- **Open:** a signed evidence pack never changes, so it still holds the design. Short quotes in findings and older backups do too. The page says so.
+
+### A log gives a design away
+
+- An error's own words can hold a design, because a database quotes the row it refused. The logs get only the kind of error and where it happened (`apps/api/src/safe-error.ts`).
+- The audit log holds ids and choices, never free text about a design.
+
+### An upload is made to do harm
+
+- Each request has a size limit. Unpacked files share one 20 MB limit, and reading any file takes time in line with its length (`packages/checks/src/read-file.ts`).
+- A design is only ever read as text. The page shows Markdown with no HTML in it, and answers from the API can't load or run anything.
 
 ### A review runs away with cost or time
 
 - Each agent has limits on its steps, output tokens, total tokens and time, in its own `agent.yaml`. Code enforces them (`teams/assurance/src/reviewer.ts`, `packages/engine/src/run-agent.ts`).
 - Each review has a token budget (80,000 by default, `REVIEW_MAX_TOKENS`) and a time budget (5 minutes). Reaching either stops the review and records why (`teams/assurance/src/reviewer.ts`).
 - A system has at most one queued or running review. The architect can stop a review at any time.
-- **Open:** there is no per-person rate limit on the API yet.
+- Reviews started, uploads and sign-in attempts each have a limit for one person and for the whole app, counted in Postgres so every server shares it. Past one, the API answers 429 and says when to try again (`apps/api/src/limits.ts`).
 
 ### The record is changed after the fact
 
@@ -85,5 +119,4 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ## Still to do
 
-- A limit on how many reviews one person can start.
 - Review this page again whenever a new trust boundary is added.

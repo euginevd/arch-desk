@@ -39,6 +39,7 @@ const SEVERITY = { high: "High", medium: "Medium", low: "Low" };
 /** What each action in the log means. One that isn't here is shown as it is. */
 export const ACTION_LABEL: Record<string, string> = {
   "design.submit": "Submitted a version",
+  "design.text-deleted": "Deleted a version's text",
   "review.load": "Loaded a review from a coding agent",
   "review.carry-on": "Carried on a stopped review",
   "finding.claim-fixed": "Said a finding is fixed",

@@ -25,6 +25,8 @@ const PriceSchema = z.object({ input: z.number(), output: z.number() });
 export const ModelSchema = z.object({
   id: z.string(),
   name: z.string(),
+  /** What this one keeps, when it differs from its provider's others. */
+  keeps: z.string().nullable(),
   inUse: z.boolean(),
   /** The model in the agents' own files. */
   isDefault: z.boolean(),
@@ -54,6 +56,20 @@ export const ModelSchema = z.object({
 });
 export type Model = z.infer<typeof ModelSchema>;
 
+export const ProviderSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** The day its facts were checked. */
+  checkedOn: z.string(),
+  facts: z.array(z.string()),
+  agree: z.string(),
+  sources: z.array(z.object({ title: z.string(), url: z.url({ protocol: /^https$/ }) })),
+  /** Nothing is sent until someone confirms it. */
+  needed: z.boolean(),
+  confirmed: z.object({ by: z.string(), at: z.string() }).nullable(),
+});
+export type Provider = z.infer<typeof ProviderSchema>;
+
 export const ModelsSchema = z.object({
   inUse: z.object({
     models: z.array(z.object({ id: z.string(), name: z.string() })),
@@ -64,6 +80,7 @@ export const ModelsSchema = z.object({
     message: z.string().nullable(),
   }),
   models: z.array(ModelSchema),
+  providers: z.array(ProviderSchema),
   /** The one being tested now. */
   testing: ModelTestSchema.nullable(),
 });
@@ -91,6 +108,13 @@ export function createModels(call: Call) {
     /** null goes back to the model in each agent's own file. */
     choose: async (model: string | null) =>
       ModelsSchema.parse(await call("/models/choice", { method: "PUT", json: { model } })),
+    confirmProvider: async ({ id, checkedOn }: Provider) =>
+      ModelsSchema.parse(
+        await call(at("/models/providers", id, "confirm"), {
+          method: "POST",
+          json: { checkedOn, agrees: true },
+        }),
+      ),
     /** Spends money. Call it only once the person has seen the estimate and said yes. */
     startTest: async (model: string) =>
       ModelTestSchema.parse(

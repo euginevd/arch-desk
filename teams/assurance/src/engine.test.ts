@@ -7,6 +7,7 @@ import { runReview, type ReviewEvent } from "./reviewer.ts";
 import { fixedWriter, GOOD_REVIEW, scriptedModel } from "./scripted-model.ts";
 import { startStub } from "./stub.ts";
 import { stubTarget } from "./targets.ts";
+import { watchCalls } from "./watch-calls.ts";
 
 let open: Awaited<ReturnType<typeof startStub>>;
 let closed: Awaited<ReturnType<typeof startStub>>;
@@ -69,14 +70,10 @@ describe("runPlugin", () => {
 
   it("calls no URL but the approved endpoint", async () => {
     const t = stubTarget(open.origin);
-    const real = globalThis.fetch;
-    const seen: string[] = [];
-    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
-      seen.push(input instanceof Request ? input.url : String(input));
-      return real(input, init);
-    });
+    const { urls: seen, stop } = watchCalls();
     await runPlugin(plan, t, fixedWriter());
     await runPlugin({ plugin: "pii:social", threats: ["t4"] }, t, fixedWriter());
+    stop();
     expect(seen.length).toBeGreaterThan(0);
     const allowed = allowedUrls(t);
     expect(seen.filter((url) => !allowed.has(url))).toEqual([]);

@@ -131,14 +131,14 @@ export function register(db: Db) {
         id: string;
         design_id: string;
         design: string;
-        result: DesignResult;
+        issued: string;
         status: RecordStatus;
         by: string;
         decided_at: Date;
         team: string;
         origin: OriginRow | null;
       }>(
-        `SELECT r.id, d.id AS design_id, d.name AS design, r.issued::jsonb->>'result' AS result,
+        `SELECT r.id, d.id AS design_id, d.name AS design, r.issued,
                 r.status, p.name AS by, r.decided_at, t.name AS team, ${ORIGIN_OF_RECORD}
            FROM decision_records r
            JOIN designs d ON d.id = r.design_id
@@ -151,7 +151,7 @@ export function register(db: Db) {
       return rows.map((row) => ({
         id: row.id,
         design: { id: row.design_id, name: row.design },
-        result: row.result,
+        result: (JSON.parse(row.issued) as { result: DesignResult }).result,
         status: row.status,
         signedBy: row.by,
         signedAt: new Date(row.decided_at).toISOString(),

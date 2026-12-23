@@ -14,6 +14,8 @@ export function anthropicModel(opts: {
   model: string;
 }): LanguageModel {
   const anthropic = createAnthropic({
+    // Fixed here. Left out, a stray ANTHROPIC_BASE_URL could send designs and the key elsewhere.
+    baseURL: "https://api.anthropic.com/v1",
     // Bearer auth, as the Workers version sent it. A key not scoped to one workspace must name
     // its workspace on every request, hence the header.
     authToken: opts.apiKey,
@@ -29,13 +31,21 @@ export interface ModelOption {
   name: string;
   /** Which connection reaches it: a provider, or an organisation's own cloud. */
   provider: string;
+  /** What this one keeps, when it isn't what the provider's others keep (providers.ts). */
+  keeps?: string;
 }
 
 /** The list to pick from. A second provider is one more line here, and one more connection. */
 export const MODELS: readonly ModelOption[] = [
   { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", provider: "anthropic" },
   { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", provider: "anthropic" },
-  { id: "claude-opus-5-6", name: "Claude Opus 5.6", provider: "anthropic" },
+  {
+    id: "claude-opus-5-6",
+    name: "Claude Opus 5.6",
+    provider: "anthropic",
+    keeps:
+      "Anthropic keeps what's sent to this model for 30 days, even with a zero data retention agreement, unless it has said your organisation qualifies.",
+  },
 ];
 
 /** What an organisation picked: one model for every agent, or one for some of them. */

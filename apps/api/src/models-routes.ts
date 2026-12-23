@@ -12,9 +12,10 @@ import { allScores, modelName, standingOf } from "./accuracy.ts";
 import { budgetOf, setBudget } from "./budget.ts";
 import type { Db } from "./db.ts";
 import { noEngine } from "./jobs.ts";
+import type { ProviderTerms } from "./provider-terms.ts";
 import { chooseModel, chosenBy, modelChoice } from "./model-choice.ts";
 import { modelTests, TestRefused, TYPICAL_TEST } from "./model-tests.ts";
-import type { On, WorkContext } from "./work.ts";
+import { fresh, type On, stale, type WorkContext } from "./work.ts";
 
 // Settings, AI model: the models to pick from, testing one, and the monthly budget. Nobody can
 // switch to a model until all five architects have passed on it (docs/architecture.md 6).
@@ -24,6 +25,11 @@ const ChooseSchema = z.strictObject({
   model: z.string().max(200).nullable(),
 });
 const ConfirmSchema = z.strictObject({ confirm: z.literal(true) });
+const ProviderSchema = z.strictObject({
+  /** The day the facts they read were checked. */
+  checkedOn: z.iso.date(),
+  agrees: z.literal(true),
+});
 const BudgetSchema = z.strictObject({
   monthlyUsd: z
     .number()
@@ -40,7 +46,7 @@ const body = async <T>(c: WorkContext, schema: z.ZodType<T>): Promise<T | null> 
   return parsed.success ? parsed.data : null;
 };
 
-export function modelsRoutes(on: On, { db }: { db: Db }) {
+export function modelsRoutes(on: On, { db, terms }: { db: Db; terms: ProviderTerms }) {
   const tests = modelTests(db);
   const passed = (model: string, scores: readonly Score[]) =>
     standingOf(model, scores).state === "tested";
@@ -66,22 +72,25 @@ export function modelsRoutes(on: On, { db }: { db: Db }) {
   };
 
   async function view(orgId: string) {
-    const [choice, chosen, scores, recent, budget] = await Promise.all([
+    const [choice, chosen, scores, recent, budget, providers] = await Promise.all([
       modelChoice(db, orgId),
       chosenBy(db, orgId),
       allScores(db, orgId),
       tests.list(orgId),
       budgetOf(db, orgId),
+      terms.list(orgId),
     ]);
     const agents = theFive();
     const used = new Set(agents.map((agent) => modelIdFor(agent, choice)));
     const own = new Set(agents.map((agent) => agent.model));
-    const models = MODELS.map(({ id, name }) => {
+    const models = MODELS.map(({ id, name, keeps }) => {
       const { state, agents: scored } = standingOf(id, scores);
       const price = PRICES[id];
       return {
         id,
         name,
+        /** What this one keeps, when it differs from its provider's others. */
+        keeps: keeps ?? null,
         inUse: used.has(id),
         /** The model in the agents' own files. */
         isDefault: own.has(id),
@@ -110,6 +119,8 @@ export function modelsRoutes(on: On, { db }: { db: Db }) {
             : "Not tested yet. It's the model the agents come with, so it stays in use until you switch.",
       },
       models,
+      /** What each provider keeps, and who confirmed it. */
+      providers,
       testing: recent.find((test) => test.status === "queued" || test.status === "running") ?? null,
     };
   }
@@ -142,6 +153,18 @@ export function modelsRoutes(on: On, { db }: { db: Db }) {
       );
     }
     await chooseModel(db, orgId, { all: model }, byId);
+    return c.json(await view(orgId));
+  });
+
+  // Nothing is sent to a provider until an administrator has read what it keeps, and says it suits.
+  on("POST", "/models/providers/:provider/confirm", "models.choose", async (c) => {
+    if (!fresh(c)) return stale(c);
+    const { orgId, id: byId } = c.get("worker");
+    const read = await body(c, ProviderSchema);
+    if (!read) return c.json({ error: "Read what the provider keeps, then confirm." }, 400);
+    if (!(await terms.confirm(orgId, c.req.param("provider") ?? "", read.checkedOn, byId))) {
+      return c.json({ error: "What this provider keeps has changed. Read it again." }, 409);
+    }
     return c.json(await view(orgId));
   });
 

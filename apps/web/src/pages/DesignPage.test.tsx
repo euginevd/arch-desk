@@ -687,3 +687,20 @@ it("draws a design with no AI in it, and only a low finding", async () => {
   expect(screen.getByText("1 low finding, advice only")).toBeInTheDocument();
   expect(screen.queryByText("Go-live testing", { selector: ".step" })).not.toBeInTheDocument();
 });
+
+describe("a design whose words were deleted", () => {
+  it("says when and why, gives its fingerprint, and keeps the findings", async () => {
+    const sha256 = "ab".repeat(32);
+    await openPage(
+      alex,
+      design({ sections: [], textDeleted: { at: "2026-12-21T01:00:00.000Z", sha256 } }),
+    );
+    const panel = screen.getByRole("region", { name: "The design" });
+    expect(panel).toHaveTextContent("words and files were deleted on 21 Dec 2026");
+    expect(panel).toHaveTextContent(sha256);
+    expect(panel).toHaveTextContent("What the agents found, without the words beside it.");
+    expect(
+      within(panel).getByRole("button", { name: /Customer data goes overseas/ }),
+    ).toBeVisible();
+  });
+});

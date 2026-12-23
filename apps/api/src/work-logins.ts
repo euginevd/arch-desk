@@ -5,6 +5,7 @@ import { z } from "zod";
 import { WORK } from "./audiences.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
+import { log } from "./log.ts";
 import { CLOCK_SKEW_SECONDS, type Provider, ProviderProblem, type WorkIdentity } from "./oidc.ts";
 import { passkeyData } from "./passkeys.ts";
 import { people, PeopleRefused } from "./people.ts";
@@ -78,7 +79,7 @@ async function begin(
     });
   } catch (error) {
     if (!(error instanceof ProviderProblem)) throw error;
-    console.error(`Single sign-on: ${error.message}`);
+    log("sign-in-provider-problem", { level: "error", says: error.message });
     const setUp = "Single sign-on isn't set up right. Tell your administrator, or use a passkey.";
     return c.json({ error: error.why === "setup" ? setUp : DOWN }, 503);
   }
@@ -150,7 +151,7 @@ interface Options extends WorkLoginDeps {
   routes: Hono<WorkEnv>;
   /** Sets the session cookie for a person who just came back from the provider. */
   signIn: (c: WorkContext, worker: Worker, provedAt: number) => Promise<void>;
-  signOut: (c: WorkContext) => void;
+  signOut: (c: WorkContext) => Promise<void>;
 }
 
 /** The routes that come before the gate. */
@@ -206,7 +207,7 @@ export function publicWorkLoginRoutes(options: Options) {
     if (error === "access_denied") return to("cancelled");
     if (error !== undefined) {
       const code = /^[a-z_]{1,40}$/.exec(error)?.[0] ?? "an error it can't name";
-      console.error(`Single sign-on: the provider answered with ${code}`);
+      log("sign-in-provider-problem", { level: "error", says: `It answered with ${code}` });
       const busy = error === "server_error" || error === "temporarily_unavailable";
       return refuse(busy ? "provider-down" : "setup");
     }
@@ -217,7 +218,7 @@ export function publicWorkLoginRoutes(options: Options) {
       identity = await provider.redeem({ code: c.req.query("code") ?? "", nonce, verifier });
     } catch (caught) {
       if (!(caught instanceof ProviderProblem)) throw caught;
-      console.error(`Single sign-on: ${caught.message}`);
+      log("sign-in-provider-problem", { level: "error", says: caught.message });
       return refuse(caught.why);
     }
 
@@ -245,7 +246,7 @@ export function publicWorkLoginRoutes(options: Options) {
     const worker = personId ? await findWorker(db, personId) : null;
     if (!worker) {
       // If this browser was signed in as them, that ended with their last role.
-      if (attempt.personId) signOut(c);
+      if (attempt.personId) await signOut(c);
       return refuse("no-role", attempt.personId);
     }
     const who = { orgId, personId, method: "work-login" } as const;

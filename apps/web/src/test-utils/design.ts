@@ -114,6 +114,7 @@ export const design = (over: Partial<ReviewedDesign> = {}): ReviewedDesign =>
     add: [],
     stage: "design",
     source: { kind: "document", files: ["design.md"] },
+    textDeleted: null,
     sections: [
       { id: "s-1", heading: "Summary", level: 2, text: "Analysts read a short summary." },
       { id: "s-2", heading: "Data", level: 2, text: `Names and notes. ${QUOTE}` },

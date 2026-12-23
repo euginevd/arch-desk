@@ -74,6 +74,34 @@
   margin-top: 8px;
 }
 
+.provider-facts {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 10px;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.provider-sources {
+  margin-top: 8px;
+}
+
+.provider-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.provider-form .notice {
+  margin: 0;
+}
+
+.provider-read {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
 .model-progress,
 .budget-spent {
   margin: 8px 0;

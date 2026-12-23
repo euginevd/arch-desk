@@ -12,7 +12,7 @@ import { enrol } from "./enrol.ts";
 import { passkeyData } from "./passkeys.ts";
 import { ROLES } from "./roles.ts";
 import { signSession } from "./session.ts";
-import { failedSignIns } from "./sign-ins.ts";
+import { countFailedSignIns } from "./sign-in-failures.ts";
 import { softPasskey, testDb } from "./testing.ts";
 import { type Account, type FakeProvider, fakeProvider, STAND_IN } from "./testing-provider.ts";
 import { findWorker } from "./workers.ts";
@@ -402,7 +402,7 @@ describe("what comes back from the provider", () => {
     const b = browser({ ...provider.env, SSO_CLIENT_SECRET: "wrong" });
     expect(await b.signIn(NOOR)).toBe("/#/sign-in/setup");
     expect(logged).toHaveBeenCalledWith(
-      "Single sign-on: The code wasn't swapped: invalid_client, AADSTS7000215",
+      expect.stringContaining(`"says":"The code wasn't swapped: invalid_client, AADSTS7000215"`),
     );
   });
 
@@ -699,7 +699,7 @@ describe("failed sign-ins", () => {
       options: { challenge: string };
     };
     await b.send("/passkey/finish", { body: { id, response: key.get(options) } });
-    expect(await failedSignIns(db, 60)).toBe(2);
+    expect(await countFailedSignIns(db, "health-assist", new Date(Date.now() - 3_600_000))).toBe(2);
     expect((await log()).map((each) => each.detail)).toEqual([
       { method: "work-login", why: "no-role", login: NOBODY.oid },
       { method: "passkey", why: "unknown" },

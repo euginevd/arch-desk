@@ -1,7 +1,9 @@
+import { createHash, randomUUID } from "node:crypto";
 import { jwtVerify, SignJWT } from "jose";
 import { z } from "zod";
-import type { Audience } from "./audiences.ts";
+import { type Audience, WORK } from "./audiences.ts";
 import type { Config } from "./config.ts";
+import type { Db } from "./db.ts";
 
 // A session is a short-lived token signed with the server's key, kept in an HttpOnly
 // cookie so page scripts can't read it. It names the person only: who they are and what they
@@ -31,6 +33,7 @@ export async function signSession(
     .setIssuer(ISSUER)
     .setAudience(audience.id)
     .setSubject(personId)
+    .setJti(randomUUID())
     .setIssuedAt()
     .setExpirationTime(`${String(audience.ttl)}s`)
     .sign(encoder.encode(audience.key(config)));
@@ -63,4 +66,35 @@ export async function readSessionClaims(
   } catch {
     return null;
   }
+}
+
+// Of the part that's signed. The signature itself can be written more than one way.
+const fingerprint = (token: string) =>
+  createHash("sha256")
+    .update(token.slice(0, Math.max(0, token.lastIndexOf("."))))
+    .digest("hex");
+
+/** Ends one session, for good. The person's others, on other devices, carry on. */
+export async function endSession(db: Db, token: string | undefined, config: Config): Promise<void> {
+  const claims = await readSessionClaims(token, WORK, config);
+  if (!token || !claims) return;
+  await db.query(
+    `INSERT INTO ended_sessions (sha256, until) VALUES ($1, to_timestamp($2))
+     ON CONFLICT DO NOTHING`,
+    [fingerprint(token), claims.signedInAt + WORK.ttl],
+  );
+}
+
+/** Whether someone signed out of this session, or had their sign-in reset after it began. */
+export async function hasEnded(
+  db: Db,
+  token: string | undefined,
+  { personId, signedInAt }: { personId: string; signedInAt: number },
+): Promise<boolean> {
+  const { rows } = await db.query(
+    `SELECT 1 FROM ended_sessions WHERE sha256 = $1
+     UNION ALL SELECT 1 FROM people WHERE id = $2 AND sessions_from > to_timestamp($3)`,
+    [fingerprint(token ?? ""), personId, signedInAt],
+  );
+  return rows.length > 0;
 }

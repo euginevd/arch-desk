@@ -1,4 +1,5 @@
 import type { Db } from "./db.ts";
+import { type SafeError, safeError } from "./safe-error.ts";
 
 // The server's and the engine's log: one JSON object on each line. A line holds ids, counts and
 // fixed words. It never holds a design's words, a person's name or an error's message, because a
@@ -40,7 +41,10 @@ export interface LogFields {
   /** From failureOf. */
   error?: string;
   code?: string;
+  table?: string;
+  constraint?: string;
   at?: string[];
+  cause?: SafeError;
 }
 export type Log = (event: string, fields?: LogFields) => void;
 
@@ -51,24 +55,10 @@ export const log: Log = (event, { level = "info", ...fields } = {}) => {
   else console.log(line);
 };
 
-/** What's safe to log about an error: its name, its code, and where in our code it happened. */
-export function failureOf(error: unknown): Pick<LogFields, "level" | "error" | "code" | "at"> {
-  if (!(error instanceof Error)) return { level: "error", error: typeof error };
-  const { code } = error as { code?: unknown };
-  // The stack starts with the message, which can run over several lines.
-  const stack = error.stack ?? "";
-  const from = stack.indexOf(error.message) + error.message.length;
-  return {
-    level: "error",
-    error: error.name,
-    ...(typeof code === "string" && /^\w{1,40}$/.test(code) ? { code } : {}),
-    at: stack
-      .slice(from)
-      .split("\n")
-      .filter((line) => /^\s+at /.test(line))
-      .slice(0, 6)
-      .map((line) => line.trim()),
-  };
+/** What's safe to log about an error: its kind, its code, and where in our code it happened. */
+export function failureOf(error: unknown): LogFields {
+  const { name, ...rest } = safeError(error);
+  return { level: "error", error: name, ...rest };
 }
 
 /** A go-live review has no design here, so its own id is what follows it. */

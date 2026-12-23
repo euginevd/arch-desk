@@ -1,5 +1,7 @@
-import { DEFAULT_MODEL } from "@arch-desk/engine";
+import { DEFAULT_MODEL, HOSTS_ENV } from "@arch-desk/engine";
 import { z } from "zod";
+import { DATA_KEY_ENV, dataKeyProblem } from "./data-key-env.ts";
+import { TLS_ENV, tlsProblem } from "./db-tls.ts";
 
 // Everything the API reads from its environment, checked once at start. A bad value stops the
 // API before it serves anything, rather than failing on the first request.
@@ -22,6 +24,8 @@ const EnvSchema = z
     ENVIRONMENT: z.enum(["local", "aws"]),
     PORT: z.coerce.number().int().positive().default(8100),
     DATABASE_URL: z.string().startsWith("postgres", "DATABASE_URL must be a postgres:// address"),
+    ...TLS_ENV,
+    ...DATA_KEY_ENV,
     // The whole install is a demo: anyone can sign in as a role, and everything in it is made up.
     // It turns on the two below. The server won't start if there's a real organisation too (demo.ts).
     DEMO: flag,
@@ -87,6 +91,14 @@ const EnvSchema = z
     // Lets the organisation's own monitoring read /metrics, as a bearer token. Without it there are
     // no metrics to read.
     METRICS_TOKEN: optional.pipe(key("METRICS_TOKEN").optional()),
+    // Test endpoints on this organisation's own network, as host names with commas between them.
+    // Any other endpoint has to be on a public address, over https (outbound.ts in the engine).
+    ENDPOINT_PRIVATE_HOSTS: HOSTS_ENV,
+    // How many proxies stand in front of the server, each adding who called it to X-Forwarded-For.
+    // The web container is one. Set too high, a caller can pretend to be someone else.
+    TRUSTED_PROXIES: optional
+      .transform((value) => value ?? "1")
+      .pipe(z.coerce.number<string>().int().min(0).max(5)),
     // Where uploaded designs are kept.
     FILES_DIR: z.string().min(1).default("data/files"),
     // Session cookies are Secure everywhere but plain-http localhost.
@@ -125,6 +137,23 @@ const EnvSchema = z
   .refine((env) => env.COOKIE_SECURE || env.ENVIRONMENT === "local", {
     message: "COOKIE_SECURE=false is only allowed when ENVIRONMENT=local",
     path: ["COOKIE_SECURE"],
+  })
+  .refine(
+    (env) => env.ENVIRONMENT === "local" || (env.GITHUB_API_URL ?? "https:").startsWith("https:"),
+    {
+      message: "GITHUB_API_URL must start with https:// unless ENVIRONMENT=local",
+      path: ["GITHUB_API_URL"],
+    },
+  )
+  .refine((env) => env.ENVIRONMENT === "local" || env.WEB_ORIGINS.every(isHttps), {
+    message: "Every WEB_ORIGINS entry must start with https:// unless ENVIRONMENT=local",
+    path: ["WEB_ORIGINS"],
+  })
+  .superRefine((env, ctx) => {
+    const tls = tlsProblem(env);
+    if (tls) ctx.addIssue({ code: "custom", message: tls, path: ["DATABASE_TLS"] });
+    const data = dataKeyProblem(env, [env.SESSION_KEY, env.ENDPOINT_KEY]);
+    if (data) ctx.addIssue({ code: "custom", message: data, path: ["DATA_KEY"] });
   });
 
 interface SingleSignOn {
@@ -169,6 +198,10 @@ function singleSignOnProblem(env: SingleSignOn): { path: string[]; message: stri
     }
   }
   return null;
+}
+
+function isHttps(origin: string) {
+  return origin.startsWith("https://");
 }
 
 export type Config = z.infer<typeof EnvSchema>;

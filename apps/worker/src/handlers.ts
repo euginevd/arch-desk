@@ -9,6 +9,7 @@ import type { JobHandlers } from "@arch-desk/api/loop";
 import { FINDING_QUESTION, questionAnswerer } from "@arch-desk/api/questions";
 import { MODEL_TEST } from "@arch-desk/api/model-tests";
 import { preparer } from "@arch-desk/api/prepare";
+import { reachFrom } from "@arch-desk/api/reach";
 import { GO_LIVE_REVIEW } from "@arch-desk/api/reviews";
 import { goLiveReview } from "@arch-desk/api/runner";
 import { systems } from "@arch-desk/api/systems";
@@ -65,6 +66,7 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
         systems: systems(db),
         sealer: sealerFrom(config),
         github: githubFrom(config),
+        reach: reachFrom(config),
       }),
       budgets: { maxTokens: config.REVIEW_MAX_TOKENS },
     }),

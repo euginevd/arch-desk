@@ -1,6 +1,8 @@
+import { DATA_KEY_ENV, dataKeyProblem } from "@arch-desk/api/data-key-env";
+import { TLS_ENV, tlsProblem } from "@arch-desk/api/db-tls";
 import { DEFAULT_BUDGETS } from "@arch-desk/assurance";
 import { REVIEW_LIMITS } from "@arch-desk/api/design-runner";
-import { DEFAULT_MODEL } from "@arch-desk/engine";
+import { DEFAULT_MODEL, HOSTS_ENV } from "@arch-desk/engine";
 import { z } from "zod";
 
 // Everything the engine reads from its environment, checked once at start. It has no session keys
@@ -14,7 +16,11 @@ const optional = z
 
 const EnvSchema = z
   .object({
+    // The same as the server's.
+    ENVIRONMENT: z.enum(["local", "aws"]),
     DATABASE_URL: z.string().startsWith("postgres", "DATABASE_URL must be a postgres:// address"),
+    ...TLS_ENV,
+    ...DATA_KEY_ENV,
     // The reviewer's model. Without a key reviews wait in the queue, and the desk says why.
     ANTHROPIC_API_KEY: optional,
     // Only when the key is scoped to a workspace.
@@ -49,10 +55,25 @@ const EnvSchema = z
       .default("arcvault-desk"),
     // Only for tests, or GitHub Enterprise.
     GITHUB_API_URL: optional.pipe(z.url().optional()),
+    // Test endpoints on this organisation's own network. The same list as the server's.
+    ENDPOINT_PRIVATE_HOSTS: HOSTS_ENV,
   })
   .refine((env) => !env.GITHUB_APP_ID === !env.GITHUB_APP_PRIVATE_KEY, {
     message: "Set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY together, or neither",
     path: ["GITHUB_APP_PRIVATE_KEY"],
+  })
+  .refine(
+    (env) => env.ENVIRONMENT === "local" || (env.GITHUB_API_URL ?? "https:").startsWith("https:"),
+    {
+      message: "GITHUB_API_URL must start with https:// unless ENVIRONMENT=local",
+      path: ["GITHUB_API_URL"],
+    },
+  )
+  .superRefine((env, ctx) => {
+    const tls = tlsProblem(env);
+    if (tls) ctx.addIssue({ code: "custom", message: tls, path: ["DATABASE_TLS"] });
+    const data = dataKeyProblem(env, [env.ENDPOINT_KEY]);
+    if (data) ctx.addIssue({ code: "custom", message: data, path: ["DATA_KEY"] });
   });
 
 export type WorkerConfig = z.infer<typeof EnvSchema>;
