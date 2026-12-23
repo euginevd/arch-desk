@@ -282,40 +282,100 @@
   flex: none;
 }
 
-.assistant-mark circle {
-  transform-box: fill-box;
-  transform-origin: center;
+.assistant-mark .stair {
+  transform-origin: 24px 24px;
 }
 
-.assistant-mark.working .dot {
-  animation: dot-swell 2.1s ease-in-out infinite;
+/* At rest the steps light up once, then stay lit. Without motion they're simply lit. */
+.assistant-mark .step {
+  animation: stair-climb 0.9s ease-out backwards;
 }
 
-.assistant-mark.working .dot-2 {
-  animation-delay: 0.35s;
+.assistant-mark .step-2 {
+  animation-delay: 0.16s;
 }
 
-.assistant-mark.working .dot-3 {
-  animation-delay: 0.7s;
+.assistant-mark .step-3 {
+  animation-delay: 0.32s;
 }
 
-.assistant-mark.working .dot-4 {
-  animation-delay: 1.05s;
+.assistant-mark .step-4 {
+  animation-delay: 0.48s;
 }
 
-.assistant-mark.working .dot-5 {
-  animation-delay: 1.4s;
+.assistant-mark .step-5 {
+  animation-delay: 0.64s;
 }
 
-@keyframes dot-swell {
+/* The same climb under another name, so pointing at the button plays it again. */
+:is(a, button):hover .assistant-mark:not(.working, .loading-mark) .step {
+  animation-name: stair-climb-again;
+}
+
+/* Thinking: a glow passes slowly up the steps. */
+.assistant-mark.working .step {
+  animation: stair-glow 3.2s ease-in-out infinite backwards;
+}
+
+.assistant-mark.working .step-2 {
+  animation-delay: 0.32s;
+}
+
+.assistant-mark.working .step-3 {
+  animation-delay: 0.64s;
+}
+
+.assistant-mark.working .step-4 {
+  animation-delay: 0.96s;
+}
+
+.assistant-mark.working .step-5 {
+  animation-delay: 1.28s;
+}
+
+/* Loading: the whole stair breathes. */
+.assistant-mark.loading-mark .step {
+  animation: none;
+}
+
+.assistant-mark.loading-mark .stair {
+  animation: stair-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes stair-climb {
+  from {
+    opacity: 0.25;
+  }
+}
+
+@keyframes stair-climb-again {
+  from {
+    opacity: 0.25;
+  }
+}
+
+@keyframes stair-glow {
   0%,
-  60%,
+  70%,
   100% {
-    transform: scale(1);
+    opacity: 0.32;
   }
 
-  30% {
-    transform: scale(1.22);
+  28% {
+    opacity: 1;
+  }
+}
+
+@keyframes stair-breathe {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.94);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
