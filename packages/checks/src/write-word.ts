@@ -302,8 +302,8 @@ export function wordFile(markdown: string): Uint8Array<ArrayBuffer> {
     ["word/header2.xml", look.header({ version, name })],
     ["word/_rels/header2.xml.rels", picture],
     ["word/footer1.xml", look.footer(template)],
-    ["word/media/logo.png", look.LOGO],
-    ...look.FONTS.map(({ path, bytes }): [string, Uint8Array] => [`word/${path}`, bytes]),
+    ["word/media/logo.png", look.logo()],
+    ...look.FONTS.map((font): [string, Uint8Array] => [`word/${font.path}`, look.fontBytes(font)]),
   ]);
 }
 

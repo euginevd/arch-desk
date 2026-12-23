@@ -29,15 +29,23 @@ export const ROW = 440;
 export const PLACE = 4200;
 
 const file = (name: string) => readFileSync(new URL(`../word/${name}`, import.meta.url));
-export const LOGO: Uint8Array = file("logo.png");
+/** Read when a Word file is made and not before, because the skills use this package without them. */
+export const logo = (): Uint8Array => file("logo.png");
 
 /** Word only takes a font whose first 32 bytes are mixed with a key, which it's then given. */
-function font(name: string, slot: "Regular" | "Bold", source: string, key: string) {
+export function fontBytes({ source, key }: { source: string; key: string }): Uint8Array {
   const bytes = Buffer.from(file(source));
   const mix = Buffer.from(key.replaceAll("-", ""), "hex").reverse();
   for (let i = 0; i < 32; i++) bytes[i] = (bytes[i] ?? 0) ^ (mix[i % 16] ?? 0);
-  return { name, slot, key, bytes, path: `fonts/${source.replace(".ttf", ".odttf")}` };
+  return bytes;
 }
+const font = (name: string, slot: "Regular" | "Bold", source: string, key: string) => ({
+  name,
+  slot,
+  source,
+  key,
+  path: `fonts/${source.replace(".ttf", ".odttf")}`,
+});
 const HEADINGS = "Newsreader";
 const WORDS = "Plus Jakarta Sans";
 export const FONTS = [
