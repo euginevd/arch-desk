@@ -73,12 +73,12 @@ export async function seedDemo(db: Db, company: string = DEMO_ORG.name): Promise
     for (const { id, from } of RENAMED) {
       const now = DEMO_PEOPLE.find((person) => person.id === id);
       if (!now) continue;
-      await tx.query("UPDATE people SET name = $1, email = $2 WHERE id = $3 AND name = $4", [
-        now.name,
-        now.email,
-        id,
-        from,
-      ]);
+      // Someone else may have the address by now. Then the old name stays.
+      await tx.query(
+        `UPDATE people SET name = $1, email = $2 WHERE id = $3 AND name = $4
+           AND NOT EXISTS (SELECT 1 FROM people WHERE email = $2 AND id <> $3)`,
+        [now.name, now.email, id, from],
+      );
     }
     const inserted = await tx.query<{ id: string }>(
       "INSERT INTO organisations (id, name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING RETURNING id",

@@ -6,10 +6,10 @@ import { Workspace } from "../components/Workspace";
 import { useRoute } from "../route";
 
 const NAMES: Record<Role, string> = {
-  project_team: "Tom Walsh",
+  project_team: "Sam Rivera",
   named_architect: "Alex Reid",
   rules_owner: "Mei Tanaka",
-  risk_audit: "Sam Okafor",
+  risk_audit: "Nia Okafor",
   administrator: "Jordan Lee",
 };
 

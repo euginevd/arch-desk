@@ -7,7 +7,7 @@ export const aDesign = (over: Partial<DesignSummary> = {}): DesignSummary => ({
   team: { id: "claims", name: "Claims" },
   aiSystem: true,
   version: 1,
-  submittedBy: { id: "p-tom", name: "Tom Walsh" },
+  submittedBy: { id: "p-tom", name: "Sam Rivera" },
   submittedAt: "2026-12-20T01:00:00.000Z",
   missing: [],
   review: { id: "R-0001", status: "drafted" },

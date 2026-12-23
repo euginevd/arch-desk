@@ -84,7 +84,7 @@ describe("a design", () => {
     expect(await store.version(ORG, id)).toMatchObject({
       version: 2,
       text: "Second try",
-      submittedBy: { id: "p-tom", name: "Tom Walsh" },
+      submittedBy: { id: "p-tom", name: "Sam Rivera" },
       stage: "design",
     });
     expect(await store.list(ORG)).toMatchObject([{ id, version: 2, review: null }]);
@@ -114,7 +114,7 @@ describe("signing", () => {
 
     const medium = await drafted([{ ...good.finding, level: "medium" }]);
     expect(await refusal(approve(medium.decision))).toBe("wrong");
-    const conditions = [{ text: "Move the model.", owner: "Tom Walsh", dueOn: "2027-01-31" }];
+    const conditions = [{ text: "Move the model.", owner: "Sam Rivera", dueOn: "2027-01-31" }];
     const signed = await approve(medium.decision, {
       result: "approve-with-conditions",
       conditions,

@@ -40,7 +40,7 @@ afterEach(async () => {
 });
 
 const medium: Finding = { ...good.finding, id: "F-02", level: "medium", title: "No owner named" };
-/** A draft on a design of Tom's, straight into the database. */
+/** A draft on a design of Sam's, straight into the database. */
 async function drafted(findings: Finding[] = [good.finding, medium], name = "Case summaries") {
   const store = designs(db);
   const at = await store.submit(
@@ -329,7 +329,7 @@ describe("asking an agent", () => {
           status: "answered",
           answer: "Use a model at home. F-01 is now fixed.",
           answeredBy: architect("security-architect").ref,
-          askedBy: "Tom Walsh",
+          askedBy: "Sam Rivera",
         },
       ],
       left: MAX_QUESTIONS - 1,

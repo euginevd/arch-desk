@@ -222,12 +222,12 @@ describe("people and roles", () => {
       teams: [{ id, name: "Pricing" }],
     });
     expect((await log()).entries.slice(0, 2).map((each) => each.what)).toEqual([
-      "Moved Tom Walsh from Claims to Pricing",
-      "Gave Tom Walsh the rules owner role",
+      "Moved Sam Rivera from Claims to Pricing",
+      "Gave Sam Rivera the rules owner role",
     ]);
     await call("PUT", "/settings/people/p-tom", { roles: ["risk_audit"], teams: [id] });
     expect(await latest()).toMatchObject({
-      what: "Gave Tom Walsh the risk and audit role and took away their project team and rules owner roles",
+      what: "Gave Sam Rivera the risk and audit role and took away their project team and rules owner roles",
     });
 
     expect((await call("PUT", "/settings/people/p-tom", { roles: [] })).status).toBe(400);
@@ -264,10 +264,10 @@ describe("people and roles", () => {
     expect((await call("DELETE", "/settings/people/p-tom")).status).toBe(204);
     expect((await call("GET", "/me", undefined, "p-tom")).status).toBe(401);
     expect((await db.query("SELECT 1 FROM enrolments")).rows).toEqual([]);
-    expect(await latest()).toMatchObject({ what: "Removed Tom Walsh" });
+    expect(await latest()).toMatchObject({ what: "Removed Sam Rivera" });
     const back = await call("POST", "/settings/people", {
-      name: "Tom Walsh",
-      email: "tom@demo.example",
+      name: "Sam Rivera",
+      email: "sam@demo.example",
       roles: ["project_team"],
     });
     expect(back).toMatchObject({ status: 201, body: { person: { id: "p-tom" } } });

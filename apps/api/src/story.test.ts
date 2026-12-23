@@ -149,7 +149,7 @@ it("goes from a first version, sent back, to a signed second one", async () => {
   expect(await sign(first)).toMatchObject({ status: 409, body: { reason: "high-open" } });
   expect((await open("p-tom", id)).review?.findings[0]).toMatchObject({
     status: "open",
-    claim: { version: 1, checked: false, by: "Tom Walsh" },
+    claim: { version: 1, checked: false, by: "Sam Rivera" },
   });
 
   // Sent back: the team hears why, and the card goes back to them.
@@ -188,7 +188,7 @@ it("goes from a first version, sent back, to a signed second one", async () => {
   ]);
   const trail = await call<{ versions: unknown }>("p-sam", "GET", `/decisions/${last}/trail`);
   expect(trail.body).toMatchObject({
-    design: { version: 2, submittedBy: "Tom Walsh" },
+    design: { version: 2, submittedBy: "Sam Rivera" },
     rules: { version: 3 },
     draft: { by: architect("chief-architect").ref },
     signed: { by: "Alex Reid", result: "approve" },
