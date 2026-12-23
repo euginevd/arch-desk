@@ -349,7 +349,7 @@ describe("a file that can't be trusted", () => {
         forged((f) => (f.answers.architects["security-architect"].agent = chief)),
         /isn't the one it names|don't match/,
       ],
-      ["an agent left out", forged((f) => f.agents.pop()), /five architects/],
+      ["an agent left out", forged((f) => f.agents.pop()), /five AI reviewers/],
       [
         "a plan with rules left out",
         forged((f) => {

@@ -162,7 +162,7 @@ const AUSTRALIA = "Everything runs in Sydney, with a second copy in Melbourne.";
 const CUSTOMERS = "Customer, identity and transaction records, read only.";
 /**
  * The threat model of the AML alert agents. It quotes only the diagram and the data, as the
- * security architect has to, and demo.test.ts checks that.
+ * security reviewer has to, and demo.test.ts checks that.
  */
 const AML_THREATS: ThreatModelAnswer = {
   summary:
@@ -488,5 +488,5 @@ export const VISIT_NOTES = {
     Data: "Customer numbers and what was talked about, owned by the Head of branches.",
     Systems: "Branch screens and the customer record.",
   }),
-  gap: "The solution architect failed twice. It gave no answer in time.",
+  gap: "The solution reviewer failed twice. It gave no answer in time.",
 };

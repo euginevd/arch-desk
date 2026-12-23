@@ -239,7 +239,7 @@ export function feedback(db: Db) {
       const at = review && (await store.version(orgId, review.designId, review.version));
       if (!review || !at) throw new DesignRefused("missing", "No such review.");
       if (!["drafted", "sent-back", "signed"].includes(review.status)) {
-        throw new DesignRefused("not-ready", "Wait for the draft, in case an architect finds it.");
+        throw new DesignRefused("not-ready", "Wait for the draft, in case a reviewer finds it.");
       }
       if (miss.rule) {
         const used = await rules(db).version(orgId, review.rules.version ?? 0);

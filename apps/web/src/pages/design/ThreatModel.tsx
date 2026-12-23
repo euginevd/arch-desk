@@ -274,7 +274,7 @@ function Progress({ status }: { status: "waiting" | "running" }) {
       <AgentIcon agent={AGENT} large />
       <h3>
         {status === "running"
-          ? "The security architect is writing it."
+          ? "The security reviewer is writing it."
           : "Waiting for the engine to start it."}
       </h3>
       <Steps
@@ -298,7 +298,7 @@ interface ThreatsProps {
   onAsked: (says: string) => Promise<void>;
 }
 
-/** The security architect's threat model of this version, and the way to start one. */
+/** The security reviewer's threat model of this version, and the way to start one. */
 export function Threats({ api, page, onAsked }: ThreatsProps) {
   const change = useChange();
   const { threatModel } = page;
@@ -310,7 +310,7 @@ export function Threats({ api, page, onAsked }: ThreatsProps) {
   const start = () =>
     void change.run(async () => {
       await api.askThreatModel(page.id, page.shown);
-      await onAsked("The security architect is on it");
+      await onAsked("The security reviewer is on it");
     });
   return (
     <div className="threat-model">
@@ -324,7 +324,7 @@ export function Threats({ api, page, onAsked }: ThreatsProps) {
           <AgentIcon agent={AGENT} large />
           <h3>No threat model yet.</h3>
           <p>
-            The security architect draws how data moves, marks each trust boundary, and lists what
+            The security reviewer draws how data moves, marks each trust boundary, and lists what
             could go wrong there.
           </p>
           <Button variant="secondary" disabled={change.busy || !ask.open} onClick={start}>

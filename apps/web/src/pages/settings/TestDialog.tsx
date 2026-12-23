@@ -37,7 +37,7 @@ export function TestDialog({ model, onStart, onClose }: TestDialogProps) {
           : "There's no price here for this model, so we can't say how much."}
       </p>
       <p>
-        All five architects review designs with known problems, {estimate.reviews} reviews in all.
+        All five AI reviewers review designs with known problems, {estimate.reviews} reviews in all.
         You can stop it at any time, and you pay for what has run.
       </p>
       {carriesOn && (

@@ -93,9 +93,9 @@ describe("the Agents page", () => {
     const [now, ...earlier] = changelog.map((each) => ({
       ...{ version: each.version, on: each.date, why: each.note },
     }));
-    expect(architecture?.agents[4]).toEqual({
+    expect(architecture?.agents[3]).toEqual({
       name: "security-architect",
-      title: "Security architect",
+      title: "Security reviewer",
       does: "Threat modelling, trust boundaries and controls.",
       version,
       released: { on: now?.on, why: now?.why },
@@ -140,9 +140,9 @@ describe("the Agents page", () => {
     }));
     await scored();
     // Scored, but on a model nobody has switched to.
-    expect((await teams())[0]?.agents[0]?.score).toBeNull();
+    expect((await teams())[0]?.agents[4]?.score).toBeNull();
     expect((await call(ADMIN, "PUT", "/models/choice", { model: SONNET })).status).toBe(200);
-    expect((await teams())[0]?.agents[0]?.score).toEqual({
+    expect((await teams())[0]?.agents[4]?.score).toEqual({
       version: architect("chief-architect").version,
       scoredOn: "2026-12-23",
       designs: 16,

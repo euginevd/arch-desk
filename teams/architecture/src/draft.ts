@@ -1,4 +1,5 @@
 import {
+  agentWords,
   type Condition,
   type DecisionRecord,
   type DesignResult,
@@ -7,7 +8,7 @@ import {
 } from "@arch-desk/schemas";
 import { highest, type Join, type RaisedFinding } from "./answers.ts";
 
-// Turns the chief architect's answer into the findings and the draft. The levels, the result and
+// Turns the chief reviewer's answer into the findings and the draft. The levels, the result and
 // what counts as a disagreement on level are worked out here, so no wording can change them.
 
 export interface Drafted {
@@ -18,7 +19,7 @@ export interface Drafted {
   >;
 }
 
-const who = (ref: string) => (ref.split("@")[0] ?? ref).replace("-", " ");
+const who = (ref: string) => agentWords(ref);
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const list = (items: string[]) =>
   items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1) ?? ""}`;

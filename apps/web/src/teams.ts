@@ -1,21 +1,22 @@
-// The three teams, with the lead of each first. A
-// preview is a team whose agents aren't connected yet, so its pages show sample data.
+// The three teams, with their agents in the order they're always shown. A preview is a team whose agents aren't connected yet, so its pages show sample data.
 export const TEAMS = {
   architecture: {
     name: "Architecture Team",
+    lead: "chief-architect",
     when: "Before it's built",
     page: "home",
     preview: false,
     agents: [
-      ["chief-architect", "Chief architect"],
-      ["enterprise-architect", "Enterprise architect"],
-      ["domain-architect", "Domain architect"],
-      ["solution-architect", "Solution architect"],
-      ["security-architect", "Security architect"],
+      ["enterprise-architect", "Enterprise reviewer"],
+      ["domain-architect", "Domain reviewer"],
+      ["solution-architect", "Solution reviewer"],
+      ["security-architect", "Security reviewer"],
+      ["chief-architect", "Chief reviewer"],
     ],
   },
   assurance: {
     name: "Assurance Team",
+    lead: "lead-analyst",
     when: "Before it goes live",
     page: "go-live",
     preview: false,
@@ -29,6 +30,7 @@ export const TEAMS = {
   },
   portfolio: {
     name: "Portfolio Team",
+    lead: "lead-planner",
     when: "Across every system",
     page: "portfolio",
     preview: false,

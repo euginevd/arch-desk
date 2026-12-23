@@ -10,7 +10,7 @@ import {
 import { FindingSchema, NewFindingSchema } from "./finding.ts";
 import { PARTS } from "./design.ts";
 
-/** What the chief architect hands each of the four (docs/architects.md 2.2). */
+/** What the chief reviewer hands each of the four (docs/architects.md 2.2). */
 export const BriefSchema = z.strictObject({
   agent: AgentRefSchema,
   design: z.strictObject({ id: z.string().min(1), version: z.number().int().positive() }),
@@ -29,7 +29,7 @@ export const AnswerSchema = z
     findings: z.array(NewFindingSchema).max(40),
     checked: Paragraph,
     noProblems: z.boolean(),
-    /** Options and trade-offs the solution architect saw. Empty from the others. */
+    /** Options and trade-offs the solution reviewer saw. Empty from the others. */
     tradeOffs: z
       .array(z.strictObject({ option: Line, chosen: z.boolean(), why: Paragraph }))
       .max(12)
@@ -49,7 +49,7 @@ export const TaskStatusSchema = z.enum(["waiting", "running", "done", "failed"])
 
 /** One agent's part of the review, as the page shows it. */
 export const TaskSchema = z.strictObject({
-  /** The step it's doing. The chief architect has two: plan and join. */
+  /** The step it's doing. The chief reviewer has two: plan and join. */
   step: Line,
   agent: AgentRefSchema,
   model: Line,

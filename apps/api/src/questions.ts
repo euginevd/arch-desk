@@ -132,7 +132,7 @@ export function questions(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTH
         const raised = askable(FindingSchema.parse(found[0].body));
         const agent = input.agent ?? raised[0];
         if (!agent || !raised.includes(agent)) {
-          throw new DesignRefused("wrong", "Ask an architect that raised this finding.");
+          throw new DesignRefused("wrong", "Ask a reviewer that raised this finding.");
         }
         const { rows: asked } = await tx.query<{ all: number; waiting: number }>(
           `SELECT count(*)::int AS all, count(*) FILTER (WHERE status = 'waiting')::int AS waiting

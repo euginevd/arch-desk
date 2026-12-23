@@ -176,7 +176,7 @@ export const planFor = (rules: readonly Rule[]) => ({
   })),
 });
 
-/** What the chief architect was given to join. */
+/** What the chief reviewer was given to join. */
 export const toJoin = (given: Given) =>
   JSON.parse(given.part("findings")) as {
     raised: RaisedFinding[];
@@ -216,7 +216,7 @@ export function joinByRule(given: Given): Join {
   };
 }
 
-/** Whether the security architect was asked for a threat model, and not for a review. */
+/** Whether the security reviewer was asked for a threat model, and not for a review. */
 export const modelsThreats = (given: Given) => given.system.includes("# Skill: threat-model");
 
 /** A threat model that quotes what it was given, and covers every finding. */

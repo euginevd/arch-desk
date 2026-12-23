@@ -5,7 +5,7 @@ import { usd } from "./money";
 
 const STATE = {
   tested: { tone: "good", label: "Accuracy checked" },
-  missed: { tone: "bad", label: "Missed a pass mark" },
+  missed: { tone: "bad", label: "Below the quality threshold" },
   "not-tested": { tone: "warn", label: "Not checked yet" },
 } as const;
 
@@ -82,7 +82,7 @@ export function ModelRow({ model, connected, busy, onSwitch, onTest }: ModelRowP
         </span>
       </div>
       <details className="model-scores">
-        <summary>Each architect&apos;s score</summary>
+        <summary>Each AI reviewer&apos;s score</summary>
         <ul>
           {model.agents.map(({ name, title, version, score }) => (
             <li key={name}>

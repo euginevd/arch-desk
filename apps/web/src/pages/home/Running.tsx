@@ -214,10 +214,10 @@ function Standing({ next, facts }: { next: Work | undefined; facts: Facts }) {
   const { accuracy, inUse } = facts;
   const passes =
     accuracy.scored < accuracy.agents
-      ? "Not every architect has an accuracy score yet."
+      ? "Not every AI reviewer has an evaluation score yet."
       : accuracy.above === accuracy.agents
-        ? "Every architect passes its accuracy checks."
-        : `${String(accuracy.above)} of ${String(accuracy.agents)} architects pass their accuracy checks.`;
+        ? "Every AI reviewer meets its quality threshold."
+        : `${String(accuracy.above)} of ${String(accuracy.agents)} AI reviewers meet their quality threshold.`;
   const Icon = fine ? CircleCheck : TriangleAlert;
   return (
     <section className={fine ? "ov-standing fine" : "ov-standing"} aria-label="How things stand">

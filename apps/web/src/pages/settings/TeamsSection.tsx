@@ -4,8 +4,12 @@ import { AgentIcon } from "../../components/AgentIcon";
 import type { PageProps } from "../../menu";
 import { useChange, useLoaded } from "../../use-loaded";
 
-/** "Chief architect" is chief-architect, the name its icon goes by. */
-const slug = (name: string) => name.toLowerCase().replaceAll(" ", "-");
+/** "Chief reviewer" is chief-architect, the name its icon goes by. */
+const slug = (name: string) =>
+  name
+    .toLowerCase()
+    .replaceAll(" ", "-")
+    .replace(/-reviewer$/, "-architect");
 
 export function TeamsSection({ api, refresh }: PageProps) {
   const { data: teams, error: loadError, set } = useLoaded(api.settings.teams);
