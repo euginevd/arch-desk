@@ -1,7 +1,9 @@
 export {
   type Agent,
   AgentFilesError,
+  type AgentJob,
   type AgentLimits,
+  forJob,
   loadAgent,
   loadTeam,
   resolveAgent,

@@ -1,7 +1,7 @@
 ---
 name: security-architect
 description: The security architect in an arch-desk review
-  (security-architect@1.1.0). Only the review-design skill starts it, with an
+  (security-architect@1.2.0). Only the review-design skill starts it, with an
   input file from the arch-desk command.
 tools: Read, Write
 model: inherit

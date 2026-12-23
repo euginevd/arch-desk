@@ -4,7 +4,9 @@ import {
   type Architect,
   CHIEF,
   type HandedOver,
+  MODELLER,
   partNames,
+  toThreatModel,
 } from "@arch-desk/architecture";
 import { type DesignFile, intake, readDesignFile } from "@arch-desk/checks";
 import type {
@@ -28,6 +30,7 @@ import { log } from "./log.ts";
 import { people } from "./people.ts";
 import { rules } from "./rules.ts";
 import { DEMO_ORG, OLD_DEMO_ORG, seedDemo } from "./seed.ts";
+import { keepThreatModel } from "./threat-model-jobs.ts";
 
 // The demo (docs/experience.md 1): anyone can sign in as a role, and everything in it is made up.
 // It never shares a database with a real organisation.
@@ -68,6 +71,59 @@ export async function startDemo(
   if (!config.SEED_DEMO) return;
   await seedDemo(db, config.DEMO_COMPANY);
   if (await loadDemoWork(db, files)) log("demo-loaded");
+  // By itself, so a demo that was loaded before there were threat models gets it too.
+  if (await loadDemoThreats(db)) log("demo-threats-loaded");
+}
+
+/**
+ * Puts a finished threat model on the demo's claim photo reader, once. The design has to be the
+ * demo's own, word for word, with the review made up here. One a person sent in is never touched,
+ * and neither is one that already has a threat model. Answers whether it was added.
+ */
+export async function loadDemoThreats(db: Db): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx.query("SELECT 1 FROM organisations WHERE id = $1 FOR UPDATE", [ORG]);
+    const before = await tx.query(
+      "SELECT 1 FROM audit_log WHERE org_id = $1 AND action = 'demo.load-threats'",
+      [ORG],
+    );
+    if (before.rows.length) return false;
+    const { name, text, threats } = made.CLAIM_PHOTOS;
+    const { text: words } = intake([readDesignFile("Design.md", new TextEncoder().encode(text))]);
+    const { rows } = await tx.query<{ design: string; review: string; sha256: string; by: string }>(
+      `SELECT d.id AS design, r.id AS review, v.sha256, p.name AS by
+         FROM designs d
+         JOIN design_versions v ON v.design_id = d.id AND v.version = 1
+         JOIN design_reviews r ON r.design_id = d.id AND r.design_version = 1
+         JOIN people p ON p.id = $3
+         JOIN person_roles o ON o.person_id = p.id AND o.org_id = $1 AND o.role = 'named_architect'
+        WHERE d.org_id = $1 AND d.name = $2 AND v.sha256 = $4 AND v.text_deleted_at IS NULL
+          AND r.status IN ('drafted', 'sent-back', 'signed')
+          AND NOT EXISTS (SELECT 1 FROM threat_models t WHERE t.design_id = d.id)
+        ORDER BY d.id`,
+      [ORG, name, ALEX, sha256(words)],
+    );
+    for (const { design, review, sha256: fingerprint, by } of rows) {
+      const tasks = (await designs(tx).review(ORG, review))?.tasks ?? [];
+      if (!tasks.length || tasks.some((task) => task.model !== NO_MODEL)) continue;
+      await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.load-threats')", [
+        ORG,
+      ]);
+      const asked = await tx.query<{ id: string }>(
+        `INSERT INTO threat_models (org_id, review_id, design_id, design_version, asked_by)
+         VALUES ($1, $2, $3, 1, $4) RETURNING id`,
+        [ORG, review, design, ALEX],
+      );
+      await keepThreatModel(tx, {
+        ...{ id: asked.rows[0]?.id ?? "", orgId: ORG, reviewId: review, askedBy: by },
+        design: { id: design, name, version: 1, sha256: fingerprint },
+        model: toThreatModel(threats),
+        ...{ writtenBy: architect(MODELLER).ref, ranOn: NO_MODEL },
+      });
+      return true;
+    }
+    return false;
+  });
 }
 
 /**

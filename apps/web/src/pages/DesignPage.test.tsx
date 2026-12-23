@@ -9,7 +9,16 @@ import {
   type ReviewedDesign,
   type Wrote,
 } from "../api";
-import { agents, decision, design, finding, HIGH_OPEN, medium, review } from "../test-utils/design";
+import {
+  agents,
+  decision,
+  design,
+  finding,
+  HIGH_OPEN,
+  medium,
+  review,
+  threatModel,
+} from "../test-utils/design";
 import { at, openApp, someone } from "../test-utils/open";
 
 const alex = someone("named_architect");
@@ -975,5 +984,123 @@ describe("a design whose words were deleted", () => {
     expect(
       within(panel).getByRole("button", { name: /Customer data goes overseas/ }),
     ).toBeVisible();
+  });
+});
+
+describe("the threats", () => {
+  const withModel = (threat: Partial<NonNullable<ReviewedDesign["threatModel"]>>, over = {}) =>
+    design({ threatModel: { kept: null, asked: null, ask: null, ...threat }, ...over });
+  const open = { open: true, says: null };
+  const tab = () => screen.queryByRole("tab", { name: /^Threats/ });
+  const openTab = () => {
+    fireEvent.click(screen.getByRole("tab", { name: /^Threats/ }));
+    return screen.getByRole("tabpanel");
+  };
+
+  it("are asked for by an architect with one button, waited for, then shown", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const askThreatModel = ok();
+    const { server } = await openPage(alex, withModel({ ask: open }), { askThreatModel });
+    const panel = openTab();
+    expect(within(panel).getAllByRole("button")).toHaveLength(1);
+    const asked = (status: "waiting" | "running") =>
+      withModel({ ask: { open: false, says: "x" }, asked: { id: "TM-1", status, problem: null } });
+    server.page = asked("waiting");
+    press("Start the threat model");
+    await waitFor(() => {
+      expect(panel).toHaveTextContent("Waiting for the engine to start it.");
+    });
+    expect(askThreatModel).toHaveBeenCalledWith("D-1", 1);
+    expect(within(panel).queryByRole("button")).not.toBeInTheDocument();
+    server.page = asked("running");
+    await act(() => vi.advanceTimersByTimeAsync(3_100));
+    expect(panel).toHaveTextContent("The security architect is writing it.");
+
+    server.page = withModel({ ask: open, kept: threatModel() });
+    await act(() => vi.advanceTimersByTimeAsync(3_100));
+    expect(tab()).toHaveTextContent("Threats 2");
+    expect(panel).toHaveTextContent("1 high1 low1 still open");
+    expect(panel).toHaveTextContent("Threat models aren't scored for accuracy yet");
+    expect(within(panel).getByRole("link", { name: "Download the threat model" })).toHaveAttribute(
+      "href",
+      "/api/work/designs/D-1/versions/1/threat-model",
+    );
+    const [first, second] = within(
+      within(panel).getByRole("list", { name: /^Threats, the highest/ }),
+    )
+      .getAllByRole("listitem")
+      .filter((each) => each.id);
+    expect(first).toHaveTextContent("HighText in a case changes what the model doesStill open");
+    expect(first).toHaveTextContent("Nothing in the diagram or the data.");
+    expect(first).toHaveTextContent("Still neededA check on what it can send.");
+    expect(first).toHaveTextContent("F-01, Customer data goes overseas Open");
+    expect(first).toHaveTextContent("ASI01, Agent Goal Hijack");
+    expect(second).toHaveTextContent("Answered");
+    expect(second).toHaveTextContent("Short summaries");
+    expect(second).not.toHaveTextContent("Still needed");
+    expect(second).not.toHaveTextContent("OWASP");
+    expect(screen.getByRole("button", { name: "Write it again" })).toBeEnabled();
+  });
+
+  it("are marked on the picture where they happen, and a mark opens its threat", async () => {
+    await openPage(alex, withModel({ kept: threatModel() }));
+    openTab();
+    const picture = screen.getAllByRole("list", { name: "How data moves" })[0] as HTMLElement;
+    expect(picture).toHaveTextContent(
+      "Summary step to Model: The customer's name. Crosses B1, The edge of the model",
+    );
+    expect(screen.getByRole("list", { name: "Trust boundaries" })).toHaveTextContent(
+      "B1The edge of the model",
+    );
+    const how = screen.getByText("A note has an instruction in it, and the model follows it.");
+    expect(how).not.toBeVisible();
+    Element.prototype.scrollIntoView = vi.fn();
+    fireEvent.click(within(picture).getByRole("button", { name: /^T-01, high/ }));
+    expect(how).toBeVisible();
+    expect(document.getElementById("T-01")).toHaveFocus();
+  });
+
+  it("say why the last try failed, and why nobody can start another", async () => {
+    await openPage(
+      alex,
+      withModel({
+        ask: { open: false, says: "No engine with a model is running." },
+        asked: { id: "TM-0001", status: "failed", problem: "It couldn't finish." },
+      }),
+    );
+    const panel = openTab();
+    expect(screen.getByRole("button", { name: "Start the threat model" })).toBeDisabled();
+    expect(panel).toHaveTextContent("No engine with a model is running.");
+    expect(panel).toHaveTextContent("It couldn't finish.");
+  });
+
+  it.each([
+    [{ lockedWith: "DR-0001" }, "Locked with DR-0001, so it never changes."],
+    [{ own: true }, "Written after the decision, so it isn't part of it."],
+  ])("can't be written again once they're fixed: %o", async (over, says) => {
+    await openPage(alex, withModel({ kept: threatModel(over), ask: open }));
+    expect(openTab()).toHaveTextContent(says);
+    expect(screen.queryByRole("button", { name: "Write it again" })).not.toBeInTheDocument();
+  });
+
+  it("are only for reading for the design's own team", async () => {
+    await openPage(sam, withModel({ kept: threatModel() }));
+    expect(openTab()).toHaveTextContent("Someone reads names in the logs");
+    expect(screen.queryByRole("button", { name: "Write it again" })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["there's no review", sam, design()],
+    ["the team can't start one", sam, withModel({})],
+    [
+      "one failed, for the team",
+      sam,
+      withModel({ asked: { id: "TM-1", status: "failed", problem: "No." } }),
+    ],
+    ["nobody can start one now", alex, withModel({ ask: { open: false, says: "No engine." } })],
+    ["it's an older version", alex, withModel({ ask: open }, { version: 2, shown: 1 })],
+  ])("have no tab while %s", async (_, who, page) => {
+    await openPage(who, page);
+    expect(tab()).not.toBeInTheDocument();
   });
 });

@@ -41,6 +41,8 @@ These are starting points, to adjust after the first real scores:
 
 A new version isn't released if it misses a pass mark. If it passes but scores lower than the version before, a person has to approve it and say why.
 
+A version that only adds or changes another job, such as the threat model, keeps the score of its design review. Code allows that only when the prompt, model, tools, reads and limits of the review are the same as in the version that was scored. The Agents page says which version that was.
+
 ## 5. Feedback
 
 The named architect marks each finding as right or wrong, and adds anything that was missed. Each miss becomes a new made-up test design, so the same mistake gets caught next time.

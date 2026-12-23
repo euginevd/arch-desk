@@ -10995,15 +10995,15 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     const syms = normalized.symbolKeys;
     const doc = new Doc(["payload", "ctx"], { shape, inst, memo: memo2, syms });
     const parseStr = (k) => `shape[${k}]._zod.run({ value: input[${k}], issues: [] }, ctx)`;
-    const prefixStr = (id, k) => `
-          let ${id}_ab = false;
-          for (let i = 0; i < ${id}.issues.length; i++) {
-            const iss = ${id}.issues[i];
+    const prefixStr = (id2, k) => `
+          let ${id2}_ab = false;
+          for (let i = 0; i < ${id2}.issues.length; i++) {
+            const iss = ${id2}.issues[i];
             iss.path = iss.path ? [${k}, ...iss.path] : [${k}];
             payload.issues.push(iss);
-            if (iss.continue !== true) ${id}_ab = true;
+            if (iss.continue !== true) ${id2}_ab = true;
           }
-          if (${id}_ab && ctx && ctx.abortEarly) {
+          if (${id2}_ab && ctx && ctx.abortEarly) {
             payload.value = newResult;
             return payload;
           }`;
@@ -11017,34 +11017,34 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     for (const key of normalized.allKeys) {
       if (key === "__proto__")
         continue;
-      const id = ids[key];
+      const id2 = ids[key];
       const k = typeof key === "symbol" ? `syms[${syms.indexOf(key)}]` : esc(key);
       const isPresent = `${k} in input`;
       const schema = shape[key];
       const optin = schema?._zod?.optin;
       const isOptionalIn = optin !== void 0;
       const isOptionalOut = schema?._zod?.optout === "optional";
-      doc.write(`const ${id} = ${parseStr(k)};`);
+      doc.write(`const ${id2} = ${parseStr(k)};`);
       if (isOptionalIn && isOptionalOut) {
-        const assign = optin === "optional" ? `${id}_present` : `${id}.value !== undefined || ${id}_present`;
+        const assign = optin === "optional" ? `${id2}_present` : `${id2}.value !== undefined || ${id2}_present`;
         doc.write(`
-        const ${id}_present = ${isPresent};
-        if (!${id}.issues.length || ${id}_present) {
-          if (${id}.issues.length) {${prefixStr(id, k)}
+        const ${id2}_present = ${isPresent};
+        if (!${id2}.issues.length || ${id2}_present) {
+          if (${id2}.issues.length) {${prefixStr(id2, k)}
           }
 
           if (${assign}) {
-            newResult[${k}] = ${id}.value;
+            newResult[${k}] = ${id2}.value;
           }
         }
 
       `);
       } else if (!isOptionalIn) {
         doc.write(`
-        const ${id}_present = ${isPresent};
-        if (${id}.issues.length) {${prefixStr(id, k)}
+        const ${id2}_present = ${isPresent};
+        if (${id2}.issues.length) {${prefixStr(id2, k)}
         }
-        if (!${id}_present && !${id}.issues.length) {
+        if (!${id2}_present && !${id2}.issues.length) {
           payload.issues.push({
             code: "invalid_type",
             expected: "nonoptional",
@@ -11057,22 +11057,22 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
           }
         }
 
-        if (${id}_present) {
-          newResult[${k}] = ${id}.value;
+        if (${id2}_present) {
+          newResult[${k}] = ${id2}.value;
         }
 
       `);
       } else {
         doc.write(`
-        if (${id}.issues.length) {${prefixStr(id, k)}
+        if (${id2}.issues.length) {${prefixStr(id2, k)}
         }
       `);
         if (optin === "defaulted") {
-          doc.write(`newResult[${k}] = ${id}.value;`);
+          doc.write(`newResult[${k}] = ${id2}.value;`);
         } else {
           doc.write(`
-        if (${id}.value !== undefined || ${isPresent}) {
-          newResult[${k}] = ${id}.value;
+        if (${id2}.value !== undefined || ${isPresent}) {
+          newResult[${k}] = ${id2}.value;
         }
       `);
         }
@@ -15664,26 +15664,26 @@ function extractDefs(ctx, schema) {
     return;
   const idToSchema = /* @__PURE__ */ new Map();
   for (const entry of ctx.seen.entries()) {
-    const id = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id) {
-      const existing = idToSchema.get(id);
+    const id2 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id2) {
+      const existing = idToSchema.get(id2);
       if (existing && existing !== entry[0]) {
-        throw new Error(`Duplicate schema id "${id}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
+        throw new Error(`Duplicate schema id "${id2}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
       }
-      idToSchema.set(id, entry[0]);
+      idToSchema.set(id2, entry[0]);
     }
   }
   const makeURI = (entry) => {
     const defsSegment = ctx.target === "draft-2020-12" ? "$defs" : "definitions";
     if (ctx.external) {
       const externalId = ctx.external.registry.get(entry[0])?.id;
-      const uriGenerator = ctx.external.uri ?? ((id2) => id2);
+      const uriGenerator = ctx.external.uri ?? ((id3) => id3);
       if (externalId) {
         return { ref: uriGenerator(externalId) };
       }
-      const id = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
-      entry[1].defId = id;
-      return { defId: id, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id)}` };
+      const id2 = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
+      entry[1].defId = id2;
+      return { defId: id2, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id2)}` };
     }
     const uriPrefix = `#`;
     const defUriPrefix = `${uriPrefix}/${defsSegment}/`;
@@ -15731,8 +15731,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         continue;
       }
     }
-    const id = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id) {
+    const id2 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id2) {
       extractToDef(entry);
       continue;
     }
@@ -15965,10 +15965,10 @@ function finalize(ctx, schema) {
   } else {
   }
   if (ctx.external?.uri) {
-    const id = ctx.external.registry.get(schema)?.id;
-    if (!id)
+    const id2 = ctx.external.registry.get(schema)?.id;
+    if (!id2)
       throw new Error("Schema is missing an `id` property");
-    result.$id = ctx.external.uri(id);
+    result.$id = ctx.external.uri(id2);
   }
   assignProps(result, root.defId ? root.schema : root.def ?? root.schema);
   const rootMetaId = ctx.metadataRegistry.get(schema)?.id;
@@ -16574,7 +16574,7 @@ function stringifyKeyNames(bySchema, json2, visited) {
   const values = json2.enum ?? (json2.const !== void 0 ? [json2.const] : void 0);
   if (!numericType && !values?.some((v) => typeof v === "number"))
     return json2;
-  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id, ...rest } = json2;
+  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id: id2, ...rest } = json2;
   if (rest.enum)
     rest.enum = rest.enum.map((v) => typeof v === "number" ? String(v) : v);
   else if (typeof rest.const === "number")
@@ -20289,6 +20289,16 @@ var MAX_SKILLS = 20;
 var SEMVER = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
 var SLUG = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 var whole = external_exports.number().int().positive();
+var Reads = external_exports.array(external_exports.string().regex(SLUG, "Use a name like security-rules.")).max(50);
+var Limits = external_exports.strictObject({
+  /** Times the model may be called. */
+  steps: whole.max(200),
+  /** Tokens the model may write in one step. */
+  outputTokens: whole.max(128e3),
+  /** Tokens in and out, across the whole run. */
+  totalTokens: whole.max(1e7),
+  minutes: external_exports.number().positive().max(120)
+});
 var Settings = external_exports.strictObject({
   name: external_exports.string().regex(SLUG, "Use small letters, numbers and dashes, like security-architect."),
   version: external_exports.string().regex(SEMVER, "Give three numbers, like 1.2.0."),
@@ -20299,20 +20309,22 @@ var Settings = external_exports.strictObject({
   tools: external_exports.array(
     external_exports.string().regex(/^(?!submit$)[a-z][a-z0-9_]{0,63}$/, "Use a name like read_file, not submit.")
   ).max(50),
-  reads: external_exports.array(external_exports.string().regex(SLUG, "Use a name like security-rules.")).max(50),
-  limits: external_exports.strictObject({
-    /** Times the model may be called. */
-    steps: whole.max(200),
-    /** Tokens the model may write in one step. */
-    outputTokens: whole.max(128e3),
-    /** Tokens in and out, across the whole run. */
-    totalTokens: whole.max(1e7),
-    minutes: external_exports.number().positive().max(120)
-  })
+  reads: Reads,
+  limits: Limits,
+  /**
+   * What else it can be asked to do, apart from its main work. Each job has its own parts to read,
+   * its own limits and at least one skill that names it. A job has no tools.
+   */
+  jobs: external_exports.record(
+    external_exports.string().regex(SLUG, "Use a name like threat-model."),
+    external_exports.strictObject({ reads: Reads, limits: Limits })
+  ).optional()
 });
 var SkillTop = external_exports.strictObject({
   name: external_exports.string().regex(SLUG, "Use small letters, numbers and dashes."),
-  description: external_exports.string().trim().min(1, "Say when to use the skill.").max(1e3)
+  description: external_exports.string().trim().min(1, "Say when to use the skill.").max(1e3),
+  /** The job it's for. Left out, it's part of the agent's main work. */
+  job: external_exports.string().optional()
 });
 var AgentFilesError = class extends Error {
   problems;
@@ -20470,21 +20482,44 @@ function readAgent(folder, name, where, say) {
       if (top) skills.push({ ...top, body });
     }
   }
+  for (const { name: skill, job } of skills) {
+    if (config2 && job !== void 0 && !Object.hasOwn(config2.jobs ?? {}, job)) {
+      note(`${where}/skills/${skill}/SKILL.md: agent.yaml has no job called ${job}.`);
+    }
+  }
+  for (const job of Object.keys(config2?.jobs ?? {})) {
+    if (!skills.some((skill) => skill.job === job)) {
+      note(`${where}/agent.yaml: The job ${job} has no skill. Name it in one, as "job: ${job}".`);
+    }
+  }
   if (problems.length || !config2 || persona === null) return null;
-  return {
-    ...config2,
-    ref: `${config2.name}@${config2.version}`,
-    system: [
-      persona.trim(),
-      ...skills.map((skill) => `# Skill: ${skill.name}
+  const { jobs = {}, ...main2 } = config2;
+  const words = (job) => skills.filter((skill) => skill.job === job).map((skill) => `# Skill: ${skill.name}
 
 ${skill.description}
 
-${skill.body}`)
-    ].join("\n\n"),
+${skill.body}`);
+  const system = [persona.trim(), ...words()].join("\n\n");
+  const { model, thinking = null, tools, reads, limits } = main2;
+  const sha2562 = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  return {
+    ...main2,
+    ref: `${config2.name}@${config2.version}`,
+    system,
     skills: skills.map(({ name: name2, description }) => ({ name: name2, description })),
+    jobs: Object.fromEntries(
+      Object.entries(jobs).map(([job, own2]) => [job, { ...own2, prompt: words(job).join("\n\n") }])
+    ),
     changelog,
-    hash: createHash("sha256").update(JSON.stringify(files)).digest("hex")
+    hash: sha2562(files),
+    mainHash: sha2562([
+      system,
+      model,
+      thinking,
+      tools,
+      reads,
+      [limits.steps, limits.outputTokens, limits.totalTokens, limits.minutes]
+    ])
   };
 }
 function loadTeam(folder) {
@@ -20627,6 +20662,32 @@ var PRIVATE = list2(
   ]
 );
 var MOST = 5 * 1024 * 1024;
+
+// packages/engine/src/references/maestro.ts
+var MAESTRO_LAYERS = {
+  1: "Foundation Models",
+  2: "Data Operations",
+  3: "Agent Frameworks",
+  4: "Deployment and Infrastructure",
+  5: "Evaluation and Observability",
+  6: "Security and Compliance",
+  7: "Agent Ecosystem"
+};
+
+// packages/engine/src/references/owasp-agentic.ts
+var OWASP_AGENTIC = {
+  ASI01: "Agent Goal Hijack",
+  ASI02: "Tool Misuse",
+  ASI03: "Identity & Privilege Abuse",
+  ASI04: "Agentic Supply Chain Vulnerabilities",
+  ASI05: "Unexpected Code Execution",
+  ASI06: "Memory & Context Poisoning",
+  ASI07: "Insecure Inter-Agent Communication",
+  ASI08: "Cascading Failures",
+  ASI09: "Human-Agent Trust Exploitation",
+  ASI10: "Rogue Agents"
+};
+var ASI_IDS = Object.keys(OWASP_AGENTIC);
 
 // packages/engine/src/rules/fingerprint.ts
 import { createHash as createHash2 } from "node:crypto";
@@ -20952,7 +21013,7 @@ function handInSchema(given) {
   const rules = new Map(given.rules.map((rule) => [rule.id, rule]));
   return HandInSchema.superRefine((handIn, c) => {
     const verdicts = new Map(handIn.rules.map((each) => [each.rule, each.verdict]));
-    const missing2 = [...rules.keys()].filter((id) => !verdicts.has(id));
+    const missing2 = [...rules.keys()].filter((id2) => !verdicts.has(id2));
     if (missing2.length) {
       c.addIssue({
         code: "custom",
@@ -20960,12 +21021,12 @@ function handInSchema(given) {
         message: `Give a verdict on every rule. Missing: ${missing2.join(", ")}.`
       });
     }
-    for (const [id, verdict] of verdicts) {
-      if (verdict === "broken" && !handIn.findings.some((each) => each.rule === id)) {
+    for (const [id2, verdict] of verdicts) {
+      if (verdict === "broken" && !handIn.findings.some((each) => each.rule === id2)) {
         c.addIssue({
           code: "custom",
           path: ["findings"],
-          message: `${id} is marked broken, so write its finding.`
+          message: `${id2} is marked broken, so write its finding.`
         });
       }
     }
@@ -21043,7 +21104,7 @@ function planSchema(rules) {
         message: `Plan for each of the four once. Missing: ${missing2.join(", ")}.`
       });
     }
-    const unknown2 = architects.flatMap((each) => each.rules.filter((id) => !known.has(id)));
+    const unknown2 = architects.flatMap((each) => each.rules.filter((id2) => !known.has(id2)));
     if (unknown2.length) {
       c.addIssue({
         code: "custom",
@@ -21057,7 +21118,7 @@ function complete(plan, rules) {
   return ARCHITECTS.map((agent2) => {
     const own2 = plan.architects.find((each) => each.agent === agent2);
     const has = new Set(own2?.rules);
-    const checks = rules.filter(({ id, type }) => has.has(id) || USUAL[type] === agent2);
+    const checks = rules.filter(({ id: id2, type }) => has.has(id2) || USUAL[type] === agent2);
     return { agent: agent2, rules: checks.map((rule) => rule.id), focus: own2?.focus ?? "" };
   });
 }
@@ -21112,10 +21173,10 @@ function joinSchema(given) {
         say("groups", `"${group.title}" is medium, so it needs a condition.`);
     }
     const answered = join10.earlier.map((each) => each.id);
-    const missed = [...ids].filter((id) => !answered.includes(id));
+    const missed = [...ids].filter((id2) => !answered.includes(id2));
     if (missed.length)
       say("earlier", `Say what happened to each earlier finding: ${missed.join(", ")}.`);
-    if (answered.some((id) => !ids.has(id)) || new Set(answered).size !== answered.length)
+    if (answered.some((id2) => !ids.has(id2)) || new Set(answered).size !== answered.length)
       say("earlier", "List each earlier finding once, and no others.");
     const same = join10.earlier.flatMap((each) => each.sameAs ?? []);
     if (join10.earlier.some((each) => each.now === "fixed" && each.sameAs !== null))
@@ -21160,14 +21221,14 @@ function draftFrom(given) {
     const top = own2.filter((each) => each.level === level);
     const lead = top.find((each) => each.evidence.kind === "quoted") ?? top[0];
     if (!lead) throw new Error("A group has no finding");
-    const id = group.findings.map((ref) => kept.get(ref)).find(Boolean) ?? newId();
-    for (const ref of group.findings) idOf.set(ref, id);
+    const id2 = group.findings.map((ref) => kept.get(ref)).find(Boolean) ?? newId();
+    for (const ref of group.findings) idOf.set(ref, id2);
     if (level === "medium" && group.condition) {
       const { text: text2, owner, days } = group.condition;
-      conditions.push({ text: `${id}: ${text2}`, owner, dueOn: after(at, days) });
+      conditions.push({ text: `${id2}: ${text2}`, owner, dueOn: after(at, days) });
     }
     return {
-      id,
+      id: id2,
       title: group.title,
       rule: lead.rule,
       where: group.where,
@@ -21276,15 +21337,15 @@ function joinInput(given) {
     {
       raised,
       checked: answers.map(({ name, answer }) => ({ architect: name, said: answer.checked })),
-      earlier: earlier.map(({ id, title, rule, where, level, why, fix }) => ({
-        id,
+      earlier: earlier.map(({ id: id2, title, rule, where, level, why, fix }) => ({
+        id: id2,
         title,
         rule,
         where,
         level,
         why,
         fix,
-        ...claims[id] ? { projectTeamSaysItFixedThis: claims[id] } : {}
+        ...claims[id2] ? { projectTeamSaysItFixedThis: claims[id2] } : {}
       }))
     },
     given.decisions
@@ -21799,6 +21860,65 @@ var ScoreSchema = external_exports.strictObject({
   humanCheck: external_exports.strictObject({ by: external_exports.string().min(1), on: DateSchema }).nullable()
 });
 var SCORES = external_exports.array(ScoreSchema).parse(scores_default);
+
+// teams/architecture/src/threat-model.ts
+var layers = Object.keys(MAESTRO_LAYERS).map(Number);
+var MaestroSchema = external_exports.number().int().refine((layer) => layers.includes(layer), "MAESTRO has layers 1 to 7.");
+var Quote = Paragraph.describe("Words copied exactly from the diagram or the data.");
+var id = (letter) => external_exports.string().regex(new RegExp(`^${letter}[1-9]\\d?$`), `Number them ${letter}1, ${letter}2 and on.`);
+var AssetSchema = external_exports.strictObject({
+  id: id("A"),
+  name: Line,
+  why: Paragraph.describe("Why it's worth protecting."),
+  quote: Quote
+});
+var BoundarySchema = external_exports.strictObject({
+  id: id("B"),
+  name: Line,
+  crosses: Paragraph.describe("What crosses it, and who is trusted on each side."),
+  quote: Quote
+});
+var FlowSchema = external_exports.strictObject({
+  id: id("D"),
+  from: Line,
+  to: Line,
+  carries: Line.describe("What moves."),
+  boundary: external_exports.string().nullable().describe("The id of the trust boundary it crosses, or null."),
+  quote: Quote
+});
+var ThreatSchema = external_exports.strictObject({
+  title: Line,
+  at: external_exports.array(external_exports.string()).min(1).max(8).describe("The ids of the assets, boundaries and flows it's about."),
+  quote: Quote,
+  how: Paragraph.describe("How it happens in this design."),
+  likelihood: LevelSchema,
+  impact: LevelSchema,
+  stops: external_exports.array(external_exports.strictObject({ control: Line, quote: Quote })).max(8).describe("Each control the design's own words show. Empty when they show none."),
+  missing: Paragraph.nullable().describe("What would close it, or null when enough is there."),
+  rule: RuleIdSchema.nullable(),
+  findings: external_exports.array(external_exports.string()).max(20).describe("The ids of the findings it covers."),
+  test: Paragraph.describe("What a tester does, and what they'd see either way."),
+  owasp: external_exports.enum(ASI_IDS).nullable(),
+  maestro: MaestroSchema.nullable()
+});
+var AnswerShape = external_exports.strictObject({
+  summary: Paragraph,
+  assets: external_exports.array(AssetSchema).min(1).max(30),
+  boundaries: external_exports.array(BoundarySchema).max(20),
+  flows: external_exports.array(FlowSchema).min(1).max(40),
+  threats: external_exports.array(ThreatSchema).min(1).max(30)
+});
+var ThreatModelSchema = AnswerShape.extend({
+  /** Highest level first. */
+  threats: external_exports.array(
+    ThreatSchema.extend({
+      id: external_exports.string().regex(/^T-\d{2}$/),
+      /** The names of the parts it's about, in words. */
+      where: external_exports.string().min(1),
+      level: LevelSchema
+    })
+  ).min(1)
+});
 
 // skills/src/config.ts
 var import_yaml2 = __toESM(require_dist(), 1);

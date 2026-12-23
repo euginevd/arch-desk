@@ -61,9 +61,19 @@ function atLeast(before: Agent, now: Agent): { level: Level; why: string } {
   if (added("tools").length) return { level: "major", why: "it has a new tool" };
   if (added("reads").length) return { level: "major", why: "it reads more" };
   if (now.model !== before.model) return { level: "major", why: "it has a new model" };
+  for (const [name, job] of Object.entries(now.jobs)) {
+    const was = before.jobs[name];
+    if (was && job.reads.some((each) => !was.reads.includes(each))) {
+      return { level: "major", why: `its ${name} job reads more` };
+    }
+  }
   if (JSON.stringify(now.limits) !== JSON.stringify(before.limits)) {
     return { level: "minor", why: "its limits changed" };
   }
+  // A new job adds to what it does and leaves its main work alone, so it's never only wording.
+  const shape = (agent: Agent) =>
+    JSON.stringify(Object.entries(agent.jobs).map(([name, { limits }]) => [name, limits]));
+  if (shape(now) !== shape(before)) return { level: "minor", why: "its jobs changed" };
   return { level: "patch", why: "" };
 }
 

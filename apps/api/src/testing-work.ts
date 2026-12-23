@@ -16,6 +16,8 @@ import { createLoop, type Loop } from "./loop.ts";
 import { FINDING_QUESTION, questionAnswerer } from "./questions.ts";
 import { signSession } from "./session.ts";
 import { RULE } from "./testing-designs.ts";
+import { threatModelWriter } from "./threat-model-jobs.ts";
+import { THREAT_MODEL } from "./threat-models.ts";
 
 // For tests: the whole app as the web app uses it, and an engine whose agents are stand-ins.
 
@@ -102,6 +104,7 @@ export function engine(
     handlers: {
       [DESIGN_REVIEW]: designReview({ modelsFor }),
       [FINDING_QUESTION]: questionAnswerer({ modelsFor }),
+      [THREAT_MODEL]: threatModelWriter({ modelsFor }),
       [DESK_QUESTION]: deskAnswerer({ modelFor: () => playing(desk) }),
       [DRAFT_TURN]: draftWriter({ modelFor: () => playing(desk) }),
     },

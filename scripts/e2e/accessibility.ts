@@ -19,9 +19,13 @@ import type { Page } from "playwright";
 import { preview } from "vite";
 import { createApp } from "../../apps/api/src/app.ts";
 import { loadConfig } from "../../apps/api/src/config.ts";
-import { loadDemoWork } from "../../apps/api/src/demo.ts";
+import { loadDemoThreats, loadDemoWork } from "../../apps/api/src/demo.ts";
 import { memoryStore } from "../../apps/api/src/files.ts";
+import { createLoop } from "../../apps/api/src/loop.ts";
 import { testDb } from "../../apps/api/src/testing.ts";
+import { threatModelWriter } from "../../apps/api/src/threat-model-jobs.ts";
+import { THREAT_MODEL } from "../../apps/api/src/threat-models.ts";
+import { standInTeam } from "../../teams/architecture/src/testing.ts";
 
 const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -67,7 +71,10 @@ const PEOPLE: Person[] = [
       { from: "designs", page: "designs" },
       { from: "decisions", page: "decisions" },
     ],
-    over: signingAndDesk,
+    over: async (page) => {
+      await signingAndDesk(page);
+      await threatModels(page);
+    },
   },
   {
     name: "administrator",
@@ -98,6 +105,7 @@ const config = loadConfig({
   WEB_ORIGINS: WEB,
 });
 await loadDemoWork(db, files);
+await loadDemoThreats(db);
 const server = serve({
   fetch: createApp(config, db, null, null, files).fetch,
   port: API_PORT,
@@ -112,6 +120,14 @@ const web = await preview({
     strictPort: true,
     proxy: { "/api": `http://127.0.0.1:${String(API_PORT)}` },
   },
+});
+// Starts when a page needs what an agent writes. A stand-in answers.
+const engine = createLoop({
+  db,
+  handlers: { [THREAT_MODEL]: threatModelWriter({ modelsFor: () => standInTeam([]) }) },
+  hasModel: true,
+  pollMs: 50,
+  log: () => undefined,
 });
 
 interface Broken {
@@ -228,6 +244,30 @@ async function signingAndDesk(page: Page) {
   await page.waitForTimeout(400);
   await axe(page, "Ask the desk (laptop)");
 }
+/** The threats, with everything in them open. Then a design with none, from the button to the end. */
+async function threatModels(page: Page) {
+  const open = async (design: string) => {
+    await page.goto("about:blank");
+    await page.goto(`${WEB}/#/designs/${design}`);
+    await page.getByRole("tab", { name: /^Threats/ }).click();
+  };
+  const everything = async (where: string) => {
+    await page.getByRole("list", { name: /^Threats, the highest/ }).waitFor();
+    for (const each of await page.locator(".threat-model summary").all()) await each.click();
+    await look(page, where);
+  };
+  await open("D-0006");
+  await everything("the threat model");
+
+  engine.start();
+  await page.waitForTimeout(300);
+  await open("D-0001");
+  const start = page.getByRole("button", { name: "Start the threat model" });
+  await start.waitFor();
+  await look(page, "no threat model yet");
+  await start.click();
+  await everything("a threat model just written");
+}
 async function portalMenu(page: Page) {
   await page.goto(`${WEB}/#/home`);
   await page.getByRole("button", { name: "Architect portal" }).click();
@@ -295,6 +335,7 @@ try {
   }
 } finally {
   await browser.close();
+  await engine.close(0);
   await web.close();
   server.close();
   await db.close();

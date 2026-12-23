@@ -22,7 +22,7 @@ const Chips = ({ names }: { names: readonly string[] }) => (
   </ul>
 );
 
-function Score({ agent: { score, model } }: { agent: AgentDetails }) {
+function Score({ agent: { score, model, version, made } }: { agent: AgentDetails }) {
   if (!score) return <p className="muted small">Not scored yet on {model.name}.</p>;
   return (
     <>
@@ -32,6 +32,14 @@ function Score({ agent: { score, model } }: { agent: AgentDetails }) {
           ? "There were no serious problems to find"
           : `of serious problems found, ${String(score.found.got)} of ${String(score.found.of)}`}
       </p>
+      {score.version !== version && (
+        <p className="muted small">Scored as version {score.version}.</p>
+      )}
+      {made && made.jobs.length > 0 && (
+        <p className="muted small">
+          Not scored yet at its other work: {made.jobs.map(spoken).join(", ").toLowerCase()}.
+        </p>
+      )}
       {(score.misses.length > 0 || (score.last?.drops.length ?? 0) > 0) && (
         <Notice tone={score.misses.length ? "bad" : "warn"}>
           <ul className="bullets">
@@ -129,9 +137,6 @@ export function AgentAside({ agent, picked }: { agent: AgentDetails; picked: boo
             </li>
           ))}
         </ol>
-        {agent.score && agent.score.version !== agent.version && (
-          <p className="muted small">Scored as version {agent.score.version}.</p>
-        )}
       </Part>
       <a className="small ag-back" href={href("agents", "scores")}>
         Compare every agent

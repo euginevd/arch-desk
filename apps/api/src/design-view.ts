@@ -27,6 +27,9 @@ import { ASKS_NOTHING, type ProviderTerms } from "./provider-terms.ts";
 import { NO_ENGINE } from "./questions.ts";
 import type { Worker } from "./roles.ts";
 import { rules } from "./rules.ts";
+import { threatModelJobs } from "./threat-model-jobs.ts";
+import { maestroName, owaspName } from "./threat-model-page.ts";
+import { THREAT_MODEL, threatModels } from "./threat-models.ts";
 
 // Everything the review page shows for one version of a design, for the person who asked.
 
@@ -157,6 +160,8 @@ const provisional = (review: DesignReview): Finding[] =>
 export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING) {
   const store = designs(db);
   const said = feedback(db);
+  const models = threatModels(db);
+  const jobs = threatModelJobs(db, terms);
 
   /**
    * A short mark that changes whenever the page would. The web app polls with it, and nothing else
@@ -183,8 +188,11 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
          (SELECT count(*) FROM finding_questions q
             JOIN design_reviews r ON r.id = q.review_id WHERE r.design_id = $2),
          (SELECT count(*) FROM design_messages WHERE design_id = $2),
-         (SELECT count(*) FROM design_exceptions WHERE design_id = $2)) AS now`,
-      [worker.orgId, id],
+         (SELECT count(*) FROM design_exceptions WHERE design_id = $2),
+         (SELECT jsonb_agg(jsonb_build_array(t.id, t.status, t.decision_id, j.status) ORDER BY t.id)
+            FROM threat_models t LEFT JOIN jobs j ON j.kind = $3 AND j.ref = t.id
+           WHERE t.design_id = $2)) AS now`,
+      [worker.orgId, id, THREAT_MODEL],
     );
     const seen = [
       rows[0]?.now,
@@ -316,6 +324,54 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
     };
   }
 
+  /** The version's threat model, one being written, and whether this person can ask for one. */
+  async function threatModelView(
+    worker: Worker,
+    review: DesignReview,
+    findings: readonly FindingView[],
+  ) {
+    const { orgId, designId, version } = review;
+    const [kept, latest] = await Promise.all([
+      models.current(orgId, designId, version),
+      models.latest(orgId, designId, version),
+    ]);
+    const stop = worker.roles.includes("named_architect")
+      ? await jobs.whyNot(orgId, designId, version)
+      : null;
+    const decided = review.status === "signed" || review.status === "sent-back";
+    return {
+      kept: kept && {
+        id: kept.id,
+        writtenBy: kept.writtenBy,
+        ranOn: kept.ranOn,
+        askedBy: kept.askedBy,
+        writtenAt: kept.writtenAt,
+        sha256: kept.sha256,
+        /** The decision it was locked with. */
+        lockedWith: kept.decision,
+        /** True when it was written after the decision, so it stands alone. */
+        own: decided && kept.decision === null,
+        ...kept.model,
+        threats: kept.model.threats.map((threat) => ({
+          ...threat,
+          owasp: owaspName(threat),
+          maestro: maestroName(threat),
+          /** The findings it covers, as they are now. */
+          findings: threat.findings.map((id) => {
+            const now = findings.find((each) => each.id === id);
+            return { id, title: now?.title ?? null, status: now?.status ?? null };
+          }),
+        })),
+      },
+      /** The newest request, unless it's the one above. */
+      asked: latest && latest.status !== "done" ? latest : null,
+      /** For a named architect. `says` is why not. */
+      ask: worker.roles.includes("named_architect")
+        ? { open: stop === null, says: stop?.message ?? null }
+        : null,
+    };
+  }
+
   return {
     tag,
 
@@ -400,6 +456,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
           findings,
           misses,
         },
+        threatModel: review && (await threatModelView(worker, review, findings)),
         decision:
           review && own.decision
             ? await decisionView(

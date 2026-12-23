@@ -1,6 +1,7 @@
 /** Each kind of work that costs money, in words. One that's new here shows by its own name. */
 export const WORK: Record<string, string> = {
   "design-review": "Design reviews",
+  "threat-model": "Threat models",
   "go-live-review": "Go-live testing",
   "model-test": "Model tests",
   "finding-question": "Questions about findings",

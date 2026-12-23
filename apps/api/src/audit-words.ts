@@ -157,6 +157,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
 
   // The demo
   "demo.load": () => "Loaded the demo's made-up designs",
+  "demo.load-threats": () => "Loaded the demo's made-up threat model",
 
   // Designs and decisions
   "design.submit": (d) => `Sent in design ${text(d.design)}, version ${text(d.version)}`,
@@ -200,6 +201,11 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "decision.sign": (d) => `Signed ${text(d.decision)} for design ${text(d.design)}: ${result(d)}`,
 
   // Ask the desk. The question itself is only the person's to read.
+  "threat-model.ask": (d) =>
+    `Asked for a threat model of ${text(d.design)}, version ${text(d.version)}`,
+  "threat-model.write": (d) =>
+    `The security architect wrote ${text(d.threatModel)}, a threat model of ${text(d.design)}, version ${text(d.version)}, with ${count(d.threats, "threat")}`,
+  "threat-model.lock": (d) => `Locked ${text(d.threatModel)} with decision ${text(d.decision)}`,
   "desk.ask": () => "Asked the desk a question",
 
   // Go-live testing
@@ -251,6 +257,7 @@ export const AUDIT_PAGE = 50;
 /** The log in four parts, so it can be filtered. Each action is in one, by how it starts. */
 export const AUDIT_KINDS = {
   work: [
+    "threat-model.",
     "design.",
     "review.",
     "finding.",

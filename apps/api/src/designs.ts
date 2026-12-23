@@ -20,6 +20,7 @@ import type { Db } from "./db.ts";
 import { secret, secretJson } from "./vault.ts";
 import { buildDesignPack } from "./design-pack.ts";
 import { enqueue, latest, resume } from "./jobs.ts";
+import { threatModels } from "./threat-models.ts";
 import {
   type Origin,
   ORIGIN_OF_RECORD,
@@ -1266,6 +1267,11 @@ export function designs(db: Db) {
             WHERE id = $1`,
           [id, input.byId, secret(input.reasons)],
         );
+        const at = await review(tx, orgId, row.review_id ?? "");
+        if (at) {
+          const place = { designId: at.designId, version: at.version, reviewId: at.id };
+          await threatModels(tx).lock(orgId, { ...place, decisionId: id }, input.byId);
+        }
         await tx.query(
           "UPDATE design_reviews SET status = 'sent-back', updated_at = now() WHERE id = $1",
           [row.review_id],
@@ -1359,6 +1365,12 @@ export function designs(db: Db) {
           sha256: sha256(issued),
           replaces,
         });
+        // What was known about the threats when it was signed. It can't be written again now.
+        const threatModel = await threatModels(tx).lock(
+          orgId,
+          { designId: at.designId, version: at.version, reviewId: at.id, decisionId: id },
+          input.byId,
+        );
         // Built now and kept as it is, so a later change can't reach it.
         const html = buildDesignPack({
           record: parsed.data,
@@ -1367,6 +1379,7 @@ export function designs(db: Db) {
           review: at,
           origin: toOrigin(row.origin),
           exceptions,
+          threatModel,
           edits: await editsOf(tx, id),
           audit: await auditOf(tx, orgId, row.design_id),
         });

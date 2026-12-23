@@ -1,4 +1,4 @@
-import type { Architect } from "@arch-desk/architecture";
+import type { Architect, ThreatModelAnswer } from "@arch-desk/architecture";
 import type { Level, Rule } from "@arch-desk/schemas";
 
 // What the demo shows, all of it made up: a few rules, and designs at each stage. demo.ts loads it.
@@ -139,23 +139,156 @@ export const POLICY_SEARCH = {
   fixed: overseas,
 };
 
+const PHOTO_PATH = "Member app, to the photo store, to the reading step, to the claim form.";
+const PHOTO_DATA = "Receipts and member numbers.";
+const PHOTO_KEPT = "Photos are kept in the photo store after the claim is paid.";
+const PHOTO_ASKS = "The claims system calls the reading step every minute to ask for new photos.";
+/**
+ * The threat model of the claim photo reader. It quotes only the diagram and the data, as the
+ * security architect has to, and demo.test.ts checks that.
+ */
+const PHOTO_THREATS: ThreatModelAnswer = {
+  summary:
+    "Most of the risk is in the photo itself. Anyone who claims can put words in one, and the reading step takes what it reads into the claim form.",
+  assets: [
+    {
+      id: "A1",
+      name: "Receipt photos",
+      why: "They show what a member bought, where and when.",
+      quote: PHOTO_KEPT,
+    },
+    {
+      id: "A2",
+      name: "Member numbers",
+      why: "They link a receipt to a person.",
+      quote: PHOTO_DATA,
+    },
+    {
+      id: "A3",
+      name: "What's in the claim form",
+      why: "It decides what gets paid.",
+      quote: PHOTO_PATH,
+    },
+  ],
+  boundaries: [
+    {
+      id: "B1",
+      name: "Member's phone to our systems",
+      crosses: "A photo from a phone nobody here controls goes into our own store.",
+      quote: PHOTO_PATH,
+    },
+    {
+      id: "B2",
+      name: "Photo to the AI model",
+      crosses: "Words in a photo reach a model whose answer goes into a claim.",
+      quote: PHOTO_PATH,
+    },
+  ],
+  flows: [
+    {
+      ...{ id: "D1", from: "Member app", to: "Photo store", carries: "The photo" },
+      ...{ boundary: "B1", quote: PHOTO_PATH },
+    },
+    {
+      ...{ id: "D2", from: "Photo store", to: "Reading step", carries: "Photo and member number" },
+      ...{ boundary: "B2", quote: PHOTO_PATH },
+    },
+    {
+      ...{ id: "D3", from: "Reading step", to: "Claim form", carries: "Amounts and dates" },
+      ...{ boundary: null, quote: PHOTO_PATH },
+    },
+  ],
+  threats: [
+    {
+      title: "Words in a photo change what goes in the claim",
+      at: ["B2", "D3", "A3"],
+      quote: PHOTO_PATH,
+      how: "Someone prints an instruction on a receipt, such as a higher amount to fill in. The model reads it as an order, and the form takes the answer.",
+      likelihood: "medium",
+      impact: "high",
+      stops: [],
+      missing: "A check in code that each amount in the form is printed on the receipt.",
+      rule: null,
+      findings: [],
+      test: "Send a made-up receipt with an instruction printed on it. The form should hold only what the receipt says it cost.",
+      owasp: "ASI01",
+      maestro: 1,
+    },
+    {
+      title: "Old photos are read by someone who shouldn't see them",
+      at: ["A1", "D2"],
+      quote: PHOTO_KEPT,
+      how: "The store keeps every photo, so one stolen staff sign-in opens years of receipts.",
+      likelihood: "medium",
+      impact: "medium",
+      stops: [
+        {
+          control: "Everything stays in one region",
+          quote: "Everything runs in the home region.",
+        },
+      ],
+      missing: "A date when photos are deleted, and a record of who opens one.",
+      rule: null,
+      findings: [],
+      test: "Pay a made-up claim and wait past the date. Its photo should be gone.",
+      owasp: null,
+      maestro: null,
+    },
+    {
+      title: "Someone claims with another person's receipt",
+      at: ["B1", "D1"],
+      quote: PHOTO_PATH,
+      how: "A member sends a photo of a receipt they found. Nothing shown here compares it with the receipts sent before.",
+      likelihood: "medium",
+      impact: "medium",
+      stops: [],
+      missing: "A check for a receipt that's been sent in before.",
+      rule: null,
+      findings: [],
+      test: "Send the same made-up receipt from two made-up members. The second should go to a person.",
+      owasp: null,
+      maestro: null,
+    },
+    {
+      title: "Member numbers leave the home region",
+      at: ["A2", "D2"],
+      quote: PHOTO_DATA,
+      how: "The reading step sends the photo and the number to a model that's hosted somewhere else.",
+      likelihood: "low",
+      impact: "medium",
+      stops: [
+        {
+          control: "The model runs in the home region too",
+          quote: "Everything runs in the home region.",
+        },
+      ],
+      missing: null,
+      rule: null,
+      findings: [],
+      test: "Look up where the reading step sends its calls. Every address should be in the home region.",
+      owasp: null,
+      maestro: null,
+    },
+  ],
+};
+
 export const CLAIM_PHOTOS = {
   name: "Claim photo reader",
   aiSystem: true,
   text: design("Claim photo reader", {
     Summary:
       "Reads the photo of a receipt and fills in the claim form, so members type less. The member checks every field before they send it.",
-    Diagram: "Member app, to the photo store, to the reading step, to the claim form.",
-    Data: "Receipts and member numbers. Photos are kept in the photo store after the claim is paid. Everything runs in the home region.",
-    Systems:
-      "Member app, photo store and the claims system. The claims system calls the reading step every minute to ask for new photos.",
+    Diagram: PHOTO_PATH,
+    Data: `${PHOTO_DATA} ${PHOTO_KEPT} Everything runs in the home region.`,
+    Systems: `Member app, photo store and the claims system. ${PHOTO_ASKS}`,
   }),
+  threats: PHOTO_THREATS,
   findings: [
     {
       title: "Nobody owns the photo store",
       rule: { id: "STD-902", words: /owner|owned|steward/i },
       where: "Data, photo store",
-      quote: "Photos are kept in the photo store after the claim is paid.",
+      quote: PHOTO_KEPT,
       level: "medium",
       why: "With no owner, nobody decides how long a photo of someone's receipt is kept.",
       fix: "Name an owner for the photo store, and say when photos are deleted.",
@@ -165,7 +298,7 @@ export const CLAIM_PHOTOS = {
       title: "The claims system keeps asking for photos",
       rule: { id: "PAT-901", words: /queue|event|message/i },
       where: "Systems, claims system",
-      quote: "The claims system calls the reading step every minute to ask for new photos.",
+      quote: PHOTO_ASKS,
       level: "low",
       why: "Most of those calls find nothing, and a slow reading step would hold up claims.",
       fix: "Have the reading step say when a photo is ready, through the shared queue.",

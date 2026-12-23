@@ -11,6 +11,7 @@ export const anAgent = (name: string, title: string, score: Score | null): Agent
     skills: [{ name: "map-trust-boundaries", description: "Where one part trusts another." }],
     tools: [],
     reads: ["design"],
+    jobs: [],
     limits: { steps: 4, outputTokens: 1000, totalTokens: 90_000, minutes: 5 },
   },
 });

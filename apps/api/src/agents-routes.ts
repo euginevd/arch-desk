@@ -28,6 +28,8 @@ export interface AgentView {
     /** What it can call. None for the five: they only read what they're handed. */
     tools: string[];
     reads: string[];
+    /** What else it can be asked to do. The accuracy tests are for its main work only. */
+    jobs: string[];
     limits: Agent["limits"];
   } | null;
 }
@@ -51,10 +53,10 @@ const released = (changelog: readonly { version: string; date: string; note: str
   return { released: { on: now?.on ?? "", why: now?.why ?? "" }, earlier };
 };
 
-const madeOf = ({ system, skills, tools, reads, limits }: Agent): AgentView["made"] => ({
+const madeOf = ({ system, skills, tools, reads, limits, jobs }: Agent): AgentView["made"] => ({
   // The skills follow the persona, each under a heading of its own (load.ts in the engine).
   persona: system.split("\n\n# Skill: ")[0] ?? "",
-  ...{ skills, tools, reads, limits },
+  ...{ skills, tools, reads, limits, jobs: Object.keys(jobs) },
 });
 
 export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
