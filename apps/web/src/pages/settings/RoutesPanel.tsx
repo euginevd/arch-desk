@@ -12,10 +12,9 @@ export function RoutesPanel({ practice }: { practice: boolean }) {
           <span>
             <b>Claude direct</b>
             <small>
-              Designs go to Anthropic.{" "}
               {practice
                 ? "No AI model is connected. Built-in checks in code answer instead, so nothing is sent and nothing is spent."
-                : "This is the one in use."}
+                : "Designs go to Anthropic. This is the one in use."}
             </small>
           </span>
           <ConnectionState on={!practice} says={practice ? "Not connected" : "In use"} />

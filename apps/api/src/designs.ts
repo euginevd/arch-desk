@@ -1,15 +1,17 @@
 import { createHash } from "node:crypto";
-import type { HandedOver } from "@arch-desk/architecture";
-import type { Steering } from "@arch-desk/checks";
+import { type HandedOver, resultFor } from "@arch-desk/architecture";
+import { quoteIsIn, type Steering } from "@arch-desk/checks";
 import {
   type Brief,
   type DecisionRecord,
+  type DesignResult,
   DecisionRecordSchema,
   type Design,
   type Exception,
   ExceptionSchema,
   type Finding,
   FindingSchema,
+  type NewFinding,
   type Part,
   type RulesVersion,
   type Task,
@@ -17,6 +19,7 @@ import {
 import { z } from "zod";
 import { type Place, placeOf } from "./board.ts";
 import type { Db } from "./db.ts";
+import { rules } from "./rules.ts";
 import { secret, secretJson } from "./vault.ts";
 import { buildDesignPack } from "./design-pack.ts";
 import { enqueue, latest, resume } from "./jobs.ts";
@@ -185,6 +188,15 @@ export interface DraftEdit {
   /** The words of each open point, in the order the draft shows them. */
   openPoints?: string[];
   tradeOffs?: DecisionRecord["tradeOffs"];
+}
+
+/** What a reviewer thinks a draft should come to. Only a named architect decides. */
+export interface Recommendation {
+  personId: string;
+  by: string;
+  result: DesignResult;
+  note: string;
+  at: string;
 }
 
 /** Something that was done to a design, from the audit log. */
@@ -1166,6 +1178,123 @@ export function designs(db: Db) {
         }
         return decision;
       }),
+
+    /**
+     * A person adds a finding the agents didn't raise. It weighs on the draft as theirs do: a high
+     * one holds up the signature, and a medium one brings its fix as a condition. The suggested
+     * decision can only get stricter. The revision goes up, so nobody signs without seeing it.
+     */
+    addFinding: (
+      orgId: string,
+      id: string,
+      given: NewFinding,
+      by: { id: string; name: string },
+    ): Promise<string> =>
+      db.transaction(async (tx) => {
+        const row = await takeDraft(tx, orgId, id, by.id);
+        const at = await review(tx, orgId, row.review_id ?? "");
+        const design = at && (await version(tx, orgId, at.designId, at.version));
+        if (!at || !design) throw new Error(`Decision ${id} has lost its review`);
+        const used = await rules(tx).version(orgId, at.rules.version ?? 0);
+        const rule = used?.rules.find((each) => each.id === given.rule);
+        if (!rule) {
+          throw new DesignRefused("wrong", `${given.rule} isn't in the rules this review used.`);
+        }
+        if (rule.strength === "must" && given.level !== "high") {
+          throw new DesignRefused("wrong", `${rule.id} is a must, so breaking it is high.`);
+        }
+        const { evidence } = given;
+        if (evidence.kind === "quoted") {
+          if (design.textDeletedAt) throw new DesignRefused("not-ready", TEXT_GONE);
+          if (!quoteIsIn(design.text, evidence.quote)) {
+            throw new DesignRefused(
+              "wrong",
+              "Those words aren't in the design. Copy one passage of 12 letters or more exactly.",
+            );
+          }
+        }
+        const found = await findings(tx, at.id);
+        const next = Math.max(0, ...found.map((each) => Number(each.id.slice(2)))) + 1;
+        const finding: Finding = {
+          ...given,
+          id: `F-${String(next).padStart(2, "0")}`,
+          ...{ raisedBy: [], reasons: [], addedBy: by },
+          ...{ status: "open", fixedAt: null, exceptionId: null },
+        };
+        await saveFinding(tx, at.id, finding);
+        const order: DesignResult[] = ["approve", "approve-with-conditions", "send-back"];
+        const needs = resultFor([finding]);
+        const { body } = row;
+        const draft: Draft = {
+          ...body,
+          result: order.indexOf(needs) > order.indexOf(body.result) ? needs : body.result,
+          openPoints: [
+            ...body.openPoints,
+            { kind: "open-finding", findingId: finding.id, text: finding.title },
+          ],
+          conditions:
+            finding.level === "medium"
+              ? [
+                  ...body.conditions,
+                  {
+                    text: `${finding.id}: ${finding.fix}`.slice(0, 4000),
+                    owner: "Project team",
+                    dueOn: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
+                  },
+                ]
+              : body.conditions,
+        };
+        const revision = row.revision + 1;
+        await tx.query(
+          "UPDATE decision_records SET body = $2::jsonb, revision = $3 WHERE id = $1",
+          [id, secretJson(draft), revision],
+        );
+        DecisionRecordSchema.parse((await compose(tx, { ...row, body: draft, revision })).record);
+        await audit(tx, by.id, orgId, "finding.add", {
+          ...{ decision: id, design: at.designId, review: at.id },
+          ...{ finding: finding.id, rule: finding.rule, level: finding.level },
+        });
+        return finding.id;
+      }),
+
+    /** Says what a draft should come to. Saying it again replaces it. It changes nothing else. */
+    recommend: (
+      orgId: string,
+      id: string,
+      input: { result: DesignResult; note: string; byId: string; revision?: number },
+    ): Promise<void> =>
+      db.transaction(async (tx) => {
+        const row = await takeDraft(tx, orgId, id, input.byId, input.revision);
+        await tx.query(
+          `INSERT INTO decision_recommendations (decision_id, person_id, org_id, result, note)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (decision_id, person_id) DO UPDATE
+             SET result = EXCLUDED.result, note = EXCLUDED.note, recommended_at = now()`,
+          [id, input.byId, orgId, input.result, secret(input.note)],
+        );
+        await audit(tx, input.byId, orgId, "decision.recommend", {
+          ...{ decision: id, design: row.design_id, result: input.result },
+        });
+      }),
+
+    /** What reviewers recommended on a decision, the first one first. */
+    async recommendations(decisionId: string): Promise<Recommendation[]> {
+      const { rows } = await db.query<{
+        person_id: string;
+        by: string;
+        result: DesignResult;
+        note: string;
+        recommended_at: Date;
+      }>(
+        `SELECT r.person_id, r.result, r.note, r.recommended_at, p.name AS by
+           FROM decision_recommendations r JOIN people p ON p.id = r.person_id
+          WHERE r.decision_id = $1 ORDER BY r.recommended_at`,
+        [decisionId],
+      );
+      return rows.map(({ person_id: personId, by, result, note, recommended_at }) => ({
+        ...{ personId, by, result, note, at: iso(recommended_at) },
+      }));
+    },
 
     edits: (decisionId: string) => editsOf(db, decisionId),
     auditOf: (orgId: string, designId: string) => auditOf(db, orgId, designId),

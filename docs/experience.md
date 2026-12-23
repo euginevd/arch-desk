@@ -12,7 +12,7 @@ The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the 
 | --- | --- |
 | One menu for everyone, with items hidden by role | Three portals in the one app: Requester, Architect and Admin. Each has a short menu of its own |
 | Home changed with the person's role | Each portal has its own first page |
-| One demo user, Casey, with every role | One demo person on each portal's sign-in page: Sam, Alex and Jordan. Casey is still in the menu under your name |
+| One seeded user, Casey, with every role | One seeded person on each portal's sign-in page: Sam, Alex and Jordan. Casey is still in the menu under your name |
 | Decisions and Standards on the architect's menu | Off it. Links, search and the assistant open them |
 | Rules connection and Audit log in Settings | Connections, under Platform, and Audit log, under Governance, in the Admin portal |
 | Go-live testing on the menu | Go-live, in the Architect portal, while Assurance Team is switched on |
@@ -25,12 +25,12 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 
 - **Three doors:** each portal has its own sign-in page, and the project page links to all three. Whichever one people use, they land on their own first page.
 - **Real use:** people log in with a passkey or their work login. [Architecture 7](architecture.md#7-deployment) says how each deployment option signs them in.
-- **Demo:** each sign-in page lets anyone in as one person, without a password, and everything in it is made up. They can change to someone else in the menu under their name.
+- **One-click sign-in:** with `DEMO` on, each sign-in page lets anyone in as one of the people it starts with, without a password. Admin, Security says when it's on. They can change to someone else in the menu under their name.
 
-| Portal | Its address | Demo person |
+| Portal | Its address | Who signs in |
 | --- | --- | --- |
 | Requester portal | `#/requester` | Sam Rivera, solution architect |
-| Architect portal | `#/home` | Alex Reid, lead architect |
+| Architect portal | `#/home` | Alex Reid, lead architect, or Noah Williams, design reviewer |
 | Admin portal | `#/overview` | Jordan Lee, platform administrator |
 
 - **Roles decide:** a portal only sets what the menu shows. The server checks every request against the person's roles ([Security 2](security.md#2-access)).
@@ -40,7 +40,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | Portal | Its menu | Who it's for |
 | --- | --- | --- |
 | Requester | Home, Designs | A project team |
-| Architect | Home, Reviews, Decisions, Go-live, Portfolio | A named architect |
+| Architect | Home, Reviews, Decisions, Go-live, Portfolio | A named architect. A reviewer sees Home, Reviews and Decisions |
 | Admin | Overview, Platform, AI operations, Governance | An administrator. A rules owner sees Connections and Standards, and risk and audit sees the Decision log and Audit log |
 
 - **More than one role:** someone whose roles open two or three portals changes between them under the name at the top left.
@@ -58,6 +58,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | Page | What it shows |
 | --- | --- |
 | Home, for an architect | The next decision, asked as a question, with what the Chief architect suggests and how long is left. Then what else waits: other designs, messages from teams, go-live reviews and reviews that stopped. Beside it, the dates they set, and a standard that several designs have missed lately |
+| Home, for a reviewer | The same page, asking for a review instead of a decision. A design leaves the list once they've recommended something |
 | Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one and one to draft one. What's waiting on them, their latest three designs, and the templates |
 | Overview, for an administrator | Whether everything is running, the agents and what they're doing now, and the last seven days. No designs |
 
@@ -125,7 +126,7 @@ The screen to copy is `apps/dashboard/src/components/Copilot.tsx`, and decision 
 
 ### 2.7 Messages
 
-- **Conversation:** a named architect and the design's own team write to each other on its Messages tab, oldest first. A message can be about one finding. It can't be edited, and it never changes a finding or a decision. Agents don't read it.
+- **Conversation:** a named architect, a reviewer and the design's own team write to each other on its Messages tab, oldest first. A message can be about one finding. It can't be edited, and it never changes a finding or a decision. Agents don't read it.
 - **Unread:** a requester's Home shows the latest message they haven't read, and Designs on the menu has a small count. It's kept for each person on the server, and opening the conversation clears it.
 - **For an architect:** a team's message shows on Home, one row for each design. It goes when any architect answers, or when that person opens it.
 - **Once signed:** people can still write on the design. The signed record stays as it was.
@@ -186,6 +187,8 @@ One page takes a design from start to signature. A named architect sees it as a 
 - **Beside it:** what the Chief architect suggests, and how the same gap was decided in other designs.
 - **Full design, Messages and History** are the other tabs. What each agent did is in History.
 - **Signing** is a step of its own: sign, sign with conditions, or send back. The record shows beside it as it will read, and fills in as they decide.
+
+- **Reviewing** is optional, and comes before signing. A reviewer sees the same brief, can add a finding the agents missed, and recommends signing, signing with conditions or sending back, and says why. The named architect sees that beside the brief and on the signing page, and the project team never does. It decides nothing by itself.
 
 For everyone:
 

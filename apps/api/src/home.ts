@@ -7,7 +7,7 @@ import { type DesignSummary, designs, type ExceptionView, type Handed } from "./
 import { type ConditionView, followUp, type Pattern } from "./follow-up.ts";
 import { register, type RegisterRow } from "./register.ts";
 import { type GoLiveRow, goLivePages } from "./go-live-pages.ts";
-import type { Worker } from "./roles.ts";
+import { can, reviews, type Worker } from "./roles.ts";
 import { type AdministratorHome, administratorHome } from "./running.ts";
 import { teamsSeen } from "./work.ts";
 import { rules, type RulesVersionSummary } from "./rules.ts";
@@ -51,13 +51,18 @@ export interface ToSign extends DesignSummary {
     weigh: string | null;
     /** What the version before had, and this one fixed. */
     fixed: string[];
+    /** What reviewers think it should come to. */
+    recommended: { by: string; result: DesignResult }[];
   } | null;
 }
 
 export interface Home {
   projectTeam: { waiting: TeamTask[]; designs: DesignSummary[] } | null;
   namedArchitect: {
-    /** Drafts this person can sign. One they submitted isn't here. */
+    /**
+     * Drafts this person can sign, or can recommend on when they only review and haven't yet. One
+     * they submitted isn't here.
+     */
     toSign: ToSign[];
     /** Reviews that stopped part way. A named architect can carry each one on. */
     stopped: DesignSummary[];
@@ -291,9 +296,10 @@ export function home(db: Db, practice = false) {
     );
     return Promise.all(
       sorted.map(async (each) => {
-        const [found, findings] = await Promise.all([
+        const [found, findings, said] = await Promise.all([
           each.decision && store.decision(orgId, each.decision.id),
           each.review ? store.findings(each.review.id) : [],
+          each.decision ? store.recommendations(each.decision.id) : [],
         ]);
         const open = (level: string) =>
           findings.find((finding) => finding.status === "open" && finding.level === level);
@@ -307,6 +313,7 @@ export function home(db: Db, practice = false) {
             fixed: findings.flatMap((finding) =>
               finding.status === "fixed" ? [finding.title] : [],
             ),
+            recommended: said.map(({ by, result }) => ({ by, result })),
           },
         };
       }),
@@ -326,8 +333,12 @@ export function home(db: Db, practice = false) {
         [orgId],
       ),
       db.query<{ design_id: string }>(
-        "SELECT DISTINCT design_id FROM design_versions WHERE org_id = $1 AND submitted_by = $2",
-        [orgId, worker.id],
+        `SELECT design_id FROM design_versions WHERE org_id = $1 AND submitted_by = $2
+         UNION
+         SELECT k.design_id FROM decision_recommendations r
+           JOIN decision_records k ON k.id = r.decision_id AND k.status = 'draft'
+          WHERE $3 AND r.org_id = $1 AND r.person_id = $2`,
+        [orgId, worker.id, !can(worker.roles, "decisions.decide")],
       ),
       asking(worker),
       after.conditions(orgId),
@@ -345,7 +356,9 @@ export function home(db: Db, practice = false) {
       exceptions: [...ending, ...exceptions.filter((each) => each.state === "ended")],
       conditions: conditions.filter((each) => each.state !== "done"),
       pattern: patterns[0] ?? null,
-      goLive: goLive.filter((each) => each.stage.waitingOn === "architect"),
+      goLive: can(worker.roles, "testing.run")
+        ? goLive.filter((each) => each.stage.waitingOn === "architect")
+        : [],
       figures: {
         underWay: all.filter((each) =>
           ["queued", "running"].includes(each.review?.status ?? "none"),
@@ -361,7 +374,8 @@ export function home(db: Db, practice = false) {
   return async (worker: Worker): Promise<Home> => {
     const { orgId, roles, teams } = worker;
     const has = (role: Worker["roles"][number]) => roles.includes(role);
-    const sees = has("named_architect") || has("project_team");
+    const reviewing = reviews(worker);
+    const sees = reviewing || has("project_team");
     const teamIds = teams.map((team) => team.id);
     const all = sees ? await store.list(orgId, teamsSeen(worker)) : [];
     const own = all.filter((each) => teamIds.includes(each.team.id));
@@ -369,7 +383,7 @@ export function home(db: Db, practice = false) {
       sees && worker.features.includes("assurance-team") ? await goLivePages(db).rows(worker) : [];
     const [waiting, architect, versions, signed, administrator, finished] = await Promise.all([
       has("project_team") ? teamTasks(orgId, own, teamIds) : null,
-      has("named_architect") ? architectHome(worker, all, live) : null,
+      reviewing ? architectHome(worker, all, live) : null,
       has("rules_owner") ? rules(db).versions(orgId) : null,
       has("risk_audit") ? register(db).signed(orgId, NEWLY_SIGNED) : null,
       has("administrator") ? administratorHome(db, orgId, practice) : null,

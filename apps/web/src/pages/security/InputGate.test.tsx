@@ -61,7 +61,9 @@ describe("the markings", () => {
     const setMarking = vi.fn((route: string, highest: Markings["limits"][string]) =>
       Promise.resolve({ ...now, limits: { ...now.limits, [route]: highest } }),
     );
-    render(<MarkingsPanel api={api({ markings: () => Promise.resolve(now), setMarking })} />);
+    render(
+      <MarkingsPanel connected api={api({ markings: () => Promise.resolve(now), setMarking })} />,
+    );
     const direct = await screen.findByRole("combobox", { name: /Claude direct/ });
     expect(direct).toHaveValue("confidential");
     await userEvent.selectOptions(direct, "internal");

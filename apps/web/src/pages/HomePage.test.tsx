@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Home, Me, ToSign } from "../api";
 import { aCondition } from "../test-utils/decisions";
@@ -24,6 +24,7 @@ const toSign = (over: Partial<ToSign> = {}): ToSign => ({
   draft: {
     result: "approve-with-conditions",
     summary: "It does its job.",
+    recommended: [],
     conditions: 2,
     weigh: "Words in a payment could steer the agents",
     fixed: ["Drafting runs in Sydney"],
@@ -89,6 +90,19 @@ describe("a named architect's Home", () => {
     expect(message?.says.length).toBeLessThan(200);
     expect(goLive?.to).toBe("#/go-live/D-7");
     expect(stopped?.says).toContain("It failed twice.");
+  });
+
+  it("asks a reviewer for a review, and tells the approver what one said", async () => {
+    const said = [{ by: "Noah Williams", result: "send-back" as const }];
+    const draft = toSign().draft && { ...toSign().draft, recommended: said };
+    open(ALEX, { namedArchitect: work({ toSign: [toSign({ draft } as Partial<ToSign>)] }) });
+    const next = await screen.findByRole("region", { name: "Your next decision" });
+    expect(next).toHaveTextContent("Noah Williams recommends sending it back");
+    cleanup();
+    open(someone("reviewer"), { namedArchitect: work({ toSign: [toSign()] }) });
+    const first = await screen.findByRole("region", { name: "Your next review" });
+    expect(within(first).getByRole("link", { name: "Open the review" })).toBeVisible();
+    expect(screen.queryByText("Dates you set")).toBeNull();
   });
 
   it("keeps to go-live checks while Architecture is off", async () => {

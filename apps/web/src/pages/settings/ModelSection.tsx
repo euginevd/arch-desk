@@ -109,6 +109,7 @@ export function ModelSection({ api, me }: PageProps) {
             <ModelRow
               key={model.id}
               model={model}
+              connected={!data.practice}
               busy={busy}
               onSwitch={can("models.choose") ? () => void choose(model.id, model.name) : undefined}
               onTest={
@@ -129,7 +130,7 @@ export function ModelSection({ api, me }: PageProps) {
           inUse.chosenAt &&
           ` ${inUse.chosenBy} chose the one in use (${when(inUse.chosenAt)}).`}
       </p>
-      <MarkingsPanel api={api.gate} />
+      <MarkingsPanel api={api.gate} connected={!data.practice} />
       {provider(false)}
       <BudgetPanel
         budget={budget.data}

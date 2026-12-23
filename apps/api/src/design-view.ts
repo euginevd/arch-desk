@@ -26,7 +26,7 @@ import { type Claim, feedback, type Mark, type Miss } from "./feedback.ts";
 import { engineStatus } from "./jobs.ts";
 import { ASKS_NOTHING, type ProviderTerms } from "./provider-terms.ts";
 import { NO_ENGINE } from "./questions.ts";
-import type { Worker } from "./roles.ts";
+import { reviews, type Worker } from "./roles.ts";
 import { rules } from "./rules.ts";
 import { threatModelJobs } from "./threat-model-jobs.ts";
 import { maestroName, owaspName } from "./threat-model-page.ts";
@@ -73,7 +73,7 @@ export interface FindingView extends Omit<Finding, "id"> {
   > | null;
   /** How many questions have been asked about it. */
   questions: number;
-  /** Only for a named architect. */
+  /** Only for a reviewer or a named architect. */
   mark: Omit<Mark, "findingId"> | null;
 }
 
@@ -184,6 +184,8 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
             JOIN design_reviews r ON r.id = c.review_id WHERE r.design_id = $2),
          (SELECT jsonb_build_array(count(*), max(m.marked_at)) FROM finding_marks m
             JOIN design_reviews r ON r.id = m.review_id WHERE r.design_id = $2),
+         (SELECT jsonb_build_array(count(*), max(q.recommended_at)) FROM decision_recommendations q
+            JOIN decision_records k ON k.id = q.decision_id WHERE k.design_id = $2),
          (SELECT count(*) FROM missed_problems m
             JOIN design_reviews r ON r.id = m.review_id WHERE r.design_id = $2),
          (SELECT count(*) FROM finding_questions q
@@ -294,12 +296,18 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
     if (!found) return null;
     const { record, sentBack, revision, origin } = found;
     const architect = worker.roles.includes("named_architect");
+    const sees = reviews(worker);
     const draft = record.status === "draft";
     const { result, summary, conditions, openPoints, tradeOffs, signature } = record;
     const blocks: { reason: string; message: string }[] = [];
-    if (draft && architect) {
-      const exceptions = await store.exceptions(worker.orgId, { reviewId: review.id });
-      const stop = whyNotSigned(record, review.gaps, exceptions);
+    if (draft && sees) {
+      const stop =
+        architect &&
+        whyNotSigned(
+          record,
+          review.gaps,
+          await store.exceptions(worker.orgId, { reviewId: review.id }),
+        );
       if (stop) blocks.push(stop);
       if (submitters.includes(worker.id)) {
         blocks.push({
@@ -314,7 +322,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       revision,
       draftedBy: record.draftedBy,
       draftedAt: record.draftedAt,
-      says: draft && !architect ? null : { result, summary, conditions, openPoints, tradeOffs },
+      says: draft && !sees ? null : { result, summary, conditions, openPoints, tradeOffs },
       /** Who signed it or sent it back, when and why. */
       decided: signature
         ? { by: signature.by.name, at: signature.at, reasons: signature.reasons }
@@ -322,6 +330,13 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       replaces: record.replaces,
       replacedBy: record.replacedBy,
       origin,
+      /** What reviewers think it should come to. A project team never sees it. */
+      recommendations: sees
+        ? (await store.recommendations(id)).map(({ personId, ...said }) => ({
+            ...said,
+            mine: personId === worker.id,
+          }))
+        : [],
       /** Why the Sign button is off. Empty when this person could sign it. */
       blocks,
     };
@@ -388,7 +403,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       ]);
       const own = versions.find((each) => each.version === at?.version);
       if (!summary || !at || !own) return null;
-      const architect = worker.roles.includes("named_architect");
+      const architect = reviews(worker);
       const [review, files, engine, held, stop, wrote] = await Promise.all([
         own.review && store.review(orgId, own.review.id),
         store.files(id, at.version),
@@ -429,7 +444,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
         sections,
         /** What it says about its owner, hosting, data and systems, read from its own tables. */
         facts: keyFacts(at.text),
-        /** What a named architect should know before they sign. null for anyone else. */
+        /** What a reviewer or a named architect should know before they decide. null for anyone else. */
         notices,
         /** Set once this version's text has gone. Its fingerprint still says which text it was. */
         textDeleted: at.textDeletedAt ? { at: at.textDeletedAt, sha256: at.sha256 } : null,

@@ -72,6 +72,8 @@ const ToSignSchema = DesignSummarySchema.extend({
       /** The most serious finding that's still open. */
       weigh: z.string().nullable(),
       fixed: z.array(z.string()),
+      /** What reviewers think it should come to. */
+      recommended: z.array(z.object({ by: z.string(), result: Result })),
     })
     .nullable(),
 });

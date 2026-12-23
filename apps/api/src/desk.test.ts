@@ -278,6 +278,10 @@ describe("what it can read", () => {
     const { decision, id } = await drafted();
     const roles: Record<string, [person: string, can: string[]]> = {
       project_team: ["p-tom", ["list_designs", "list_key_facts", "list_rules", "go_live_reviews"]],
+      reviewer: [
+        "p-noah",
+        ["list_designs", "list_key_facts", "find_decisions", "list_exceptions", "list_rules"],
+      ],
       named_architect: [
         "p-alex",
         [

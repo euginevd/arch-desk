@@ -33,6 +33,7 @@ export const DEMO_PEOPLE = [
   { id: "p-mei", name: "Mei Tanaka", email: "mei@financialgroup.example" },
   { id: "p-sam", name: "Nia Okafor", email: "nia@financialgroup.example" },
   { id: "p-jordan", name: "Jordan Lee", email: "jordan@financialgroup.example" },
+  { id: "p-noah", name: "Noah Williams", email: "noah@financialgroup.example" },
   { id: "p-alex", name: "Alex Reid", email: "alex@financialgroup.example" },
 ] as const;
 
@@ -44,6 +45,7 @@ const RENAMED = [
 
 const DEMO_ROLES = [
   { personId: "p-tom", role: "project_team" },
+  { personId: "p-noah", role: "reviewer" },
   { personId: "p-alex", role: "named_architect" },
   { personId: "p-priya", role: "named_architect" },
   { personId: "p-mei", role: "rules_owner" },
@@ -108,6 +110,20 @@ export async function seedDemo(db: Db, company: string = DEMO_ORG.name): Promise
           org.id,
           role,
         ]);
+      }
+    }
+    // And before there was a reviewer.
+    const reviewer = DEMO_PEOPLE.find((each) => each.id === "p-noah");
+    if (!inserted.rows.length && reviewer) {
+      const late = await tx.query(
+        "INSERT INTO people (id, name, email) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id",
+        [reviewer.id, reviewer.name, reviewer.email],
+      );
+      if (late.rows.length) {
+        await tx.query(
+          "INSERT INTO person_roles (person_id, org_id, role) VALUES ($1, $2, 'reviewer')",
+          [reviewer.id, org.id],
+        );
       }
     }
     const joinClaims = () =>

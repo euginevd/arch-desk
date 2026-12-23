@@ -29,6 +29,12 @@ const SEES: Record<Role, Sees> = {
     first: "requester",
     opens: ["requester", "requests", "standards"],
   },
+  reviewer: {
+    portal: "Architect portal",
+    menu: ["Home", "Reviews", "Decisions"],
+    first: "home",
+    opens: ["home", "designs", "standards", "decisions"],
+  },
   named_architect: {
     portal: "Architect portal",
     menu: ["Home", "Reviews", "Decisions", "Go-live"],

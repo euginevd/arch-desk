@@ -1,11 +1,11 @@
-import { Badge, EmptyState, LevelBadge, LinkButton, StatusBadge } from "@arch-desk/ui";
+import { Avatar, Badge, EmptyState, LevelBadge, LinkButton, StatusBadge } from "@arch-desk/ui";
 import type { DesignFinding, Evidence, ReviewedDesign } from "../../api";
 import { AgentIcon } from "../../components/AgentIcon";
 import { href } from "../../route";
 import { agentLabel, byUrgency } from "./words";
 
-/** Quoted from the design, or worked out by the agent. The label is always there. */
-export function EvidenceWords({ evidence }: { evidence: Evidence }) {
+/** Quoted from the design, or worked out by whoever raised it. The label is always there. */
+export function EvidenceWords({ evidence, by }: { evidence: Evidence; by?: string | undefined }) {
   return evidence.kind === "quoted" ? (
     <>
       <small>Quoted from the design</small>
@@ -13,7 +13,7 @@ export function EvidenceWords({ evidence }: { evidence: Evidence }) {
     </>
   ) : (
     <>
-      <small>Worked out by the agent</small>
+      <small>Worked out by {by ?? "the agent"}</small>
       <span>{evidence.reasoning}</span>
     </>
   );
@@ -31,11 +31,18 @@ export function RuleLink({ finding, link }: { finding: DesignFinding; link: bool
   return link && ruleIs ? <a href={href("standards", rule)}>{words}</a> : <span>{words}</span>;
 }
 
-/** The agents that raised it, each with its icon and its full name. */
-export function FoundBy({ refs }: { refs: readonly string[] }) {
+/** The agents that raised it, each with its icon and its full name, or the person who added it. */
+export function FoundBy({ finding }: { finding: Pick<DesignFinding, "raisedBy" | "addedBy"> }) {
+  const { raisedBy, addedBy } = finding;
   return (
     <span className="found-by">
-      {refs.map((ref) => (
+      {addedBy && (
+        <span>
+          <Avatar name={addedBy.name} />
+          Added by {addedBy.name}
+        </span>
+      )}
+      {raisedBy.map((ref) => (
         <span key={ref}>
           <AgentIcon agent={ref.split("@")[0] ?? ref} />
           {agentLabel(ref)}
@@ -77,7 +84,7 @@ function Card({
         <span className="mono fcard-id">{provisional ? "Just found" : finding.id}</span>
       </div>
       <p className="fcard-evidence">
-        <EvidenceWords evidence={finding.evidence} />
+        <EvidenceWords evidence={finding.evidence} by={finding.addedBy?.name} />
       </p>
       <p className="fcard-fix">
         <b>What to do</b> {finding.fix}
@@ -86,7 +93,7 @@ function Card({
         <span className="fcard-rule">
           <RuleLink finding={finding} link={rules} />
         </span>
-        <FoundBy refs={finding.raisedBy} />
+        <FoundBy finding={finding} />
       </div>
     </li>
   );

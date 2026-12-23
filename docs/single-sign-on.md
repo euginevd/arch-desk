@@ -23,11 +23,12 @@ In the [Microsoft Entra admin center](https://entra.microsoft.com), as at least 
 
    With Docker on your own machine, it's `http://localhost:5173/api/work/sso/callback`. Leave both implicit grant boxes empty.
 3. **Add a secret or a certificate**, under Certificates & secrets. A certificate is safer. For a secret, copy its **Value**, not its ID.
-4. **Add the five app roles**, under App roles. The allowed member type is **Users/Groups**. The value has to match exactly:
+4. **Add the six app roles**, under App roles. The allowed member type is **Users/Groups**. The value has to match exactly:
 
    | Display name | Value |
    | --- | --- |
    | Project team | `project_team` |
+   | Reviewer | `reviewer` |
    | Named architect | `named_architect` |
    | Rules owner | `rules_owner` |
    | Risk and audit | `risk_audit` |

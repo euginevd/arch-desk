@@ -34,13 +34,15 @@ function unfinished({ status, done, total, costUsd, askedAt, problem }: ModelTes
 
 interface ModelRowProps {
   model: Model;
+  /** Whether a model answers at all. Without one, this is only the one that's picked. */
+  connected: boolean;
   busy: boolean;
   onSwitch?: (() => void) | undefined;
   onTest?: (() => void) | undefined;
 }
 
 /** One model. Only a tested one has a way to switch to it, and the server checks that too. */
-export function ModelRow({ model, busy, onSwitch, onTest }: ModelRowProps) {
+export function ModelRow({ model, connected, busy, onSwitch, onTest }: ModelRowProps) {
   const { tone, label } = STATE[model.state];
   const last = model.lastTest && unfinished(model.lastTest);
   return (
@@ -54,7 +56,7 @@ export function ModelRow({ model, busy, onSwitch, onTest }: ModelRowProps) {
         </span>
         <span className="row-end">
           <Badge tone={tone}>{label}</Badge>
-          {model.inUse && <b className="small">In use</b>}
+          {model.inUse && <b className="small">{connected ? "In use" : "Picked"}</b>}
           {model.tested && !model.inUse && onSwitch && (
             <Button
               variant="secondary"

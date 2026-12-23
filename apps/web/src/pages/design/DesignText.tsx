@@ -41,8 +41,9 @@ function Beside({
         <li key={finding.id}>
           <FindingButton finding={finding} onOpen={onOpen} />
           <small>
-            {finding.provisional ? "Just found" : finding.id}, by the{" "}
-            {list(finding.raisedBy.map((ref) => agentLabel(ref).toLowerCase()))}
+            {finding.provisional ? "Just found" : finding.id}, by{" "}
+            {finding.addedBy?.name ??
+              `the ${list(finding.raisedBy.map((ref) => agentLabel(ref).toLowerCase()))}`}
             {finding.claim && !finding.claim.checked && finding.status === "open" && (
               <>
                 {" "}

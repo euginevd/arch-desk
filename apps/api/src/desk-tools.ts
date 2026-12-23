@@ -269,7 +269,7 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
                 evidence: each.evidence,
                 why: each.why,
                 fix: each.fix,
-                raisedBy: each.raisedBy,
+                raisedBy: each.addedBy ? [each.addedBy.name] : each.raisedBy,
                 teamSaysFixed: each.claim?.note ?? null,
                 exception: each.exception && {
                   id: each.exception.id,

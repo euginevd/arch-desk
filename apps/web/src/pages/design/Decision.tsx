@@ -119,7 +119,9 @@ export function Decision({
     (each) => each.status === "failed" && !named.includes(each.label.toLowerCase()),
   );
   const signed = decision?.status === "signed" || decision?.status === "superseded";
-  const conditions = decision?.says?.conditions ?? [];
+  // Nothing is met when it goes back, so its conditions wait on the signing step.
+  const says = decision?.says;
+  const conditions = says && says.result !== "send-back" ? says.conditions : [];
   const todo = may.newVersion && review?.status !== "signed";
   return (
     <aside className="decision" aria-labelledby="verdict">
