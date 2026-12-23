@@ -52,3 +52,4 @@ The owner agreed all of these on 22 and 23 December 2026. Smaller choices are ma
 | [0044](0044-set-starting-targets-and-pass-marks.md) | Set starting targets and pass marks |
 | [0045](0045-build-no-cloud-desk.md) | Build no cloud desk |
 | [0046](0046-give-each-kind-of-person-a-portal.md) | Give each kind of person a portal |
+| [0047](0047-give-templates-versions.md) | Give templates versions |
