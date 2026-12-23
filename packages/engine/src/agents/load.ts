@@ -22,6 +22,8 @@ const Settings = z.strictObject({
   name: z.string().regex(SLUG, "Use small letters, numbers and dashes, like security-architect."),
   version: z.string().regex(SEMVER, "Give three numbers, like 1.2.0."),
   model: z.string().min(1).max(200),
+  /** How hard the model thinks before it answers. Left out, it's the model's own default. */
+  thinking: z.enum(["low", "medium", "high"]).optional(),
   // The engine adds submit itself, for the answer.
   tools: z
     .array(

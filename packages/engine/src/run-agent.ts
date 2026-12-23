@@ -216,6 +216,7 @@ export async function runAgent<T>(opts: RunAgentOptions<T>): Promise<AgentRun<T>
       messages,
       tools,
       maxOutputTokens: Math.min(limits.outputTokens, left),
+      ...(agent.thinking && { reasoning: agent.thinking }),
       abortSignal: abort.signal,
       // Errors are picked up from the stream below, not printed.
       onError: () => undefined,
