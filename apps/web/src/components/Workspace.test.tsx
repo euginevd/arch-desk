@@ -74,7 +74,7 @@ const settings = { audit: () => Promise.resolve({ entries: [], next: null }) };
 const casey = () =>
   someone("administrator", {
     name: "Casey Morgan",
-    roles: ROLES,
+    roles: [...ROLES],
     can: Object.keys(CAN),
     teams: [{ id: "claims", name: "Claims" }],
   });

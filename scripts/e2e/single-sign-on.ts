@@ -36,7 +36,7 @@ const provider = await fakeProvider({
     ["1", "Noor Haddad", "noor@example.org", ["named_architect"]],
     ["2", "Lee Park", "lee@example.org", ["project_team"]],
     ["3", "Kit Moss", "kit@example.org", []],
-    ["4", "Sam Okafor", "sam.okafor@example.org", ["administrator"]],
+    ["4", "Nia Okafor", "nia.okafor@example.org", ["administrator"]],
   ].map(([oid, name, username, roles]) => ({ oid, name, username, roles })) as never,
 });
 const config = loadConfig({
@@ -181,22 +181,22 @@ try {
 
   // ---- Someone who's already here, through their own one-time link.
   const { token } = await passkeyData(db).enrol({ id: "p-sam", orgId: "health-assist" }, null);
-  const sam = await someone();
-  await sam.goto(`${WEB}/#/enrol/${token}`);
-  await sam.getByText(/This link adds a passkey/).waitFor();
-  await shot(sam, "one-time-link");
-  await workLogin(sam, "Sam Okafor");
-  await sam.getByRole("navigation", { name: "Main" }).waitFor();
-  await sam.goto(`${WEB}/#/settings/people`);
-  const row = sam.getByRole("listitem").filter({ hasText: "sam.okafor@example.org" });
+  const nia = await someone();
+  await nia.goto(`${WEB}/#/enrol/${token}`);
+  await nia.getByText(/This link adds a passkey/).waitFor();
+  await shot(nia, "one-time-link");
+  await workLogin(nia, "Nia Okafor");
+  await nia.getByRole("navigation", { name: "Main" }).waitFor();
+  await nia.goto(`${WEB}/#/settings/people`);
+  const row = nia.getByRole("listitem").filter({ hasText: "nia.okafor@example.org" });
   await row.waitFor();
   check(
     /roles from their work login/.test((await row.textContent()) ?? ""),
     "they're the same person here, and People shows where their role comes from",
   );
-  await shot(sam, "people");
-  await sam.getByRole("button", { name: "Change Lee Park" }).click();
-  await shot(sam, "person");
+  await shot(nia, "people");
+  await nia.getByRole("button", { name: "Change Lee Park" }).click();
+  await shot(nia, "person");
 } finally {
   await browser.close();
   await web.close();

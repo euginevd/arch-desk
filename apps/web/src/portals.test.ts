@@ -25,7 +25,7 @@ it("gives every role one portal", () => {
 });
 
 it("lists the portals of someone with every role in the same order as the sign-in pages", () => {
-  expect(portalsOf(someone("administrator", { roles: ROLES }))).toEqual(PORTAL_IDS);
+  expect(portalsOf(someone("administrator", { roles: [...ROLES] }))).toEqual(PORTAL_IDS);
 });
 
 it("offers a demo person the server has, who can open that portal's first page", () => {
