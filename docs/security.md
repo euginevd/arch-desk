@@ -44,6 +44,8 @@ Each role gets this:
 | A design is uploaded with a password or someone's details in it | Code looks for them first, and the AI gets nothing until they're taken out or called a false alarm, which goes in the audit log | Built. It finds common shapes, not everything |
 | A document goes to the AI that's marked too high for it | An administrator sets the highest marking allowed. Anything above it is turned away and not saved | Built. A document with no marking goes through |
 | An uploaded file does harm when it's opened | It's checked by what's in it, and refused if it could run or fetch something | Built. It isn't a virus scanner |
+| A picture has a password or someone's details in it | Code can't look inside a picture. The AI sees one only when the person asks, after the page tells them to look first. The words Desk reads out of it are checked before they join the design | Built, and it relies on the person looking |
+| A picture carries code or a hidden instruction | It's drawn again on the server in a thread with no keys, and only that copy is shown. The agent that reads it has no tools, and a person checks what it drew | Built. Not tried with a real model |
 | Someone floods it with reviews | A limit for each person and for the whole app | Built |
 | A release is tampered with | Container images are signed, and list what's inside them | Written, and it runs with the first publish |
 

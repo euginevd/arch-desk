@@ -199,7 +199,7 @@ The last column says which controls are tested in code today, and which are plan
 | --- | --- | --- |
 | Bounded autonomy | The engine sets every step. An agent can't choose what runs next | Tested |
 | Least privilege | Each agent gets only its own tools. A repository token is read only, for one repository | Tested |
-| Untrusted input | Text from a target or a repository reaches the model marked as data | Tested, with <!-- count:safety -->6<!-- /count --> safety tests |
+| Untrusted input | Text from a target or a repository reaches the model marked as data | Tested, with <!-- count:safety -->7<!-- /count --> safety tests |
 | First gate | Code checks everything typed or uploaded before a model reads it. New wording can still get past | Tested, against 144 attacks and 60 ordinary documents |
 | Checked answers | Code checks the shape of every answer, and that every test, threat and control it names exists | Tested |
 | Human oversight | The architect accepts the test plan, confirms findings and signs on a sign-in from the last 10 minutes | Tested |

@@ -1,5 +1,5 @@
 // A design as a file to share: its diagrams are drawn, and it still reads back the same.
-import { lineUp, readDesignFile, wordFile } from "@arch-desk/checks";
+import { lineUp, readDesignFile, wordFile, wordPictures } from "@arch-desk/checks";
 import { expect, it } from "vitest";
 import { drawnIn } from "./drawn.ts";
 import { pdfFile } from "./pdf-file.ts";
@@ -34,4 +34,6 @@ it("draws the flowcharts, and keeps the words of any it can't", async () => {
   // The picture is only to look at. The words under it are what comes back.
   const back = readDesignFile("SD.docx", word).text;
   expect(lineUp(TEXT, back, TEXT).changes).toEqual([]);
+  // So nobody is asked to have our own drawing redrawn.
+  expect(wordPictures(word, 12)).toEqual({ pictures: [], cannot: [] });
 });

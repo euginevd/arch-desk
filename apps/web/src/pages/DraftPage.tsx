@@ -39,6 +39,7 @@ import { href } from "../route";
 import { useChange, useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
 import { Compare } from "./draft/Compare";
+import { Pictures } from "./draft/Pictures";
 import { PrivateCheck } from "./draft/PrivateCheck";
 import { StartFrom } from "./draft/StartFrom";
 import { ResolveList } from "./draft/ResolveList";
@@ -255,6 +256,11 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
                 onPutBack={(left, section) => run(() => drafts.putBack(id, left, section))}
               />
             )}
+            <Pictures
+              draft={draft}
+              pictures={api.pictures}
+              onUsed={() => void run(() => drafts.open(id))}
+            />
             <Sections
               draft={draft}
               drafts={drafts}
@@ -376,7 +382,7 @@ function Confirm({
   const id = useId();
   const [correct, setCorrect] = useState(false);
   const look = rewrite?.left.filter((each) => each.look).length ?? 0;
-  const unknown = sections.filter((each) => each.text?.startsWith("Not known yet.")).length;
+  const unknown = sections.filter(isUnknown).length;
   return (
     <Dialog
       title={`Submit ${name}?`}
@@ -455,6 +461,9 @@ function Name({ draft, onSave }: { draft: Draft; onSave: (name: string) => void 
   );
 }
 
+/** They've said nobody knows it yet. It can go in, and the architect sees it. */
+const isUnknown = (section: DraftSection) => section.text?.startsWith("Not known yet.") ?? false;
+
 const LOOK = {
   "in-document": "in-document",
   "to-check": "to-check",
@@ -477,6 +486,7 @@ function Progress({
     // The next version only owes what a review needs. The rest can go in if they have it.
     (each) => each.state === "empty" && (each.needed || !draft.design),
   ).length;
+  const unknown = sections.filter(isUnknown).length;
   const toResolve = draft.resolve.filter((each) =>
     ["open", "suggested", "asked"].includes(each.is),
   );
@@ -493,7 +503,7 @@ function Progress({
     <div className="draft-progress">
       <span className="draft-bar" aria-hidden="true">
         {sections.map((each) => (
-          <i key={each.id} className={LOOK[each.state]} />
+          <i key={each.id} className={isUnknown(each) ? "unknown" : LOOK[each.state]} />
         ))}
       </span>
       <p id="draft-left" role="status">
@@ -505,7 +515,11 @@ function Progress({
             , {new Intl.ListFormat("en-AU").format(left)}
           </>
         ) : (
-          <b>Everything's ready. Submit it when you are.</b>
+          <b>
+            {unknown
+              ? `Ready to submit. ${count(unknown, "section")} not known yet.`
+              : "Everything's ready. Submit it when you are."}
+          </b>
         )}
       </p>
     </div>
@@ -882,7 +896,8 @@ function Section({
   const [comparing, setComparing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [words, setWords] = useState(text ?? "");
-  const Icon = state === "to-check" ? CircleAlert : Check;
+  const open = isUnknown(section);
+  const Icon = state === "to-check" || open ? CircleAlert : Check;
   const write = (what: Parameters<Say>[1]) => {
     void onWrite(id, what).then((worked) => {
       if (worked) setEditing(false);
@@ -903,20 +918,22 @@ function Section({
   return (
     <article
       id={`section-${id}`}
-      className={`draft-section ${LOOK[state]}`}
+      className={`draft-section ${open ? "unknown" : LOOK[state]}`}
       aria-labelledby={`draft-${id}`}
     >
       <header>
         <h2 id={`draft-${id}`}>{heading}</h2>
         <span className={state === "empty" ? "visually-hidden" : "draft-state"}>
           {state !== "empty" && <Icon size={14} strokeWidth={2.25} aria-hidden="true" />}
-          {state === "done" && was && by === "desk"
-            ? was.reworded
-              ? "Reworded by Desk"
-              : id === "diagram"
-                ? "As you drew it"
-                : "Your words"
-            : STATE[state]}
+          {open
+            ? "Not known yet"
+            : state === "done" && was && by === "desk"
+              ? was.reworded
+                ? "Reworded by Desk"
+                : id === "diagram"
+                  ? "As you drew it"
+                  : "Your words"
+              : STATE[state]}
         </span>
         {state === "done" && was?.reworded && !editing && (
           <LinkButton

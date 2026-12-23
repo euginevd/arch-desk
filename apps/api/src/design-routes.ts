@@ -117,7 +117,7 @@ export async function readFiles(form: { files?: unknown }, store: FileStore, org
     Promise.all(
       sizes.map(async ({ name, bytes }) => ({ name, ...(await store.put(orgId, bytes)) })),
     );
-  return { names, read, keep };
+  return { names, read, keep, sent: sizes };
 }
 
 export function designRoutes(on: On, deps: WorkDeps) {

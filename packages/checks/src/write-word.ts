@@ -162,7 +162,7 @@ function picture(drawn: DrawnDiagram, at: number): string {
   return paragraph(
     look.drawing(
       `rId${String(LINKS + at)}`,
-      `Diagram ${String(at)}`,
+      `Diagram ${String(at)}, ${look.DRAWN_FROM_TEXT}`,
       at + 1,
       drawn.width * scale,
       drawn.height * scale,

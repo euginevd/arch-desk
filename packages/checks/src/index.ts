@@ -19,3 +19,4 @@ export { logo, plainFonts } from "./word-look.ts";
 export * from "./changes.ts";
 export * from "./facts.ts";
 export * from "./search.ts";
+export * from "./word-pictures.ts";

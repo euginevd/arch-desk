@@ -169,6 +169,9 @@ const RIGHT = `<w:pPr><w:pStyle w:val="PageEdge"/><w:tabs><w:tab w:val="right" w
 /** The logo, 24 points across. */
 const SIZE = 24 * 12700;
 /** A picture in a line. `link` is its relationship, and its size is in the file's own units. */
+/** How a diagram we drew is named, so it isn't taken for one of theirs when the file comes back. */
+export const DRAWN_FROM_TEXT = "drawn from the text under it";
+
 export function drawing(
   link: string,
   name: string,

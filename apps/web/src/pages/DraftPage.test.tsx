@@ -217,6 +217,14 @@ it("says what moved, was reworded, is missing and was left out, and puts a part 
   expect(original).toHaveBeenLastCalledWith("a", { section: "summary" });
 });
 
+it("doesn't call a section checked when nobody knows it yet", async () => {
+  const cost = { id: "cost" as const, heading: "Cost", needed: false };
+  open(aDraft({ sections: [aSection({ ...cost, state: "done", text: "Not known yet." })] }));
+  const section = await screen.findByRole("article", { name: "Cost" });
+  expect(section).not.toHaveTextContent("Checked");
+  expect(screen.getByText(/1 section not known yet/)).toBeVisible();
+});
+
 it("says how far through a long document it is, and can be asked again when it fails", async () => {
   const turn = { id: "t", section: null, finding: null, said: null, wrote: [], ask: null };
   const base = { ...turn, rewrites: true };

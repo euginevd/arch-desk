@@ -144,7 +144,7 @@ function healthOf({ engine, model, rules, inUse, speed, signIn, backups, alerts 
     {
       name: "Review engine",
       detail: engine.hasModel
-        ? `Running, with a model${up}`
+        ? `Running, ${model.practice ? "on practice answers" : "with a model"}${up}`
         : engine.running
           ? "Running, with no model key"
           : "It hasn't checked in",
@@ -169,10 +169,12 @@ function healthOf({ engine, model, rules, inUse, speed, signIn, backups, alerts 
     },
     {
       name: "AI model",
-      detail: model.names.join(", "),
-      ...(model.tested
-        ? { tone: "good", says: "Accuracy tested" }
-        : { tone: "warn", says: "Not tested" }),
+      detail: `${model.practice ? "Not used now. Set to " : ""}${model.names.join(", ")}`,
+      ...(model.practice
+        ? { tone: "neutral", says: "Practice answers" }
+        : model.tested
+          ? { tone: "good", says: "Accuracy tested" }
+          : { tone: "warn", says: "Not tested" }),
     },
     {
       name: "Rules connection",

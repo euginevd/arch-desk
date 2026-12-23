@@ -845,6 +845,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         ).some((each) => gone.includes(each.id));
         // The picture was in a file that's no longer kept.
         if (inFiles && draft.sections.diagram?.text === PICTURE) delete sections.diagram;
+        if (inFiles) await tx.query("DELETE FROM draft_pictures WHERE draft_id = $1", [id]);
         await saveSections(tx, id, sections);
         await tx.query(
           `UPDATE solution_drafts SET body = $2, unseen = $3::jsonb, files = $4::jsonb,
@@ -941,6 +942,13 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         );
         await enqueue(tx, { orgId: who.orgId, kind: DRAFT_TURN, ref: saved[0]?.id ?? "" });
       });
+    },
+
+    /** Refused when Desk can't be asked about this draft now. */
+    async canAsk(who: Worker, id: string): Promise<void> {
+      const open = await asking(who.orgId);
+      if (!open.open) throw new DesignRefused("no-engine", open.says ?? NO_MODEL);
+      await clearToAsk(db, who, await own(db, who, id));
     },
 
     /** What was sent in, while it's still in its own layout. */

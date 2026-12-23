@@ -65,6 +65,7 @@ export function openApp(me: Me, fakes: Fakes = {}) {
     templates: { list: loading },
     designs: { list: loading },
     review: { open: loading },
+    pictures: { list: loading },
     portfolio: { get: loading, plan: loading },
     decisions: { list: loading, filters: loading, exceptions: loading, trail: loading },
     agents: { teams: loading },

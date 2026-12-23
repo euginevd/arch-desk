@@ -1,5 +1,6 @@
 import { isThereOnce, type SectionId } from "@arch-desk/checks";
 import { DESIGN_CHECKER, DESIGN_WRITER, FINDING_FIXER } from "@arch-desk/api/draft-writer";
+import { DIAGRAM_READER } from "@arch-desk/api/picture-reader";
 import { DESIGN_REWRITER, DESIGN_SORTER } from "@arch-desk/api/rewrite";
 import { AML_AGENTS } from "@arch-desk/api/demo-data";
 import type { Agent, LanguageModel } from "@arch-desk/engine";
@@ -359,6 +360,13 @@ export function practiceModel(agent: Agent): LanguageModel {
       return answer(rewritten);
     case DESIGN_CHECKER:
       return answer(checked);
+    // It can't look at a picture, so it says so, and shows how a drawing is checked.
+    case DIAGRAM_READER:
+      return answer(() => ({
+        is: "diagram",
+        code: 'flowchart LR\n  a["Practice drawing"] -->|no AI model is on| b["Change this to match your picture"]',
+        unsure: ["All of it. No AI model is switched on, so nothing has read your picture."],
+      }));
     case "chief-architect":
       return answer(chief);
     default:

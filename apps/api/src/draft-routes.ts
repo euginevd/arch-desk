@@ -14,7 +14,9 @@ import { readFiles } from "./design-routes.ts";
 import { DesignRefused, designs, sha256 } from "./designs.ts";
 import { drawnIn } from "./drawn.ts";
 import { drafts, type Returned, startedFrom } from "./drafts.ts";
+import { draftPictures, type Taken } from "./draft-pictures.ts";
 import { inputGate } from "./gate.ts";
+import { openPictures, pictureRoutes } from "./picture-routes.ts";
 import { spend } from "./limits.ts";
 import { rewrittenByCode } from "./rewrite.ts";
 import type { Worker } from "./roles.ts";
@@ -89,6 +91,8 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
   const store = drafts(deps.db, deps.terms);
   const sent = designs(deps.db);
   const gate = inputGate(deps.db);
+  const pictures = draftPictures(deps.db, store);
+  pictureRoutes(on, deps, store);
 
   const teamOf = (worker: Worker, team: string | undefined) => {
     const own = team ? worker.teams.find((each) => each.id === team) : worker.teams[0];
@@ -193,9 +197,10 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
         marking: null,
       };
     }
+    let taken: Taken[] = [];
     if (form) {
       await spend(deps.db, "uploads", worker.id);
-      const { read, keep } = await gate.reading(worker, () =>
+      const { read, keep, sent } = await gate.reading(worker, () =>
         readFiles(form, deps.files, worker.orgId),
       );
       const marking = await gate.marking(worker, read);
@@ -215,7 +220,8 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
       if (start.body.length > DESIGN_LIMITS.text) {
         throw new BadBody(tooLong("That", start.body.length));
       }
-      if (!start.body) throw new BadBody("There's nothing in there to read.");
+      taken = await openPictures(sent);
+      if (!start.body && !taken.length) throw new BadBody("There's nothing in there to read.");
       from = { ...start, marking, files: await keep(), ...(returned && { returned }) };
     }
     const id = await store.start(
@@ -223,6 +229,7 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
       { name, teamId, aiSystem, designId: design ?? null },
       from,
     );
+    if (taken.length) await pictures.add(worker, id, taken);
     // Working through findings starts with the findings. Desk writes when it's asked to.
     if (input.fromDesign) return c.json(await store.view(worker, id), 201);
     if (form) return c.json(await intoTemplate(c, id), 201);

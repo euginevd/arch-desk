@@ -231,6 +231,10 @@
   background: #e0a443;
 }
 
+.draft-bar .unknown {
+  background: var(--ink-3);
+}
+
 .draft-bar .done,
 .draft-bar .in-document {
   background: var(--good-dot);
