@@ -70,6 +70,7 @@ describe("demo sign-in", () => {
       features: ["assurance-team"],
       can: [
         "home.read",
+        "messages.read",
         "designs.read",
         "designs.submit",
         "reviews.load",

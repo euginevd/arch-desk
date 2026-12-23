@@ -1,5 +1,5 @@
 import { AssistantMark, Button, classes } from "@arch-desk/ui";
-import { ArrowUp, FolderGit2, Paperclip } from "lucide-react";
+import { ArrowUp, FileUp, FolderGit2, Paperclip } from "lucide-react";
 import { type DragEvent, useId, useRef, useState } from "react";
 import "./AskBox.css";
 
@@ -8,6 +8,8 @@ interface AskBoxProps {
   onAsk: (question: string) => void;
   /** What the box says while it's empty. */
   prompt: string;
+  /** The way to send a design in, as one main button. It takes the place of the two below. */
+  onNew?: (() => void) | undefined;
   /** For someone who can send a design in: with files that were dropped, or none yet. */
   onFiles?: ((files: File[]) => void) | undefined;
   onRepo?: (() => void) | undefined;
@@ -15,7 +17,7 @@ interface AskBoxProps {
   large?: boolean;
 }
 
-export function AskBox({ onAsk, prompt, onFiles, onRepo, large }: AskBoxProps) {
+export function AskBox({ onAsk, prompt, onNew, onFiles, onRepo, large }: AskBoxProps) {
   const id = useId();
   const [question, setQuestion] = useState("");
   const [over, setOver] = useState(false);
@@ -40,7 +42,12 @@ export function AskBox({ onAsk, prompt, onFiles, onRepo, large }: AskBoxProps) {
       {/* Dropping files is a shortcut. The keyboard has the Add a file button. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <form
-        className={classes("ask", large && "ask-large", over && "ask-over")}
+        className={classes(
+          "ask",
+          large && "ask-large",
+          over && "ask-over",
+          onNew && !question.trim() && "ask-idle",
+        )}
         onSubmit={(event) => {
           event.preventDefault();
           ask(question);
@@ -79,7 +86,13 @@ export function AskBox({ onAsk, prompt, onFiles, onRepo, large }: AskBoxProps) {
           }}
         />
         <div className="ask-tools">
-          {onFiles && (
+          {onNew && (
+            <Button className="ask-new" onClick={onNew}>
+              <FileUp size={17} strokeWidth={1.75} aria-hidden="true" />
+              New request
+            </Button>
+          )}
+          {onFiles && !onNew && (
             <Button
               variant="secondary"
               onClick={() => {
@@ -90,7 +103,7 @@ export function AskBox({ onAsk, prompt, onFiles, onRepo, large }: AskBoxProps) {
               Add a file
             </Button>
           )}
-          {onRepo && (
+          {onRepo && !onNew && (
             <Button variant="secondary" onClick={onRepo}>
               <FolderGit2 size={16} strokeWidth={1.75} aria-hidden="true" />
               Link a repo

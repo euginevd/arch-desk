@@ -6,7 +6,7 @@ import {
   CircleAlert,
   CircleCheck,
   FileText,
-  FileUp,
+  ListChecks,
   type LucideIcon,
   MessageCircleQuestionMark,
 } from "lucide-react";
@@ -27,26 +27,19 @@ type Work = NonNullable<Home["projectTeam"]>;
 /** The Requester portal's first page: say what you need, and see where your designs are up to. */
 export function RequesterPage({ api, me, onAsk }: PageProps) {
   const { data: home, error, reload } = useLoaded(api.home.get);
-  const [sending, setSending] = useState<{ from: "files" | "repo"; files: File[] } | null>(null);
+  /** The files a new request starts with, or null while there isn't one. */
+  const [sending, setSending] = useState<File[] | null>(null);
   const work = home?.projectTeam;
   usePoll(reload, work?.designs.some(isMoving) ?? false);
-  const send = (from: "files" | "repo", files: File[] = []) => {
-    setSending({ from, files });
-  };
   const next = work?.waiting[0];
   const latest = work?.designs.find((each) => each.column !== "signed");
-  const ideas: [LucideIcon, string, () => void][] = [
+  const ideas: [LucideIcon, string][] = [
     [
-      FileUp,
-      "Send in a design",
-      () => {
-        send("files");
-      },
+      MessageCircleQuestionMark,
+      latest ? `How is ${latest.name} going?` : "What happens to a design I send in?",
     ],
-    ...(latest
-      ? [idea(MessageCircleQuestionMark, `How is ${latest.name} going?`, onAsk)]
-      : [idea(MessageCircleQuestionMark, "What happens to a design I send in?", onAsk)]),
-    idea(BookOpen, "Which rules must every design meet?", onAsk),
+    [ListChecks, "What should a design have in it?"],
+    [BookOpen, "Which rules must every design meet?"],
   ];
   return (
     <section className="hello">
@@ -82,17 +75,20 @@ export function RequesterPage({ api, me, onAsk }: PageProps) {
         large
         prompt="Ask anything, or drop in a design"
         onAsk={onAsk}
-        onFiles={(files) => {
-          send("files", files);
+        onNew={() => {
+          setSending([]);
         }}
-        onRepo={() => {
-          send("repo");
-        }}
+        onFiles={setSending}
       />
       <ul className="hello-ideas" aria-label="Ideas">
-        {ideas.map(([Icon, words, go]) => (
+        {ideas.map(([Icon, words]) => (
           <li key={words}>
-            <button type="button" onClick={go}>
+            <button
+              type="button"
+              onClick={() => {
+                onAsk(words);
+              }}
+            >
               <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
               {words}
             </button>
@@ -104,7 +100,7 @@ export function RequesterPage({ api, me, onAsk }: PageProps) {
         <SubmitDesign
           api={api.designs}
           me={me}
-          {...sending}
+          files={sending}
           onSent={() => void reload().catch(() => undefined)}
           onClose={() => {
             setSending(null);
@@ -115,50 +111,42 @@ export function RequesterPage({ api, me, onAsk }: PageProps) {
   );
 }
 
-const idea = (
-  icon: LucideIcon,
-  words: string,
-  onAsk: (question: string) => void,
-): [LucideIcon, string, () => void] => [
-  icon,
-  words,
-  () => {
-    onAsk(words);
-  },
-];
-
 /** Three cards: what's in progress, what the team has to do, and what's signed. */
 function Glance({ work: { designs, waiting } }: { work: Work }) {
   const going = designs.filter((each) => each.column !== "signed");
   const signed = designs.filter((each) => each.column === "signed");
   const latest = going[0];
   const at = latest && standing(latest, false);
+  const asking = new Set(waiting.map((each) => each.design.id)).size;
   return (
     <>
       <h2>At a glance</h2>
       <ul className="glance">
-        <Card icon={FileText} label="Requests" to={href("requests")}>
+        <Card icon={FileText} label="Designs" to={href("requests")}>
           <b>{going.length ? `${String(going.length)} in progress` : "All finished"}</b>
           {latest && at && (
             <>
               <small>
                 {latest.name}. {at.stageSays}
               </small>
-              <Strip at={at} aiSystem={latest.aiSystem} says={false} />
+              {/* The three stages to a signature. Go-live testing isn't one of them. */}
+              <Strip at={at} aiSystem={false} says={false} />
             </>
           )}
         </Card>
-        <Card
-          icon={CircleAlert}
-          label="Needs you"
-          to={waiting[0] ? href("requests", waiting[0].design.id) : href("requests")}
-        >
+        <Card icon={CircleAlert} label="Needs you" to={href("requests")}>
           <b>{waiting.length ? count(waiting.length, "thing") : "Nothing right now"}</b>
-          <small>{waiting[0]?.title ?? "We'll say so here when something does."}</small>
+          <small>
+            {waiting.length ? `On ${count(asking, "design")}` : "We'll say so here when it does."}
+          </small>
         </Card>
-        <Card icon={CircleCheck} label="Signed" to={href("requests")}>
+        <Card
+          icon={CircleCheck}
+          label="Signed"
+          to={signed.length === 1 && signed[0] ? href("requests", signed[0].id) : href("requests")}
+        >
           <b>{signed.length ? count(signed.length, "design") : "None yet"}</b>
-          <small>{signed[0]?.name ?? "The signed record shows on the design's page."}</small>
+          <small>{signed[0]?.name ?? "A named architect signs each one."}</small>
         </Card>
       </ul>
     </>

@@ -61,6 +61,21 @@
   justify-content: center;
 }
 
+.ask .ask-new {
+  min-height: 42px;
+}
+
+/* With New request beside it, the arrow waits quietly until there's something to ask. */
+.ask-idle .ask-send {
+  background: var(--soft-2);
+  color: var(--ink-2);
+  box-shadow: none;
+}
+
+.ask-idle .ask-send::after {
+  display: none;
+}
+
 .ask-large {
   display: grid;
   margin-top: 0;
@@ -77,7 +92,7 @@
 
 .ask-large .ask-tools {
   align-self: auto;
-  margin-left: -8px;
+  margin-left: -4px;
 }
 
 .ask-large .ask-send {
