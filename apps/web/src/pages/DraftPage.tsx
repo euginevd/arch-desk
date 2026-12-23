@@ -27,6 +27,7 @@ import {
   type DraftSection,
   draftUrl,
   problem,
+  type Original,
   type Received,
   templateUrl,
 } from "../api";
@@ -35,7 +36,9 @@ import type { PageProps } from "../menu";
 import { href } from "../route";
 import { useChange, useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
+import { Compare } from "./draft/Compare";
 import { ResolveList } from "./draft/ResolveList";
+import { WhatChanged } from "./draft/WhatChanged";
 import { Markdown } from "./design/Markdown";
 import { count } from "../design-words";
 import "./design/design.css";
@@ -80,6 +83,7 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
   const change = useChange();
   const [sent, setSent] = useState<Received | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [sending, setSending] = useState(false);
   const writing = draft?.turns.at(-1)?.status === "waiting";
   usePoll(reload, writing && !change.busy, POLL_MS);
   /** Runs one change, and shows the draft it answers with. */
@@ -145,9 +149,7 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
             disabled={!draft.ready || change.busy || writing}
             aria-describedby="draft-left"
             onClick={() => {
-              void change.run(async () => {
-                setSent(await drafts.send(id));
-              });
+              setSending(true);
             }}
           >
             Submit for review
@@ -160,6 +162,7 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
           busy={change.busy}
           error={change.error}
           onSay={(said) => run(() => drafts.ask(id, said))}
+          onRewrite={() => void run(() => drafts.rewrite(id))}
         />
         <section className="draft-page" aria-label="Your solution design">
           {draft.ready && holds > 0 && (
@@ -187,8 +190,17 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
                 onAsk={onAsk}
               />
             )}
+            {draft.rewrite && (
+              <WhatChanged
+                draft={draft}
+                drafts={drafts}
+                busy={change.busy || writing}
+                onPutBack={(left, section) => run(() => drafts.putBack(id, left, section))}
+              />
+            )}
             <Sections
               draft={draft}
+              drafts={drafts}
               busy={change.busy || writing}
               onWrite={(section, what) => run(() => drafts.write(id, section, what))}
             />
@@ -252,6 +264,21 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
           <p>What's written here and the files you uploaded to it go for good.</p>
         </Dialog>
       )}
+      {sending && !sent && (
+        <Confirm
+          draft={draft}
+          busy={change.busy}
+          error={change.error}
+          onClose={() => {
+            setSending(false);
+          }}
+          onSend={() => {
+            void change.run(async () => {
+              setSent(await drafts.send(id));
+            });
+          }}
+        />
+      )}
       {sent && (
         <Sent
           received={sent}
@@ -273,6 +300,76 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
       ...to,
     });
   }
+}
+
+/** Nothing goes in until they've said it's right. That's kept with the design. */
+function Confirm({
+  draft: { name, rewrite, sections },
+  busy,
+  error,
+  onClose,
+  onSend,
+}: {
+  draft: Draft;
+  busy: boolean;
+  error: string | null;
+  onClose: () => void;
+  onSend: () => void;
+}) {
+  const id = useId();
+  const [correct, setCorrect] = useState(false);
+  const look = rewrite?.left.filter((each) => each.look).length ?? 0;
+  const unknown = sections.filter((each) => each.text?.startsWith("Not known yet.")).length;
+  return (
+    <Dialog
+      title={`Submit ${name}?`}
+      onClose={onClose}
+      actions={
+        <>
+          <Button disabled={busy || !correct} onClick={onSend}>
+            {busy ? "Submitting…" : "Submit for review"}
+          </Button>
+          <Button variant="secondary" onClick={onClose}>
+            Keep checking
+          </Button>
+        </>
+      }
+    >
+      <p>
+        {rewrite
+          ? "This version is the official design from here. Your own file stays attached as the original."
+          : "This is the version the architects read."}
+      </p>
+      {look > 0 && (
+        <Notice tone="warn">
+          {count(look, "part")} of your document {look === 1 ? "isn't" : "aren't"} in it, and nobody
+          chose to leave {look === 1 ? "it" : "them"} out. See "Left out".
+        </Notice>
+      )}
+      {unknown > 0 && (
+        <Notice>
+          {count(unknown, "section")} {unknown === 1 ? "says" : "say"} "Not known yet". The
+          architects will see that.
+        </Notice>
+      )}
+      <label className="draft-correct" htmlFor={id}>
+        <input
+          type="checkbox"
+          id={id}
+          data-autofocus
+          checked={correct}
+          onChange={(event) => {
+            setCorrect(event.target.checked);
+          }}
+        />
+        <span>
+          I've read this and it's correct
+          <small>Your name and the time go in the audit log with this version.</small>
+        </span>
+      </label>
+      {error && <ErrorNotice>{error}</ErrorNotice>}
+    </Dialog>
+  );
 }
 
 /** The design's name, typed where it shows. */
@@ -364,11 +461,13 @@ function Talk({
   busy,
   error,
   onSay,
+  onRewrite,
 }: {
   draft: Draft;
   busy: boolean;
   error: string | null;
   onSay: (said: string) => Promise<boolean>;
+  onRewrite: () => void;
 }) {
   const id = useId();
   const [text, setText] = useState("");
@@ -397,6 +496,7 @@ function Talk({
   }
   const has = sections.filter((each) => each.state === "in-document").length;
   const check = sections.some((each) => each.state === "to-check");
+  const empty = sections.filter((each) => each.state === "empty").length;
   return (
     <section className="draft-talk" aria-label="Draft it with Desk">
       <div className="draft-said" aria-live="polite">
@@ -412,6 +512,27 @@ function Talk({
               </p>
               <p>Each one says what the standard wants and who to check with.</p>
             </>
+          ) : draft.rewrite ? (
+            <>
+              <p>
+                Your document is in the solution design template now
+                {files.length > 0 && ", and your own file stays attached as the original"}.
+              </p>
+              <p>
+                {empty
+                  ? `${count(empty, "section")} had nothing in your document. Tell me here, or write ${empty === 1 ? "it" : "them"} on the right.`
+                  : "It has every section."}{" "}
+                Check what changed, then submit it.
+              </p>
+            </>
+          ) : last?.rewrites && last.status === "waiting" ? (
+            <>
+              <p>
+                I'm writing {files.length ? list(files) : "your document"} into the solution design
+                template. Your own file isn't changed.
+              </p>
+              <p>You can leave this page. It carries on, and you'll find it on Home.</p>
+            </>
           ) : files.length > 0 || has > 0 ? (
             <>
               <p>
@@ -422,8 +543,8 @@ function Talk({
               </p>
               {found.length > 0 ? (
                 <p>
-                  I also found something that looks private. Sort that out first, on the right.
-                  Nothing goes to the AI until you do.
+                  I also found something to sort out. Do that first, on the right. Nothing goes to
+                  the AI until you do.
                 </p>
               ) : (
                 has < sections.length && (
@@ -442,7 +563,8 @@ function Talk({
           )}
         </Bubble>
         {turns
-          .filter((turn) => !turn.finding)
+          // Writing it into the template is said above, unless it didn't work.
+          .filter((turn) => !turn.finding && (!turn.rewrites || turn.status === "failed"))
           .map((turn, i, turns) => (
             <div key={turn.id} className="draft-turn">
               {turn.said && <p className="draft-mine">{turn.said}</p>}
@@ -474,8 +596,14 @@ function Talk({
         {saying !== null && last?.said !== saying && <p className="draft-mine">{saying}</p>}
         {working && here && (
           <p className="draft-working" role="status">
-            <AssistantMark size={18} working /> Writing it up…
+            <AssistantMark size={18} working />{" "}
+            {last?.progress && saying === null ? <Reading {...last.progress} /> : "Writing it up…"}
           </p>
+        )}
+        {draft.canRewrite && saying === null && (
+          <Button variant="secondary" className="draft-restyle" disabled={busy} onClick={onRewrite}>
+            {last?.rewrites ? "Try again" : "Write it into the template"}
+          </Button>
         )}
         <div ref={end} />
       </div>
@@ -522,6 +650,14 @@ function Talk({
     </section>
   );
 }
+
+/** How far through a document it is. A long one takes a few minutes. */
+const Reading = ({ done, of }: { done: number; of: number }) => (
+  <span className="draft-reading">
+    Part {Math.min(done + 1, of)} of {of}
+    <progress max={of} value={done} aria-label="How much is written" />
+  </span>
+);
 
 const Bubble = ({ children }: { children: ReactNode }) => (
   <div className="draft-desk">
@@ -592,7 +728,17 @@ type Say = (
 ) => Promise<boolean>;
 
 /** The document. One that came as a file shows its gaps first, and the rest when it's asked for. */
-function Sections({ draft, busy, onWrite }: { draft: Draft; busy: boolean; onWrite: Say }) {
+function Sections({
+  draft,
+  drafts,
+  busy,
+  onWrite,
+}: {
+  draft: Draft;
+  drafts: PageProps["api"]["drafts"];
+  busy: boolean;
+  onWrite: Say;
+}) {
   const [whole, setWhole] = useState(false);
   const inFile = draft.sections.filter((each) => each.state === "in-document");
   const shown =
@@ -620,6 +766,7 @@ function Sections({ draft, busy, onWrite }: { draft: Draft; busy: boolean; onWri
         <Section
           key={`${each.id} ${each.text ?? ""}`}
           section={each}
+          original={() => drafts.original(draft.id, { section: each.id })}
           picture={each.id === "diagram" && draft.pictures}
           busy={busy}
           onWrite={onWrite}
@@ -638,17 +785,21 @@ const STATE = {
 
 function Section({
   section,
+  original,
   picture,
   busy,
   onWrite,
 }: {
   section: DraftSection;
+  /** Their own words, before Desk's. */
+  original: () => Promise<Original>;
   /** The diagram could be a picture in one of the files. */
   picture: boolean;
   busy: boolean;
   onWrite: Say;
 }) {
-  const { id, heading, guide, state, text, from, by, needed } = section;
+  const { id, heading, guide, state, text, from, by, needed, was } = section;
+  const [comparing, setComparing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [words, setWords] = useState(text ?? "");
   const Icon = state === "to-check" ? CircleAlert : Check;
@@ -670,13 +821,35 @@ function Section({
     </Button>
   );
   return (
-    <article className={`draft-section ${LOOK[state]}`} aria-labelledby={`draft-${id}`}>
+    <article
+      id={`section-${id}`}
+      className={`draft-section ${LOOK[state]}`}
+      aria-labelledby={`draft-${id}`}
+    >
       <header>
         <h2 id={`draft-${id}`}>{heading}</h2>
         <span className={state === "empty" ? "visually-hidden" : "draft-state"}>
           {state !== "empty" && <Icon size={14} strokeWidth={2.25} aria-hidden="true" />}
-          {STATE[state]}
+          {state === "done" && was && by === "desk"
+            ? was.reworded
+              ? "Reworded by Desk"
+              : id === "diagram"
+                ? "As you drew it"
+                : "Your words"
+            : STATE[state]}
         </span>
+        {state === "done" && was?.reworded && !editing && (
+          <LinkButton
+            className="draft-compare-open"
+            aria-expanded={comparing}
+            aria-label={`${comparing ? "Hide" : "See"} your words: ${heading}`}
+            onClick={() => {
+              setComparing(!comparing);
+            }}
+          >
+            {comparing ? "Hide your words" : "See your words"}
+          </LinkButton>
+        )}
         {state === "done" && !editing && (
           <LinkButton
             aria-label={`Change ${heading}`}
@@ -693,7 +866,7 @@ function Section({
           <Textarea
             aria-label={heading}
             rows={6}
-            maxLength={8000}
+            maxLength={60_000}
             value={words}
             onChange={(event) => {
               setWords(event.target.value);
@@ -721,7 +894,13 @@ function Section({
         </>
       ) : (
         <>
-          {text === null ? <p className="draft-guide">{guide}</p> : <Markdown text={text} drawn />}
+          {text === null ? (
+            <p className="draft-guide">{guide}</p>
+          ) : comparing ? (
+            <Compare load={original} text={text} />
+          ) : (
+            <Markdown text={text} drawn />
+          )}
           {state === "to-check" && by === "desk" && from && (
             <p className="draft-from">
               <Quote size={13} strokeWidth={2} aria-hidden="true" />

@@ -8,5 +8,11 @@
   },
   "finding-fixer": {
     "1.0.0": "3709bfee75496a6e65305d2a6427f6261867d0d70e4e8e785c9a861fbe7f3024"
+  },
+  "design-sorter": {
+    "1.0.0": "0880b31bca8b00a80611b92815e0e568c76b623d6372f5b3bac6484c8b42a34a"
+  },
+  "design-rewriter": {
+    "1.0.0": "676ba5ca816828fabe0e70489929b49ac2f0e8b8e8a3451f3131e0164e9f50fb"
   }
 }

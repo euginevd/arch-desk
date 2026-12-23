@@ -14,6 +14,10 @@ const DraftSectionSchema = z.object({
   /** The person's own words Desk wrote it from. */
   from: z.string().nullable(),
   by: z.enum(["document", "desk", "person"]).nullable(),
+  /** How it came out of the document that was sent. */
+  was: z
+    .object({ under: z.array(z.string()), moved: z.boolean(), reworded: z.boolean() })
+    .nullable(),
 });
 export type DraftSection = z.infer<typeof DraftSectionSchema>;
 
@@ -55,6 +59,21 @@ const ToResolveSchema = z.object({
 });
 export type ToResolve = z.infer<typeof ToResolveSchema>;
 
+const LeftSchema = z.object({
+  at: z.number(),
+  /** The heading it was under. */
+  under: z.string().nullable(),
+  /** The start of it, when it's long. */
+  text: z.string(),
+  why: z.string(),
+  /** Nobody decided to leave it out, so it needs a look. */
+  look: z.boolean(),
+});
+export type Left = z.infer<typeof LeftSchema>;
+const OriginalSchema = z.array(z.object({ under: z.string().nullable(), text: z.string() }));
+/** What they sent in, for one part of the design. */
+export type Original = z.infer<typeof OriginalSchema>;
+
 const FoundSchema = z.object({
   id: z.string(),
   says: z.string(),
@@ -76,6 +95,9 @@ const DraftSchema = z.object({
   sections: z.array(DraftSectionSchema),
   resolve: z.array(ToResolveSchema),
   people: z.array(z.object({ id: z.string(), name: z.string() })),
+  /** What Desk did with the document that was sent, once it's in the template. */
+  rewrite: z.object({ template: z.string().nullable(), left: z.array(LeftSchema) }).nullable(),
+  canRewrite: z.boolean(),
   found: z.array(FoundSchema),
   turns: z.array(
     z.object({
@@ -87,6 +109,9 @@ const DraftSchema = z.object({
       wrote: z.array(z.string()),
       ask: z.string().nullable(),
       problem: z.string().nullable(),
+      /** It writes the whole document into the template. */
+      rewrites: z.boolean(),
+      progress: z.object({ done: z.number(), of: z.number() }).nullable(),
     }),
   ),
   next: z.string().nullable(),
@@ -184,8 +209,23 @@ export function createDrafts(call: Call) {
     answer: async (id: string, answer: string) => {
       await call(at("/asks", id), { method: "PUT", json: { answer } });
     },
+    rewrite: (id: string) => draft(at(BASE, id, "rewrite"), "POST", {}),
+    /** Their own words, for one section or one part that was left out. */
+    original: async (id: string, of: { section: string } | { left: number }) =>
+      OriginalSchema.parse(
+        await call(
+          "section" in of
+            ? at(BASE, id, "original", of.section)
+            : at(BASE, id, "left", String(of.left)),
+        ),
+      ),
+    putBack: (id: string, left: number, section: string) =>
+      draft(at(BASE, id, "left", String(left)), "PUT", { section }),
+    /** They've said it's correct. Nothing goes without that. */
     send: async (id: string) =>
-      ReceivedSchema.parse(await call(at(BASE, id, "send"), { method: "POST" })),
+      ReceivedSchema.parse(
+        await call(at(BASE, id, "send"), { method: "POST", json: { correct: true } }),
+      ),
     remove: async (id: string) => {
       await call(at(BASE, id), { method: "DELETE" });
     },

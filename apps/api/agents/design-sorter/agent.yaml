@@ -1,0 +1,13 @@
+name: design-sorter
+version: 1.0.0
+model: claude-haiku-5-5
+thinking: low
+tools: []
+reads:
+  - sections
+  - pieces
+limits:
+  steps: 4
+  outputTokens: 12000
+  totalTokens: 200000
+  minutes: 3

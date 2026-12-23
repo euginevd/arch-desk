@@ -18,7 +18,7 @@ export function nameFrom(file: File | undefined): string {
     .replace(/\.[^.]*$/, "")
     .replace(/[-_\s]+/g, " ")
     .replace(/^(sd|sad|solution design|solution architecture)( document)?\b/i, "")
-    .replace(/\b(v\d+(\.\d+)*|final|draft|copy)$/i, "")
+    .replace(/\b(hld|sad|v\d+(\.\d+)*|final|draft|copy)$/i, "")
     .trim();
   return /^(|design|readme|summary|diagram|index|document|template)$/i.test(words)
     ? ""

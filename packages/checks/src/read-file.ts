@@ -34,6 +34,12 @@ const decode = (bytes: Uint8Array, name: string) => {
   }
 };
 
+/** How long a document is, and the most that fits. A page of a design is about 3,000 characters. */
+export function tooLong(what: string, length: number): string {
+  const pages = (of: number) => String(Math.round(of / 3000));
+  return `${what} is about ${pages(length)} pages long, and the most is about ${pages(DESIGN_LIMITS.text)}. Leave out what isn't about the design, such as test results or minutes, and send it again.`;
+}
+
 export function readDesignFile(name: string, bytes: Uint8Array): DesignFile {
   checkFile(name, bytes);
   const found = read(name, bytes);
@@ -43,9 +49,7 @@ export function readDesignFile(name: string, bytes: Uint8Array): DesignFile {
     text: found.text.replaceAll("\0", "").replace(/\p{Surrogate}/gu, "\ufffd"),
   };
   if (file.text.length > DESIGN_LIMITS.text) {
-    throw new Unreadable(
-      `${name} is too long to review as one design. Send only the design itself.`,
-    );
+    throw new Unreadable(tooLong(name, file.text.length));
   }
   return file;
 }

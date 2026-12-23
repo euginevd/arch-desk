@@ -552,6 +552,23 @@ export const templateText = (template: Template): string =>
     ),
   ].join("\n\n") + "\n";
 
+/**
+ * A finished document in this template: its title, which template it follows, the table under the
+ * title and its sections. Word shows the first three at the top and foot of every page.
+ */
+export const documentIn = (
+  template: Template,
+  name: string,
+  details: readonly (readonly [string, string])[],
+  body: string,
+): string =>
+  [
+    `# ${template.name}: ${name}`,
+    templateMark(template),
+    factsWith(details.map(([label, value]) => [label, value.replace(/\s*\|\s*|\s*\n\s*/g, " ")])),
+    body.trim(),
+  ].join("\n\n") + "\n";
+
 /** The same template with instructions in front, to paste into any AI tool. */
 export const templatePrompt = (template: Template): string =>
   `Help me write a ${template.name.toLowerCase()}. The template is below.
