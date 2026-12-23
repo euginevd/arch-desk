@@ -34,12 +34,14 @@ async function dump(): Promise<string> {
   const tables = await pg?.query<{ name: string }>(
     "SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public'",
   );
-  const all = await Promise.all(
-    (tables?.rows ?? []).map(({ name }) =>
-      pg?.query<{ row: string }>(`SELECT row_to_json(t)::text AS row FROM ${name} t`),
-    ),
-  );
-  return all.flatMap((each) => each?.rows.map(({ row }) => row) ?? []).join("\n");
+  const all: string[] = [];
+  for (const { name } of tables?.rows ?? []) {
+    const found = await pg?.query<{ row: string }>(
+      `SELECT row_to_json(t)::text AS row FROM ${name} t`,
+    );
+    all.push(...(found?.rows ?? []).map(({ row }) => row));
+  }
+  return all.join("\n");
 }
 
 describe("a sealed value", () => {

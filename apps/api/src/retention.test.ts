@@ -206,14 +206,17 @@ describe("once a design's text has gone", () => {
     await retention(db).set(ORG, 30, "p-jordan");
     await after(31);
     const shown = await page(id);
-    expect(shown.asking).toMatchObject({ open: false, says: expect.stringContaining("deleted") });
+    expect(shown.asking).toMatchObject({
+      open: false,
+      says: expect.stringContaining("deleted") as unknown,
+    });
     const miss = await app.call("p-alex", "POST", `/reviews/${shown.review?.id ?? ""}/misses`, {
       ...{ rule: null, level: "low", agent: "security-architect", title: "A", where: "Data" },
       ...{ quote: "the customer's name to a model", why: "B", fix: null },
     });
     expect(miss).toMatchObject({
       status: 409,
-      body: { error: expect.stringContaining("deleted") },
+      body: { error: expect.stringContaining("deleted") as unknown },
     });
     const signed = await app.call<Decision[]>("p-sam", "GET", "/decisions");
     expect(signed.body).toHaveLength(1);

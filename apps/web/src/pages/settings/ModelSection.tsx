@@ -6,6 +6,7 @@ import { useChange, useLoaded } from "../../use-loaded";
 import { day, when } from "../../when";
 import { BudgetPanel } from "./BudgetPanel";
 import { ModelRow } from "./ModelRow";
+import { ProviderPanel } from "./ProviderPanel";
 import { TestDialog } from "./TestDialog";
 import { TestProgress } from "./TestProgress";
 import { usePoll } from "./use-poll";
@@ -44,10 +45,27 @@ export function ModelSection({ api, me }: PageProps) {
   if (loadError) return <ErrorNotice>{loadError}</ErrorNotice>;
   if (!data) return <Loading>Loading the models…</Loading>;
   const { inUse, models } = data;
+  const provider = (needed: boolean) =>
+    data.providers
+      .filter((each) => each.needed === needed)
+      .map((each) => (
+        <ProviderPanel
+          key={each.id}
+          provider={each}
+          onConfirm={
+            can("models.choose")
+              ? async () => {
+                  set(await api.models.confirmProvider(each));
+                }
+              : null
+          }
+        />
+      ));
   const price = models.find((model) => model.price)?.price;
 
   return (
     <>
+      {provider(true)}
       {inUse.message && (
         <Notice tone="warn">
           {inUse.message}
@@ -108,6 +126,7 @@ export function ModelSection({ api, me }: PageProps) {
           inUse.chosenAt &&
           ` ${inUse.chosenBy} chose the one in use (${when(inUse.chosenAt)}).`}
       </p>
+      {provider(false)}
       <BudgetPanel
         budget={budget.data}
         error={budget.error}

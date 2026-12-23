@@ -171,6 +171,8 @@ export const DesignPageSchema = z.object({
     }),
   ]),
   sections: z.array(SectionSchema),
+  /** Set once this version's words were deleted, as the organisation asks. */
+  textDeleted: z.object({ at: z.string(), sha256: z.string() }).nullable(),
   versions: z.array(
     z.object({
       version: z.number(),

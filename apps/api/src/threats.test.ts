@@ -355,7 +355,10 @@ describe("the wrong person signs", () => {
       ["GET", `/decisions/${decision}/pack`],
     ] as const) {
       const there = await app.as("p-ana", method, path, body);
-      const made = path.replace(/[DR]-\d+/g, (each) => `${each.slice(0, 2)}9999`);
+      const made = path
+        .replace(id, "D-9999")
+        .replace(decision, "DR-9999")
+        .replace(review, "00000000-0000-4000-8000-000000000000");
       expect(made).not.toBe(path);
       const missing = await app.as("p-ana", method, made, body);
       expect([path, there.status]).toEqual([
@@ -623,8 +626,8 @@ describe("what the log holds", () => {
       db,
       handlers: {
         [DESIGN_REVIEW]: {
+          ...designReview({ modelsFor: failing }),
           run: failing,
-          failed: designReview({ modelsFor: failing }).failed,
         },
         [DESK_QUESTION]: deskAnswerer({ modelFor: () => playing(failing) }),
       },

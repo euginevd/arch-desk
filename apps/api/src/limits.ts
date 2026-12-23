@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { isIP } from "node:net";
 import { getConnInfo } from "@hono/node-server/conninfo";
-import type { Context } from "hono";
 import type { Db } from "./db.ts";
 
 // How much one person, and everyone together, can ask for in a while. The counts are in the
@@ -90,7 +89,10 @@ export const forgetOld = (db: Db) =>
   db.query("DELETE FROM limit_counts WHERE started_at < now() - interval '1 day'");
 
 /** The caller's address. Only our own proxies are believed, and each adds one at the end. */
-export function callerAddress(c: Context, proxies: number): string {
+export function callerAddress(
+  c: { req: { header(name: string): string | undefined } },
+  proxies: number,
+): string {
   if (proxies > 0) {
     const passed = (c.req.header("X-Forwarded-For") ?? "").split(",").map((each) => each.trim());
     const found = passed.at(-proxies);

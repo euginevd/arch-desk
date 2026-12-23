@@ -1,5 +1,5 @@
 import { DESIGN_LIMITS, Unreadable } from "@arch-desk/checks";
-import { Hono } from "hono";
+import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
@@ -58,7 +58,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
 
   // Every body has a limit, on every route, signed in or not. Designs, and files saved from a coding
   // agent, can be bigger. A picture for a logo has a smaller one (settings-routes.ts).
-  const limit = (maxSize: number, error: string) =>
+  const limit = (maxSize: number, error: string): MiddlewareHandler<WorkEnv> =>
     bodyLimit({ maxSize, onError: (c) => c.json({ error }, 413) });
   const designFiles = limit(DESIGN_LIMITS.bytes, "That's too big. Send 10 MB at most.");
   const saved = limit(SAVED_REVIEW_BYTES, "That's too big for a saved review. The most is 5 MB.");
