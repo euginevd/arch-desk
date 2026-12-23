@@ -7,20 +7,20 @@ export const PORTALS = {
     name: "Requester portal",
     /** Where it opens. */
     page: "requester",
-    line: "Send in a design and see where it's up to.",
+    line: "Submit your design and follow its review through to a decision.",
     /** Who signs in with one click in a demo, one person each (apps/api/src/accounts.ts). */
     demo: ["project-team"],
   },
   architect: {
     name: "Architect portal",
     page: "home",
-    line: "Five AI architects do the checking. You decide.",
+    line: "Five AI architecture reviewers assess the design. You make the decision.",
     demo: ["named-architect"],
   },
   admin: {
     name: "Admin portal",
     page: "overview",
-    line: "See what each agent does, how well it scores and what it costs.",
+    line: "See how each reviewer performs, what it costs and how it is governed.",
     demo: ["administrator"],
   },
 } as const;

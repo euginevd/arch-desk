@@ -1,18 +1,54 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TEAMS } from "../teams";
 import { JourneyScene } from "./JourneyScene";
 import { ModelScene } from "./ModelScene";
 import { ReviewScene } from "./ReviewScene";
+import { REVIEWERS } from "./scene";
 
 const SCENES = [
-  { Scene: JourneyScene, first: "Sam sends in a design", last: "Alex signs it off" },
-  { Scene: ReviewScene, first: "A design comes in", last: "Alex signs it" },
-  { Scene: ModelScene, first: "Jordan checks model A", last: "Jordan switches to model B" },
+  {
+    Scene: JourneyScene,
+    first: "Sam submits a solution design",
+    last: "Decision signed. Sam can go ahead.",
+    steps: 9,
+  },
+  {
+    Scene: ReviewScene,
+    first: "A design arrives for review",
+    last: "Decision made and signed by Alex",
+    steps: 8,
+  },
+  {
+    Scene: ModelScene,
+    first: "Jordan opens the evaluation scores",
+    last: "AI model B is in use",
+    steps: 8,
+  },
 ];
-const reducedMotion = (matches: boolean) => {
-  vi.stubGlobal("matchMedia", () => ({ matches }));
-};
+/** The setting, and a way to change it while the page is open. */
+function reducedMotion(matches: boolean) {
+  const setting = Object.assign(new EventTarget(), { matches });
+  vi.stubGlobal("matchMedia", () => setting);
+  return (next: boolean) => {
+    setting.matches = next;
+    setting.dispatchEvent(new Event("change"));
+  };
+}
+/** A clock the test moves by hand. */
+function clock() {
+  vi.spyOn(performance, "now").mockReturnValue(0);
+  let draw: FrameRequestCallback = () => undefined;
+  vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback) => {
+    draw = next;
+    return 1;
+  });
+  vi.stubGlobal("cancelAnimationFrame", vi.fn());
+  return (at: number) => {
+    act(() => {
+      draw(at);
+    });
+  };
+}
 const says = (box: HTMLElement) => box.querySelector(".scene-says")?.textContent;
 
 afterEach(() => {
@@ -20,7 +56,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe.each(SCENES)("$last", ({ Scene, first, last }) => {
+describe.each(SCENES)("$last", ({ Scene, first, last, steps }) => {
   it("holds its last moment with reduced motion: all lit, with a green tick", () => {
     reducedMotion(true);
     const frames = vi.spyOn(globalThis, "requestAnimationFrame");
@@ -32,33 +68,75 @@ describe.each(SCENES)("$last", ({ Scene, first, last }) => {
     expect(frames).not.toHaveBeenCalled();
   });
 
-  it("names the five architects that are built, and nobody else, and is only a picture", () => {
+  it("names the five reviewers in the same order, and is only a picture", () => {
     reducedMotion(true);
     const { container } = render(<Scene />);
     const names = [...container.querySelectorAll(".journey-agent")].map((each) => each.textContent);
-    expect(names.toSorted()).toEqual(TEAMS.architecture.agents.map(([, name]) => name).toSorted());
+    expect(names).toEqual(REVIEWERS.map(([, name]) => name));
     expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
   });
 
   it("tells the story in order, then starts again", () => {
     reducedMotion(false);
-    vi.spyOn(performance, "now").mockReturnValue(0);
-    let draw: FrameRequestCallback = () => undefined;
-    vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback) => {
-      draw = next;
-      return 1;
-    });
-    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    const draw = clock();
     const { container } = render(<Scene />);
     const heard = [says(container)];
-    for (let at = 0; at < 16_700; at += 250) {
-      act(() => {
-        draw(at);
-      });
+    for (let at = 0; at < 22_000 && heard.length <= steps; at += 250) {
+      draw(at);
       const now = says(container);
       if (now !== heard.at(-1)) heard.push(now);
     }
-    expect(heard).toHaveLength(7);
-    expect([heard[0], heard[5], heard[6]]).toEqual([first, last, first]);
+    expect(heard).toHaveLength(steps + 1);
+    expect([heard[0], heard.at(-2), heard.at(-1)]).toEqual([first, last, first]);
   });
+
+  it("shows nothing as signed or done before the story says so", () => {
+    reducedMotion(false);
+    const draw = clock();
+    const { container } = render(<Scene />);
+    for (let at = 0; at < 22_000; at += 100) {
+      draw(at);
+      const ticks = container.querySelectorAll(".journey-mark.signed").length;
+      expect(ticks).toBe(says(container) === last ? 1 : 0);
+      if (says(container) === first) {
+        expect(container.querySelector(".lit, .asks, .low, .now, .done")).toBeNull();
+      }
+    }
+  });
+
+  it("stops when someone asks for less motion while it's playing", () => {
+    const change = reducedMotion(false);
+    clock()(2000);
+    const { container } = render(<Scene />);
+    expect(says(container)).toBe(first);
+    act(() => {
+      change(true);
+    });
+    expect(says(container)).toBe(last);
+  });
+});
+
+it("only marks the reviewer that's below the quality threshold, once its score is in", () => {
+  reducedMotion(false);
+  const draw = clock();
+  const { container } = render(<ModelScene />);
+  const asks = () => [...container.querySelectorAll(".asks")].map((each) => each.textContent);
+  draw(3500);
+  expect(asks()).toEqual([]);
+  draw(8000);
+  expect(asks()).toEqual(["Solution reviewer"]);
+  expect(says(container)).toBe("Solution reviewer is below the quality threshold");
+});
+
+it("leaves all three choices open until Alex picks one", () => {
+  reducedMotion(false);
+  const draw = clock();
+  const { container } = render(<ReviewScene />);
+  const picked = () =>
+    [...container.querySelectorAll(".scene-step:not(.waiting)")].map((each) => each.textContent);
+  draw(12_500);
+  expect(says(container)).toBe("Review complete. Decision required.");
+  expect(picked()).toEqual([]);
+  draw(14_500);
+  expect(picked()).toEqual(["Sign with conditions"]);
 });
