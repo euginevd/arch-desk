@@ -1,37 +1,137 @@
-/* How long a named architect has left to answer: a bar of working days, and the words. */
+/* When an answer is due, and how long that leaves. */
 
-.time-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.due {
+  display: grid;
+  font-size: var(--text-control);
+}
+
+.due small {
   color: var(--ink-2);
   font-size: var(--text-label);
-  white-space: nowrap;
 }
 
-.time-bar {
-  display: flex;
-  gap: 3px;
-}
-
-.time-bar i {
-  width: 9px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--acc);
-}
-
-.time-left.late {
+.due-soon small {
   color: var(--bad);
 }
 
-.time-left.late i {
-  background: var(--bad);
+/* Rows with headings, on Home, Reviews and Decisions. The name is a link that covers its row. */
+.rows-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-control);
 }
 
-.time-bar .gone,
-.time-left.late .gone {
-  background: var(--soft-2);
+.rows-table th,
+.rows-table td {
+  padding: 9px 12px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.rows-table :is(th, td):first-child {
+  padding-left: 20px;
+}
+
+.rows-table :is(th, td):last-child {
+  padding-right: 20px;
+}
+
+.rows-table thead th {
+  padding-block: 8px;
+  border-block: 1px solid var(--line-2);
+  background: var(--soft);
+  color: var(--ink-2);
+  font-size: var(--text-label);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.rows-table tbody tr {
+  position: relative;
+  transition: background 0.15s;
+}
+
+.rows-table tbody tr + tr {
+  border-top: 1px solid var(--line-2);
+}
+
+.rows-table tbody tr:hover {
+  background: var(--bg-hover);
+}
+
+.rows-table tbody th {
+  font-weight: 400;
+}
+
+.rows-table td {
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.rows-table .badge {
+  white-space: nowrap;
+}
+
+.rows-table small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.row-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.row-link:focus-visible {
+  outline: none;
+}
+
+.row-link:focus-visible::after {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+
+/* A button in a row sits above the link that covers it. */
+.rows-table .button {
+  position: relative;
+  z-index: 1;
+}
+
+/* On a phone each row is a small block, and the headings go. */
+@media (max-width: 700px) {
+  .rows-table thead {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .rows-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 12px 20px;
+  }
+
+  .rows-table tbody :is(th, td),
+  .rows-table tbody :is(th, td):is(:first-child, :last-child) {
+    padding: 0;
+  }
+
+  .rows-table tbody th {
+    flex: 1 0 100%;
+  }
 }
 
 /* What a row is about: a title, and a quieter line under it. */
