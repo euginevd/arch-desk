@@ -5,8 +5,9 @@ import { asComment, FILL_IN } from "./guide.ts";
 // made-up project: agents that gather evidence for a bank's anti-money laundering alerts.
 //
 // None of a template's own words count as an answer: reading a file back takes them out (unfilled.ts).
-// In a Word file it knows them by their exact words, so a guide changed here is only taken out of the
-// files downloaded after the change.
+//
+// To change a template once people have it, copy it as it is into EARLIER, then change it here and
+// raise its version. Designs written in the old one are still checked against the old one.
 //
 // The solution design's first four headings are the four parts intake looks for. A smaller heading
 // can't have a name intake or the outline looks for, or it could stand in for an empty section.
@@ -30,7 +31,7 @@ export interface Template {
   about: string;
   /** What a file made from it is called, before the name of the work. */
   file: string;
-  /** Goes up when the words or headings change. It's in the file, so anyone can see which one it is. */
+  /** Goes up when the words or headings change. It's in the file, so a design says which it's in. */
   version: string;
   /** What the table under the title asks for, after the document's own version. */
   details: readonly string[];
@@ -518,8 +519,20 @@ export const TEMPLATES = [
 
 export type TemplateId = (typeof TEMPLATES)[number]["id"];
 
-export const templateById = (id: string): Template | undefined =>
-  TEMPLATES.find((each) => each.id === id);
+/** Versions that newer ones have replaced, kept as they were for the designs written in them. */
+const EARLIER: readonly Template[] = [];
+export const EVERY_VERSION: readonly Template[] = [...TEMPLATES, ...EARLIER];
+
+/** The newest version of a template, or the one asked for. */
+export const templateById = (id: string, version?: string): Template | undefined =>
+  EVERY_VERSION.find((each) => each.id === id && (!version || each.version === version));
+
+const MARK = /^<!--\s*Template:\s*(.+?) template v(\S+)\s*-->\s*$/m;
+/** The version a document says it was written in, or null when it doesn't say or there's no such one. */
+export function templateOf(text: string): Template | null {
+  const [, name, version] = MARK.exec(text) ?? [];
+  return EVERY_VERSION.find((each) => each.name === name && each.version === version) ?? null;
+}
 
 /** A template to fill in. */
 export const templateText = (template: Template): string =>

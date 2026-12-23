@@ -1,15 +1,22 @@
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
+  addedSince,
   covered,
+  EVERY_VERSION,
+  gapsAgainstOwn,
   intake,
   named,
+  outlineOf,
   readDesignFile,
   SECTION_IDS,
   sections,
   steering,
   TEMPLATES,
+  type Template,
   templateById,
+  templateMark,
+  templateOf,
   templateText,
   wordFile,
 } from "./index.ts";
@@ -88,6 +95,36 @@ describe("the templates", () => {
     const small = sections(blank).filter(({ level }) => level === 3);
     expect(small.length).toBeGreaterThan(0);
     for (const { heading } of small) expect(named(heading, names)).toBe(0);
+  });
+});
+
+describe("a template's versions", () => {
+  const older: Template = {
+    ...design,
+    version: "0.9",
+    sections: design.sections.filter(({ heading }) => heading !== "Cost"),
+  };
+
+  it("are written in a design, and found again", () => {
+    expect(templateOf(blank)).toBe(design);
+    expect(templateById(design.id, design.version)).toBe(design);
+    expect(templateOf("# Mine\n\n## Data\n\nNames.")).toBeNull();
+    expect(templateOf(templateText(older))).toBeNull();
+    expect(templateById(design.id, "0.9")).toBeUndefined();
+  });
+
+  it("have no two the same", () => {
+    const names = EVERY_VERSION.map(({ id, version }) => `${id} ${version}`);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it("decide what a design has to have, and what's new when it moves up", () => {
+    expect(outlineOf(older).map(({ id }) => id)).not.toContain("cost");
+    expect(outlineOf(design).map(({ id }) => id)).toEqual(SECTION_IDS);
+    expect(addedSince(older, design)).toEqual(["Cost"]);
+    expect(addedSince(design, design)).toEqual([]);
+    expect(gapsAgainstOwn(fill(blank))).toEqual([]);
+    expect(gapsAgainstOwn(`${templateMark(design)}\n\n## Summary\n\nIt pays.`)).toHaveLength(9);
   });
 });
 

@@ -1,5 +1,6 @@
 import { type Design, type Part, PARTS } from "@arch-desk/schemas";
 import { without } from "./scan.ts";
+import { withoutTemplate } from "./unfilled.ts";
 
 // Intake: does a design have the four things a review needs? It looks for a heading for each one
 // and something under it. Whether they're right is for the architects. No model is called.
@@ -129,9 +130,12 @@ const fits = (heading: string, part: Part): number =>
   named(heading, part === "diagram" ? ["diagram", "diagrams"] : [part]) ||
   named(heading, ALSO[part]) / 10;
 
-/** Headings with nothing under them but more headings don't count as an answer. */
+/**
+ * Headings with nothing under them but more headings don't count as an answer, and nor does what a
+ * template came with.
+ */
 export const hasWords = (body: string) =>
-  without(body, "<!--", "-->")
+  without(withoutTemplate(body), "<!--", "-->")
     .split(/\r?\n/)
     .some((line) => /[\p{L}\p{N}]/u.test(line) && !/^\s{0,3}#{1,6}\s/.test(line));
 

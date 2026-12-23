@@ -1,11 +1,11 @@
 import { asComment, noteForWord, noteIn } from "./guide.ts";
-import { TEMPLATES, templateText } from "./templates.ts";
+import { EVERY_VERSION, templateText } from "./templates.ts";
 
 // Takes out whatever a file still has of the template it started from: the notes, the tables nobody
 // filled and the smaller headings with nothing under them. What's left is what the person wrote, so
 // an empty section still counts as empty and no agent reads a guide as part of the design.
 
-const LINES = TEMPLATES.flatMap((template) => templateText(template).split("\n"));
+const LINES = EVERY_VERSION.flatMap((template) => templateText(template).split("\n"));
 const NOTES = LINES.flatMap((line) => noteIn(line) ?? []);
 
 /** Word changes quotes and dashes as people type, so those and spaces don't count. */
