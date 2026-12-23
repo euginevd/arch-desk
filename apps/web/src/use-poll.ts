@@ -6,9 +6,9 @@ export const POLL_MS = 6000;
 /**
  * Looks again every few seconds while `on` is true. It rests while the tab is hidden, and looks once
  * as soon as it's back. One that fails is left for the next. `look` has to stay the same between
- * renders.
+ * renders. `every` is for something that changes slowly.
  */
-export function usePoll(look: () => Promise<unknown>, on: boolean): void {
+export function usePoll(look: () => Promise<unknown>, on: boolean, every = POLL_MS): void {
   useEffect(() => {
     if (!on) return;
     let looking = false;
@@ -21,11 +21,11 @@ export function usePoll(look: () => Promise<unknown>, on: boolean): void {
           looking = false;
         });
     };
-    const timer = setInterval(again, POLL_MS);
+    const timer = setInterval(again, every);
     document.addEventListener("visibilitychange", again);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", again);
     };
-  }, [look, on]);
+  }, [look, on, every]);
 }

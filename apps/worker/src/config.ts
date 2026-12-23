@@ -1,4 +1,5 @@
 import { DEFAULT_BUDGETS } from "@arch-desk/assurance";
+import { REVIEW_LIMITS } from "@arch-desk/api/design-runner";
 import { DEFAULT_MODEL } from "@arch-desk/engine";
 import { z } from "zod";
 
@@ -19,7 +20,16 @@ const EnvSchema = z
     // Only when the key is scoped to a workspace.
     ANTHROPIC_WORKSPACE_ID: optional,
     REVIEW_MODEL: z.string().min(1).default(DEFAULT_MODEL),
-    // Input plus output tokens one review may use before it is stopped.
+    // The most one design's review may use before it stops and says why: input plus output tokens
+    // for all five architects, and minutes.
+    DESIGN_REVIEW_MAX_TOKENS: z.coerce.number().int().positive().default(REVIEW_LIMITS.tokens),
+    DESIGN_REVIEW_MAX_MINUTES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(1440)
+      .default(REVIEW_LIMITS.minutes),
+    // The same tokens for a phase of a go-live review.
     REVIEW_MAX_TOKENS: z.coerce.number().int().positive().default(DEFAULT_BUDGETS.maxTokens),
     // Reviews at once.
     WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(100).default(10),

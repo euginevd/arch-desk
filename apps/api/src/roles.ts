@@ -38,6 +38,7 @@ export const CAN = {
   "models.choose": ["administrator"],
   "models.test": ["administrator"],
   "models.budget": ["administrator"],
+  "alerts.handle": ["administrator"],
   "audit.read": ["risk_audit", "administrator"],
   // Go-live testing. Its routes answer only while Assurance Team is on.
   "testing.read": ["project_team", "named_architect"],

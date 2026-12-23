@@ -63,6 +63,13 @@ const REFUSED: Record<string, string> = {
   "provider-down": "the sign-in service didn't answer",
   setup: "single sign-on isn't set up right",
 };
+const ALERTS: Record<string, string> = {
+  queue: "reviews waiting too long",
+  review: "a review that didn't finish",
+  findings: "an agent that's wrong more than usual",
+  "sign-ins": "a jump in failed sign-ins",
+  budget: "the monthly AI budget",
+};
 const result = (d: Detail) => RESULTS[text(d.result)] ?? text(d.result);
 
 export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = {
@@ -118,6 +125,9 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
       : "Took away the monthly AI budget",
   "models.test": (d) => `Started an accuracy test of ${text(d.model)}`,
   "models.test-stop": (d) => `Stopped accuracy test ${short(d.test)}`,
+
+  // Alerts
+  "alert.handle": (d) => `Marked an alert as handled: ${ALERTS[text(d.kind)] ?? text(d.kind)}`,
 
   // Rules
   "rules.connect": (d) => `Connected the rules to ${text(d.repo)}, branch ${text(d.branch)}`,
@@ -215,6 +225,8 @@ export async function auditPage(
   db: Db,
   orgId: string,
   before: number | null,
+  /** Actions to leave out. */
+  without: readonly string[] = [],
 ): Promise<{ entries: AuditEntry[]; next: number | null }> {
   const { rows } = await db.query<{
     id: string | number;
@@ -225,11 +237,11 @@ export async function auditPage(
   }>(
     `SELECT l.id, l.at, p.name AS by, l.action, l.detail
        FROM audit_log l LEFT JOIN people p ON p.id = l.actor_id
-      WHERE ($2::bigint IS NULL OR l.id < $2::bigint)
+      WHERE ($2::bigint IS NULL OR l.id < $2::bigint) AND l.action <> ALL($4::text[])
         AND (l.org_id = $1 OR (l.org_id IS NULL AND EXISTS (
               SELECT 1 FROM person_roles r WHERE r.person_id = l.actor_id AND r.org_id = $1)))
       ORDER BY l.id DESC LIMIT $3`,
-    [orgId, before, AUDIT_PAGE + 1],
+    [orgId, before, AUDIT_PAGE + 1, without],
   );
   const page = rows.slice(0, AUDIT_PAGE);
   const names = await namesFor(

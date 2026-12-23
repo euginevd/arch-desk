@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
+import { failureOf, log } from "./log.ts";
 
 // The database, behind one small interface so the API runs on Postgres and the tests run on
 // an in-process Postgres (PGlite) with the same SQL. Every query is parameterised.
@@ -18,7 +19,7 @@ export function postgres(url: string): Db {
   // An idle connection the database dropped, as in a restart. The next query opens another, and
   // without this the process would stop.
   pool.on("error", (error) => {
-    console.error(`A database connection was lost: ${error.message}`);
+    log("database-connection-lost", failureOf(error));
   });
   const wrap = (client: pg.Pool | pg.PoolClient): Omit<Db, "transaction" | "close"> => ({
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller names its row type

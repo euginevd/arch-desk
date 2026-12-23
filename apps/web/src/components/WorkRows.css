@@ -47,6 +47,15 @@
   transition: background 0.15s;
 }
 
+button.work-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .work-row:hover,
 .work-row:focus-visible {
   background: var(--bg-hover);

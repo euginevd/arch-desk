@@ -84,6 +84,9 @@ const EnvSchema = z
       .default("arcvault-desk"),
     // Only for tests, or GitHub Enterprise.
     GITHUB_API_URL: optional.pipe(z.url().optional()),
+    // Lets the organisation's own monitoring read /metrics, as a bearer token. Without it there are
+    // no metrics to read.
+    METRICS_TOKEN: optional.pipe(key("METRICS_TOKEN").optional()),
     // Where uploaded designs are kept.
     FILES_DIR: z.string().min(1).default("data/files"),
     // Session cookies are Secure everywhere but plain-http localhost.
@@ -112,6 +115,13 @@ const EnvSchema = z
     message: "ENDPOINT_KEY must differ from SESSION_KEY",
     path: ["ENDPOINT_KEY"],
   })
+  .refine(
+    (env) => !env.METRICS_TOKEN || ![env.SESSION_KEY, env.ENDPOINT_KEY].includes(env.METRICS_TOKEN),
+    {
+      message: "METRICS_TOKEN must differ from SESSION_KEY and ENDPOINT_KEY",
+      path: ["METRICS_TOKEN"],
+    },
+  )
   .refine((env) => env.COOKIE_SECURE || env.ENVIRONMENT === "local", {
     message: "COOKIE_SECURE=false is only allowed when ENVIRONMENT=local",
     path: ["COOKIE_SECURE"],

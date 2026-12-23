@@ -1,6 +1,8 @@
 import type { Json, StepStore } from "@arch-desk/engine";
 import { heldByBudget } from "./budget.ts";
 import type { Db } from "./db.ts";
+import { traceFromId } from "./log.ts";
+import { beat } from "./uptime.ts";
 
 // The engine's queue. The server adds jobs and workers claim them, each with a lease. Everything a
 // worker writes goes through its lease: once another worker has the job, the first can't save a
@@ -21,7 +23,12 @@ export interface Job {
   crashes: number;
   worker: string | null;
   error: string | null;
+  /** The id that follows a design through every log line. */
+  traceId: string | null;
   createdAt: string;
+  /** When it last joined the queue. */
+  queuedAt: string;
+  /** When it was first claimed, or first claimed since someone told it to carry on. */
   startedAt: string | null;
   finishedAt: string | null;
 }
@@ -37,6 +44,8 @@ export interface JobEnd {
   status: "done" | "stopped" | "failed";
   /** Why it stopped or failed, in plain words. */
   error?: string;
+  /** It reached a limit, which an administrator hears about. A failure always counts. */
+  trouble?: "limit" | "failed" | undefined;
 }
 
 /** Another worker has the job, or it was stopped. This one's work no longer counts. */
@@ -61,7 +70,9 @@ interface JobRow {
   crashes: number;
   worker: string | null;
   error: string | null;
+  trace_id: string | null;
   created_at: Date;
+  queued_at: Date;
   started_at: Date | null;
   finished_at: Date | null;
 }
@@ -78,7 +89,9 @@ const toJob = (row: JobRow): Job => ({
   crashes: row.crashes,
   worker: row.worker,
   error: row.error,
+  traceId: row.trace_id,
   createdAt: new Date(row.created_at).toISOString(),
+  queuedAt: new Date(row.queued_at).toISOString(),
   startedAt: iso(row.started_at),
   finishedAt: iso(row.finished_at),
 });
@@ -87,14 +100,17 @@ const toJob = (row: JobRow): Job => ({
 const HELD = "id = $1 AND worker = $2 AND attempts = $3 AND status = 'running'";
 const held = (lease: Lease) => [lease.id, lease.worker, lease.attempt];
 
-/** Adds a job. Refused by the database while the same work is already queued or running. */
+/**
+ * Adds a job. Refused by the database while the same work is already queued or running. Work on a
+ * design carries the design's trace. Anything else is followed by its own id.
+ */
 export async function enqueue(
   db: Db,
-  job: { orgId: string; kind: string; ref: string },
+  job: { orgId: string; kind: string; ref: string; traceId?: string | undefined },
 ): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
-    "INSERT INTO jobs (org_id, kind, ref) VALUES ($1, $2, $3) RETURNING id",
-    [job.orgId, job.kind, job.ref],
+    "INSERT INTO jobs (org_id, kind, ref, trace_id) VALUES ($1, $2, $3, $4) RETURNING id",
+    [job.orgId, job.kind, job.ref, job.traceId ?? traceFromId(job.ref)],
   );
   if (!rows[0]) throw new Error("The job wasn't saved");
   return rows[0].id;
@@ -163,7 +179,9 @@ export async function requeueExpired(
           : null;
       const { rows: changed } = await tx.query<JobRow>(
         `UPDATE jobs SET status = $2, crashes = $3, error = $4, lease_until = NULL,
-                finished_at = CASE WHEN $4::text IS NULL THEN NULL ELSE now() END
+                finished_at = CASE WHEN $4::text IS NULL THEN NULL ELSE now() END,
+                trouble = CASE WHEN $4::text IS NULL THEN NULL ELSE 'failed' END,
+                queued_at = CASE WHEN $4::text IS NULL THEN now() ELSE queued_at END
           WHERE id = $1 RETURNING *`,
         [row.id, reason ? "failed" : "queued", crashes, reason],
       );
@@ -179,7 +197,8 @@ export async function requeueExpired(
 /** Hands a job back unfinished, for the next worker. Not a crash, so it doesn't count as one. */
 export async function release(db: Db, lease: Lease): Promise<void> {
   await db.query(
-    `UPDATE jobs SET status = 'queued', worker = NULL, lease_until = NULL WHERE ${HELD}`,
+    `UPDATE jobs SET status = 'queued', worker = NULL, lease_until = NULL, queued_at = now()
+      WHERE ${HELD}`,
     held(lease),
   );
 }
@@ -193,9 +212,15 @@ export async function finish(
 ): Promise<void> {
   await db.transaction(async (tx) => {
     const { rows } = await tx.query(
-      `UPDATE jobs SET status = $4, error = $5, lease_until = NULL, finished_at = now()
+      `UPDATE jobs SET status = $4, error = $5, trouble = $6, lease_until = NULL,
+              finished_at = now()
         WHERE ${HELD} RETURNING id`,
-      [...held(lease), end.status, end.error ?? null],
+      [
+        ...held(lease),
+        end.status,
+        end.error ?? null,
+        end.trouble ?? (end.status === "failed" ? "failed" : null),
+      ],
     );
     if (!rows.length) throw new LeaseLost();
     await also?.(tx);
@@ -222,10 +247,14 @@ export async function cancel(
   return rows.length > 0;
 }
 
-/** Queues a stopped or failed job again. It keeps its saved steps, so it carries on from them. */
+/**
+ * Queues a stopped or failed job again. It keeps its saved steps, so it carries on from them. Its
+ * limits start again, because a person said to go on.
+ */
 export async function resume(db: Db, id: string): Promise<boolean> {
   const { rows } = await db.query(
-    `UPDATE jobs SET status = 'queued', crashes = 0, error = NULL, worker = NULL, finished_at = NULL
+    `UPDATE jobs SET status = 'queued', crashes = 0, error = NULL, trouble = NULL, worker = NULL,
+            queued_at = now(), started_at = NULL, finished_at = NULL
       WHERE id = $1 AND status IN ('stopped', 'failed') RETURNING id`,
     [id],
   );
@@ -278,6 +307,7 @@ export async function checkIn(db: Db, worker: { id: string; hasModel: boolean })
   );
   // A worker that died never checks out, so its row is cleared here.
   await db.query("DELETE FROM engine_status WHERE seen_at < now() - interval '1 day'");
+  await beat(db, "engine");
 }
 
 export async function checkOut(db: Db, worker: string): Promise<void> {

@@ -62,6 +62,20 @@ export async function saveUsage(
   );
 }
 
+/** Input plus output tokens that one piece of work has used since then. */
+export async function usedSince(
+  db: Db,
+  work: { kind: string; ref: string },
+  since: string | null,
+): Promise<number> {
+  const { rows } = await db.query<{ tokens: number }>(
+    `SELECT COALESCE(sum(input_tokens + output_tokens), 0)::float8 AS tokens FROM model_usage
+      WHERE kind = $1 AND ref = $2 AND at >= $3::timestamptz`,
+    [work.kind, work.ref, since],
+  );
+  return rows[0]?.tokens ?? 0;
+}
+
 export interface Budget {
   /** US dollars a month, or null for no limit. */
   monthlyUsd: number | null;
@@ -87,27 +101,26 @@ const money = (usd: number) =>
   `US$${usd.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export async function budgetOf(db: Db, orgId: string): Promise<Budget> {
-  const [{ rows: limits }, { rows: kinds }, { rows: months }] = await Promise.all([
-    db.query<{ usd: number; set_by: string; set_at: Date }>(
-      `SELECT b.monthly_usd::float8 AS usd, p.name AS set_by, b.set_at
+  // One after another, so it can run inside a transaction too.
+  const { rows: limits } = await db.query<{ usd: number; set_by: string; set_at: Date }>(
+    `SELECT b.monthly_usd::float8 AS usd, p.name AS set_by, b.set_at
          FROM model_budgets b JOIN people p ON p.id = b.set_by WHERE b.org_id = $1`,
-      [orgId],
-    ),
-    db.query<{ kind: string; usd: number; unpriced: number }>(
-      `SELECT kind, COALESCE(sum(cost_usd), 0)::float8 AS usd,
+    [orgId],
+  );
+  const { rows: kinds } = await db.query<{ kind: string; usd: number; unpriced: number }>(
+    `SELECT kind, COALESCE(sum(cost_usd), 0)::float8 AS usd,
               COALESCE(sum(input_tokens + output_tokens) FILTER (WHERE cost_usd IS NULL), 0)::float8
                 AS unpriced
          FROM model_usage WHERE org_id = $1 AND at >= ${MONTH_START} GROUP BY kind ORDER BY kind`,
-      [orgId],
-    ),
-    db.query<{ from: Date; until: Date; waiting: number }>(
-      `SELECT ${MONTH_START} AS from,
+    [orgId],
+  );
+  const { rows: months } = await db.query<{ from: Date; until: Date; waiting: number }>(
+    `SELECT ${MONTH_START} AS from,
               date_trunc('month', ${MONTH_START} + interval '32 days', 'UTC') AS until,
               (SELECT count(*)::int FROM jobs j
                 WHERE j.org_id = $1 AND j.status = 'queued' AND ${heldByBudget("j")}) AS waiting`,
-      [orgId],
-    ),
-  ]);
+    [orgId],
+  );
   const limit = limits[0];
   const month = months[0];
   if (!month) throw new Error("The database gave no month");

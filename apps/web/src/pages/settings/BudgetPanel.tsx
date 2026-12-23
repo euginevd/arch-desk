@@ -20,6 +20,8 @@ const WORK: Record<string, string> = {
   "design-review": "Design reviews",
   "go-live-review": "Go-live testing",
   "model-test": "Model tests",
+  "finding-question": "Questions about findings",
+  "desk-question": "Ask the desk",
 };
 const TONE = { none: "accent", ok: "accent", near: "warn", reached: "bad" } as const;
 

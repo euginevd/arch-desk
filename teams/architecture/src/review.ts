@@ -3,6 +3,7 @@ import {
   type AgentRun,
   type Json,
   type LanguageModel,
+  type Refusal,
   runAgent,
   runWorkflow,
   type StepContext,
@@ -89,7 +90,14 @@ export interface ReviewOptions {
 export type ReviewOutcome =
   | (Drafted & { status: "drafted"; briefs: Brief[]; tasks: Task[] })
   /** An agent failed twice. No draft is written, and nothing is guessed to fill the gap. */
-  | { status: "stopped"; gaps: string[]; briefs: Brief[]; tasks: Task[] }
+  | {
+      status: "stopped";
+      gaps: string[];
+      /** An agent reached one of its own limits, rather than failing some other way. */
+      atLimit: boolean;
+      briefs: Brief[];
+      tasks: Task[];
+    }
   /** The caller stopped it. */
   | { status: "interrupted" };
 
@@ -101,6 +109,7 @@ interface Saved<T> {
   at: string;
 }
 
+const LIMITS: readonly Refusal[] = ["step-limit", "output-limit", "token-limit", "time-limit"];
 const PLAN = "plan";
 const JOIN = "join";
 const agentOf = (step: string) =>
@@ -180,6 +189,8 @@ export async function reviewDesign(
 
   /** What each step came back with in this run. It counts once it's saved. */
   const fresh = new Map<string, Json>();
+  /** Why each step's last try gave no answer. */
+  const refused = new Map<string, Refusal>();
   /** A step that runs one agent. A refusal is a failure, so the step is tried once more. */
   const step = <T>(
     name: string,
@@ -193,7 +204,10 @@ export async function reviewDesign(
       opts.onRun?.(name, done);
       const used = (tasks.get(name)?.tokens ?? 0) + done.tokens.total;
       change(name, { tokens: used, model: done.model, agent: done.agent });
-      if (!done.ok) throw new Error(done.problem);
+      if (!done.ok) {
+        refused.set(name, done.refusal);
+        throw new Error(done.problem);
+      }
       const saved: Saved<T> = {
         answer: done.answer,
         agent: done.agent,
@@ -286,7 +300,11 @@ export async function reviewDesign(
       const doing = WHAT[name];
       return `The ${agentOf(name).name.replace("-", " ")} failed twice${doing ? ` while ${doing}` : ""}. ${reason}`;
     });
-    return { status: "stopped", gaps, briefs, tasks: [...tasks.values()] };
+    const atLimit = outcome.gaps.some(({ step: name }) => {
+      const refusal = refused.get(name);
+      return refusal !== undefined && LIMITS.includes(refusal);
+    });
+    return { status: "stopped", gaps, atLimit, briefs, tasks: [...tasks.values()] };
   }
   const join = saved[JOIN] as unknown as Saved<Join>;
   return {

@@ -15,6 +15,7 @@ import { budgetOf } from "./budget.ts";
 import type { Db } from "./db.ts";
 import { DesignRefused, designs } from "./designs.ts";
 import { engineStatus, enqueue } from "./jobs.ts";
+import { traceOf } from "./log.ts";
 import type { JobHandler } from "./loop.ts";
 import { modelChoice } from "./model-choice.ts";
 import { modelTests } from "./model-tests.ts";
@@ -144,7 +145,8 @@ export function questions(db: Db) {
           [orgId, at.reviewId, at.findingId, input.about, input.question, agent, input.byId],
         );
         const id = saved[0]?.id ?? "";
-        await enqueue(tx, { orgId, kind: FINDING_QUESTION, ref: id });
+        const traceId = (await traceOf(tx, orgId, found[0].design_id))?.trace;
+        await enqueue(tx, { orgId, kind: FINDING_QUESTION, ref: id, traceId });
         await tx.query(
           "INSERT INTO audit_log (actor_id, org_id, action, detail) VALUES ($1, $2, 'finding.ask', $3::jsonb)",
           [

@@ -13,6 +13,7 @@
     "./desk-runner": "./src/desk-runner.ts",
     "./github": "./src/github.ts",
     "./jobs": "./src/jobs.ts",
+    "./log": "./src/log.ts",
     "./loop": "./src/loop.ts",
     "./budget": "./src/budget.ts",
     "./model-choice": "./src/model-choice.ts",

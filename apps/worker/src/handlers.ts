@@ -39,7 +39,13 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
       scored: (agent, model) => hasScore(agent, model, scores),
     });
   return {
-    [DESIGN_REVIEW]: designReview({ modelsFor }),
+    [DESIGN_REVIEW]: designReview({
+      modelsFor,
+      limits: {
+        tokens: config.DESIGN_REVIEW_MAX_TOKENS,
+        minutes: config.DESIGN_REVIEW_MAX_MINUTES,
+      },
+    }),
     [FINDING_QUESTION]: questionAnswerer({ modelsFor }),
     // The assistant stays on the model in its own file. A switch needs a score for each agent, and
     // the scores are the five architects'.
