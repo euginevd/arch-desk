@@ -129,7 +129,6 @@ try {
   );
   const design = rows[0]?.design_id ?? "";
   await noor.goto(`${WEB}/#/designs/${design}`);
-  await noor.getByRole("button", { name: /^Review (and sign|the draft)$/ }).click();
   await noor.getByRole("textbox", { name: "Your reasons" }).fill("It does its job.");
   const sign = noor.getByRole("button", { name: "Sign as Noor Haddad" });
   await sign.click();

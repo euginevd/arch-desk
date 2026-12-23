@@ -200,11 +200,19 @@ async function search(page: Page) {
   await page.getByRole("dialog", { name: "Search" }).waitFor();
   await axe(page, "search (laptop)");
 }
+/** The design that waits for a signature: the form, each tab, and one finding open beside it. */
 async function signingAndDesk(page: Page) {
   await page.goto(`${WEB}/#/designs/D-0006`);
-  await page.getByRole("button", { name: /^Review (and sign|the draft)$/ }).click();
+  await page.getByRole("textbox", { name: "Your reasons" }).waitFor();
+  const tabs = page.getByRole("main").getByRole("tab");
+  for (const tab of await tabs.all()) {
+    await tab.click();
+    await axe(page, `signing, ${await tab.innerText()} (laptop)`);
+  }
+  await tabs.first().click();
+  await page.getByRole("tabpanel").getByRole("button").first().click();
   await page.getByRole("dialog").waitFor();
-  await axe(page, "signing (laptop)");
+  await axe(page, "one finding (laptop)");
   await page.keyboard.press("Escape");
   await page.getByRole("dialog").waitFor({ state: "detached" });
   await page.getByRole("banner").first().getByRole("button", { name: /Desk/i }).click();
@@ -268,7 +276,12 @@ try {
       }
       await look(page, where);
     }
-    await person.over?.(page);
+    // What's missing is one more problem, so the ones found already are still listed.
+    await person.over?.(page).catch((caught: unknown) => {
+      problems.push(
+        `${person.name}: ${(caught as Error).message.split("\n").slice(0, 4).join(" ")}`,
+      );
+    });
     await context.close();
   }
 } finally {
