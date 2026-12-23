@@ -1,6 +1,6 @@
 # 0029. Keep the menu to one-word names
 
-**Status:** agreed, 23 December 2026
+**Status:** agreed, 23 December 2026. The one-word names stay. [0046](0046-give-each-kind-of-person-a-portal.md) replaces the one menu
 
 ## Decision
 

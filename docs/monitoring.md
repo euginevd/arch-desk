@@ -4,9 +4,9 @@ What arch-desk watches while it runs, when it raises an alert, and what to do ab
 
 ## Alerts
 
-The server checks once a minute. A new alert shows on the administrator's Home under **Needs a look**, and writes one `alert-opened` line to the log. arch-desk sends no email or message. To be told elsewhere, point your own monitoring at the log or the [metrics](#metrics).
+The server checks once a minute. A new alert shows at the top of Overview, in the Admin portal, and writes one `alert-opened` line to the log. arch-desk sends no email or message. To be told elsewhere, point your own monitoring at the log or the [metrics](#metrics).
 
-An alert opens once, however many servers run. It closes by itself when its cause has gone. **Mark as handled** takes it off Home sooner, and it stays off until the cause has gone and come back.
+An alert opens once, however many servers run. It closes by itself when its cause has gone. **Mark as handled** takes it off sooner, and it stays off until the cause has gone and come back.
 
 | Alert | Opens when | What to do |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ An alert opens once, however many servers run. It closes by itself when its caus
 | A review failed, or stopped at a limit | It ended without a draft. The alert goes when someone carries on with it or sends a new version, or after 7 days | Ask an architect to open the design, read why and carry on. For a failure, search the log for the trace the alert shows |
 | An agent is wrong more than usual | In the last 30 days people marked at least 10 of its findings, at least 4 were wrong, and the wrong share is at least 15 points above usual | Ask the architects what it got wrong. Run the accuracy tests before you change its model or version |
 | Failed sign-ins have jumped | At least 10 failed in the last hour, and that's at least 3 times the usual hour | Look in the audit log for who and when. One person is often a lost passkey. Many at once may be someone trying to get in |
-| This month's AI budget is nearly used, or used up | 80% is spent. A second alert opens at 100%, when new reviews wait | Look at what used it in Settings, Monthly budget. Raise it, or wait for next month |
+| This month's AI budget is nearly used, or used up | 80% is spent. A second alert opens at 100%, when new reviews wait | Look at what used it in Settings, AI model. Raise it, or wait for next month |
 
 **Usual** for an agent is its wrong share in the 180 days before. With fewer than 20 marks in that time, it's 20%, the most the accuracy test allows. **Usual** for sign-ins is the hourly average of the week before.
 

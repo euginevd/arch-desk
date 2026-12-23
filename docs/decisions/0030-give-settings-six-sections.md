@@ -1,6 +1,6 @@
 # 0030. Give Settings six sections
 
-**Status:** agreed, 23 December 2026
+**Status:** agreed, 23 December 2026. [0046](0046-give-each-kind-of-person-a-portal.md) moves two of the six out: Rules connection to Standards, and Audit log to Audit
 
 ## Decision
 
