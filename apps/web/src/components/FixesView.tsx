@@ -9,7 +9,7 @@ import {
   type Tone,
 } from "@arch-desk/ui";
 import { type SubmitEvent, useState } from "react";
-import { ApiError, type Api, type Finding, type Proposal, type ReviewBody } from "../api";
+import { ApiError, type TestingApi, type Finding, type Proposal, type ReviewBody } from "../api";
 
 // Fix and Prevent (green team): the fixer's fix and guardrail for each confirmed finding. The
 // architect approves or rejects each one; nothing is applied until they approve. On a local
@@ -48,11 +48,11 @@ function Change({ text }: { text: string }) {
 }
 
 interface FixesViewProps {
-  api: Api;
+  api: TestingApi;
   reviewId: string;
   proposals: Proposal[];
   findings: Finding[];
-  /** The desk, before sign-off. */
+  /** A named architect, before sign-off. */
   canDecide: boolean;
   /** The fixer is drafting now. */
   drafting: boolean;

@@ -76,6 +76,22 @@ describe("Dialog", () => {
     );
   }
 
+  it("still closes on Escape when its button switched off and dropped the focus", async () => {
+    const user = userEvent.setup();
+    render(<Asks />);
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    act(() => {
+      (document.activeElement as HTMLElement).blur();
+    });
+    await user.tab();
+    expect(screen.getByRole("textbox", { name: "Why" })).toHaveFocus();
+    act(() => {
+      (document.activeElement as HTMLElement).blur();
+    });
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("starts on the marked control, keeps Tab inside, and goes back on Escape", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
@@ -333,5 +349,24 @@ describe("the parts together", () => {
     expect(document.querySelector(".meter rect")).toHaveAttribute("width", "75");
     // The CSP refuses inline styles.
     expect(document.querySelector("[style]")).toBeNull();
+  });
+});
+
+describe("the menu on a phone", () => {
+  it("scrolls sideways to the open page when it's out of sight", () => {
+    const scrollBy = vi.fn();
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      return this.tagName === "NAV" ? new DOMRect(0, 0, 300, 40) : new DOMRect(500, 0, 80, 40);
+    });
+    Element.prototype.scrollBy = scrollBy;
+    render(
+      <AppShell home="#/" nav={[{ id: "last", label: "Last", href: "#/last" }]} current="last">
+        page
+      </AppShell>,
+    );
+    expect(scrollBy).toHaveBeenCalledWith({ left: 476 });
+    vi.restoreAllMocks();
   });
 });

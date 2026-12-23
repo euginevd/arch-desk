@@ -1,6 +1,9 @@
-import { Badge, ErrorNotice, Loading, Notice, PageHeader, Panel } from "@arch-desk/ui";
-import { useEffect, useState } from "react";
-import { ApiError, type AgentCard, type Api, type Method } from "../api";
+import { Badge, ErrorNotice, Loading, Notice, Panel } from "@arch-desk/ui";
+import type { AgentCard } from "../../api";
+import type { PageProps } from "../../menu";
+import { useLoaded } from "../../use-loaded";
+import { day } from "../../when";
+import { TestingHeader } from "./TestingHeader";
 
 // The method's own words for its sub-steps and teams.
 const STEP_LABEL: Record<string, string> = {
@@ -14,18 +17,12 @@ const STEP_LABEL: Record<string, string> = {
   "sign-off": "Sign off",
 };
 
-const day = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric" });
 const number = new Intl.NumberFormat("en-AU");
 
 function Evals({ card }: { card: AgentCard }) {
   const run = card.evals;
   if (!run) {
-    return (
-      <Notice>
-        Evals not run yet for {card.version}. They run with the real model:{" "}
-        <code>npm run eval</code>.
-      </Notice>
-    );
+    return <Notice>Evals not run yet for {card.version}. They need the real model.</Notice>;
   }
   return (
     <Notice tone={run.passed === run.total ? "good" : "warn"}>
@@ -33,7 +30,7 @@ function Evals({ card }: { card: AgentCard }) {
         <b>
           {run.passed} of {run.total} passed
         </b>{" "}
-        on {run.model}, {day.format(new Date(run.ranAt))}
+        on {run.model}, {day(run.ranAt)}
       </p>
       <ul>
         {run.cases.map((each) => (
@@ -48,31 +45,14 @@ function Evals({ card }: { card: AgentCard }) {
 }
 
 /** The review agents, each written down as a versioned card, and how each scores on its evals. */
-export function AgentsPage({ api }: { api: Api }) {
-  const [method, setMethod] = useState<Method | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    api.method().then(
-      (loaded) => {
-        if (live) setMethod(loaded);
-      },
-      (caught: unknown) => {
-        if (live) setError(caught instanceof ApiError ? caught.message : "Something went wrong.");
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [api]);
-
+export function AgentsPart({ api, me }: PageProps) {
+  const { data: method, error } = useLoaded(api.testing.method);
   return (
     <>
-      <PageHeader
-        eyebrow="Architect desk"
-        title="Agents"
-        line="Each review agent is written down as a card: its job, tools, prompt, output and limits, with a version. A review records the method version it ran on, and each step the card version."
+      <TestingHeader
+        me={me}
+        part="agents"
+        line="The agents that test an AI system, and how each one scores. A review records the versions it ran on."
       />
 
       {error && <ErrorNotice>{error}</ErrorNotice>}
@@ -120,7 +100,7 @@ export function AgentsPage({ api }: { api: Api }) {
                   <dt>What changed</dt>
                   <dd>
                     {card.changelog[0]
-                      ? `${card.changelog[0].note} (${day.format(new Date(card.changelog[0].date))})`
+                      ? `${card.changelog[0].note} (${day(card.changelog[0].date)})`
                       : "No changes yet."}
                   </dd>
                 </div>

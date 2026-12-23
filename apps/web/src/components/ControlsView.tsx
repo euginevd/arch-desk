@@ -1,6 +1,6 @@
 import { Badge, Button, ErrorNotice, Panel, Table, type Tone } from "@arch-desk/ui";
 import { useState } from "react";
-import { ApiError, type Api, type Control, type ReviewBody } from "../api";
+import { ApiError, type TestingApi, type Control, type ReviewBody } from "../api";
 
 // Map controls (Prove, white team): each framework entry the compliance mapper mapped, from the
 // checked control table, and whether it's met on the evidence as it stands. Code decides the
@@ -22,10 +22,10 @@ const FRAMEWORK: Record<string, string> = {
 };
 
 interface ControlsViewProps {
-  api: Api;
+  api: TestingApi;
   reviewId: string;
   controls: Control[];
-  /** The desk, before sign-off. */
+  /** A named architect, before sign-off. */
   canMap: boolean;
   /** The compliance mapper is running now. */
   mapping: boolean;

@@ -1,0 +1,62 @@
+import { act, render } from "@testing-library/react";
+import { vi } from "vitest";
+import { allowed, type Role } from "../../../api/src/roles";
+import type { Api, Me } from "../api";
+import { Workspace } from "../components/Workspace";
+import { useRoute } from "../route";
+
+const NAMES: Record<Role, string> = {
+  project_team: "Tom Walsh",
+  named_architect: "Alex Reid",
+  rules_owner: "Mei Tanaka",
+  risk_audit: "Sam Okafor",
+  administrator: "Jordan Lee",
+};
+
+/** Someone with this role. What they can do comes from the server's own list. */
+export function someone(role: Role, over: Partial<Me> = {}): Me {
+  const name = NAMES[role];
+  return {
+    name,
+    email: `${name.split(" ")[0]?.toLowerCase() ?? ""}@health-assist.example`,
+    workspace: "Health Assist (sample)",
+    logo: null,
+    roles: [role],
+    teams: role === "project_team" ? [{ id: "claims", name: "Claims" }] : [],
+    features: ["assurance-team"],
+    can: allowed([role]),
+    ...over,
+  };
+}
+
+/** Sets the address before the app opens. */
+export function at(path: string): void {
+  window.history.replaceState(null, "", `/#/${path}`);
+}
+
+/** Follows a link once it's open. */
+export function go(path: string): void {
+  act(() => {
+    at(path);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+}
+
+type Fakes = { [Area in keyof Api]?: Partial<Api[Area]> };
+
+/** Opens the app as this person, on the address set with `at`. A call with no fake here fails. */
+export function openApp(me: Me, fakes: Fakes = {}) {
+  const onMe = vi.fn();
+  const onSignedOut = vi.fn();
+  const session = { testAccounts: () => Promise.resolve([]), me: () => Promise.resolve(me) };
+  const api = {
+    settings: {},
+    testing: {},
+    ...fakes,
+    session: { ...session, ...fakes.session },
+  } as unknown as Api;
+  function Open() {
+    return <Workspace api={api} me={me} route={useRoute()} onMe={onMe} onSignedOut={onSignedOut} />;
+  }
+  return { ...render(<Open />), onMe, onSignedOut };
+}

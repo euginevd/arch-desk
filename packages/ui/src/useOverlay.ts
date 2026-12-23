@@ -12,6 +12,9 @@ const FOCUSABLE = [
   .map((each) => `${each}:not([tabindex="-1"])`)
   .join(",");
 
+const onTop = (box: HTMLElement) =>
+  [...document.querySelectorAll('[aria-modal="true"]')].at(-1) === box;
+
 interface Overlay {
   onClose: () => void;
   /** Keep Tab inside until it closes. Off for a panel that sits beside a usable page. */
@@ -26,6 +29,10 @@ export function useOverlay(box: RefObject<HTMLElement | null>, { onClose, trap }
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const element = box.current;
     if (!element || event.defaultPrevented) return;
+    // A button that switches itself off while it works drops focus on the page behind. The dialog
+    // on top still takes the keys then, or nobody could close it from the keyboard.
+    const lost = trap && document.activeElement === document.body && onTop(element);
+    if (!lost && !element.contains(document.activeElement)) return;
     if (event.key === "Escape") {
       event.preventDefault();
       onClose();
@@ -38,6 +45,9 @@ export function useOverlay(box: RefObject<HTMLElement | null>, { onClose, trap }
     const at = document.activeElement;
     if (!first || !last) {
       event.preventDefault();
+    } else if (lost) {
+      event.preventDefault();
+      first.focus();
     } else if (event.shiftKey && (at === first || at === element)) {
       event.preventDefault();
       last.focus();
@@ -55,9 +65,9 @@ export function useOverlay(box: RefObject<HTMLElement | null>, { onClose, trap }
     const listen = (event: KeyboardEvent) => {
       onKeyDown(event);
     };
-    element.addEventListener("keydown", listen);
+    document.addEventListener("keydown", listen);
     return () => {
-      element.removeEventListener("keydown", listen);
+      document.removeEventListener("keydown", listen);
       // Leave focus alone if the person has already moved it somewhere else.
       const at = document.activeElement;
       const moved = at !== null && at !== document.body && !element.contains(at);

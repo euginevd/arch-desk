@@ -11,7 +11,7 @@ import {
   type Tone,
 } from "@arch-desk/ui";
 import { type SubmitEvent, useState } from "react";
-import { ApiError, type Api, type Review, type ReviewBody, type Threat } from "../api";
+import { ApiError, type TestingApi, type Review, type ReviewBody, type Threat } from "../api";
 
 // The threat model (Assess · Threat model): the threat modeller's threats, each with its MAESTRO
 // layer and OWASP agentic risk from the checked lists. Before the tests run, the architect
@@ -27,10 +27,10 @@ const count = (threats: Threat[], status: Threat["status"]) =>
   threats.filter((t) => t.status === status).length;
 
 interface ThreatModelViewProps {
-  api: Api;
+  api: TestingApi;
   review: Review;
   threats: Threat[];
-  /** The desk, while the review waits for its plan. */
+  /** A named architect, while the review waits for its plan. */
   canDecide: boolean;
   onSaved: (body: ReviewBody) => void;
 }

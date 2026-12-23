@@ -1,12 +1,12 @@
 /**
  * npm run review [-- --api <origin>] [--system <id>] [--endpoint <origin> [--token <id>]] [--record <file>]
  *
- * Starts one review through the API, the way the desk does, and prints each step as it is saved:
+ * Starts one review through the API, the way the web app does, and prints each step as it is saved:
  * what the reviewer says, each test and its outcome, and the proposed go-live decision.
  * --endpoint <origin> first sets the system's test endpoint (health-assist v0's profile, with
  * --token as its test identity: health-assist's REVIEW_TOKEN (#7), taken from that variable if
  * --token isn't given, or M-1001 when health-assist runs with no token) and approves it, as the
- * architect would on the desk. Without it, the system's sources are used as they are.
+ * architect would in the web app. Without it, the system's sources are used as they are.
  * --record <file> writes the review's trace (checked against the engine's trace schema) for the
  * site to replay.
  *

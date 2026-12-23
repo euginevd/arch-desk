@@ -29,6 +29,9 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const at = process.argv.indexOf("--runs");
 const RUNS = at >= 0 ? Number(process.argv[at + 1]) : 2;
 const BROWSER = process.argv.includes("--browser");
+// The browser run's preview (preview.config.ts) reads the same two.
+const API_PORT = Number(process.env.E2E_API_PORT ?? 8100);
+const WEB = `http://127.0.0.1:${process.env.E2E_WEB_PORT ?? "5173"}`;
 const REPO_FILES = [
   "README.md",
   "AGENTS.md",
@@ -105,10 +108,12 @@ for (let run = 1; run <= RUNS; run++) {
   runner.start();
   const app = createApp(config, db, runner, github);
   const server = await new Promise<ReturnType<typeof serve>>((resolve) => {
-    // The browser run's preview forwards /api to 8100.
-    const s = serve({ fetch: app.fetch, port: BROWSER ? 8100 : 0, hostname: "127.0.0.1" }, () => {
-      resolve(s);
-    });
+    const s = serve(
+      { fetch: app.fetch, port: BROWSER ? API_PORT : 0, hostname: "127.0.0.1" },
+      () => {
+        resolve(s);
+      },
+    );
   });
   const address = server.address();
   const port = typeof address === "object" && address ? address.port : 0;
@@ -140,8 +145,8 @@ for (let run = 1; run <= RUNS; run++) {
     let missed: number;
     if (preview) {
       await drive({ ...setUp, setUpOnly: true });
-      await waitFor("http://127.0.0.1:5173/");
-      missed = await clickThrough("http://127.0.0.1:5173");
+      await waitFor(`${WEB}/`);
+      missed = await clickThrough(WEB);
     } else {
       missed = (await drive(setUp)).failed;
     }

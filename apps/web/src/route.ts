@@ -1,0 +1,45 @@
+import { useSyncExternalStore } from "react";
+
+// Every page's address is after the #: #/designs/<id>. The server only ever sees "/".
+
+export interface Route {
+  /** The first part: which page. */
+  page: string;
+  /** What's after it: one design, or a section of Settings. */
+  path: readonly string[];
+}
+
+export function parseRoute(hash: string): Route {
+  const [page = "", ...path] = hash
+    .replace(/^#?\/*/, "")
+    .split("/")
+    .filter(Boolean);
+  return { page: page || "home", path };
+}
+
+/** The address of a page, for a link. */
+export const href = (...parts: string[]): string =>
+  `#/${parts.map((part) => encodeURIComponent(part)).join("/")}`;
+
+export function go(...parts: string[]): void {
+  window.location.hash = href(...parts);
+}
+
+const listen = (changed: () => void) => {
+  window.addEventListener("hashchange", changed);
+  return () => {
+    window.removeEventListener("hashchange", changed);
+  };
+};
+export const useRoute = (): Route =>
+  parseRoute(useSyncExternalStore(listen, () => window.location.hash));
+
+/**
+ * There used to be a side for customers at /app and one for the architect at /desk. An old
+ * bookmark opens Home. A one-time link still works.
+ */
+export function leaveOldAddress(): void {
+  const { pathname, hash } = window.location;
+  if (!/^\/(app|desk)(\/|$)/.test(pathname)) return;
+  window.history.replaceState(null, "", `/${hash.startsWith("#/enrol/") ? hash : ""}`);
+}

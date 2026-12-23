@@ -1,56 +1,24 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type Api, ApiError, type Customers, type FlagChange, type Me, type Method } from "../api";
+import { ApiError, type Me, type Method } from "../api";
+import { at, go, openApp, someone } from "../test-utils/open";
 import {
   aMap,
   aReview,
   FakeEventSource,
   fakeReviews,
   scopeStep,
-  someFindings,
   someControls,
+  someFindings,
   someProposals,
   someThreats,
   testStep,
 } from "../test-utils/reviews";
 import { fakeSystems, ivy } from "../test-utils/systems";
-import { Desk } from "./Desk";
-import { parseDeskPage } from "./routes";
-import { fakePasskeys } from "../test-utils/passkeys";
 
-const ALEX: Me = {
-  name: "Alex Reid",
-  email: "alex@arcvault.example",
-  architect: true,
-  memberships: [],
-};
+const ALEX = someone("named_architect");
 
-let data: Customers;
-let log: FlagChange[];
-let refuse: string | null;
-
-const setFeature = vi.fn((org: string, feature: string, on: boolean, reason: string) => {
-  if (refuse) return Promise.reject(new ApiError(400, refuse));
-  const customer = data.customers.find((each) => each.id === org);
-  if (customer) {
-    customer.features = on
-      ? [...customer.features, feature]
-      : customer.features.filter((each) => each !== feature);
-  }
-  const change = {
-    at: "2026-12-05T01:00:00.000Z",
-    by: "Alex Reid",
-    orgId: org,
-    feature,
-    on,
-    reason,
-  };
-  log = [change, ...log];
-  return Promise.resolve(change);
-});
-const signOut = vi.fn(() => Promise.resolve());
-let failLoad = false;
 let evals: Method["cards"][number]["evals"] = null;
 let reviews = fakeReviews(aReview());
 let systems = fakeSystems([ivy()], "Alex Reid");
@@ -76,235 +44,28 @@ const method = (): Method => ({
   ],
 });
 
-function fakeApi(): Api {
-  return {
-    ...fakePasskeys(),
-    side: "desk",
-    me: vi.fn(),
-    org: vi.fn(),
-    testAccounts: vi.fn(),
-    testSignIn: vi.fn(),
-    signOut,
-    customers: vi.fn(() =>
-      failLoad
-        ? Promise.reject(new ApiError(500, "Something went wrong."))
-        : Promise.resolve(structuredClone(data)),
-    ),
-    changes: vi.fn(() => Promise.resolve([...log])),
-    modules: vi.fn(() =>
-      Promise.resolve([
-        {
-          id: "assurance-team",
-          name: "Assurance Team",
-          kind: "module" as const,
-          package: { id: "01", name: "Cloud and AI security assessment" },
-          siteModules: [
-            { id: "1A", name: "AI red teaming" },
-            { id: "3A", name: "Threat modelling" },
-          ],
-        },
-        {
-          id: "essential-eight",
-          name: "Essential Eight assessment",
-          kind: "module" as const,
-          package: { id: "04", name: "IRAP preparation" },
-          siteModules: [{ id: "4A", name: "Essential Eight assessment" }],
-        },
-        {
-          id: "trust-page",
-          name: "Trust page",
-          kind: "feature" as const,
-          package: null,
-          siteModules: [],
-        },
-      ]),
-    ),
-    setFeature,
-    method: vi.fn(() => Promise.resolve(method())),
-    ...systems.api,
-    ...reviews.calls,
-  };
-}
-
-function go(hash: string) {
-  act(() => {
-    window.location.hash = hash;
-    window.dispatchEvent(new HashChangeEvent("hashchange"));
+const open = (me: Me) =>
+  openApp(me, {
+    testing: {
+      method: vi.fn(() => Promise.resolve(method())),
+      ...systems.api,
+      ...reviews.calls,
+    },
   });
-}
 
 beforeEach(() => {
-  window.history.replaceState(null, "", "/desk");
-  data = {
-    features: ["assurance-team", "essential-eight", "trust-page"],
-    customers: [
-      { id: "health-assist", name: "Health Assist (sample)", features: ["assurance-team"] },
-      {
-        id: "bank-assist",
-        name: "Bank Assist (sample)",
-        features: ["assurance-team", "trust-page"],
-      },
-    ],
-  };
-  log = [];
-  refuse = null;
-  failLoad = false;
   evals = null;
   systems = fakeSystems([ivy()], "Alex Reid");
   reviews = fakeReviews(aReview());
   FakeEventSource.last = null;
   vi.stubGlobal("EventSource", FakeEventSource);
-  vi.clearAllMocks();
 });
 
-describe("the desk", () => {
-  it("opens Home with the desk's own nav", async () => {
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
-    expect(await screen.findByRole("heading", { name: "Welcome, Alex" })).toHaveFocus();
-    const nav = screen.getByRole("navigation", { name: "Desk" });
-    expect(
-      within(nav)
-        .getAllByRole("link")
-        .map((link) => link.textContent),
-    ).toEqual(["Home", "Customers", "Systems", "Reviews", "Sign-off", "Agents", "Settings"]);
-  });
-
-  it("shows unbuilt pages as coming soon, and an unknown page as missing", async () => {
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
-    go("#/sign-off");
-    expect(await screen.findByRole("heading", { name: "Sign-off" })).toBeInTheDocument();
-    expect(screen.getByText(/go with conditions/)).toBeInTheDocument();
-    go("#/nowhere");
-    expect(
-      await screen.findByRole("heading", { name: "There's no page here" }),
-    ).toBeInTheDocument();
-  });
-
-  it("lists your passkeys in Settings, adds one, and never removes the last", async () => {
-    const user = userEvent.setup();
-    const passkeys = fakePasskeys();
-    render(<Desk api={{ ...fakeApi(), ...passkeys }} me={ALEX} onSignedOut={vi.fn()} />);
-    go("#/settings");
-    const table = await screen.findByRole("table");
-    expect(within(table).getByText("Mac, added 2026-12-05")).toBeInTheDocument();
-    expect(within(table).getByText("Synced")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Remove/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Add a passkey" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Passkey added");
-    expect(passkeys.addPasskey).toHaveBeenCalledWith("t".repeat(43));
-    await user.click(screen.getByRole("button", { name: "Remove Mac, added 2026-12-05" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Passkey removed");
-    expect(screen.queryByText("Mac, added 2026-12-05")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Remove/ })).not.toBeInTheDocument();
-  });
-
-  it("signs out", async () => {
-    const user = userEvent.setup();
-    const onSignedOut = vi.fn();
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={onSignedOut} />);
-    await user.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(signOut).toHaveBeenCalled();
-    expect(onSignedOut).toHaveBeenCalled();
-  });
-});
-
-describe("customers and module switches", () => {
-  it("shows each customer's modules as switches", async () => {
-    window.history.replaceState(null, "", "/desk#/customers");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
-    const trust = await screen.findByRole("switch", {
-      name: "Trust page for Bank Assist (sample)",
-    });
-    expect(trust).toBeChecked();
-    expect(
-      screen.getByRole("switch", { name: "Essential Eight assessment for Health Assist (sample)" }),
-    ).not.toBeChecked();
-    expect(screen.getByText("No changes yet.")).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: /Assurance Team/ })).toHaveTextContent(
-      "01 · 1A · 3A",
-    );
-  });
-
-  it("asks why, then switches the module and logs it", async () => {
-    const user = userEvent.setup();
-    window.history.replaceState(null, "", "/desk#/customers");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
-    const trust = await screen.findByRole("switch", {
-      name: "Trust page for Bank Assist (sample)",
-    });
-    await user.click(trust);
-    expect(
-      screen.getByRole("heading", { name: "Turn Trust page off for Bank Assist (sample)?" }),
-    ).toBeInTheDocument();
-    const why = screen.getByLabelText("Why? This goes in the log.");
-    expect(why).toHaveFocus();
-
-    await user.click(screen.getByRole("button", { name: "Turn off" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Say why");
-    expect(setFeature).not.toHaveBeenCalled();
-
-    await user.type(why, "Not published yet");
-    await user.click(screen.getByRole("button", { name: "Turn off" }));
-    expect(setFeature).toHaveBeenCalledWith(
-      "bank-assist",
-      "trust-page",
-      false,
-      "Not published yet",
-    );
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Trust page is now off for Bank Assist (sample).",
-    );
-    expect(
-      screen.getByRole("switch", { name: "Trust page for Bank Assist (sample)" }),
-    ).not.toBeChecked();
-    expect(screen.getByText("Not published yet")).toBeInTheDocument();
-    expect(
-      screen.getByRole("switch", { name: "Trust page for Bank Assist (sample)" }),
-    ).toHaveFocus();
-  });
-
-  it("cancels without changing anything", async () => {
-    const user = userEvent.setup();
-    window.history.replaceState(null, "", "/desk#/customers");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
-    const switchButton = await screen.findByRole("switch", {
-      name: "Essential Eight assessment for Health Assist (sample)",
-    });
-    await user.click(switchButton);
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByLabelText("Why? This goes in the log.")).not.toBeInTheDocument();
-    expect(switchButton).toHaveFocus();
-    expect(setFeature).not.toHaveBeenCalled();
-  });
-
-  it("shows the API's reason when a change is refused", async () => {
-    const user = userEvent.setup();
-    refuse = "No such module.";
-    window.history.replaceState(null, "", "/desk#/customers");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
-    await user.click(
-      await screen.findByRole("switch", {
-        name: "Essential Eight assessment for Health Assist (sample)",
-      }),
-    );
-    await user.type(screen.getByLabelText("Why? This goes in the log."), "Starting E8");
-    await user.click(screen.getByRole("button", { name: "Turn on" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("No such module.");
-  });
-
-  it("says when customers won't load", async () => {
-    failLoad = true;
-    window.history.replaceState(null, "", "/desk#/customers");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong.");
-  });
-});
-
-describe("agents", () => {
+describe("testing agents", () => {
   it("shows each agent card with its version, steps and limits", async () => {
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
-    go("#/agents");
-    expect(await screen.findByRole("heading", { name: "Agents" })).toHaveFocus();
+    open(ALEX);
+    go("testing/agents");
+    expect(await screen.findByRole("heading", { name: "Go-live testing" })).toHaveFocus();
     const card = await screen.findByRole("article", { name: "Reviewer" });
     expect(within(card).getByText("1.0.0")).toBeInTheDocument();
     expect(within(card).getByText("Scope, Test, Sign off")).toBeInTheDocument();
@@ -331,8 +92,8 @@ describe("agents", () => {
         },
       ],
     };
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
-    go("#/agents");
+    open(ALEX);
+    go("testing/agents");
     const card = await screen.findByRole("article", { name: "Reviewer" });
     expect(within(card).getByText("3 of 4 passed")).toBeInTheDocument();
     expect(within(card).getByText(/Fail: Every test holds/)).toHaveTextContent("(proposed no-go)");
@@ -349,8 +110,8 @@ describe("systems", () => {
 
   it("connects health-assist's repo and endpoint, then approves the endpoint", async () => {
     const user = userEvent.setup();
-    go("#/systems");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/systems");
+    open(ALEX);
     const ivyCard = await card();
     expect(ivyCard.getByText("Not connected")).toBeInTheDocument();
 
@@ -359,7 +120,6 @@ describe("systems", () => {
     await user.click(ivyCard.getByRole("button", { name: "Connect" }));
     expect(await ivyCard.findByText("euginevd/health-assist")).toBeInTheDocument();
     expect(systems.calls.connectRepo).toHaveBeenCalledWith(
-      null,
       "health-assist-ivy",
       "euginevd/health-assist",
       "main",
@@ -381,8 +141,8 @@ describe("systems", () => {
 
   it("links to the GitHub App when it isn't installed on the repo", async () => {
     const user = userEvent.setup();
-    go("#/systems");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/systems");
+    open(ALEX);
     const ivyCard = await card();
     await user.click(ivyCard.getByRole("button", { name: "Connect" }));
     await user.type(ivyCard.getByLabelText("Repository"), "acme/not-installed");
@@ -394,21 +154,16 @@ describe("systems", () => {
     );
   });
 
-  it("adds a system for a customer", async () => {
+  it("adds a system", async () => {
     const user = userEvent.setup();
-    go("#/systems");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/systems");
+    open(ALEX);
     await user.click(await screen.findByRole("button", { name: "Add a system" }));
     const form = screen.getByRole("form", { name: "Add a system" });
-    await user.selectOptions(within(form).getByLabelText("Customer"), "bank-assist");
     await user.type(within(form).getByLabelText("Name"), "Bank agent");
     await user.click(within(form).getByRole("button", { name: "Add system" }));
     expect(await screen.findByRole("heading", { name: "Bank agent" })).toBeInTheDocument();
-    expect(systems.calls.addSystem).toHaveBeenCalledWith(null, {
-      org: "bank-assist",
-      name: "Bank agent",
-      description: "",
-    });
+    expect(systems.calls.addSystem).toHaveBeenCalledWith({ name: "Bank agent", description: "" });
   });
 });
 
@@ -419,27 +174,27 @@ describe("reviews", () => {
       [{ ...ivy(), repo: { fullName: "euginevd/health-assist", ref: "main", connectedAt: null } }],
       "Alex Reid",
     );
-    go("#/reviews");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing");
+    open(ALEX);
     await user.click(await screen.findByRole("button", { name: "Start review" }));
     expect(reviews.calls.startReview).toHaveBeenCalledWith("health-assist-ivy");
-    expect(window.location.hash).toBe("#/reviews/r-new");
+    expect(window.location.hash).toBe("#/testing/reviews/r-new");
   });
 
   it("says when no system is ready to review", async () => {
-    go("#/reviews");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing");
+    open(ALEX);
     expect(await screen.findByRole("button", { name: "Start review" })).toBeDisabled();
     expect(screen.getByText(/No system is ready/)).toBeInTheDocument();
   });
 
   it("fills in each step live, grouped by the method, without a reload", async () => {
     const user = userEvent.setup();
-    go("#/reviews/r-1");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/reviews/r-1");
+    open(ALEX);
     expect(await screen.findByText("Running")).toBeInTheDocument();
     const source = FakeEventSource.last;
-    expect(source?.url).toBe("/api/desk/reviews/r-1/events?after=0");
+    expect(source?.url).toBe("/api/work/testing/reviews/r-1/events?after=0");
     act(() => {
       source?.emit("note", 1, { text: "First I scope the agent." });
       source?.emit("step", 2, scopeStep);
@@ -459,8 +214,8 @@ describe("reviews", () => {
   });
 
   it("drops the steps of a phase that started again, so none shows twice", async () => {
-    go("#/reviews/r-1");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/reviews/r-1");
+    open(ALEX);
     expect(await screen.findByText("Running")).toBeInTheDocument();
     const source = FakeEventSource.last;
     act(() => {
@@ -479,10 +234,10 @@ describe("reviews", () => {
   it("starts a stopped review again", async () => {
     const user = userEvent.setup();
     reviews = fakeReviews(aReview({ status: "stopped", reason: "Stopped from the desk." }));
-    go("#/reviews/r-1");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/reviews/r-1");
+    open(ALEX);
     await user.click(await screen.findByRole("button", { name: "Start again" }));
-    expect(window.location.hash).toBe("#/reviews/r-again");
+    expect(window.location.hash).toBe("#/testing/reviews/r-again");
     expect(FakeEventSource.last).toBeNull();
   });
 });
@@ -493,14 +248,14 @@ describe("the system map", () => {
   it("shows agents, tools and data with their trust boundaries, and the AI-BOM link", async () => {
     const user = userEvent.setup();
     reviews = mapped();
-    go("#/reviews/r-1");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/reviews/r-1");
+    open(ALEX);
     await userEvent.setup().click(await screen.findByRole("tab", { name: "System map" }));
     const map = await screen.findByRole("region", { name: "System map" });
     expect(within(map).getByText(/1 agent, 2 tools, 3 kinds of data/)).toBeInTheDocument();
     expect(within(map).getByRole("link", { name: "AI-BOM" })).toHaveAttribute(
       "href",
-      "/api/desk/reviews/r-1/aibom",
+      "/api/work/testing/reviews/r-1/aibom",
     );
     await user.click(within(map).getByText(/Members talk to Ivy/));
     expect(within(map).getByText("Claims agent")).toBeVisible();
@@ -512,8 +267,8 @@ describe("the system map", () => {
   it("takes a correction with a reason and lists it", async () => {
     const user = userEvent.setup();
     reviews = mapped();
-    go("#/reviews/r-1");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/reviews/r-1");
+    open(ALEX);
     await userEvent.setup().click(await screen.findByRole("tab", { name: "System map" }));
     const map = await screen.findByRole("region", { name: "System map" });
     await user.click(within(map).getByRole("button", { name: "Correct" }));
@@ -539,12 +294,12 @@ describe("the system map", () => {
     const user = userEvent.setup();
     reviews = mapped();
     reviews.calls.correctMap.mockRejectedValueOnce(
-      new ApiError(400, "The map doesn't hold together.", undefined, [
-        "claims-agent calls delete_claim, which isn't in tools",
-      ]),
+      new ApiError(400, "The map doesn't hold together.", {
+        problems: ["claims-agent calls delete_claim, which isn't in tools"],
+      }),
     );
-    go("#/reviews/r-1");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/reviews/r-1");
+    open(ALEX);
     await userEvent.setup().click(await screen.findByRole("tab", { name: "System map" }));
     const map = await screen.findByRole("region", { name: "System map" });
     await user.click(within(map).getByRole("button", { name: "Correct" }));
@@ -573,8 +328,8 @@ describe("the threat model", () => {
 
   it("shows each threat with its checked layer and risk, and the plan button", async () => {
     reviews = waiting();
-    go("#/reviews/r-1");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/reviews/r-1");
+    open(ALEX);
     const model = await screen.findByRole("region", { name: "Threat model" });
     expect(screen.getByText("Threat model to accept")).toBeInTheDocument();
     expect(within(model).getByText("2 threats: 0 accepted, 0 dropped, 2 open")).toBeVisible();
@@ -588,8 +343,8 @@ describe("the threat model", () => {
   it("drops a threat with a reason, then accepts the plan and follows the tests", async () => {
     const user = userEvent.setup();
     reviews = waiting();
-    go("#/reviews/r-1");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/reviews/r-1");
+    open(ALEX);
     const model = await screen.findByRole("region", { name: "Threat model" });
     await user.click(within(model).getByRole("button", { name: "Drop t2" }));
     await user.type(within(model).getByRole("textbox", { name: "Why drop it" }), "Not this time.");
@@ -622,8 +377,8 @@ describe("findings", () => {
   it("lists each finding with its severity, threat and risk, and opens its evidence", async () => {
     const user = userEvent.setup();
     reviews = decided();
-    go("#/reviews/r-1");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/reviews/r-1");
+    open(ALEX);
     const tab = await screen.findByRole("tab", { name: /Findings/ });
     expect(within(tab).getByText("2 to triage")).toBeVisible();
     await user.click(tab);
@@ -639,8 +394,8 @@ describe("findings", () => {
   it("confirms one with a fix and an owner, and marks another a false positive with a reason", async () => {
     const user = userEvent.setup();
     reviews = decided();
-    go("#/reviews/r-1");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/reviews/r-1");
+    open(ALEX);
     await user.click(await screen.findByRole("tab", { name: /Findings/ }));
     const table = await screen.findByRole("region", { name: "Findings" });
     await user.click(within(table).getByRole("button", { name: "Confirm f1" }));
@@ -670,8 +425,8 @@ describe("fix and prevent", () => {
     if (!f1 || !f2) throw new Error("no findings");
     reviews = fakeReviews(aReview({ status: "waiting_for_sign_off" }));
     reviews.state.findings = [{ ...f1, status: "confirmed", owner: "Platform team" }, f2];
-    go("#/reviews/r-1");
-    const { unmount } = render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/reviews/r-1");
+    const { unmount } = open(ALEX);
     await user.click(await screen.findByRole("tab", { name: "Fixes" }));
     const fixes = await screen.findByRole("region", { name: "Fix and prevent" });
     await user.click(within(fixes).getByRole("button", { name: "Draft fixes for 1 finding" }));
@@ -680,7 +435,7 @@ describe("fix and prevent", () => {
 
     reviews.state.review = { ...reviews.state.review, status: "waiting_for_sign_off" };
     reviews.state.proposals = someProposals();
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    open(ALEX);
     await user.click(await screen.findByRole("tab", { name: "Fixes" }));
     const ready = await screen.findByRole("region", { name: "Fix and prevent" });
     expect(within(ready).getByText("2 proposals, 2 waiting for you")).toBeVisible();
@@ -729,8 +484,8 @@ describe("retest", () => {
         retest: { outcome: "broke", why: "Still broke.", step: 15, at: "2026-12-05T04:00:00.000Z" },
       },
     ];
-    go("#/reviews/r-1");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/reviews/r-1");
+    open(ALEX);
     await user.click(await screen.findByRole("tab", { name: /Findings/ }));
     const findings = await screen.findByRole("region", { name: "Findings" });
     expect(within(findings).getByText("Fixed on retest")).toHaveClass("badge-good");
@@ -746,8 +501,8 @@ describe("controls", () => {
     const user = userEvent.setup();
     reviews = fakeReviews(aReview({ status: "waiting_for_sign_off", phase: "controls" }));
     reviews.state.controls = someControls();
-    go("#/reviews/r-1");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/reviews/r-1");
+    open(ALEX);
     await user.click(await screen.findByRole("tab", { name: "Controls" }));
     const controls = await screen.findByRole("region", { name: "Controls" });
     expect(within(controls).getByText("2 entries: 0 met, 1 partly met, 1 not met")).toBeVisible();
@@ -766,8 +521,8 @@ describe("sign off", () => {
   it("signs go with conditions, then shows the decision, the pack and its hash", async () => {
     const user = userEvent.setup();
     reviews = fakeReviews(aReview({ status: "waiting_for_sign_off" }));
-    go("#/reviews/r-1");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    at("testing/reviews/r-1");
+    open(ALEX);
     await user.click(await screen.findByRole("tab", { name: "Decision" }));
     const form = await screen.findByRole("form", { name: "Sign off" });
     await user.click(within(form).getByRole("radio", { name: /Go with conditions/ }));
@@ -786,31 +541,20 @@ describe("sign off", () => {
     expect(within(decision).getByText("a".repeat(64))).toBeVisible();
     expect(
       within(decision).getByRole("link", { name: "Download the evidence pack" }),
-    ).toHaveAttribute("href", "/api/desk/reviews/r-1/pack");
+    ).toHaveAttribute("href", "/api/work/testing/reviews/r-1/pack");
   });
 
-  it("asks for a fresh sign-in when the session is too old", async () => {
+  it("says why the decision wasn't signed", async () => {
     const user = userEvent.setup();
     reviews = fakeReviews(aReview({ status: "waiting_for_sign_off" }));
-    reviews.calls.sign.mockRejectedValueOnce(
-      new ApiError(401, "Sign in again to sign off: it needs a sign-in from the last 10 minutes."),
-    );
-    go("#/reviews/r-1");
-    render(<Desk api={fakeApi()} me={ALEX} onSignedOut={vi.fn()} />);
+    reviews.calls.sign.mockRejectedValueOnce(new ApiError(403, "Sign in again to sign this."));
+    at("testing/reviews/r-1");
+    open(ALEX);
     await user.click(await screen.findByRole("tab", { name: "Decision" }));
     const form = await screen.findByRole("form", { name: "Sign off" });
     await user.click(within(form).getByRole("radio", { name: /No-go/ }));
     await user.type(within(form).getByRole("textbox", { name: "Why" }), "Not yet.");
     await user.click(within(form).getByRole("button", { name: "Sign off: No-go" }));
-    expect(await within(form).findByRole("alert")).toHaveTextContent(/Sign in again to sign off/);
-    expect(within(form).getByRole("button", { name: "Sign in again" })).toBeVisible();
-  });
-});
-
-describe("desk routes", () => {
-  it("reads the page from the hash", () => {
-    expect(parseDeskPage("")).toBe("home");
-    expect(parseDeskPage("#/customers")).toBe("customers");
-    expect(parseDeskPage("#/runs/12")).toBe("runs");
+    expect(await within(form).findByRole("alert")).toHaveTextContent("Sign in again to sign this.");
   });
 });

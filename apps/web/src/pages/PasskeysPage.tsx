@@ -11,13 +11,13 @@ import {
 } from "@arch-desk/ui";
 import { KeyRound } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { Api, Passkey } from "../api";
-import { passkeyProblem } from "../pages/SignInPage";
+import type { Passkey } from "../api";
+import type { PageProps } from "../menu";
+import { passkeyProblem } from "../passkey-problem";
+import { day } from "../when";
 
-const day = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric" });
-
-/** The desk's settings: for now, the architect's own passkeys. */
-export function SettingsPage({ api }: { api: Api }) {
+/** How this person signs in, from the menu under their name. */
+export function PasskeysPage({ api: { session: api } }: PageProps) {
   const [keys, setKeys] = useState<Passkey[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,9 +65,8 @@ export function SettingsPage({ api }: { api: Api }) {
   return (
     <>
       <PageHeader
-        eyebrow="Architect desk"
-        title="Settings"
-        line="Your passkeys. Adding or removing one needs a sign-in from the last 10 minutes."
+        title="Your passkeys"
+        line="How you sign in. Adding or removing one needs a sign-in from the last 10 minutes."
       />
 
       <Panel
@@ -75,9 +74,11 @@ export function SettingsPage({ api }: { api: Api }) {
         note={
           keys === null
             ? ""
-            : keys.length === 1
-              ? "1 passkey. Add a second, on another device, so losing one doesn't lock you out."
-              : `${String(keys.length)} passkeys`
+            : keys.length === 0
+              ? "None yet."
+              : keys.length === 1
+                ? "1 passkey. Add a second, on another device, so losing one doesn't lock you out."
+                : `${String(keys.length)} passkeys`
         }
         actions={
           <Button disabled={busy !== null || keys === null} onClick={() => void add()}>
@@ -94,7 +95,7 @@ export function SettingsPage({ api }: { api: Api }) {
         )}
         {keys === null ? (
           !error && <Loading>Loading your passkeys…</Loading>
-        ) : (
+        ) : keys.length === 0 ? null : (
           <Table label="Your passkeys">
             <thead>
               <tr>
@@ -113,8 +114,8 @@ export function SettingsPage({ api }: { api: Api }) {
                     {k.label || "Passkey"}
                     {k.synced && <Badge tone="accent">Synced</Badge>}
                   </td>
-                  <td>{day.format(new Date(k.addedAt))}</td>
-                  <td>{k.lastUsedAt ? day.format(new Date(k.lastUsedAt)) : "Not yet"}</td>
+                  <td>{day(k.addedAt)}</td>
+                  <td>{k.lastUsedAt ? day(k.lastUsedAt) : "Not yet"}</td>
                   <td>
                     {keys.length > 1 && (
                       <LinkButton
