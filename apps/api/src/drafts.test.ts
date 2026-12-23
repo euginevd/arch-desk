@@ -548,3 +548,90 @@ describe("the templates", () => {
     expect((await list()).every((each) => each.prompt === null)).toBe(true);
   });
 });
+
+describe("an edited copy that comes back", () => {
+  const STAFF = "The case system.";
+  /** A design with two versions: the second says something else about its systems. */
+  async function sent(teamId = "claims") {
+    const store = designs(db);
+    const whole = { ...good.design, missing: [], files: [], byId: SAM };
+    const at = await store.submit(
+      ORG,
+      { name: "Alert triage", teamId, aiSystem: true },
+      { ...whole, text: WHOLE },
+    );
+    const second = () =>
+      store.resubmit(ORG, at.id, { ...whole, text: WHOLE.replace(STAFF, "The case system, v2.") });
+    return { id: at.id, second };
+  }
+  const copy = async (id: string, version: number) =>
+    (await call("GET", `/designs/${id}/versions/${String(version)}/document/markdown`)).text;
+
+  it("is the next version of the design it's a copy of, with only what they changed", async () => {
+    const { id } = await sent();
+    const text = await copy(id, 1);
+    expect(text).toContain(`| Reference | ${id}, version 1 |`);
+    const draft = await upload(text.replace("sorts the alerts", "sorts and files the alerts"));
+    expect(draft.design?.id).toBe(id);
+    expect(draft.returned).toMatchObject({
+      ...{ from: 1, latest: 1 },
+      changes: [
+        {
+          heading: "Summary",
+          before: "An agent sorts the alerts.",
+          after: "An agent sorts and files the alerts.",
+          clash: false,
+        },
+      ],
+    });
+    expect(draft.ready).toBe(true);
+    expect((await call("POST", `/drafts/${draft.id}/send`, CORRECT)).status).toBe(201);
+    const { body } = await app.call<{ since: unknown; changes: { heading: string }[] }>(
+      ...([SAM, "GET", `/designs/${id}/versions/2/changes`] as const),
+    );
+    expect(body.since).toEqual({ version: 1, signed: false });
+    expect(body.changes.map((each) => each.heading)).toEqual(["Summary"]);
+    expect(await copy(id, 2)).toContain(`| Reference | ${id}, version 2 |`);
+  });
+
+  it("asks which to keep when the design has moved on, and can't go until they've said", async () => {
+    const { id, second } = await sent();
+    const text = (await copy(id, 1)).replace(STAFF, "The case system, read only.");
+    await second();
+    const draft = await upload(text);
+    expect(draft.returned?.changes).toMatchObject([
+      { heading: "Systems it touches", clash: true, use: null, now: "The case system, v2." },
+    ]);
+    expect(draft.ready).toBe(false);
+    const pick = async (use: string) =>
+      (await call("PUT", `/drafts/${draft.id}/changes`, { heading: "Systems it touches", use }))
+        .body;
+    const systems = (of: DraftView) => of.sections.find((each) => each.id === "systems")?.text;
+    expect(systems(await pick("theirs"))).toBe("The case system, v2.");
+    const mine = await pick("mine");
+    expect([systems(mine), mine.ready]).toEqual(["The case system, read only.", true]);
+  });
+
+  it("can't go over a version that went in after it", async () => {
+    const { id, second } = await sent();
+    const draft = await upload((await copy(id, 1)).replace(STAFF, "None."));
+    await second();
+    const { status, body } = await call("POST", `/drafts/${draft.id}/send`, CORRECT);
+    expect(status).toBe(409);
+    expect(body.error).toContain("Version 2 went in while you were on this");
+  });
+
+  it("is a new design when it names one the person can't change", async () => {
+    const { id } = await sent();
+    const text = (await copy(id, 1)).replace(id, "D-9999");
+    const draft = await upload(text);
+    expect([draft.design, draft.returned]).toEqual([null, null]);
+    // One on another team is no different, even though it's real.
+    await db.query("INSERT INTO project_teams (id, org_id, name) VALUES ('rooms', $1, 'Rooms')", [
+      ORG,
+    ]);
+    const theirs = await sent("rooms");
+    const other = await upload((await copy(id, 1)).replace(id, theirs.id));
+    expect([other.design, other.returned]).toEqual([null, null]);
+  });
+});

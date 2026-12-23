@@ -1,8 +1,18 @@
-import { DESIGN_LIMITS, intake, tooLong, SECTION_IDS, wordFile } from "@arch-desk/checks";
+import {
+  DESIGN_LIMITS,
+  type DesignFile,
+  intake,
+  joined,
+  lineUp,
+  referenceIn,
+  tooLong,
+  SECTION_IDS,
+  wordFile,
+} from "@arch-desk/checks";
 import { z } from "zod";
 import { readFiles } from "./design-routes.ts";
 import { DesignRefused, designs, sha256 } from "./designs.ts";
-import { drafts, startedFrom } from "./drafts.ts";
+import { drafts, type Returned, startedFrom } from "./drafts.ts";
 import { inputGate } from "./gate.ts";
 import { spend } from "./limits.ts";
 import { rewrittenByCode } from "./rewrite.ts";
@@ -55,6 +65,7 @@ const ItemSchema = z.union([
 ]);
 const FixSchema = z.strictObject({ said: Words(4000).nullable().default(null) });
 const PassSchema = z.strictObject({ to: z.string().min(1).max(64), question: Words(1000) });
+const ChooseSchema = z.strictObject({ heading: Words(5000), use: z.enum(["mine", "theirs"]) });
 const PieceNumber = z.coerce.number().int().min(0).max(1_000_000);
 const FindingId = z.string().regex(/^F-\d{2,3}$/, "Give a finding's id.");
 
@@ -84,12 +95,31 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
     const words = await store.words(worker, id);
     // Once they've put a finding right in it, it stays as they have it.
     const started = now.resolve.some((each) => each.is === "done");
-    if (now.found.length || now.rewrite || started || !words.trim()) return now;
+    if (now.found.length || now.rewrite || now.returned || started || !words.trim()) return now;
     const kept = rewrittenByCode(words);
     if (kept) return store.keep(worker, id, kept);
     if (!now.asking.open) return now;
     await spend(deps.db, "drafts", worker.id);
     return store.restyle(worker, id);
+  }
+
+  /**
+   * The design a file says it's a copy of, when the person can send its next version. What a file
+   * says is only a hint, so one that names a design they can't change is a new design like any other.
+   */
+  async function copyIn(worker: Worker, read: readonly DesignFile[], design: string | undefined) {
+    for (const file of read) {
+      const names = referenceIn(file.text);
+      if (!names || (design && names.design !== design)) continue;
+      const team = await sent.teamOf(worker.orgId, names.design);
+      if (!team || !worker.teams.some((own) => own.id === team)) continue;
+      const [base, latest] = await Promise.all([
+        sent.version(worker.orgId, names.design, names.version),
+        sent.version(worker.orgId, names.design),
+      ]);
+      if (base?.text && latest?.text) return { ...names, file, base, latest };
+    }
+    return null;
   }
 
   /** Asks Desk for the gaps when it can, and says nothing when it can't: the person writes them. */
@@ -114,18 +144,19 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
       ? await c.req.parseBody({ all: true })
       : null;
     const input = check(StartSchema, form ?? (await json(c)));
+    let design = input.design;
     let { name, aiSystem } = input;
     let teamId = teamOf(worker, input.team);
-    if (input.design) {
-      const team = await sent.teamOf(worker.orgId, input.design);
-      const [design] = await sent.list(worker.orgId, undefined, input.design);
-      // Only its own team sends a new version, even when the person can see others.
-      if (!design || !team || !worker.teams.some((own) => own.id === team)) {
-        return c.json({ error: "No such design." }, 404);
-      }
-      ({ name, aiSystem } = design);
+    /** The next version of a design keeps its name and its team. Only its own team sends one. */
+    const nextOf = async (id: string) => {
+      const team = await sent.teamOf(worker.orgId, id);
+      const [found] = await sent.list(worker.orgId, undefined, id);
+      if (!found || !team || !worker.teams.some((own) => own.id === team)) return false;
+      ({ name, aiSystem } = found);
       teamId = team;
-    }
+      return true;
+    };
+    if (design && !(await nextOf(design))) return c.json({ error: "No such design." }, 404);
     // A name isn't sealed, and it goes to the agents.
     await gate.words(worker, "draft", name, input.said);
     let from = {
@@ -157,16 +188,28 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
         readFiles(form, deps.files, worker.orgId),
       );
       const marking = await gate.marking(worker, read);
+      const copy = await copyIn(worker, read, design);
+      let returned: Returned | undefined;
       const start = startedFrom(read);
+      if (copy && (await nextOf(copy.design))) {
+        design = copy.design;
+        const { text, changes } = lineUp(copy.base.text, copy.file.text, copy.latest.text);
+        returned = {
+          from: copy.version,
+          latest: copy.latest.version,
+          changes: changes.map((each) => ({ ...each, use: each.clash ? null : "mine" })),
+        };
+        start.body = joined(read.map((each) => (each === copy.file ? { ...each, text } : each)));
+      }
       if (start.body.length > DESIGN_LIMITS.text) {
         throw new BadBody(tooLong("That", start.body.length));
       }
       if (!start.body) throw new BadBody("There's nothing in there to read.");
-      from = { ...start, marking, files: await keep() };
+      from = { ...start, marking, files: await keep(), ...(returned && { returned }) };
     }
     const id = await store.start(
       worker,
-      { name, teamId, aiSystem, designId: input.design ?? null },
+      { name, teamId, aiSystem, designId: design ?? null },
       from,
     );
     // Working through findings starts with the findings. Desk writes when it's asked to.
@@ -218,6 +261,11 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
     const worker = c.get("worker");
     await spend(deps.db, "drafts", worker.id);
     return c.json(await store.restyle(worker, param(c, "id")), 202);
+  });
+  // What they changed in a copy they took away: theirs, or what the latest version says.
+  on("PUT", "/drafts/:id/changes", "designs.submit", async (c) => {
+    const { heading, use } = check(ChooseSchema, await json(c));
+    return c.json(await store.choose(c.get("worker"), param(c, "id"), heading, use));
   });
   // Their own words, to read beside Desk's.
   on("GET", "/drafts/:id/original/:section", "designs.submit", async (c) => {

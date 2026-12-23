@@ -30,6 +30,7 @@ import { Messages, type Writing } from "./design/Messages";
 import { MissDialog, Misses } from "./design/Misses";
 import { UploadDesign } from "../components/UploadDesign";
 import { Notices } from "./design/Notices";
+import { ChangedSince } from "./design/ChangedSince";
 import { NewVersion } from "./design/NewVersion";
 import { SignForm } from "./design/SignForm";
 import { hasThreats, Threats } from "./design/ThreatModel";
@@ -308,12 +309,15 @@ function OneVersion(props: OneVersionProps) {
               )}
               {tab === "threats" && <Threats api={api} page={page} onAsked={done} />}
               {tab === "design" && (
-                <DesignText
-                  page={page}
-                  open={finding ?? null}
-                  onOpen={open}
-                  comments={{ api, may, linked: linked === "comments" ? message : null, onRead }}
-                />
+                <>
+                  <ChangedSince api={api} page={page} />
+                  <DesignText
+                    page={page}
+                    open={finding ?? null}
+                    onOpen={open}
+                    comments={{ api, may, linked: linked === "comments" ? message : null, onRead }}
+                  />
+                </>
               )}
               {tab === "agents" && <AgentLanes page={page} onOpen={open} />}
               {tab === "messages" && (

@@ -39,6 +39,7 @@ import { usePoll } from "../use-poll";
 import { Compare } from "./draft/Compare";
 import { ResolveList } from "./draft/ResolveList";
 import { WhatChanged } from "./draft/WhatChanged";
+import { WhatYouChanged } from "./draft/WhatYouChanged";
 import { Markdown } from "./design/Markdown";
 import { count } from "../design-words";
 import "./design/design.css";
@@ -188,6 +189,13 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
                 busy={change.busy || writing}
                 run={run}
                 onAsk={onAsk}
+              />
+            )}
+            {draft.returned && (
+              <WhatYouChanged
+                returned={draft.returned}
+                busy={change.busy || writing}
+                onPick={(heading, use) => void run(() => drafts.choose(id, heading, use))}
               />
             )}
             {draft.rewrite && (
@@ -423,7 +431,9 @@ function Progress({
   const toResolve = draft.resolve.filter((each) =>
     ["open", "suggested", "asked"].includes(each.is),
   );
+  const pick = draft.returned?.changes.filter((each) => each.clash && !each.use).length ?? 0;
   const left = [
+    pick > 0 && `${count(pick, "section")} to pick`,
     toResolve.length > 0 && `${count(toResolve.length, "finding")} to resolve`,
     draft.found.length > 0 && `${count(draft.found.length, "thing")} to sort out`,
     check > 0 && `${String(check)} to check`,
@@ -511,6 +521,14 @@ function Talk({
                 design.
               </p>
               <p>Each one says what the standard wants and who to check with.</p>
+            </>
+          ) : draft.returned && draft.design ? (
+            <>
+              <p>
+                This is your copy of {draft.design.id}, version {draft.returned.from}. I've put your
+                changes into the next version.
+              </p>
+              <p>Check them on the right, then submit it. All the architects read it again.</p>
             </>
           ) : draft.rewrite ? (
             <>

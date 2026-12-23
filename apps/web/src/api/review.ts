@@ -2,6 +2,7 @@
    decides. The shapes are the server's, from apps/api/src/design-view.ts. */
 import { z } from "zod";
 import { at, type Call, type Seen, UNCHANGED } from "./client";
+import { SectionChangeSchema } from "./drafts";
 import { OriginSchema, Result as ResultSchema } from "./decisions";
 
 const LevelSchema = z.enum(["high", "medium", "low"]);
@@ -423,6 +424,14 @@ export function createReview(call: Call) {
       const answer = await call(`${at("/designs", id)}${query}`, { seen });
       return answer === UNCHANGED ? null : { page: DesignPageSchema.parse(answer), tag: seen.tag };
     },
+    /** What's new since the last version that was signed, or the one before when none was. */
+    changes: async (id: string, version: number) =>
+      z
+        .object({
+          since: z.object({ version: z.number(), signed: z.boolean() }).nullable(),
+          changes: z.array(SectionChangeSchema),
+        })
+        .parse(await call(at("/designs", id, "versions", String(version), "changes"))),
     carryOn: async (id: string) => {
       await call(at("/designs", id, "carry-on"), { method: "POST", json: {} });
     },

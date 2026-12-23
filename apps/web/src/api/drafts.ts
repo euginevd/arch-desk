@@ -84,6 +84,14 @@ const FoundSchema = z.object({
 });
 export type Found = z.infer<typeof FoundSchema>;
 
+/** One section that isn't the same in two versions. Null is a side it isn't in. */
+export const SectionChangeSchema = z.object({
+  heading: z.string(),
+  before: z.string().nullable(),
+  after: z.string().nullable(),
+});
+export type SectionChange = z.infer<typeof SectionChangeSchema>;
+
 const DraftSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -97,6 +105,22 @@ const DraftSchema = z.object({
   people: z.array(z.object({ id: z.string(), name: z.string() })),
   /** What Desk did with the document that was sent, once it's in the template. */
   rewrite: z.object({ template: z.string().nullable(), left: z.array(LeftSchema) }).nullable(),
+  /** What they changed in a copy they took away, once it's back. */
+  returned: z
+    .object({
+      from: z.number(),
+      latest: z.number(),
+      changes: z.array(
+        SectionChangeSchema.extend({
+          /** What the latest version says. */
+          now: z.string().nullable(),
+          /** The latest version changed it too. */
+          clash: z.boolean(),
+          use: z.enum(["mine", "theirs"]).nullable(),
+        }),
+      ),
+    })
+    .nullable(),
   canRewrite: z.boolean(),
   found: z.array(FoundSchema),
   turns: z.array(
@@ -221,6 +245,8 @@ export function createDrafts(call: Call) {
       ),
     putBack: (id: string, left: number, section: string) =>
       draft(at(BASE, id, "left", String(left)), "PUT", { section }),
+    choose: (id: string, heading: string, use: "mine" | "theirs") =>
+      draft(at(BASE, id, "changes"), "PUT", { heading, use }),
     /** They've said it's correct. Nothing goes without that. */
     send: async (id: string) =>
       ReceivedSchema.parse(

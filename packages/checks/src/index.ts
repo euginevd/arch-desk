@@ -16,3 +16,4 @@ export * from "./gate-score.ts";
 export * from "./place.ts";
 export * from "./copies.ts";
 export { logo, plainFonts } from "./word-look.ts";
+export * from "./changes.ts";

@@ -2,6 +2,7 @@ import { ARCHITECTS, ASK_ABOUT } from "@arch-desk/architecture";
 import {
   DESIGN_LIMITS,
   type DesignFile,
+  changesBetween,
   copyOf,
   intake,
   wordFile,
@@ -278,6 +279,31 @@ export function designRoutes(on: On, deps: WorkDeps) {
     if (c.req.header("If-None-Match") === tag) return c.body(null, 304);
     const design = await view.open(worker, id, version);
     return design ? c.json(design) : noDesign(c);
+  });
+
+  // What's different from the last version that was signed, or from the one before when none was, so
+  // an architect who has read that one starts with what's new.
+  on("GET", "/designs/:id/versions/:version/changes", "designs.read", async (c) => {
+    const worker = c.get("worker");
+    const id = param(c, "id");
+    if (!(await opens(worker, id))) return noDesign(c);
+    const number = check(VersionNumber, param(c, "version"));
+    const before = (await store.versions(worker.orgId, id)).filter((each) => each.version < number);
+    const signed = before.find((each) =>
+      ["signed", "superseded"].includes(each.decision?.status ?? ""),
+    );
+    const from = signed ?? before[0];
+    const [was, is] = await Promise.all([
+      from && store.version(worker.orgId, id, from.version),
+      store.version(worker.orgId, id, number),
+    ]);
+    if (!is) return noDesign(c);
+    // Nothing to compare with, or the words are gone.
+    if (!was?.text || !is.text) return c.json({ since: null, changes: [] });
+    return c.json({
+      since: { version: was.version, signed: signed !== undefined },
+      changes: changesBetween(was.text, is.text),
+    });
   });
 
   // A copy to share. It says which version it is and who approved it, so an old one can be spotted.
