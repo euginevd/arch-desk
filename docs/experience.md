@@ -101,14 +101,16 @@ One Admin role opens all three sections for now.
 | Section | Its pages |
 | --- | --- |
 | Platform | Products, People and roles, Connections, Workspace |
-| AI operations | Agents, AI model, Accuracy, Security, Versions, Cost |
+| AI operations | Agents, AI model, Evaluations, Security, Versions, Cost |
 | Governance | Standards, Templates, Decision log, Audit log |
 
 - **Products:** Architecture Team, Assurance Team and Portfolio Team each have a switch. One always stays on. Switching one off takes its pages off the menus, and its records stay.
 - **People and roles:** add a person, change someone's roles, and see what each role can do.
 - **Connections:** where the standards come from, and where a signed design can be published. GitHub is the only one built. Confluence, SharePoint and Notion say "Not connected", and uploading files says "Coming later".
 - **Workspace:** the company's name and logo. The arch-desk name and logo stay the same.
-- **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Accuracy tested". Only a tested one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.
+- **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Evaluated". Only an evaluated one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.
+- **Agents:** who does what in a review, with the human architect's decision in its own box. Each agent shows what its evaluation measured, on what, when and for which version, then its permissions, its limits and what its last step in a review really used. Only an administrator can read an agent's instructions.
+- **Evaluations:** the same measures for every agent, side by side. "Not evaluated" means no run is recorded.
 - **Templates:** the four templates, their versions and downloads, and the switch for copying the prompt.
 
 Links to the old addresses still work.

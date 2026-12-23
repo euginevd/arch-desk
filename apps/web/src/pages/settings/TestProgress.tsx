@@ -20,7 +20,7 @@ export function TestProgress({ test, name, busy, onStop }: TestProgressProps) {
       actions={
         onStop && (
           <Button variant="secondary" small disabled={busy} onClick={onStop}>
-            Stop the check
+            Stop the evaluation
           </Button>
         )
       }

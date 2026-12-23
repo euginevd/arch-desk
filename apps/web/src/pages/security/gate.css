@@ -2,7 +2,7 @@
 
 /* The ring is drawn outside the box, so it needs room on every side. */
 .workspace > .panel.gate {
-  margin: 22px 6px;
+  margin: 22px var(--card-inset, 6px);
 }
 
 .gate-parts {

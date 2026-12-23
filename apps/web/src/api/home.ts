@@ -168,6 +168,8 @@ export const HomeSchema = z.object({
         names: z.array(z.string()),
         tested: z.boolean(),
         untested: z.array(z.string()),
+        /** What answered in the newest review that ran here. Null: none has. */
+        ran: z.object({ by: z.string(), at: z.string() }).nullable(),
       }),
       rules: z
         .object({ repo: z.string(), branch: z.string(), lastSyncedAt: z.string().nullable() })
@@ -190,6 +192,8 @@ export const HomeSchema = z.object({
         spentUsd: z.number(),
       }),
       queue: z.object({ waiting: z.number(), running: z.number() }),
+      /** Designs in an AI review now. */
+      reviews: z.object({ running: z.number(), waiting: z.number() }),
       /** The agents at work now, by name. */
       working: z.array(z.string()),
       /** It has ids, never a design's name: an administrator can't open designs. */

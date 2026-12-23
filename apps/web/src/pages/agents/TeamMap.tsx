@@ -34,22 +34,67 @@ function Node({ agent, open }: { agent: AgentDetails; open: boolean }) {
   );
 }
 
-const Person = ({ name, does, signs }: { name: string; does: string; signs?: boolean }) => (
+/** Who asks, at the start. */
+const Asks = ({ name, does }: { name: string; does: string }) => (
   <div className="ag-person">
-    <PersonIcon signs={signs ?? false} />
+    <PersonIcon />
     <b>{name}</b>
     <small>{does}</small>
   </div>
 );
 
-/** From the chief to each of the others, whatever width the row has. */
+/** Who decides, at the end. The draft only advises, and no agent can sign. */
+const Decides = () => (
+  <div className="ag-person decides">
+    <PersonIcon signs />
+    <b>Human architect</b>
+    <span className="ag-decides">Independent decision</span>
+    <small>Weighs the draft, then signs or sends back</small>
+  </div>
+);
+
+/** An arrow from left to right, with what passes along it. */
+const Arrow = ({ says }: { says: string }) => (
+  <span className="ag-line">
+    <small>{says}</small>
+  </span>
+);
+
+/** How far apart the two lines run, how far down each turns, and how tall it all is. */
+const [APART, DOWN, UP, TALL] = [9, 26, 58, 88];
+
+/**
+ * Two lines between the lead and each of the others: the work it hands out goes down, and what
+ * they found comes back up to it. Lengths across are shares of the width, so it fits any.
+ */
 function Fan({ to }: { to: number }) {
+  const x = (at: number) => `${String(((at + 0.5) / to) * 100)}%`;
+  const each = Array.from({ length: to }, (_, at) => x(at));
+  const [first, last] = [x(0), x(to - 1)];
   return (
-    <svg className="ag-fan" viewBox="0 0 800 60" preserveAspectRatio="none" aria-hidden="true">
-      {Array.from({ length: to }, (_, at) => {
-        const x = ((at + 0.5) / to) * 800;
-        return <path key={at} d={`M400 0 V26 H${String(x)} V60`} />;
-      })}
+    <svg className="ag-fan" width="100%" height={TALL} aria-hidden="true">
+      <g className="ag-out" transform={`translate(-${String(APART)} 0)`}>
+        <line x1="50%" x2="50%" y1={0} y2={DOWN} />
+        <line x1={first} x2={last} y1={DOWN} y2={DOWN} />
+        {each.map((at) => (
+          <g key={at}>
+            <line x1={at} x2={at} y1={DOWN} y2={TALL - 6} />
+            <svg x={at} y={TALL - 7} overflow="visible">
+              <path d="M-4 0 H4 L0 7 Z" />
+            </svg>
+          </g>
+        ))}
+      </g>
+      <g className="ag-back-up" transform={`translate(${String(APART)} 0)`}>
+        {each.map((at) => (
+          <line key={at} x1={at} x2={at} y1={TALL} y2={UP} />
+        ))}
+        <line x1={first} x2={last} y1={UP} y2={UP} />
+        <line x1="50%" x2="50%" y1={UP} y2={6} />
+        <svg x="50%" y={0} overflow="visible">
+          <path d="M-4 7 H4 L0 0 Z" />
+        </svg>
+      </g>
     </svg>
   );
 }
@@ -61,22 +106,30 @@ interface TeamMapProps {
   picked: boolean;
 }
 
+interface CrewProps {
+  from: From;
+  lead: ReactNode;
+  /** Who the findings go back to. */
+  leader: string;
+  others: ReactNode[];
+}
 /** One team at work: its lead between who asks and who signs, and the others under it. */
-function Crew({ from, lead, others }: { from: From; lead: ReactNode; others: ReactNode[] }) {
+function Crew({ from, lead, leader, others }: CrewProps) {
   return (
     <div className="ag-flow">
       <div className="ag-top">
-        <Person name={from[0]} does={from[1]} />
-        <span className="ag-line" aria-hidden="true" />
+        <Asks name={from[0]} does={from[1]} />
+        <Arrow says="Submits" />
         {lead}
-        <span className="ag-line" aria-hidden="true" />
-        <Person name="Named architect" does="Reads the draft and signs" signs />
+        <Arrow says="Recommends" />
+        <Decides />
       </div>
       <Fan to={others.length} />
-      <p className="ag-between">
-        <span>Each gets its own part, and hands back what it found</span>
-      </p>
       <div className="ag-four">{others}</div>
+      <ul className="ag-key" aria-label="What the lines mean">
+        <li className="out">Delegates each its part</li>
+        <li className="returns">Returns findings to the {leader.toLowerCase()}</li>
+      </ul>
     </div>
   );
 }
@@ -100,12 +153,18 @@ export function TeamMap({ agents, open, picked }: TeamMapProps) {
       <div className="ag-crews">
         {crews.map(({ id, title, from, lead, others }, at) => (
           <Panel key={id} title={title}>
-            <Crew from={from} lead={node(lead)} others={others.map(node)} />
+            <Crew from={from} lead={node(lead)} leader={lead.title} others={others.map(node)} />
             {desk && at === 0 && (
-              <div className="ag-desk">
-                <p>Beside the team</p>
+              <section className="ag-desk" aria-label="Outside the review">
+                <div>
+                  <h3>Outside the review</h3>
+                  <p>
+                    The Desk assistant answers people&apos;s questions. It takes no part in a
+                    review. It can prepare a step for someone, and only that person can confirm it.
+                  </p>
+                </div>
                 {node(desk)}
-              </div>
+              </section>
             )}
           </Panel>
         ))}

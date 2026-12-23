@@ -4,33 +4,54 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
   align-items: start;
-  gap: 28px;
-  padding: 6px;
+  gap: 14px;
 }
 
 .ag-crews {
   display: grid;
-  gap: 28px;
+  gap: 14px;
   min-width: 0;
 }
 
 .ag-flow {
-  padding: 34px 0 38px;
+  padding: 26px 0 30px;
 }
 
 .ag-top {
   display: grid;
-  grid-template-columns: 150px minmax(20px, 1fr) 262px minmax(20px, 1fr) 150px;
+  grid-template-columns: 130px minmax(20px, 1fr) 262px minmax(20px, 1fr) 186px;
   align-items: center;
 }
 
-.ag-line,
-.ag-desk {
-  border-top: 1px dashed var(--line-3);
+/* An arrow, with what passes along it written above. */
+.ag-line {
+  position: relative;
+  margin-right: 6px;
+  border-top: 1.5px solid var(--acc);
 }
 
-.ag-line {
-  border-color: var(--acc);
+.ag-line::after {
+  position: absolute;
+  top: -5.5px;
+  right: -6px;
+  border: 5px solid transparent;
+  border-right-width: 0;
+  border-left: 7px solid var(--acc);
+  content: "";
+}
+
+.ag-line small {
+  position: absolute;
+  bottom: 5px;
+  width: 100%;
+  color: var(--ink-3);
+  font-size: var(--text-label);
+  text-align: center;
+}
+
+.ag-top > .ag-node {
+  align-content: center;
+  align-self: stretch;
 }
 
 .ag-person {
@@ -50,6 +71,24 @@
 .ag-person .person-icon {
   width: 48px;
   height: 48px;
+}
+
+/* The person's box is unlike an agent's: it's where the decision is made. */
+.ag-person.decides {
+  padding: 14px 12px 13px;
+  border: 1.5px solid var(--acc);
+  border-radius: var(--radius-inner);
+  background: var(--bg);
+}
+
+.ag-decides {
+  margin: 3px 0;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--acc-tint);
+  color: var(--acc-d);
+  font-size: var(--text-label);
+  font-weight: 500;
 }
 
 .ag-person small,
@@ -80,8 +119,9 @@
 }
 
 .ag-node[aria-current] {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 1px var(--ink);
+  border-color: var(--acc);
+  background: linear-gradient(var(--acc-tint), var(--acc-tint)) var(--bg);
+  box-shadow: none;
 }
 
 .ag-node b {
@@ -97,38 +137,59 @@
 
 .ag-node .ag-node-score {
   margin-top: 8px;
-  color: var(--acc-d);
-  font-weight: 500;
 }
 
 .ag-fan {
   display: block;
-  width: 100%;
-  height: 84px;
+  overflow: visible;
 }
 
-.ag-fan path {
-  fill: none;
+.ag-fan line {
+  stroke-width: 1.5;
+}
+
+/* Handed out is dashed, and what comes back is solid, so colour isn't the only difference. */
+.ag-out line {
   stroke: var(--acc);
-  stroke-dasharray: 3 4;
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 4 4;
 }
 
-/* On the lines, so it reads as what passes along them. */
-.ag-between {
-  z-index: 1;
-  height: 0;
-  color: var(--ink-3);
+.ag-out path {
+  fill: var(--acc);
+}
+
+.ag-back-up line {
+  stroke: var(--ink-3);
+}
+
+.ag-back-up path {
+  fill: var(--ink-3);
+}
+
+.ag-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 26px;
+  margin-top: 14px;
+  color: var(--ink-2);
   font-size: var(--text-label);
-  text-align: center;
 }
 
-.ag-between span {
-  position: relative;
-  top: -58px;
-  padding: 3px 12px;
-  background: var(--bg);
+.ag-key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ag-key li::before {
+  width: 24px;
+  border-top: 1.5px dashed var(--acc);
+  content: "";
+}
+
+.ag-key .returns::before {
+  border-top: 1.5px solid var(--ink-3);
 }
 
 .ag-four {
@@ -145,8 +206,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 14px 28px;
   padding-top: 18px;
+  border-top: 1px solid var(--line-2);
+}
+
+.ag-desk h3 {
+  font-size: var(--text-control);
+  font-weight: 600;
 }
 
 /* Another team's agents, which come in after the design is signed. */
@@ -169,11 +236,14 @@
 }
 
 .ag-desk p {
-  color: var(--ink-3);
-  font-size: var(--text-label);
+  max-width: 52ch;
+  margin-top: 3px;
+  color: var(--ink-2);
+  font-size: var(--text-small);
 }
 
 .ag-desk .ag-node {
+  flex: none;
   width: min(100%, 330px);
 }
 
@@ -207,9 +277,9 @@
 
 .ag-part h3 {
   margin-bottom: 6px;
-  color: var(--ink-3);
-  font-size: var(--text-label);
-  font-weight: 400;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 600;
 }
 
 .ag-part summary {
@@ -217,6 +287,54 @@
   color: var(--ink-2);
   font-size: var(--text-small);
   cursor: pointer;
+}
+
+.ag-fold {
+  border-top: 1px solid var(--line-2);
+}
+
+.ag-part + .ag-fold {
+  margin-top: 16px;
+}
+
+.ag-fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 0;
+  cursor: pointer;
+}
+
+.ag-fold summary::after {
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 3px 0;
+  border: solid var(--ink-3);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.ag-fold[open] summary::after {
+  margin-bottom: -3px;
+  transform: rotate(225deg);
+}
+
+.ag-fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.ag-fold h3 {
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.ag-fold > div {
+  padding-bottom: 14px;
+}
+
+.ag-fold .ag-facts {
+  margin-top: 0;
 }
 
 .ag-score {
@@ -230,8 +348,21 @@
   font: 400 1.7rem/1.1 var(--font-head);
 }
 
-.ag-score + details {
+.ag-score b.none {
+  font: 500 var(--text-control) / 1.4 var(--font-body);
+}
+
+.ag-part details {
   margin-top: 8px;
+}
+
+.ag-part > .muted {
+  margin-top: 8px;
+}
+
+.ag-facts.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 14px;
 }
 
 .ag-facts {
@@ -355,6 +486,11 @@
   font-size: var(--text-label);
 }
 
+.ag-as {
+  display: block;
+  margin-top: 4px;
+}
+
 .ag-cell .meter {
   width: 100px;
   margin-top: 6px;
@@ -386,7 +522,7 @@
 }
 
 .ag-note {
-  margin: 14px 6px 0;
+  margin: 14px var(--card-inset, 6px) 0;
 }
 
 /* ---------- Cost ---------- */

@@ -1,10 +1,11 @@
 import { Panel } from "@arch-desk/ui";
+import { Server } from "lucide-react";
 import type { AgentDetails, Home } from "../../api";
 import { AgentFace } from "../../components/AgentFace";
 import { PersonIcon } from "../../components/PersonIcon";
 import { href } from "../../route";
-import { ago } from "../../when";
-import { scoreWords } from "../agents/words";
+import { ago, day } from "../../when";
+import { BUILT_IN } from "./Running";
 
 type Facts = NonNullable<Home["administrator"]>;
 
@@ -27,16 +28,65 @@ function AgentCard({ agent, working }: { agent: AgentDetails; working: boolean }
             <AgentState working={working} />
           </span>
           <small>{agent.does}</small>
-          <span className="ov-agent-foot">
-            <span className="ov-chip">{agent.model.name.replace(/^Claude /, "")}</span>
-            <span className="ov-chip">v{agent.version}</span>
-            <span>{scoreWords(agent)}</span>
-          </span>
+        </span>
+        <span className="ov-agent-foot">
+          <span>{agent.score ? `Evaluated ${day(agent.score.scoredOn)}` : "Not evaluated"}</span>
+          <span className="ov-agent-go">{agent.score ? "View evaluation" : "View agent"}</span>
         </span>
       </a>
     </li>
   );
 }
+
+/** What the reviewers are set to use, what's really answering, and what the evaluation was of. */
+function Models({ agents, facts }: { agents: AgentDetails[]; facts: Facts }) {
+  const { model, engine } = facts;
+  const { ran } = model;
+  const newest = agents
+    .flatMap(({ score, model: { name } }) => (score ? [{ on: score.scoredOn, name }] : []))
+    .toSorted((a, b) => b.on.localeCompare(a.on))[0];
+  const answers = model.practice
+    ? BUILT_IN
+    : engine.hasModel
+      ? (ran?.by ?? "No review has run yet")
+      : "Nothing";
+  return (
+    <dl className="ov-models">
+      <div>
+        <dt>Configured model</dt>
+        <dd>{model.names.join(", ")}</dd>
+        <dd className="small">{model.practice ? "Not connected" : "Set for reviews"}</dd>
+      </div>
+      <div>
+        <dt>Answering reviews now</dt>
+        <dd>{answers}</dd>
+        <dd className="small">
+          {ran ? `Last reviewer step ${ago(ran.at).toLowerCase()}` : "No review has run here yet"}
+        </dd>
+      </div>
+      <div>
+        <dt>Latest evaluation</dt>
+        <dd>
+          <a href={href("agents", "scores")}>
+            {newest ? `${newest.name}, ${day(newest.on)}` : "Not evaluated"}
+          </a>
+        </dd>
+        {model.practice && newest && (
+          <dd className="small">Doesn&apos;t cover the built-in checks</dd>
+        )}
+      </div>
+    </dl>
+  );
+}
+
+const SystemIcon = () => (
+  <span className="ov-system">
+    <Server size={15} strokeWidth={1.75} aria-hidden="true" />
+  </span>
+);
+
+/** How many fit beside the team. The audit log has the rest. */
+const SHOWN = 9;
 
 /** What the agents did, with what people did, newest first. What's running now is on top. */
 function feedOf({ activity, changes }: Facts) {
@@ -51,7 +101,7 @@ function feedOf({ activity, changes }: Facts) {
   const people = changes.map(({ id, by, what, at }) => ({
     key: String(id),
     who: by ?? "arch-desk",
-    face: <PersonIcon />,
+    face: by ? <PersonIcon /> : <SystemIcon />,
     says: what,
     at,
     working: false,
@@ -61,18 +111,18 @@ function feedOf({ activity, changes }: Facts) {
   );
 }
 
-/** The agents, and what's happening now beside them. */
+/** The agents, and what happened lately beside them. */
 export function TeamAtWork({ agents, facts }: { agents: AgentDetails[] | null; facts: Facts }) {
-  const feed = feedOf(facts);
+  const feed = feedOf(facts).slice(0, SHOWN);
   const { working } = facts;
   return (
     <>
       <Panel
-        title="The agent team"
+        title="AI agent team"
         className="ov-agents-panel"
         note={
           agents &&
-          `${String(agents.length)} agents, ${working.length ? String(working.length) : "none"} working now`
+          `${String(agents.length)} agents, ${working.length ? `${String(working.length)} working now` : "all idle"}`
         }
         actions={
           <a className="small" href={href("agents")}>
@@ -80,14 +130,15 @@ export function TeamAtWork({ agents, facts }: { agents: AgentDetails[] | null; f
           </a>
         }
       >
-        <ul className="ov-agents" aria-label="The agent team">
+        <ul className="ov-agents" aria-label="AI agent team">
           {agents?.map((agent) => (
             <AgentCard key={agent.name} agent={agent} working={working.includes(agent.name)} />
           ))}
         </ul>
+        {agents && <Models agents={agents} facts={facts} />}
       </Panel>
       <Panel
-        title="Happening now"
+        title="Recent activity"
         className="ov-feed-panel"
         actions={
           <a className="small" href={href("audit")}>
@@ -96,9 +147,7 @@ export function TeamAtWork({ agents, facts }: { agents: AgentDetails[] | null; f
         }
       >
         {feed.length ? (
-          // A list that scrolls takes focus, so a keyboard can scroll it (WCAG 2.1.1).
-          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-          <ul className="ov-feed" aria-label="Happening now" tabIndex={0}>
+          <ul className="ov-feed" aria-label="Recent activity">
             {feed.map(({ key, who, face, says, at, working: now }) => (
               <li key={key} className={now ? "now" : undefined}>
                 {face}
@@ -111,7 +160,7 @@ export function TeamAtWork({ agents, facts }: { agents: AgentDetails[] | null; f
             ))}
           </ul>
         ) : (
-          <p className="muted small">Nothing yet. It fills up once a design is sent in.</p>
+          <p className="muted small">Nothing yet. It fills up once a design is submitted.</p>
         )}
       </Panel>
     </>

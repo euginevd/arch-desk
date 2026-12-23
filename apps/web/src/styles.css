@@ -218,7 +218,7 @@
 }
 
 .prefs-body > .panel {
-  margin: 14px 6px 24px;
+  margin: 14px var(--card-inset, 6px) 24px;
 }
 
 .prefs-body > .notice,
@@ -231,7 +231,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 24px;
-  padding: 14px 6px 6px;
+  padding: 14px var(--card-inset, 6px) 6px;
 }
 
 .team-cards .panel-head {
@@ -598,7 +598,7 @@
 
 .workspace > .button {
   align-self: flex-start;
-  margin: 0 6px 10px;
+  margin: 0 var(--card-inset, 6px) 10px;
 }
 
 /* ---------- A page that's all tabs ---------- */

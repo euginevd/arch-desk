@@ -61,7 +61,7 @@ export const TEAMS: readonly Team[] = [
     name: "Portfolio Team",
     does: "Plans across every system.",
     feature: "portfolio-team",
-    note: "The enterprise reviewer then checks each new design against your list of systems. Its accuracy was measured without the list, and the planners have no score yet.",
+    note: "The enterprise reviewer then checks each new design against your list of systems. Its evaluation didn't use the list, and the planners haven't been evaluated yet.",
     agents: [
       { name: "Lead planner", does: "Joins the answers into one draft plan." },
       { name: "Application planner", does: "Every application, its owner and any double-ups." },

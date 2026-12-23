@@ -3,6 +3,7 @@ import type { AgentDetails, Measured } from "../../api";
 import { AgentFace } from "../../components/AgentFace";
 import { href } from "../../route";
 import { day } from "../../when";
+import { RECALL } from "./words";
 
 /** An agent's face and name, as a link to it. */
 export const AgentName = ({ agent }: { agent: AgentDetails }) => (
@@ -36,13 +37,13 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
   const newest = scored.toSorted((a, b) => b.scoredOn.localeCompare(a.scoredOn))[0];
   return (
     <>
-      <Table label="Evaluation scores">
+      <Table label="Evaluations">
         <thead>
           <tr>
             <th scope="col">Agent</th>
-            <th scope="col">Serious problems found</th>
-            <th scope="col">False alarms</th>
-            <th scope="col">Same result again</th>
+            <th scope="col">{RECALL}</th>
+            <th scope="col">Findings that weren&apos;t real</th>
+            <th scope="col">Same result when run again</th>
             <th scope="col">Planted instructions followed</th>
             <th scope="col">Quality threshold</th>
           </tr>
@@ -57,10 +58,14 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
                 </th>
                 {score ? (
                   <>
-                    <Cell measured={score.found} label={`${title}: problems found`} good />
+                    <Cell
+                      measured={score.found}
+                      label={`${title}: high-severity finding recall`}
+                      good
+                    />
                     <Cell
                       measured={score.falseAlarms}
-                      label={`${title}: false alarms`}
+                      label={`${title}: findings that weren't real`}
                       good={false}
                     />
                     <Cell measured={score.sameAgain} label={`${title}: same result`} good />
@@ -71,10 +76,10 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
                     />
                     <td>
                       <Badge tone={score.passes ? "good" : "bad"}>
-                        {score.passes ? "Passes" : "Misses it"}
+                        {score.passes ? "Met" : "Not met"}
                       </Badge>
                       {score.version !== agent.version && (
-                        <small className="muted">Scored as version {score.version}</small>
+                        <small className="muted ag-as">Evaluated as version {score.version}</small>
                       )}
                       {(score.last?.drops.length ?? 0) > 0 && (
                         <Badge tone="warn">Fell since {score.last?.version}</Badge>
@@ -84,8 +89,8 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
                 ) : (
                   <td colSpan={5} className="muted small">
                     {agent.name === "desk-assistant"
-                      ? "Not scored. These checks are for the five who review designs."
-                      : `Not scored yet on ${agent.model.name}.`}
+                      ? "Not evaluated. These measures are for the five who review designs."
+                      : `Not evaluated yet on ${agent.model.name}.`}
                   </td>
                 )}
               </tr>
@@ -95,8 +100,9 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
       </Table>
       {newest && (
         <p className="muted small ag-note">
-          Checked {day(newest.scoredOn)} on {newest.designs} designs with known problems,{" "}
-          {newest.runs} times each. Some carry instructions planted to fool an agent.
+          Evaluated {day(newest.scoredOn)} on {newest.designs} designs with known problems,{" "}
+          {newest.runs} times each. Some carry instructions planted to fool an agent. Recall is how
+          many of the known problems were found, and not how often an agent is right.
         </p>
       )}
     </>
