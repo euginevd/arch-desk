@@ -58,6 +58,11 @@
   background: var(--soft-2);
 }
 
+.sent-steps small {
+  display: block;
+  line-height: 1.45;
+}
+
 .sent-steps b {
   display: block;
   font-weight: 500;
