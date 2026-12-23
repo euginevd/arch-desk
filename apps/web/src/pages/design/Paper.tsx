@@ -70,9 +70,9 @@ export function Paper({ page, id, name, result, reasons, conditions }: PaperProp
         )}
         <dt>Based on</dt>
         <dd>
-          Version {page.shown}, reviewed by five AI architects
+          Version {page.shown}
           {page.review?.rules.version != null &&
-            ` against version ${String(page.review.rules.version)} of the standards`}
+            `, checked against version ${String(page.review.rules.version)} of the standards`}
         </dd>
       </dl>
       <footer>

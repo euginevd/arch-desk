@@ -7,6 +7,10 @@
   padding: 0;
 }
 
+.notices:not(:empty):has(~ .sign-page) {
+  margin-bottom: 18px;
+}
+
 .sign-page > * {
   min-width: 0;
 }

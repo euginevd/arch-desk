@@ -99,7 +99,7 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
   const checking = draft?.check?.status === "waiting";
   const writing = checking || draft?.turns.at(-1)?.status === "waiting";
   const shared = !!draft?.sharing.with.length;
-  usePoll(reload, (writing || shared) && !change.busy, writing ? POLL_MS : SHARED_MS);
+  usePoll(reload, (writing || shared) && !sent && !change.busy, writing ? POLL_MS : SHARED_MS);
   /** Runs one change, and shows the draft it answers with. */
   const run = (work: () => Promise<Draft>) =>
     change.run(async () => {

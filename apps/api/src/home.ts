@@ -181,7 +181,7 @@ export function home(db: Db, practice = false) {
       .slice(0, RECENT);
   }
 
-  /** What a project team has to do next, oldest first. */
+  /** What a project team has to do next, newest first, so a design just sent back is on top. */
   async function teamTasks(orgId: string, own: DesignSummary[], teamIds: string[]) {
     // Findings the team has already said it fixed aren't waiting on it.
     const { rows } = await db.query<{ design_id: string; n: number }>(
@@ -255,7 +255,7 @@ export function home(db: Db, practice = false) {
           ]
         : [],
     );
-    return [...tasks, ...asked].sort((a, b) => Date.parse(a.since) - Date.parse(b.since));
+    return [...tasks, ...asked].sort((a, b) => Date.parse(b.since) - Date.parse(a.since));
   }
 
   /** What go-live is waiting for from a project team. */
@@ -393,7 +393,7 @@ export function home(db: Db, practice = false) {
     return {
       projectTeam: waiting && {
         waiting: [...waiting, ...goLiveTasks(live, own)].sort(
-          (a, b) => Date.parse(a.since) - Date.parse(b.since),
+          (a, b) => Date.parse(b.since) - Date.parse(a.since),
         ),
         designs: own,
       },
