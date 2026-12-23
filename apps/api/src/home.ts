@@ -1,6 +1,10 @@
 import type { Task } from "@arch-desk/schemas";
 import { agentLabel, agentName, toAdd } from "./board.ts";
+import { type AuditEntry, auditPage } from "./audit-words.ts";
+import { budgetOf } from "./budget.ts";
 import type { Db } from "./db.ts";
+import { engineStatus } from "./jobs.ts";
+import { people } from "./people.ts";
 import { type DesignSummary, designs, type ExceptionView, type Handed } from "./designs.ts";
 import { register, type RegisterRow } from "./register.ts";
 import type { Worker } from "./roles.ts";
@@ -36,6 +40,20 @@ export interface JustFinished {
   at: string;
 }
 
+/** What the server knows about how it's running. Speed, accuracy and uptime come later (#105). */
+export interface AdministratorHome {
+  /** People with access. */
+  people: number;
+  engine: { running: boolean; hasModel: boolean };
+  /** Where the rules come from, or null before a repo is connected. */
+  rules: { repo: string; branch: string; lastSyncedAt: string | null } | null;
+  /** The version reviews use, or null when none is published. */
+  inUse: { number: number; publishedAt: string | null } | null;
+  /** What to know about this month's AI budget, or null when there's nothing to say. */
+  budget: string | null;
+  changes: AuditEntry[];
+}
+
 export interface Home {
   projectTeam: { waiting: TeamTask[]; designs: DesignSummary[] } | null;
   namedArchitect: {
@@ -53,8 +71,7 @@ export interface Home {
   /** Versions loaded from Git that are newer than the one in use. */
   rulesOwner: { waiting: RulesVersionSummary[] } | null;
   riskAudit: { newlySigned: RegisterRow[] } | null;
-  /** How the app is running comes later (#105). */
-  administrator: { ready: false; says: string } | null;
+  administrator: AdministratorHome | null;
   /** For project teams and named architects. Empty for anyone else. */
   justFinished: JustFinished[];
 }
@@ -64,6 +81,7 @@ const DAY_MS = 86_400_000;
 const RECENT_DAYS = 14;
 const RECENT = 10;
 const NEWLY_SIGNED = 10;
+const CHANGES = 5;
 
 const count = (n: number, noun: string) => `${String(n)} ${noun}${n === 1 ? "" : "s"}`;
 const since = (at: string) => ({
@@ -246,6 +264,30 @@ export function home(db: Db) {
     };
   }
 
+  async function administratorHome(orgId: string): Promise<AdministratorHome> {
+    const [everyone, engine, connection, versions, budget, log] = await Promise.all([
+      people(db).list(orgId),
+      engineStatus(db),
+      rules(db).connection(orgId),
+      rules(db).versions(orgId),
+      budgetOf(db, orgId),
+      auditPage(db, orgId, null),
+    ]);
+    const inUse = versions.find((each) => each.status === "published");
+    return {
+      people: everyone.length,
+      engine,
+      rules: connection && {
+        repo: connection.repo,
+        branch: connection.branch,
+        lastSyncedAt: connection.lastSyncedAt,
+      },
+      inUse: inUse ? { number: inUse.number, publishedAt: inUse.publishedAt } : null,
+      budget: budget.message,
+      changes: log.entries.slice(0, CHANGES),
+    };
+  }
+
   return async (worker: Worker): Promise<Home> => {
     const { orgId, roles, teams } = worker;
     const has = (role: Worker["roles"][number]) => roles.includes(role);
@@ -253,11 +295,12 @@ export function home(db: Db) {
     const teamIds = teams.map((team) => team.id);
     const all = sees ? await store.list(orgId, teamsSeen(worker)) : [];
     const own = all.filter((each) => teamIds.includes(each.team.id));
-    const [waiting, architect, versions, signed, finished] = await Promise.all([
+    const [waiting, architect, versions, signed, administrator, finished] = await Promise.all([
       has("project_team") ? teamTasks(orgId, own, teamIds) : null,
       has("named_architect") ? architectHome(worker, all) : null,
       has("rules_owner") ? rules(db).versions(orgId) : null,
       has("risk_audit") ? register(db).signed(orgId, NEWLY_SIGNED) : null,
+      has("administrator") ? administratorHome(orgId) : null,
       sees ? justFinished(orgId, teamsSeen(worker)) : [],
     ]);
     const inUse = versions?.find((each) => each.status === "published")?.number ?? 0;
@@ -270,9 +313,7 @@ export function home(db: Db) {
         ),
       },
       riskAudit: signed && { newlySigned: signed },
-      administrator: has("administrator")
-        ? { ready: false, says: "How arch-desk is running will show here." }
-        : null,
+      administrator,
       justFinished: finished,
     };
   };

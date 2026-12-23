@@ -187,7 +187,15 @@ describe("Home for the other roles", () => {
       namedArchitect: null,
       rulesOwner: null,
       riskAudit: null,
-      administrator: { ready: false, says: expect.any(String) as string },
+      administrator: {
+        people: expect.any(Number) as number,
+        engine: { running: false, hasModel: false },
+        rules: null,
+        inUse: { number: 3, publishedAt: expect.any(String) as string },
+        budget: null,
+        // Counts and ids, never a design's words.
+        changes: expect.any(Array) as unknown[],
+      },
       justFinished: [],
     });
   });

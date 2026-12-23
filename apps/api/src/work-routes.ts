@@ -62,7 +62,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     setCookie(c, WORK.cookie, await signSession(worker.id, WORK, config), cookie);
   };
 
-  // The demo's sign-in: pick a role. The server won't start with it on outside a local install.
+  // The demo's sign-in: pick a role. The server won't start with it on in a real install (demo.ts).
   if (config.LOCAL_SIGN_IN) {
     routes.get("/test-accounts", async (c) => {
       const people = await Promise.all(
@@ -79,7 +79,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
       const worker = personId ? await findWorker(deps.db, personId) : null;
       if (!worker) return c.json({ error: "That demo account doesn't exist." }, 404);
       await signIn(c, worker);
-      return c.json(me(worker));
+      return c.json(me(worker, config));
     });
   }
   publicPasskeyRoutes({ routes, config, db: deps.db, signIn });
@@ -97,7 +97,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     c.set("signedInAt", session.signedInAt);
     return next();
   });
-  routes.get("/me", (c) => c.json(me(c.get("worker"))));
+  routes.get("/me", (c) => c.json(me(c.get("worker"), config)));
 
   const on: On = (method, path, action, work) => {
     listed.push({ method, path, action });
@@ -157,7 +157,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
 }
 
 /** What the web app knows about the person. `can` decides what it shows, and never what's allowed. */
-const me = ({ name, email, orgName, roles, teams, features, logo }: Worker) => ({
+const me = ({ name, email, orgName, roles, teams, features, logo }: Worker, config: Config) => ({
   name,
   email,
   workspace: orgName,
@@ -166,4 +166,6 @@ const me = ({ name, email, orgName, roles, teams, features, logo }: Worker) => (
   teams,
   features,
   can: allowed(roles),
+  /** Anyone can sign in as anyone here, so every page says it's a demo. */
+  demo: config.LOCAL_SIGN_IN,
 });

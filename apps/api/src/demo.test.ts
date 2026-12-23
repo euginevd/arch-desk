@@ -1,0 +1,167 @@
+// The demo (#99): what stops it opening a real install, and the made-up work it loads.
+import { quoteIsIn } from "@arch-desk/checks";
+import { FindingSchema, RuleSchema } from "@arch-desk/schemas";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { loadConfig } from "./config.ts";
+import type { Db } from "./db.ts";
+import { DEMO_RULES } from "./demo-data.ts";
+import { loadDemoWork, NO_MODEL, startDemo } from "./demo.ts";
+import { designs, type DesignSummary } from "./designs.ts";
+import { enrol } from "./enrol.ts";
+import { memoryStore } from "./files.ts";
+import type { Home } from "./home.ts";
+import { claim } from "./jobs.ts";
+import { migrate } from "./db.ts";
+import { rules } from "./rules.ts";
+import { pglite, testDb } from "./testing.ts";
+import { sampleRules } from "./testing-designs.ts";
+import { workCaller } from "./testing-work.ts";
+
+const ORG = "health-assist";
+const BASE = {
+  ENVIRONMENT: "aws",
+  SESSION_KEY: "s".repeat(64),
+  DATABASE_URL: "postgres://not-used-in-tests",
+};
+const DEMO = loadConfig({ ...BASE, DEMO: "true" });
+
+let db: Db;
+beforeEach(async () => {
+  db = await testDb();
+});
+afterEach(() => db.close());
+
+const count = async (from: string) =>
+  (await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${from}`)).rows[0]?.n;
+
+describe("a real install", () => {
+  it("won't start with the demo's sign-in or data on, unless the whole install is a demo", () => {
+    for (const name of ["LOCAL_SIGN_IN", "SEED_DEMO"]) {
+      expect(() => loadConfig({ ...BASE, [name]: "true" })).toThrow(new RegExp(name));
+    }
+    expect(DEMO).toMatchObject({ LOCAL_SIGN_IN: true, SEED_DEMO: true });
+    expect(loadConfig(BASE)).toMatchObject({ DEMO: false, LOCAL_SIGN_IN: false, SEED_DEMO: false });
+  });
+
+  it("won't start as a demo either, once its workspace is there", async () => {
+    const real = pglite();
+    await migrate(real);
+    const made = await enrol(real, { email: "sky@example.org", name: "Sky", company: "Example" });
+    expect(made).toHaveProperty("token");
+    const local = { ...BASE, ENVIRONMENT: "local" };
+    for (const config of [
+      DEMO,
+      loadConfig({ ...local, LOCAL_SIGN_IN: "true" }),
+      loadConfig({ ...local, SEED_DEMO: "true" }),
+    ]) {
+      await expect(startDemo(config, real, memoryStore())).rejects.toThrow(/real organisation/);
+    }
+    // Nothing was added to it, and with the demo off it starts.
+    expect((await real.query("SELECT id FROM organisations")).rows).toHaveLength(1);
+    await startDemo(loadConfig(BASE), real, memoryStore());
+    await real.close();
+  });
+});
+
+describe("the demo's data", () => {
+  const load = () => startDemo(DEMO, db, memoryStore());
+
+  it("fills the board and Home for each role", async () => {
+    await load();
+    const call = workCaller(db);
+    const all = (await call<DesignSummary[]>("p-alex", "GET", "/designs")).body;
+    expect(
+      Object.fromEntries(all.map((each) => [each.name, [each.column, each.review?.status]])),
+    ).toEqual({
+      "Policy wording search": ["signed", "signed"],
+      "Member website move": ["intake", undefined],
+      "Hospital cover quotes": ["intake", "sent-back"],
+      "Contact centre roster": ["signed", "signed"],
+      "Branch visit notes": ["architecture", "stopped"],
+      "Claim photo reader": ["architecture", "drafted"],
+    });
+    // The demo's project team sees only its own four.
+    expect((await call<DesignSummary[]>("p-tom", "GET", "/designs")).body).toHaveLength(4);
+
+    const homeOf = async (id: string) => (await call<Home>(id, "GET", "/home")).body;
+    expect(await homeOf("p-alex")).toMatchObject({
+      namedArchitect: {
+        toSign: [{ name: "Claim photo reader" }],
+        exceptions: [{ daysLeft: 12 }, { daysLeft: 27 }],
+        figures: { underWay: 0, stuck: 2, exceptionsEnding: 2, signedThisMonth: 2 },
+      },
+    });
+    const tom = await homeOf("p-tom");
+    expect(tom.projectTeam?.waiting.map((each) => each.kind).sort()).toEqual([
+      "add-parts",
+      "open-findings",
+      "sent-back",
+    ]);
+    expect(tom.justFinished.length).toBeGreaterThan(0);
+    expect((await homeOf("p-sam")).riskAudit?.newlySigned).toHaveLength(2);
+    const log = (await call("p-sam", "GET", "/audit")).text;
+    expect(log).toContain("Loaded the demo's made-up designs");
+  });
+
+  it("loads once, however often the server starts", async () => {
+    await load();
+    const before = [
+      await count("designs"),
+      await count("audit_log"),
+      await count("rules_versions"),
+    ];
+    await load();
+    await startDemo(DEMO, db, memoryStore());
+    expect([
+      await count("designs"),
+      await count("audit_log"),
+      await count("rules_versions"),
+    ]).toEqual(before);
+  });
+
+  it("leaves nothing for an engine to run, and says no model wrote it", async () => {
+    await load();
+    const kinds = ["design-review"];
+    expect(await claim(db, { worker: "w", kinds, leaseMs: 1000 })).toBeNull();
+    expect(await count("model_usage")).toBe(0);
+    const signed = await designs(db).decisions(ORG, { statuses: ["signed"] });
+    for (const { record } of signed) expect(record.versions.models).toEqual([NO_MODEL]);
+  });
+
+  it("quotes words that are in each design, and says each one is made up", async () => {
+    await load();
+    const { rows } = await db.query<{ body: string; finding: unknown }>(
+      `SELECT v.body, f.body AS finding FROM design_findings f
+         JOIN design_reviews r ON r.id = f.review_id
+         JOIN design_versions v ON v.design_id = r.design_id AND v.version = r.design_version
+        WHERE f.status <> 'fixed'`,
+    );
+    expect(rows.length).toBeGreaterThan(4);
+    for (const { body, finding } of rows) {
+      const { evidence, title } = FindingSchema.parse(finding);
+      expect(evidence.kind === "quoted" && quoteIsIn(body, evidence.quote), title).toBe(true);
+      expect(body).toContain("This design is made up for the demo.");
+    }
+    for (const each of DEMO_RULES) RuleSchema.parse(each);
+  });
+
+  it("uses the rules people connected, and waits while they aren't published", async () => {
+    const store = rules(db);
+    const source = { repo: "example-org/rules", branch: "main", installationId: null };
+    await store.connect(ORG, source, "c".repeat(40), "p-jordan");
+    expect(await loadDemoWork(db, memoryStore())).toBe(false);
+    expect(await count("designs")).toBe(0);
+
+    await sampleRules(db, ORG);
+    expect(await loadDemoWork(db, memoryStore())).toBe(true);
+    const { rows } = await db.query("SELECT DISTINCT rule FROM design_findings");
+    expect(rows).toEqual([{ rule: "STD-901" }]);
+    expect(await count("rules_versions")).toBe(1);
+  });
+
+  it("adds nothing when someone it needs has been removed", async () => {
+    await db.query("DELETE FROM person_roles WHERE person_id = 'p-priya'");
+    expect(await loadDemoWork(db, memoryStore())).toBe(false);
+    expect(await count("designs")).toBe(0);
+  });
+});

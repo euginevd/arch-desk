@@ -107,6 +107,9 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     }`,
   "rules.publish": (d) => `Published rules version ${text(d.version)}`,
 
+  // The demo
+  "demo.load": () => "Loaded the demo's made-up designs",
+
   // Designs and decisions
   "design.submit": (d) => `Sent in design ${text(d.design)}, version ${text(d.version)}`,
   "review.carry-on": (d) => `Told the review of design ${text(d.design)} to carry on`,

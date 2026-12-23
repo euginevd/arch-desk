@@ -4,7 +4,7 @@
 # Settings come from .env (copy .env.example).
 name: arch-desk
 services:
-  # The database. The API migrates it on start, and seeds the demo data when SEED_DEMO is on.
+  # The database. The API migrates it on start, and adds the made-up data when DEMO is on.
   postgres:
     image: postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994
     environment:
@@ -27,6 +27,8 @@ services:
       dockerfile: apps/api/Dockerfile
     environment:
       ENVIRONMENT: ${ENVIRONMENT:?set it in .env}
+      # The whole install is a demo. An older .env has the two below instead.
+      DEMO: ${DEMO:-false}
       LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
       SEED_DEMO: ${SEED_DEMO:-false}
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -84,6 +86,7 @@ services:
       context: ../..
       dockerfile: apps/web/Dockerfile
       args:
+        VITE_DEMO: ${DEMO:-false}
         VITE_LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
     depends_on:
       api: { condition: service_healthy }

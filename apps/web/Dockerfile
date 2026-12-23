@@ -9,7 +9,9 @@ COPY packages/ui/package.json packages/ui/
 RUN npm ci --include-workspace-root -w apps/web -w packages/ui
 COPY packages/ui packages/ui
 COPY apps/web apps/web
-# Only a local image offers the demo accounts on its sign-in page.
+# Only a demo's image, or a local one, offers the demo accounts on its sign-in page.
+ARG VITE_DEMO=false
+ENV VITE_DEMO=$VITE_DEMO
 ARG VITE_LOCAL_SIGN_IN=false
 ENV VITE_LOCAL_SIGN_IN=$VITE_LOCAL_SIGN_IN
 # The project page's address for the "Back to the project page" link; empty means the local one.
