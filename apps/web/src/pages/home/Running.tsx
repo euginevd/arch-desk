@@ -1,5 +1,5 @@
-import { Badge, Button, ButtonLink, Meter, Panel, type Tone } from "@arch-desk/ui";
-import { ArrowRight, CircleCheck, TriangleAlert } from "lucide-react";
+import { Badge, ButtonLink, Button, Meter, Panel, type Tone } from "@arch-desk/ui";
+import { ArrowRight, CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { Alert, Home } from "../../api";
 import { type Work, WorkRows } from "../../components/WorkRows";
@@ -27,77 +27,68 @@ const LABEL: Record<Alert["kind"], string> = {
   budget: "Budget",
 };
 
+/** What answers a review when no AI model does. */
+export const BUILT_IN = "Built-in rule checks";
+
+/** Something to do. `blocks`: no review can run until it's done. */
+interface ToDo extends Work {
+  blocks?: boolean;
+}
+
 /** What stops reviews first, then the alerts, then what can wait. */
-function needsALook(
+function toDo(
   { engine, rules, inUse, alerts, model }: Facts,
   open: (alert: Alert) => void,
-): Work[] {
-  const row = (
-    id: string,
-    section: string,
-    title: string,
-    sub: string,
-    why: string,
-    by: string,
-    says: string,
-  ): Work => ({
-    ...{
-      key: `${id} ${title}`,
-      href: section === "rules" ? href("connections") : href("settings", section),
-      id,
-      title,
-      sub,
-      why,
-      by,
-    },
+): ToDo[] {
+  const row = ({ says, ...each }: Omit<ToDo, "key" | "badge"> & { says: string }): ToDo => ({
+    ...each,
+    key: `${each.id} ${each.title}`,
     badge: { tone: "warn", says },
   });
-  const inModel = "Settings, AI model";
-  const inRules = "Standards, Connection";
+  const [toModel, toRules] = [href("settings", "model"), href("connections")];
   const { untested } = model;
+  const blocked: ToDo[] = [];
+  if (!rules) {
+    blocked.push(
+      row({
+        ...{ id: "Standards", href: toRules, by: "Connections", says: "Connect", blocks: true },
+        title: "No standards source is connected",
+        sub: "Reviews check designs against its rules",
+        why: "Connect the repo",
+      }),
+    );
+  } else if (!inUse) {
+    blocked.push(
+      row({
+        ...{ id: "Standards", href: toRules, by: "Connections", says: "Publish", blocks: true },
+        title: "No standards are published yet",
+        sub: "No review can start without them",
+        why: "Sync, then publish a version",
+      }),
+    );
+  }
+  if (!engine.running) {
+    blocked.push(
+      row({
+        ...{ id: "Engine", href: toModel, by: "On the server", says: "Start", blocks: true },
+        title: "The review engine isn't running",
+        sub: "New reviews wait until it is",
+        why: "Start it on the server",
+      }),
+    );
+  } else if (!engine.hasModel) {
+    blocked.push(
+      row({
+        ...{ id: "AI model", href: toModel, by: "On the server", says: "Connect", blocks: true },
+        title: "The AI model isn't connected",
+        sub: "New reviews wait until it is",
+        why: "Add its key on the server",
+      }),
+    );
+  }
   return [
-    ...(rules
-      ? []
-      : [
-          row(
-            "Rules",
-            "rules",
-            "No rules repo is connected",
-            "Reviews check designs against its rules",
-            "Connect the repo",
-            inRules,
-            "Connect",
-          ),
-        ]),
-    ...(rules && !inUse
-      ? [
-          row(
-            "Rules",
-            "rules",
-            "No rules are published yet",
-            "No review can start without them",
-            "Sync, then a rules owner publishes",
-            inRules,
-            "Publish",
-          ),
-        ]
-      : []),
-    ...(engine.hasModel
-      ? []
-      : [
-          row(
-            "Engine",
-            "model",
-            engine.running
-              ? "The review engine has no model key"
-              : "The review engine isn't running",
-            "New reviews wait until it's fixed",
-            engine.running ? "Add the key on the server" : "Start it on the server",
-            "On the server",
-            "Fix",
-          ),
-        ]),
-    ...alerts.map((alert): Work => ({
+    ...blocked,
+    ...alerts.map((alert): ToDo => ({
       key: alert.id,
       onOpen: () => {
         open(alert);
@@ -111,19 +102,12 @@ function needsALook(
     })),
     ...(untested.length
       ? [
-          row(
-            "AI model",
-            "model",
-            untested.length === 1
-              ? "One model isn't checked yet"
-              : `${String(untested.length)} models aren't checked yet`,
-            untested.length === 1
-              ? "Nobody can switch to it until it is"
-              : "Nobody can switch to one until it is",
-            "Run the accuracy checks",
-            inModel,
-            "Check",
-          ),
+          row({
+            ...{ id: "AI model", href: toModel, by: "AI model", says: "Not evaluated" },
+            title: `${count(untested.length, "model")} not evaluated`,
+            sub: `Nobody can switch to ${untested.length === 1 ? "it" : "one"} until it is`,
+            why: "Run the evaluation",
+          }),
         ]
       : []),
   ];
@@ -134,118 +118,156 @@ interface Check {
   detail: string;
   tone: Tone;
   says: string;
+  /** Where to look into it. */
+  to?: string;
 }
 
-/** Each part of the app, from what it last said about itself. */
+/** Each part of the platform, from what it last said about itself. What needs work comes first. */
 function healthOf({ engine, model, rules, inUse, speed, signIn, backups, alerts }: Facts): Check[] {
-  const { drafts, needs } = speed;
+  const { drafts, needs, days } = speed;
   const up = engine.uptime.percent === null ? "" : `. Up ${String(engine.uptime.percent)}%`;
-  return [
+  const names = model.names.join(", ");
+  const checks: Check[] = [
     {
-      name: "Review engine",
-      detail: engine.hasModel
-        ? `Running, ${model.practice ? "on built-in checks" : "with a model"}${up}`
-        : engine.running
-          ? "Running, with no model key"
-          : "It hasn't checked in",
-      ...(engine.hasModel
-        ? { tone: "good", says: "Working" }
-        : { tone: "warn", says: engine.running ? "No key" : "Not running" }),
+      name: "AI model",
+      to: href("settings", "model"),
+      ...(model.practice || (engine.running && !engine.hasModel)
+        ? { detail: `Configured for ${names}`, tone: "warn", says: "Not connected" }
+        : !engine.running
+          ? { detail: `Configured for ${names}`, tone: "neutral", says: "Not known" }
+          : {
+              detail: `${names}, ${model.tested ? "evaluated" : "not evaluated"}`,
+              ...(model.tested
+                ? { tone: "good", says: "Connected" }
+                : { tone: "warn", says: "Not evaluated" }),
+            }),
     },
     {
-      name: "Drafts",
+      name: "Review engine",
+      ...(engine.running
+        ? engine.hasModel
+          ? {
+              detail: `${model.practice ? "Running built-in rule checks" : "Running model-powered reviews"}${up}`,
+              tone: "good",
+              says: "Running",
+            }
+          : { detail: `Running, with no model to use${up}`, tone: "warn", says: "Waiting" }
+        : { detail: "It hasn't checked in", tone: "bad", says: "Not running" }),
+    },
+    {
+      name: "Standards source",
+      to: href("connections"),
+      detail: rules
+        ? [
+            inUse ? `Version ${String(inUse.number)} in use` : "None published",
+            rules.lastSyncedAt ? `synced ${when(rules.lastSyncedAt)}` : "not synced yet",
+          ].join(", ")
+        : "No repo yet",
+      ...(rules
+        ? inUse
+          ? { tone: "good", says: "Connected" }
+          : { tone: "warn", says: "Nothing published" }
+        : { tone: "warn", says: "Not connected" }),
+    },
+    {
+      name: "Review turnaround",
       ...(drafts.averageMinutes === null
         ? {
-            detail: `Not enough yet: ${count(drafts.count, "draft")}, and it needs ${String(needs)}`,
+            detail: `${count(drafts.count, "review")} in ${String(days)} days, and it needs ${String(needs)}`,
             tone: "neutral",
-            says: "Not yet",
+            says: "Not enough data",
           }
         : {
-            detail: `Ready in ${count(Math.max(1, Math.round(drafts.averageMinutes)), "minute")} on average. ${String(drafts.inTime)} of ${String(drafts.count)} within ${String(drafts.target)}`,
+            detail: `${count(Math.max(1, Math.round(drafts.averageMinutes)), "minute")} on average. ${String(drafts.inTime)} of ${String(drafts.count)} within ${String(drafts.target)}`,
             ...(drafts.averageMinutes <= drafts.target
               ? { tone: "good" as const, says: "On time" }
               : { tone: "warn" as const, says: "Slow" }),
           }),
     },
     {
-      name: "AI model",
-      detail: `${model.practice ? "No AI model is connected. Set to " : ""}${model.names.join(", ")}`,
-      ...(model.practice
-        ? { tone: "neutral", says: "Not connected" }
-        : model.tested
-          ? { tone: "good", says: "Accuracy checked" }
-          : { tone: "warn", says: "Not checked" }),
-    },
-    {
-      name: "Rules connection",
-      detail: rules
-        ? [
-            rules.lastSyncedAt ? `Last synced ${when(rules.lastSyncedAt)}` : "Not synced yet",
-            inUse ? `Version ${String(inUse.number)} in use` : "None published",
-          ].join(". ")
-        : "No repo yet",
-      ...(rules ? { tone: "good", says: "Connected" } : { tone: "warn", says: "Not connected" }),
-    },
-    {
       name: "Sign-in",
+      to: href("security"),
       detail: signIn.failedToday
-        ? `${String(signIn.failedToday)} failed in the last day`
-        : "None failed in the last day",
+        ? `${String(signIn.failedToday)} failed in the last 24 hours`
+        : "None failed in the last 24 hours",
       ...(alerts.some((alert) => alert.kind === "sign-ins")
-        ? { tone: "warn", says: "Look" }
+        ? { tone: "warn", says: "Check" }
         : { tone: "good", says: "Working" }),
     },
     {
       name: "Backups",
       detail: backups.checkedAt
-        ? `Last one restored cleanly ${when(backups.checkedAt)}`
-        : "No daily backup has been checked yet",
+        ? `Last restored cleanly ${when(backups.checkedAt)}`
+        : "None restored and checked yet",
       ...(backups.late
-        ? { tone: "warn", says: backups.checkedAt ? "Late" : "None yet" }
-        : { tone: "good", says: "Working" }),
+        ? { tone: "warn", says: backups.checkedAt ? "Late" : "Not verified" }
+        : { tone: "good", says: "Verified" }),
     },
   ];
+  const first: readonly Tone[] = ["bad", "warn", "neutral", "good"];
+  return checks.toSorted((a, b) => first.indexOf(a.tone) - first.indexOf(b.tone));
 }
 
-/** The one thing to do next, in the words of the row it came from. */
-function Standing({ next, facts }: { next: Work | undefined; facts: Facts }) {
-  // Models nobody uses yet can wait. Anything else stops work, or someone should know about it.
-  const fine = !next || next.id === "AI model";
-  const { accuracy, inUse } = facts;
-  const passes =
-    accuracy.scored < accuracy.agents
-      ? "Not every AI reviewer has an evaluation score yet."
-      : accuracy.above === accuracy.agents
-        ? "Every AI reviewer meets its quality threshold."
-        : `${String(accuracy.above)} of ${String(accuracy.agents)} AI reviewers meet their quality threshold.`;
-  const Icon = fine ? CircleCheck : TriangleAlert;
+/** Where the platform stands, worked out from the health checks and what's waiting to be done. */
+function Standing({
+  next,
+  facts,
+  checks,
+}: {
+  next: ToDo | undefined;
+  facts: Facts;
+  checks: Check[];
+}) {
+  const { model, inUse } = facts;
+  const well = checks.filter((each) => each.tone === "good").length;
+  // The model has its own words, so it isn't counted again.
+  const others = checks.filter(
+    ({ name, tone }) => (tone === "warn" || tone === "bad") && name !== "AI model",
+  );
+  const fine = !next?.blocks && !model.practice && others.length === 0;
+  const Icon = next?.blocks ? TriangleAlert : fine ? CircleCheck : CircleAlert;
+  const says = next?.blocks
+    ? next.title
+    : [
+        "Platform operational",
+        ...(model.practice ? ["AI model not connected"] : []),
+        ...others.map(({ name, says: state }) => `${name.toLowerCase()} ${state.toLowerCase()}`),
+      ].join(" · ");
+  const why = next?.blocks
+    ? `${next.sub}. Next: ${lower(next.why)}.`
+    : model.practice
+      ? "Built-in rule checks are answering reviews. Model-powered reviews are unavailable."
+      : `Reviews are model-powered, on ${model.names.join(", ")}${inUse ? `, against standards version ${String(inUse.number)}` : ""}.`;
   return (
-    <section className={fine ? "ov-standing fine" : "ov-standing"} aria-label="How things stand">
-      <Icon size={30} strokeWidth={1.5} aria-hidden="true" />
+    <section
+      className={`ov-standing ${next?.blocks ? "stopped" : fine ? "fine" : "partly"}`}
+      aria-label="How things stand"
+    >
+      <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
       <div>
-        <h2>{fine ? "Everything is running." : `${next.title}.`}</h2>
+        <h2>{says}</h2>
         <p>
-          {fine
-            ? `${passes}${inUse ? ` Reviews use rules version ${String(inUse.number)}.` : ""}`
-            : `${next.sub}. Next: ${lower(next.why)}.`}
+          {why} {well} of {checks.length} health checks are good.
         </p>
       </div>
-      {next &&
-        (next.href ? (
-          <ButtonLink variant={fine ? "secondary" : "primary"} href={next.href}>
-            {next.badge.says === "Check"
-              ? "Check a model"
-              : next.href.startsWith("#/connections")
-                ? "Open Connections"
-                : "Open AI model"}
-            <ArrowRight size={16} strokeWidth={1.9} aria-hidden="true" />
-          </ButtonLink>
-        ) : (
+      {next?.blocks ? (
+        <ButtonLink href={next.href ?? ""}>
+          {next.href?.startsWith("#/connections") ? "Open Connections" : "Open AI model"}
+          <ArrowRight size={16} strokeWidth={1.9} aria-hidden="true" />
+        </ButtonLink>
+      ) : model.practice ? (
+        <ButtonLink variant="secondary" href={href("settings", "model")}>
+          Open AI model
+          <ArrowRight size={16} strokeWidth={1.9} aria-hidden="true" />
+        </ButtonLink>
+      ) : (
+        next?.onOpen && (
           <Button onClick={next.onOpen}>
             Take a look
             <ArrowRight size={16} strokeWidth={1.9} aria-hidden="true" />
           </Button>
-        ))}
+        )
+      )}
     </section>
   );
 }
@@ -253,83 +275,100 @@ const lower = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
 
 interface Measure {
   label: string;
-  n: string;
+  /** Null: there isn't enough to work it out. That's never shown as a zero. */
+  n: string | null;
+  /** When it's for, or what it still needs. */
   says: string;
   to?: string;
   hot?: boolean;
   meter?: { value: number; max: number };
 }
 
-/** Six figures from arch-desk's own records. One with too little to go on says what it needs. */
-function measuresOf({ speed, uptime, people, signIn, budget, queue, alerts }: Facts): Measure[] {
+/** The four figures at the top. Three are for the same week, and the other is for now. */
+function weekOf({ week, reviews, alerts }: Facts): Measure[] {
+  const days = `Last ${String(week.days)} days`;
+  return [
+    { label: "Designs submitted", n: String(week.sentIn), says: days },
+    { label: "Signed decisions", n: String(week.signed), says: days, to: href("decisions") },
+    {
+      label: "Active AI reviews",
+      n: String(reviews.running),
+      says: `Now, with ${String(reviews.waiting)} waiting`,
+      hot: alerts.some((alert) => alert.kind === "queue"),
+    },
+    {
+      label: "Recorded AI spend",
+      n: usd(week.spentUsd),
+      says: days,
+      to: href("agents", "cost"),
+    },
+  ];
+}
+
+/** Five more, each with its own period. One with too little to go on says what it needs. */
+function measuresOf({ speed, uptime, people, signIn, budget, alerts }: Facts): Measure[] {
   const { signed, needs, days } = speed;
   const cap = budget.monthlyUsd;
   return [
     signed.averageHours === null
       ? {
-          label: "Submitted to signed",
-          n: "Not yet",
-          says: `${String(signed.count)} of the ${String(needs)} it needs`,
+          label: "Time to decision",
+          n: null,
+          says: `${String(signed.count)} signed in ${String(days)} days. It needs ${String(needs)}`,
         }
       : {
-          label: "Submitted to signed",
+          label: "Time to decision",
           n: long(signed.averageHours),
-          says: `on average, ${String(days)} days`,
+          says: `Average, last ${String(days)} days`,
+        },
+    uptime.percent === null
+      ? { label: "Uptime", n: null, says: "It needs a day of running" }
+      : {
+          label: "Uptime",
+          n: `${String(uptime.percent)}%`,
+          says:
+            uptime.since && Date.now() - Date.parse(uptime.since) > (uptime.days - 1) * 86_400_000
+              ? `Last ${String(uptime.days)} days`
+              : `Since ${day(uptime.since ?? "")}`,
         },
     {
-      label: "In the queue",
-      n: String(queue.waiting),
-      says: queue.running ? `${String(queue.running)} running now` : "nothing running",
-      hot: alerts.some((alert) => alert.kind === "queue"),
+      label: "Failed sign-ins",
+      n: String(signIn.failedToday),
+      says: "Last 24 hours",
+      to: href("security"),
+      hot: alerts.some((alert) => alert.kind === "sign-ins"),
     },
     {
-      label: "Spend this month",
+      label: "AI budget used",
       n: usd(budget.spentUsd),
-      says: cap === null ? "no monthly limit" : `of ${usd(cap)}`,
+      says: cap === null ? "This month, no limit set" : `This month, of ${usd(cap)}`,
       to: href("agents", "cost"),
       hot: budget.state === "near" || budget.state === "reached",
       ...(cap === null ? {} : { meter: { value: budget.spentUsd, max: cap } }),
     },
     {
-      label: "Failed sign-ins",
-      n: String(signIn.failedToday),
-      says: "in the last day",
-      to: href("security"),
-      hot: alerts.some((alert) => alert.kind === "sign-ins"),
-    },
-    uptime.percent === null
-      ? { label: "Time up", n: "Not yet", says: "needs a day of running" }
-      : {
-          label: "Time up",
-          n: `${String(uptime.percent)}%`,
-          says:
-            uptime.since && Date.now() - Date.parse(uptime.since) > (uptime.days - 1) * 86_400_000
-              ? `in the last ${String(uptime.days)} days`
-              : `since ${day(uptime.since ?? "")}`,
-        },
-    {
-      label: "People",
+      label: "Users with access",
       n: String(people),
-      says: "with access",
+      says: "Now",
       to: href("settings", "people"),
     },
   ];
 }
 
-function Measures({ facts }: { facts: Facts }) {
+function Figures({ label, of, small }: { label: string; of: Measure[]; small?: boolean }) {
   return (
-    <ul className="ov-measures" aria-label="How arch-desk is running">
-      {measuresOf(facts).map(({ label, n, says, to, hot, meter }) => {
+    <ul className={small ? "ov-measures small" : "ov-measures"} aria-label={label}>
+      {of.map(({ label: name, n, says, to, hot, meter }) => {
         const inside = (
           <>
-            <span>{label}</span>
-            <b>{n}</b>
-            {meter && <Meter label={`${label}, of the limit`} {...meter} />}
+            <span>{name}</span>
+            {n === null ? <b className="none">Not available</b> : <b>{n}</b>}
+            {meter && <Meter label={`${name}, of the limit`} {...meter} />}
             <small>{says}</small>
           </>
         );
         return (
-          <li key={label} className={hot ? "hot" : undefined}>
+          <li key={name} className={hot ? "hot" : undefined}>
             {to ? <a href={to}>{inside}</a> : <div>{inside}</div>}
           </li>
         );
@@ -342,37 +381,36 @@ interface RunningProps {
   facts: Facts;
   /** Marks an alert as handled, and brings the page up to date. */
   onHandled: (id: string) => Promise<unknown>;
-  /** The team at work, between how things stand and the figures. */
+  /** The agent team and what happened lately, beside the health checks. */
   children?: ReactNode;
 }
 
 /** How arch-desk is running, from its own records. It shows no designs. */
 export function Running({ facts, onHandled, children }: RunningProps) {
   const [alert, setAlert] = useState<Alert | null>(null);
-  const look = needsALook(facts, setAlert);
+  const [next, ...others] = toDo(facts, setAlert);
   const checks = healthOf(facts);
-  const well = checks.filter((each) => each.tone === "good").length;
+  // What the line at the top already says isn't said again.
+  const rest =
+    next && !next.blocks && !(next.onOpen && !facts.model.practice) ? [next, ...others] : others;
   return (
     <>
-      <Standing next={look[0]} facts={facts} />
-      {look.length > 1 && (
-        <details className="ov-more">
-          <summary>{count(look.length - 1, "more thing")} to look at</summary>
-          <WorkRows label="Needs a look" rows={look.slice(1)} />
+      <Standing next={next} facts={facts} checks={checks} />
+      {rest.length > 0 && (
+        <details className="ov-more" open={rest.some((each) => each.onOpen)}>
+          <summary>{count(rest.length, "more thing")} to look at</summary>
+          <WorkRows label="Needs a look" rows={rest} />
         </details>
       )}
+      <Figures label="Activity" of={weekOf(facts)} />
       <div className="ov-team">
         {children}
-        <Panel
-          title="Health"
-          className="ov-health"
-          note={`${String(well)} of ${String(checks.length)} working`}
-        >
-          <ul aria-label="Health">
-            {checks.map(({ name, detail, tone, says }) => (
+        <Panel title="Platform health" className="ov-health">
+          <ul aria-label="Platform health">
+            {checks.map(({ name, detail, tone, says, to }) => (
               <li key={name}>
                 <span>
-                  {name}
+                  {to ? <a href={to}>{name}</a> : name}
                   <small>{detail}</small>
                 </span>
                 <Badge tone={tone}>{says}</Badge>
@@ -381,7 +419,7 @@ export function Running({ facts, onHandled, children }: RunningProps) {
           </ul>
         </Panel>
       </div>
-      <Measures facts={facts} />
+      <Figures label="How arch-desk is running" of={measuresOf(facts)} small />
       {alert && (
         <AlertDialog
           alert={alert}

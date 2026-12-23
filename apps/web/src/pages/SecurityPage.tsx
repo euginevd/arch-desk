@@ -18,10 +18,10 @@ function Figures({ facts }: { facts: Security }) {
       label: "Planted instructions followed",
       n: planted ? String(planted.followed) : "Not yet",
       says: planted
-        ? `of ${String(planted.met)} met in the accuracy checks`
-        : "the accuracy checks haven't run on this model",
+        ? `of ${String(planted.met)} met in the evaluations`
+        : "no evaluation has run on this model",
       to: href("agents", "scores"),
-      link: "The scores",
+      link: "The evaluations",
     },
     {
       label: "Tools the AI reviewers have",

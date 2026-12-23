@@ -58,11 +58,11 @@ describe("the models", () => {
     );
     const first = await rowOf("Haiku");
     expect(first).toHaveTextContent("US$0.10 in, US$0.50 out. US$0.50 and US$2.50 once a prompt");
-    expect(first).toHaveTextContent("Accuracy checkedIn use");
+    expect(first).toHaveTextContent("EvaluatedIn use");
     expect(within(first).queryByRole("button")).toBeNull();
     const second = await rowOf("Sonnet");
-    expect(second).toHaveTextContent("Not checked yet");
-    expect(second).toHaveTextContent("Not scored yet");
+    expect(second).toHaveTextContent("Not evaluated");
+    expect(second).toHaveTextContent("Not evaluated");
     expect(within(second).getAllByRole("button")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /Switch to/ })).toBeNull();
     const third = await rowOf("Opus");
@@ -158,7 +158,7 @@ describe("testing a model", () => {
     const over = { ...sonnet, estimate: { ...sonnet.estimate, overBudget: true } };
     const { user, api } = open(models({ models: [haiku, over] }), { startTest });
     const ask = async () => {
-      await user.click(await screen.findByRole("button", { name: "Run the checks on Sonnet" }));
+      await user.click(await screen.findByRole("button", { name: "Run the evaluation on Sonnet" }));
       return screen.getByRole("dialog", { name: "Check Sonnet?" });
     };
     let dialog = await ask();
@@ -177,7 +177,7 @@ describe("testing a model", () => {
     expect(startTest).toHaveBeenLastCalledWith("sonnet");
     expect(await screen.findByText("Waiting for the engine to start it")).toBeVisible();
     // One at a time.
-    expect(screen.queryByRole("button", { name: /Run the checks/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Run the evaluation/ })).toBeNull();
   });
 
   it("says when it can't know the cost, and carries on from a stopped test", async () => {
@@ -185,12 +185,12 @@ describe("testing a model", () => {
     const estimate = { ...sonnet.estimate, usd: null };
     const { user } = open(models({ models: [{ ...sonnet, estimate, lastTest }] }));
     expect(await rowOf("Sonnet")).toHaveTextContent(
-      "The last check was stopped after 5 of 34 reviews and cost US$1.50",
+      "The last evaluation was stopped after 5 of 34 reviews and cost US$1.50",
     );
-    await user.click(screen.getByRole("button", { name: "Run the checks on Sonnet" }));
+    await user.click(screen.getByRole("button", { name: "Run the evaluation on Sonnet" }));
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent("we can't say how much");
-    expect(dialog).toHaveTextContent("It carries on from the last check");
+    expect(dialog).toHaveTextContent("It carries on from the last evaluation");
     expect(within(dialog).getByRole("button", { name: /Spend the money/ })).toBeVisible();
   });
 
@@ -234,7 +234,7 @@ describe("testing a model", () => {
     expect(card).toHaveTextContent("Its cost isn't known");
     expect(card).toHaveTextContent("It's slow.");
     api.list.mockResolvedValue(models());
-    await user.click(within(card).getByRole("button", { name: "Stop the check" }));
+    await user.click(within(card).getByRole("button", { name: "Stop the evaluation" }));
     expect(stopTest).toHaveBeenCalledWith("t-1");
     await waitFor(() => {
       expect(card).not.toBeInTheDocument();

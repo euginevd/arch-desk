@@ -6,6 +6,7 @@ export const anAgent = (name: string, title: string, score: Score | null): Agent
   released: { on: "2026-12-23", why: "Fewer false alarms." },
   earlier: [{ version: "1.0.0", on: "2026-12-01", why: "The first version." }],
   model: { id: "a-model", name: "A model" },
+  ran: null,
   made: {
     persona: "You review designs.",
     skills: [{ name: "map-trust-boundaries", description: "Where one part trusts another." }],

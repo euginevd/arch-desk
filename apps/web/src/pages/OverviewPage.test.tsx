@@ -25,7 +25,7 @@ describe("Overview", () => {
     people: 7,
     speed: {
       needs: 3,
-      days: 90,
+      days: 30,
       signed: { count: 5, averageHours: 96 },
       drafts: { count: 9, averageMinutes: 12.4, inTime: 8, target: 30 },
     },
@@ -33,13 +33,14 @@ describe("Overview", () => {
     uptime: { percent: 99.9, since: daysAgo(30), days: 30 },
     alerts: [],
     engine: { running: true, hasModel: true, uptime: { percent: 99.5, since: daysAgo(30) } },
-    model: { practice: false, names: ["Haiku"], tested: true, untested: [] },
+    model: { practice: false, names: ["Haiku"], tested: true, untested: [], ran: null },
     rules: { repo: "acme/rules", branch: "main", lastSyncedAt: daysAgo(1) },
     inUse: { number: 2, publishedAt: daysAgo(1) },
     signIn: { failedToday: 0 },
     backups: { checkedAt: daysAgo(1), late: false },
     week: { days: 7, sentIn: 6, signed: 2, spentUsd: 1.5 },
     queue: { waiting: 1, running: 0 },
+    reviews: { waiting: 1, running: 0 },
     working: ["chief-architect"],
     activity: [
       {
@@ -53,12 +54,10 @@ describe("Overview", () => {
       { id: 1, at: daysAgo(1), by: null, what: "Started" },
     ],
   };
-  const figures = async () =>
-    [...(await screen.findByRole("list", { name: "How arch-desk is running" })).children].map(
-      (each) => each.textContent,
-    );
+  const figures = async (name = "How arch-desk is running") =>
+    [...(await screen.findByRole("list", { name })).children].map((each) => each.textContent);
   const health = () =>
-    within(screen.getByRole("list", { name: "Health" }))
+    within(screen.getByRole("list", { name: "Platform health" }))
       .getAllByRole("listitem")
       .map((each) => each.textContent);
 
@@ -68,27 +67,29 @@ describe("Overview", () => {
   it("shows speed, accuracy, uptime, health checks and the latest changes, and no designs", async () => {
     open(JORDAN, { administrator: well });
     expect(await figures()).toEqual([
-      "Submitted to signed4 dayson average, 90 days",
-      "In the queue1nothing running",
-      "Spend this monthUS$4.00of US$50.00",
-      "Failed sign-ins0in the last day",
-      "Time up99.9%in the last 30 days",
-      "People7with access",
+      "Time to decision4 daysAverage, last 30 days",
+      "Uptime99.9%Last 30 days",
+      "Failed sign-ins0Last 24 hours",
+      "AI budget usedUS$4.00This month, of US$50.00",
+      "Users with access7Now",
+    ]);
+    expect(await figures("Activity")).toEqual([
+      "Designs submitted6Last 7 days",
+      "Signed decisions2Last 7 days",
+      "Active AI reviews0Now, with 1 waiting",
+      "Recorded AI spendUS$1.50Last 7 days",
     ]);
     expect(stands()).toHaveTextContent(
-      "Everything is running.Every AI reviewer meets its quality threshold. Reviews use rules version 2.",
+      "Platform operationalReviews are model-powered, on Haiku, against standards version 2. 6 of 6 health checks are good.",
     );
     expect(within(stands()).queryByRole("link")).toBeNull();
-    expect(screen.getByRole("region", { name: "Last 7 days" })).toHaveTextContent(
-      "Designs sent in6Signed2SpentUS$1.50",
-    );
     expect(health()).toEqual([
-      "Review engineRunning, with a model. Up 99.5%Working",
-      "DraftsReady in 12 minutes on average. 8 of 9 within 30On time",
-      "AI modelHaikuAccuracy checked",
-      expect.stringMatching(/^Rules connectionLast synced .+\. Version 2 in useConnected$/),
-      "Sign-inNone failed in the last dayWorking",
-      expect.stringMatching(/^BackupsLast one restored cleanly .+Working$/),
+      "AI modelHaiku, evaluatedConnected",
+      "Review engineRunning model-powered reviews. Up 99.5%Running",
+      expect.stringMatching(/^Standards sourceVersion 2 in use, synced .+Connected$/),
+      "Review turnaround12 minutes on average. 8 of 9 within 30On time",
+      "Sign-inNone failed in the last 24 hoursWorking",
+      expect.stringMatching(/^BackupsLast restored cleanly .+Verified$/),
     ]);
     expect(screen.getByRole("link", { name: "Audit log" })).toHaveAttribute("href", "#/audit");
     expect(screen.queryByRole("textbox")).toBeNull();
@@ -100,15 +101,15 @@ describe("Overview", () => {
       home: { get: () => Promise.resolve(aHome({ administrator: well })) },
       agents: { teams: () => Promise.resolve(theTeams()) },
     });
-    const team = await screen.findByRole("list", { name: "The agent team" });
+    const team = await screen.findByRole("list", { name: "AI agent team" });
     const chief = within(team).getByRole("link", { name: /Chief reviewer/ });
     expect(chief).toHaveAttribute("href", "#/agents/chief-architect");
     expect(chief).toHaveTextContent("Working");
     const security = within(team).getByRole("link", { name: /Security reviewer/ });
     expect(security).toHaveTextContent("Idle");
-    expect(security).toHaveTextContent("Not scored");
+    expect(security).toHaveTextContent("Not evaluated");
     expect(within(team).getAllByRole("link")).toHaveLength(3);
-    expect(screen.getByRole("list", { name: "Happening now" })).toHaveTextContent(
+    expect(screen.getByRole("list", { name: "Recent activity" })).toHaveTextContent(
       "Drafting D-0006",
     );
   });
@@ -126,7 +127,13 @@ describe("Overview", () => {
         accuracy: { above: 0, scored: 0, agents: 5 },
         uptime: { percent: null, since: null, days: 30 },
         engine: { running: false, hasModel: false, uptime: { percent: null, since: null } },
-        model: { practice: false, names: ["Haiku"], tested: false, untested: ["Haiku", "Sonnet"] },
+        model: {
+          practice: false,
+          names: ["Haiku"],
+          tested: false,
+          untested: ["Haiku", "Sonnet"],
+          ran: null,
+        },
         rules: null,
         inUse: null,
         backups: { checkedAt: null, late: true },
@@ -134,12 +141,11 @@ describe("Overview", () => {
       },
     });
     expect(await figures()).toEqual([
-      "Submitted to signedNot yet1 of the 3 it needs",
-      "In the queue1nothing running",
-      "Spend this monthUS$4.00of US$50.00",
-      "Failed sign-ins0in the last day",
-      "Time upNot yetneeds a day of running",
-      "People1with access",
+      "Time to decisionNot available1 signed in 30 days. It needs 3",
+      "UptimeNot availableIt needs a day of running",
+      "Failed sign-ins0Last 24 hours",
+      "AI budget usedUS$4.00This month, of US$50.00",
+      "Users with access1Now",
     ]);
     expect(within(stands()).getByRole("link", { name: "Open Connections" })).toHaveAttribute(
       "href",
@@ -149,14 +155,14 @@ describe("Overview", () => {
     const look = await rows("Needs a look");
     expect(look.map((each) => each.to)).toEqual(["#/settings/model", "#/settings/model"]);
     expect(look[0]?.says).toContain("isn't running");
-    expect(look[1]?.says).toContain("2 models aren't checked yet");
+    expect(look[1]?.says).toContain("2 models not evaluated");
     expect(health()).toEqual([
       "Review engineIt hasn't checked inNot running",
-      "DraftsNot enough yet: 0 drafts, and it needs 3Not yet",
-      "AI modelHaikuNot checked",
-      "Rules connectionNo repo yetNot connected",
-      "Sign-inNone failed in the last dayWorking",
-      "BackupsNo daily backup has been checked yetNone yet",
+      "Standards sourceNo repo yetNot connected",
+      "BackupsNone restored and checked yetNot verified",
+      "AI modelConfigured for HaikuNot known",
+      "Review turnaround0 reviews in 30 days, and it needs 3Not enough data",
+      "Sign-inNone failed in the last 24 hoursWorking",
     ]);
   });
 
@@ -177,17 +183,35 @@ describe("Overview", () => {
         inUse: null,
       },
     });
-    const [speed, , , , up] = await figures();
+    const [speed, up] = await figures();
     expect(speed).toContain("Under an hour");
-    expect(up).toMatch(/^Time up100%since \d/);
-    expect(stands()).toHaveTextContent("No rules are published yet");
+    expect(up).toMatch(/^Uptime100%Since \d/);
+    expect(stands()).toHaveTextContent("No standards are published yet");
     await more("2 more things to look at");
     const look = await rows("Needs a look");
-    expect(look[0]?.says).toContain("has no model key");
-    expect(look[1]?.says).toContain("One model isn't checked yet");
-    expect(screen.getByText("Not synced yet. None published")).toBeVisible();
-    expect(screen.getByText("No key")).toBeVisible();
+    expect(look[0]?.says).toContain("The AI model isn't connected");
+    expect(look[1]?.says).toContain("1 model not evaluated");
+    expect(screen.getByText("None published, not synced yet")).toBeVisible();
+    expect(screen.getByText("Not connected")).toBeVisible();
     expect(screen.getByText("Slow")).toBeVisible();
+  });
+
+  it("says when built-in checks answer reviews, and never calls that a working model", async () => {
+    open(JORDAN, {
+      administrator: {
+        ...well,
+        model: {
+          ...well.model,
+          practice: true,
+          ran: { by: "Built-in rule checks", at: daysAgo(0) },
+        },
+      },
+    });
+    expect(
+      await screen.findByRole("heading", { level: 2, name: /AI model not connected/ }),
+    ).toHaveTextContent("Platform operational · AI model not connected");
+    expect(stands()).toHaveTextContent("Model-powered reviews are unavailable. 5 of 6");
+    expect(health()[0]).toBe("AI modelConfigured for HaikuNot connected");
   });
 
   describe("with alerts", () => {
@@ -232,13 +256,13 @@ describe("Overview", () => {
       get.mockResolvedValue(aHome({ administrator: well }));
       await user.click(dialog.getByRole("button", { name: "Mark as handled" }));
       expect(handled).toHaveBeenCalledWith("a-1");
-      expect(await screen.findByText("Everything is running.")).toBeVisible();
+      expect(await screen.findByText("Platform operational")).toBeVisible();
       expect(screen.queryByRole("dialog")).toBeNull();
     });
 
     it("leads to where to look, and says why it couldn't be handled", async () => {
       const { user } = withAlerts(() => Promise.reject(new ApiError(404, "It has closed.")));
-      expect(await screen.findByText("12 failed in the last day")).toBeVisible();
+      expect(await screen.findByText("12 failed in the last 24 hours")).toBeVisible();
       await more("1 more thing to look at");
       await user.click(screen.getByRole("button", { name: /sign-ins have jumped/ }));
       expect(screen.getByRole("link", { name: "Open the audit log" })).toHaveAttribute(

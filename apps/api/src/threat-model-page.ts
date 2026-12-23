@@ -100,7 +100,7 @@ const facts = (kept: Omit<KeptThreatModel, "decision" | "designId" | "version">)
   <p class="small">${
     madeUp(kept)
       ? `${esc(kept.ranOn)}. No model wrote this.`
-      : "An agent wrote this. It hasn't been scored for accuracy at this job yet, so a person checks it."
+      : "An agent wrote this. It hasn't been evaluated at this job yet, so a person checks it."
   }</p>`;
 
 /** The section of a decision's evidence pack. */
