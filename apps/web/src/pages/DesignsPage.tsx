@@ -344,7 +344,8 @@ interface RowProps {
 function Row({ design, me, says, busy, onRetry }: RowProps) {
   const state = stateOf(design);
   // Only a finished AI review says anything about risk. One that failed doesn't.
-  const assessed = state === "decide" || state === "changes" || state === "done";
+  const decided = state === "done" || state === "rejected";
+  const assessed = decided || state === "decide" || state === "changes";
   return (
     <tr>
       <td>{assessed ? <RiskBadge design={design} /> : <small>Not assessed</small>}</td>
@@ -388,7 +389,7 @@ function Row({ design, me, says, busy, onRetry }: RowProps) {
         {design.dueOn ? (
           <Due design={design} />
         ) : (
-          <small>{state === "done" ? `Decided ${day(design.since)}` : "Not set"}</small>
+          <small>{decided ? `Decided ${day(design.since)}` : "Not set"}</small>
         )}
       </td>
     </tr>

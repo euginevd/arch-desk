@@ -213,7 +213,7 @@ describe("a review from a coding agent", () => {
     expect(pack.text).toContain("stand-in (told by a coding agent, not checked)");
     expect(pack.text).not.toContain("wasn&#39;t the published version");
     const csv = await app.call("p-sam", "GET", "/decisions/export");
-    expect(csv.text).toMatch(/,1,[^\n]*,Signed,A coding agent,/);
+    expect(csv.text).toMatch(/,Signed,[^\n]*,Architecture Team,[^\n]*,A coding agent,/);
     const trail = await app.call("p-sam", "GET", `/decisions/${two.body.decision}/trail`);
     expect(trail.body).toMatchObject({ origin: { tool: "A test" } });
     const log = await app.call("p-sam", "GET", "/audit");

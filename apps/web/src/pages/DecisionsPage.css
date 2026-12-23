@@ -220,9 +220,18 @@
 .owner-picker {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
+  align-items: start;
   gap: 10px;
   margin: 16px 0;
+}
+
+.dialog .dec-form {
+  margin-top: 14px;
+}
+
+/* Level with the box, under the height of its label. */
+.owner-picker .button {
+  margin-top: 26px;
 }
 
 .owner-picker .notice {

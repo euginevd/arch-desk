@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import type { ConditionRow, DecisionsApi, DesignCondition } from "../../api";
 import { useLoaded } from "../../use-loaded";
 import { day } from "../../when";
-import { dueIn, GiveEvidence, proofOf } from "../decisions/Evidence";
+import { dueIn, GiveEvidence, proofOf, toReview } from "../decisions/Evidence";
 
 interface FollowedConditionsProps {
   api: DecisionsApi;
@@ -64,7 +64,11 @@ export function FollowedConditions(props: FollowedConditionsProps) {
               {each.done && <small>Confirmed by {each.done.by}</small>}
               <span className="dec-badges">
                 <Badge tone={dueIn(each).tone}>{dueIn(each).says}</Badge>
-                {proof && <Badge tone={proof.tone}>{proof.says}</Badge>}
+                {proof && (
+                  <Badge tone={proof.tone}>
+                    {gives && toReview(each) ? "Evidence submitted" : proof.says}
+                  </Badge>
+                )}
               </span>
               {gives && !each.done && (
                 <Button
