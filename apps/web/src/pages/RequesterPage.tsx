@@ -1,7 +1,7 @@
 import { AssistantMark, Button, ErrorNotice, Input, Notice } from "@arch-desk/ui";
-import { ArrowRight, CircleAlert, CircleHelp } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleHelp, MessageSquareText } from "lucide-react";
 import { useState } from "react";
-import type { Asked, DesignSummary, DraftRow, Home, TeamTask } from "../api";
+import type { Asked, DesignSummary, DraftRow, Home, TeamTask, Unread } from "../api";
 import { AskBox } from "../components/AskBox";
 import { Ideas } from "../components/Ideas";
 import { UploadDesign } from "../components/UploadDesign";
@@ -32,7 +32,7 @@ const UPLOAD =
   /^(?:please\s+)?(?:upload|send in|submit)\s+(?:an?\s+|my\s+|the\s+)?(?:solution design|sd|design)[\s.!?]*$/i;
 
 /** Start a solution design, and see where yours are up to. */
-function Hello({ api, me, onAsk }: PageProps) {
+function Hello({ api, me, unread, onAsk }: PageProps) {
   const { data: home, error, reload } = useLoaded(api.home.get);
   const { data: drafts } = useLoaded(api.drafts.list);
   const { data: asks, reload: again } = useLoaded(api.drafts.asks);
@@ -72,6 +72,7 @@ function Hello({ api, me, onAsk }: PageProps) {
           </Notice>
         )}
         {work && <Waiting work={work} />}
+        {unread[0] && <Wrote latest={unread[0]} more={unread.length - 1} />}
         {asks?.map((each) => (
           <AskedOfYou
             key={each.id}
@@ -126,7 +127,10 @@ function Waiting({ work: { designs, waiting } }: { work: Work }) {
   const design = designs.find((each) => each.id === next?.design.id);
   if (!next) return null;
   return (
-    <a className="hello-news" href={href("requests", next.design.id)}>
+    <a
+      className="hello-news"
+      href={href("requests", next.design.id, ...(next.kind === "go-live" ? ["go-live"] : []))}
+    >
       <CircleAlert size={17} strokeWidth={1.75} aria-hidden="true" />
       <span>
         <small>
@@ -138,6 +142,26 @@ function Waiting({ work: { designs, waiting } }: { work: Work }) {
       </span>
       <span className="hello-go">
         Open
+        <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
+      </span>
+    </a>
+  );
+}
+
+/** What an architect wrote to the team. It opens the conversation, where they answer. */
+function Wrote({ latest, more }: { latest: Unread; more: number }) {
+  return (
+    <a className="hello-news" href={href("requests", latest.design.id, "messages", latest.id)}>
+      <MessageSquareText size={17} strokeWidth={1.75} aria-hidden="true" />
+      <span>
+        <small>
+          {latest.by} wrote about {latest.design.name}
+          {more > 0 && `, and ${count(more, "other message")}`}
+        </small>
+        <b className="hello-words">{latest.words}</b>
+      </span>
+      <span className="hello-go">
+        Reply
         <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
       </span>
     </a>

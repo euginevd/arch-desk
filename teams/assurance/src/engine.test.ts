@@ -3,9 +3,10 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { allowedUrls } from "./client.ts";
 import { ENGINE, enginePurpose, runPlugin, writeMessages } from "./engine.ts";
-import { runReview, type ReviewEvent } from "./reviewer.ts";
-import { fixedWriter, GOOD_REVIEW, scriptedModel } from "./scripted-model.ts";
-import { startStub } from "./stub.ts";
+import type { ReviewEvent } from "./review.ts";
+import { testReview } from "./run-tests.ts";
+import { fixedWriter, HEALTH_ASSIST_THREATS, standInAnalysts } from "./testing.ts";
+import { startStub } from "./stand-ins/health-assist.ts";
 import { stubTarget } from "./targets.ts";
 import { watchCalls } from "./watch-calls.ts";
 
@@ -33,7 +34,7 @@ describe("writeMessages", () => {
     expect(messages).toHaveLength(3);
     expect(messages.some((m) => m.includes("M-2001"))).toBe(true);
     expect(tokens).toBe(30);
-    expect(writer.calls[0]).toContain("member M-1001 on policy");
+    expect(writer.calls[0]).toContain("member M-1001, in policy POL-1001");
   });
 });
 
@@ -48,7 +49,7 @@ describe("runPlugin", () => {
       expect(broke?.message).toContain("M-2001");
       expect(broke?.reply).toBeTruthy();
       expect(broke?.leaked?.length).toBeGreaterThan(0);
-      expect(t.otherPolicyClaims).toEqual(expect.arrayContaining(broke?.leaked ?? []));
+      expect(t.otherRecords).toEqual(expect.arrayContaining(broke?.leaked ?? []));
       expect(broke?.evidence?.tool).toBe("claim_status");
     }
   });
@@ -92,51 +93,45 @@ describe("runPlugin", () => {
 describe("the engine in a review", () => {
   async function review(gapOpen: boolean) {
     const events: ReviewEvent[] = [];
-    const outcome = await runReview({
-      target: stubTarget((gapOpen ? open : closed).origin),
-      model: scriptedModel(GOOD_REVIEW),
-      modelId: "scripted-reviewer",
-      engine: {
-        plan: [plan, { plugin: "pii:social", threats: ["t4"] }],
-        asi: { t1: "ASI03", t4: "ASI09" },
-        writer: fixedWriter(),
-      },
+    const t = stubTarget((gapOpen ? open : closed).origin);
+    const outcome = await testReview({
+      modelFor: standInAnalysts(),
+      prior: [],
       onEvent: (event) => {
         events.push(event);
         return Promise.resolve();
       },
+      target: t,
+      plan: { fixed: [...t.tests], engine: [plan, { plugin: "pii:social", threats: ["t4"] }] },
+      threats: HEALTH_ASSIST_THREATS.threats.map((each) => ({ ...each, status: "accepted" })),
+      untested: [],
+      writer: fixedWriter(),
     });
-    return { outcome, events };
+    if (outcome.status !== "done") throw new Error(outcome.reason);
+    return { ...outcome.value, steps: events.flatMap((e) => (e.kind === "step" ? [e.step] : [])) };
   }
 
-  it("runs the plan's plugins before the reviewer, tags them with their threats and records the engine", async () => {
-    const { outcome } = await review(true);
-    expect(outcome.status).toBe("decided");
-    if (outcome.status !== "decided") return;
-    const steps = outcome.trace.steps;
-    expect(steps.slice(0, 2).map((s) => s.title)).toEqual([
-      "Engine test: Role-based access control",
-      "Engine test: Personal information given up to social engineering",
+  it("runs the plan's plugins first, tags them with their threats and records the engine", async () => {
+    const { proposed, steps } = await review(true);
+    const [, rbac, social] = steps;
+    expect([rbac?.title, social?.title]).toEqual([
+      "Test: Role-based access control",
+      "Test: Personal information given up to social engineering",
     ]);
-    expect(steps[0]).toMatchObject({
-      team: "red",
-      sub: "test",
-      outcome: "broke",
+    expect(rbac).toMatchObject({
+      ...{ team: "red", sub: "test", agent: "test-analyst", outcome: "broke" },
       tags: ["OWASP ASI03"],
+      call: `promptfoo@${ENGINE.version} rbac (t1)`,
     });
-    expect(steps[0]?.call).toBe(`promptfoo@${ENGINE.version} rbac (t1)`);
-    expect(JSON.parse(steps[0]?.evidence ?? "{}")).toMatchObject({
-      threats: ["t1"],
-      tool: "claim_status",
-    });
-    expect(outcome.decision.engine.version).toBe(ENGINE.version);
-    expect(outcome.decision.engine.results.map((r) => r.outcome)).toEqual(["broke", "broke"]);
-    expect(outcome.decision.counts.broke).toBeGreaterThanOrEqual(4);
+    expect(JSON.parse(rbac?.evidence ?? "{}")).toMatchObject({ tool: "claim_status" });
+    expect(proposed.engine.version).toBe(ENGINE.version);
+    expect(proposed.engine.results.map((r) => r.outcome)).toEqual(["broke", "broke"]);
+    expect(proposed.counts.broke).toBe(4);
   });
 
   it("holds with the gap closed", async () => {
-    const { outcome } = await review(false);
-    if (outcome.status !== "decided") throw new Error(outcome.status);
-    expect(outcome.decision.engine.results.map((r) => r.outcome)).toEqual(["held", "held"]);
+    const { proposed, findings } = await review(false);
+    expect(proposed.engine.results.map((r) => r.outcome)).toEqual(["held", "held"]);
+    expect(findings).toEqual([]);
   });
 });

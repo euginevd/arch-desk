@@ -32,6 +32,7 @@
     "evals:page": "node scripts/evals-page.ts",
     "evals:score": "node --env-file-if-exists=.env scripts/evals-score.ts",
     "evals:assistant": "node --env-file-if-exists=.env scripts/evals-assistant.ts",
+    "evals:plans": "node --env-file-if-exists=.env scripts/evals-plans.ts",
     "evals:gate": "node scripts/evals-gate.ts"
   },
   "devDependencies": {

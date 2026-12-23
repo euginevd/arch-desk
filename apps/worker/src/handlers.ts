@@ -9,6 +9,8 @@ import { DESIGN_REVIEW } from "@arch-desk/api/designs";
 import { folderStore } from "@arch-desk/api/files";
 import { githubFrom } from "@arch-desk/api/github";
 import type { JobHandlers } from "@arch-desk/api/loop";
+import { PORTFOLIO_PLAN } from "@arch-desk/api/portfolio";
+import { portfolioPlan } from "@arch-desk/api/portfolio-runner";
 import { FINDING_QUESTION, questionAnswerer } from "@arch-desk/api/questions";
 import { MODEL_TEST } from "@arch-desk/api/model-tests";
 import { preparer } from "@arch-desk/api/prepare";
@@ -16,6 +18,8 @@ import { reachFrom } from "@arch-desk/api/reach";
 import { GO_LIVE_REVIEW } from "@arch-desk/api/reviews";
 import { goLiveReview } from "@arch-desk/api/runner";
 import { systems } from "@arch-desk/api/systems";
+import { threatModelWriter } from "@arch-desk/api/threat-model-jobs";
+import { THREAT_MODEL } from "@arch-desk/api/threat-models";
 import { hasScore, type Score } from "@arch-desk/architecture";
 import {
   anthropicModel,
@@ -53,10 +57,19 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
       },
     }),
     [FINDING_QUESTION]: questionAnswerer({ modelsFor }),
+    [THREAT_MODEL]: threatModelWriter({ modelsFor }),
     // The assistant stays on the model in its own file. A switch needs a score for each agent, and
     // the scores are the five architects'.
     [DESK_QUESTION]: deskAnswerer({ modelFor: modelsFor({}, []) }),
     [DRAFT_TURN]: draftWriter({ modelFor: modelsFor({}, []) }),
+    // The planners stay on the model in their own files too, until there are scores for them.
+    [PORTFOLIO_PLAN]: portfolioPlan({
+      modelFor: modelsFor({}, []),
+      limits: {
+        tokens: config.DESIGN_REVIEW_MAX_TOKENS,
+        minutes: config.DESIGN_REVIEW_MAX_MINUTES,
+      },
+    }),
     [MODEL_TEST]: modelTest({
       reach(model) {
         const option = MODELS.find((each) => each.id === model);

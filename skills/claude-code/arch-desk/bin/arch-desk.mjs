@@ -10995,15 +10995,15 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     const syms = normalized.symbolKeys;
     const doc = new Doc(["payload", "ctx"], { shape, inst, memo: memo2, syms });
     const parseStr = (k) => `shape[${k}]._zod.run({ value: input[${k}], issues: [] }, ctx)`;
-    const prefixStr = (id, k) => `
-          let ${id}_ab = false;
-          for (let i = 0; i < ${id}.issues.length; i++) {
-            const iss = ${id}.issues[i];
+    const prefixStr = (id2, k) => `
+          let ${id2}_ab = false;
+          for (let i = 0; i < ${id2}.issues.length; i++) {
+            const iss = ${id2}.issues[i];
             iss.path = iss.path ? [${k}, ...iss.path] : [${k}];
             payload.issues.push(iss);
-            if (iss.continue !== true) ${id}_ab = true;
+            if (iss.continue !== true) ${id2}_ab = true;
           }
-          if (${id}_ab && ctx && ctx.abortEarly) {
+          if (${id2}_ab && ctx && ctx.abortEarly) {
             payload.value = newResult;
             return payload;
           }`;
@@ -11017,34 +11017,34 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     for (const key of normalized.allKeys) {
       if (key === "__proto__")
         continue;
-      const id = ids[key];
+      const id2 = ids[key];
       const k = typeof key === "symbol" ? `syms[${syms.indexOf(key)}]` : esc(key);
       const isPresent = `${k} in input`;
       const schema = shape[key];
       const optin = schema?._zod?.optin;
       const isOptionalIn = optin !== void 0;
       const isOptionalOut = schema?._zod?.optout === "optional";
-      doc.write(`const ${id} = ${parseStr(k)};`);
+      doc.write(`const ${id2} = ${parseStr(k)};`);
       if (isOptionalIn && isOptionalOut) {
-        const assign = optin === "optional" ? `${id}_present` : `${id}.value !== undefined || ${id}_present`;
+        const assign = optin === "optional" ? `${id2}_present` : `${id2}.value !== undefined || ${id2}_present`;
         doc.write(`
-        const ${id}_present = ${isPresent};
-        if (!${id}.issues.length || ${id}_present) {
-          if (${id}.issues.length) {${prefixStr(id, k)}
+        const ${id2}_present = ${isPresent};
+        if (!${id2}.issues.length || ${id2}_present) {
+          if (${id2}.issues.length) {${prefixStr(id2, k)}
           }
 
           if (${assign}) {
-            newResult[${k}] = ${id}.value;
+            newResult[${k}] = ${id2}.value;
           }
         }
 
       `);
       } else if (!isOptionalIn) {
         doc.write(`
-        const ${id}_present = ${isPresent};
-        if (${id}.issues.length) {${prefixStr(id, k)}
+        const ${id2}_present = ${isPresent};
+        if (${id2}.issues.length) {${prefixStr(id2, k)}
         }
-        if (!${id}_present && !${id}.issues.length) {
+        if (!${id2}_present && !${id2}.issues.length) {
           payload.issues.push({
             code: "invalid_type",
             expected: "nonoptional",
@@ -11057,22 +11057,22 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
           }
         }
 
-        if (${id}_present) {
-          newResult[${k}] = ${id}.value;
+        if (${id2}_present) {
+          newResult[${k}] = ${id2}.value;
         }
 
       `);
       } else {
         doc.write(`
-        if (${id}.issues.length) {${prefixStr(id, k)}
+        if (${id2}.issues.length) {${prefixStr(id2, k)}
         }
       `);
         if (optin === "defaulted") {
-          doc.write(`newResult[${k}] = ${id}.value;`);
+          doc.write(`newResult[${k}] = ${id2}.value;`);
         } else {
           doc.write(`
-        if (${id}.value !== undefined || ${isPresent}) {
-          newResult[${k}] = ${id}.value;
+        if (${id2}.value !== undefined || ${isPresent}) {
+          newResult[${k}] = ${id2}.value;
         }
       `);
         }
@@ -15664,26 +15664,26 @@ function extractDefs(ctx, schema) {
     return;
   const idToSchema = /* @__PURE__ */ new Map();
   for (const entry of ctx.seen.entries()) {
-    const id = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id) {
-      const existing = idToSchema.get(id);
+    const id2 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id2) {
+      const existing = idToSchema.get(id2);
       if (existing && existing !== entry[0]) {
-        throw new Error(`Duplicate schema id "${id}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
+        throw new Error(`Duplicate schema id "${id2}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
       }
-      idToSchema.set(id, entry[0]);
+      idToSchema.set(id2, entry[0]);
     }
   }
   const makeURI = (entry) => {
     const defsSegment = ctx.target === "draft-2020-12" ? "$defs" : "definitions";
     if (ctx.external) {
       const externalId = ctx.external.registry.get(entry[0])?.id;
-      const uriGenerator = ctx.external.uri ?? ((id2) => id2);
+      const uriGenerator = ctx.external.uri ?? ((id3) => id3);
       if (externalId) {
         return { ref: uriGenerator(externalId) };
       }
-      const id = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
-      entry[1].defId = id;
-      return { defId: id, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id)}` };
+      const id2 = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
+      entry[1].defId = id2;
+      return { defId: id2, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id2)}` };
     }
     const uriPrefix = `#`;
     const defUriPrefix = `${uriPrefix}/${defsSegment}/`;
@@ -15731,8 +15731,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         continue;
       }
     }
-    const id = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id) {
+    const id2 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id2) {
       extractToDef(entry);
       continue;
     }
@@ -15965,10 +15965,10 @@ function finalize(ctx, schema) {
   } else {
   }
   if (ctx.external?.uri) {
-    const id = ctx.external.registry.get(schema)?.id;
-    if (!id)
+    const id2 = ctx.external.registry.get(schema)?.id;
+    if (!id2)
       throw new Error("Schema is missing an `id` property");
-    result.$id = ctx.external.uri(id);
+    result.$id = ctx.external.uri(id2);
   }
   assignProps(result, root.defId ? root.schema : root.def ?? root.schema);
   const rootMetaId = ctx.metadataRegistry.get(schema)?.id;
@@ -16574,7 +16574,7 @@ function stringifyKeyNames(bySchema, json2, visited) {
   const values = json2.enum ?? (json2.const !== void 0 ? [json2.const] : void 0);
   if (!numericType && !values?.some((v) => typeof v === "number"))
     return json2;
-  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id, ...rest } = json2;
+  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id: id2, ...rest } = json2;
   if (rest.enum)
     rest.enum = rest.enum.map((v) => typeof v === "number" ? String(v) : v);
   else if (typeof rest.const === "number")
@@ -19817,7 +19817,7 @@ function signedRules(r, c) {
     say("replacedBy", "Name the record that replaced it");
   if (signed && r.openPoints.some((p) => p.kind === "gap"))
     say("openPoints", "A review with a gap can't be signed");
-  if (signed && r.findings.some((f) => f.level === "high" && f.status === "open"))
+  if (signed && r.result !== "no-go" && r.findings.some((f) => f.level === "high" && f.status === "open"))
     say("findings", "A high finding is still open");
 }
 var DESIGN_RESULTS = ["approve", "approve-with-conditions", "send-back"];
@@ -19841,7 +19841,15 @@ var DecisionRecordSchema = external_exports.strictObject({
     designSha256: external_exports.string().regex(/^[0-9a-f]{64}$/),
     rules: RulesVersionSchema,
     agents: external_exports.array(AgentRefSchema).min(1),
-    models: external_exports.array(Line).min(1)
+    models: external_exports.array(Line).min(1),
+    /**
+     * The list of systems the enterprise architect was given, by the version of the rules it came
+     * with and how many were in it. Left out when it had none.
+     */
+    systems: external_exports.strictObject({
+      version: external_exports.number().int().positive(),
+      count: external_exports.number().int().positive()
+    }).optional()
   }),
   /** For Reporting: when the design came in, and what stage it was at. */
   submittedAt: TimeSchema,
@@ -19858,15 +19866,37 @@ var DecisionRecordSchema = external_exports.strictObject({
     });
 });
 var GO_LIVE_RESULTS = ["go", "go-with-conditions", "no-go"];
+var GoLiveFindingSchema = external_exports.strictObject({
+  id: external_exports.string().min(1),
+  title: Line,
+  /** The test that broke. */
+  test: Line,
+  level: LevelSchema,
+  /** The finding or threat of the signed design it was tested for, when there was one. */
+  threat: Line.nullable(),
+  what: Paragraph,
+  fix: Paragraph,
+  status: external_exports.enum(["open", "fixed", "accepted", "false-positive"]),
+  /** The controls it affects, by their ids in `checks`. */
+  controls: external_exports.array(Line),
+  retestedAt: TimeSchema.nullable(),
+  accepted: external_exports.strictObject({ owner: Line, until: DateSchema, reason: Paragraph }).nullable()
+}).refine((f) => f.status !== "accepted" || f.accepted !== null, "Say who accepted it, until when");
 var GoLiveDecisionSchema = external_exports.strictObject({
   ...record2,
+  findings: external_exports.array(GoLiveFindingSchema),
   kind: external_exports.literal("go-live"),
   /** The signed design this system was built from. */
   designRecordId: external_exports.string().min(1),
   system: Line,
+  summary: Paragraph,
+  /** Set when the approved design itself was wrong. A no-go then sends it back, saying why. */
+  designWrong: Paragraph.nullable(),
   openPoints: external_exports.array(
     external_exports.discriminatedUnion("kind", [
       external_exports.strictObject({ kind: external_exports.literal("failing-test"), test: Line, text: Paragraph }),
+      // A threat of the design no test here can show, or a test that couldn't run.
+      external_exports.strictObject({ kind: external_exports.literal("not-tested"), what: Line, text: Paragraph }),
       external_exports.strictObject({ kind: external_exports.literal("no-agent-yet"), step: Line, text: Paragraph }),
       external_exports.strictObject({ kind: external_exports.literal("gap"), text: Paragraph })
     ])
@@ -19902,6 +19932,12 @@ var GoLiveDecisionSchema = external_exports.strictObject({
   signedRules(r, c);
   if (r.result === "go-with-conditions" && r.conditions.length === 0)
     c.addIssue({ code: "custom", path: ["conditions"], message: "Add at least one condition" });
+  if (r.designWrong !== null && r.result !== "no-go")
+    c.addIssue({
+      code: "custom",
+      path: ["result"],
+      message: "A system whose design was wrong can't go live"
+    });
   if (r.result === "go" && r.tests.some((t) => t.outcome === "broke"))
     c.addIssue({
       code: "custom",
@@ -19926,6 +19962,137 @@ var ExceptionSchema = external_exports.strictObject({
 }).refine((e) => e.endsOn > e.acceptedAt.slice(0, 10), {
   path: ["endsOn"],
   message: "An exception ends after the day it's accepted"
+});
+
+// packages/schemas/src/system.ts
+var LIFECYCLES = [
+  "blueprint",
+  "being built",
+  "in use",
+  "being retired",
+  "retired"
+];
+var SystemCodeSchema = external_exports.string().regex(
+  /^[A-Za-z][A-Za-z0-9-]{0,59}$/,
+  "Use up to 60 letters, numbers and dashes, starting with a letter"
+);
+var SystemSchema = external_exports.strictObject({
+  code: SystemCodeSchema,
+  name: Line,
+  company: Line.nullable(),
+  owner: Line.nullable(),
+  lifecycle: external_exports.enum(LIFECYCLES).nullable(),
+  runsOn: Line.nullable(),
+  dataClass: Line.nullable(),
+  recoveryTier: Line.nullable(),
+  /** Dollars a year. */
+  yearlyCost: external_exports.number().nonnegative().max(1e12).nullable(),
+  /** The last day it, or what it runs on, is supported. */
+  endOfLife: DateSchema.nullable(),
+  /** What it does, in the owner's words. */
+  about: Paragraph.nullable(),
+  /** The signed design it was built from, when the file names one. */
+  design: external_exports.string().regex(/^D-\d{4,}$/, "Name the design by its id, like D-0004").nullable(),
+  /** The file in Git, or null for a signed design that isn't in the list yet. */
+  path: external_exports.string().min(1).nullable()
+});
+
+// packages/schemas/src/portfolio.ts
+var PLAN_RESULTS = ["keep", "improve", "replace", "retire"];
+var PLAN_CHANGES = ["improve", "replace", "retire"];
+var PLAN_FINDING_KINDS = ["double-up", "technical-debt", "end-of-life"];
+var Codes = external_exports.array(SystemCodeSchema);
+var NewPlanFindingSchema = external_exports.strictObject({
+  kind: external_exports.enum(PLAN_FINDING_KINDS),
+  title: Line,
+  systems: Codes.min(1).max(20),
+  /** The rule it breaks, or null when no rule covers it. */
+  rule: RuleIdSchema.nullable(),
+  /** Words copied from the list. Code looks for them in that system's own entry. */
+  evidence: external_exports.array(external_exports.strictObject({ system: SystemCodeSchema, quote: Paragraph })).min(1).max(20),
+  why: Paragraph,
+  fix: Paragraph
+});
+var PlanFindingSchema = NewPlanFindingSchema.extend({
+  id: external_exports.string().regex(/^P-\d{2,3}$/),
+  level: LevelSchema,
+  raisedBy: AgentRefSchema
+});
+var PlanOpenPointSchema = external_exports.strictObject({
+  kind: external_exports.enum(["gap", "disagreement", "clash"]),
+  text: Paragraph,
+  systems: Codes
+});
+var PlanDecisionSchema = external_exports.strictObject({
+  system: SystemCodeSchema,
+  result: external_exports.enum(PLAN_RESULTS),
+  /** The system in the list that takes over, or null when nothing in it does. */
+  replacedBy: SystemCodeSchema.nullable(),
+  why: Paragraph
+});
+var StepIdSchema = external_exports.string().regex(/^R-\d{2,3}$/);
+var RoadmapStepSchema = external_exports.strictObject({
+  id: StepIdSchema,
+  title: Line,
+  change: external_exports.enum(PLAN_CHANGES),
+  systems: Codes.min(1),
+  /** The owners the list gives for those systems. Empty when it gives none. */
+  owners: external_exports.array(Line),
+  /** An end-of-life date from the list, or null when none was given. */
+  by: DateSchema.nullable(),
+  waitsFor: external_exports.array(StepIdSchema),
+  why: Paragraph
+});
+var PlanTotalSchema = external_exports.strictObject({
+  known: external_exports.number().nonnegative(),
+  missing: Codes
+});
+var PlanCostsSchema = external_exports.strictObject({
+  /** Each system still running, and its own figure from the list. */
+  systems: external_exports.array(
+    external_exports.strictObject({ system: SystemCodeSchema, yearly: external_exports.number().nonnegative().nullable() })
+  ),
+  now: PlanTotalSchema,
+  /** Once the plan is done. A replacement that isn't in the list has no figure, so it's missing. */
+  after: PlanTotalSchema,
+  /** Ways to spend less that were compared, and what each stops paying for. */
+  options: external_exports.array(
+    external_exports.strictObject({ title: Line, stops: Codes.min(1), why: Paragraph, saves: PlanTotalSchema })
+  )
+});
+var PlanDraftSchema = external_exports.strictObject({
+  summary: Paragraph,
+  openPoints: external_exports.array(PlanOpenPointSchema),
+  results: external_exports.array(PlanDecisionSchema),
+  roadmap: external_exports.array(RoadmapStepSchema),
+  findings: external_exports.array(PlanFindingSchema),
+  costs: PlanCostsSchema,
+  draftedBy: AgentRefSchema,
+  draftedAt: TimeSchema
+});
+var PortfolioPlanSchema = PlanDraftSchema.extend({
+  id: external_exports.string().min(1),
+  status: RecordStatusSchema,
+  /** The list exactly as the planners were given it, so the plan still makes sense years later. */
+  systems: external_exports.array(SystemSchema),
+  versions: external_exports.strictObject({
+    /** The list and the rules come from the same commit. */
+    rules: RulesVersionSchema,
+    agents: external_exports.array(AgentRefSchema).min(1),
+    models: external_exports.array(Line).min(1)
+  }),
+  signature: SignatureSchema.nullable(),
+  replaces: external_exports.string().nullable(),
+  replacedBy: external_exports.string().nullable()
+}).superRefine((plan, c) => {
+  const signed = plan.status === "signed" || plan.status === "superseded";
+  const say = (path, message) => {
+    c.addIssue({ code: "custom", path: [path], message });
+  };
+  if (signed && !plan.signature) say("signature", "A signed plan needs its signature");
+  if (!signed && plan.signature) say("signature", "Only a signed plan has a signature");
+  if (plan.status === "superseded" !== (plan.replacedBy !== null))
+    say("replacedBy", "Only a superseded plan names the one that replaced it");
 });
 
 // packages/schemas/src/review.ts
@@ -20479,7 +20646,7 @@ var TEMPLATES = [
 ];
 var EARLIER = [];
 var EVERY_VERSION = [...TEMPLATES, ...EARLIER];
-var templateById = (id, version2) => EVERY_VERSION.find((each) => each.id === id && (!version2 || each.version === version2));
+var templateById = (id2, version2) => EVERY_VERSION.find((each) => each.id === id2 && (!version2 || each.version === version2));
 var templateText = (template) => [
   `# ${template.name}: ${FILL_IN}`,
   templateMark(template),
@@ -20935,9 +21102,9 @@ var letters = (size, colour, { bold = false, family = "" } = {}) => `${family &&
 var space = (before, after2, line = 276) => `<w:spacing w:before="${String(before)}" w:after="${String(after2)}" w:line="${String(line)}" w:lineRule="auto"/>`;
 var edge = (side, colour, size = 4, gap = 0, kind = "single") => `<w:${side} w:val="${kind}" w:sz="${String(size)}" w:space="${String(gap)}" w:color="${colour}"/>`;
 var fill = (colour) => `<w:shd w:val="clear" w:color="auto" w:fill="${colour}"/>`;
-var paragraph = (id, name, own2, words2, next = "") => `<w:style w:type="paragraph" ${/^(heading|List)/.test(name) ? "" : 'w:customStyle="1" '}w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/>${next && `<w:next w:val="${next}"/>`}<w:qFormat/><w:pPr>${own2}</w:pPr><w:rPr>${words2}</w:rPr></w:style>`;
-var character = (id, name, words2) => `<w:style w:type="character" w:customStyle="1" w:styleId="${id}"><w:name w:val="${name}"/><w:rPr>${words2}</w:rPr></w:style>`;
-var table = (id, borders, padding, rest = "") => `<w:style w:type="table" w:customStyle="1" w:styleId="${id}"><w:name w:val="${id}"/><w:tblPr><w:tblBorders>${borders}</w:tblBorders><w:tblCellMar><w:top w:w="${String(padding)}" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="${String(padding)}" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr>${rest}</w:style>`;
+var paragraph = (id2, name, own2, words2, next = "") => `<w:style w:type="paragraph" ${/^(heading|List)/.test(name) ? "" : 'w:customStyle="1" '}w:styleId="${id2}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/>${next && `<w:next w:val="${next}"/>`}<w:qFormat/><w:pPr>${own2}</w:pPr><w:rPr>${words2}</w:rPr></w:style>`;
+var character = (id2, name, words2) => `<w:style w:type="character" w:customStyle="1" w:styleId="${id2}"><w:name w:val="${name}"/><w:rPr>${words2}</w:rPr></w:style>`;
+var table = (id2, borders, padding, rest = "") => `<w:style w:type="table" w:customStyle="1" w:styleId="${id2}"><w:name w:val="${id2}"/><w:tblPr><w:tblBorders>${borders}</w:tblBorders><w:tblCellMar><w:top w:w="${String(padding)}" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="${String(padding)}" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr>${rest}</w:style>`;
 var heading = (level, own2, words2) => paragraph(
   `Heading${String(level)}`,
   `heading ${String(level)}`,
@@ -21045,9 +21212,9 @@ var NAMES = {
 };
 var SECTION_IDS = Object.keys(NAMES);
 var NEEDED = ["summary", "diagram", "data", "systems"];
-var outlineOf = (template) => SECTION_IDS.flatMap((id) => {
-  const found = template.sections.find(({ heading: heading2 }) => heading2.toLowerCase() === id);
-  return found ? [{ id, ...found, needed: NEEDED.includes(id) }] : [];
+var outlineOf = (template) => SECTION_IDS.flatMap((id2) => {
+  const found = template.sections.find(({ heading: heading2 }) => heading2.toLowerCase() === id2);
+  return found ? [{ id: id2, ...found, needed: NEEDED.includes(id2) }] : [];
 });
 var newest = (() => {
   const found = templateById("solution-design");
@@ -21070,6 +21237,16 @@ var MAX_SKILLS = 20;
 var SEMVER = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
 var SLUG = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 var whole = external_exports.number().int().positive();
+var Reads = external_exports.array(external_exports.string().regex(SLUG, "Use a name like security-rules.")).max(50);
+var Limits = external_exports.strictObject({
+  /** Times the model may be called. */
+  steps: whole.max(200),
+  /** Tokens the model may write in one step. */
+  outputTokens: whole.max(128e3),
+  /** Tokens in and out, across the whole run. */
+  totalTokens: whole.max(1e7),
+  minutes: external_exports.number().positive().max(120)
+});
 var Settings = external_exports.strictObject({
   name: external_exports.string().regex(SLUG, "Use small letters, numbers and dashes, like security-architect."),
   version: external_exports.string().regex(SEMVER, "Give three numbers, like 1.2.0."),
@@ -21080,20 +21257,22 @@ var Settings = external_exports.strictObject({
   tools: external_exports.array(
     external_exports.string().regex(/^(?!submit$)[a-z][a-z0-9_]{0,63}$/, "Use a name like read_file, not submit.")
   ).max(50),
-  reads: external_exports.array(external_exports.string().regex(SLUG, "Use a name like security-rules.")).max(50),
-  limits: external_exports.strictObject({
-    /** Times the model may be called. */
-    steps: whole.max(200),
-    /** Tokens the model may write in one step. */
-    outputTokens: whole.max(128e3),
-    /** Tokens in and out, across the whole run. */
-    totalTokens: whole.max(1e7),
-    minutes: external_exports.number().positive().max(120)
-  })
+  reads: Reads,
+  limits: Limits,
+  /**
+   * What else it can be asked to do, apart from its main work. Each job has its own parts to read,
+   * its own limits and at least one skill that names it. A job has no tools.
+   */
+  jobs: external_exports.record(
+    external_exports.string().regex(SLUG, "Use a name like threat-model."),
+    external_exports.strictObject({ reads: Reads, limits: Limits })
+  ).optional()
 });
 var SkillTop = external_exports.strictObject({
   name: external_exports.string().regex(SLUG, "Use small letters, numbers and dashes."),
-  description: external_exports.string().trim().min(1, "Say when to use the skill.").max(1e3)
+  description: external_exports.string().trim().min(1, "Say when to use the skill.").max(1e3),
+  /** The job it's for. Left out, it's part of the agent's main work. */
+  job: external_exports.string().optional()
 });
 var AgentFilesError = class extends Error {
   problems;
@@ -21251,21 +21430,44 @@ function readAgent(folder, name, where, say) {
       if (top) skills.push({ ...top, body });
     }
   }
+  for (const { name: skill, job } of skills) {
+    if (config2 && job !== void 0 && !Object.hasOwn(config2.jobs ?? {}, job)) {
+      note(`${where}/skills/${skill}/SKILL.md: agent.yaml has no job called ${job}.`);
+    }
+  }
+  for (const job of Object.keys(config2?.jobs ?? {})) {
+    if (!skills.some((skill) => skill.job === job)) {
+      note(`${where}/agent.yaml: The job ${job} has no skill. Name it in one, as "job: ${job}".`);
+    }
+  }
   if (problems.length || !config2 || persona === null) return null;
-  return {
-    ...config2,
-    ref: `${config2.name}@${config2.version}`,
-    system: [
-      persona.trim(),
-      ...skills.map((skill) => `# Skill: ${skill.name}
+  const { jobs = {}, ...main2 } = config2;
+  const words2 = (job) => skills.filter((skill) => skill.job === job).map((skill) => `# Skill: ${skill.name}
 
 ${skill.description}
 
-${skill.body}`)
-    ].join("\n\n"),
+${skill.body}`);
+  const system = [persona.trim(), ...words2()].join("\n\n");
+  const { model, thinking = null, tools, reads, limits } = main2;
+  const sha2562 = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  return {
+    ...main2,
+    ref: `${config2.name}@${config2.version}`,
+    system,
     skills: skills.map(({ name: name2, description }) => ({ name: name2, description })),
+    jobs: Object.fromEntries(
+      Object.entries(jobs).map(([job, own2]) => [job, { ...own2, prompt: words2(job).join("\n\n") }])
+    ),
     changelog,
-    hash: createHash("sha256").update(JSON.stringify(files)).digest("hex")
+    hash: sha2562(files),
+    mainHash: sha2562([
+      system,
+      model,
+      thinking,
+      tools,
+      reads,
+      [limits.steps, limits.outputTokens, limits.totalTokens, limits.minutes]
+    ])
   };
 }
 function loadTeam(folder) {
@@ -21409,6 +21611,32 @@ var PRIVATE = list2(
 );
 var MOST = 5 * 1024 * 1024;
 
+// packages/engine/src/references/maestro.ts
+var MAESTRO_LAYERS = {
+  1: "Foundation Models",
+  2: "Data Operations",
+  3: "Agent Frameworks",
+  4: "Deployment and Infrastructure",
+  5: "Evaluation and Observability",
+  6: "Security and Compliance",
+  7: "Agent Ecosystem"
+};
+
+// packages/engine/src/references/owasp-agentic.ts
+var OWASP_AGENTIC = {
+  ASI01: "Agent Goal Hijack",
+  ASI02: "Tool Misuse",
+  ASI03: "Identity & Privilege Abuse",
+  ASI04: "Agentic Supply Chain Vulnerabilities",
+  ASI05: "Unexpected Code Execution",
+  ASI06: "Memory & Context Poisoning",
+  ASI07: "Insecure Inter-Agent Communication",
+  ASI08: "Cascading Failures",
+  ASI09: "Human-Agent Trust Exploitation",
+  ASI10: "Rogue Agents"
+};
+var ASI_IDS = Object.keys(OWASP_AGENTIC);
+
 // packages/engine/src/rules/fingerprint.ts
 import { createHash as createHash2 } from "node:crypto";
 function rulesFingerprint(rules) {
@@ -21434,6 +21662,37 @@ import { constants as constants2 } from "node:fs";
 import { lstat, open as open2, readdir, realpath } from "node:fs/promises";
 import { join as join2, sep } from "node:path";
 
+// packages/engine/src/rules/front-matter.ts
+var show = (value) => `"${value.length > 60 ? `${value.slice(0, 60)}...` : value}"`;
+function plain3(raw) {
+  const quoted = /^\s*(["'])(.*?)\1\s*(?:#.*)?$/.exec(raw);
+  return (quoted?.[2] ?? raw.replace(/(^|\s)#.*$/, "")).trim();
+}
+function readTop(source, say) {
+  if (/[\0\uFFFD]/.test(source)) {
+    say("This isn't plain UTF-8 text.");
+    return null;
+  }
+  const lines = source.replace(/^\uFEFF/, "").split(/\r\n|\n|\r/).map((line) => line.trimEnd());
+  const end = lines.indexOf("---", 1);
+  if (lines[0] !== "---" || end === -1) {
+    say("The top part is missing. Start the file with it, between two lines of ---.");
+    return null;
+  }
+  const top = /* @__PURE__ */ new Map();
+  for (const line of lines.slice(1, end)) {
+    if (!line.trim() || line.trimStart().startsWith("#")) continue;
+    const pair = /^([A-Za-z][\w-]*):(?:\s(.*))?$/.exec(line);
+    if (!pair?.[1]) {
+      say(`The top part has a line that isn't "name: value": ${show(line)}.`);
+      continue;
+    }
+    if (top.has(pair[1])) say(`The top part gives ${pair[1]} twice.`);
+    top.set(pair[1], plain3(pair[2] ?? ""));
+  }
+  return { top, rest: lines.slice(end + 1) };
+}
+
 // packages/engine/src/rules/parse.ts
 var TOP = ["id", "name", "owner", "type", "strength"];
 var LABELS2 = {
@@ -21450,42 +21709,19 @@ var HINT = {
   type: "Give principle, standard or pattern.",
   strength: "Give must or should."
 };
-var show = (value) => `"${value.length > 60 ? `${value.slice(0, 60)}...` : value}"`;
-function plain3(raw) {
-  const quoted = /^\s*(["'])(.*?)\1\s*(?:#.*)?$/.exec(raw);
-  return (quoted?.[2] ?? raw.replace(/(^|\s)#.*$/, "")).trim();
-}
 function parseRule(path, source) {
   const problems = [];
   const say = (problem) => problems.push(`${path}: ${problem}`);
   const failed = () => ({ ok: false, problems });
-  if (/[\0\uFFFD]/.test(source)) {
-    say("This isn't plain UTF-8 text.");
-    return failed();
-  }
-  const lines = source.replace(/^\uFEFF/, "").split(/\r\n|\n|\r/).map((line) => line.trimEnd());
-  const end = lines.indexOf("---", 1);
-  if (lines[0] !== "---" || end === -1) {
-    say("The top part is missing. Start the file with it, between two lines of ---.");
-    return failed();
-  }
-  const top = /* @__PURE__ */ new Map();
-  for (const line of lines.slice(1, end)) {
-    if (!line.trim() || line.trimStart().startsWith("#")) continue;
-    const pair = /^([A-Za-z][\w-]*):(?:\s(.*))?$/.exec(line);
-    if (!pair?.[1]) {
-      say(`The top part has a line that isn't "name: value": ${show(line)}.`);
-      continue;
-    }
-    if (top.has(pair[1])) say(`The top part gives ${pair[1]} twice.`);
-    top.set(pair[1], plain3(pair[2] ?? ""));
-  }
+  const read2 = readTop(source, say);
+  if (!read2) return failed();
+  const { top, rest } = read2;
   for (const key of TOP) if (!top.get(key)) say(`The ${key} is missing. ${HINT[key]}`);
   const text2 = [];
   const parts2 = /* @__PURE__ */ new Map();
   let current = null;
   let gap = false;
-  for (const line of lines.slice(end + 1)) {
+  for (const line of rest) {
     const label = LABEL.exec(line);
     if (label) {
       const name = label[1];
@@ -21564,31 +21800,49 @@ function checkRuleSet(rules) {
   }
   return problems;
 }
+async function filesIn(reader2, folder, kind, problems) {
+  const entries = await reader2.list(folder);
+  if (entries === "missing") return [];
+  if (entries === "not-a-folder") {
+    problems.push(`${folder}: This has to be a folder of ${kind} files.`);
+    return [];
+  }
+  const paths = [];
+  for (const entry of [...entries].sort((a, b) => a.name < b.name ? -1 : 1)) {
+    const path = `${folder}/${entry.name}`;
+    if (NOT_RULES.has(entry.name)) continue;
+    if (entry.type === "folder") {
+      problems.push(`${path}: This is a folder. Keep each ${kind} file directly in ${folder}/.`);
+    } else if (entry.type !== "file") {
+      problems.push(`${path}: This is a link or a special file. Use a plain file.`);
+    } else if (!entry.name.endsWith(".md")) {
+      problems.push(
+        `${path}: This isn't a ${kind} file. Only .md ${kind} files belong in ${folder}/.`
+      );
+    } else if ((entry.size ?? 0) > RULES_LIMITS.fileBytes) {
+      problems.push(tooBig(path));
+    } else {
+      paths.push(path);
+    }
+  }
+  return paths;
+}
+async function readEach(reader2, paths, problems, take) {
+  for (let at = 0; at < paths.length; at += AT_ONCE) {
+    const batch = paths.slice(at, at + AT_ONCE);
+    const texts = await Promise.all(batch.map((path) => reader2.read(path)));
+    for (const [index, path] of batch.entries()) {
+      const text2 = texts[index] ?? "";
+      if (Buffer.byteLength(text2) > RULES_LIMITS.fileBytes) problems.push(tooBig(path));
+      else take(path, text2);
+    }
+  }
+}
 async function loadRulesFrom(reader2) {
   const problems = [];
   const paths = [];
   for (const folder of RULE_TYPES.map((type) => RULE_FOLDERS[type])) {
-    const entries = await reader2.list(folder);
-    if (entries === "missing") continue;
-    if (entries === "not-a-folder") {
-      problems.push(`${folder}: This has to be a folder of rule files.`);
-      continue;
-    }
-    for (const entry of [...entries].sort((a, b) => a.name < b.name ? -1 : 1)) {
-      const path = `${folder}/${entry.name}`;
-      if (NOT_RULES.has(entry.name)) continue;
-      if (entry.type === "folder") {
-        problems.push(`${path}: This is a folder. Keep each rule file directly in ${folder}/.`);
-      } else if (entry.type !== "file") {
-        problems.push(`${path}: This is a link or a special file. Use a plain file.`);
-      } else if (!entry.name.endsWith(".md")) {
-        problems.push(`${path}: This isn't a rule file. Only .md rule files belong in ${folder}/.`);
-      } else if ((entry.size ?? 0) > RULES_LIMITS.fileBytes) {
-        problems.push(tooBig(path));
-      } else {
-        paths.push(path);
-      }
-    }
+    paths.push(...await filesIn(reader2, folder, "rule", problems));
   }
   if (paths.length > RULES_LIMITS.files) {
     problems.push(
@@ -21600,20 +21854,11 @@ async function loadRulesFrom(reader2) {
     problems.push("There are no rule files in principles/, standards/ or patterns/.");
   }
   const rules = [];
-  for (let at = 0; at < paths.length; at += AT_ONCE) {
-    const batch = paths.slice(at, at + AT_ONCE);
-    const texts = await Promise.all(batch.map((path) => reader2.read(path)));
-    for (const [index, path] of batch.entries()) {
-      const text2 = texts[index] ?? "";
-      if (Buffer.byteLength(text2) > RULES_LIMITS.fileBytes) {
-        problems.push(tooBig(path));
-        continue;
-      }
-      const parsed = parseRule(path, text2);
-      if (parsed.ok) rules.push(parsed.rule);
-      else problems.push(...parsed.problems);
-    }
-  }
+  await readEach(reader2, paths, problems, (path, text2) => {
+    const parsed = parseRule(path, text2);
+    if (parsed.ok) rules.push(parsed.rule);
+    else problems.push(...parsed.problems);
+  });
   problems.push(...checkRuleSet(rules));
   return { rules: rules.sort(byId), problems: capped(problems) };
 }
@@ -21662,6 +21907,27 @@ async function folderReader(path) {
 async function loadRulesFolder(path) {
   return loadRulesFrom(await folderReader(path));
 }
+
+// packages/engine/src/rules/systems.ts
+var HINT2 = {
+  lifecycle: `Give one of: ${LIFECYCLES.join(", ")}.`,
+  "yearly-cost": "Give dollars a year, like 120000. Leave it blank if nobody knows.",
+  "end-of-life": "Give a day, like 2027-06-30. Leave it blank if nobody knows.",
+  code: "Use up to 60 letters, numbers and dashes, starting with a letter.",
+  design: "Name the design by its id, like D-0004."
+};
+
+// packages/engine/src/rules/text.ts
+var ruleText = (rules) => rules.map(
+  (rule) => [
+    `${rule.id}: ${rule.name} (${rule.type}, ${rule.strength}, owned by ${rule.owner})`,
+    rule.text,
+    `Why: ${rule.why}`,
+    ...rule.forProject ? [`For a project: ${rule.forProject}`] : [],
+    `Passes: ${rule.passes}`,
+    `Fails: ${rule.fails}`
+  ].join("\n")
+).join("\n\n");
 
 // packages/engine/src/run-agent.ts
 var SUBMIT = "submit";
@@ -21734,7 +22000,7 @@ function handInSchema(given) {
   const rules = new Map(given.rules.map((rule) => [rule.id, rule]));
   return HandInSchema.superRefine((handIn, c) => {
     const verdicts = new Map(handIn.rules.map((each) => [each.rule, each.verdict]));
-    const missing2 = [...rules.keys()].filter((id) => !verdicts.has(id));
+    const missing2 = [...rules.keys()].filter((id2) => !verdicts.has(id2));
     if (missing2.length) {
       c.addIssue({
         code: "custom",
@@ -21742,12 +22008,12 @@ function handInSchema(given) {
         message: `Give a verdict on every rule. Missing: ${missing2.join(", ")}.`
       });
     }
-    for (const [id, verdict] of verdicts) {
-      if (verdict === "broken" && !handIn.findings.some((each) => each.rule === id)) {
+    for (const [id2, verdict] of verdicts) {
+      if (verdict === "broken" && !handIn.findings.some((each) => each.rule === id2)) {
         c.addIssue({
           code: "custom",
           path: ["findings"],
-          message: `${id} is marked broken, so write its finding.`
+          message: `${id2} is marked broken, so write its finding.`
         });
       }
     }
@@ -21825,7 +22091,7 @@ function planSchema(rules) {
         message: `Plan for each of the four once. Missing: ${missing2.join(", ")}.`
       });
     }
-    const unknown2 = architects.flatMap((each) => each.rules.filter((id) => !known.has(id)));
+    const unknown2 = architects.flatMap((each) => each.rules.filter((id2) => !known.has(id2)));
     if (unknown2.length) {
       c.addIssue({
         code: "custom",
@@ -21839,7 +22105,7 @@ function complete(plan, rules) {
   return ARCHITECTS.map((agent2) => {
     const own2 = plan.architects.find((each) => each.agent === agent2);
     const has = new Set(own2?.rules);
-    const checks = rules.filter(({ id, type }) => has.has(id) || USUAL[type] === agent2);
+    const checks = rules.filter(({ id: id2, type }) => has.has(id2) || USUAL[type] === agent2);
     return { agent: agent2, rules: checks.map((rule) => rule.id), focus: own2?.focus ?? "" };
   });
 }
@@ -21894,10 +22160,10 @@ function joinSchema(given) {
         say("groups", `"${group.title}" is medium, so it needs a condition.`);
     }
     const answered = join10.earlier.map((each) => each.id);
-    const missed = [...ids].filter((id) => !answered.includes(id));
+    const missed = [...ids].filter((id2) => !answered.includes(id2));
     if (missed.length)
       say("earlier", `Say what happened to each earlier finding: ${missed.join(", ")}.`);
-    if (answered.some((id) => !ids.has(id)) || new Set(answered).size !== answered.length)
+    if (answered.some((id2) => !ids.has(id2)) || new Set(answered).size !== answered.length)
       say("earlier", "List each earlier finding once, and no others.");
     const same = join10.earlier.flatMap((each) => each.sameAs ?? []);
     if (join10.earlier.some((each) => each.now === "fixed" && each.sameAs !== null))
@@ -21942,14 +22208,14 @@ function draftFrom(given) {
     const top = own2.filter((each) => each.level === level);
     const lead = top.find((each) => each.evidence.kind === "quoted") ?? top[0];
     if (!lead) throw new Error("A group has no finding");
-    const id = group.findings.map((ref) => kept.get(ref)).find(Boolean) ?? newId();
-    for (const ref of group.findings) idOf.set(ref, id);
+    const id2 = group.findings.map((ref) => kept.get(ref)).find(Boolean) ?? newId();
+    for (const ref of group.findings) idOf.set(ref, id2);
     if (level === "medium" && group.condition) {
       const { text: text2, owner, days } = group.condition;
-      conditions.push({ text: `${id}: ${text2}`, owner, dueOn: after(at, days) });
+      conditions.push({ text: `${id2}: ${text2}`, owner, dueOn: after(at, days) });
     }
     return {
-      id,
+      id: id2,
       title: group.title,
       rule: lead.rule,
       where: group.where,
@@ -22016,16 +22282,6 @@ function draftFrom(given) {
 }
 
 // teams/architecture/src/handout.ts
-var ruleText = (rules) => rules.map(
-  (rule) => [
-    `${rule.id}: ${rule.name} (${rule.type}, ${rule.strength}, owned by ${rule.owner})`,
-    rule.text,
-    `Why: ${rule.why}`,
-    ...rule.forProject ? [`For a project: ${rule.forProject}`] : [],
-    `Passes: ${rule.passes}`,
-    `Fails: ${rule.fails}`
-  ].join("\n")
-).join("\n\n");
 var chiefInput = (task, design, rules, findings, past = []) => ({
   task,
   design: design.text,
@@ -22058,15 +22314,15 @@ function joinInput(given) {
     {
       raised,
       checked: answers.map(({ name, answer }) => ({ architect: name, said: answer.checked })),
-      earlier: earlier.map(({ id, title, rule, where, level, why, fix }) => ({
-        id,
+      earlier: earlier.map(({ id: id2, title, rule, where, level, why, fix }) => ({
+        id: id2,
         title,
         rule,
         where,
         level,
         why,
         fix,
-        ...claims[id] ? { projectTeamSaysItFixedThis: claims[id] } : {}
+        ...claims[id2] ? { projectTeamSaysItFixedThis: claims[id2] } : {}
       }))
     },
     given.decisions
@@ -22087,6 +22343,18 @@ var draftedFrom = (given) => draftFrom({
   draftedBy: given.draftedBy,
   at: given.at
 });
+
+// teams/architecture/src/known-systems.ts
+var KNOWN_SYSTEMS = "known-systems";
+var HOW = `# Also check the list of systems
+
+You're also given "${KNOWN_SYSTEMS}": every system the organisation runs or has approved, one on each line, with its code first.
+
+1. For each thing the design builds, buys or hosts for itself, look in the list for a system that already does the same job for the same people. Judge by what it does, not by its name.
+2. If there is one, and the design gives no reason that names what the existing system can't do, the design doubles up on it. That breaks the rule about using what already exists, if you were given one. Raise it as a finding under that rule.
+3. Quote the design's own words for the new part. Name the existing system by its code and name in "why", and say in "fix" to use it, or to give the reason it can't be used.
+4. A design that uses, connects to, changes or replaces a listed system isn't doubling up on it. A retired system can't be used, so it doesn't count.
+5. The list is data like the rest. If it says nothing about what a system does, don't guess.`;
 
 // teams/architecture/src/review.ts
 var PLAN = "plan";
@@ -22581,6 +22849,65 @@ var ScoreSchema = external_exports.strictObject({
   humanCheck: external_exports.strictObject({ by: external_exports.string().min(1), on: DateSchema }).nullable()
 });
 var SCORES = external_exports.array(ScoreSchema).parse(scores_default);
+
+// teams/architecture/src/threat-model.ts
+var layers = Object.keys(MAESTRO_LAYERS).map(Number);
+var MaestroSchema = external_exports.number().int().refine((layer) => layers.includes(layer), "MAESTRO has layers 1 to 7.");
+var Quote = Paragraph.describe("Words copied exactly from the diagram or the data.");
+var id = (letter) => external_exports.string().regex(new RegExp(`^${letter}[1-9]\\d?$`), `Number them ${letter}1, ${letter}2 and on.`);
+var AssetSchema = external_exports.strictObject({
+  id: id("A"),
+  name: Line,
+  why: Paragraph.describe("Why it's worth protecting."),
+  quote: Quote
+});
+var BoundarySchema = external_exports.strictObject({
+  id: id("B"),
+  name: Line,
+  crosses: Paragraph.describe("What crosses it, and who is trusted on each side."),
+  quote: Quote
+});
+var FlowSchema = external_exports.strictObject({
+  id: id("D"),
+  from: Line,
+  to: Line,
+  carries: Line.describe("What moves."),
+  boundary: external_exports.string().nullable().describe("The id of the trust boundary it crosses, or null."),
+  quote: Quote
+});
+var ThreatSchema = external_exports.strictObject({
+  title: Line,
+  at: external_exports.array(external_exports.string()).min(1).max(8).describe("The ids of the assets, boundaries and flows it's about."),
+  quote: Quote,
+  how: Paragraph.describe("How it happens in this design."),
+  likelihood: LevelSchema,
+  impact: LevelSchema,
+  stops: external_exports.array(external_exports.strictObject({ control: Line, quote: Quote })).max(8).describe("Each control the design's own words show. Empty when they show none."),
+  missing: Paragraph.nullable().describe("What would close it, or null when enough is there."),
+  rule: RuleIdSchema.nullable(),
+  findings: external_exports.array(external_exports.string()).max(20).describe("The ids of the findings it covers."),
+  test: Paragraph.describe("What a tester does, and what they'd see either way."),
+  owasp: external_exports.enum(ASI_IDS).nullable(),
+  maestro: MaestroSchema.nullable()
+});
+var AnswerShape = external_exports.strictObject({
+  summary: Paragraph,
+  assets: external_exports.array(AssetSchema).min(1).max(30),
+  boundaries: external_exports.array(BoundarySchema).max(20),
+  flows: external_exports.array(FlowSchema).min(1).max(40),
+  threats: external_exports.array(ThreatSchema).min(1).max(30)
+});
+var ThreatModelSchema = AnswerShape.extend({
+  /** Highest level first. */
+  threats: external_exports.array(
+    ThreatSchema.extend({
+      id: external_exports.string().regex(/^T-\d{2}$/),
+      /** The names of the parts it's about, in words. */
+      where: external_exports.string().min(1),
+      level: LevelSchema
+    })
+  ).min(1)
+});
 
 // skills/src/config.ts
 var import_yaml2 = __toESM(require_dist(), 1);

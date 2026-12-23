@@ -110,6 +110,15 @@ const TrailSchema = z.object({
   replaces: z.string().nullable(),
   replacedBy: z.string().nullable(),
   exceptions: z.array(ExceptionSchema),
+  threatModel: z
+    .object({
+      id: z.string(),
+      sha256: z.string(),
+      threats: z.number(),
+      /** Written after the decision, so it isn't part of it. */
+      own: z.boolean(),
+    })
+    .nullable(),
   versions: z.array(z.object({ id: z.string(), version: z.number(), status: Status })),
 });
 export type Trail = z.infer<typeof TrailSchema>;
@@ -168,6 +177,8 @@ const query = (filter: RegisterFilter) => {
 /** The signed decisions this filter matches, as a file. */
 export const exportUrl = (filter: RegisterFilter) => `/api/work/decisions/export${query(filter)}`;
 /** A signed decision's evidence pack, as a file. */
+export const decisionThreatModelUrl = (id: string) =>
+  `/api/work${at("/decisions", id, "threat-model")}`;
 export const decisionPackUrl = (id: string) => `/api/work${at("/decisions", id, "pack")}`;
 
 export function createDecisions(call: Call) {

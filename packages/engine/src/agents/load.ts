@@ -18,6 +18,16 @@ export const SEMVER = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
 const SLUG = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
 const whole = z.number().int().positive();
+const Reads = z.array(z.string().regex(SLUG, "Use a name like security-rules.")).max(50);
+const Limits = z.strictObject({
+  /** Times the model may be called. */
+  steps: whole.max(200),
+  /** Tokens the model may write in one step. */
+  outputTokens: whole.max(128_000),
+  /** Tokens in and out, across the whole run. */
+  totalTokens: whole.max(10_000_000),
+  minutes: z.number().positive().max(120),
+});
 const Settings = z.strictObject({
   name: z.string().regex(SLUG, "Use small letters, numbers and dashes, like security-architect."),
   version: z.string().regex(SEMVER, "Give three numbers, like 1.2.0."),
@@ -32,34 +42,53 @@ const Settings = z.strictObject({
         .regex(/^(?!submit$)[a-z][a-z0-9_]{0,63}$/, "Use a name like read_file, not submit."),
     )
     .max(50),
-  reads: z.array(z.string().regex(SLUG, "Use a name like security-rules.")).max(50),
-  limits: z.strictObject({
-    /** Times the model may be called. */
-    steps: whole.max(200),
-    /** Tokens the model may write in one step. */
-    outputTokens: whole.max(128_000),
-    /** Tokens in and out, across the whole run. */
-    totalTokens: whole.max(10_000_000),
-    minutes: z.number().positive().max(120),
-  }),
+  reads: Reads,
+  limits: Limits,
+  /**
+   * What else it can be asked to do, apart from its main work. Each job has its own parts to read,
+   * its own limits and at least one skill that names it. A job has no tools.
+   */
+  jobs: z
+    .record(
+      z.string().regex(SLUG, "Use a name like threat-model."),
+      z.strictObject({ reads: Reads, limits: Limits }),
+    )
+    .optional(),
 });
 const SkillTop = z.strictObject({
   name: z.string().regex(SLUG, "Use small letters, numbers and dashes."),
   description: z.string().trim().min(1, "Say when to use the skill.").max(1000),
+  /** The job it's for. Left out, it's part of the agent's main work. */
+  job: z.string().optional(),
 });
 
-export type AgentLimits = z.infer<typeof Settings>["limits"];
+export type AgentLimits = z.infer<typeof Limits>;
 
-export interface Agent extends z.infer<typeof Settings> {
+/** One of an agent's other jobs, with its skills as the prompt has them. */
+export interface AgentJob {
+  reads: string[];
+  limits: AgentLimits;
+  prompt: string;
+}
+
+export interface Agent extends Omit<z.infer<typeof Settings>, "jobs"> {
   /** The name and version a review records, such as security-architect@1.2.0. */
   ref: string;
-  /** The system prompt: the persona, then each skill. */
+  /** The system prompt for its main work: the persona, then each skill that isn't for a job. */
   system: string;
   skills: { name: string; description: string }[];
+  /** Its other jobs, by name. None of their words are in `system`. */
+  jobs: Record<string, AgentJob>;
   /** Newest first. The first entry is for this version. */
   changelog: { version: string; date: string; note: string }[];
   /** SHA-256 of every file the agent is made of. */
   hash: string;
+  /**
+   * SHA-256 of what its main work runs on: the prompt, the model, the tools, the reads and the
+   * limits. Two versions with the same one do that work the same way, so a score of either counts
+   * for both.
+   */
+  mainHash: string;
 }
 
 export interface Team {
@@ -253,18 +282,46 @@ function readAgent(folder: string, name: string, where: string, say: Say): Agent
       if (top) skills.push({ ...top, body });
     }
   }
+  for (const { name: skill, job } of skills) {
+    if (config && job !== undefined && !Object.hasOwn(config.jobs ?? {}, job)) {
+      note(`${where}/skills/${skill}/SKILL.md: agent.yaml has no job called ${job}.`);
+    }
+  }
+  for (const job of Object.keys(config?.jobs ?? {})) {
+    if (!skills.some((skill) => skill.job === job)) {
+      note(`${where}/agent.yaml: The job ${job} has no skill. Name it in one, as "job: ${job}".`);
+    }
+  }
 
   if (problems.length || !config || persona === null) return null;
+  const { jobs = {}, ...main } = config;
+  /** The skills of one job, or of the main work. */
+  const words = (job?: string) =>
+    skills
+      .filter((skill) => skill.job === job)
+      .map((skill) => `# Skill: ${skill.name}\n\n${skill.description}\n\n${skill.body}`);
+  const system = [persona.trim(), ...words()].join("\n\n");
+  const { model, thinking = null, tools, reads, limits } = main;
+  const sha256 = (value: unknown) =>
+    createHash("sha256").update(JSON.stringify(value)).digest("hex");
   return {
-    ...config,
+    ...main,
     ref: `${config.name}@${config.version}`,
-    system: [
-      persona.trim(),
-      ...skills.map((skill) => `# Skill: ${skill.name}\n\n${skill.description}\n\n${skill.body}`),
-    ].join("\n\n"),
+    system,
     skills: skills.map(({ name, description }) => ({ name, description })),
+    jobs: Object.fromEntries(
+      Object.entries(jobs).map(([job, own]) => [job, { ...own, prompt: words(job).join("\n\n") }]),
+    ),
     changelog,
-    hash: createHash("sha256").update(JSON.stringify(files)).digest("hex"),
+    hash: sha256(files),
+    mainHash: sha256([
+      system,
+      model,
+      thinking,
+      tools,
+      reads,
+      [limits.steps, limits.outputTokens, limits.totalTokens, limits.minutes],
+    ]),
   };
 }
 
@@ -350,4 +407,21 @@ export function resolveAgent(team: Team, name: string, version?: string): Agent 
     );
   }
   return agent;
+}
+
+/**
+ * The agent set to one of its other jobs: the same persona and model, with that job's skills after
+ * its own, and only what the job may read and use. Null when this version doesn't have the job.
+ */
+export function forJob(agent: Agent, name: string): Agent | null {
+  const job = Object.hasOwn(agent.jobs, name) ? agent.jobs[name] : undefined;
+  return job
+    ? {
+        ...agent,
+        tools: [],
+        reads: job.reads,
+        limits: job.limits,
+        system: `${agent.system}\n\n${job.prompt}`,
+      }
+    : null;
 }

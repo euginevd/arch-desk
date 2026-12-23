@@ -2,11 +2,12 @@
 import { z } from "zod";
 import { at, type Call } from "./client";
 import { DesignSummarySchema } from "./designs";
+import { GoLiveRowSchema } from "./testing";
 
 const DesignSchema = z.object({ id: z.string(), name: z.string() });
 
 export const TeamTaskSchema = z.object({
-  kind: z.enum(["add-parts", "sent-back", "open-findings", "fix-asked"]),
+  kind: z.enum(["add-parts", "sent-back", "open-findings", "fix-asked", "go-live"]),
   design: DesignSchema,
   title: z.string(),
   detail: z.string(),
@@ -46,6 +47,18 @@ export type Alert = z.infer<typeof AlertSchema>;
 const Average = z.number().nullable();
 const UptimeSchema = z.object({ percent: Average, since: z.string().nullable() });
 
+/** A team whose last message no architect has answered, and this person hasn't opened. */
+export const TeamAsksSchema = z.object({
+  id: z.string(),
+  design: DesignSchema,
+  team: z.string(),
+  by: z.string(),
+  words: z.string(),
+  finding: z.string().nullable(),
+  at: z.string(),
+});
+export type TeamAsks = z.infer<typeof TeamAsksSchema>;
+
 export const HomeSchema = z.object({
   projectTeam: z
     .object({ waiting: z.array(TeamTaskSchema), designs: z.array(DesignSummarySchema) })
@@ -53,8 +66,11 @@ export const HomeSchema = z.object({
   namedArchitect: z
     .object({
       toSign: z.array(DesignSummarySchema),
+      messages: z.array(TeamAsksSchema),
       /** Ending within 30 days, then the ones that have ended. */
       exceptions: z.array(EndingExceptionSchema),
+      /** Systems on their way to going live that wait for a named architect. */
+      goLive: z.array(GoLiveRowSchema),
       figures: z.object({
         underWay: z.number(),
         stuck: z.number(),

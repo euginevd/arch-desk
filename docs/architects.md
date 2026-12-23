@@ -123,10 +123,16 @@ Each rule says whether it's a must or a should ([Architecture 5.1](architecture.
 
 ## 5. Jobs
 
-The team has two jobs. The second comes later, with no new agents (*proposed*):
+The team has two jobs, with no new agents for the second:
 
 - **Design review:** all five agents.
 - **Threat modelling:** the security architect works up the threats it found into a full threat model.
+
+A named architect starts a threat model from the design's Threats tab, once its review has finished. The agent gets the diagram, the data, its rules and its own open findings. It hands back the assets, the trust boundaries, the data flows, and each threat with what answers it, what's still needed and how to test it. Code checks that every quote is in the design and that no finding was left out, and works out each level.
+
+The project team can read and download it. Signing locks it with the decision. One written after the decision is a record of its own.
+
+The skill for this job isn't in the prompt for a design review, so that review runs exactly as it did when it was scored. Threat models themselves aren't scored yet, and the page says so.
 
 ## 6. Example
 

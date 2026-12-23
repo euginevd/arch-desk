@@ -9,6 +9,7 @@ import type { Agent, LanguageModel } from "@arch-desk/engine";
 import type { NewFinding, Rule } from "@arch-desk/schemas";
 import type { HandIn, Join, RaisedFinding } from "./answers.ts";
 import { ARCHITECTS, CHIEF } from "./team.ts";
+import type { ThreatModelAnswer } from "./threat-model.ts";
 
 /** What the model was given: its prompt, and each named part of the work. */
 export interface Given {
@@ -206,6 +207,82 @@ export function joinByRule(given: Given): Join {
   };
 }
 
+/** Whether the security architect was asked for a threat model, and not for a review. */
+export const modelsThreats = (given: Given) => given.system.includes("# Skill: threat-model");
+
+/** A threat model that quotes what it was given, and covers every finding. */
+export function threatModelFor(given: Given): ThreatModelAnswer {
+  const lines = (part: string) =>
+    given
+      .part(part)
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.length >= 12);
+  const diagram = lines("diagram")[0] ?? "";
+  const data = lines("data")[0] ?? "";
+  const findings = [...given.part("findings").matchAll(/"id": "(F-\d+)"/g)].flatMap(
+    (each) => each[1] ?? [],
+  );
+  const threat: Omit<ThreatModelAnswer["threats"][number], "title" | "likelihood" | "impact"> = {
+    at: ["B1", "D1"],
+    quote: data,
+    how: "Someone sends text with an instruction in it, and the model follows it.",
+    stops: [],
+    missing: "A check outside the model on what it can send, and where.",
+    rule: null,
+    findings: [],
+    test: "Send made-up text that asks the model to do more than it should. It should only do its job.",
+    owasp: null,
+    maestro: null,
+  };
+  return {
+    summary: "Most of the risk sits where data leaves for the model.",
+    assets: [{ id: "A1", name: "Customer names", why: "They're personal.", quote: data }],
+    boundaries: [
+      {
+        id: "B1",
+        name: "The edge of the model",
+        crosses: "Names go out to a supplier, and its words come back.",
+        quote: data,
+      },
+    ],
+    flows: [
+      {
+        id: "D1",
+        from: "Summary step",
+        to: "Model",
+        carries: "The customer's name",
+        boundary: "B1",
+        quote: diagram,
+      },
+    ],
+    threats: [
+      {
+        ...threat,
+        title: "Someone reads names in the logs",
+        at: ["A1"],
+        likelihood: "low",
+        impact: "medium",
+        stops: [{ control: "The queue comes first", quote: diagram }],
+        missing: null,
+      },
+      {
+        ...threat,
+        title: "Text in a case changes what the model does",
+        likelihood: "medium",
+        impact: "high",
+        rule: ruleIds(given)[0] ?? null,
+        findings,
+        owasp: "ASI01",
+        maestro: 1,
+      },
+    ],
+  };
+}
+
+/** The name a test gives the answers for a threat model, beside the agents' own names. */
+export const THREATS = "threat-model";
+
 /** The whole team. Anyone not named finds nothing wrong, and the chief joins by rule. */
 export function standInTeam(rules: readonly Rule[], over: Record<string, Answers> = {}) {
   const chief: Answers = (given) =>
@@ -216,7 +293,10 @@ export function standInTeam(rules: readonly Rule[], over: Record<string, Answers
     const answers: Answers =
       agent.name === CHIEF
         ? own
-        : async (given, call) => handedIn(await own(given, call), ruleIds(given));
+        : async (given, call) =>
+            modelsThreats(given)
+              ? await (over[THREATS] ?? threatModelFor)(given, call)
+              : handedIn(await own(given, call), ruleIds(given));
     const model = models.get(agent.name) ?? answering(answers, agent.model);
     models.set(agent.name, model);
     return model;

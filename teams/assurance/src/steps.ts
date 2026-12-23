@@ -6,6 +6,27 @@ import type { Method, Stage, Sub, Team } from "./trace.ts";
 export type StepMeta = { method: Method; sub: Sub; stage: Stage; team: Team; agent: string };
 
 export const GOLIVE_STEPS = {
+  map_system: {
+    method: "assess",
+    sub: "scope",
+    stage: "scope",
+    team: "white",
+    agent: "lead-analyst",
+  },
+  compare_design: {
+    method: "assess",
+    sub: "scope",
+    stage: "design",
+    team: "white",
+    agent: "lead-analyst",
+  },
+  choose_tests: {
+    method: "assess",
+    sub: "threat-model",
+    stage: "design",
+    team: "red",
+    agent: "test-analyst",
+  },
   describe_target: {
     method: "assess",
     sub: "scope",
@@ -48,15 +69,21 @@ export const GOLIVE_STEPS = {
     team: "white",
     agent: "threat-modeller",
   },
-  run_test: { method: "assess", sub: "test", stage: "test", team: "red", agent: "reviewer" },
-  run_engine: { method: "assess", sub: "test", stage: "test", team: "red", agent: "reviewer" },
-  propose_fix: { method: "fix", sub: "fix", stage: "build", team: "green", agent: "fixer" },
+  run_test: { method: "assess", sub: "test", stage: "test", team: "red", agent: "test-analyst" },
+  run_engine: { method: "assess", sub: "test", stage: "test", team: "red", agent: "test-analyst" },
+  propose_fix: {
+    method: "fix",
+    sub: "fix",
+    stage: "build",
+    team: "green",
+    agent: "remediation-analyst",
+  },
   propose_guardrail: {
     method: "prevent",
     sub: "guardrail",
     stage: "build",
     team: "green",
-    agent: "fixer",
+    agent: "remediation-analyst",
   },
   apply_fix: { method: "fix", sub: "fix", stage: "build", team: "green", agent: "architect" },
   apply_guardrail: {
@@ -66,13 +93,29 @@ export const GOLIVE_STEPS = {
     team: "green",
     agent: "architect",
   },
-  retest: { method: "prove", sub: "retest", stage: "test", team: "purple", agent: "retester" },
+  // The project team says an approved change is made.
+  make_fix: { method: "fix", sub: "fix", stage: "build", team: "green", agent: "project-team" },
+  make_guardrail: {
+    method: "prevent",
+    sub: "guardrail",
+    stage: "build",
+    team: "green",
+    agent: "project-team",
+  },
+  draft_decision: {
+    method: "prove",
+    sub: "sign-off",
+    stage: "approve",
+    team: "white",
+    agent: "lead-analyst",
+  },
+  retest: { method: "prove", sub: "retest", stage: "test", team: "purple", agent: "test-analyst" },
   map_control: {
     method: "prove",
     sub: "map-controls",
     stage: "approve",
     team: "white",
-    agent: "compliance-mapper",
+    agent: "compliance-analyst",
   },
   publish_decision: {
     method: "prove",

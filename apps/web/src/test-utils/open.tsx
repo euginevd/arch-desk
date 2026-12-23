@@ -57,17 +57,24 @@ export function openApp(me: Me, fakes: Fakes = {}) {
   const session = { testAccounts: () => Promise.resolve([]), me: () => Promise.resolve(me) };
   const desk = { start: () => Promise.resolve({ asking: { open: true, says: null }, past: [] }) };
   const api = {
-    testing: {},
+    testing: { board: loading, page: loading },
     models: {},
     home: { get: loading },
     messages: { list: loading },
     templates: { list: loading },
     designs: { list: loading },
     review: { open: loading },
+    portfolio: { get: loading, plan: loading },
     decisions: { list: loading, filters: loading, exceptions: loading, trail: loading },
     agents: { teams: loading },
     rules: { standards: loading, rule: loading, setUp: loading },
     ...fakes,
+    ...(fakes.messages && {
+      messages: { unread: loading, read: loading, ...fakes.messages },
+    }),
+    ...(fakes.review && {
+      review: { messages: () => Promise.resolve([]), readMessages: loading, ...fakes.review },
+    }),
     settings: {
       ...{ retention: loading, security: loading, audit: loading, auditFilters: loading },
       ...fakes.settings,

@@ -84,7 +84,7 @@ The rest of this page is *proposed*, apart from what's in [Decisions 1](decision
 | Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is built as code, and not tried on a real tenant yet |
 | Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, but it expects an AI system |
 | Checks | The plain code checks, starting at intake | Built for go-live reviews |
-| Teams | The agents, with a switch for each add-on team | The switches, and six old agents to reshape ([Plan](../PLAN.md)) |
+| Teams | The agents, with a switch for each add-on team | The switches, Architecture Team, and four of Assurance Team's five ([Analysts](analysts.md)) |
 | Skills | Package the agents and checks for a coding agent | New |
 | Assistant | Answers questions, and gets an action ready for the person to confirm | New here. Its screen is built in travel-claims |
 
@@ -122,7 +122,7 @@ All three can also install skills from a plugin. One skills folder in the repo f
 | Rules | Files in Git, in the organisation's own repo. Reef's will be in the reef-architecture repo | A change to a rule goes through a pull request. arch-desk only reads the repo, which can be private. The skills can read a folder instead ([5.2](#52-rules-connection)) |
 | List of systems | Files in the rules repo's systems/ folder, plus every signed design | Each portfolio plan names the version it used |
 | The review record, with its findings and draft | Database | Can change until the record is signed |
-| Signed decisions and plans | Database, with an evidence pack to download | Locked once signed. Only its status, and a link to the record that replaces it, can be added. The pack's fingerprint shows if a copy was changed |
+| Signed decisions and plans | Database, with an evidence pack to download | Locked once signed. Only its status, and a link to the record that replaces it, can be added. The pack's fingerprint shows if a copy was changed. A plan has no pack yet |
 | Exceptions | Database | Each has a named architect and an end date. Extending one makes a new record |
 | Audit log | Database | Entries can be added, never changed or deleted |
 

@@ -1,0 +1,475 @@
+/* The Portfolio page: #/portfolio. The grid, the tabs and the decision are the design page's. */
+
+.plan-evidence [role="tabpanel"] > section + section {
+  margin-top: 24px;
+}
+
+.plan-evidence h2 {
+  margin-bottom: 12px;
+  font-size: 1rem;
+}
+
+/* Each kind of change has one colour, wherever it shows. */
+.plan-keep {
+  --change: var(--ink-3);
+  --change-bar: var(--line-3);
+  --change-tint: var(--soft);
+}
+
+.plan-improve {
+  --change: var(--acc-d);
+  --change-bar: var(--acc);
+  --change-tint: var(--acc-tint);
+}
+
+.plan-replace {
+  --change: var(--info);
+  --change-bar: var(--info);
+  --change-tint: var(--info-tint);
+}
+
+.plan-retire {
+  --change: var(--warn);
+  --change-bar: var(--warn);
+  --change-tint: var(--warn-tint);
+}
+
+/* ---------- What to settle first ---------- */
+
+.plan-open {
+  padding: 6px 16px;
+  border: 1px solid var(--warn-edge);
+  border-radius: var(--radius-inner);
+  background: var(--warn-tint);
+  font-size: var(--text-small);
+}
+
+.plan-open > div {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 2px 16px;
+  padding: 7px 0;
+}
+
+.plan-open > div + div {
+  border-top: 1px solid var(--warn-edge);
+}
+
+.plan-open dt {
+  display: flex;
+  gap: 9px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.plan-open dt svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--warn);
+}
+
+.plan-open dd {
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- The roadmap ---------- */
+
+.roadmap {
+  margin: 0 -6px;
+  padding: 0 6px 6px;
+  overflow-x: auto;
+}
+
+.roadmap-inside {
+  min-width: calc(var(--columns) * 210px);
+}
+
+.roadmap-waves,
+.roadmap-map ol {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  column-gap: 5%;
+}
+
+.roadmap-waves {
+  margin-bottom: 8px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.roadmap-map {
+  position: relative;
+}
+
+/* Roadmap.tsx draws the lines from the same height and gap. */
+.roadmap-map ol {
+  grid-auto-rows: 136px;
+  row-gap: 14px;
+}
+
+.roadmap-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  overflow: visible;
+}
+
+.roadmap-lines path {
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.roadmap-map li {
+  position: relative;
+}
+
+/* Where a line comes in. */
+.roadmap-map li.waits::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: calc(50% - 5px);
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--acc);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.roadmap-step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  box-shadow: var(--lift);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.roadmap-step:hover {
+  border-color: var(--acc);
+}
+
+.roadmap-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-label);
+}
+
+.roadmap-top b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.72rem;
+}
+
+.roadmap-top small {
+  margin-left: auto;
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.plan-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--change);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+.roadmap-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.roadmap-foot {
+  display: grid;
+  margin-top: auto;
+  color: var(--ink-2);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.roadmap-foot > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.roadmap-foot .missing {
+  color: var(--warn);
+}
+
+.roadmap-foot .late {
+  color: var(--bad);
+}
+
+/* It builds up in the order things happen: a column, then the lines out of it, then the next. */
+@media (prefers-reduced-motion: no-preference) {
+  .roadmap-map li {
+    animation: roadmap-in 0.45s calc(var(--wave) * 0.55s) var(--ease) backwards;
+  }
+
+  .roadmap-lines path {
+    animation: roadmap-draw 0.45s calc(var(--wave) * 0.55s - 0.2s) ease-out backwards;
+  }
+}
+
+@keyframes roadmap-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+
+@keyframes roadmap-draw {
+  from {
+    clip-path: inset(-4px 100% -4px 0);
+  }
+
+  to {
+    clip-path: inset(-4px 0 -4px 0);
+  }
+}
+
+/* ---------- The systems ---------- */
+
+/* The panel is the card, so the table has no edge of its own. */
+.plan-evidence [role="tabpanel"] > .table-wrap {
+  margin: -10px -14px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.plan-systems tbody th {
+  font-weight: 500;
+  text-align: left;
+}
+
+.plan-systems th button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plan-systems th button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.plan-systems th small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.74rem;
+}
+
+.plan-systems .plan-money {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.plan-systems .gone :is(th button, td) {
+  color: var(--ink-3);
+}
+
+.plan-life::first-letter {
+  text-transform: uppercase;
+}
+
+.plan-blank {
+  color: var(--ink-3);
+}
+
+.plan-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.plan-result {
+  color: var(--change);
+  font-weight: 600;
+}
+
+.plan-unread {
+  margin-bottom: 18px;
+  padding: 12px 16px 12px 32px;
+  border: 1px solid var(--warn-edge);
+  border-radius: var(--radius-button);
+  background: var(--warn-tint);
+  font-size: var(--text-small);
+  list-style: disc;
+}
+
+/* ---------- The planners, one after the other ---------- */
+
+.plan-hand {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+}
+
+.plan-hand + .plan-hand::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 16px;
+  width: 2px;
+  height: 20px;
+  background: var(--line-3);
+}
+
+.plan-hand.done + .plan-hand::before {
+  background: var(--acc);
+}
+
+.plan-hand p {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.plan-hand.failed p {
+  color: var(--bad);
+}
+
+.plan-history li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.plan-history li + li {
+  border-top: 1px solid var(--line-2);
+}
+
+.plan-history small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.plan-line {
+  display: block;
+}
+
+.plan-line + .plan-line {
+  margin-top: 4px;
+}
+
+/* ---------- Beside it ---------- */
+
+.plan-mix {
+  margin-top: 18px;
+}
+
+.plan-bar {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+}
+
+.plan-bar i {
+  flex-basis: 0;
+  border-radius: 2px;
+  background: var(--change-bar);
+}
+
+.plan-bar i:first-child {
+  border-radius: 4px 2px 2px 4px;
+}
+
+.plan-bar i:last-child {
+  border-radius: 2px 4px 4px 2px;
+}
+
+.plan-mix ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.plan-mix li b {
+  color: var(--ink);
+}
+
+.plan-mix li i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--change-bar);
+}
+
+.plan-id {
+  white-space: nowrap;
+}
+
+.plan-not-now {
+  justify-self: start;
+}
+
+@media (max-width: 720px) {
+  .plan-open > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* One under the other, in order. Each says what it comes after. */
+  .roadmap-inside {
+    min-width: 0;
+  }
+
+  .roadmap-waves,
+  .roadmap-lines,
+  .roadmap-map li.waits::before {
+    display: none;
+  }
+
+  .roadmap-map ol {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+
+  .roadmap-map li {
+    grid-area: auto !important;
+  }
+}

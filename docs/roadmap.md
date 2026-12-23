@@ -22,11 +22,12 @@ The core review, available as Skills and as a Container ([Context 1.2](context.m
 | Rule sets | Loads the organisation's own rules, with a version on every review | An old decision can be checked against the rules of its day |
 | Accuracy scores | Tests each agent on designs with known problems, and keeps the score for each version | An architect can see how far to trust a finding |
 | Assistant | Answers questions about designs, rules and decisions, and shows its sources | A project team gets an answer without opening a review |
+| Messages | Lets a project team and a named architect write to each other on a design | A question gets settled before the decision, beside the design it's about |
 | Exceptions | Records each one with an owner and an end date, and gives a reminder before it expires | A temporary exception doesn't quietly become permanent |
 
 ## 2. Next
 
-Assurance Team starts work, and arch-desk keeps track of what was decided.
+Assurance Team tests what was built, and arch-desk keeps track of what was decided. AI assurance and Compliance mapping are built. How well their agents do on a real model isn't measured yet.
 
 | Item | What it does | Why it matters |
 | --- | --- | --- |
@@ -40,7 +41,7 @@ Assurance Team starts work, and arch-desk keeps track of what was decided.
 
 ## 3. Later
 
-Links to the rest of the business, the Self-hosted option, and Portfolio Team last.
+Links to the rest of the business and the Self-hosted option. Portfolio Team is built.
 
 | Item | What it does | Why it matters |
 | --- | --- | --- |
@@ -49,4 +50,4 @@ Links to the rest of the business, the Self-hosted option, and Portfolio Team la
 | Tool links | Connects to Jira, Confluence and Wiz | Teams keep working where they already are |
 | Rule imports | Loads rules from a zip file or Confluence, beside Git | Some organisations don't keep their rules in Git |
 | Self-hosted | Runs the containers in an organisation's own cloud, with a reference setup for Azure, Amazon Web Services and Google Cloud | Designs and records stay in an account the organisation controls |
-| Application portfolio | Portfolio Team lists every application with its owner, cost and technical debt, then plans the order of change | Leaders can see what to keep, improve, replace or retire |
+| Application portfolio | Portfolio Team lists every application with its owner, cost and technical debt, then plans the order of change ([built](planners.md), not scored yet) | Leaders can see what to keep, improve, replace or retire |

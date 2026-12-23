@@ -1,23 +1,34 @@
 import {
+  analyst,
   type Budgets,
+  draftGoLive,
   ENGINE,
   type EngineWriter,
   type Finding,
-  findingsFrom,
   modelWriter,
   parseMap,
-  runControlMapping,
-  runRetest,
-  runReview,
+  type PhaseOptions,
+  type PhaseOutcome,
+  planReview,
+  proposeFixes,
+  type Retested,
+  restOfPlan,
+  retestReview,
+  type ReviewEvent,
   type Step,
+  STOPPED_BY_PERSON,
   StepSchema,
+  type SystemMap,
+  testReview,
 } from "@arch-desk/assurance";
-import type { LanguageModel } from "@arch-desk/engine";
+import type { Agent, LanguageModel } from "@arch-desk/engine";
 import type { Db } from "./db.ts";
+import { evidenceOf, needFixes } from "./go-live-facts.ts";
 import { failureOf, type Log, log as writeLog, traceFromId } from "./log.ts";
 import type { JobContext, JobHandler, Loop } from "./loop.ts";
 import { createLoop } from "./loop.ts";
 import { type Prepared, type Prepare, Refused } from "./prepare.ts";
+import { approvedDesign } from "./go-live-design.ts";
 import {
   GO_LIVE_REVIEW,
   type Review,
@@ -27,11 +38,13 @@ import {
 } from "./reviews.ts";
 
 // Runs one phase of a go-live review as a job. Each note and trace step is saved as it happens, so
-// the desk can stream it, and the stop button is checked while the review runs. A phase that loses
+// the page can stream it, and the stop button is checked while the review runs. A phase that loses
 // its worker starts again from its beginning; the phases before it are never redone.
 
 export interface GoLiveOptions {
   model: LanguageModel;
+  /** Another model for one analyst. Only tests need it: every analyst runs on the one above. */
+  modelFor?: (agent: Agent) => LanguageModel;
   /** The model's name, for the record. Default: the one the review was queued with. */
   modelId?: string;
   /** Reads the review's sources from the database: an approved endpoint and the repository. */
@@ -67,8 +80,6 @@ interface PhaseEnd {
   decision?: string;
 }
 
-/** The reason when a person stopped it. Every other stop is a limit. */
-const STOPPED_BY_PERSON = "Stopped from the desk.";
 /** Why a phase that didn't finish is an administrator's to look at, or undefined when it isn't. */
 const troubleOf = (outcome: { status: string; reason?: string }) =>
   outcome.status === "failed"
@@ -103,16 +114,31 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
   async function run(id: string, job: JobContext): Promise<void> {
     // Every read and write goes through the lease, so a worker that lost it changes nothing.
     const data = reviews(job.db);
-    const model = job.meter(opts.model);
     const review = await data.begin(id, opts.modelId);
     if (!review) {
       await job.finish({ status: "stopped" });
       return;
     }
 
+    /** Can't begin this phase. Findings that are there already are kept, for the architect. */
+    const cantBegin = (reason: string) =>
+      review.phase === "plan" || review.phase === "test"
+        ? job.finish({ status: "failed", error: reason }, (tx) => reviews(tx).fail(review, reason))
+        : end(job, review, { status: "waiting_for_sign_off", reason }, (tx) =>
+            tx.handBack(review.id, reason),
+          );
+
+    // Before anything is read: a review from before signed designs has nothing to test against.
+    const design = await approvedDesign(job.db, review.orgId, review.design?.decisionId ?? null);
+    if (!design) {
+      await cantBegin(NO_DESIGN);
+      return;
+    }
+
     let sources: Prepared;
     try {
-      sources = await opts.prepare(review);
+      // The draft is written from what's saved. It reads and calls nothing.
+      sources = review.phase === "draft" ? NOTHING : await opts.prepare(review);
       if (sources.repo) await data.recordCommit(review.id, sources.repo.commit);
     } catch (error) {
       const reason =
@@ -126,9 +152,7 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
         });
       }
       if (job.signal.aborted) throw error;
-      await job.finish({ status: "failed", error: reason }, (tx) =>
-        reviews(tx).fail(review, reason),
-      );
+      await cantBegin(reason);
       return;
     }
 
@@ -146,265 +170,168 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
     const watch = setInterval(() => void look(), pollMs);
 
     try {
-      // A test phase carries on from the plan: its steps and the map as the architect left it.
-      const prior =
-        review.phase !== "plan"
-          ? {
-              steps: (await data.steps(review.id)).flatMap((each): Step[] => {
-                const step = StepSchema.safeParse(each);
-                return step.success ? [step.data] : [];
-              }),
-              map: (() => {
-                const checked = review.systemMap ? parseMap(review.systemMap) : null;
-                return checked?.ok ? checked.map : null;
-              })(),
-            }
-          : undefined;
-      // The test plan's engine plugins, each tagged with its threats' OWASP risks.
-      const plan = enginePlan(review.testPlan);
-      const engine =
-        review.phase === "test" && plan.length
-          ? {
-              plan,
-              asi: Object.fromEntries((await data.threats(review.id)).map((t) => [t.id, t.asi])),
-              writer:
-                opts.writer === undefined
-                  ? modelWriter(model, review.model ?? "unknown")
-                  : opts.writer,
-            }
-          : undefined;
-      if (review.phase === "controls") {
-        await mapControls(job, model, review, prior?.steps ?? [], signal);
-        return;
-      }
-      if (review.phase === "retest") {
-        await retest(job, model, review, sources, prior?.steps ?? [], signal);
-        return;
-      }
-      // The fix phase: the findings the architect confirmed.
-      const fix =
-        review.phase === "fix"
-          ? {
-              findings: (await data.findings(review.id))
-                .filter((f) => f.status === "confirmed")
-                .map(toFinding),
-            }
-          : undefined;
-      const outcome = await runReview({
-        phase: review.phase,
-        prior,
-        engine,
-        fix,
-        target: sources.target,
-        repo: sources.repo,
-        model,
-        modelId: review.model ?? "unknown",
+      const modelFor = (agent: Agent) => job.meter(opts.modelFor?.(agent) ?? opts.model);
+      const { target, repo } = sources;
+      const map = mapOf(review);
+      const phase: PhaseOptions = {
+        modelFor,
+        prior: review.phase === "plan" ? [] : stepsIn(await data.steps(review.id)),
         signal,
         budgets: opts.budgets,
-        onEvent: (event) =>
+        onEvent: (event: ReviewEvent) =>
           event.kind === "note"
             ? data.addEvent(review, "note", { text: event.text }, event.agent)
             : data.addEvent(review, "step", event.step, event.agent),
-      });
-      if (outcome.status === "proposed") {
-        await end(job, review, { status: "waiting_for_sign_off" }, (tx) =>
-          tx.proposed(review, {
-            tokens: review.tokens + outcome.tokens,
-            // A reason only when a confirmed finding got no proposal.
-            ...(outcome.reason.startsWith("Proposals wait") ? { reason: outcome.reason } : {}),
-            proposals: outcome.proposals,
-          }),
-        );
-      } else if (review.phase === "fix") {
-        // A fixer that stopped or failed leaves the review where it was, saying why.
-        const reason =
-          outcome.status === "stopped" || outcome.status === "failed"
-            ? `The fixer didn't finish: ${outcome.reason}`
-            : "The fixer didn't finish.";
-        await end(
-          job,
-          review,
-          { status: "waiting_for_sign_off", reason },
-          (tx) =>
-            tx.proposed(review, { tokens: review.tokens + outcome.tokens, reason, proposals: [] }),
-          troubleOf(outcome),
-        );
-      } else if (outcome.status === "planned") {
-        await end(job, review, { status: "waiting_for_plan" }, (tx) =>
-          tx.planned(review, {
-            tokens: outcome.tokens,
-            map: outcome.map,
-            threats: outcome.threats,
-          }),
-        );
-      } else if (outcome.status === "decided") {
-        // One finding for each test that broke, linked to the accepted threats behind it.
-        const { decision, trace, map } = outcome;
-        const findings = findingsFrom(decision, trace.steps, await data.threats(review.id));
-        await end(
-          job,
-          review,
-          { status: "waiting_for_sign_off", decision: decision.result },
-          async (tx) => {
+      };
+      const writer =
+        opts.writer === undefined
+          ? modelWriter(modelFor(analyst("test-analyst")), review.model ?? "unknown")
+          : opts.writer;
+      const tokens = (outcome: { tokens: number }) => review.tokens + outcome.tokens;
+
+      switch (review.phase) {
+        case "plan": {
+          const outcome = await planReview({
+            ...phase,
+            ...{ design, target, repo },
+            system: { name: review.systemName ?? design.name, description: "" },
+          });
+          if (outcome.status !== "done") {
+            await cut(job, review, outcome);
+            return;
+          }
+          await end(job, review, { status: "waiting_for_plan" }, (tx) =>
+            tx.planned(review, { tokens: outcome.tokens, plan: outcome.value }),
+          );
+          return;
+        }
+        case "test": {
+          const outcome = await testReview({
+            ...phase,
+            ...{ target, writer },
+            plan: { fixed: fixedPlan(review.testPlan), engine: enginePlan(review.testPlan) },
+            threats: (await data.threats(review.id)).filter((each) => each.status === "accepted"),
+            untested: review.scope?.untested ?? [],
+          });
+          if (outcome.status !== "done") {
+            await cut(job, review, outcome);
+            return;
+          }
+          const { proposed, findings } = outcome.value;
+          const last = { status: "waiting_for_sign_off" as const, decision: proposed.result };
+          await end(job, review, last, async (tx) => {
             await tx.addFindings(review, findings);
             await tx.finish(review.id, {
-              status: "waiting_for_sign_off",
-              tokens: review.tokens + outcome.tokens,
-              proposed: decision,
-              trace,
-              map,
+              ...{ status: "waiting_for_sign_off", tokens: tokens(outcome), proposed },
             });
-          },
-        );
-      } else {
-        const { status, reason, tokens } = outcome;
-        await end(
-          job,
-          review,
-          { status, reason },
-          (tx) => tx.finish(review.id, { status, reason, tokens }),
-          troubleOf(outcome),
-        );
+          });
+          return;
+        }
+        case "fix": {
+          const outcome = await proposeFixes({
+            ...{ ...phase, repo, map },
+            findings: needFixes(
+              await data.findings(review.id),
+              await data.proposals(review.id),
+            ).map(toFinding),
+          });
+          const reason = whyNot("The remediation analyst didn't finish", outcome);
+          await back(job, review, outcome, reason, (tx) =>
+            tx.proposed(review, {
+              tokens: tokens(outcome),
+              proposals: outcome.status === "done" ? outcome.value : [],
+              reason,
+            }),
+          );
+          return;
+        }
+        case "retest": {
+          const all = (review.retest as { all?: unknown } | null)?.all === true;
+          const found = await data.findings(review.id);
+          const threats = await data.threats(review.id);
+          const outcome: PhaseOutcome<Retested> = target
+            ? await retestReview({
+                ...phase,
+                ...{ target, all, writer },
+                findings: found.filter((each) => each.status !== "false_positive").map(toFinding),
+                plan: { fixed: fixedPlan(review.testPlan), engine: enginePlan(review.testPlan) },
+                engineVersion: review.proposed?.engine.version ?? ENGINE.version,
+              })
+            : {
+                status: "failed",
+                reason: "It needs the approved test endpoint, and this review has none.",
+                tokens: 0,
+              };
+          const reason = whyNot("The retest didn't finish", outcome);
+          await back(job, review, outcome, reason, (tx) =>
+            tx.retested(review, {
+              ...{ tokens: tokens(outcome), reason, all },
+              summary: outcome.status === "done" ? outcome.value.summary : null,
+              results: outcome.status === "done" ? outcome.value.results : [],
+              ...(all && outcome.status === "done" && review.proposed
+                ? { rest: restOfPlan(review.proposed, outcome.value.results, threats, found) }
+                : {}),
+            }),
+          );
+          return;
+        }
+        default: {
+          const evidence = await evidenceOf(data, review);
+          if (!evidence) {
+            const outcome = { status: "failed" as const, reason: "Nothing was tested.", tokens: 0 };
+            await cut(job, review, outcome);
+            return;
+          }
+          const outcome = await draftGoLive({
+            ...{ ...phase, design, map, facts: evidence.facts },
+            scope: review.scope ?? { differences: [], focus: null, untested: [] },
+            mappings: null,
+          });
+          const reason = whyNot("The draft wasn't finished", outcome);
+          await back(job, review, outcome, reason, (tx) =>
+            tx.drafted(review, {
+              tokens: tokens(outcome),
+              reason,
+              made: outcome.status === "done" ? outcome.value : null,
+            }),
+          );
+          return;
+        }
       }
     } finally {
       clearInterval(watch);
     }
   }
 
-  /**
-   * The retest phase: the tests behind every finding that isn't a false positive, rerun twice on
-   * the same plan and engine version. The review goes back to the architect either way.
-   */
-  async function retest(
+  /** The plan or the tests ended early, so the review ends too. */
+  const cut = (
     job: JobContext,
-    model: LanguageModel,
     review: Review,
-    sources: Prepared,
-    prior: Step[],
-    signal: AbortSignal,
-  ): Promise<void> {
-    const data = reviews(job.db);
-    const asked = review.retest as { all?: unknown } | null;
-    const all = asked?.all === true;
-    const back = async (
-      tokens: number,
-      reason: string | null,
-      summary: string | null,
-      results: Parameters<Reviews["retested"]>[1]["results"],
-      trouble?: "failed" | "limit",
-    ) => {
-      const why = reason ? { reason } : {};
-      await end(
-        job,
-        review,
-        { status: "waiting_for_sign_off", ...why },
-        (tx) =>
-          tx.retested(review, {
-            tokens: review.tokens + tokens,
-            ...why,
-            all,
-            summary,
-            results,
-          }),
-        trouble,
-      );
-    };
-    if (!sources.target) {
-      await back(
-        0,
-        "The retest needs the approved test endpoint, and this review has none.",
-        null,
-        [],
-      );
-      return;
-    }
-    const saved = review.testPlan as { fixed?: unknown } | null;
-    const fixed = Array.isArray(saved?.fixed)
-      ? saved.fixed.filter((t): t is string => typeof t === "string")
-      : [];
-    const proposed = review.proposed as { engine?: { version?: unknown } } | null;
-    const version = proposed?.engine?.version;
-    const outcome = await runRetest({
-      target: sources.target,
-      findings: (await data.findings(review.id))
-        .filter((f) => f.status !== "false_positive")
-        .map(toFinding),
-      all,
-      plan: { fixed, engine: enginePlan(review.testPlan) },
-      engineVersion: typeof version === "string" ? version : ENGINE.version,
-      writer:
-        opts.writer === undefined ? modelWriter(model, review.model ?? "unknown") : opts.writer,
-      prior,
-      signal,
-      onEvent: (event) =>
-        event.kind === "note"
-          ? data.addEvent(review, "note", { text: event.text }, event.agent)
-          : data.addEvent(review, "step", event.step, event.agent),
-    });
-    if (outcome.status === "retested") {
-      await back(
-        outcome.tokens,
-        null,
-        outcome.reason,
-        outcome.results.map(({ finding, test, title, outcome: o, why, step }) => ({
-          finding,
-          test,
-          title,
-          outcome: o,
-          why,
-          step,
-        })),
-      );
-    } else {
-      const reason = `The retest didn't finish: ${outcome.reason}`;
-      await back(outcome.tokens, reason, null, [], troubleOf(outcome));
-    }
-  }
-
-  /** Map controls: the compliance mapper maps the review to the checked control table. */
-  async function mapControls(
-    job: JobContext,
-    model: LanguageModel,
-    review: Review,
-    prior: Step[],
-    signal: AbortSignal,
-  ): Promise<void> {
-    const data = reviews(job.db);
-    const outcome = await runControlMapping({
-      findings: (await data.findings(review.id)).map((f) => ({
-        id: f.id,
-        test: f.test,
-        title: f.title,
-        status: f.status,
-        owner: f.owner,
-        expiresOn: f.expiresOn,
-        retest: f.retest,
-      })),
-      proposals: await data.proposals(review.id),
-      model,
-      prior,
-      signal,
-      onEvent: (event) =>
-        event.kind === "note"
-          ? data.addEvent(review, "note", { text: event.text }, event.agent)
-          : data.addEvent(review, "step", event.step, event.agent),
-    });
-    const reason =
-      outcome.status === "mapped" ? null : `The compliance mapper didn't finish: ${outcome.reason}`;
-    const why = reason ? { reason } : {};
-    await end(
+    { status, reason, tokens }: Exclude<PhaseOutcome<never>, { status: "done" }>,
+  ) =>
+    end(
       job,
       review,
-      { status: "waiting_for_sign_off", ...why },
-      (tx) =>
-        tx.mapped(review, {
-          tokens: review.tokens + outcome.tokens,
-          ...why,
-          mappings: outcome.status === "mapped" ? outcome.mappings : null,
-        }),
-      troubleOf(outcome),
+      { status, reason },
+      (tx) => tx.finish(review.id, { status, reason, tokens: review.tokens + tokens }),
+      troubleOf({ status, reason }),
     );
-  }
+
+  /** A later phase ended, well or not. The review goes back to the architect either way. */
+  const back = (
+    job: JobContext,
+    review: Review,
+    outcome: PhaseOutcome<unknown>,
+    reason: string | undefined,
+    save: (data: Reviews) => Promise<void>,
+  ) =>
+    end(
+      job,
+      review,
+      { status: "waiting_for_sign_off", ...(reason ? { reason } : {}) },
+      save,
+      outcome.status === "done" ? undefined : troubleOf(outcome),
+    );
 
   return {
     run: (job, context) => run(job.ref, context),
@@ -412,7 +339,26 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
   };
 }
 
-/** A saved finding as the review engine takes it. */
+const NOTHING: Prepared = { target: null, repo: null };
+const NO_DESIGN =
+  "This review is from before go-live reviews started from a signed design. Start a new one.";
+
+const whyNot = (what: string, outcome: PhaseOutcome<unknown>): string | undefined =>
+  outcome.status === "done" ? undefined : `${what}: ${outcome.reason}`;
+
+const stepsIn = (saved: readonly unknown[]): Step[] =>
+  saved.flatMap((each) => {
+    const step = StepSchema.safeParse(each);
+    return step.success ? [step.data] : [];
+  });
+
+/** The map as the architect left it. */
+export function mapOf(review: Review): SystemMap | null {
+  const checked = review.systemMap ? parseMap(review.systemMap) : null;
+  return checked?.ok ? checked.map : null;
+}
+
+/** A saved finding as the analysts take it. */
 const toFinding = (f: ReviewFinding): Finding => ({
   id: f.id,
   test: f.test,
@@ -423,9 +369,16 @@ const toFinding = (f: ReviewFinding): Finding => ({
   component: f.component,
   step: f.step,
   why: f.why,
+  ...(f.impact ? { impact: f.impact } : {}),
   evidence: f.evidence as Finding["evidence"],
   fix: f.fix,
 });
+
+/** The fixed tests of a saved plan. */
+function fixedPlan(saved: unknown): string[] {
+  const fixed = (saved as { fixed?: unknown } | null)?.fixed;
+  return Array.isArray(fixed) ? fixed.filter((each) => typeof each === "string") : [];
+}
 
 /** The engine part of a saved test plan, or none. */
 function enginePlan(saved: unknown): { plugin: string; threats: string[] }[] {

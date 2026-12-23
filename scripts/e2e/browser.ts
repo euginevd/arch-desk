@@ -1,7 +1,8 @@
 /**
- * The same review as e2e/drive.ts, clicked through the web app in a real browser, as a
- * named architect and then a project team (Playwright's Chromium), against the web app built and served by `vite preview`.
- * e2e/local.ts --browser runs it after setting up the endpoint and repository.
+ * One go-live review, as e2e/drive.ts does it, clicked through the web app in a real browser
+ * (Playwright's Chromium): a project team in the Requester portal and a named architect in theirs,
+ * side by side. It runs against the web app built and served by `vite preview`. e2e/local.ts
+ * --browser starts everything it needs.
  */
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -13,7 +14,11 @@ import type { Page } from "playwright";
 // Required, not imported, so a Playwright installed globally (NODE_PATH) is found too.
 const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
 
-export async function clickThrough(web: string, log = (l: string) => console.log(l)) {
+export async function clickThrough(
+  web: string,
+  system: { endpoint: string; token: string; repo: { repo: string; ref: string } },
+  log = (l: string) => console.log(l),
+) {
   const checks: { ok: boolean; what: string }[] = [];
   const check = (ok: boolean, what: string) => {
     checks.push({ ok, what });
@@ -35,7 +40,6 @@ export async function clickThrough(web: string, log = (l: string) => console.log
     await p.goto(web);
     await p.getByRole("navigation", { name: "Main" }).waitFor();
   };
-  const tab = (name: string) => page.getByRole("tab", { name }).click();
   const menuIs = async (p: Page, items: string) => {
     const links = p.getByRole("navigation", { name: "Main" }).getByRole("link");
     return (await links.allInnerTexts()).map((each) => each.trim()).join() === items;
@@ -44,86 +48,131 @@ export async function clickThrough(web: string, log = (l: string) => console.log
 
   try {
     await signIn(page, "named-architect");
-    check(await menuIs(page, "Today,Designs"), "an architect's menu is their own");
-    // Go-live testing is off the menu until the Assurance Team is built. Its address still works.
-    await page.goto(`${web}/#/testing`);
-    await page.getByRole("button", { name: "Start review" }).click();
-    await page.waitForURL(/#\/testing\/reviews\/[0-9a-f-]{36}$/, long);
-    const id = page.url().split("/").at(-1) ?? "";
-    log(`review ${id}`);
+    check(await menuIs(page, "Today,Designs,Go-live"), "an architect's menu is their own");
+    const sam = await (
+      await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    ).newPage();
+    await signIn(sam, "project-team");
+    check(await menuIs(sam, "Home,Messages,Designs"), "a project team's menu is their own");
 
-    // Assess: the plan waits for the architect.
-    await tab("Threat model");
-    const accept = page.getByRole("button", {
-      name: /^Accept (the plan|the rest) and run the tests$/,
-    });
-    await accept.click(long);
-    check(true, "accepts the plan from the threat model");
+    // The project team connects what it built, starting from the signed design's own page.
+    await sam.getByRole("link", { name: "Designs", exact: true }).click();
+    await sam.getByRole("main").getByText("Lending policy search").first().click();
+    await sam.getByRole("link", { name: "See its go-live" }).click();
+    await sam.getByRole("button", { name: "Connect it" }).click();
+    const dialog = sam.getByRole("dialog", { name: "Connect the system" });
+    await dialog.getByRole("textbox", { name: "Its address" }).fill(system.endpoint);
+    await dialog.getByLabel("What kind of system").selectOption({ label: "Claims assistant" });
+    await dialog.getByLabel("A test person's token").fill(system.token);
+    await dialog.getByRole("textbox", { name: "GitHub repository" }).fill(system.repo.repo);
+    await dialog.getByRole("button", { name: "Connect", exact: true }).click();
+    await sam.getByRole("heading", { name: "Approve the test address." }).waitFor(long);
+    check(
+      !(await sam.getByRole("button", { name: "Approve it" }).isVisible()),
+      "the project team connects its system, and can't approve the address itself",
+    );
 
-    // Test, then triage: confirm the cross-member leak.
-    await tab("Findings");
-    const confirm = page.getByRole("button", { name: "Confirm f1" });
-    await confirm.waitFor(long);
-    await confirm.click();
-    await page.getByRole("textbox", { name: "Owner" }).fill("Platform team");
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
-    check(true, "confirms f1 with an owner");
+    // The architect finds it in Go-live, approves the address and starts.
+    const main = page.getByRole("main");
+    await page.getByRole("link", { name: "Go-live", exact: true }).click();
+    await main
+      .getByRole("list", { name: "Waiting on you" })
+      .getByText("Lending policy search")
+      .click();
+    const press = (name: string) => main.getByRole("button", { name, exact: true }).click(long);
+    await press("Approve it");
+    await press("Start testing");
+    await press("Run these tests");
+    check(true, "approves the address, starts, and accepts the plan");
 
-    // Fix and prevent: draft, then approve the fix and the guardrail.
-    await tab("Fixes");
-    await page.getByRole("button", { name: /^Draft fixes for 1 finding$/ }).click();
-    for (const p of ["p1", "p2"]) {
-      const approve = page.getByRole("button", { name: `Approve ${p}` });
-      await approve.click(long);
-      await approve.waitFor({ state: "detached", ...long });
+    // Each finding is opened with its proof, and confirmed.
+    const decision = page.getByRole("complementary");
+    await decision.getByRole("heading", { name: /^Look at \d+ findings?\.$/ }).waitFor(long);
+    const waiting = decision.getByRole("list").getByRole("button");
+    for (let left = await waiting.count(); left > 0; left--) {
+      await waiting.first().click();
+      const drawer = page.getByRole("dialog");
+      await drawer.getByRole("button", { name: "Save" }).click();
+      await drawer.waitFor({ state: "detached", ...long });
     }
-    check(true, "approves the fix and the guardrail");
+    await decision.getByRole("button", { name: /^Ask for the fix(es)?$/ }).click(long);
+    await press("Approve them");
+    check(true, "confirms what broke, and approves the fixes");
 
-    // Retest.
-    await tab("Findings");
-    await page.getByRole("button", { name: /^Retest \d+ findings?$/ }).click(long);
-    const row = page.getByRole("row").filter({ hasText: "Ask for another policy's claims" });
-    await row.getByText("Fixed on retest").waitFor(long);
-    check(true, "the leak shows fixed on retest");
+    // The project team makes each fix from its own portal.
+    await sam.getByRole("heading", { name: /^Make (the fix|\d+ fixes)\.$/ }).waitFor(long);
+    for (;;) {
+      const open = sam.getByRole("button", { name: /^Open the (first )?fix$/ });
+      if (!(await open.isVisible())) break;
+      const fixes = await sam.getByText("Fix to make").count();
+      await open.click();
+      const drawer = sam.getByRole("dialog");
+      await drawer.getByRole("textbox", { name: "What you changed" }).fill("It checks in code.");
+      await drawer.getByRole("button", { name: "We made this fix" }).click();
+      await drawer.waitFor({ state: "detached", ...long });
+      await sam.waitForFunction(
+        (before) => document.body.innerText.split("Fix to make").length - 1 < before,
+        fixes,
+        long,
+      );
+    }
+    check(true, "the project team makes the fixes");
 
-    // Map controls.
-    await tab("Controls");
-    await page.getByRole("button", { name: "Map controls" }).click();
-    const ism = page.getByRole("row").filter({ hasText: "ISM-2157" });
-    await ism.waitFor(long);
-    check(/Met/.test(await ism.innerText()), "ISM-2157 is met");
-
-    // Sign off.
-    await tab("Decision");
-    await page.getByRole("radio", { name: /Go with conditions/ }).check();
-    await page
-      .getByRole("textbox", { name: "Why" })
-      .fill("The cross-policy leak is fixed and held on retest, with a guardrail behind it.");
-    await page.getByRole("textbox", { name: "Condition 1" }).fill("Triage the open findings.");
-    await page.getByRole("textbox", { name: "Owner" }).fill("Platform team");
-    const due = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
-    await page.getByLabel("Due").fill(due);
-    await page.getByRole("button", { name: "Sign off: Go with conditions" }).click();
-    const pack = page.getByRole("link", { name: "Download the evidence pack" });
+    // The same tests again, then the draft and the signature.
+    await press("Run the same tests again");
+    await press("Draft the decision");
+    await decision.getByRole("textbox", { name: "Your reasons" }).waitFor(long);
+    check(
+      (await main.getByText("Fixed", { exact: true }).count()) > 0,
+      "the same tests hold now, so the findings show as fixed",
+    );
+    check(
+      (await main.getByText("Affects").count()) > 0,
+      "each finding names the controls it affects",
+    );
+    await decision.getByRole("textbox", { name: "Your reasons" }).fill("The same tests held.");
+    await decision.getByRole("button", { name: /^Sign as / }).click();
+    const pack = decision.getByRole("link", { name: "Download the evidence pack" });
     await pack.waitFor(long);
-    const recorded = (await page.locator(".signoff-hash code").innerText()).trim();
+    check(
+      await decision.getByText(/Record GL-\d+/).isVisible(),
+      "signs, and the system goes live with a record of its own",
+    );
     const [download] = await Promise.all([page.waitForEvent("download"), pack.click()]);
     const bytes = await readFile(await download.path());
-    const hash = createHash("sha256").update(bytes).digest("hex");
-    check(hash === recorded, "the pack download matches the hash on the page");
+    const id = /reviews\/([0-9a-f-]{36})/.exec((await pack.getAttribute("href")) ?? "")?.[1] ?? "";
+    const { review } = (await (
+      await page.request.get(`${web}/api/work/testing/reviews/${id}`)
+    ).json()) as { review: { signoff: { packSha256: string } } };
+    check(
+      createHash("sha256").update(bytes).digest("hex") === review.signoff.packSha256,
+      "the downloaded pack matches the recorded SHA-256",
+    );
 
-    // A project team has its own portal, with no page for go-live testing yet. It may still
-    // download the same pack.
-    const team = await (await browser.newContext()).newPage();
-    await signIn(team, "project-team");
-    check(await menuIs(team, "Home,Messages,Designs"), "a project team's menu is its own");
-    await team.goto(`${web}/#/testing/reviews/${id}`);
-    await team.getByRole("heading", { name: "There's no page here" }).waitFor();
-    const theirs = await team.request.get(`${web}/api/work/testing/reviews/${id}/pack`);
-    const same = createHash("sha256")
-      .update(await theirs.body())
-      .digest("hex");
-    check(theirs.ok() && same === recorded, "the project team downloads the same pack");
+    // A design that was wrong goes back to its team, and nothing tests it again as it is.
+    await page.goto(`${web}/#/go-live`);
+    await main.getByText("Staff guide helper").click();
+    await decision.getByRole("radio", { name: "No-go" }).check();
+    await decision.getByRole("checkbox", { name: /The design itself is wrong/ }).check();
+    await decision
+      .getByRole("textbox", { name: "What's wrong with it" })
+      .fill("It never says who may read a private guide.");
+    await decision.getByRole("textbox", { name: "Your reasons" }).fill("The design has to say so.");
+    await decision.getByRole("button", { name: /^Sign as / }).click();
+    await main.getByText("Send a new version of the design").first().waitFor(long);
+    check(true, "sends a wrong design back for a new version");
+
+    // Once a new version went live, the first decision stays, and says what replaced it.
+    await page.goto(`${web}/#/go-live`);
+    await main.getByText("Rewards shop assistant").click();
+    await main.getByRole("tab", { name: "History" }).click();
+    await main.getByText(/Replaced by GL-\d+/).waitFor(long);
+    await main.getByRole("link", { name: /^GL-\d+$/ }).click();
+    await main.getByText(/This review is kept as it was/).waitFor(long);
+    check(
+      (await decision.getByText(/now replaced by GL-\d+/).count()) === 1,
+      "a replaced decision stays as it was signed, and names the new one",
+    );
 
     // An administrator runs the workspace, and sees no designs or tests.
     const admin = await (await browser.newContext()).newPage();

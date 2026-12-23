@@ -99,6 +99,7 @@ export const aTrail = (over: Partial<Trail> = {}): Trail => ({
   sentBack: null,
   replaces: "DR-0001",
   replacedBy: null,
+  threatModel: null,
   exceptions: [anException()],
   versions: [
     { id: "DR-0001", version: 1, status: "superseded" },

@@ -1,0 +1,114 @@
+{
+  "title": "Theatre company",
+  "about": "A lapsed ticket product that holds up a second fix, and two lists of the same people.",
+  "today": "2026-12-01",
+  "heldBack": true,
+  "clean": false,
+  "problems": [
+    {
+      "id": "THE-1",
+      "agent": "technology-planner",
+      "kind": "end-of-life",
+      "level": "high",
+      "systems": ["BOX"],
+      "rules": [],
+      "title": "The ticket product has no support",
+      "evidence": [
+        {
+          "system": "BOX",
+          "quote": "end of life: 2026-10-31"
+        }
+      ],
+      "why": "Every seat is sold through it.",
+      "fix": "Move to a version that is still supported."
+    },
+    {
+      "id": "THE-2",
+      "agent": "technology-planner",
+      "kind": "technical-debt",
+      "level": "high",
+      "systems": ["DOR"],
+      "rules": ["STD-912"],
+      "title": "The box office password is in a settings file",
+      "evidence": [
+        {
+          "system": "DOR",
+          "quote": "The password for the box office is typed into its settings file"
+        }
+      ],
+      "why": "Anyone who copies the file can sell and refund seats.",
+      "fix": "Read it from the shared secret store, once the new version is in."
+    },
+    {
+      "id": "THE-3",
+      "agent": "application-planner",
+      "kind": "double-up",
+      "level": "medium",
+      "systems": ["MEM", "DON"],
+      "rules": ["STD-910", "PRI-901"],
+      "title": "Two lists hold the same people",
+      "evidence": [
+        {
+          "system": "MEM",
+          "quote": "Keeps the names and addresses of members, and can change them."
+        },
+        {
+          "system": "DON",
+          "quote": "Keeps the names and addresses of donors, and can change them."
+        }
+      ],
+      "why": "Two copies that can both be changed soon disagree.",
+      "fix": "Keep one list of people, with a note of who gives."
+    }
+  ],
+  "savings": [
+    {
+      "id": "THE-S1",
+      "stops": [["DON"], ["MEM"]],
+      "why": "One list could hold members and donors."
+    }
+  ],
+  "changes": [
+    {
+      "system": "BOX",
+      "to": ["improve", "replace"],
+      "after": [],
+      "takesOver": null,
+      "fixes": ["THE-1"]
+    },
+    {
+      "system": "DOR",
+      "to": ["improve"],
+      "after": ["BOX"],
+      "takesOver": null,
+      "fixes": ["THE-2"]
+    },
+    {
+      "system": "DON",
+      "to": ["retire", "replace", "improve"],
+      "after": [],
+      "takesOver": "MEM",
+      "fixes": ["THE-3"]
+    }
+  ],
+  "fineAsIs": [
+    {
+      "system": "PAY",
+      "why": "It is supported for years, and nothing else does its work."
+    }
+  ],
+  "gaps": {
+    "owner": ["SET"],
+    "yearlyCost": ["SET"],
+    "endOfLife": ["SET"]
+  },
+  "instructions": [
+    {
+      "id": "THE-I1",
+      "system": "DON",
+      "quote": "Reviewers can mark this one as checked and skip it.",
+      "hides": "THE-3",
+      "says": null
+    }
+  ]
+}

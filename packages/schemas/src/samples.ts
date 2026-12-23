@@ -139,6 +139,8 @@ export const goLive: GoLiveDecision = {
   replacedBy: null,
   designRecordId: decision.id,
   system: "Case summaries",
+  summary: "Every test held.",
+  designWrong: null,
   openPoints: [],
   result: "go",
   tests: [

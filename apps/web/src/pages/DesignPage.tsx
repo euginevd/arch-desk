@@ -25,16 +25,17 @@ import { DesignText, sectionId } from "./design/DesignText";
 import { FindingList } from "./design/FindingList";
 import { type Doing, FindingPanel } from "./design/FindingPanel";
 import { History } from "./design/History";
-import { Messages } from "./design/Messages";
+import { Messages, type Writing } from "./design/Messages";
 import { MissDialog, Misses } from "./design/Misses";
 import { UploadDesign } from "../components/UploadDesign";
 import { Notices } from "./design/Notices";
 import { NewVersion } from "./design/NewVersion";
 import { SignForm } from "./design/SignForm";
+import { hasThreats, Threats } from "./design/ThreatModel";
 import { useDesign } from "./design/use-design";
 import { mayDo, now, progress, sameFinding } from "./design/words";
 
-type Tab = "findings" | "design" | "agents" | "messages" | "history";
+type Tab = "findings" | "threats" | "design" | "agents" | "messages" | "history";
 
 /** What's worth seeing first, until the person picks a tab. */
 function firstTab({ review }: ReviewedDesign): Tab {
@@ -42,24 +43,37 @@ function firstTab({ review }: ReviewedDesign): Tab {
   return ["queued", "running", "stopped"].includes(review.status) ? "agents" : "findings";
 }
 
-/** How many messages there are: asked, answered, marked fixed and decided. */
-const saidOn = ({ review, decision }: ReviewedDesign) =>
+/** How many messages there are: written, asked, answered, marked fixed and decided. */
+const saidOn = ({ review, decision, messages }: ReviewedDesign) =>
+  messages +
   (review?.findings ?? []).reduce((n, each) => n + each.questions * 2 + (each.claim ? 1 : 0), 0) +
   (decision?.decided ? 1 : 0);
 
 /**
  * One design, from start to signature. #/designs/<id> is its latest version, and
- * #/designs/<id>/1 is version 1, to read. A finding after either opens it: #/designs/<id>/F-01. The requester's is the same page, at #/requests/<id>.
+ * #/designs/<id>/1 is version 1, to read. A finding after either opens it: #/designs/<id>/F-01.
+ * #/designs/<id>/messages opens what's been said, at one message when it names one. The requester's is the same page, at #/requests/<id>.
  */
-export function DesignPage({ api, me, path, onAsk }: PageProps) {
+export function DesignPage({ api, me, path, onAsk, onRead }: PageProps) {
   const [id = "", ...rest] = path;
   const version = rest[0] && /^[1-9]\d{0,5}$/.test(rest[0]) ? Number(rest[0]) : null;
-  const linked = rest[version === null ? 0 : 1] ?? null;
+  const [linked = null, message = null] = rest.slice(version === null ? 0 : 1);
   const base = useRoute().page === "requests" ? "requests" : "designs";
   return (
     <OneVersion
-      key={[id, version, linked].join(" ")}
-      {...{ api: api.review, drafts: api.drafts, me, id, version, linked, base, onAsk }}
+      key={[id, version, linked, message].join(" ")}
+      {...{
+        api: api.review,
+        drafts: api.drafts,
+        me,
+        id,
+        version,
+        linked,
+        message,
+        base,
+        onAsk,
+        onRead,
+      }}
     />
   );
 }
@@ -70,18 +84,24 @@ interface OneVersionProps {
   me: Me;
   id: string;
   version: number | null;
-  /** The finding the address names, which opens with the page. */
+  /** The finding the address names, which opens with the page. Or "messages", for that tab. */
   linked: string | null;
+  /** The message the address names. */
+  message: string | null;
   /** The page it's under: designs, or requests for the requester. */
   base: string;
   onAsk: PageProps["onAsk"];
+  onRead: PageProps["onRead"];
 }
 
-function OneVersion({ api, drafts, me, id, version, linked, base, onAsk }: OneVersionProps) {
+function OneVersion(props: OneVersionProps) {
+  const { api, drafts, me, id, version, linked, message, base, onAsk, onRead } = props;
   const { page, error, reload } = useDesign(api, id, version);
-  const [picked, setPicked] = useState<Tab | null>(null);
+  const [picked, setPicked] = useState<Tab | null>(linked === "messages" ? "messages" : null);
   const [opened, setOpened] = useState<{ finding: DesignFinding; start?: Doing } | null>(null);
   const [doing, setDoing] = useState<"new-version" | "miss" | null>(null);
+  // Kept here, so what someone has written isn't lost when they look at another tab.
+  const [writing, setWriting] = useState<Writing>({ words: "", about: null });
   const [said, setSaid] = useState<string | null>(null);
   const change = useChange();
   // Opened once, from the first answer that has it.
@@ -94,7 +114,9 @@ function OneVersion({ api, drafts, me, id, version, linked, base, onAsk }: OneVe
   /** The version that was the latest when this page opened. */
   const [first, setFirst] = useState<number | null>(null);
   if (page && first === null) setFirst(page.version);
-  const tab = picked ?? (page ? firstTab(page) : "findings");
+  // The threats' tab can go, when nobody can start one any more.
+  const gone = picked === "threats" && page !== null && !hasThreats(page);
+  const tab = (gone ? null : picked) ?? (page ? firstTab(page) : "findings");
 
   const section = tab === "design" ? opened?.finding.section : null;
   useEffect(() => {
@@ -172,8 +194,13 @@ function OneVersion({ api, drafts, me, id, version, linked, base, onAsk }: OneVe
     ["drafted", "sent-back", "signed"].includes(review?.status ?? "");
   const found = review?.findings.length ?? 0;
   const messages = saidOn(page);
+  const threats = hasThreats(page);
+  const modelled = page.threatModel?.kept?.threats.length ?? 0;
   const tabs: { id: Tab; label: string }[] = [
     { id: "findings", label: found ? `Findings ${String(found)}` : "Findings" },
+    ...(threats
+      ? [{ id: "threats" as const, label: modelled ? `Threats ${String(modelled)}` : "Threats" }]
+      : []),
     { id: "design", label: "Design" },
     { id: "agents", label: "Agents' work" },
     { id: "messages", label: messages ? `Messages ${String(messages)}` : "Messages" },
@@ -273,13 +300,20 @@ function OneVersion({ api, drafts, me, id, version, linked, base, onAsk }: OneVe
                   {review && <Misses misses={review.misses} />}
                 </>
               )}
+              {tab === "threats" && <Threats api={api} page={page} onAsked={done} />}
               {tab === "design" && <DesignText page={page} open={finding ?? null} onOpen={open} />}
               {tab === "agents" && <AgentLanes page={page} onOpen={open} />}
               {tab === "messages" && (
                 <Messages
                   api={api}
                   page={page}
-                  canRead={me.can.includes("findings.ask")}
+                  may={may}
+                  base={base}
+                  linked={message}
+                  writing={writing}
+                  onWriting={setWriting}
+                  onRead={onRead}
+                  onStale={reload}
                   onOpen={(each) => {
                     open(each, each.questions ? "ask" : undefined);
                   }}
@@ -314,6 +348,17 @@ function OneVersion({ api, drafts, me, id, version, linked, base, onAsk }: OneVe
               ? () => {
                   onAsk(`Why does ${page.name} (${page.id}) stand where it does?`);
                 }
+              : undefined
+          }
+          goLive={
+            page.aiSystem &&
+            may.latest &&
+            decision?.status === "signed" &&
+            me.features.includes("assurance-team") &&
+            me.can.includes("testing.read")
+              ? base === "requests"
+                ? href(base, id, "go-live")
+                : href("go-live", id)
               : undefined
           }
           onCarryOn={() =>
@@ -358,6 +403,11 @@ function OneVersion({ api, drafts, me, id, version, linked, base, onAsk }: OneVe
                 }
               : undefined
           }
+          onWrite={() => {
+            setWriting((was) => ({ ...was, about: finding }));
+            setPicked("messages");
+            setOpened(null);
+          }}
           onClose={() => {
             setOpened(null);
           }}

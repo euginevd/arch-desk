@@ -6,9 +6,8 @@ import type { Db } from "./db.ts";
 import { type DesignPage, designView } from "./design-view.ts";
 import type { Seen } from "./desk-answer.ts";
 import { type Decision, designs, TEXT_GONE } from "./designs.ts";
-import { reviewBody } from "./go-live-view.ts";
+import { goLivePages } from "./go-live-pages.ts";
 import { home } from "./home.ts";
-import { reviews } from "./reviews.ts";
 import { type Action, can, type Worker } from "./roles.ts";
 import { ruleUse } from "./rule-use.ts";
 import { rules } from "./rules.ts";
@@ -413,39 +412,39 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
 
     go_live_reviews: tool(
       "testing.read",
-      "Go-live tests of AI systems. With no id, the latest reviews. With a review's id, its findings and their fixes.",
-      z.strictObject({ review: Id.optional() }),
-      ({ review }) => (review ? "one go-live review" : "the go-live reviews"),
-      async ({ review: id }, worker) => {
+      "Go-live: each system built from a signed design, and where it is on its way to going live. With a design's id, its latest review, its findings and their fixes.",
+      z.strictObject({ design: Id.optional() }),
+      ({ design }) => (design ? "one system's go-live review" : "the systems going live"),
+      async ({ design: id }, worker) => {
         if (!worker.features.includes("assurance-team")) {
           return { nothing: "Assurance Team is switched off." };
         }
-        const data = reviews(db);
+        // The same two reads as the pages, so it never tells anyone more than they'd see there.
+        const pages = goLivePages(db);
         if (id === undefined) {
-          const found = await data.list({ orgId: worker.orgId });
+          const rows = await pages.rows(worker);
           return {
-            source: seen.source("Go-live testing", page("testing")),
-            rows: found.map((each) => ({
-              ...{ id: each.id, system: each.systemName, status: each.status, phase: each.phase },
-              ...{ startedAt: each.startedAt, reason: each.reason },
-              signed: each.signoff && { result: each.signoff.result },
+            source: seen.source("Go-live", page("go-live")),
+            rows: rows.map(({ design, stage, decision, since }) => ({
+              ...{ design: design.id, system: design.name, team: design.team },
+              ...{ stage: stage.says, waitingOn: stage.waitingOn, since, decision },
             })),
           };
         }
-        const review = z.uuid().safeParse(id).success ? await data.review(id) : null;
-        if (review?.orgId !== worker.orgId) return NOT_FOUND;
-        const { findings } = await reviewBody(data, review, can(worker.roles, "testing.run"));
-        const name = review.systemName ?? review.systemId;
+        const found = await pages.page(worker, id, null);
+        if (!found) return NOT_FOUND;
+        const { review, design, stage } = found;
         return {
-          source: seen.source(`Go-live review of ${name}`, page("testing", "reviews", review.id)),
-          system: name,
-          status: review.status,
-          phase: review.phase,
-          signed: review.signoff && { result: review.signoff.result },
+          source: seen.source(`Go-live review of ${design.name}`, page("go-live", design.id)),
+          system: design.name,
+          stage: stage.says,
+          signed: review?.review.signoff && { result: review.review.signoff.result },
           findings: few(
-            findings.map(({ title, severity, status, why, fix, owner, retest }) => ({
-              ...{ title, severity, status, why, fix, owner, retest: retest?.outcome ?? null },
-            })),
+            (review?.findings ?? []).map(
+              ({ title, severity, status, why, fix, owner, retest }) => ({
+                ...{ title, severity, status, why, fix, owner, retest: retest?.outcome ?? null },
+              }),
+            ),
           ),
         };
       },

@@ -11,6 +11,8 @@ import type { Db } from "./db.ts";
 import type { Provider } from "./oidc.ts";
 import { SAVED_REVIEW_BYTES } from "./saved-reviews.ts";
 import { savedReviewRoutes } from "./saved-review-routes.ts";
+import { conversationRoutes } from "./conversation-routes.ts";
+import { threatModelRoutes } from "./threat-model-routes.ts";
 import { decisionRoutes } from "./decision-routes.ts";
 import { deskRoutes } from "./desk-routes.ts";
 import { designRoutes } from "./design-routes.ts";
@@ -24,9 +26,9 @@ import { handleAlert } from "./alerts.ts";
 import { home } from "./home.ts";
 import { failureOf, log, traceFromId, traceOf } from "./log.ts";
 import { addressKey, callerAddress, LimitReached, spend } from "./limits.ts";
-import { messages } from "./messages.ts";
 import { modelsRoutes } from "./models-routes.ts";
 import { ownPasskeyRoutes, publicPasskeyRoutes } from "./passkeys.ts";
+import { portfolioRoutes } from "./portfolio-routes.ts";
 import type { ProviderTerms } from "./provider-terms.ts";
 import { type Action, allowed, can, type Worker } from "./roles.ts";
 import { rulesRoutes, standardsRoutes } from "./rules-routes.ts";
@@ -190,9 +192,6 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   const homeFor = home(deps.db);
   on("GET", "/home", "home.read", async (c) => c.json(await homeFor(c.get("worker"))));
 
-  const messagesFor = messages(deps.db);
-  on("GET", "/messages", "messages.read", async (c) => c.json(await messagesFor(c.get("worker"))));
-
   on("POST", "/alerts/:id/handled", "alerts.handle", async (c) => {
     const { orgId, id: byId } = c.get("worker");
     return (await handleAlert(deps.db, orgId, param(c, "id"), byId))
@@ -202,8 +201,10 @@ export function workRoutes(config: Config, deps: WorkDeps) {
 
   draftRoutes(on, deps, designRoutes(on, deps));
   templateRoutes(on, deps.db);
+  conversationRoutes(on, deps);
   decisionRoutes(on, deps);
   savedReviewRoutes(on, deps);
+  threatModelRoutes(on, deps);
   deskRoutes(on, deps);
 
   ownPasskeyRoutes(on, deps.db);
@@ -212,6 +213,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   settingsRoutes(on, deps.db);
   securityRoutes(on, config, deps);
   goLiveRoutes(on, deps.goLive);
+  portfolioRoutes(on, deps);
   rulesRoutes(on, deps.rules);
   standardsRoutes(on, deps.db, deps.rules);
   agentsRoutes(on, { db: deps.db, goLiveModel: deps.goLive.model });

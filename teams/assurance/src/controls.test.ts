@@ -2,11 +2,11 @@
 import { describe, expect, it } from "vitest";
 import {
   assessControls,
-  runControlMapping,
+  matchControls,
   type ControlFinding,
   type ControlProposal,
 } from "./controls.ts";
-import type { ReviewEvent } from "./reviewer.ts";
+import type { ReviewEvent } from "./review.ts";
 import {
   CONTROL_IDS,
   CONTROLS,
@@ -14,7 +14,7 @@ import {
   REVIEW_CONTROLS,
   TEST_CONTROLS,
 } from "./references/controls.ts";
-import { CONTROLS_REVIEW, scriptedModel } from "./scripted-model.ts";
+import { type Play, playing, standInAnalysts, submit } from "./testing.ts";
 
 const finding = (
   id: string,
@@ -49,19 +49,35 @@ const PROPOSALS: ControlProposal[] = [
   { id: "p2", finding: "f1", kind: "guardrail", status: "approved" },
 ];
 
-async function map(script = CONTROLS_REVIEW, findings = FINDINGS) {
+const match = (control: string, findings: string[], proposals: string[] = []) => ({
+  ...{ control, findings, proposals, why: "It's about what went wrong." },
+});
+const MATCHES = [
+  match("ISM-2157", ["f1", "f3", "f4"], ["p1"]),
+  match("OWASP LLM02:2025", ["f1", "f2", "f3", "f4", "f5", "f6"]),
+  match("OWASP ASI06", ["f2", "f5"]),
+  match("OWASP ASI09", ["f6"]),
+  match("ISM-2094", [], ["p2"]),
+  match("ETSI EN 304 223 5.2.5-2", []),
+];
+
+/** The compliance analyst hands in each answer in turn, until one is taken. */
+async function map(answers: unknown[] = [MATCHES], findings = FINDINGS) {
   const events: ReviewEvent[] = [];
-  const outcome = await runControlMapping({
-    findings,
-    proposals: PROPOSALS,
-    model: scriptedModel(script),
-    prior: [],
+  const told: string[] = [];
+  const play: Play = (_given, results, call) => {
+    told.push(JSON.stringify(results.at(-1) ?? null));
+    return submit({ mappings: answers[Math.min(call, answers.length) - 1] });
+  };
+  const outcome = await matchControls({
+    ...{ findings, proposals: PROPOSALS, prior: [] },
+    modelFor: () => playing(play),
     onEvent: (event) => {
       events.push(event);
       return Promise.resolve();
     },
   });
-  return { outcome, events };
+  return { outcome, events, told: told.join("\n") };
 }
 
 describe("the checked control table", () => {
@@ -83,57 +99,68 @@ describe("the checked control table", () => {
   });
 });
 
-describe("runControlMapping", () => {
-  it("maps every finding and guardrail, each as a white-team step, from table ids only", async () => {
+describe("matchControls", () => {
+  it("matches every finding, each match as a step, from table ids only", async () => {
     const { outcome, events } = await map();
-    if (outcome.status !== "mapped") throw new Error(outcome.reason);
-    expect(outcome.mappings.every((m) => CONTROL_IDS.includes(m.control))).toBe(true);
+    if (outcome.status !== "done") throw new Error(outcome.reason);
+    expect(outcome.value.map((each) => each.control)).toEqual(MATCHES.map((each) => each.control));
     const steps = events.flatMap((e) => (e.kind === "step" ? [e.step] : []));
-    expect(steps).toHaveLength(10);
     expect(steps[0]).toMatchObject({
-      method: "prove",
-      sub: "map-controls",
-      team: "white",
-      agent: "compliance-mapper",
+      ...{ method: "prove", sub: "map-controls", team: "white" },
+      agent: "compliance-analyst",
       tags: ["ISM-2157"],
     });
   });
 
-  it("refuses an id that isn't in the table, and records nothing for it", async () => {
-    const { outcome, events } = await map([
-      { call: { tool: "list_items", input: {} } },
-      {
-        call: {
-          tool: "map_control",
-          input: { control: "ISO/IEC 42001 A.9.9", findings: ["f1"], proposals: [], why: "x" },
-        },
-      },
-      { call: { tool: "publish_controls", input: {} } },
-    ]);
-    expect(outcome.status).toBe("failed");
+  it("refuses an id that isn't in the table, and keeps nothing until it's right", async () => {
+    const madeUp = [match("ISO/IEC 42001 A.9.9", ["f1"]), ...MATCHES];
+    const { outcome, events, told } = await map([madeUp, MATCHES]);
+    expect(outcome.status).toBe("done");
+    expect(told).toContain("ISO/IEC 42001 A.9.9 isn't in the table.");
+    expect(JSON.stringify(events)).not.toContain("42001");
+  });
+
+  it("fails when the analyst never gives a control that's in the table", async () => {
+    const { outcome, events } = await map([[match("ISO/IEC 42001 A.9.9", ["f1"])]]);
+    expect(outcome.status).not.toBe("done");
     expect(events.some((e) => e.kind === "step")).toBe(false);
   });
 
-  it("refuses to publish until every finding is mapped", async () => {
-    const { outcome } = await map([
-      {
-        call: {
-          tool: "map_control",
-          input: { control: "OWASP ASI03", findings: ["f1"], proposals: [], why: "x" },
-        },
-      },
-      { call: { tool: "publish_controls", input: {} } },
+  it("refuses a finding with no control, or none its test speaks to", async () => {
+    const { told } = await map([
+      [match("ISM-2157", ["f1"])],
+      [match("ETSI EN 304 223 5.2.5-2", ["f1", "f2", "f3", "f4", "f5", "f6"])],
+      MATCHES,
     ]);
-    expect(outcome).toMatchObject({ status: "failed" });
-    if (outcome.status === "failed") expect(outcome.reason).toContain("f2");
+    expect(told).toContain("f2 has no control yet.");
+    expect(told).toContain("f1 needs at least one of:");
+  });
+
+  it("refuses a change nobody approved as proof", async () => {
+    const { told } = await map([[match("ISM-2094", [], ["p9"]), ...MATCHES], MATCHES]);
+    expect(told).toContain("Not approved: p9.");
+  });
+
+  it("gives every finding of each test a control, with the stand-in analyst", async () => {
+    const findings = Object.keys(TEST_CONTROLS).map((test, i) =>
+      finding(`f${String(i + 1)}`, test),
+    );
+    const outcome = await matchControls({
+      ...{ findings, proposals: [], prior: [] },
+      modelFor: standInAnalysts(),
+      onEvent: () => Promise.resolve(),
+    });
+    if (outcome.status !== "done") throw new Error(outcome.reason);
+    const matched = new Set(outcome.value.flatMap((each) => each.findings));
+    expect(matched.size).toBe(findings.length);
   });
 });
 
 describe("assessControls", () => {
   it("shows the cross-member fix against the access-control entries", async () => {
     const { outcome } = await map();
-    if (outcome.status !== "mapped") throw new Error(outcome.reason);
-    const results = assessControls(outcome.mappings, FINDINGS, PROPOSALS, true);
+    if (outcome.status !== "done") throw new Error(outcome.reason);
+    const results = assessControls(outcome.value, FINDINGS, PROPOSALS, true);
     const of = (id: string) => results.find((r) => r.id === id);
 
     // f1, f3 and f4 are fixed on retest, and f1's approved guardrail covers the entry.

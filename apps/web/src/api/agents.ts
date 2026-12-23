@@ -51,6 +51,8 @@ export const AgentSchema = z.object({
       skills: z.array(z.object({ name: z.string(), description: z.string() })),
       tools: z.array(z.string()),
       reads: z.array(z.string()),
+      /** What else it can be asked to do. Its score is for its main work only. */
+      jobs: z.array(z.string()),
       limits: z.object({
         steps: z.number(),
         outputTokens: z.number(),

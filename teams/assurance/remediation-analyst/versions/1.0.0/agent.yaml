@@ -1,0 +1,14 @@
+name: remediation-analyst
+version: 1.0.0
+model: claude-haiku-5-5
+tools:
+  - read_file
+  - list_files
+reads:
+  - findings
+  - system
+limits:
+  steps: 18
+  outputTokens: 12000
+  totalTokens: 400000
+  minutes: 6

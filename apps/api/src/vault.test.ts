@@ -99,12 +99,19 @@ describe("the database", () => {
       { result: "approve", reasons: "The walrus plan holds.", conditions: [] },
     );
     expect(signed.status).toBe(200);
+    const wrote = await app.call("p-tom", "POST", `/designs/${id}/messages`, {
+      words: "The heron plan is next.",
+    });
+    expect(wrote.status).toBe(201);
 
     const stored = await dump();
     expect(stored).toContain("sealed.v1.");
-    for (const words of ["zebra ledger", "walrus plan", signed.body.record.summary]) {
+    for (const words of ["zebra ledger", "walrus plan", "heron plan", signed.body.record.summary]) {
       expect(stored, words).not.toContain(words);
     }
+    expect((await app.call("p-tom", "GET", `/designs/${id}/messages`)).text).toContain(
+      "heron plan",
+    );
     // The app reads it all back, and the fingerprints are of the words themselves.
     expect((await designs(db).version(ORG, id))?.sha256).toBe(sha256(text));
     const pack = await app.call("p-alex", "GET", `/decisions/${signed.body.record.id}/pack`);

@@ -590,7 +590,7 @@ describe("exceptions", () => {
     expect((await ask(exception)).status).toBe(204);
     expect((await ask(exception)).status).toBe(409);
     const waiting = (await app.call<Home>("p-tom", "GET", "/home")).body.projectTeam?.waiting;
-    expect(waiting).toMatchObject([
+    expect(waiting?.filter((each) => each.kind === "fix-asked")).toMatchObject([
       { kind: "fix-asked", from: "Alex Reid", detail: "Before March, please." },
     ]);
     expect((await app.call<Home>("p-ana", "GET", "/home")).body.projectTeam?.waiting).toEqual([]);

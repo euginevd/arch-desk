@@ -152,11 +152,15 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "rules.load": (d) =>
     `Loaded rules version ${text(d.version)}, with ${count(d.rules, "rule")}${
       d.problems ? ` and ${count(d.problems, "problem")}` : ""
-    }`,
+    }${d.systems ? `, and a list of ${count(d.systems, "system")}` : ""}`,
   "rules.publish": (d) => `Published rules version ${text(d.version)}`,
 
   // The demo
   "demo.load": () => "Loaded the demo's made-up designs",
+  "demo.load-bank": () => "Loaded the demo's made-up bank designs",
+  "demo.load-threats": () => "Loaded the demo's made-up threat model",
+  "demo.load-plan": () => "Loaded the demo's made-up list of systems and its plans",
+  "demo.load-go-live": () => "Loaded the demo's made-up go-live reviews",
 
   // Designs and decisions
   "design.submit": (d) => `Sent in design ${text(d.design)}, version ${text(d.version)}`,
@@ -168,6 +172,10 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     `Said what looked like ${foundWords(d.kinds)} in a draft is a false alarm`,
   "design.text-deleted": (d) =>
     `Deleted the text of design ${text(d.design)}, version ${text(d.version)}, after ${count(d.days, "day")}`,
+  "design.message": (d) =>
+    `Wrote a message on design ${text(d.design)}${d.finding ? ` about finding ${text(d.finding)}` : ""}`,
+  "design.messages-deleted": (d) =>
+    `Deleted ${count(d.messages, "message")} on design ${text(d.design)}, after ${count(d.days, "day")}`,
   "review.load": (d) =>
     `Loaded a review from a coding agent as design ${text(d.design)}, version ${text(d.version)}${
       d.rules === d.rulesInUse
@@ -195,11 +203,27 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "decision.send-back": (d) => `Sent design ${text(d.design)} back`,
   "decision.sign": (d) => `Signed ${text(d.decision)} for design ${text(d.design)}: ${result(d)}`,
 
+  // Portfolio plans
+  "plan.ask": (d) => `Asked for ${text(d.plan)}, a plan for ${count(d.systems, "system")}`,
+  "plan.carry-on": (d) => `Told ${text(d.plan)} to carry on`,
+  "plan.send-back": (d) => `Sent portfolio plan ${text(d.plan)} back`,
+  "plan.sign": (d) =>
+    `Signed portfolio plan ${text(d.plan)}${d.replaces ? `, which replaced ${text(d.replaces)}` : ""}`,
+
   // Ask the desk. The question itself is only the person's to read.
+  "threat-model.ask": (d) =>
+    `Asked for a threat model of ${text(d.design)}, version ${text(d.version)}`,
+  "threat-model.write": (d) =>
+    `The security architect wrote ${text(d.threatModel)}, a threat model of ${text(d.design)}, version ${text(d.version)}, with ${count(d.threats, "threat")}`,
+  "threat-model.lock": (d) => `Locked ${text(d.threatModel)} with decision ${text(d.decision)}`,
   "desk.ask": () => "Asked the desk a question",
 
   // Go-live testing
-  "system.add": (d) => `Added the AI system ${text(d.name)}`,
+  // Before systems came from a design, someone typed the name.
+  "system.add": (d) =>
+    d.design
+      ? `Added the system built from design ${text(d.design)}`
+      : `Added the AI system ${text(d.name)}`,
   "system.repo.connect": (d) => `Connected ${text(d.repo)} to ${text(d.system)}`,
   "system.repo.remove": (d) => `Disconnected ${text(d.repo)} from ${text(d.system)}`,
   "system.endpoint.set": (d) => `Set the test endpoint for ${text(d.system)}`,
@@ -226,7 +250,13 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "review.controls.start": (d) => `Mapped the controls in go-live review ${short(d.review)}`,
   "review.proposal.decide": (d) =>
     `${d.status === "approved" ? "Approved" : "Rejected"} proposal ${text(d.proposal)} in go-live review ${short(d.review)}`,
-  "review.sign": (d) => `Signed the go-live decision for review ${short(d.review)}: ${result(d)}`,
+  "review.fix.made": (d) =>
+    `Said the fix for finding ${text(d.finding)} is made in go-live review ${short(d.review)}`,
+  "review.draft.start": (d) => `Asked for the decision in go-live review ${short(d.review)}`,
+  "review.sign": (d) =>
+    d.decision
+      ? `Signed the go-live decision ${text(d.decision)} for design ${text(d.design)}: ${result(d)}`
+      : `Signed the go-live decision for review ${short(d.review)}: ${result(d)}`,
 };
 
 /** One entry in words. An action with no line still shows, as its own name. */
@@ -247,12 +277,14 @@ export const AUDIT_PAGE = 50;
 /** The log in four parts, so it can be filtered. Each action is in one, by how it starts. */
 export const AUDIT_KINDS = {
   work: [
+    "threat-model.",
     "design.",
     "review.",
     "finding.",
     "miss.",
     "exception.",
     "decision.",
+    "plan.",
     "desk.",
     "system.",
     "draft.",

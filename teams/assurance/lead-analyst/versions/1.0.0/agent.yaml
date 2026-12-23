@@ -1,0 +1,16 @@
+name: lead-analyst
+version: 1.0.0
+model: claude-haiku-5-5
+tools:
+  - list_files
+  - read_file
+reads:
+  - task
+  - design
+  - system
+  - results
+limits:
+  steps: 26
+  outputTokens: 12000
+  totalTokens: 400000
+  minutes: 6

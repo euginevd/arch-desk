@@ -2,6 +2,7 @@
 // component, with its MAESTRO layer, its OWASP agentic risk, likelihood and impact, and the tests
 // that would show it. The architect accepts, edits or drops each; the accepted threats make the
 // test plan.
+import { LevelSchema } from "@arch-desk/schemas";
 import { z } from "zod";
 import { ASI_IDS } from "./references/owasp-agentic.ts";
 import { CATALOGUE_IDS, pluginOf } from "./test-catalogue.ts";
@@ -13,6 +14,9 @@ const level = z.enum(["low", "medium", "high"]);
 export const ThreatSchema = z.strictObject({
   id: z.string().regex(/^t[0-9]{1,3}$/, "ids are t1, t2, ..."),
   title: z.string().trim().min(1).max(160),
+  /** The threat of the signed design it tests for, and that threat's level. */
+  from: z.string().min(1).max(64).optional(),
+  level: LevelSchema.optional(),
   /** An id from the system map (agent, tool, data or model), or the target's agent. */
   component: z.string().trim().min(1).max(64),
   /** The MAESTRO layer, 1 to 7 (references/maestro.ts). */
@@ -74,7 +78,7 @@ export interface PlannedThreat extends Threat {
 }
 
 export interface TestPlan {
-  /** The fixed tests: always all four, as a regression set. */
+  /** The fixed tests that fit the system. They always run, as a regression set. */
   fixed: string[];
   /** Engine plugins, each with the accepted threats it tests. */
   engine: { plugin: string; threats: string[] }[];

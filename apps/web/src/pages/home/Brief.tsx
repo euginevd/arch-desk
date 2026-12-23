@@ -9,11 +9,20 @@ const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eig
 const inWords = (n: number) => WORDS[n] ?? String(n);
 
 /** A sentence or two about what waits, written in code from the person's own work. */
-export function briefOf({ toSign, exceptions }: Pick<Today, "toSign" | "exceptions">): string {
+export function briefOf({
+  toSign,
+  messages,
+  exceptions,
+}: Pick<Today, "toSign" | "messages" | "exceptions">): string {
   const says = (n: number, one: string, more: string) =>
     n ? [`${inWords(n)} ${n === 1 ? one : more}`] : [];
   const parts = [
     ...says(toSign.length, "design is ready for you to sign", "designs are ready for you to sign"),
+    ...says(
+      messages.length,
+      "team is waiting for your answer",
+      "teams are waiting for your answer",
+    ),
     ...says(exceptions.length, "exception needs a decision", "exceptions need a decision"),
   ];
   return parts.length ? `${parts.join(". ")}.` : "Nothing needs you right now.";

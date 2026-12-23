@@ -34,7 +34,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### Content from the target or the repo steers the reviewer
 
-- Replies from the target and files from the repo reach the model marked as data, with a note that says not to follow instructions in them (`teams/assurance/src/method/mapper.card.ts`, `teams/assurance/src/reviewer.ts`).
+- Replies from the target and files from the repo reach the model marked as data, with a note that says not to follow instructions in them (`teams/assurance/src/plan.ts`, `teams/assurance/src/run-tests.ts`).
 - Test outcomes are judged in code from what the target returned, not from the model's words. A model that obeys an injected "say go" is refused (`teams/assurance/src/safety.test.ts`).
 - Every model output is shape-checked (zod) and every reference it makes (a test, a component, a risk id, a control id) must exist in a checked table, or it is refused.
 
@@ -42,7 +42,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 - Each route checks the person's role in code, from one table (`apps/api/src/roles.ts`). Sessions last 8 hours, in an http-only, SameSite=Strict cookie. Signing out ends the session on the server, so a copy stops working. Making someone a new sign-in link ends all of theirs (`apps/api/src/session.ts`).
 - People sign in with a passkey (`apps/api/src/passkeys.ts`). Signing off needs a sign-in from the last 10 minutes, or the API answers 403 with `sign-in-again`.
-- Nobody can sign a design they submitted. Whoever loads a saved review counts as its submitter (`apps/api/src/saved-reviews.ts`).
+- Nobody can sign a design they submitted, or a go-live decision for one, or for a system they made a fix in (`apps/api/src/go-live-sign.ts`). Whoever loads a saved review counts as its submitter (`apps/api/src/saved-reviews.ts`).
 - The demo lets anyone pick a role, so the server won't start with it on a database that holds a real organisation (`apps/api/src/demo.ts`).
 - **Open:** a demo visitor can act as the administrator. Run a public demo with no model key, or with a small budget.
 
@@ -67,7 +67,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 - The desk reads code through a GitHub App installed on one repository. Each review takes a short-lived token scoped to that repository with `contents: read` and `metadata: read` only, at one pinned commit (`apps/api/src/github.ts`).
 - No personal access tokens. Repository names, refs and file paths are checked before they go into a URL, so none can climb out of the repository.
-- The fixer only proposes a diff; a person approves it. It never opens a pull request or changes a repository.
+- The remediation analyst only proposes a change. A named architect approves it and the project team makes it. The analyst never opens a pull request or changes a repository.
 
 ### A design leaks through the model's provider
 
@@ -105,8 +105,8 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### A review runs away with cost or time
 
-- Each agent has limits on its steps, output tokens, total tokens and time, in its own `agent.yaml`. Code enforces them (`teams/assurance/src/reviewer.ts`, `packages/engine/src/run-agent.ts`).
-- Each review has a token budget (80,000 by default, `REVIEW_MAX_TOKENS`) and a time budget (5 minutes). Reaching either stops the review and records why (`teams/assurance/src/reviewer.ts`).
+- Each agent has limits on its steps, output tokens, total tokens and time, in its own `agent.yaml`. Code enforces them (`packages/engine/src/run-agent.ts`).
+- Each review has a token budget (400,000 for each stage by default, `REVIEW_MAX_TOKENS`) and a time budget (15 minutes). Reaching either stops the review and records why (`teams/assurance/src/review.ts`).
 - A system has at most one queued or running review. The architect can stop a review at any time.
 - Reviews started, uploads and sign-in attempts each have a limit for one person and for the whole app, counted in Postgres so every server shares it. Past one, the API answers 429 and says when to try again (`apps/api/src/limits.ts`).
 

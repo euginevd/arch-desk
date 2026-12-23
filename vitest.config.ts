@@ -34,6 +34,7 @@ export default defineConfig({
       node("checks", "packages/checks"),
       node("architecture", "teams/architecture"),
       node("assurance", "teams/assurance"),
+      node("portfolio", "teams/portfolio"),
       node("api", "apps/api"),
       node("worker", "apps/worker"),
       node("evals", "evals"),

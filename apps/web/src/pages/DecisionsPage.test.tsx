@@ -263,6 +263,15 @@ describe("one record's trail", () => {
     expect(trail).toHaveBeenLastCalledWith("DR-0001");
   });
 
+  it("links the threat model, and says when it isn't part of the decision", async () => {
+    const threatModel = { id: "TM-0003", sha256: "f".repeat(64), threats: 4, own: true };
+    at("decisions/DR-0002");
+    open(ALEX, { trail: () => Promise.resolve(aTrail({ threatModel })) });
+    const link = await screen.findByRole("link", { name: "TM-0003" });
+    expect(link).toHaveAttribute("href", "/api/work/decisions/DR-0002/threat-model");
+    expect(link.closest("dd")).toHaveTextContent("4 threats. Written after the decision");
+  });
+
   it("says a coding agent made it, with which rules, and has no pack until it's signed", async () => {
     at("decisions/DR-0002");
     open(ALEX, {

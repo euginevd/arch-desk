@@ -20,6 +20,8 @@ export function parseRoute(hash: string): Route {
     .replace(/^#?\/*/, "")
     .split("/")
     .filter(Boolean);
+  // Go-live's address before its reviews started from a design.
+  if (page === "testing") return { page: "go-live", path: path[0] === "reviews" ? path : [] };
   const moved = page === "settings" ? MOVED[path[0] ?? ""] : undefined;
   if (moved) return { page: moved[0], path: moved.slice(1) };
   return { page: page || "home", path };

@@ -10,6 +10,8 @@ import type {
 } from "./designs.ts";
 import type { Origin } from "./origin.ts";
 import { count, date, day, esc, PACK_STYLE, table } from "./pack.ts";
+import { threatModelSection } from "./threat-model-page.ts";
+import type { KeptThreatModel } from "./threat-models.ts";
 
 // The evidence pack for a signed design decision: one self-contained HTML file, built once at
 // signing and kept exactly as issued, the same way the go-live pack is (pack.ts). It holds the
@@ -24,6 +26,8 @@ export interface DesignPackInput {
   /** Set when the review was made in a coding agent, not here. */
   origin: Origin | null;
   exceptions: readonly ExceptionView[];
+  /** The threat model locked with this decision, or null when nobody asked for one. */
+  threatModel: KeptThreatModel | null;
   edits: readonly EditEntry[];
   /** Up to and including the signature. */
   audit: readonly AuditEntry[];
@@ -40,6 +44,8 @@ const SEVERITY = { high: "High", medium: "Medium", low: "Low" };
 export const ACTION_LABEL: Record<string, string> = {
   "design.submit": "Submitted a version",
   "design.text-deleted": "Deleted a version's text",
+  "design.message": "Wrote a message",
+  "design.messages-deleted": "Deleted old messages",
   "review.load": "Loaded a review from a coding agent",
   "review.carry-on": "Carried on a stopped review",
   "finding.claim-fixed": "Said a finding is fixed",
@@ -48,6 +54,9 @@ export const ACTION_LABEL: Record<string, string> = {
   "finding.mark": "Marked a finding right or wrong",
   "finding.accept": "Accepted a finding until a date",
   "miss.record": "Recorded a missed problem",
+  "threat-model.ask": "Asked for a threat model",
+  "threat-model.write": "Wrote a threat model",
+  "threat-model.lock": "Locked the threat model with the decision",
   "exception.extend": "Extended an exception",
   "exception.ask-fix": "Asked for the fix",
   "decision.edit": "Edited the draft",
@@ -81,7 +90,7 @@ function findingOf(finding: Finding, exceptions: readonly ExceptionView[]): stri
 
 /** The pack as HTML. The same input always gives the same bytes. */
 export function buildDesignPack(input: DesignPackInput): string {
-  const { record, design, review, origin, exceptions, edits, audit } = input;
+  const { record, design, review, origin, exceptions, threatModel, edits, audit } = input;
   const { signature, versions } = record;
   if (!signature) throw new Error("Only a signed decision has a pack");
   const { rules } = versions;
@@ -137,6 +146,7 @@ ${
   <p>${count(record.findings.length, "finding")}. Each one is fixed, accepted until a set date, or open at a level that can be signed.</p>
   ${record.findings.map((finding) => findingOf(finding, exceptions)).join("")}
 </section>
+${threatModelSection(threatModel)}
 
 <section id="versions">
   <h2>What was used</h2>
@@ -145,7 +155,12 @@ ${
     <dt>Source</dt><dd>${source}</dd>
     <dt>Rules</dt><dd>${esc(rules.source)}${rules.version ? `, version ${String(rules.version)}` : ""}${rules.commit ? `, commit <code>${esc(rules.commit)}</code>` : ""}</dd>
     ${origin ? `<dt>Made in</dt><dd>${esc(origin.tool)} ${esc(origin.toolVersion)}, a coding agent, as version ${String(origin.version)} there. Loaded by ${esc(origin.loadedBy)} on ${esc(day(origin.loadedAt))}</dd>` : ""}
-    <dt>Agents</dt><dd>${esc(versions.agents.join(", "))}</dd>
+${
+  versions.systems
+    ? `    <dt>List of systems</dt><dd>Version ${String(versions.systems.version)}, ${count(versions.systems.count, "system")}</dd>
+`
+    : ""
+}    <dt>Agents</dt><dd>${esc(versions.agents.join(", "))}</dd>
     <dt>Models</dt><dd>${esc(versions.models.join(", "))}</dd>
     <dt>Draft written by</dt><dd>${esc(record.draftedBy)} on ${esc(day(record.draftedAt))}</dd>
     ${record.replaces ? `<dt>Replaces</dt><dd>${esc(record.replaces)}</dd>` : ""}

@@ -1,8 +1,10 @@
 import type { Task } from "@arch-desk/schemas";
 import { agentLabel, agentName, toAdd } from "./board.ts";
+import { conversation, type TeamAsks } from "./conversation.ts";
 import type { Db } from "./db.ts";
 import { type DesignSummary, designs, type ExceptionView, type Handed } from "./designs.ts";
 import { register, type RegisterRow } from "./register.ts";
+import { type GoLiveRow, goLivePages } from "./go-live-pages.ts";
 import type { Worker } from "./roles.ts";
 import { type AdministratorHome, administratorHome } from "./running.ts";
 import { teamsSeen } from "./work.ts";
@@ -13,7 +15,7 @@ import { rules, type RulesVersionSummary } from "./rules.ts";
 
 /** One thing waiting on a project team. */
 export interface TeamTask {
-  kind: "add-parts" | "sent-back" | "open-findings" | "fix-asked";
+  kind: "add-parts" | "sent-back" | "open-findings" | "fix-asked" | "go-live";
   design: { id: string; name: string };
   /** What to do, such as "Add a diagram". */
   title: string;
@@ -42,8 +44,12 @@ export interface Home {
   namedArchitect: {
     /** Drafts this person can sign. One they submitted isn't here. */
     toSign: DesignSummary[];
+    /** Teams whose last message no architect has answered, and this person hasn't opened. */
+    messages: TeamAsks[];
     /** Ending within 30 days, then the ones that have ended. */
     exceptions: ExceptionView[];
+    /** Systems on their way to going live that wait for a named architect. */
+    goLive: GoLiveRow[];
     figures: {
       underWay: number;
       stuck: number;
@@ -70,6 +76,13 @@ const since = (at: string) => ({
   since: at,
   days: Math.max(0, Math.floor((Date.now() - Date.parse(at)) / DAY_MS)),
 });
+
+/** Why a project team is asked for each thing before go-live. */
+const WHY_NOW: Partial<Record<GoLiveRow["stage"]["key"], string>> = {
+  connect: "The design is signed. The Assurance Team tests what you built before it goes live.",
+  "make-fixes": "A named architect approved it. The same test runs again after.",
+  "new-version": "The tests showed the design itself was wrong.",
+};
 
 export function home(db: Db) {
   const store = designs(db);
@@ -217,13 +230,28 @@ export function home(db: Db) {
     return [...tasks, ...asked].sort((a, b) => Date.parse(a.since) - Date.parse(b.since));
   }
 
-  async function architectHome(worker: Worker, all: DesignSummary[]) {
+  /** What go-live is waiting for from a project team. */
+  const goLiveTasks = (rows: readonly GoLiveRow[], own: readonly DesignSummary[]): TeamTask[] =>
+    rows
+      .filter(
+        ({ stage, design }) => stage.waitingOn === "team" && own.some((d) => d.id === design.id),
+      )
+      .map(({ design, stage, since: at }) => ({
+        kind: "go-live",
+        design: { id: design.id, name: design.name },
+        title: stage.says,
+        detail: WHY_NOW[stage.key] ?? "",
+        from: "Named architect",
+        ...since(at),
+      }));
+
+  async function architectHome(worker: Worker, all: DesignSummary[], goLive: GoLiveRow[]) {
     const { orgId } = worker;
-    const [exceptions, signed, own] = await Promise.all([
+    const [exceptions, signed, own, messages] = await Promise.all([
       store.exceptions(orgId),
       db.query<{ n: number }>(
         `SELECT count(*)::int AS n FROM decision_records
-          WHERE org_id = $1 AND issued IS NOT NULL
+          WHERE org_id = $1 AND kind = 'design' AND issued IS NOT NULL
             AND date_trunc('month', decided_at AT TIME ZONE 'Australia/Sydney')
               = date_trunc('month', now() AT TIME ZONE 'Australia/Sydney')`,
         [orgId],
@@ -232,12 +260,15 @@ export function home(db: Db) {
         "SELECT DISTINCT design_id FROM design_versions WHERE org_id = $1 AND submitted_by = $2",
         [orgId, worker.id],
       ),
+      conversation(db).waiting(worker),
     ]);
     const mine = new Set(own.rows.map((row) => row.design_id));
     const ending = exceptions.filter((each) => each.state === "ending");
     return {
       toSign: all.filter((each) => each.review?.status === "drafted" && !mine.has(each.id)),
+      messages,
       exceptions: [...ending, ...exceptions.filter((each) => each.state === "ended")],
+      goLive: goLive.filter((each) => each.stage.waitingOn === "architect"),
       figures: {
         underWay: all.filter((each) =>
           ["queued", "running"].includes(each.review?.status ?? "none"),
@@ -256,9 +287,11 @@ export function home(db: Db) {
     const teamIds = teams.map((team) => team.id);
     const all = sees ? await store.list(orgId, teamsSeen(worker)) : [];
     const own = all.filter((each) => teamIds.includes(each.team.id));
+    const live =
+      sees && worker.features.includes("assurance-team") ? await goLivePages(db).rows(worker) : [];
     const [waiting, architect, versions, signed, administrator, finished] = await Promise.all([
       has("project_team") ? teamTasks(orgId, own, teamIds) : null,
-      has("named_architect") ? architectHome(worker, all) : null,
+      has("named_architect") ? architectHome(worker, all, live) : null,
       has("rules_owner") ? rules(db).versions(orgId) : null,
       has("risk_audit") ? register(db).signed(orgId, NEWLY_SIGNED) : null,
       has("administrator") ? administratorHome(db, orgId) : null,
@@ -266,7 +299,12 @@ export function home(db: Db) {
     ]);
     const inUse = versions?.find((each) => each.status === "published")?.number ?? 0;
     return {
-      projectTeam: waiting && { waiting, designs: own },
+      projectTeam: waiting && {
+        waiting: [...waiting, ...goLiveTasks(live, own)].sort(
+          (a, b) => Date.parse(a.since) - Date.parse(b.since),
+        ),
+        designs: own,
+      },
       namedArchitect: architect,
       rulesOwner: versions && {
         waiting: versions.filter(

@@ -2,7 +2,7 @@
 // lists in references/.
 import { describe, expect, it } from "vitest";
 import { ASI_IDS, MAESTRO_LAYERS, OWASP_AGENTIC } from "./references/index.ts";
-import { HEALTH_ASSIST_MAP, HEALTH_ASSIST_THREATS } from "./scripted-model.ts";
+import { HEALTH_ASSIST_MAP, HEALTH_ASSIST_THREATS } from "./sample-map.ts";
 import { SystemMapSchema } from "./system-map.ts";
 import { CATALOGUE } from "./test-catalogue.ts";
 import { TEST_IDS, TESTS } from "./tests.ts";

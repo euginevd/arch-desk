@@ -1,5 +1,5 @@
 name: security-architect
-version: 1.1.0
+version: 1.2.0
 model: claude-haiku-5-5
 tools: []
 reads:
@@ -12,3 +12,15 @@ limits:
   outputTokens: 24000
   totalTokens: 900000
   minutes: 6
+jobs:
+  threat-model:
+    reads:
+      - diagram
+      - data
+      - rules
+      - findings
+    limits:
+      steps: 4
+      outputTokens: 32000
+      totalTokens: 900000
+      minutes: 10

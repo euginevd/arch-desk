@@ -190,7 +190,7 @@ describe("a review from a coding agent", () => {
     expect(await decide(decision)).toMatchObject({ status: 409, body: { reason: "high-open" } });
     // The next version takes this one back, as usual, so nobody has to send it back first.
     const next = await send("p-tom", second, {}, "/check");
-    expect(next.body).toMatchObject({ joins: { id, team: { name: "Claims" } } });
+    expect(next.body).toMatchObject({ joins: { id, team: { name: "Financial crime" } } });
     const two = await send("p-tom", second, { stage: "build" });
     expect(two).toMatchObject({ status: 201, body: { id, version: 2, joined: true } });
     const signed = await decide(two.body.decision);

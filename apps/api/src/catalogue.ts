@@ -41,13 +41,19 @@ export const TEAMS: readonly Team[] = [
     name: "Assurance Team",
     does: "Tests what was built, before go-live.",
     feature: "assurance-team",
-    note: "Go-live testing runs on six earlier agents until these five are built.",
+    note: "Four of these are built. There's no risk analyst yet, so every go-live decision says nobody checked the suppliers.",
     agents: [
-      { name: "Lead analyst", does: "Plans the tests and drafts the go-live decision." },
-      { name: "Test analyst", does: "Runs the tests and retests each fix." },
-      { name: "Remediation analyst", does: "Proposes a fix for each finding." },
-      { name: "Compliance analyst", does: "Matches the evidence to the standards." },
-      { name: "Risk analyst", does: "Checks the third-party suppliers." },
+      {
+        name: "Lead analyst",
+        does: "Compares the build with the design, and drafts the go-live decision.",
+      },
+      {
+        name: "Test analyst",
+        does: "Tests against the design's threats, and again after each fix.",
+      },
+      { name: "Remediation analyst", does: "Works out a fix for each confirmed finding." },
+      { name: "Compliance analyst", does: "Matches each finding to the controls it affects." },
+      { name: "Risk analyst", does: "Checks the third-party suppliers. Not built yet." },
     ],
   },
   {
@@ -55,7 +61,7 @@ export const TEAMS: readonly Team[] = [
     name: "Portfolio Team",
     does: "Plans across every system.",
     feature: "portfolio-team",
-    note: "These agents aren't built yet, so switching the team on changes nothing for now.",
+    note: "The enterprise architect then checks each new design against your list of systems. Its accuracy was measured without the list, and the planners have no score yet.",
     agents: [
       { name: "Lead planner", does: "Joins the answers into one draft plan." },
       { name: "Application planner", does: "Every application, its owner and any double-ups." },
@@ -65,6 +71,14 @@ export const TEAMS: readonly Team[] = [
     ],
   },
 ];
+
+export async function hasFeature(db: Db, orgId: string, feature: Feature): Promise<boolean> {
+  const { rows } = await db.query("SELECT 1 FROM org_features WHERE org_id = $1 AND feature = $2", [
+    orgId,
+    feature,
+  ]);
+  return rows.length > 0;
+}
 
 /** Switches a team on or off, and logs it. Nothing happens when it's already that way. */
 export async function setFeature(

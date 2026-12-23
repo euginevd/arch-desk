@@ -1,25 +1,20 @@
-// Map controls (#55, Prove · Map controls, white team). The compliance mapper maps each finding,
-// fix and guardrail to entries in the checked control table; code then decides, from the retest
-// and the architect's approvals, whether each entry is met, partly met or not met.
-import { onlyNamed } from "@arch-desk/engine";
-import { isStepCount, streamText, tool, type LanguageModel, type ToolSet } from "ai";
-import { z } from "zod";
+import { matchesSchema } from "./answers.ts";
 import type { FindingStatus } from "./findings.ts";
-import { MAPPER_NOTE_CONTROLS, MapControlInput } from "./method/compliance-mapper.card.ts";
 import {
   CONTROLS,
   controlOf,
+  type ControlRef,
   GUARDRAIL_CONTROLS,
   REVIEW_CONTROLS,
   TEST_CONTROLS,
-  type ControlRef,
 } from "./references/controls.ts";
-import { type AgentCard, type AgentVersions, cardAt } from "./method/index.ts";
-import type { AgentRef, ReviewEvent } from "./reviewer.ts";
-import { GOLIVE_STEPS } from "./steps.ts";
-import type { Step } from "./trace.ts";
+import { type PhaseOptions, type PhaseOutcome, type Phase, runPhase } from "./review.ts";
 
-/** A finding as the mapper and the assessment see it. */
+// Checks (docs/analysts.md 2, step 4). The compliance analyst matches each finding and change to the
+// checked control table. Code then works out from the retests and the approvals whether each
+// control is met, partly met or not met.
+
+/** A finding as the compliance analyst and the assessment see it. */
 export interface ControlFinding {
   id: string;
   test: string;
@@ -38,7 +33,7 @@ export interface ControlProposal {
   status: "proposed" | "approved" | "rejected";
 }
 
-/** One entry the mapper mapped, and what it's about. */
+/** One control the compliance analyst matched, and what it's about. */
 export interface ControlMapping {
   control: string;
   findings: string[];
@@ -151,186 +146,45 @@ export function assessControls(
   return results;
 }
 
-export interface MappingOptions {
-  findings: ControlFinding[];
-  proposals: ControlProposal[];
-  model: LanguageModel;
-  prior: Step[];
-  onEvent: (event: ReviewEvent) => Promise<void>;
-  signal?: AbortSignal;
-  /** The agent versions this organisation runs, for any it doesn't run at the current one. */
-  versions?: AgentVersions;
+export interface MatchInput {
+  findings: readonly ControlFinding[];
+  proposals: readonly ControlProposal[];
 }
 
-export type MappingOutcome =
-  | { status: "mapped"; mappings: ControlMapping[]; tokens: number }
-  | { status: "stopped" | "failed"; reason: string; tokens: number };
-
-/** Runs the compliance mapper to publish_controls, a stop or its step limit. */
-export async function runControlMapping(opts: MappingOptions): Promise<MappingOutcome> {
-  let card: AgentCard;
-  try {
-    card = cardAt("compliance-mapper", opts.versions);
-  } catch (caught) {
-    return { status: "failed", reason: (caught as Error).message, tokens: 0 };
-  }
-  const agent: AgentRef = { id: card.id, version: card.version };
-  const { limits } = card;
-  const findings = opts.findings.filter((f) => f.status !== "false_positive");
-  if (findings.length === 0 && opts.prior.length === 0) {
-    return { status: "failed", reason: "Nothing to map: the review has no tests yet.", tokens: 0 };
-  }
-  const approved = opts.proposals.filter((p) => p.status === "approved");
-  const steps = [...opts.prior];
-  const mappings: ControlMapping[] = [];
-  let pending: Step[] = [];
-  let published = false as boolean;
-  let tokens = 0;
-
-  const unmapped = () => [
-    ...findings.filter((f) => !mappings.some((m) => m.findings.includes(f.id))).map((f) => f.id),
-    ...approved
-      .filter((p) => p.kind === "guardrail" && !mappings.some((m) => m.proposals.includes(p.id)))
-      .map((p) => p.id),
-  ];
-
-  const tools: ToolSet = {
-    list_items: tool({
-      description: card.tools.list_items ?? "list_items",
-      inputSchema: z.object({}),
-      execute: () =>
-        Promise.resolve({
-          findings: findings.map((f) => ({
-            id: f.id,
-            test: f.test,
-            title: f.title,
-            status: f.status,
-            retest: f.retest?.outcome ?? null,
-            suggested: TEST_CONTROLS[f.test] ?? [],
-          })),
-          approved: approved.map((p) => ({ id: p.id, finding: p.finding, kind: p.kind })),
-          reviewWide: REVIEW_CONTROLS,
-          guardrailEntries: GUARDRAIL_CONTROLS,
-          table: CONTROLS.map((c) => ({ id: c.id, framework: c.framework, title: c.title })),
-          note: MAPPER_NOTE_CONTROLS,
-        }),
-    }),
-    map_control: tool({
-      description: card.tools.map_control ?? "map_control",
-      inputSchema: MapControlInput,
-      execute: (
-        input,
-      ): Promise<{ mapped: boolean; error?: string; control?: string; step?: number }> => {
-        const ref = controlOf(input.control);
-        if (!ref) return Promise.resolve({ mapped: false, error: "Not an id in the table." });
-        const unknown = [
-          ...input.findings.filter((f) => !findings.some((x) => x.id === f)),
-          ...input.proposals.filter((p) => !approved.some((x) => x.id === p)),
-        ];
-        if (unknown.length) {
-          return Promise.resolve({
-            mapped: false,
-            error: `Not a finding or an approved change on this review: ${unknown.join(", ")}.`,
-          });
-        }
-        const step: Step = {
-          n: steps.length + 1,
-          ...GOLIVE_STEPS.map_control,
-          agent: agent.id,
-          title: `Map ${ref.id}${input.findings.length ? ` to ${input.findings.join(", ")}` : ""}`,
-          call: `map_control({ control: "${ref.id}" })`,
-          result:
-            `${ref.title.length > 160 ? `${ref.title.slice(0, 160)}…` : ref.title} ${input.why}`.slice(
-              0,
-              600,
-            ),
-          outcome: "info",
-          tags: [ref.id],
-          ms: 0,
-        };
-        steps.push(step);
-        pending.push(step);
-        mappings.push({ ...input, control: ref.id, step: step.n });
-        return Promise.resolve({ mapped: true, control: ref.id, step: step.n });
+/** Asks the compliance analyst for the matches, inside a phase. */
+export async function askForMatches(phase: Phase, input: MatchInput): Promise<ControlMapping[]> {
+  const findings = input.findings.filter((each) => each.status !== "false_positive");
+  const approved = input.proposals.filter((each) => each.status === "approved");
+  const { answer, by } = await phase.ask("compliance-analyst", "matching the controls", {
+    input: {
+      findings: findings.map(({ id, test, title, status, retest }) => ({
+        ...{ id, test, title, status },
+        retest: retest?.outcome ?? "not yet",
+        fits: TEST_CONTROLS[test] ?? [],
+      })),
+      changes: approved.map(({ id, finding, kind }) => ({ id, finding, kind })),
+      controls: {
+        table: CONTROLS.map(({ id, framework, title }) => ({ id, framework, title })),
+        everyReview: REVIEW_CONTROLS,
+        guardrails: GUARDRAIL_CONTROLS,
       },
-    }),
-    publish_controls: tool({
-      description: card.tools.publish_controls ?? "publish_controls",
-      inputSchema: z.object({}),
-      execute: (): Promise<{ published: boolean; error?: string; entries?: number }> => {
-        const left = unmapped();
-        if (left.length) {
-          return Promise.resolve({
-            published: false,
-            error: `Map these first: ${left.join(", ")}.`,
-          });
-        }
-        published = true;
-        return Promise.resolve({ published: true, entries: mappings.length });
-      },
-    }),
-  };
-
-  const flush = async (text: string) => {
-    const note = text.trim();
-    if (note) await opts.onEvent({ kind: "note", text: note.slice(0, 1000), agent });
-    const ready = pending;
-    pending = [];
-    for (const step of ready) await opts.onEvent({ kind: "step", step, agent });
-  };
-
-  const timeUp = AbortSignal.timeout(limits.maxMs);
-  const late = (): MappingOutcome => ({
-    status: "stopped",
-    reason: `The mapper took longer than ${String(limits.maxMs / 1000)} seconds.`,
-    tokens,
+    },
+    output: matchesSchema({ findings, approved: approved.map((each) => each.id) }),
   });
-  try {
-    const run = streamText({
-      model: opts.model,
-      instructions: card.prompt,
-      prompt: "Map the review's findings, fixes and guardrails to the checked control table.",
-      tools: onlyNamed(Object.keys(card.tools), tools),
-      stopWhen: [isStepCount(limits.maxSteps), () => published, () => tokens > limits.maxTokens],
-      maxOutputTokens: limits.maxOutputTokens,
-      abortSignal: opts.signal ? AbortSignal.any([opts.signal, timeUp]) : timeUp,
-      onStepEnd: async (step) => {
-        tokens += step.usage.totalTokens ?? 0;
-        await flush(step.text);
-      },
+  const mappings: ControlMapping[] = [];
+  for (const each of answer.mappings) {
+    const title = controlOf(each.control)?.title ?? "";
+    const step = await phase.record("map_control", by, {
+      title: `Match ${each.control}${each.findings.length ? ` to ${each.findings.join(", ")}` : ""}`,
+      result: `${title.length > 160 ? `${title.slice(0, 160)}…` : title} ${each.why}`,
+      tags: [each.control],
     });
-    let failure: unknown = null;
-    for await (const part of run.stream) {
-      if (part.type === "error") failure = part.error;
-    }
-    await flush("");
-    if (opts.signal?.aborted)
-      return { status: "stopped", reason: "Stopped from the desk.", tokens };
-    if (timeUp.aborted && !published) return late();
-    if (failure) throw failure instanceof Error ? failure : new Error("The model call failed.");
-  } catch (caught) {
-    await flush("").catch(() => undefined);
-    if (opts.signal?.aborted)
-      return { status: "stopped", reason: "Stopped from the desk.", tokens };
-    if (timeUp.aborted) return late();
-    return { status: "failed", reason: (caught as Error).message, tokens };
+    mappings.push({ ...each, step: step.n });
   }
-  if (!published && tokens > limits.maxTokens) {
-    return {
-      status: "stopped",
-      reason: `The mapper used its ${String(limits.maxTokens)} tokens.`,
-      tokens,
-    };
-  }
-  if (!published) {
-    const left = unmapped();
-    return {
-      status: "failed",
-      reason: left.length
-        ? `The mapper stopped before mapping ${left.join(", ")}.`
-        : "The mapper didn't publish its mapping.",
-      tokens,
-    };
-  }
-  return { status: "mapped", mappings, tokens };
+  return mappings;
 }
+
+export const matchControls = (
+  input: PhaseOptions & MatchInput,
+): Promise<PhaseOutcome<ControlMapping[]>> =>
+  runPhase(input, (phase) => askForMatches(phase, input));

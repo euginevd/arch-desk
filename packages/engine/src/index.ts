@@ -8,6 +8,7 @@ export * from "./outbound.ts";
 export * from "./prices.ts";
 export * from "./providers.ts";
 export * from "./repo.ts";
+export * from "./references/index.ts";
 export * from "./rules/index.ts";
 export * from "./run-agent.ts";
 export * from "./workflow.ts";

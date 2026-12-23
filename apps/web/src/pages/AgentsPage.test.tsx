@@ -28,6 +28,22 @@ describe("Agents", () => {
     expect(screen.queryByText(/Portfolio|Assurance/)).toBeNull();
   });
 
+  it("gives a team that's switched on its own picture, with its lead first", async () => {
+    const planners: AgentTeam = {
+      ...{ id: "portfolio", name: "Portfolio Team", does: "Plans", state: "on" },
+      agents: [
+        anAgent("lead-planner", "Lead planner", null),
+        anAgent("cost-planner", "Cost planner", null),
+      ],
+    };
+    open("agents", [...theTeams().slice(0, 2), planners]);
+    const design = await screen.findByRole("region", { name: "How a design is reviewed" });
+    const plan = screen.getByRole("region", { name: "How every system is planned" });
+    expect(within(plan).getAllByRole("link")).toHaveLength(2);
+    expect(plan).toHaveTextContent(/Asks for a plan.*Lead planner.*Cost planner/);
+    expect(within(design).queryByRole("link", { name: /planner/ })).toBeNull();
+  });
+
   it("opens one agent: what fell, every measure, its limits, and why each version was released", async () => {
     const { user } = open("agents/chief-architect");
     expect(await aside("Chief architect")).toHaveTextContent("Scored as version 1.0.9.");
@@ -61,7 +77,7 @@ describe("Agents", () => {
     expect(await row(/^Chief architect/)).toHaveTextContent("Passes");
     const domain = await row(/^Domain architect/);
     expect(domain).toHaveTextContent("85%17 of 20");
-    expect(domain).toHaveTextContent("Misses itFell since 1.0.0");
+    expect(domain).toHaveTextContent("Misses itScored as version 1.0.9Fell since 1.0.0");
     expect(await row(/^Security architect/)).toHaveTextContent("Not scored yet on A model.");
   });
 

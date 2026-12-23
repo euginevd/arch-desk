@@ -3,6 +3,7 @@ import { partLabels } from "./design-pack.ts";
 import type { Db } from "./db.ts";
 import { type Origin, ORIGIN_OF_RECORD, type OriginRow, toOrigin } from "./origin.ts";
 import { type Decision, type DecisionFilter, designs } from "./designs.ts";
+import { threatModels } from "./threat-models.ts";
 
 // The register of decisions: what to filter it by, the trail behind one record, and the signed
 // ones as a file for risk and audit (docs/experience.md 2.3).
@@ -173,7 +174,7 @@ export function register(db: Db) {
       if (!decision || (statuses && !statuses.includes(decision.record.status))) return null;
       const { record, reviewId, sentBack, revision, team, sha256, origin } = decision;
       const { designId, versions } = record;
-      const [at, edits, exceptions, others, audit, pack] = await Promise.all([
+      const [at, edits, exceptions, others, audit, pack, threatModel] = await Promise.all([
         store.version(orgId, designId, versions.design),
         store.edits(id),
         store.exceptions(orgId, { reviewId: reviewId ?? "" }),
@@ -184,6 +185,7 @@ export function register(db: Db) {
         }),
         store.auditOf(orgId, designId),
         store.pack(orgId, id),
+        threatModels(db).current(orgId, designId, versions.design),
       ]);
       return {
         id,
@@ -230,6 +232,15 @@ export function register(db: Db) {
           packSha256: pack?.sha256 ?? null,
         },
         sentBack,
+        /** `own` is true when it was written after the decision, so the pack doesn't have it. */
+        threatModel: threatModel && {
+          id: threatModel.id,
+          sha256: threatModel.sha256,
+          writtenBy: threatModel.writtenBy,
+          writtenAt: threatModel.writtenAt,
+          threats: threatModel.model.threats.length,
+          own: threatModel.decision === null && record.status !== "draft",
+        },
         replaces: record.replaces,
         replacedBy: record.replacedBy,
         exceptions,

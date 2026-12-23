@@ -10,6 +10,9 @@ export interface NavItem {
   href: string;
   /** A Lucide icon, or anything that takes the same props. */
   icon?: ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: "true" }>;
+  /** A small number beside the label. A screen reader hears what it counts too: "3 unread". */
+  count?: number;
+  counts?: string;
 }
 
 interface AppShellProps {
@@ -74,11 +77,21 @@ export function AppShell({
           {nav.length > 0 && (
             <nav className="topnav" ref={menu} aria-label={navLabel}>
               <ul>
-                {nav.map(({ id, label, href, icon: Icon }) => (
+                {nav.map(({ id, label, href, icon: Icon, count, counts }) => (
                   <li key={id}>
                     <a href={href} aria-current={id === current ? "page" : undefined}>
                       {Icon && <Icon size={16} strokeWidth={1.75} aria-hidden="true" />}
                       {label}
+                      {count !== undefined && (
+                        <>
+                          <span className="visually-hidden">
+                            , {count} {counts}
+                          </span>
+                          <span className="nav-count" aria-hidden="true">
+                            {count}
+                          </span>
+                        </>
+                      )}
                     </a>
                   </li>
                 ))}
