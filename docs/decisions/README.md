@@ -53,5 +53,6 @@ The owner agreed all of these on 22 and 23 December 2026. Smaller choices are ma
 | [0045](0045-build-no-cloud-desk.md) | Build no cloud desk |
 | [0046](0046-give-each-kind-of-person-a-portal.md) | Give each kind of person a portal |
 | [0047](0047-give-templates-versions.md) | Give templates versions |
-| [0048](0048-check-everything-before-the-ai-reads-it.md) | Check everything before the AI reads it |
-| [0049](0049-let-an-administrator-set-which-markings-go-to-the-ai.md) | Let an administrator set which markings go to the AI |
+| [0048](0048-build-comments-into-the-app.md) | Build comments into the app |
+| [0049](0049-check-everything-before-the-ai-reads-it.md) | Check everything before the AI reads it |
+| [0050](0050-let-an-administrator-set-which-markings-go-to-the-ai.md) | Let an administrator set which markings go to the AI |

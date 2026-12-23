@@ -12,3 +12,4 @@ export * from "./gate.ts";
 export * from "./markings.ts";
 export { checkFile } from "./file-safety.ts";
 export * from "./gate-score.ts";
+export * from "./place.ts";

@@ -53,7 +53,7 @@ All three are built. [Start](start.md) and [Backups](backups.md) say how to look
 
 - **Encryption:** designs and records are encrypted when stored and when sent. In Self-hosted, the organisation can use its own key.
 - **Logs:** they hold IDs, never the text of a design.
-- **Messages:** what an architect and a team write to each other is encrypted too, and never goes to a model. The audit log and the evidence pack say that a message was written, not what it said.
+- **Messages:** what an architect and a team write to each other is encrypted too, comments and the words they quote included, and never goes to a model. The audit log and the evidence pack say that a message was written, not what it said.
 - **Deletion:** the organisation sets how long uploaded designs are kept. Messages go after the same time, counted from the day each was written, but never while their design is being reviewed. The signed record stays, with a fingerprint of the design.
 
 ## 5. Higher rules

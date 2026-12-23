@@ -1,4 +1,4 @@
-# 0049. Let an administrator set which markings go to the AI
+# 0050. Let an administrator set which markings go to the AI
 
 **Status:** proposed, 23 December 2026
 

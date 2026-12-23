@@ -187,6 +187,12 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     `Deleted the text of design ${text(d.design)}, version ${text(d.version)}, after ${count(d.days, "day")}`,
   "design.message": (d) =>
     `Wrote a message on design ${text(d.design)}${d.finding ? ` about finding ${text(d.finding)}` : ""}`,
+  "design.comment": (d) => `Commented on design ${text(d.design)}, version ${text(d.version)}`,
+  "design.comment-reply": (d) => `Replied to a comment on design ${text(d.design)}`,
+  "design.comment-resolved": (d) => `Resolved a comment on design ${text(d.design)}`,
+  "design.comment-reopened": (d) => `Opened a comment on design ${text(d.design)} again`,
+  "design.comments-deleted": (d) =>
+    `Deleted ${count(d.comments, "comment")} on design ${text(d.design)}, after ${count(d.days, "day")}`,
   "design.messages-deleted": (d) =>
     `Deleted ${count(d.messages, "message")} on design ${text(d.design)}, after ${count(d.days, "day")}`,
   "review.load": (d) =>

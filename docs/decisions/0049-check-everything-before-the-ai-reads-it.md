@@ -1,4 +1,4 @@
-# 0048. Check everything before the AI reads it
+# 0049. Check everything before the AI reads it
 
 **Status:** agreed, 23 December 2026. The details below are *proposed*
 

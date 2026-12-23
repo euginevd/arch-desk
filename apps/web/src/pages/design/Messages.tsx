@@ -16,8 +16,10 @@ import { AgentIcon } from "../../components/AgentIcon";
 import { href } from "../../route";
 import { useChange, useLoaded } from "../../use-loaded";
 import { usePoll } from "../../use-poll";
+import { Comment } from "./Comment";
 import { Markdown } from "./Markdown";
 import { ASKED } from "./Questions";
+import { useComments } from "./use-comments";
 import { agentLabel, at, type May } from "./words";
 
 /** Someone may answer while the page is open. */
@@ -139,6 +141,7 @@ export function Messages(props: MessagesProps) {
   const loadWrote = useCallback(() => api.messages(page.id), [api, page.id]);
   const { data: wrote, error, reload } = useLoaded(loadWrote);
   usePoll(reload, wrote !== null, EVERY_MS);
+  const comments = useComments(api, page, onRead);
 
   // Seeing them here is reading them.
   const last = wrote?.some((each) => each.unread) ? wrote.at(-1)?.id : undefined;
@@ -147,12 +150,16 @@ export function Messages(props: MessagesProps) {
   }, [api, page.id, last, onRead]);
   // One that came in while this was open isn't in the tab's count yet.
   const count = wrote?.length;
+  const notes = comments.list?.reduce((n, each) => n + each.notes.length, 0);
   useEffect(() => {
-    if (count !== undefined && count !== page.messages) onStale().catch(() => undefined);
-  }, [count, page.messages, onStale]);
+    const stale =
+      (count !== undefined && count !== page.messages) ||
+      (notes !== undefined && notes !== page.comments);
+    if (stale) onStale().catch(() => undefined);
+  }, [count, notes, page.messages, page.comments, onStale]);
 
   const named = useRef<HTMLLIElement>(null);
-  const ready = wrote !== null && questions.data !== null;
+  const ready = wrote !== null && questions.data !== null && comments.list !== null;
   useEffect(() => {
     if (!ready) return;
     named.current?.scrollIntoView({ block: "center" });
@@ -178,9 +185,42 @@ export function Messages(props: MessagesProps) {
       const finding = page.review?.findings.find((one) => one.id === id);
       return finding ? each.flatMap((one) => asked(finding, one, onOpen)) : [];
     }),
+    // A comment and its replies stay together, where the last of them was written.
+    ...(comments.list ?? []).map((each): Said => {
+      const first = each.notes[0];
+      return {
+        key: each.id,
+        at: each.notes.at(-1)?.at ?? "",
+        who: first?.mine ? "You" : (first?.by ?? ""),
+        ...(first && { face: first.by }),
+        does: "commented on the design",
+        words: null,
+        about: (
+          <Comment
+            comment={each}
+            comments={comments}
+            canWrite={may.write}
+            link={
+              each.place?.section && (
+                <a
+                  className="small"
+                  href={
+                    page.shown === page.version
+                      ? href(base, page.id, "comments", each.id)
+                      : href(base, page.id, String(page.shown), "comments", each.id)
+                  }
+                >
+                  See it in the design
+                </a>
+              )
+            }
+          />
+        ),
+      };
+    }),
     ...done(page, onOpen),
   ].sort((a, b) => a.at.localeCompare(b.at));
-  const problem = error ?? questions.error;
+  const problem = error ?? questions.error ?? comments.error;
   return (
     <>
       {problem && <ErrorNotice>{problem}</ErrorNotice>}

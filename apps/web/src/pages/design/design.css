@@ -549,7 +549,8 @@
   font-size: var(--text-h3);
 }
 
-.beside {
+.beside,
+.design-margin {
   grid-column: 2;
   align-self: start;
 }
@@ -1130,7 +1131,8 @@
     gap: 10px;
   }
 
-  .beside {
+  .beside,
+  .design-margin {
     grid-column: 1;
   }
 }

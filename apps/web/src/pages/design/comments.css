@@ -1,0 +1,166 @@
+/* Comments on exact words in a design. The browser paints the marks, so the words stay as they are. */
+
+::highlight(comment) {
+  background-color: var(--warn-tint);
+  text-decoration: underline var(--warn) 1px;
+}
+
+::highlight(comment-open),
+::highlight(comment-starting) {
+  background-color: var(--warn-edge);
+  text-decoration: underline var(--warn) 2px;
+}
+
+.design-text {
+  position: relative;
+}
+
+.design-margin {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.comment-start {
+  position: absolute;
+  z-index: 2;
+  background: var(--bg);
+  box-shadow: 0 6px 18px rgb(16 23 22 / 14%);
+}
+
+/* On the whole section: there when the pointer or the keyboard is in it. */
+.design-part {
+  position: relative;
+}
+
+.comment-section {
+  position: absolute;
+  top: 8px;
+  right: 254px;
+  opacity: 0;
+}
+
+.design-part:hover .comment-section,
+.comment-section:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .comment-section {
+    opacity: 1;
+  }
+}
+
+.comment {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--bg);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.comment-open {
+  border-color: var(--warn);
+}
+
+.comment-done {
+  background: var(--bg-work);
+}
+
+.comment-on {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  width: 100%;
+  padding: 0 0 0 9px;
+  border: 0;
+  border-left: 3px solid var(--warn-edge);
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  text-align: left;
+}
+
+button.comment-on {
+  cursor: pointer;
+}
+
+button.comment-on:hover {
+  color: var(--ink);
+}
+
+.comment-moved {
+  color: var(--warn);
+}
+
+.comment-notes {
+  display: grid;
+  gap: 10px;
+}
+
+.comment-notes > li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.comment-notes .avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 9.5px;
+}
+
+.comment-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 7px;
+}
+
+.comment-by time,
+.comment-resolved {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.comment-new {
+  color: var(--info);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+.comment-words {
+  white-space: pre-line;
+}
+
+.comment-write {
+  display: grid;
+  gap: 8px;
+}
+
+.comment-acts {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.comments-resolved {
+  margin: -6px 0 12px;
+}
+
+/* In the messages, where there's more room. */
+.said .comment {
+  max-width: 76ch;
+  margin-top: 8px;
+}
+
+@media (max-width: 1240px) {
+  .comment-section {
+    right: 0;
+  }
+}

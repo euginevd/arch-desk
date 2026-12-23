@@ -75,7 +75,7 @@ describe("a named architect's Home", () => {
     const words = `Is that enough for a condition? ${"We can change it. ".repeat(20)}`;
     const message = {
       ...{ id: "m-2", design: { id: "D-0006", name: "Claim photo reader" }, team: "Claims" },
-      ...{ by: "Sam Rivera", words, finding: "F-01", at: new Date().toISOString() },
+      ...{ by: "Sam Rivera", words, finding: "F-01", comment: null, at: new Date().toISOString() },
     };
     open(ALEX, {
       namedArchitect: {

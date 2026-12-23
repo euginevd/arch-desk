@@ -188,6 +188,8 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
          (SELECT count(*) FROM finding_questions q
             JOIN design_reviews r ON r.id = q.review_id WHERE r.design_id = $2),
          (SELECT count(*) FROM design_messages WHERE design_id = $2),
+         (SELECT count(*) FROM comment_notes n
+            JOIN design_comments c ON c.id = n.comment_id WHERE c.design_id = $2),
          (SELECT count(*) FROM design_exceptions WHERE design_id = $2),
          (SELECT jsonb_agg(jsonb_build_array(t.id, t.status, t.decision_id, j.status) ORDER BY t.id)
             FROM threat_models t LEFT JOIN jobs j ON j.kind = $3 AND j.ref = t.id
@@ -392,9 +394,11 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
         engineStatus(db),
         own.review && waitingFor(db, { kind: DESIGN_REVIEW, ref: own.review.id }),
         terms.stop(orgId),
-        db.query<{ n: number }>(
-          "SELECT count(*)::int AS n FROM design_messages WHERE design_id = $1",
-          [id],
+        db.query<{ n: number; comments: number }>(
+          `SELECT (SELECT count(*) FROM design_messages WHERE design_id = $1)::int AS n,
+                  (SELECT count(*) FROM comment_notes n JOIN design_comments c ON c.id = n.comment_id
+                    WHERE c.design_id = $1 AND c.version <= $2)::int AS comments`,
+          [id, at.version],
         ),
       ]);
       const notices = architect ? await noticesOf(id, at.version, at.text) : null;
@@ -429,6 +433,8 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
         versions,
         /** How many messages people wrote on it. The words have their own route (conversation.ts). */
         messages: wrote.rows[0]?.n ?? 0,
+        /** How many comments and replies there are up to the version shown (comments.ts). */
+        comments: wrote.rows[0]?.comments ?? 0,
         /** Why the agents haven't started, when that isn't up to them. */
         waiting:
           !review && !at.missing.length
