@@ -16,6 +16,7 @@ import { csvCell } from "./register.ts";
 import { testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 import { engine, past, workApp } from "./testing-work.ts";
+import { TODAY } from "./today.ts";
 
 const ORG = "health-assist";
 let db: Db;
@@ -78,7 +79,7 @@ const accept = (decision: string, finding = "F-01") =>
 const endException = (id: string, days: number) =>
   db.exec(`ALTER TABLE design_exceptions DISABLE TRIGGER design_exceptions_only_added;
     UPDATE design_exceptions SET accepted_at = now() - interval '90 days',
-           ends_on = current_date + ${String(days)} WHERE id = '${id}';
+           ends_on = ${TODAY} + ${String(days)} WHERE id = '${id}';
     ALTER TABLE design_exceptions ENABLE TRIGGER design_exceptions_only_added;`);
 
 describe("the board", () => {

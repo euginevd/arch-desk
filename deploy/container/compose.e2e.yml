@@ -2,5 +2,8 @@
 # (scripts/e2e/docker.ts) and a web app run with vite both call it there.
 services:
   web:
+    # Made-up designs, for these checks only.
+    environment:
+      SEED_DEMO: "true"
     ports:
       - "127.0.0.1:8100:8100"
