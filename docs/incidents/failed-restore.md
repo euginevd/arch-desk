@@ -11,7 +11,7 @@ A backup won't go back, and you need it to. Nothing here changes the backup, so 
 
 | It says | It means | Do this |
 | --- | --- | --- |
-| There's no backup called… | The name's wrong, or it's looking in another folder | Run `docker compose run --rm backup list`. Check `BACKUP_DIR` |
+| There's no backup called… | The name's wrong, or it's looking in another folder | Run `docker compose exec db backup list`. Check `BACKUP_DIR` |
 | It was made with another BACKUP_KEY, or someone changed it | The key in `.env` isn't the one that locked it | Try the key in your password manager. If it's right, treat it as [a break-in](leak-or-break-in.md) |
 | It's damaged | The file changed after it was made, such as a bad disk or a copy that stopped early | Copy it again from where it came from, or use the one before |
 | This database isn't empty | There's something here already | Follow [On this computer](../backups.md#4-restore-one), which empties it first |
@@ -28,8 +28,8 @@ If it restores but **the server won't start**:
 Test each one, newest first, until one passes. This doesn't touch the real database:
 
 ```sh
-docker compose run --rm backup list
-docker compose run --rm backup test NAME
+docker compose exec db backup list
+docker compose exec db backup test NAME
 ```
 
 Restore the first that passes. Everything after it is lost, so write down the time it was made.
@@ -37,11 +37,11 @@ Restore the first that passes. Everything after it is lost, so write down the ti
 ## 4. If none of them open
 
 - Look for a copy: another disk, a synced folder or another computer that ran arch-desk.
-- If the old database still starts, make a new backup of it: `docker compose run --rm backup now`
+- If the old database still starts, make a new backup of it: `docker compose exec db backup now`
 - Evidence packs people downloaded still count. Each one has its fingerprint, so a signed decision can be shown even when its record is gone.
 
 ## 5. Afterwards
 
 1. Tell the architects what was lost, and which decisions need signing again.
-2. Find out why nobody knew. The daily test should have caught it, so check `docker compose logs backup` and who sees it when that container is unhealthy.
+2. Find out why nobody knew. The daily test should have caught it, so check `docker compose logs db` and who looks at the last backup on the Admin portal's Home.
 3. Do the [three-monthly restore](../backups.md#5-every-three-months) this week.

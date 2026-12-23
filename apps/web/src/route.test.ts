@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { href, leaveOldAddress, parseRoute } from "./route";
+import { href, parseRoute } from "./route";
 import { day, when } from "./when";
 
 describe("addresses", () => {
@@ -15,19 +15,6 @@ describe("addresses", () => {
     expect(parseRoute("#/settings/audit")).toEqual({ page: "audit", path: [] });
     expect(parseRoute("#/settings/rules")).toEqual({ page: "connections", path: [] });
     expect(href("designs", "a/b")).toBe("#/designs/a%2Fb");
-  });
-
-  it.each([
-    ["/desk#/reviews/r-1", "/"],
-    ["/app", "/"],
-    ["/desk/customers", "/"],
-    ["/desk#/enrol/abc", "/#/enrol/abc"],
-    ["/#/designs", "/#/designs"],
-    ["/apple#/designs", "/apple#/designs"],
-  ])("sends %s to %s", (from, to) => {
-    window.history.replaceState(null, "", from);
-    leaveOldAddress();
-    expect(window.location.pathname + window.location.hash).toBe(to);
   });
 });
 

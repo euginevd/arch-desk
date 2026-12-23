@@ -13,13 +13,16 @@ const sharedFiles: Plugin = {
   name: "shared-files",
   configureServer(server) {
     server.middlewares.use((request, _response, next) => {
-      if (request.url?.startsWith(SHARED)) request.url = `/@fs${repo}${request.url}`;
+      const [, asked] = request.url?.split(/^\/app(?=\/packages\/)/) ?? [];
+      if (asked?.startsWith(SHARED)) request.url = `/app/@fs${repo}${asked}`;
       next();
     });
   },
 };
 
 export default defineConfig({
+  // The project page is at the top of the site (apps/home), and the portals are behind it.
+  base: "/app/",
   plugins: [react(), sharedFiles],
   // Served as source, so an edit to it reloads like the app's own code.
   optimizeDeps: { exclude: ["@arch-desk/ui"] },

@@ -59,3 +59,4 @@ The owner agreed all of these on 22 and 23 December 2026. Smaller choices are ma
 | [0051](0051-search-designs-in-memory.md) | Search designs in memory |
 | [0052](0052-keep-one-source-for-each-design.md) | Keep one source for each design |
 | [0053](0053-redraw-pictures-as-text.md) | Redraw pictures as text |
+| [0054](0054-run-three-containers.md) | Run three containers: web, app and db |

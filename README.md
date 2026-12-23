@@ -301,11 +301,11 @@ cp .env.example .env
 npm start
 ```
 
-Open the project page on http://localhost:5172 and pick a portal, or go straight to one. There's no password:
+Open the project page on http://localhost:5173 and pick a portal, or go straight to one. There's no password:
 
-- **Requester:** http://localhost:5173/#/requester, then **Continue as Sam**
-- **Architect:** http://localhost:5173/#/home, then **Continue as Alex**
-- **Admin:** http://localhost:5173/#/overview, then **Continue as Jordan**
+- **Requester:** http://localhost:5173/app/#/requester, then **Continue as Sam**
+- **Architect:** http://localhost:5173/app/#/home, then **Continue as Alex**
+- **Admin:** http://localhost:5173/app/#/overview, then **Continue as Jordan**
 
 The menu under your name changes to someone else, or to Casey, who has every role. There's nothing to fill in: arch-desk makes its own keys on the first start.
 
@@ -315,7 +315,7 @@ To try the whole path with no key and no cost, set `PRACTICE_ANSWERS=true`. Simp
 
 For a real install, set `DEMO` to nothing and make the first passkey, as below. To use a full set of rules, sign in as the administrator and connect a rules repo under Standards, Connection, such as `euginevd/reef-architecture`.
 
-To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as an architect and open http://localhost:5173/#/testing, which isn't on the menu yet. Then connect the system's sources under Systems:
+To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as an architect and open http://localhost:5173/app/#/testing, which isn't on the menu yet. Then connect the system's sources under Systems:
 
 - **A GitHub repository**, read through a GitHub App installed on that one repository. Set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY`.
 - **A test endpoint**, optional. It's sealed with `ENDPOINT_KEY`, and the architect approves it before it can be tested. Without one, the review is a design review of the AI system and Test shows "Not tested".
@@ -353,7 +353,7 @@ To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add
 The architect signs in with a passkey: Face ID, Touch ID, Windows Hello or a security key. The app keeps only each passkey's public key. The first one comes from a one-time link that only someone with a shell on the server can make:
 
 ```sh
-docker compose exec api node src/enrol.ts --email you@example.com --name "Your Name"
+docker compose exec web node src/enrol.ts --email you@example.com --name "Your Name"
 ```
 
 The link works once, for 24 hours. After that, add a passkey for each other device under **Your passkeys**, in the menu under your name. Adding or removing one needs a sign-in from the last 10 minutes, and the app never removes your last one.
@@ -399,7 +399,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 
 | Folder or document | What it holds |
 | --- | --- |
-| [`apps/api/`](apps/api/) | The server: sign-in, reviews and records, with the numbered database changes |
+| [`apps/api/`](apps/api/) | The server, and the pages it serves: sign-in, reviews and records, with the numbered database changes |
 | [`apps/worker/`](apps/worker/) | The review engine's own container. It takes reviews from the queue and runs them side by side |
 | [`apps/web/`](apps/web/) | The web app |
 | [`apps/home/`](apps/home/) | The project page |
@@ -411,7 +411,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | [`skills/`](skills/) | The same review, packaged for three coding agents |
 | [`evals/`](evals/) | What the agents are tested on: made-up designs with known problems, and the made-up rules they're judged against |
 | [`examples/`](examples/) | Designs from Reef's own solutions, and how their reviews went |
-| [`deploy/container/`](deploy/container/) | Runs everything on one machine with Docker |
+| [`deploy/container/`](deploy/container/) | Runs everything on one machine with Docker, in three containers: web, app and db |
 | [`scripts/`](scripts/) | Reviews from the command line, the full runs and the README counts |
 | [Docs map](docs/README.md) | Every page by type |
 | [Context](docs/context.md), [architecture](docs/architecture.md) and [experience](docs/experience.md) | The design of the finished app |

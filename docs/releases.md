@@ -79,8 +79,8 @@ Support covers the newest two versions.
 Each image is signed by that workflow, and carries a list of what's in it and how it was built. With `cosign` installed:
 
 ```sh
-cosign verify ghcr.io/euginevd/arch-desk-api:0.1.0 \
+cosign verify ghcr.io/euginevd/arch-desk-web:0.1.0 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --certificate-identity-regexp '^https://github.com/euginevd/arch-desk/\.github/workflows/publish\.yml@refs/'
-docker buildx imagetools inspect ghcr.io/euginevd/arch-desk-api:0.1.0 --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/euginevd/arch-desk-web:0.1.0 --format '{{ json .SBOM }}'
 ```

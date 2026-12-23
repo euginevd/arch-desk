@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-// Every page's address is after the #: #/designs/<id>. The server only ever sees "/".
+// Every page's address is after the #: #/designs/<id>. The server only ever sees
+// "/app/".
 
 export interface Route {
   /** The first part: which page. */
@@ -44,13 +45,3 @@ const listen = (changed: () => void) => {
 };
 export const useRoute = (): Route =>
   parseRoute(useSyncExternalStore(listen, () => window.location.hash));
-
-/**
- * There used to be a side for customers at /app and one for the architect at /desk. An old
- * bookmark opens Home. A one-time link still works.
- */
-export function leaveOldAddress(): void {
-  const { pathname, hash } = window.location;
-  if (!/^\/(app|desk)(\/|$)/.test(pathname)) return;
-  window.history.replaceState(null, "", `/${hash.startsWith("#/enrol/") ? hash : ""}`);
-}
