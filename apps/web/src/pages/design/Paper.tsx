@@ -29,10 +29,12 @@ export function Paper({ page, id, name, result, reasons, conditions }: PaperProp
       <h2>{page.name}</h2>
       <p className="paper-result">
         {back
-          ? "Sent back for a new version"
-          : conditions.length
-            ? `Approved with ${inWords(conditions.length, "condition")}`
-            : "Approved"}
+          ? "Changes requested, for a revised design"
+          : result === "reject"
+            ? "Rejected"
+            : conditions.length
+              ? `Approved with ${inWords(conditions.length, "condition")}`
+              : "Approved"}
       </p>
       <dl>
         <dt>{back ? "What has to change" : "Why"}</dt>
@@ -57,7 +59,7 @@ export function Paper({ page, id, name, result, reasons, conditions }: PaperProp
             </dd>
           </>
         )}
-        {!back && accepted.length > 0 && (
+        {!back && result !== "reject" && accepted.length > 0 && (
           <>
             <dt>Risk accepted</dt>
             {accepted.map((each) => (

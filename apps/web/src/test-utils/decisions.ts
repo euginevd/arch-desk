@@ -58,6 +58,8 @@ export const anException = (over: Partial<Exception> = {}): Exception => ({
   state: "ending",
   daysLeft: 12,
   fixAsked: null,
+  riskOwner: null,
+  closed: null,
   ...over,
 });
 
@@ -73,6 +75,8 @@ export const aCondition = (over: Partial<ConditionRow> = {}): ConditionRow => ({
   state: "later",
   daysLeft: 18,
   done: null,
+  accountable: null,
+  evidence: [],
   ...over,
 });
 
@@ -152,7 +156,7 @@ export const fakeDecisions = (over: Partial<DecisionsApi> = {}) => ({
   ),
   filters: vi.fn<DecisionsApi["filters"]>(() =>
     Promise.resolve({
-      counts: { all: 4, draft: 1, "sent-back": 1, signed: 1, superseded: 1 },
+      counts: { all: 4, draft: 1, "sent-back": 1, signed: 1, superseded: 1, rejected: 0 },
       systems: [{ id: "D-0001", name: "Policy search" }],
       teams: [{ id: "architecture", name: "Architecture Team" }],
       projectTeams: [CLAIMS],
@@ -162,6 +166,19 @@ export const fakeDecisions = (over: Partial<DecisionsApi> = {}) => ({
   ),
   exceptions: vi.fn<DecisionsApi["exceptions"]>(() => Promise.resolve([anException()])),
   conditions: vi.fn<DecisionsApi["conditions"]>(() => Promise.resolve([aCondition()])),
+  conditionsOf: vi.fn<DecisionsApi["conditionsOf"]>(() => Promise.resolve([aCondition()])),
+  owners: vi.fn<DecisionsApi["owners"]>(() =>
+    Promise.resolve([
+      { ...ALEX, teams: [] },
+      { ...PRIYA, teams: [] },
+      { id: "p-tom", name: "Sam Rivera", teams: ["Claims"] },
+    ]),
+  ),
+  ownCondition: vi.fn<DecisionsApi["ownCondition"]>(() => Promise.resolve()),
+  giveEvidence: vi.fn<DecisionsApi["giveEvidence"]>(() => Promise.resolve()),
+  askForMore: vi.fn<DecisionsApi["askForMore"]>(() => Promise.resolve()),
+  ownException: vi.fn<DecisionsApi["ownException"]>(() => Promise.resolve()),
+  closeException: vi.fn<DecisionsApi["closeException"]>(() => Promise.resolve()),
   conditionDone: vi.fn<DecisionsApi["conditionDone"]>(() => Promise.resolve()),
   trail: vi.fn<DecisionsApi["trail"]>(() => Promise.resolve(aTrail())),
   askForFix: vi.fn<DecisionsApi["askForFix"]>(() => Promise.resolve()),

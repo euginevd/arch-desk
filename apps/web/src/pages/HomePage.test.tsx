@@ -137,7 +137,7 @@ describe("a named architect's Home", () => {
     const draft = toSign().draft && { ...toSign().draft, recommended: said };
     open(ALEX, { namedArchitect: work({ toSign: [toSign({ draft } as Partial<ToSign>)] }) });
     const next = await screen.findByRole("region", { name: "Priority review" });
-    expect(next).toHaveTextContent("Noah Williams recommends sending it back");
+    expect(next).toHaveTextContent("Noah Williams recommends requesting changes");
     cleanup();
     open(someone("reviewer"), { namedArchitect: work({ toSign: [toSign()] }) });
     const first = await screen.findByRole("region", { name: "Priority review" });

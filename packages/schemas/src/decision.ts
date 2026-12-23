@@ -55,7 +55,7 @@ type Signable = {
 
 /** What must be true of a signed record, whoever writes it. */
 function signedRules(r: Signable, c: z.RefinementCtx) {
-  const signed = r.status === "signed" || r.status === "superseded";
+  const signed = ["signed", "superseded", "rejected"].includes(r.status);
   const say = (path: string, message: string) => {
     c.addIssue({ code: "custom", path: [path], message });
   };
@@ -65,21 +65,28 @@ function signedRules(r: Signable, c: z.RefinementCtx) {
     say("replacedBy", "Name the record that replaced it");
   if (signed && r.openPoints.some((p) => p.kind === "gap"))
     say("openPoints", "A review with a gap can't be signed");
-  // A no-go keeps the system out, so it can be signed with a high finding open.
+  // A no-go or a rejection keeps it out, so it can be signed with a high finding open.
   if (
     signed &&
     r.result !== "no-go" &&
+    r.result !== "reject" &&
     r.findings.some((f) => f.level === "high" && f.status === "open")
   )
     say("findings", "A high finding is still open");
 }
 
-export const DESIGN_RESULTS = ["approve", "approve-with-conditions", "send-back"] as const;
+export const DESIGN_RESULTS = [
+  "approve",
+  "approve-with-conditions",
+  "send-back",
+  "reject",
+] as const;
 export type DesignResult = (typeof DESIGN_RESULTS)[number];
 export const DESIGN_RESULT_LABEL: Record<DesignResult, string> = {
   approve: "Approve",
   "approve-with-conditions": "Approve with conditions",
   "send-back": "Send back",
+  reject: "Reject",
 };
 
 /** The decision on one version of a design (docs/architects.md 4). */
@@ -124,6 +131,12 @@ export const DecisionRecordSchema = z
         code: "custom",
         path: ["result"],
         message: "A design that's sent back isn't signed",
+      });
+    if ((r.status === "rejected") !== (r.result === "reject"))
+      c.addIssue({
+        code: "custom",
+        path: ["result"],
+        message: "Only a person rejects a design, and a rejected one says so",
       });
   });
 export type DecisionRecord = z.infer<typeof DecisionRecordSchema>;

@@ -30,9 +30,10 @@ export const PART: Record<DesignPart, string> = {
   systems: "systems",
 };
 export const RESULT = {
-  approve: "Sign",
-  "approve-with-conditions": "Sign with conditions",
-  "send-back": "Send back",
+  approve: "Approve",
+  "approve-with-conditions": "Approve with conditions",
+  "send-back": "Request changes",
+  reject: "Reject",
 } as const;
 
 export interface May {
@@ -72,7 +73,12 @@ export function mayDo(page: ReviewedDesign, me: Me): May {
     latest,
     own,
     newVersion:
-      latest && own && can("designs.submit") && !(status && ["queued", "running"].includes(status)),
+      latest &&
+      own &&
+      can("designs.submit") &&
+      !(status && ["queued", "running"].includes(status)) &&
+      // A rejected design is finished, unless an earlier version of it is still approved.
+      (status !== "rejected" || page.versions.some((each) => each.decision?.status === "signed")),
     claim: latest && own && can("findings.claim-fixed"),
     carryOn:
       latest &&
@@ -138,16 +144,22 @@ export function headline(page: ReviewedDesign, may: May): Headline {
     case "sent-back":
       return {
         by: "Named architect",
-        title: may.own ? "Sent back to you." : "Sent back to the project team.",
+        title: may.own ? "Changes requested." : "Changes requested from the project team.",
         reason: decision?.decided?.reasons ?? "A new version starts again at intake.",
+      };
+    case "rejected":
+      return {
+        by: "Named architect",
+        title: "Rejected. It isn't going ahead.",
+        reason: decision?.decided?.reasons ?? "",
       };
     case "signed":
       return {
         by: "Named architect",
         title:
           decision?.status === "superseded"
-            ? "Signed, then replaced by a later decision."
-            : `Signed${decision?.says?.conditions.length ? `, with ${inWords(decision.says.conditions.length, "condition")}` : ""}. The team can build it.`,
+            ? "Approved, then superseded by a later decision."
+            : `Approved${decision?.says?.conditions.length ? `, with ${inWords(decision.says.conditions.length, "condition")}` : ""}. The team can build it.`,
         reason: decision?.decided?.reasons ?? "",
       };
     case "drafted": {
@@ -156,14 +168,15 @@ export function headline(page: ReviewedDesign, may: May): Headline {
         return {
           by: chief,
           title: "The draft is with a named architect.",
-          reason: `The agents have finished, with ${plural(open, "open finding")}. You'll see the decision here once it's signed or sent back.`,
+          reason: `The agents have finished, with ${plural(open, "open finding")}. You'll see the decision here once a named architect has decided.`,
         };
       }
       const conditions = says.conditions.length;
       const title = {
-        approve: "Sign it.",
-        "approve-with-conditions": `Sign it, with ${inWords(conditions, "condition")}.`,
-        "send-back": "Send it back.",
+        approve: "Approve it.",
+        "approve-with-conditions": `Approve it, with ${inWords(conditions, "condition")}.`,
+        "send-back": "Request changes.",
+        reject: "Reject it.",
       }[says.result];
       return { by: chief, title, reason: says.summary };
     }
@@ -197,6 +210,7 @@ export function next(page: ReviewedDesign, may: May): string {
     decision: signer,
     changes: team,
     signed: "Nobody",
+    rejected: "Nobody",
   }[page.status.key];
 }
 

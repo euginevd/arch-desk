@@ -65,7 +65,7 @@ export async function opensDesign(
   return reviews(worker) || worker.teams.some((own) => own.id === team);
 }
 
-export const SIGNED: readonly RecordStatus[] = ["signed", "superseded"];
+export const SIGNED: readonly RecordStatus[] = ["signed", "superseded", "rejected"];
 /** The decisions this person may read, or undefined for all. Drafts are for reviewers and architects. */
 export const decisionsSeen = (worker: Worker): readonly RecordStatus[] | undefined =>
   reviews(worker) ? undefined : SIGNED;

@@ -92,12 +92,16 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
         <ExceptionDrawer
           api={api}
           exception={open}
-          can={{ ask: can("exceptions.ask-fix"), extend: can("findings.accept") }}
+          can={{
+            ask: can("exceptions.ask-fix"),
+            extend: can("findings.accept"),
+            close: can("exceptions.close"),
+          }}
           onClose={() => {
             go("decisions");
           }}
-          onChanged={(what) => {
-            go("decisions");
+          onChanged={(what, stay) => {
+            if (!stay) go("decisions");
             setSays(what);
             refresh();
           }}

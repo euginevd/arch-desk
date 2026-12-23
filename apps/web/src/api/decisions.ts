@@ -5,9 +5,9 @@ import { at, type Call } from "./client";
 const Named = z.object({ id: z.string(), name: z.string() });
 export type Named = z.infer<typeof Named>;
 const Level = z.enum(["high", "medium", "low"]);
-export const Status = z.enum(["draft", "sent-back", "signed", "superseded"]);
+export const Status = z.enum(["draft", "sent-back", "signed", "superseded", "rejected"]);
 export type RecordStatus = z.infer<typeof Status>;
-export const Result = z.enum(["approve", "approve-with-conditions", "send-back"]);
+export const Result = z.enum(["approve", "approve-with-conditions", "send-back", "reject"]);
 export type DesignResult = z.infer<typeof Result>;
 
 /** Set when a review was made in a coding agent. The server words it, so every page says the same. */
@@ -55,6 +55,7 @@ const ExceptionSchema = z.object({
   title: z.string(),
   level: Level,
   reason: z.string(),
+  /** Who approved it. Someone else answers for the risk. */
   acceptedBy: Named,
   acceptedAt: z.string(),
   endsOn: z.string(),
@@ -62,8 +63,27 @@ const ExceptionSchema = z.object({
   state: z.enum(["current", "ending", "ended", "closed"]),
   daysLeft: z.number(),
   fixAsked: z.object({ by: z.string(), at: z.string(), note: z.string().nullable() }).nullable(),
+  /** Who answers for the risk while it stands. null until someone is named. */
+  riskOwner: Named.nullable(),
+  /** Who closed it because the gap is gone, and why. */
+  closed: z.object({ by: z.string(), at: z.string(), reason: z.string() }).nullable(),
 });
 export type Exception = z.infer<typeof ExceptionSchema>;
+
+const SaidSchema = z.object({
+  /** The team's evidence, or an architect saying it isn't enough yet. */
+  kind: z.enum(["evidence", "more"]),
+  by: z.string(),
+  at: z.string(),
+  note: z.string(),
+  /** Where the evidence is kept. */
+  reference: z.string().nullable(),
+});
+export type ConditionSaid = z.infer<typeof SaidSchema>;
+
+/** Someone who can be named as an owner. */
+const CandidateSchema = Named.extend({ teams: z.array(z.string()) });
+export type Candidate = z.infer<typeof CandidateSchema>;
 
 /** A condition of a decision that still stands, and how it's going. */
 export const ConditionSchema = z.object({
@@ -71,7 +91,12 @@ export const ConditionSchema = z.object({
   /** Counted from 1, in the order the record has them. */
   n: z.number(),
   text: z.string(),
+  /** As the record has it, which can be a role such as "Project lead". */
   owner: z.string(),
+  /** The person who answers for it being met. null until someone is named. */
+  accountable: Named.nullable(),
+  /** What's been said since, oldest first. */
+  evidence: z.array(SaidSchema),
   dueOn: z.string(),
   design: Named,
   team: z.string(),
@@ -213,7 +238,30 @@ export function createDecisions(call: Call) {
     trail: async (id: string) => TrailSchema.parse(await call(at("/decisions", id, "trail"))),
 
     conditions: async () => z.array(ConditionSchema).parse(await call("/conditions")),
-    /** Says a condition was met, and what showed it. */
+    /** The conditions of one design's decision, for its own page. */
+    conditionsOf: async (design: string) =>
+      z.array(ConditionSchema).parse(await call(at("/designs", design, "conditions"))),
+    owners: async () => z.array(CandidateSchema).parse(await call("/owners")),
+    ownCondition: async (id: string, n: number, person: string) => {
+      await call(at("/decisions", id, "conditions", String(n), "owner"), {
+        method: "PUT",
+        json: { person },
+      });
+    },
+    /** The project team gives what shows it was done. An architect confirms it. */
+    giveEvidence: async (id: string, n: number, given: { note: string; reference?: string }) => {
+      await call(at("/decisions", id, "conditions", String(n), "evidence"), {
+        method: "POST",
+        json: given,
+      });
+    },
+    askForMore: async (id: string, n: number, note: string) => {
+      await call(at("/decisions", id, "conditions", String(n), "ask-more"), {
+        method: "POST",
+        json: { note },
+      });
+    },
+    /** Confirms a condition was met, and what the evidence showed. */
     conditionDone: async (id: string, n: number, proof: string) => {
       await call(at("/decisions", id, "conditions", String(n), "done"), {
         method: "POST",
@@ -226,6 +274,12 @@ export function createDecisions(call: Call) {
         method: "POST",
         json: note ? { note } : {},
       });
+    },
+    ownException: async (id: string, person: string) => {
+      await call(at("/exceptions", id, "owner"), { method: "PUT", json: { person } });
+    },
+    closeException: async (id: string, reason: string) => {
+      await call(at("/exceptions", id, "close"), { method: "POST", json: { reason } });
     },
     extend: async (id: string, reason: string) =>
       z

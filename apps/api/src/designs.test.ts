@@ -1,4 +1,5 @@
 // Designs, findings and signed records (#78): what's saved, and what can never change after.
+import { accountable } from "./accountable.ts";
 import { DecisionRecordSchema, type Finding } from "@arch-desk/schemas";
 import * as good from "@arch-desk/schemas/samples";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -165,18 +166,61 @@ describe("signing", () => {
     expect(record.findings[0]).toMatchObject({ status: "accepted", exceptionId: exception });
     expect(record.openPoints).toEqual([]);
 
+    // Someone answers for the risk first, and it isn't whoever gives it longer.
+    const extend = { reason: "Slipped.", byId: "p-alex" };
+    expect(await refusal(store.extendException(ORG, exception, extend))).toBe("wrong");
+    await accountable(db).ownException(ORG, exception, "p-tom", "p-alex");
     const longer = await store.extendException(ORG, exception, {
       reason: "Slipped.",
       byId: "p-alex",
     });
     expect(longer.endsOn).toBe("2027-04-30");
-    expect(await store.exceptions(ORG)).toMatchObject([{ id: longer.id, extends: exception }]);
+    expect(await store.exceptions(ORG)).toMatchObject([
+      { id: longer.id, extends: exception, riskOwner: { name: "Sam Rivera" } },
+    ]);
     expect(
       await refusal(store.extendException(ORG, exception, { reason: "x", byId: "p-alex" })),
     ).toBe("missing");
     await expect(db.query("UPDATE design_exceptions SET ends_on = '2030-01-01'")).rejects.toThrow(
       /only ever added/,
     );
+  });
+});
+
+describe("rejecting a design", () => {
+  const reject = (decision: string) =>
+    store.sign(ORG, decision, {
+      ...{ result: "reject", conditions: [], reasons: "It shouldn't be built at all." },
+      ...{ byId: "p-alex", byName: "Alex Reid" },
+    });
+
+  it("is signed with a high finding open, isn't an approval, and ends the design", async () => {
+    const { id, decision, review } = await drafted([good.finding]);
+    const { record, sha256: print } = await reject(decision);
+    expect(record).toMatchObject({ status: "rejected", result: "reject", conditions: [] });
+    expect(record.signature?.reasons).toBe("It shouldn't be built at all.");
+    expect(print).toMatch(/^[0-9a-f]{64}$/);
+    expect((await store.pack(ORG, decision))?.html).toContain("Reject");
+    expect((await store.review(ORG, review.id))?.status).toBe("rejected");
+    expect((await store.list(ORG, undefined, id))[0]).toMatchObject({
+      column: "signed",
+      who: { turn: "nobody", says: "Rejected." },
+    });
+    expect(await store.decisions(ORG, { statuses: ["signed"] })).toEqual([]);
+    expect(await store.decisions(ORG, { outcome: "reject" })).toHaveLength(1);
+    expect(await refusal(drafted([fixed], { id }))).toBe("decided");
+    await expect(db.query("UPDATE decision_records SET reasons = 'x'")).rejects.toThrow(/locked/);
+    await expect(db.query("DELETE FROM design_findings")).rejects.toThrow(/locked/);
+  });
+
+  it("leaves an earlier version approved, and that one can still move on", async () => {
+    const { id, decision } = await drafted([fixed]);
+    await approve(decision);
+    const next = await drafted([good.finding], { id });
+    expect((await reject(next.decision)).record.replaces).toBeNull();
+    expect((await store.decision(ORG, decision))?.record.status).toBe("signed");
+    const third = await drafted([fixed], { id });
+    expect((await approve(third.decision)).record.replaces).toBe(decision);
   });
 });
 

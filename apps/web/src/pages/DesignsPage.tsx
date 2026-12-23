@@ -26,7 +26,15 @@ import "./DecisionsPage.css";
 import "./DesignsPage.css";
 
 /** Where a design is, in the words of the tabs and the rows. */
-type State = "decide" | "reviewing" | "interrupted" | "changes" | "incomplete" | "waiting" | "done";
+type State =
+  | "decide"
+  | "reviewing"
+  | "interrupted"
+  | "changes"
+  | "incomplete"
+  | "waiting"
+  | "done"
+  | "rejected";
 
 function stateOf({ review, missing }: DesignSummary): State {
   switch (review?.status) {
@@ -43,6 +51,8 @@ function stateOf({ review, missing }: DesignSummary): State {
       return "changes";
     case "signed":
       return "done";
+    case "rejected":
+      return "rejected";
   }
 }
 const SAYS: Record<State, string> = {
@@ -53,11 +63,12 @@ const SAYS: Record<State, string> = {
   incomplete: "Information needed",
   waiting: "Waiting for standards",
   done: "Approved",
+  rejected: "Rejected",
 };
 /** The order they need this person in. */
 const STATES = Object.keys(SAYS) as State[];
 /** These tabs are only there while a design is in that state. */
-const RARE: readonly State[] = ["interrupted", "incomplete", "waiting"];
+const RARE: readonly State[] = ["interrupted", "incomplete", "waiting", "rejected"];
 
 /** The five AI reviewers, in the order every page names them. */
 const REVIEWERS = ["enterprise", "domain", "solution", "security", "chief"].map(
@@ -333,7 +344,8 @@ interface RowProps {
 function Row({ design, me, says, busy, onRetry }: RowProps) {
   const state = stateOf(design);
   // Only a finished AI review says anything about risk. One that failed doesn't.
-  const assessed = state === "decide" || state === "changes" || state === "done";
+  const decided = state === "done" || state === "rejected";
+  const assessed = decided || state === "decide" || state === "changes";
   return (
     <tr>
       <td>{assessed ? <RiskBadge design={design} /> : <small>Not assessed</small>}</td>
@@ -377,7 +389,7 @@ function Row({ design, me, says, busy, onRetry }: RowProps) {
         {design.dueOn ? (
           <Due design={design} />
         ) : (
-          <small>{state === "done" ? `Decided ${day(design.since)}` : "Not set"}</small>
+          <small>{decided ? `Decided ${day(design.since)}` : "Not set"}</small>
         )}
       </td>
     </tr>
