@@ -17,7 +17,7 @@ import {
   type Task,
 } from "@arch-desk/schemas";
 import { z } from "zod";
-import { type Place, placeOf } from "./board.ts";
+import { agentName, type Place, placeOf } from "./board.ts";
 import type { Db } from "./db.ts";
 import { rules } from "./rules.ts";
 import { secret, secretJson } from "./vault.ts";
@@ -104,6 +104,15 @@ export interface DesignSummary extends Place {
   openFindings: number;
   /** How many of the open ones are high or medium, once there's a draft. */
   serious: { high: number; medium: number };
+  /** How many are accepted until a date. They aren't open, and they aren't fixed. */
+  accepted: number;
+  /**
+   * The AI reviewers with an open finding on it, by agent name, with any that's at work on it or
+   * failed.
+   */
+  reviewers: string[];
+  /** The last time anything happened to it: a version, a step of its review, a message, a decision. */
+  updatedAt: string;
 }
 
 export interface DesignVersion {
@@ -173,11 +182,17 @@ export interface DecisionFilter {
   projectTeam?: string;
   /** A person's id. */
   signedBy?: string;
+  /** What was decided. A draft has no outcome yet. */
+  outcome?: DesignResult;
   /** Words in the design's name, or an id. */
   words?: string;
   /** An agent that worked on it, at one version, such as security-architect@1.1.0. */
   agent?: string;
 }
+
+/** What was decided, or null while it's a draft. The draft's own result is only a suggestion. */
+const outcomeOf = ({ record, sentBack }: Decision): DesignResult | null =>
+  sentBack ? "send-back" : record.signature ? record.result : null;
 
 /** A change to a draft. The findings, the levels and the versions can't be edited. */
 export interface DraftEdit {
@@ -784,6 +799,9 @@ export function designs(db: Db) {
           open_findings: number;
           high: number;
           medium: number;
+          accepted: number;
+          raised_by: string[];
+          updated_at: Date;
           origin: OriginRow | null;
         }
       >(
@@ -798,6 +816,14 @@ export function designs(db: Db) {
                     AND f.status = 'open' AND f.level = 'high') AS high,
                 (SELECT count(*)::int FROM design_findings f WHERE f.review_id = r.id
                     AND f.status = 'open' AND f.level = 'medium') AS medium,
+                (SELECT count(*)::int FROM design_findings f WHERE f.review_id = r.id
+                    AND f.status = 'accepted') AS accepted,
+                ARRAY(SELECT DISTINCT raised.by FROM design_findings f
+                       CROSS JOIN LATERAL jsonb_array_elements_text(f.body -> 'raisedBy') AS raised (by)
+                       WHERE f.review_id = r.id AND f.status = 'open') AS raised_by,
+                GREATEST(v.submitted_at, r.updated_at, k.decided_at,
+                         (SELECT max(m.written_at) FROM design_messages m
+                           WHERE m.design_id = d.id)) AS updated_at,
                 ${ORIGIN_OF_REVIEW}
            FROM designs d
            JOIN project_teams t ON t.id = d.team_id
@@ -834,6 +860,18 @@ export function designs(db: Db) {
           ? row.open_findings
           : (row.answers ?? []).reduce((all, each) => all + each.found, 0),
         serious: { high: row.high, medium: row.medium },
+        accepted: row.accepted,
+        reviewers: [
+          ...new Set(
+            [
+              ...row.raised_by,
+              ...(row.tasks ?? []).flatMap((task) =>
+                ["running", "failed"].includes(task.status) ? [task.agent] : [],
+              ),
+            ].map(agentName),
+          ),
+        ],
+        updatedAt: iso(row.updated_at),
         ...placeOf({
           architect: row.architect,
           missing: row.missing,
@@ -1099,7 +1137,9 @@ export function designs(db: Db) {
           filter.agent ?? null,
         ],
       );
-      return Promise.all(rows.map((row) => compose(db, row)));
+      const found = await Promise.all(rows.map((row) => compose(db, row)));
+      // The record is sealed, so its outcome can only be read here and not in the query.
+      return filter.outcome ? found.filter((each) => outcomeOf(each) === filter.outcome) : found;
     },
 
     async decision(orgId: string, id: string): Promise<Decision | null> {
