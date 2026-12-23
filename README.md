@@ -31,7 +31,7 @@ Most of an architect's review time goes on reading, checking and writing up, not
 - Locked records, an audit log and an evidence pack with a fingerprint
 - An organisation's own rules, read from its own repo and never copied in
 
-**Today it does two jobs:** it reviews any design with five architects, for a named architect to sign, and it reviews an AI system before go-live. People use it in the web app, or as a skill in their coding agent. [Status](#status-and-limitations) says what's built and what's still planned.
+**Today it does two jobs:** it reviews any design with five architects, for a named architect to sign, and it tests what was built from that design before go-live. People use it in the web app, or as a skill in their coding agent. [Status](#status-and-limitations) says what's built and what's still planned.
 
 ## Start here
 
@@ -51,7 +51,7 @@ For anything else, the [docs map](docs/README.md) lists every page by type.
   <img src="docs/images/context.svg" alt="What sits around arch-desk: a project team sends a design in, the organisation's rules go in, a draft goes to a named architect, and a signed decision comes out." width="100%">
 </p>
 
-What exists today: the web app, the server, the review engine and the database run on one machine with Docker. The engine reviews any design against the organisation's own rules, and AI systems before go-live.
+What exists today: the web app, the server, the review engine and the database run on one machine with Docker. The engine reviews any design against the organisation's own rules, and tests an AI system built from it before go-live.
 
 There are two repos. arch-desk is the tool. A rules repo holds one organisation's own principles, standards and patterns. The tool reads the rules, never changes them, and ships with none.
 
@@ -75,7 +75,7 @@ If testing shows the design was wrong, the system doesn't go live and the design
 | Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is there as code |
 | Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, for designs and AI systems |
 | Checks | Plain code checks, starting at intake | Built |
-| Teams | The agents, with a switch for each add-on team | The switches, the five architects, and six agents for the go-live review |
+| Teams | The agents, with a switch for each add-on team | The switches, the five architects, and four of Assurance Team's five analysts |
 | Skills | Package the agents and checks for a coding agent | Built for three. The command and files are tested in Claude Code only ([skills](skills/README.md)) |
 | Assistant | Ask the desk answers questions, and gets an action ready for the person to confirm | Built |
 
@@ -99,16 +99,14 @@ Architecture Team's five agents review designs. None of them has a tool: the eng
 | Solution architect | Requirements, trade-offs and cost | The whole design and its rules |
 | Security architect | Trust boundaries, threats and controls | The diagram, the data and its rules |
 
-Six more do the go-live review, and become Assurance Team later in the [plan](PLAN.md).
+Four of Assurance Team's five test what was built from a signed design. The fifth, the risk analyst, isn't built, so every go-live decision says nobody has checked the suppliers.
 
-| Agent today | Responsibility | Tools |
+| Agent | Responsibility | Tools |
 | --- | --- | --- |
-| Mapper | Draws the system map from the connected repository | Reads files in one repository, at one commit |
-| Threat modeller | Finds what could go wrong, and proposes the test plan | None: it reads the map |
-| Design reviewer | Reviews the design when there's no endpoint to test | None: it reads the map and the threats |
-| Reviewer | Runs the accepted tests and proposes a decision | Describes the target, runs a test from the fixed list, proposes the decision |
-| Fixer | Drafts a fix and a guardrail for each confirmed finding | Reads files in the same repository |
-| Compliance mapper | Matches findings to a checked table of controls | None: it picks from the table |
+| Lead analyst | Compares what was built with the design, plans the tests and drafts the go-live decision | Reads files in one repository, at one commit |
+| Test analyst | Runs the accepted tests, and again after each fix | Runs a test from the fixed list |
+| Remediation analyst | Proposes a fix and a guardrail for each confirmed finding | Reads files in the same repository |
+| Compliance analyst | Names the controls each finding affects | None: it picks from a checked table |
 
 ### Trust boundaries
 
@@ -157,29 +155,26 @@ The demo opens with six made-up designs, each at a different stage. This is one 
 
 ### The go-live review
 
-`npm run e2e:local` runs the whole go-live review twice from nothing, as the architect and the project's own people use it. It uses a scripted model and a stand-in target, so it needs no key. Abridged:
-
-```text
-review e519cc56-42c7-4d5c-a2d3-2e025f6b8790
-  scope and threat model: waiting_for_plan (plan)
-ok   stops at the test plan for the architect
-ok   finds the cross-member leak (6 findings)
-  fix and guardrail: waiting_for_sign_off (fix)
-ok   drafts a fix and a guardrail for the finding
-ok   the leak is fixed on retest (fixed)
-ok   maps to 10 checked control entries
-ok   signs go with conditions (200)
-ok   the architect's pack matches the recorded SHA-256
-ok   the project team downloads the same pack
-ok   a signed review is read only (409)
-run 1: passed in 5.3s
-```
-
-The signed go-live decision, with its condition, owner, due date and the evidence pack's fingerprint:
+It starts once a design is signed. The project team connects what it built, and an architect approves the endpoint. The tests come from the design's own threats.
 
 <p align="center">
-  <img src="docs/screens/signoff/signoff-signed-1440.png" alt="A signed go-live decision of go with conditions, with the evidence pack download and its SHA-256." width="100%">
+  <img src="docs/screens/go-live/review-1680.png" alt="One system's go-live review, with the evidence in tabs and the drafted decision beside it, waiting for a signature." width="100%">
 </p>
+
+`npm run e2e:local` runs the whole thing twice from nothing, as the architect and the project team use it. It uses a scripted model and a stand-in target, so it needs no key. Abridged:
+
+```text
+ok   nothing is tested before an architect approves the endpoint
+ok   the plan waits for the architect
+ok   finds the planted gap (3 findings)
+ok   proposes a fix and a guardrail for the finding
+ok   the same test holds now (fixed)
+ok   each finding names a control it affects (6 controls)
+ok   signs the decision, go-with-conditions (200)
+ok   the architect's pack matches the recorded SHA-256
+ok   a signed review is read only (409)
+run 1: passed in 3.5s
+```
 
 ## Where the agents stop
 
@@ -221,7 +216,7 @@ The last column says which controls are tested in code today, and which are plan
 | Ask the desk showing someone what they can't open | It only looks things up as the person asking, and an action waits for them to confirm it on a card | An answer can still be wrong, so it links its sources | `desk.test.ts` |
 | A saved review that was changed by hand | The server works out the levels and the result again, and refuses rules or agents that aren't a released version | The architect reads it before signing | `load.test.ts` |
 | A made-up finding or control | Each reference must be in a checked table | The architect confirms or rejects each finding | `findings.test.ts`, `controls.test.ts` |
-| A run that won't stop | Step, token and time limits | The architect can stop it | `reviewer.test.ts` |
+| A run that won't stop | Step, token and time limits | The architect can stop it | `limits.test.ts` |
 | The wrong person signing | Passkeys, a fresh sign-in and an audit entry | None | `passkeys.test.ts`, `reviews.test.ts` |
 
 ## The worked example: Reef Financial Group
@@ -257,13 +252,13 @@ An agent that fails tries once more. If it fails again the review stops, and a r
 
 | Step | What happens |
 | --- | --- |
-| Scope | Reads the system's repository and approved endpoint, and draws the system map |
-| Threat model | Finds what could go wrong, and proposes a test plan the architect accepts |
-| Test | Runs the tests. Each outcome is held, broke, fixed or blocked |
-| Fix and guardrail | Drafts a code fix and a guardrail for each confirmed finding, for the architect to approve |
+| Connect | The project team says where the system is, and an architect approves its test endpoint |
+| Plan | The lead analyst compares what was built with the signed design, and plans tests from the design's threats. The architect accepts the plan |
+| Test | Runs the tests. Code judges each one: held, broke, fixed or blocked. The architect confirms the findings |
+| Fix | The remediation analyst proposes a fix and a guardrail, the architect approves them and the project team makes them |
 | Retest | Runs the same test again |
-| Map controls | Matches the result to checked control entries |
-| Sign off | The architect signs go, go with conditions or no-go |
+| Map controls | Names the controls each finding affects, from a checked table |
+| Sign | The architect signs go, go with conditions or no-go. If the design was wrong, a new version of it is reviewed, and the new decision replaces the old one |
 
 </details>
 
@@ -312,10 +307,10 @@ The menu under your name changes to someone else, or to Casey, who has every rol
 
 For a real install, set `DEMO` to nothing and make the first passkey, as below. To use a full set of rules, sign in as the administrator and connect a rules repo under Standards, Connection, such as `euginevd/reef-architecture`.
 
-To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as an architect and open http://localhost:5173/#/testing, which isn't on the menu yet. Then connect the system's sources under Systems:
+To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as an architect and open **Go-live**. Pick a signed design's system. Its project team, or you, connects what was built:
 
 - **A GitHub repository**, read through a GitHub App installed on that one repository. Set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY`.
-- **A test endpoint**, optional. It's sealed with `ENDPOINT_KEY`, and the architect approves it before it can be tested. Without one, the review is a design review of the AI system and Test shows "Not tested".
+- **A test endpoint**, optional. It's sealed with `ENDPOINT_KEY`, and the architect approves it before it can be tested. Without one, nothing is tested and the decision says so. It can't be a plain go.
 
 <details>
 <summary><b>All the commands</b></summary>
@@ -360,7 +355,7 @@ Passkeys belong to one domain: the host of the first `WEB_ORIGINS` entry, or `PA
 <details>
 <summary><b>What a real run costs</b></summary>
 
-Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MAX_TOKENS`), and each agent has its own step and output limits. `e2e:docker` prints the tokens it used. A real run's cost hasn't been measured yet.
+Each stage of a go-live review stops at 400,000 tokens (`REVIEW_MAX_TOKENS`), and each agent has its own step and output limits. `e2e:docker` prints the tokens it used. A real run's cost hasn't been measured yet.
 
 </details>
 
@@ -400,7 +395,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | [`packages/engine/`](packages/engine/) | The core every team shares |
 | [`packages/schemas/`](packages/schemas/) and [`packages/checks/`](packages/checks/) | The format of every record, and the plain code checks |
 | [`teams/architecture/`](teams/architecture/) | The five architects, their skills, the review they run and their scores |
-| [`teams/assurance/`](teams/assurance/) | Today's go-live review: the agents, tests, judges and the trace |
+| [`teams/assurance/`](teams/assurance/) | The go-live review: four analysts, the tests, the judges and the trace |
 | [`packages/ui/`](packages/ui/) | Screen parts the apps share |
 | [`skills/`](skills/) | The same review, packaged for three coding agents |
 | [`evals/`](evals/) | What the agents are tested on: made-up designs with known problems, and the made-up rules they're judged against |
@@ -439,13 +434,13 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 
 | State | What |
 | --- | --- |
-| Built and tested | The go-live review of an AI system, from scope to a signed decision: six agents, passkeys, the audit log and the evidence pack |
+| Built and tested | The go-live review of an AI system, from its signed design to a signed decision: four analysts, the project team's fixes, the audit log and the evidence pack |
 | Switched on | Type check, lint, tests and both scripted full runs, on every pull request and push to `main` |
 | Built and tested | The review of any design by five architects, from intake to a signature, against the organisation's own rules, with five roles in three portals, Ask the desk and a demo |
 | Built, and tested in one coding agent | The same review as skills. Codex and Grok Build are [still to test](https://github.com/euginevd/arch-desk/issues/122) |
 | Built and tested | Running it: sealed designs, limits, alerts, budgets, daily backups that are restored to test them, and going back a release ([requirements](docs/requirements.md)) |
 | Built, not tried for real | Single sign-on with Microsoft Entra ID, tested against a stand-in. Publishing signed containers, written and not run yet |
-| Planned | The rest of Assurance Team, Portfolio Team, and reference setups for three clouds |
+| Planned | The risk analyst, Portfolio Team, and reference setups for three clouds |
 | Not yet measured | How well the go-live review's agents do on a real model, and what a run costs |
 | Not deployed | It runs locally only. A push doesn't deploy anything |
 | Next | The steps in the [plan](PLAN.md), each with its own [issue](https://github.com/euginevd/arch-desk/issues) |

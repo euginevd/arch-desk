@@ -19817,7 +19817,7 @@ function signedRules(r, c) {
     say("replacedBy", "Name the record that replaced it");
   if (signed && r.openPoints.some((p) => p.kind === "gap"))
     say("openPoints", "A review with a gap can't be signed");
-  if (signed && r.findings.some((f) => f.level === "high" && f.status === "open"))
+  if (signed && r.result !== "no-go" && r.findings.some((f) => f.level === "high" && f.status === "open"))
     say("findings", "A high finding is still open");
 }
 var DESIGN_RESULTS = ["approve", "approve-with-conditions", "send-back"];
@@ -19858,15 +19858,37 @@ var DecisionRecordSchema = external_exports.strictObject({
     });
 });
 var GO_LIVE_RESULTS = ["go", "go-with-conditions", "no-go"];
+var GoLiveFindingSchema = external_exports.strictObject({
+  id: external_exports.string().min(1),
+  title: Line,
+  /** The test that broke. */
+  test: Line,
+  level: LevelSchema,
+  /** The finding or threat of the signed design it was tested for, when there was one. */
+  threat: Line.nullable(),
+  what: Paragraph,
+  fix: Paragraph,
+  status: external_exports.enum(["open", "fixed", "accepted", "false-positive"]),
+  /** The controls it affects, by their ids in `checks`. */
+  controls: external_exports.array(Line),
+  retestedAt: TimeSchema.nullable(),
+  accepted: external_exports.strictObject({ owner: Line, until: DateSchema, reason: Paragraph }).nullable()
+}).refine((f) => f.status !== "accepted" || f.accepted !== null, "Say who accepted it, until when");
 var GoLiveDecisionSchema = external_exports.strictObject({
   ...record2,
+  findings: external_exports.array(GoLiveFindingSchema),
   kind: external_exports.literal("go-live"),
   /** The signed design this system was built from. */
   designRecordId: external_exports.string().min(1),
   system: Line,
+  summary: Paragraph,
+  /** Set when the approved design itself was wrong. A no-go then sends it back, saying why. */
+  designWrong: Paragraph.nullable(),
   openPoints: external_exports.array(
     external_exports.discriminatedUnion("kind", [
       external_exports.strictObject({ kind: external_exports.literal("failing-test"), test: Line, text: Paragraph }),
+      // A threat of the design no test here can show, or a test that couldn't run.
+      external_exports.strictObject({ kind: external_exports.literal("not-tested"), what: Line, text: Paragraph }),
       external_exports.strictObject({ kind: external_exports.literal("no-agent-yet"), step: Line, text: Paragraph }),
       external_exports.strictObject({ kind: external_exports.literal("gap"), text: Paragraph })
     ])
@@ -19902,6 +19924,12 @@ var GoLiveDecisionSchema = external_exports.strictObject({
   signedRules(r, c);
   if (r.result === "go-with-conditions" && r.conditions.length === 0)
     c.addIssue({ code: "custom", path: ["conditions"], message: "Add at least one condition" });
+  if (r.designWrong !== null && r.result !== "no-go")
+    c.addIssue({
+      code: "custom",
+      path: ["result"],
+      message: "A system whose design was wrong can't go live"
+    });
   if (r.result === "go" && r.tests.some((t) => t.outcome === "broke"))
     c.addIssue({
       code: "custom",

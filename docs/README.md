@@ -52,7 +52,14 @@ One page for each part of the finished app. The [README](../README.md#status-and
 
 ## Screens
 
-Screenshots of today's web app at each step of the go-live review, mostly at 1366, 1440 and 1680 pixels wide.
+Screenshots of the web app at 1680 pixels wide:
+
+| Folder | Shows |
+| --- | --- |
+| [design-review](screens/design-review/) | The three portals and a design's review |
+| [go-live](screens/go-live/) | The go-live pages, for the architect and for the project team |
+
+The rest are the first version of the go-live review, before it started from a signed design. Those pages are gone.
 
 | Folder | Shows |
 | --- | --- |

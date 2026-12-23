@@ -26,7 +26,7 @@ The core review, available as Skills and as a Container ([Context 1.2](context.m
 
 ## 2. Next
 
-Assurance Team starts work, and arch-desk keeps track of what was decided.
+Assurance Team tests what was built, and arch-desk keeps track of what was decided. AI assurance and Compliance mapping are built. How well their agents do on a real model isn't measured yet.
 
 | Item | What it does | Why it matters |
 | --- | --- | --- |

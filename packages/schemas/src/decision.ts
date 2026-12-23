@@ -66,7 +66,11 @@ function signedRules(r: Signable, c: z.RefinementCtx) {
   if (signed && r.openPoints.some((p) => p.kind === "gap"))
     say("openPoints", "A review with a gap can't be signed");
   // A no-go keeps the system out, so it can be signed with a high finding open.
-  if (signed && r.result !== "no-go" && r.findings.some((f) => f.level === "high" && f.status === "open"))
+  if (
+    signed &&
+    r.result !== "no-go" &&
+    r.findings.some((f) => f.level === "high" && f.status === "open")
+  )
     say("findings", "A high finding is still open");
 }
 

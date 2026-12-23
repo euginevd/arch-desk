@@ -16,7 +16,7 @@ The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the 
 | Decisions and Standards on the architect's menu | Off it. Links, search and the assistant open them |
 | Rules connection and Audit log in Settings | On Standards and Audit, in the Admin portal |
 | No page for what the agents wrote to a project team | Messages, in the Requester portal |
-| Go-live testing on the menu | Off it until Assurance Team is built |
+| Go-live testing on the menu | Go-live, in the Architect portal, while Assurance Team is switched on |
 
 The [mock-up](mock-up/index.html) shows the first plan. Use it for the review page and the wording, not for the menus ([4.1](#41-mock-up)).
 
@@ -39,7 +39,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | Portal | Its menu | Who it's for |
 | --- | --- | --- |
 | Requester | Home, Messages, Designs | A project team |
-| Architect | Today, Designs | A named architect |
+| Architect | Today, Designs, Go-live | A named architect |
 | Admin | Overview, Agents, Standards, Security, Audit | An administrator. A rules owner sees only Standards, and risk and audit sees only Audit |
 
 - **More than one role:** someone whose roles open two or three portals changes between them under the name at the top left.
@@ -47,7 +47,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 - **Off the menu:** Decisions and Standards for an architect, Standards for a project team, and Decisions for risk and audit. Links, search and the assistant open them.
 - **Search:** finds a page or a design, from every page.
 - **Settings** is an icon at the top right of the Admin portal ([2.5](#25-settings)).
-- **Go-live testing** is on no menu until Assurance Team is built. A named architect can open it at `#/testing` while the team is switched on.
+- **Go-live** shows only while Assurance Team is switched on. A project team has no menu item for it: its design's page and Messages open its part ([5](#5-go-live)).
 - **Portfolio** joins a menu once Portfolio Team is built.
 
 ### 2.1 First pages
@@ -180,9 +180,19 @@ This is the exact drawing, for the menu bar, the browser tab and the project pag
 
 It hasn't been checked against other companies' trade marks yet.
 
-## 5. Go-live testing's pages
+## 5. Go-live
 
-The go-live review keeps its own pages, at `#/testing`, until Assurance Team's five agents take over: Reviews, Systems, Actions, Evidence and Testing agents. They're off the menu, and only a named architect opens them. Then they move into Designs, the review page and Decisions.
+For a system built from a signed design. The first page shows what's waiting for the architect, then every system and its stage: connect, approve, test, fix, retest, sign, live.
+
+Each system has one review page. The evidence is in tabs, and the decision sits beside it with the one next step.
+
+| Who | What they do there |
+| --- | --- |
+| Project team | Connects what it built, makes each fix and says so, and follows the rest. Opens it from the design's page or from Messages |
+| Named architect | Approves the test endpoint, accepts the test plan, confirms the findings, approves the fixes and signs |
+
+- **The project team** sees its findings and fixes, not the architect's working.
+- **Older reviews**, from before a review started with a signed design, still open. They can only be read.
 
 ## 6. Coding agent
 
