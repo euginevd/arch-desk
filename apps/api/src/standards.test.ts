@@ -112,7 +112,10 @@ describe("a rules repo connected from nothing", () => {
       inUse: null,
       installUrl: "https://github.com/apps/arch-desk/installations/new",
     });
-    const empty = { repo: null, branch: null, lastSyncedAt: null, inUse: null, waiting: null };
+    const empty = {
+      ...{ repo: null, branch: null, repoLink: null, inUse: null, waiting: null },
+      ...{ lastSyncedAt: null, lastTriedAt: null, lastProblem: null },
+    };
     expect((await call("p-tom", "GET", "/standards")).body).toEqual({ ...empty, rules: [] });
 
     expect(await call("p-jordan", "PUT", "/rules/connection", { repo: REPO })).toMatchObject({
@@ -140,12 +143,17 @@ describe("a rules repo connected from nothing", () => {
       repo: REPO,
       branch: "main",
       lastSyncedAt: expect.any(String) as string,
-      inUse: { number: 1, commit: sha("a"), publishedBy: "Mei Tanaka" },
+      repoLink: `${gh.apiUrl}/${REPO}`,
+      inUse: {
+        ...{ number: 1, commit: sha("a"), publishedBy: "Mei Tanaka" },
+        commitLink: `${gh.apiUrl}/${REPO}/commit/${sha("a")}`,
+      },
       waiting: null,
       rules: [
         {
           ...{ id: "STD-950", name: "Rule STD-950", owner: "Head of buildings" },
-          ...{ type: "standard", strength: "must", reviews: 0, brokenThisMonth: 0 },
+          ...{ type: "standard", strength: "must" },
+          coverage: { supplied: 0, compliant: 0, nonCompliant: 0, notAssessed: 0, findings: 0 },
         },
         { id: "STD-951" },
       ],
@@ -209,7 +217,7 @@ describe("a rules repo connected from nothing", () => {
 });
 
 describe("one rule", () => {
-  it("counts the reviews that used it, and the ones that broke it this month", async () => {
+  it("counts what each review said about it, and its findings", async () => {
     await connected();
     await reviewed("claims", "p-tom");
     await reviewed("claims", "p-tom", "fixed");
@@ -219,9 +227,61 @@ describe("one rule", () => {
       [old.review],
     );
     expect((await call("p-mei", "GET", "/standards")).body.rules).toMatchObject([
-      { id: "STD-950", reviews: 3, brokenThisMonth: 1 },
-      { id: "STD-951", reviews: 3, brokenThisMonth: 0 },
+      {
+        id: "STD-950",
+        coverage: {
+          ...{ supplied: 3, compliant: 0, nonCompliant: 2, unclear: 0, notAssessed: 1 },
+          ...{ findingsThisMonth: 1, findings: 2, designs: 2 },
+        },
+      },
+      // Nobody's answer names it, so nothing is claimed.
+      { id: "STD-951", coverage: { supplied: 3, notAssessed: 3, findings: 0 } },
     ]);
+    const store = designs(db);
+    const says = (checked: string) => ({
+      ...{ architect: "security-architect", agent: "security-architect@1.0.0" },
+      ...{ at: "2026-12-23T00:00:00Z", checked, findings: [] },
+    });
+    await store.progress(old.review, {
+      answers: [
+        says("Met: STD-951."),
+        says("The parts it read don't say: STD-950, STD-951."),
+      ] as Parameters<typeof store.progress>[1]["answers"],
+    });
+    expect((await call("p-mei", "GET", "/standards")).body.rules).toMatchObject([
+      { coverage: { nonCompliant: 2, unclear: 0 } },
+      { coverage: { compliant: 1, unclear: 0, notAssessed: 2 } },
+    ]);
+  });
+
+  it("shows an administrator the records its findings are on, but no unsigned one", async () => {
+    await connected();
+    const { review } = await reviewed("claims", "p-tom");
+    const found = async (person: string) =>
+      (await call(person, "GET", "/standards/STD-950")).body.findings;
+    expect(await found("p-alex")).toMatchObject([
+      {
+        ...{ finding: "F-01", status: "open", standards: 1 },
+        decision: { status: "draft" },
+        design: { name: "A design of claims", version: 1 },
+      },
+    ]);
+    expect(await found("p-jordan")).toEqual([]);
+    expect(await found("p-tom")).toBeNull();
+    expect(review).toBeTruthy();
+  });
+
+  it("remembers a sync that failed, and the last one that worked", async () => {
+    await connected();
+    const worked = (await call("p-mei", "GET", "/standards")).body.lastSyncedAt;
+    Reflect.deleteProperty(repos, REPO);
+    expect((await call("p-jordan", "POST", "/rules/sync")).status).toBe(409);
+    const { body } = await call("p-mei", "GET", "/standards");
+    expect(body).toMatchObject({ lastSyncedAt: worked, inUse: { number: 1 } });
+    expect(body.lastProblem).toContain("can't open");
+    push(sha("a"), {});
+    await call("p-jordan", "POST", "/rules/sync");
+    expect((await call("p-mei", "GET", "/standards")).body.lastProblem).toBeNull();
   });
 
   it("shows its words, its file in Git, and only the open reviews this person may see", async () => {

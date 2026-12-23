@@ -36,6 +36,24 @@ const rowOf = async (name: string) => {
   return within(list).getByText(name).closest("li") as HTMLElement;
 };
 
+describe("how designs reach the AI", () => {
+  const route = async () =>
+    (await screen.findByText("Claude direct", { selector: "b" })).closest("li");
+
+  it("says the model only helps people write, while built-in checks review", async () => {
+    open(models({ practice: true, writingHelp: "Haiku" }));
+    expect(await route()).toHaveTextContent("Haiku helps people write a design");
+    expect(await route()).toHaveTextContent("Reviews don't use it");
+    expect(await route()).toHaveTextContent("Writing help only");
+  });
+
+  it("says nothing is sent when no model is connected", async () => {
+    open(models({ practice: true }));
+    expect(await route()).toHaveTextContent("nothing is sent");
+    expect(await route()).toHaveTextContent("Not connected");
+  });
+});
+
 describe("the models", () => {
   it("shows each one's price and standing, and no way to switch to an untested one", async () => {
     const long = { over: 100_000, input: 0.5, output: 2.5 };

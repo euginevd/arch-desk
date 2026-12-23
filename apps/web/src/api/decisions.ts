@@ -5,7 +5,7 @@ import { at, type Call } from "./client";
 const Named = z.object({ id: z.string(), name: z.string() });
 export type Named = z.infer<typeof Named>;
 const Level = z.enum(["high", "medium", "low"]);
-const Status = z.enum(["draft", "sent-back", "signed", "superseded", "rejected"]);
+export const Status = z.enum(["draft", "sent-back", "signed", "superseded", "rejected"]);
 export type RecordStatus = z.infer<typeof Status>;
 export const Result = z.enum(["approve", "approve-with-conditions", "send-back", "reject"]);
 export type DesignResult = z.infer<typeof Result>;

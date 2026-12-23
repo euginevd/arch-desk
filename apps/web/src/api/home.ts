@@ -193,7 +193,12 @@ export const HomeSchema = z.object({
         ran: z.object({ by: z.string(), at: z.string() }).nullable(),
       }),
       rules: z
-        .object({ repo: z.string(), branch: z.string(), lastSyncedAt: z.string().nullable() })
+        .object({
+          repo: z.string(),
+          branch: z.string(),
+          lastSyncedAt: z.string().nullable(),
+          syncFailed: z.boolean().default(false),
+        })
         .nullable(),
       inUse: z.object({ number: z.number(), publishedAt: z.string().nullable() }).nullable(),
       signIn: z.object({ failedToday: z.number() }),

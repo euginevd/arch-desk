@@ -62,7 +62,7 @@ describe("the markings", () => {
       Promise.resolve({ ...now, limits: { ...now.limits, [route]: highest } }),
     );
     render(
-      <MarkingsPanel connected api={api({ markings: () => Promise.resolve(now), setMarking })} />,
+      <MarkingsPanel use="all" api={api({ markings: () => Promise.resolve(now), setMarking })} />,
     );
     const direct = await screen.findByRole("combobox", { name: /Claude direct/ });
     expect(direct).toHaveValue("confidential");

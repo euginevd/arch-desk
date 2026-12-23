@@ -55,7 +55,13 @@ function Models({ agents, facts }: { agents: AgentDetails[]; facts: Facts }) {
       <div>
         <dt>Configured model</dt>
         <dd>{model.names.join(", ")}</dd>
-        <dd className="small">{model.practice ? "Not connected" : "Set for reviews"}</dd>
+        <dd className="small">
+          {!model.practice
+            ? "Set for reviews"
+            : model.writingHelp
+              ? "Not connected for reviews"
+              : "Not connected"}
+        </dd>
       </div>
       <div>
         <dt>Answering reviews now</dt>
@@ -64,6 +70,13 @@ function Models({ agents, facts }: { agents: AgentDetails[]; facts: Facts }) {
           {ran ? `Last reviewer step ${ago(ran.at).toLowerCase()}` : "No review has run here yet"}
         </dd>
       </div>
+      {model.practice && model.writingHelp && (
+        <div>
+          <dt>Helping people write now</dt>
+          <dd>{model.writingHelp}</dd>
+          <dd className="small">It doesn&apos;t review designs</dd>
+        </div>
+      )}
       <div>
         <dt>Latest evaluation</dt>
         <dd>

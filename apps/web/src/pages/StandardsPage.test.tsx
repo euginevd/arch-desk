@@ -1,23 +1,45 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, type Changes, type RulesApi, type Standards } from "../api";
+import {
+  ApiError,
+  type Changes,
+  type Coverage,
+  type Rule,
+  type RulesApi,
+  type Standards,
+} from "../api";
 import { at, openApp, someone } from "../test-utils/open";
-import { aRule, openedRule } from "../test-utils/rules-and-models";
+import { aCoverage, aRule, openedRule } from "../test-utils/rules-and-models";
 
-const row = (id: string, reviews: number, brokenThisMonth = 0, over = {}) => ({
+const row = (id: string, coverage: Partial<Coverage> = {}, over: Partial<Rule> = {}) => ({
   ...aRule(id, over),
-  reviews,
-  brokenThisMonth,
+  coverage: aCoverage(coverage),
 });
-const IN_USE = { number: 1, commit: "a".repeat(40), publishedBy: "Mei Tanaka", publishedAt: null };
+const IN_USE = {
+  ...{ number: 1, commit: "a1b2c3d4".repeat(5), publishedBy: "Mei Tanaka" },
+  commitLink: "https://git.example/example-org/rules/commit/a1b2c3d4",
+  publishedAt: "2026-12-05T02:00:00.000Z",
+};
 const standards = (over: Partial<Standards> = {}): Standards => ({
   ...{ repo: "example-org/rules", branch: "main", lastSyncedAt: "2026-12-05T01:00:00.000Z" },
-  ...{ inUse: IN_USE, waiting: null },
+  ...{ repoLink: "https://git.example/example-org/rules", inUse: IN_USE, waiting: null },
+  ...{ lastTriedAt: "2026-12-05T01:00:00.000Z", lastProblem: null },
   rules: [
-    row("STD-950", 0),
-    row("STD-951", 4, 2, { name: "Windows are shut", owner: "Night staff" }),
-    row("PAT-950", 1, 1, { type: "pattern", text: "Use the approved lock." }),
+    row("STD-950"),
+    row(
+      "STD-951",
+      {
+        ...{ supplied: 4, compliant: 1, nonCompliant: 2, notAssessed: 1 },
+        ...{ findings: 3, findingsThisMonth: 2, designs: 2 },
+      },
+      { name: "Windows are shut", owner: "Night staff" },
+    ),
+    row(
+      "PAT-950",
+      { supplied: 1, unclear: 1 },
+      { type: "pattern", text: "Use the approved lock.", name: "Approved lock" },
+    ),
   ],
   ...over,
 });
@@ -46,42 +68,79 @@ const load = (over: Partial<Standards> = {}) => ({
   standards: () => Promise.resolve(standards(over)),
 });
 const names = () =>
-  within(screen.getByRole("list", { name: "Rules in use" }))
-    .getAllByRole("listitem")
-    .map((item) => item.querySelector("b")?.textContent);
+  within(screen.getByRole("table", { name: "Rules in use" }))
+    .getAllByRole("rowheader")
+    .map((each) => within(each).getByRole("link").textContent);
 
 describe("Standards", () => {
-  it("shows the repo, the version, and how each rule has gone, most used first", async () => {
+  it("shows the source, its commit and sync, and how designs measure up to each rule", async () => {
     open(load());
-    const strip = await screen.findByRole("region", { name: "Where the rules come from" });
-    expect(strip).toHaveTextContent("example-org/rules");
-    expect(strip).toHaveTextContent("Version 1");
-    expect(names()).toEqual(["Windows are shut", "Rule PAT-950", "Rule STD-950"]);
-    const [most, once, never] = screen.getAllByRole("listitem").slice(-3);
-    expect(most).toHaveTextContent(
-      "owned by Night staffUsed in 4 reviewsBroken 2 times this month",
+    const strip = await screen.findByRole("region", { name: "Standards source" });
+    expect(within(strip).getByRole("link", { name: "example-org/rules" })).toHaveAttribute(
+      "href",
+      "https://git.example/example-org/rules",
     );
-    expect(once).toHaveTextContent("Used in 1 reviewBroken once this month");
-    expect(never).toHaveTextContent("Never usedCheck it");
-    expect(screen.getByText("1 rule has never been used in a review.")).toBeVisible();
+    expect(strip).toHaveTextContent("Version 1Commit a1b2c3d");
+    expect(within(strip).getByRole("link", { name: "a1b2c3d" })).toHaveAttribute(
+      "href",
+      IN_USE.commitLink,
+    );
+    expect(strip).toHaveTextContent("By Mei Tanaka");
+    expect(within(strip).getByText("Synced")).toBeVisible();
+
+    expect(screen.getAllByRole("columnheader").map((each) => each.textContent)).toEqual([
+      "Rule",
+      "Owner",
+      "Review coverage",
+      "Findings",
+    ]);
+    // The most findings lead, then what's been reviewed most.
+    expect(names()).toEqual(["Windows are shut", "Approved lock", "Rule STD-950"]);
+    const [, most, once, never] = screen.getAllByRole("row");
+    expect(most).toHaveTextContent(
+      "Assessed in 3 of 4 reviews1 compliant, 2 non-compliant, 1 not assessed",
+    );
+    expect(most).toHaveTextContent(
+      "2 non-conformance findings this month3 in all, in 2 designsRecurring",
+    );
+    expect(once).toHaveTextContent("Assessed in 1 of 1 review1 unclear from the design0");
+    expect(never).toHaveTextContent("Not reviewed yet0");
   });
 
-  it("finds a rule by its type or its words", async () => {
+  it("only says it's synced when the last sync worked", async () => {
+    open(load({ lastProblem: "GitHub isn't taking more calls for now. Try later." }));
+    const strip = await screen.findByRole("region", { name: "Standards source" });
+    expect(strip).toHaveTextContent("Last sync failed");
+    expect(strip).toHaveTextContent("GitHub isn't taking more calls");
+    expect(within(strip).queryByText("Synced")).toBeNull();
+  });
+
+  it("finds a rule by its type, domain, owner, outcome or words", async () => {
     const { user } = open(load());
     await user.click(await screen.findByRole("button", { name: "Patterns 1" }));
-    expect(names()).toEqual(["Rule PAT-950"]);
+    expect(names()).toEqual(["Approved lock"]);
     await user.click(screen.getByRole("button", { name: "All rules 3" }));
+
+    const owner = screen.getByRole("combobox", { name: "Owner" });
+    await user.selectOptions(owner, "Night staff");
+    expect(names()).toEqual(["Windows are shut"]);
+    await user.selectOptions(owner, "");
+
+    const outcome = screen.getByRole("combobox", { name: "Assessment outcome" });
+    await user.selectOptions(outcome, "Recurring non-compliance");
+    expect(names()).toEqual(["Windows are shut"]);
+    await user.selectOptions(outcome, "Not assessed");
+    expect(names()).toEqual(["Windows are shut", "Rule STD-950"]);
+    await user.selectOptions(outcome, "");
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Domain" }), "Everything else");
+    expect(names()).toHaveLength(3);
+
     const search = screen.getByRole("searchbox", { name: "Search the rules" });
     await user.type(search, "night STAFF");
     expect(names()).toEqual(["Windows are shut"]);
     await user.type(search, "zzz");
     expect(screen.getByText("No rule matches that.")).toBeVisible();
-  });
-
-  it("doesn't ask anyone to check unused rules before any review", async () => {
-    open(load({ rules: [row("STD-950", 0)] }));
-    expect(await screen.findByText("Never used")).toBeVisible();
-    expect(screen.queryByText("Check it")).toBeNull();
   });
 
   it("opens one rule in a side panel, in plain words", async () => {
@@ -117,7 +176,7 @@ describe("Standards", () => {
       "href",
       "#/designs/d-1",
     );
-    expect(within(panel).getByText("Breaks it")).toBeVisible();
+    expect(within(panel).getByText("Non-compliant")).toBeVisible();
     expect(within(panel).getByRole("link", { name: "standards/std-951.md" })).toHaveAttribute(
       "href",
       "https://git.example/STD-951",
@@ -132,15 +191,43 @@ describe("Standards", () => {
     const rule = () =>
       Promise.resolve(
         openedRule("STD-950", {
-          ...{ openReviews: null, strength: "should", reviews: 0, brokenThisMonth: 0 },
+          ...{ openReviews: null, strength: "should" },
         }),
       );
     open({ ...load(), rule }, MEI, "standards/STD-950");
     const panel = await screen.findByRole("dialog", { name: "Standard" });
     expect(panel).toHaveTextContent("Should");
     expect(panel).toHaveTextContent("No reviews yet");
-    expect(panel).toHaveTextContent("Not broken");
+    expect(panel).toHaveTextContent("Findings0");
     expect(panel).not.toHaveTextContent("Open now in");
+  });
+
+  it("follows a rule's findings to the records they're on", async () => {
+    const rule = () =>
+      Promise.resolve(
+        openedRule("STD-951", {
+          coverage: aCoverage({
+            ...{ supplied: 2, compliant: 1, nonCompliant: 1 },
+            ...{ findings: 1, designs: 1 },
+          }),
+          findings: [
+            {
+              ...{ finding: "F-03", level: "high", status: "open", standards: 1 },
+              decision: { id: "DR-0004", status: "signed", at: "2026-12-05T01:00:00.000Z" },
+              design: { name: "Member portal", version: 2 },
+            },
+          ],
+        }),
+      );
+    open({ ...load(), rule }, someone("administrator"), "standards/STD-951");
+    const panel = await screen.findByRole("dialog", { name: "Standard" });
+    expect(panel).toHaveTextContent("2 of 2: 1 compliant, 1 non-compliant");
+    expect(panel).toHaveTextContent("1 non-conformance finding in 1 design, 0 this month");
+    expect(within(panel).getByRole("link", { name: "Member portal" })).toHaveAttribute(
+      "href",
+      "#/decisions/DR-0004",
+    );
+    expect(panel).toHaveTextContent("Design version 2, standards version 1.");
   });
 
   it("says when a rule isn't there, or has no open review", async () => {
@@ -241,17 +328,18 @@ describe("a new version", () => {
 
 describe("with nothing in use", () => {
   it("says what has to happen first", async () => {
-    const none = { inUse: null, rules: [], lastSyncedAt: null };
+    const none = { inUse: null, rules: [], lastSyncedAt: null, lastTriedAt: null };
     const { unmount } = open(load({ ...none, repo: null, branch: null }));
     expect(await screen.findByRole("region", { name: "No rules yet." })).toHaveTextContent(
       "once an administrator connects it",
     );
-    expect(screen.queryByRole("region", { name: "Where the rules come from" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Standards source" })).toBeNull();
     unmount();
     open(load({ ...none, waiting: { ...waiting, changed: 0, removed: 0 } }));
     expect(await screen.findByRole("region", { name: "No rules in use yet." })).toBeVisible();
     expect(screen.getByText("None yet")).toBeVisible();
     expect(screen.getByText("Not yet")).toBeVisible();
+    expect(screen.getByText("Not synced yet")).toBeVisible();
   });
 
   it("says when the rules won't load", async () => {

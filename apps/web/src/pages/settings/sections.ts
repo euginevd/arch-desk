@@ -21,7 +21,7 @@ const SECTIONS: readonly Section[] = [
   {
     id: "teams",
     label: "Products",
-    line: "Turn each one on or off. One that's off leaves the menus and keeps its records.",
+    line: "What's switched on, and how ready each one is. The two are separate.",
     needs: "teams.manage",
     Section: TeamsSection,
   },
@@ -42,7 +42,7 @@ const SECTIONS: readonly Section[] = [
   {
     id: "model",
     label: "AI model",
-    line: "The AI model every agent runs on. Each review records the model it used.",
+    line: "The AI model the agents are set to use. Each review records what answered it.",
     needs: "models.manage",
     Section: ModelSection,
   },

@@ -1,6 +1,7 @@
 /* The rules: where they come from, each version, and the ones in use. */
 import { z } from "zod";
 import { at, type Call } from "./client";
+import { Status } from "./decisions";
 
 export const RuleSchema = z.object({
   id: z.string(),
@@ -26,6 +27,8 @@ export const ConnectionSchema = z.object({
   connectedBy: z.string(),
   connectedAt: z.string(),
   lastSyncedAt: z.string().nullable(),
+  lastTriedAt: z.string().nullable(),
+  lastProblem: z.string().nullable(),
 });
 export type Connection = z.infer<typeof ConnectionSchema>;
 
@@ -67,6 +70,23 @@ export const ChangesSchema = z.object({
 });
 export type Changes = z.infer<typeof ChangesSchema>;
 
+/** How reviews went against one rule. Each review counts once. */
+const CoverageSchema = z.object({
+  /** Reviews whose reviewers were given it. The next four add up to it. */
+  supplied: z.number(),
+  compliant: z.number(),
+  nonCompliant: z.number(),
+  unclear: z.number(),
+  notAssessed: z.number(),
+  findingsThisMonth: z.number(),
+  findings: z.number(),
+  /** Designs those findings are in. */
+  designs: z.number(),
+});
+export type Coverage = z.infer<typeof CoverageSchema>;
+
+const web = z.url({ protocol: /^https?$/ });
+
 const RuleRowSchema = RuleSchema.pick({
   id: true,
   name: true,
@@ -74,17 +94,22 @@ const RuleRowSchema = RuleSchema.pick({
   type: true,
   strength: true,
   text: true,
-}).extend({ reviews: z.number(), brokenThisMonth: z.number() });
+}).extend({ coverage: CoverageSchema });
 export type RuleRow = z.infer<typeof RuleRowSchema>;
 
 export const StandardsSchema = z.object({
   repo: z.string().nullable(),
   branch: z.string().nullable(),
+  repoLink: web.nullable(),
+  /** The last sync that worked, the last one started, and why that one failed if it did. */
   lastSyncedAt: z.string().nullable(),
+  lastTriedAt: z.string().nullable(),
+  lastProblem: z.string().nullable(),
   inUse: z
     .object({
       number: z.number(),
       commit: z.string(),
+      commitLink: web,
       publishedBy: z.string().nullable(),
       publishedAt: z.string().nullable(),
     })
@@ -109,9 +134,21 @@ export type Standards = z.infer<typeof StandardsSchema>;
 export const OneRuleSchema = RuleSchema.extend({
   version: z.number().nullable(),
   /** The file in Git, as it was when this version loaded. */
-  link: z.url({ protocol: /^https?$/ }),
-  reviews: z.number(),
-  brokenThisMonth: z.number(),
+  link: web,
+  coverage: CoverageSchema,
+  /** The records it was found in, newest first. Null for someone who can't read decisions. */
+  findings: z
+    .array(
+      z.object({
+        finding: z.string(),
+        level: z.string(),
+        status: z.string(),
+        decision: z.object({ id: z.string(), status: Status, at: z.string() }),
+        design: z.object({ name: z.string(), version: z.number() }),
+        standards: z.number(),
+      }),
+    )
+    .nullable(),
   /** Null for someone who can't open designs. */
   openReviews: z
     .array(
