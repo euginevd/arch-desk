@@ -185,6 +185,8 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "decision.take-back": (d) =>
     `Took back design ${text(d.design)} to answer its findings, so ${text(d.decision)} was never signed`,
   "draft.removed": (d) => `Took ${foundWords(d.kinds)} out of a draft before the AI read it`,
+  "draft.share": (d, n) => `Shared a draft with ${n.person(d.person)}`,
+  "draft.unshare": (d, n) => `Stopped sharing a draft with ${n.person(d.person)}`,
   "draft.false-alarm": (d) =>
     `Said what looked like ${foundWords(d.kinds)} in a draft is a false alarm`,
   "design.text-deleted": (d) =>

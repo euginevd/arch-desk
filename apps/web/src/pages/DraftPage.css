@@ -618,3 +618,15 @@
     border-bottom: 1px solid var(--line);
   }
 }
+
+/* On a draft that's shared. */
+.draft-by {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.draft-moved {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}

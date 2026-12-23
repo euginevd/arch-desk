@@ -53,12 +53,14 @@ const DetailsSchema = z.strictObject({ name: Words(300), team: z.string(), aiSys
 const SectionSchema = z
   .enum(SECTION_IDS as [string, ...string[]])
   .transform((id) => id as (typeof SECTION_IDS)[number]);
+/** What the section said when they opened it, or null for nothing. */
+const Was = z.string().max(DESIGN_LIMITS.text).nullable().optional();
 const WriteSchema = z.union([
-  z.strictObject({ text: Words(60_000) }),
-  z.strictObject({ right: z.literal(true) }),
-  z.strictObject({ again: z.literal(true) }),
-  z.strictObject({ notKnown: z.literal(true), note: Words(1000).optional() }),
-  z.strictObject({ picture: z.literal(true) }),
+  z.strictObject({ text: Words(60_000), was: Was }),
+  z.strictObject({ right: z.literal(true), was: Was }),
+  z.strictObject({ again: z.literal(true), was: Was }),
+  z.strictObject({ notKnown: z.literal(true), note: Words(1000).optional(), was: Was }),
+  z.strictObject({ picture: z.literal(true), was: Was }),
 ]);
 const AskSchema = z.strictObject({
   section: SectionSchema.nullable().default(null),
@@ -253,10 +255,18 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
     return c.body(null, 204);
   });
 
+  // Someone on the draft's team, added or taken off by the person who started it.
+  for (const method of ["PUT", "DELETE"] as const) {
+    on(method, "/drafts/:id/people/:person", "designs.submit", async (c) => {
+      const on = method === "PUT";
+      return c.json(await store.share(c.get("worker"), param(c, "id"), param(c, "person"), on));
+    });
+  }
+
   on("PUT", "/drafts/:id/sections/:section", "designs.submit", async (c) => {
     const section = check(SectionSchema, param(c, "section"));
     const what = check(WriteSchema, await json(c));
-    return c.json(await store.write(c.get("worker"), param(c, "id"), section, what));
+    return c.json(await store.write(c.get("worker"), param(c, "id"), section, what, what.was));
   });
 
   on("POST", "/drafts/:id/ask", "designs.submit", async (c) => {
@@ -370,8 +380,15 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
   on("POST", "/drafts/:id/send", "designs.submit", async (c) => {
     const worker = c.get("worker");
     // Nothing goes without their word that it's right. The audit log keeps it, with what they read.
-    check(z.strictObject({ correct: z.literal(true) }), await json(c));
-    const { draft, text, template, steering } = await store.submission(worker, param(c, "id"));
+    const { read } = check(
+      z.strictObject({ correct: z.literal(true), read: z.string().max(40).optional() }),
+      await json(c),
+    );
+    const { draft, text, template, steering } = await store.submission(
+      worker,
+      param(c, "id"),
+      read,
+    );
     const found = intake([{ name: "design.md", text }]);
     if (found.missing.length) {
       throw new DesignRefused(

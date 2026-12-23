@@ -253,6 +253,7 @@ function Unsent({ draft }: { draft: DraftRow }) {
         <b>{draft.name || "Untitled solution"}</b>
         <small>
           {draft.next ? "Next version" : "Draft"}, last changed {day(draft.at)}
+          {draft.by && `, shared by ${draft.by}`}
         </small>
       </span>
       <span />
