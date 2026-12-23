@@ -1,0 +1,8 @@
+# Starts arch-desk from its published images:
+#   docker compose up --detach --wait
+# docs/start.md is the guide. To build from the source instead: npm start.
+name: arch-desk
+include:
+  - path:
+      - deploy/container/compose.yml
+      - deploy/container/compose.published.yml

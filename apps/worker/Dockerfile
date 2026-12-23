@@ -1,7 +1,9 @@
 # The review engine. Build from the repo root:
 #   docker build -f apps/worker/Dockerfile .
 # Node runs the TypeScript source as it is, so there's no build step.
-FROM node:26.13.1-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1 AS install
+
+# Installed on the building machine's own chip. Nothing here is compiled, so it runs on any other.
+FROM --platform=$BUILDPLATFORM node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS install
 WORKDIR /repo
 COPY package.json package-lock.json .npmrc ./
 COPY apps/api/package.json apps/api/
@@ -13,10 +15,13 @@ COPY teams/architecture/package.json teams/architecture/
 COPY teams/assurance/package.json teams/assurance/
 COPY evals/package.json evals/
 # The test engine (promptfoo) has optional cloud and file-format extras the review never loads.
-RUN npm ci --omit=dev --omit=optional -w apps/worker -w apps/api -w packages/engine -w packages/checks -w packages/schemas -w teams/architecture -w teams/assurance -w evals
+RUN npm ci --ignore-scripts --omit=dev --omit=optional -w apps/worker -w apps/api -w packages/engine -w packages/checks -w packages/schemas -w teams/architecture -w teams/assurance -w evals
+# Types and source maps: nothing reads them here.
+RUN find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -delete
 
-FROM node:26.13.1-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1
-ENV NODE_ENV=production
+# No shell, no package manager: Node, the certificates it needs and this app.
+FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1999add58ac3e8267655ac284abb7a518edd4bc39c2d41fa77beb50844421661
+ENV NODE_ENV=production PATH=/nodejs/bin HOME=/tmp
 WORKDIR /repo
 COPY --from=install /repo/node_modules node_modules
 COPY package.json ./
@@ -35,6 +40,6 @@ COPY evals/designs evals/designs
 COPY apps/api apps/api
 COPY apps/worker apps/worker
 WORKDIR /repo/apps/worker
-USER node
-HEALTHCHECK --interval=10s --timeout=3s --start-period=20s CMD ["node", "src/health.ts"]
-CMD ["node", "src/main.ts"]
+USER 1000:1000
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s CMD ["/nodejs/bin/node", "src/health.ts"]
+CMD ["src/main.ts"]

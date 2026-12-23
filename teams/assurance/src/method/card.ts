@@ -2,7 +2,7 @@
 // its own folder (teams/assurance/<id>/). What's left here is what the app's code needs to run it:
 // what each tool tells the model, and the shape of its output.
 import { fileURLToPath } from "node:url";
-import { type Agent, loadTeam, resolveAgent } from "@arch-desk/engine";
+import { type Agent, loadTeam, resolveAgent, withPicks } from "@arch-desk/engine";
 import { z } from "zod";
 
 /** The part of a card that's code. A change here needs a new method version. */
@@ -32,7 +32,8 @@ export interface AgentCard extends CardCode {
 /** The team's own folder, which holds each agent's. */
 export const TEAM_FOLDER = fileURLToPath(new URL("../../", import.meta.url));
 
-const TEAM = loadTeam(TEAM_FOLDER);
+/** At the versions the install picked. */
+const TEAM = withPicks(loadTeam(TEAM_FOLDER));
 
 /** A card at one version of its agent, or the current one. It has only the tools its file names. */
 export function cardOf(code: CardCode, version?: string, team = TEAM): AgentCard {

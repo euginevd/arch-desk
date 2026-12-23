@@ -25,6 +25,8 @@ export const MeSchema = z.object({
   demo: z.boolean().optional(),
   /** They sign in with their work login, and their roles come from it. Else, a passkey. */
   workLogin: z.boolean(),
+  /** The release the server runs. */
+  version: z.string().optional(),
 });
 export type Me = z.infer<typeof MeSchema>;
 

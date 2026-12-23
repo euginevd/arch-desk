@@ -21,6 +21,7 @@ import { systems } from "./systems.ts";
 import { providerTerms } from "./provider-terms.ts";
 import { reachFrom } from "./reach.ts";
 import { vaultFrom } from "./vault.ts";
+import { VERSION } from "./version.ts";
 import { type WorkDeps, workRoutes } from "./work-routes.ts";
 
 /** What the routes need to do their work. */
@@ -90,7 +91,7 @@ export function createApp(
   app.get("/api/health", async (c) => {
     try {
       await db.query("SELECT 1");
-      return c.json({ ok: true });
+      return c.json({ ok: true, version: VERSION });
     } catch {
       return c.json({ ok: false, error: "The database isn't answering." }, 503);
     }

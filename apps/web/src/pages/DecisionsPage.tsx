@@ -306,6 +306,15 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
               pick({ signedBy });
             }}
           />
+          <Pick
+            label="Agent version"
+            any="Any agent version"
+            options={facts.data?.agents ?? []}
+            value={filter.agent}
+            onChange={(agent) => {
+              pick({ agent });
+            }}
+          />
         </div>
         {register.error ? (
           <ErrorNotice>{register.error}</ErrorNotice>

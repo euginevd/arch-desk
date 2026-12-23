@@ -1,41 +1,155 @@
-# Local stack. Start it from the top of the repo:
-#   docker compose --env-file .env -f deploy/container/compose.yml up --build
+# The whole of arch-desk on one computer. Two ways to start it, both from the top of the repo:
+#   docker compose up --detach --wait     the published images (compose.published.yml). docs/start.md
+#   npm start                             built here, from the source
 # Ports are bound to 127.0.0.1, so nothing is reachable from the network.
-# Settings come from .env (copy .env.example).
+# Settings come from .env, which can be left out. .env.example has them all.
 name: arch-desk
+
+# Every container: no way to gain rights, none of root's powers, files it can't change, and a limit
+# on its processes. Each has its own memory limit too. Where one writes, it's named below.
+x-locked: &locked
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 200
+  restart: unless-stopped
+
+# The backup image does four jobs. This is what they share.
+x-backup: &backup
+  <<: *locked
+  build:
+    context: ../..
+    dockerfile: deploy/container/backup/Dockerfile
+  tmpfs:
+    - /tmp:mode=1777,size=64m
+    # The database's image keeps a volume here. This one never uses it.
+    - /var/lib/postgresql/data:size=1m
+  mem_limit: 512m
+
+x-backup-settings: &backup-settings
+  PGHOST: postgres
+  PGUSER: ${POSTGRES_USER:-desk}
+  PGDATABASE: ${POSTGRES_DB:-desk}
+  PGPASSWORD_FILE: /run/secrets/database-password
+  BACKUP_KEY_FILE: /run/secrets/backup-key
+  BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+
+# Each key is one file in the keys volume, and a container gets only the ones it needs.
+x-keys:
+  - &database-password
+    type: volume
+    source: keys
+    target: /run/secrets/database-password
+    read_only: true
+    volume: { subpath: database/password }
+  - &session-key
+    type: volume
+    source: keys
+    target: /run/secrets/session-key
+    read_only: true
+    volume: { subpath: server/session }
+  - &endpoint-key
+    type: volume
+    source: keys
+    target: /run/secrets/endpoint-key
+    read_only: true
+    volume: { subpath: shared/endpoint }
+  - &data-key
+    type: volume
+    source: keys
+    target: /run/secrets/data-key
+    read_only: true
+    volume: { subpath: shared/data }
+  - &backup-key
+    type: volume
+    source: keys
+    target: /run/secrets/backup-key
+    read_only: true
+    volume: { subpath: backup/key }
+
 services:
-  # The database. The API migrates it on start, and adds the made-up data when DEMO is on.
-  postgres:
-    image: postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994
+  # Runs once, then stops. Makes any key that .env doesn't give, and keeps it in the keys volume.
+  setup:
+    <<: *backup
+    command: [setup]
+    restart: "no"
+    network_mode: none
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:?set it in .env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
-      POSTGRES_DB: ${POSTGRES_DB:?set it in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      # An .env from before there was one key has SESSION_KEY_DESK.
+      SESSION_KEY: ${SESSION_KEY:-${SESSION_KEY_DESK:-}}
+      ENDPOINT_KEY: ${ENDPOINT_KEY:-}
+      DATA_KEY: ${DATA_KEY:-}
+      BACKUP_KEY: ${BACKUP_KEY:-}
+    volumes:
+      - keys:/keys
+
+  # The database. Only the containers on the data network can reach it.
+  postgres:
+    <<: *locked
+    image: postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    # The image starts as root to hand over to this user. Starting as it needs none of that.
+    user: "999:999"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-desk}
+      POSTGRES_PASSWORD_FILE: /run/secrets/database-password
+      POSTGRES_DB: ${POSTGRES_DB:-desk}
     volumes:
       - postgres-data:/var/lib/postgresql/data
-    ports:
-      - "127.0.0.1:5432:5432"
+      - *database-password
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+      - /var/run/postgresql:uid=999,gid=999,mode=2775,size=1m
+    shm_size: 128m
+    mem_limit: 1g
+    networks: [data]
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    # Time to write everything down before it stops.
+    stop_grace_period: 60s
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # Over the network, so it isn't healthy until the first start's own restart is done.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
-      retries: 10
+      retries: 20
+      start_period: 60s
+      start_interval: 1s
 
-  # The API: sign-in, sessions and the routes behind the web app.
+  # Runs before the server starts. When this version will change the database, it's backed up first.
+  before-upgrade:
+    <<: *backup
+    command: [before-upgrade]
+    restart: "no"
+    environment: *backup-settings
+    volumes:
+      - ${BACKUP_DIR:-backups}:/backups
+      - design-files:/data/files:ro
+      - *database-password
+      - *backup-key
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # The server: sign-in, sessions and the routes behind the web app. It brings the database up to
+  # date as it starts, and adds the made-up data when DEMO is on. Only the web app reaches it.
   api:
+    <<: *locked
     build:
       context: ../..
       dockerfile: apps/api/Dockerfile
     environment:
-      ENVIRONMENT: ${ENVIRONMENT:?set it in .env}
+      ENVIRONMENT: ${ENVIRONMENT:-local}
       # The whole install is a demo. An older .env has the two below instead.
       DEMO: ${DEMO:-false}
       LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
       SEED_DEMO: ${SEED_DEMO:-false}
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      # An .env from before there was one key has SESSION_KEY_DESK.
-      SESSION_KEY: ${SESSION_KEY:-${SESSION_KEY_DESK:?set SESSION_KEY in .env}}
-      # Seals designs and records. The same key in both containers. Lose it and nobody can open them.
-      DATA_KEY: ${DATA_KEY:-}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-desk}@postgres:5432/${POSTGRES_DB:-desk}
+      PGPASSWORD_FILE: /run/secrets/database-password
+      SESSION_KEY_FILE: /run/secrets/session-key
+      # Seals each test endpoint's token.
+      ENDPOINT_KEY_FILE: /run/secrets/endpoint-key
+      # Seals designs and records before they're stored.
+      DATA_KEY_FILE: /run/secrets/data-key
       DATA_KEY_OLD: ${DATA_KEY_OLD:-}
       # The database is in the container next door. One anywhere else needs verify, which uses TLS and
       # checks its certificate.
@@ -54,37 +168,45 @@ services:
       SSO_CLIENT_CERT: ${SSO_CLIENT_CERT:-}
       SSO_CLIENT_KEY: ${SSO_CLIENT_KEY:-}
       SSO_ISSUER: ${SSO_ISSUER:-}
-      WEB_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:${WEB_PORT:-5173},http://127.0.0.1:${WEB_PORT:-5173}}
       # Plain http on localhost: the browser won't keep a Secure cookie there in every browser.
-      COOKIE_SECURE: "false"
-      # Seals each test endpoint's token. Without it, endpoints can't be added.
-      ENDPOINT_KEY: ${ENDPOINT_KEY:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       # The ArcVault desk GitHub App, which reads a connected repository, read only.
       GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
       GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-arcvault-desk}
       # Turns on /metrics for the organisation's own monitoring. Empty: it's off.
       METRICS_TOKEN: ${METRICS_TOKEN:-}
+      # An earlier version to hold an agent at. docs/releases.md.
+      AGENT_VERSIONS: ${AGENT_VERSIONS:-}
       # Uploaded designs.
       FILES_DIR: /data/files
     volumes:
       - design-files:/data/files
+      - *database-password
+      - *session-key
+      - *endpoint-key
+      - *data-key
+    tmpfs: ["/tmp:mode=1777,size=64m"]
+    mem_limit: 768m
+    networks: [web, data]
     depends_on:
       postgres: { condition: service_healthy }
-    ports:
-      - "127.0.0.1:8100:8100"
+      before-upgrade: { condition: service_completed_successfully }
+      # Started again when a key changes.
+      setup: { condition: service_completed_successfully, restart: true }
 
   # The review engine: takes jobs from the queue and runs them side by side. It opens no port. The
   # model key is here and nowhere else.
   worker:
+    <<: *locked
     build:
       context: ../..
       dockerfile: apps/worker/Dockerfile
     environment:
-      ENVIRONMENT: ${ENVIRONMENT:?set it in .env}
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      # Seals designs and records. The same key in both containers. Lose it and nobody can open them.
-      DATA_KEY: ${DATA_KEY:-}
+      ENVIRONMENT: ${ENVIRONMENT:-local}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-desk}@postgres:5432/${POSTGRES_DB:-desk}
+      PGPASSWORD_FILE: /run/secrets/database-password
       DATA_KEY_OLD: ${DATA_KEY_OLD:-}
       # The database is in the container next door. One anywhere else needs verify, which uses TLS and
       # checks its certificate.
@@ -100,40 +222,108 @@ services:
       DESIGN_REVIEW_MAX_TOKENS: ${DESIGN_REVIEW_MAX_TOKENS:-1500000}
       DESIGN_REVIEW_MAX_MINUTES: ${DESIGN_REVIEW_MAX_MINUTES:-30}
       # Opens each test endpoint's token.
-      ENDPOINT_KEY: ${ENDPOINT_KEY:-}
+      ENDPOINT_KEY_FILE: /run/secrets/endpoint-key
+      # Seals designs and records before they're stored.
+      DATA_KEY_FILE: /run/secrets/data-key
       # Reads a connected repository, read only.
       GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
       GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-arcvault-desk}
+      AGENT_VERSIONS: ${AGENT_VERSIONS:-}
+    volumes:
+      - *database-password
+      - *endpoint-key
+      - *data-key
+    tmpfs: ["/tmp:mode=1777,size=128m"]
+    mem_limit: 2g
+    networks: [data, out]
     # The API migrates the database, so the queue is there once it's healthy.
     depends_on:
       api: { condition: service_healthy }
-    # After a crash it starts again and carries on from the last saved step.
-    restart: on-failure
+      # Started again when a key changes.
+      setup: { condition: service_completed_successfully, restart: true }
     # Longer than WORKER_GRACE_SECONDS, so work that can't finish is handed back first.
     stop_grace_period: 60s
 
   # The web app.
   web:
+    <<: *locked
     build:
       context: ../..
       dockerfile: apps/web/Dockerfile
-      args:
-        VITE_DEMO: ${DEMO:-false}
-        VITE_LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
+    tmpfs: ["/tmp:mode=1777,size=64m"]
+    mem_limit: 128m
+    networks: [web]
     depends_on:
       api: { condition: service_healthy }
     ports:
-      - "127.0.0.1:5173:8080"
+      - "127.0.0.1:${WEB_PORT:-5173}:8080"
 
   # The project page: what ArcVault desk is, the method, the modules and the way in.
   home:
+    <<: *locked
     build:
       context: ../..
       dockerfile: apps/home/Dockerfile
+    tmpfs: ["/tmp:mode=1777,size=16m"]
+    mem_limit: 64m
+    networks: [page]
     ports:
-      - "127.0.0.1:5172:8080"
+      - "127.0.0.1:${HOME_PORT:-5172}:8080"
+
+  # Backs up the database and the uploaded files every day, and restores each backup into a scratch
+  # database to show it works. docs/backups.md has the commands.
+  backup:
+    <<: *backup
+    environment:
+      <<: *backup-settings
+      # In UTC. 16:00 is 2 am in Sydney, or 3 am in summer.
+      BACKUP_AT: ${BACKUP_AT:-16:00}
+    volumes:
+      - ${BACKUP_DIR:-backups}:/backups
+      - scratch:/scratch
+      - design-files:/data/files:ro
+      - *database-password
+      - *backup-key
+    networks: [data]
+    mem_limit: 1g
+    # Not the server, so a backup can still be made when that won't start.
+    depends_on:
+      postgres: { condition: service_healthy }
+      # Started again when a key changes.
+      setup: { condition: service_completed_successfully, restart: true }
+
+  # Only runs when it's asked for: docker compose run --rm restore. It's the one that can write the
+  # uploaded files, and it refuses an install that isn't empty.
+  restore:
+    <<: *backup
+    profiles: [restore]
+    entrypoint: [bash, /desk/run.sh, restore]
+    command: [latest]
+    restart: "no"
+    environment: *backup-settings
+    volumes:
+      - ${BACKUP_DIR:-backups}:/backups
+      - design-files:/data/files
+      - *database-password
+      - *backup-key
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+# Who can talk to whom. The database's network has no way out.
+networks:
+  web:
+  page:
+  out:
+  data:
+    internal: true
 
 volumes:
   postgres-data:
   design-files:
+  # The keys setup made. Lose these and the backups can't be opened: docs/backups.md.
+  keys:
+  # A folder on another disk is safer: BACKUP_DIR in .env. docs/backups.md.
+  backups:
+  scratch:

@@ -36,6 +36,8 @@ export interface LogFields {
   waitedMs?: number;
   count?: number;
   port?: number;
+  /** The release that's running. */
+  version?: string;
   /** Fixed words written in this repo, for whoever reads the log. Never anything that was sent in. */
   says?: string;
   /** From failureOf. */

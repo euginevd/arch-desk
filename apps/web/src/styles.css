@@ -168,6 +168,12 @@
   border-top: 1px solid var(--line-2);
 }
 
+.person-menu-version {
+  margin: 10px 0 0;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
 .workspace-tile {
   display: grid;
   flex: none;

@@ -5,6 +5,8 @@ name: ci
 # the API and then clicked through the browser, with the scripted model and the stub. Nothing
 # here calls a model or needs a secret. The run with the real model is review.yml, by hand.
 on:
+  # publish.yml runs these first.
+  workflow_call:
   pull_request:
   push:
     branches: [main]

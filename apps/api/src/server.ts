@@ -6,12 +6,17 @@ import { databaseTls } from "./db-tls.ts";
 import { startDemo } from "./demo.ts";
 import { folderStore } from "./files.ts";
 import { githubFrom } from "./github.ts";
+import { startAgents } from "./agent-versions.ts";
 import { failureOf, log } from "./log.ts";
 import { everyDay } from "./retention.ts";
+import { readSecretFiles } from "./secret-files.ts";
 import { checkDataKey, vaultFrom } from "./vault.ts";
+import { VERSION } from "./version.ts";
 import { startWatch } from "./watch.ts";
 
+readSecretFiles();
 const config = loadConfig(process.env);
+startAgents();
 const vault = vaultFrom(config);
 const files = folderStore(config.FILES_DIR, vault);
 const db = postgres(config.DATABASE_URL, { vault, ssl: databaseTls(config) });
@@ -40,6 +45,7 @@ const app = createApp(config, db, null, github, files);
 const server = serve({ fetch: app.fetch, port: config.PORT, hostname: "0.0.0.0" }, ({ port }) => {
   log("server-started", {
     port,
+    version: VERSION,
     ...(config.LOCAL_SIGN_IN ? { says: "Demo accounts are on" } : {}),
   });
 });

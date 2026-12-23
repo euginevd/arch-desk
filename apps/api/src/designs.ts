@@ -158,6 +158,8 @@ export interface DecisionFilter {
   signedBy?: string;
   /** Words in the design's name, or an id. */
   words?: string;
+  /** An agent that worked on it, at one version, such as security-architect@1.1.0. */
+  agent?: string;
 }
 
 /** A change to a draft. The findings, the levels and the versions can't be edited. */
@@ -341,6 +343,10 @@ const RECORD = `
     JOIN project_teams t ON t.id = d.team_id
     LEFT JOIN people p ON p.id = r.decided_by
    WHERE r.kind = 'design'`;
+
+/** Whether one of a decision's agents, at one version, is the one a parameter names. */
+export const workedOnBy = (parameter: string) =>
+  `EXISTS (SELECT 1 FROM decision_agents a WHERE a.decision_id = r.id AND a.ref = ${parameter})`;
 
 export function designs(db: Db) {
   const audit = (tx: Db, byId: string, orgId: string, action: string, detail: object) =>
@@ -946,6 +952,10 @@ export function designs(db: Db) {
         );
         const id = rows[0]?.id;
         if (!id) throw new Error("The draft wasn't saved");
+        await tx.query(
+          "INSERT INTO decision_agents (decision_id, ref) SELECT DISTINCT $1, unnest($2::text[])",
+          [id, draft.agents],
+        );
         // The draft's findings take the place of the provisional ones. What each one checked stays.
         const { rows: held } = await tx.query<{ answers: Handed[] }>(
           "SELECT answers FROM design_reviews WHERE id = $1 FOR UPDATE",
@@ -971,6 +981,7 @@ export function designs(db: Db) {
             AND ($4::text IS NULL OR t.id = $4)
             AND ($5::text IS NULL OR (r.decided_by = $5 AND r.issued IS NOT NULL))
             AND ($6::text IS NULL OR strpos(lower(d.name || ' ' || d.id || ' ' || r.id), lower($6)) > 0)
+            AND ($7::text IS NULL OR ${workedOnBy("$7")})
           ORDER BY r.created_at DESC, r.id DESC`,
         [
           orgId,
@@ -979,6 +990,7 @@ export function designs(db: Db) {
           filter.projectTeam ?? null,
           filter.signedBy ?? null,
           filter.words ?? null,
+          filter.agent ?? null,
         ],
       );
       return Promise.all(rows.map((row) => compose(db, row)));

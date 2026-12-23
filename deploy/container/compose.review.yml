@@ -7,9 +7,9 @@
 # (teams/assurance, client.ts).
 services:
   api:
-    networks: [default, health-assist]
+    networks: [health-assist]
   worker:
-    networks: [default, health-assist]
+    networks: [health-assist]
 
 networks:
   health-assist:

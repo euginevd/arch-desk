@@ -140,6 +140,7 @@ export const fakeDecisions = (over: Partial<DecisionsApi> = {}) => ({
       teams: [{ id: "architecture", name: "Architecture Team" }],
       projectTeams: [CLAIMS],
       signers: [ALEX],
+      agents: [{ id: "chief-architect@1.1.0", name: "chief-architect@1.1.0" }],
     }),
   ),
   exceptions: vi.fn<DecisionsApi["exceptions"]>(() => Promise.resolve([anException()])),

@@ -38,6 +38,7 @@ import { reviews, type Review, type ReviewEventRow } from "./reviews.ts";
 import { createRunner, type Runner } from "./runner.ts";
 import { systems } from "./systems.ts";
 import { cuttable, fakeGitHub, testDb } from "./testing.ts";
+import { recordsBy } from "./agent-records.ts";
 
 const ORIGIN = "http://localhost:5173";
 const config = loadConfig({
@@ -1233,6 +1234,12 @@ describe("sign off", () => {
         };
       };
       expect(body.review.status).toBe("signed");
+      const worked = await t.db.query<{ ref: string }>(
+        "SELECT agent || '@' || agent_version AS ref FROM review_events WHERE agent IS NOT NULL LIMIT 1",
+      );
+      expect((await recordsBy(t.db, worked.rows[0]?.ref ?? "")).signed).toEqual([
+        expect.objectContaining({ kind: "go-live", inForce: true }),
+      ]);
       expect(body.review.signoff).toMatchObject({ result: "go-with-conditions" });
 
       // The project team sees the decision and downloads the pack; its hash matches.

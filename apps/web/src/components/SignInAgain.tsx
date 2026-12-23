@@ -2,7 +2,6 @@ import { Button, Dialog, ErrorNotice } from "@arch-desk/ui";
 import { Building2, KeyRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Me, SessionApi, TestAccount } from "../api";
-import { LOCAL_SIGN_IN } from "../local";
 import { passkeyProblem } from "../passkey-problem";
 import { signInElsewhere } from "../work-login";
 
@@ -34,7 +33,7 @@ export function SignInAgain({ api, me, onSignedIn, onClose }: SignInAgainProps) 
 
   // In the demo there may be no passkey, so the same demo account signs in again instead.
   useEffect(() => {
-    if (!LOCAL_SIGN_IN) return;
+    if (!me.demo) return;
     let live = true;
     api.testAccounts().then(
       (list) => {
@@ -45,7 +44,7 @@ export function SignInAgain({ api, me, onSignedIn, onClose }: SignInAgainProps) 
     return () => {
       live = false;
     };
-  }, [api, me.name]);
+  }, [api, me.demo, me.name]);
 
   async function signIn(work: () => Promise<Me>) {
     setBusy(true);

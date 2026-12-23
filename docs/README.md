@@ -31,6 +31,17 @@ One page for each part of the finished app. The [README](../README.md#status-and
 | [Decisions](decisions/README.md) | Each choice and why |
 | [Mock-up](mock-up/index.html) | How the web app looks and works. Open the file in a browser |
 
+## Run it
+
+| Page | What it holds |
+| --- | --- |
+| [Start](start.md) | From nothing to signed in, with one command |
+| [Backups](backups.md) | What's backed up by itself, and how to restore it |
+| [Releases](releases.md) | Upgrading, going back, holding an agent at an earlier version, and publishing |
+| [A bad agent version](incidents/bad-agent-version.md) | Stop it, and list every record it worked on |
+| [A leak or a break-in](incidents/leak-or-break-in.md) | Close access, keep the evidence and tell people |
+| [A failed restore](incidents/failed-restore.md) | What each error means, and what to try next |
+
 ## Security today
 
 | Page | What it holds |
@@ -60,4 +71,5 @@ Screenshots of today's web app at each step of the go-live review, mostly at 136
 | Workflow | What it runs |
 | --- | --- |
 | [ci.yml](../.github/workflows/ci.yml) | Type check, lint, tests and the scripted end-to-end runs, on every pull request and push to `main` |
+| [publish.yml](../.github/workflows/publish.yml) | Builds, scans, signs and publishes the images, when a version tag is pushed or by hand |
 | [review.yml](../.github/workflows/review.yml) | The end-to-end run with the real model and health-assist, by hand |

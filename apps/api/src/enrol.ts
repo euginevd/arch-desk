@@ -11,6 +11,7 @@
  */
 import { randomBytes } from "node:crypto";
 import { loadConfig } from "./config.ts";
+import { readSecretFiles } from "./secret-files.ts";
 import { type Db, migrate, postgres } from "./db.ts";
 import { databaseTls } from "./db-tls.ts";
 import { ENROL_HOURS, passkeyData } from "./passkeys.ts";
@@ -83,6 +84,7 @@ if (import.meta.main) {
     console.error('Give an email: --email you@example.org [--name "Your Name"]');
     process.exit(2);
   }
+  readSecretFiles();
   const config = loadConfig(process.env);
   const db = postgres(config.DATABASE_URL, {
     vault: vaultFrom(config),

@@ -51,6 +51,7 @@ const COLUMNS = [
   "signed on",
   "team",
   "rules version",
+  "agents",
   "status",
   "reviewed in",
   "note",
@@ -69,6 +70,7 @@ export function decisionsCsv(decisions: readonly Decision[]): string {
             day(record.signature.at),
             REVIEWED_BY,
             String(record.versions.rules.version ?? ""),
+            record.versions.agents.join(" "),
             STATUS_LABEL[record.status],
             origin ? "A coding agent" : "arch-desk",
             origin?.rulesNote ?? "",
@@ -92,8 +94,9 @@ export function register(db: Db) {
         team: string;
         by_id: string | null;
         by: string | null;
+        agents: string[];
       }>(
-        `SELECT r.status, d.id AS design_id, d.name AS design, t.id AS team_id, t.name AS team,
+        `SELECT r.status, ARRAY(SELECT ref FROM decision_agents a WHERE a.decision_id = r.id ORDER BY ref) AS agents, d.id AS design_id, d.name AS design, t.id AS team_id, t.name AS team,
                 p.id AS by_id, p.name AS by
            FROM decision_records r
            JOIN designs d ON d.id = r.design_id
@@ -119,6 +122,8 @@ export function register(db: Db) {
         systems: distinct(rows.map((row) => ({ id: row.design_id, name: row.design }))),
         teams: rows.length ? [{ id: "architecture", name: REVIEWED_BY }] : [],
         projectTeams: distinct(rows.map((row) => ({ id: row.team_id, name: row.team }))),
+        /** Every agent and version that worked on one of these. */
+        agents: distinct(rows.flatMap((row) => row.agents.map((ref) => ({ id: ref, name: ref })))),
         signers: distinct(
           rows.flatMap((row) => (row.by_id && row.by ? [{ id: row.by_id, name: row.by }] : [])),
         ),

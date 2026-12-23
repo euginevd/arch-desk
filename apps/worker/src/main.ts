@@ -1,7 +1,9 @@
+import { startAgents } from "@arch-desk/api/agent-versions";
 import { postgres } from "@arch-desk/api/db";
 import { databaseTls } from "@arch-desk/api/db-tls";
 import { failureOf, log } from "@arch-desk/api/log";
 import { createLoop } from "@arch-desk/api/loop";
+import { readSecretFiles } from "@arch-desk/api/secret-files";
 import { checkDataKey, vaultFrom } from "@arch-desk/api/vault";
 import { loadConfig } from "./config.ts";
 import { handlersFor } from "./handlers.ts";
@@ -10,7 +12,9 @@ import { markAlive } from "./health.ts";
 // The review engine. It takes jobs from the queue in the database and runs them side by side. It
 // serves nothing, and the server migrates the database before this starts.
 
+readSecretFiles();
 const config = loadConfig(process.env);
+startAgents();
 const vault = vaultFrom(config);
 const db = postgres(config.DATABASE_URL, { vault, ssl: databaseTls(config) });
 // This stops the engine when the designs were sealed with a key it doesn't have.

@@ -4,6 +4,7 @@ import type { Answers } from "@arch-desk/architecture/testing";
 import * as good from "@arch-desk/schemas/samples";
 import type { Finding } from "@arch-desk/schemas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { recordsBy } from "./agent-records.ts";
 import { placeOf } from "./board.ts";
 import type { Db } from "./db.ts";
 import type { DesignPage } from "./design-view.ts";
@@ -464,15 +465,50 @@ describe("the register", () => {
       const lines = csv.text.trimEnd().split("\r\n");
       expect(lines).toHaveLength(2);
       expect(lines[0]).toBe(
-        "system,decision,result,signed by,signed on,team,rules version,status,reviewed in,note",
+        "system,decision,result,signed by,signed on,team,rules version,agents,status,reviewed in,note",
       );
       expect(lines[1]).toMatch(
-        /^"'=HYPERLINK\(""http:\/\/x"",""y""\)",Design,Approve with conditions,Alex Reid,\d{4}-\d\d-\d\d,Architecture Team,3,Signed,arch-desk,$/,
+        /^"'=HYPERLINK\(""http:\/\/x"",""y""\)",Design,Approve with conditions,Alex Reid,\d{4}-\d\d-\d\d,Architecture Team,3,[a-z@0-9. -]+,Signed,arch-desk,$/,
       );
     }
     expect(
       (await app.call("p-alex", "GET", "/decisions/export?status=draft")).text.split("\r\n"),
     ).toHaveLength(2);
+  });
+
+  it("lists every signed record a version of an agent worked on", async () => {
+    const one = await drafted([medium], "One");
+    const two = await drafted([good.finding], "Two");
+    expect((await sign(one.decision)).status).toBe(200);
+    const facts = await app.call<{ agents: { id: string }[] }>(
+      "p-alex",
+      "GET",
+      "/decisions/filters",
+    );
+    const ref = facts.body.agents[0]?.id ?? "";
+    expect(ref).toMatch(/^[a-z-]+@\d+\.\d+\.\d+$/);
+
+    const { signed, drafts } = await recordsBy(db, ref);
+    expect(signed).toEqual([
+      expect.objectContaining({
+        id: one.decision,
+        system: "One",
+        signedBy: "Alex Reid",
+        inForce: true,
+      }),
+    ]);
+    expect(drafts).toBe(1);
+    expect(await recordsBy(db, "chief-architect@9.9.9")).toEqual({ signed: [], drafts: 0 });
+
+    const listed = await app.call<Decision[]>("p-alex", "GET", `/decisions?agent=${ref}`);
+    expect(listed.body.map((each) => each.record.id).sort()).toEqual(
+      [one.decision, two.decision].sort(),
+    );
+    const csv = async (agent: string) =>
+      (await app.call("p-sam", "GET", `/decisions/export?agent=${agent}`)).text.trimEnd();
+    expect((await csv(ref)).split("\r\n")).toHaveLength(2);
+    expect((await csv("chief-architect@9.9.9")).split("\r\n")).toHaveLength(1);
+    expect((await app.call("p-sam", "GET", "/decisions?agent=chief")).status).toBe(400);
   });
 
   it("makes a formula into words", () => {
