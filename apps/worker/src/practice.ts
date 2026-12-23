@@ -1,5 +1,6 @@
 import { isThereOnce, type SectionId } from "@arch-desk/checks";
 import { DESIGN_WRITER, FINDING_FIXER } from "@arch-desk/api/draft-writer";
+import { DESIGN_REWRITER, DESIGN_SORTER } from "@arch-desk/api/rewrite";
 import { AML_AGENTS } from "@arch-desk/api/demo-data";
 import type { Agent, LanguageModel } from "@arch-desk/engine";
 import {
@@ -201,6 +202,33 @@ function written(given: Given) {
   };
 }
 
+/** Which section a piece goes in, by the words in its heading, or else in the piece itself. */
+const BELONGS: readonly [RegExp, SectionId][] = [
+  [/\bdiagram|architecture\b/i, "diagram"],
+  [/\b(data|records?|privacy|retention)\b/i, "data"],
+  [/\b(systems?|interfaces?|integrations?|services?)\b/i, "systems"],
+];
+
+function sorted(given: Given) {
+  const pieces = json(given, "pieces") as { piece: number; under: string | null; text: string }[];
+  const fits = (words: string) => BELONGS.find(([word]) => word.test(words))?.[1];
+  return {
+    places: pieces.map(({ piece, under, text }) => ({
+      ...{ first: piece, last: piece, why: null },
+      to: [fits(under ?? "") ?? (under ? undefined : fits(text)) ?? "summary"],
+    })),
+    details: { businessOwner: null, technicalOwner: null, goLive: null },
+  };
+}
+
+/** Puts a section's pieces together in the person's own words. */
+function rewritten(given: Given) {
+  const pieces = json(given, "pieces") as { text: string }[];
+  const sofar = given.part("sofar");
+  const texts = pieces.map((each) => each.text);
+  return { text: [...(sofar === "Nothing yet." ? [] : [sofar]), ...texts].join("\n\n"), left: [] };
+}
+
 /** Writes in what the person said: in place of words that are the problem, or after words that only
  * leave something out. Asks for it when they haven't said it yet. */
 function fixed(given: Given) {
@@ -289,6 +317,10 @@ export function practiceModel(agent: Agent): LanguageModel {
       return playing(desk, PRACTICE, FREE);
     case DESIGN_WRITER:
       return answer(written);
+    case DESIGN_SORTER:
+      return answer(sorted);
+    case DESIGN_REWRITER:
+      return answer(rewritten);
     case FINDING_FIXER:
       return answer(fixed);
     case "chief-architect":

@@ -29,6 +29,7 @@
     "./prepare": "./src/prepare.ts",
     "./questions": "./src/questions.ts",
     "./reach": "./src/reach.ts",
+    "./rewrite": "./src/rewrite.ts",
     "./reviews": "./src/reviews.ts",
     "./runner": "./src/runner.ts",
     "./secret-files": "./src/secret-files.ts",

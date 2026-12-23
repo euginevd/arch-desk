@@ -233,7 +233,7 @@ describe("a new version", () => {
     expect(await screen.findByText("Version 2 has 2 problems")).toBeVisible();
     expect(screen.getByRole("link", { name: "See the problems" })).toHaveAttribute(
       "href",
-      "#/standards/connection",
+      "#/connections",
     );
     expect(screen.queryByRole("button", { name: "See what changed" })).toBeNull();
   });

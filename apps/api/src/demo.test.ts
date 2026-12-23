@@ -94,6 +94,7 @@ describe("the demo's data", () => {
 
   it("fills the board and Home for each role", async () => {
     await load();
+    // Only Architecture is switched on, so nothing about going live waits on anyone.
     const call = workCaller(db);
     const all = (await call<DesignSummary[]>("p-alex", "GET", "/designs")).body;
     expect(
@@ -123,8 +124,6 @@ describe("the demo's data", () => {
     const tom = await homeOf("p-tom");
     expect(tom.projectTeam?.waiting.map((each) => each.kind).sort()).toEqual([
       "add-parts",
-      "go-live",
-      "go-live",
       "open-findings",
       "sent-back",
     ]);
@@ -166,6 +165,9 @@ describe("the demo's data", () => {
     await load();
     expect(await count("designs")).toBe((designsBefore ?? 0) + 3);
 
+    await db.query(
+      "INSERT INTO org_features (org_id, feature) SELECT id, 'assurance-team' FROM organisations",
+    );
     const call = workCaller(db);
     const board = async (who: string) =>
       (await call<{ rows: GoLiveRow[] }>(who, "GET", "/testing/board")).body.rows;

@@ -102,15 +102,14 @@ describe("Workspace", () => {
 });
 
 describe("Teams and agents", () => {
-  it("shows each team's agents, and a switch for the add-ons only", async () => {
+  it("shows each team's agents, and a switch for each", async () => {
     const switchTeam = vi.fn((id: string, on: boolean) =>
       Promise.resolve(teams.map((team) => (team.id === id ? { ...team, on } : team))),
     );
     const { user, onMe } = open("teams", { teams: () => Promise.resolve(teams), switchTeam });
     const core = await screen.findByRole("region", { name: "Architecture Team" });
-    expect(within(core).getByText("Always on")).toBeVisible();
     expect(within(core).getByText("Joins the answers.")).toBeVisible();
-    expect(within(core).queryByRole("switch")).toBeNull();
+    expect(within(core).getByRole("switch")).toBeChecked();
     const flip = screen.getByRole("switch", { name: "Assurance Team" });
     expect(flip).toBeChecked();
     await user.click(flip);
@@ -232,6 +231,6 @@ describe("People and roles", () => {
 describe("a section that isn't there", () => {
   it("says so", () => {
     open("nothing-here", {});
-    expect(screen.getByText(/no section here, or your role can't open it/)).toBeVisible();
+    expect(screen.getByText(/no page here/)).toBeVisible();
   });
 });
