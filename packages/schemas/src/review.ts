@@ -49,6 +49,8 @@ export const TaskStatusSchema = z.enum(["waiting", "running", "done", "failed"])
 
 /** One agent's part of the review, as the page shows it. */
 export const TaskSchema = z.strictObject({
+  /** The step it's doing. The chief architect has two: plan and join. */
+  step: Line,
   agent: AgentRefSchema,
   model: Line,
   status: TaskStatusSchema,

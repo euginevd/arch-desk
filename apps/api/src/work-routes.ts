@@ -298,6 +298,12 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     );
   });
 
+  on("POST", "/designs/:id/carry-on", "reviews.carry-on", async (c) => {
+    const { orgId, id } = c.get("worker");
+    await store.carryOn(orgId, c.req.param("id") ?? "", id);
+    return c.json({ status: "queued" });
+  });
+
   on("GET", "/decisions", "decisions.read", async (c) => {
     const { orgId, roles } = c.get("worker");
     // Risk and audit reads what was signed. Drafts are the architect's.

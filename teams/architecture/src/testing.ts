@@ -1,0 +1,177 @@
+// Stand-ins for the five agents' models, for tests: each answers from a function, so a whole
+// review runs with no key and the same way every time.
+import type {
+  LanguageModelV4,
+  LanguageModelV4CallOptions,
+  LanguageModelV4StreamPart,
+} from "@ai-sdk/provider";
+import type { Agent, LanguageModel } from "@arch-desk/engine";
+import type { NewFinding, Rule } from "@arch-desk/schemas";
+import type { HandIn, Join, RaisedFinding } from "./answers.ts";
+import { ARCHITECTS, CHIEF } from "./team.ts";
+
+/** What the model was given: its prompt, and each named part of the work. */
+export interface Given {
+  system: string;
+  prompt: string;
+  part: (name: string) => string;
+}
+/** Returns the answer to hand over. Throw to fail the call. */
+export type Answers = (given: Given, call: number) => unknown;
+
+const textOf = (options: LanguageModelV4CallOptions, role: string) =>
+  options.prompt
+    .filter((message) => message.role === role)
+    .map(({ content }) =>
+      typeof content === "string"
+        ? content
+        : content.map((part) => (part.type === "text" ? part.text : "")).join("\n"),
+    )
+    .join("\n");
+
+/** A model that hands over whatever `answers` returns, each time it's asked. */
+export function answering(answers: Answers, modelId = "stand-in"): LanguageModel {
+  let calls = 0;
+  const model: LanguageModelV4 = {
+    specificationVersion: "v4",
+    provider: "stand-in",
+    modelId,
+    supportedUrls: {},
+    doGenerate: () => Promise.reject(new Error("The stand-in only streams.")),
+    doStream: async (options) => {
+      const prompt = textOf(options, "user");
+      const part = (name: string) =>
+        new RegExp(`<(data-\\w+) name="${name}">\\n([^]*?)\\n</\\1>`).exec(prompt)?.[2] ?? "";
+      const given = { system: textOf(options, "system"), prompt, part };
+      const answer = await answers(given, ++calls);
+      const parts: LanguageModelV4StreamPart[] = [
+        { type: "stream-start", warnings: [] },
+        {
+          type: "tool-call",
+          toolCallId: `c${String(calls)}`,
+          toolName: "submit",
+          input: JSON.stringify({ answer }),
+        },
+        {
+          type: "finish",
+          usage: {
+            inputTokens: {
+              total: 900,
+              noCache: undefined,
+              cacheRead: undefined,
+              cacheWrite: undefined,
+            },
+            outputTokens: { total: 100, text: undefined, reasoning: undefined },
+          },
+          finishReason: { unified: "tool-calls", raw: undefined },
+        },
+      ];
+      return {
+        stream: new ReadableStream({
+          start(controller) {
+            for (const each of parts) controller.enqueue(each);
+            controller.close();
+          },
+        }),
+      };
+    },
+  };
+  return model;
+}
+
+export const nothingWrong = { findings: [], checked: "Every rule in the brief.", noProblems: true };
+export const found = (...findings: NewFinding[]) => ({
+  findings,
+  checked: "Every rule in the brief.",
+  noProblems: false,
+});
+
+/** An answer as an architect hands it in: a verdict on each rule it was given, then the findings. */
+export function handedIn(answer: unknown, rules: readonly string[]): unknown {
+  const { findings, tradeOffs = [] } = answer as { findings?: NewFinding[]; tradeOffs?: [] };
+  if (!findings || Object.hasOwn(answer as object, "rules")) return answer;
+  const broken = new Set(findings.map((each) => each.rule));
+  return {
+    rules: [...new Set([...rules, ...broken])].map((rule) => ({
+      rule,
+      words: "What the design says.",
+      verdict: broken.has(rule) ? ("broken" as const) : ("met" as const),
+    })),
+    findings: findings.map((each) => ({
+      ...each,
+      otherSide: "Nothing in the design answers it.",
+      stands: true,
+    })),
+    tradeOffs,
+  } satisfies HandIn;
+}
+
+/** The ids of the rules an agent was given. */
+const ruleIds = (given: Given) =>
+  [...given.part("rules").matchAll(/^([A-Z]+-\d+): /gm)].flatMap((found) => found[1] ?? []);
+
+/** A plan that gives every rule to everyone. */
+export const planFor = (rules: readonly Rule[]) => ({
+  architects: ARCHITECTS.map((agent) => ({
+    agent,
+    rules: rules.map((rule) => rule.id),
+    focus: "Look at where the data goes.",
+  })),
+});
+
+/** What the chief architect was given to join. */
+export const toJoin = (given: Given) =>
+  JSON.parse(given.part("findings")) as {
+    raised: RaisedFinding[];
+    earlier: { id: string; rule: string }[];
+  };
+
+/** Joins findings that break the same rule, and calls an earlier one fixed when nobody raised it. */
+export function joinByRule(given: Given): Join {
+  const { raised, earlier } = toJoin(given);
+  const rules = [...new Set(raised.map((each) => each.rule))];
+  return {
+    summary: "The design does its job, with some points to settle.",
+    groups: rules.flatMap((rule) => {
+      const own = raised.filter((each) => each.rule === rule);
+      const first = own[0];
+      if (!first) return [];
+      const { title, where, why, fix } = first;
+      return {
+        findings: own.map((each) => each.ref),
+        title,
+        where,
+        why,
+        fix,
+        condition: { text: fix, owner: "Head of technology", days: 30 },
+      };
+    }),
+    disagreements: [],
+    earlier: earlier.map(({ id, rule }) => {
+      const same = raised.find((each) => each.rule === rule);
+      return {
+        id,
+        now: same ? ("still-there" as const) : ("fixed" as const),
+        sameAs: same?.ref ?? null,
+        why: same ? "It's still in the design." : "The design now meets the rule.",
+      };
+    }),
+  };
+}
+
+/** The whole team. Anyone not named finds nothing wrong, and the chief joins by rule. */
+export function standInTeam(rules: readonly Rule[], over: Record<string, Answers> = {}) {
+  const chief: Answers = (given) =>
+    given.part("task").startsWith("Plan") ? planFor(rules) : joinByRule(given);
+  const models = new Map<string, LanguageModel>();
+  return (agent: Agent): LanguageModel => {
+    const own = over[agent.name] ?? (agent.name === CHIEF ? chief : () => nothingWrong);
+    const answers: Answers =
+      agent.name === CHIEF
+        ? own
+        : async (given, call) => handedIn(await own(given, call), ruleIds(given));
+    const model = models.get(agent.name) ?? answering(answers, agent.model);
+    models.set(agent.name, model);
+    return model;
+  };
+}

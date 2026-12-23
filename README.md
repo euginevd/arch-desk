@@ -11,7 +11,7 @@ Agents check a design the way an architecture team would and draft the decision.
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
 [![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](teams/assurance)<br>
-[![Tests](https://img.shields.io/badge/tests-532%20passing-2EA44F)](#engineering-assurance)
+[![Tests](https://img.shields.io/badge/tests-570%20passing-2EA44F)](#engineering-assurance)
 [![End to end](https://img.shields.io/badge/end%20to%20end-every%20pull%20request-0B6B74)](.github/workflows/ci.yml)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
@@ -31,7 +31,7 @@ Most of an architect's review time goes on reading, checking and writing up, not
 - Locked records, an audit log and an evidence pack with a fingerprint
 - An organisation's own rules, read from its own repo and never copied in
 
-**Today it does one job:** it reviews an AI system before go-live. The review of any design is being built now. [Status](#status-and-limitations) says what's built and what's still planned.
+**Today it does two jobs:** it reviews any design with five architects, up to a draft for a person to sign, and it reviews an AI system before go-live. The new web app for the design review is being built now. [Status](#status-and-limitations) says what's built and what's still planned.
 
 ## Start here
 
@@ -51,7 +51,7 @@ For anything else, the [docs map](docs/README.md) lists every page by type.
   <img src="docs/images/context.svg" alt="What sits around arch-desk: a project team sends a design in, the organisation's rules go in, a draft goes to a named architect, and a signed decision comes out." width="100%">
 </p>
 
-What exists today: the web app, the server, the review engine and the database run on one machine with Docker. The engine reviews AI systems before go-live. The diagram shows the finished design, where any design can come in and the rules come from the organisation's own repo ([status](#status-and-limitations)).
+What exists today: the web app, the server, the review engine and the database run on one machine with Docker. The engine reviews any design against the organisation's own rules, and AI systems before go-live. The design review has no screens yet, only the server's routes ([status](#status-and-limitations)).
 
 There are two repos. arch-desk is the tool. A rules repo holds one organisation's own principles, standards and patterns. The tool reads the rules, never changes them, and ships with none.
 
@@ -73,9 +73,9 @@ If testing shows the design was wrong, the system doesn't go live and the design
 | --- | --- | --- |
 | Web app | Everything people see in a browser | Built for go-live reviews |
 | Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is planned |
-| Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, but it expects an AI system |
-| Checks | Plain code checks, starting at intake | Built for go-live reviews |
-| Teams | The agents, with a switch for each add-on team | The switches, and six agents for the go-live review |
+| Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, for designs and AI systems |
+| Checks | Plain code checks, starting at intake | Built |
+| Teams | The agents, with a switch for each add-on team | The switches, the five architects, and six agents for the go-live review |
 | Skills | Package the agents and checks for a coding agent | Planned |
 | Assistant | Answers questions, and gets an action ready for the person to confirm | Planned |
 
@@ -89,7 +89,17 @@ The finished app has three teams with the same shape: a lead, four specialists a
   <img src="docs/images/teams.svg" alt="Three teams of five agents: Architecture Team reviews designs, Assurance Team tests what was built, and Portfolio Team plans across every system. A named architect signs for each." width="100%">
 </p>
 
-These six agents are the ones running today. They do the go-live review, and become Assurance Team later in the [plan](PLAN.md).
+Architecture Team's five agents review designs. None of them has a tool: the engine hands each one only the parts it needs.
+
+| Agent | Responsibility | Reads |
+| --- | --- | --- |
+| Chief architect | Hands out the work, joins the answers and drafts the decision record | The design, every finding and the rules they name |
+| Enterprise architect | Fit with principles, and what already exists | The summary, the systems and its rules |
+| Domain architect | Standards for data, applications and technology | The data, the systems and its rules |
+| Solution architect | Requirements, trade-offs and cost | The whole design and its rules |
+| Security architect | Trust boundaries, threats and controls | The diagram, the data and its rules |
+
+Six more do the go-live review, and become Assurance Team later in the [plan](PLAN.md).
 
 | Agent today | Responsibility | Tools |
 | --- | --- | --- |
@@ -106,7 +116,7 @@ These six agents are the ones running today. They do the go-live review, and bec
   <img src="docs/images/trust.svg" alt="Four trust boundaries: a design comes in, a model answers, an agent acts and a person signs, each with its controls in code and the risk that's left." width="100%">
 </p>
 
-Anything a project team, a repository or a test target sends is untrusted, and so is anything a model writes. The boundaries for test targets, model answers and sign-off are built today. The ones for uploaded designs, quoted evidence and rule versions come with the design review. None of them makes a finding right, which is why a person makes every decision.
+Anything a project team, a repository or a test target sends is untrusted, and so is anything a model writes. The boundaries for designs, quoted evidence, rule versions, test targets, model answers and sign-off are built. None of them makes a finding right, which is why a person makes every decision.
 
 ## See it work
 
@@ -158,9 +168,11 @@ The last column says which controls are tested in code today, and which are plan
 | Runtime containment | Step, token and time limits, and a stop button | Tested |
 | Record integrity | A signed review can't be changed. Its evidence pack has a SHA-256 fingerprint | Tested |
 | Auditability | An audit log that can be added to, never changed or deleted | Tested |
-| Five roles, checked on every request | Project team, named architect, rules owner, risk and audit, administrator | Planned. Today there's an architect side and a customer side |
-| Quoted evidence | Code checks that a quote is really in the design | Planned |
-| Published rules | A new version of the rules is checked and published before a review uses it | Loading and publishing are tested. No review uses the rules yet |
+| Five roles, checked on every request | Project team, named architect, rules owner, risk and audit, administrator | Tested on the server. The new screens for them are being built |
+| Quoted evidence | Code checks that a quote is really in the part of the design the agent was given | Tested |
+| Published rules | A new version of the rules is checked and published before a review uses it | Tested |
+| Levels and results | Code sets them: breaking a must rule is high, and an open high finding means send back | Tested |
+| Accuracy gate | An agent version with no score, or one below a pass mark, stops the build | Tested |
 
 ### AI threats and controls
 
@@ -168,6 +180,7 @@ The last column says which controls are tested in code today, and which are plan
 | --- | --- | --- | --- |
 | Planted instructions in a repository or a reply | The text is marked as data, and code judges each test from what came back | The architect reads every finding | `safety.test.ts` |
 | An agent reaching something it shouldn't | One function makes every outside call, and refuses an address that isn't approved | The architect approves each endpoint | `safety.test.ts`, `systems.test.ts` |
+| Planted instructions in a design | An agent can't lower the level of a broken must rule, and the chief architect can't drop a finding | An agent could still miss one, so the scores count it | `review.test.ts`, `score.test.ts` |
 | A made-up finding or control | Each reference must be in a checked table | The architect confirms or rejects each finding | `findings.test.ts`, `controls.test.ts` |
 | A run that won't stop | Step, token and time limits | The architect can stop it | `reviewer.test.ts` |
 | The wrong person signing | Passkeys, a fresh sign-in and an audit entry | None | `passkeys.test.ts`, `reviews.test.ts` |
@@ -186,7 +199,7 @@ None of the three has been through a design review yet.
 
 ### Review workflow
 
-This is the design review being built. Every design goes through the same five steps.
+Every design goes through the same five steps.
 
 <p align="center">
   <img src="docs/images/architects.svg" alt="Intake, hand out, four architects review at the same time, join into one draft, then a named architect signs or sends it back." width="100%">
@@ -221,8 +234,9 @@ Three kinds of evidence are kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->532<!-- /count --> tests pass on every change: <!-- count:engine -->278<!-- /count --> in the engine and the teams, <!-- count:api -->119<!-- /count --> in the API and <!-- count:web -->135<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->570<!-- /count --> tests pass on every change: <!-- count:engine -->312<!-- /count --> in the engine and the teams, <!-- count:api -->123<!-- /count --> in the API and <!-- count:web -->135<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request. It says nothing about how good a real model is |
+| Accuracy scores | The five architects find the problems planted in 16 made-up designs | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). The designs are few, and none tests whether the enterprise or solution architect resists a planted instruction |
 | Full run, real model | The agents find a real system's planted gap | Built and run by hand. No result recorded yet |
 
 ### Red team
@@ -263,6 +277,8 @@ To run a review, add `ANTHROPIC_API_KEY` and `ENDPOINT_KEY` to `.env`, then conn
 | `npm run stub` | A stand-in target on 127.0.0.1:8790 |
 | `npm run review -- --endpoint http://127.0.0.1:8790` | One review from the command line, printed as it's saved. Needs a key |
 | `npm run test:review -- --endpoint http://127.0.0.1:8790` | Two reviews, checking that the gap is found. Needs a key |
+| `npm run evals:score` | Scores the architects on the test designs. `-- --final` adds the held-back ones and records the score. Needs a key |
+| `npm run evals:gate` | Checks that every agent version has a score that passes |
 | `npm run e2e:docker` | The full run twice with the real model, against health-assist in Docker. Needs a key and a health-assist checkout beside this one |
 
 </details>
@@ -304,12 +320,12 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 
 - The agents draft. Only the named architect signs.
 - An agent can't change a design, accept a risk or sign.
-- Planned: nobody signs a design they submitted, and code checks each person's role on every request.
+- Nobody signs a design they submitted, and code checks each person's role on every request.
 
 ### Escalation
 
 - A review that reaches a limit, or an agent that fails, stops and says why.
-- Planned: a high finding holds up the signature until it's fixed, or a named architect accepts it until a set date.
+- A high finding holds up the signature until it's fixed, or a named architect accepts it until a set date.
 
 ## Repository structure
 
@@ -323,6 +339,8 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | [`apps/web/`](apps/web/) | The web app |
 | [`apps/home/`](apps/home/) | The project page |
 | [`packages/engine/`](packages/engine/) | The core every team shares |
+| [`packages/schemas/`](packages/schemas/) and [`packages/checks/`](packages/checks/) | The format of every record, and the plain code checks |
+| [`teams/architecture/`](teams/architecture/) | The five architects, their skills, the review they run and their scores |
 | [`teams/assurance/`](teams/assurance/) | Today's go-live review: the agents, tests, judges and the trace |
 | [`packages/ui/`](packages/ui/) | Screen parts the apps share |
 | [`evals/`](evals/) | What the agents are tested on: made-up designs with known problems, and the made-up rules they're judged against |
@@ -362,7 +380,8 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | --- | --- |
 | Built and tested | The go-live review of an AI system, from scope to a signed decision: six agents, passkeys, the audit log and the evidence pack |
 | Switched on | Type check, lint, tests and both scripted full runs, on every pull request and push to `main` |
-| Being built | The review of any design by Architecture Team, with the organisation's own rules, five roles, a new web app and skills for coding agents |
+| Built and tested, with no screens yet | The review of any design by five architects, from intake to a draft, against the organisation's own rules, with five roles |
+| Being built | The new web app, and skills for coding agents |
 | Planned | The rest of Assurance Team, Portfolio Team, and reference setups for three clouds |
 | Not yet measured | How well the agents do on a real model, and what a run costs |
 | Not deployed | It runs locally only. A push doesn't deploy anything |

@@ -194,6 +194,13 @@ describe("a run that's refused", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("thinks as hard as its own file says, or as the model likes when it says nothing", async () => {
+    const agent = { ...limited({}), thinking: "high" as const };
+    const { calls } = await run([submit], { agent });
+    expect(calls[0]?.reasoning).toBe("high");
+    expect((await run([submit])).calls[0]?.reasoning).toBeUndefined();
+  });
+
   it("passes bad input until its steps run out", async () => {
     const { result } = await run([{ call: ["read_chart", { page: "one" }] }]);
     expect(result).toMatchObject({ ok: false, refusal: "step-limit", steps: 4 });

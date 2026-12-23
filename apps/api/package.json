@@ -5,6 +5,8 @@
   "description": "The server: sign-in, reviews and records.",
   "type": "module",
   "exports": {
+    "./design-runner": "./src/design-runner.ts",
+    "./designs": "./src/designs.ts",
     "./crypto": "./src/crypto.ts",
     "./db": "./src/db.ts",
     "./github": "./src/github.ts",
@@ -22,13 +24,14 @@
     "enrol": "node --env-file-if-exists=../../.env src/enrol.ts"
   },
   "dependencies": {
+    "@arch-desk/architecture": "*",
     "@arch-desk/assurance": "*",
     "@arch-desk/engine": "*",
     "@arch-desk/checks": "*",
     "@arch-desk/schemas": "*",
     "@hono/node-server": "2.1.11",
     "@simplewebauthn/server": "14.1.0",
-    "hono": "4.13.23",
+    "hono": "4.13.28",
     "jose": "6.2.19",
     "pg": "8.23.1",
     "zod": "4.6.7"

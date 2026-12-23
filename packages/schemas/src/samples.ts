@@ -76,6 +76,7 @@ export const review: ReviewRecord = {
   ],
   tasks: [
     {
+      step: "security-architect",
       agent,
       model: "a-model",
       status: "done",

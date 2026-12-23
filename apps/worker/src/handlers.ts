@@ -1,12 +1,15 @@
 import { sealerFrom } from "@arch-desk/api/crypto";
 import type { Db } from "@arch-desk/api/db";
+import { designReview } from "@arch-desk/api/design-runner";
+import { DESIGN_REVIEW } from "@arch-desk/api/designs";
 import { githubFrom } from "@arch-desk/api/github";
 import type { JobHandlers } from "@arch-desk/api/loop";
 import { preparer } from "@arch-desk/api/prepare";
 import { GO_LIVE_REVIEW } from "@arch-desk/api/reviews";
 import { goLiveReview } from "@arch-desk/api/runner";
 import { systems } from "@arch-desk/api/systems";
-import { anthropicModel } from "@arch-desk/engine";
+import { hasScore } from "@arch-desk/architecture";
+import { anthropicModel, modelsFrom } from "@arch-desk/engine";
 import type { WorkerConfig } from "./config.ts";
 
 /**
@@ -15,14 +18,15 @@ import type { WorkerConfig } from "./config.ts";
  */
 export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
   if (!config.ANTHROPIC_API_KEY) return {};
-  const model = anthropicModel({
-    apiKey: config.ANTHROPIC_API_KEY,
-    workspaceId: config.ANTHROPIC_WORKSPACE_ID,
-    model: config.REVIEW_MODEL,
-  });
+  const apiKey = config.ANTHROPIC_API_KEY;
+  const anthropic = (id: string) =>
+    anthropicModel({ apiKey, workspaceId: config.ANTHROPIC_WORKSPACE_ID, model: id });
   return {
+    [DESIGN_REVIEW]: designReview({
+      modelsFor: (choice) => modelsFrom({ connect: { anthropic }, choice, scored: hasScore }),
+    }),
     [GO_LIVE_REVIEW]: goLiveReview({
-      model,
+      model: anthropic(config.REVIEW_MODEL),
       modelId: config.REVIEW_MODEL,
       prepare: preparer({
         systems: systems(db),
