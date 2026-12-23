@@ -29,11 +29,18 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   const [picked, setPicked] = useState<PortalId>(portals[0] ?? "architect");
   const portal = !page || page.portals.includes(picked) ? picked : (page.portals[0] ?? picked);
   if (portal !== picked) setPicked(portal);
-  // Someone who came in by another portal's door goes to their own.
-  const wrongDoor = !page && PORTAL_IDS.some((id) => PORTALS[id].page === route.page);
+  // Someone who came in by another portal's door goes to their own. A design has a page in two.
+  const twin = { designs: "requests", requests: "designs" }[route.page];
+  const instead = page
+    ? null
+    : twin && pageFor(twin, me)
+      ? href(twin, ...route.path)
+      : PORTAL_IDS.some((id) => PORTALS[id].page === route.page)
+        ? href(PORTALS[portal].page)
+        : null;
   useEffect(() => {
-    if (wrongDoor) window.location.replace(href(PORTALS[portal].page));
-  }, [wrongDoor, portal]);
+    if (instead) window.location.replace(instead);
+  }, [instead]);
   const refresh = useCallback(async () => {
     onMe(await api.session.me());
   }, [api, onMe]);

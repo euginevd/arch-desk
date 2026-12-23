@@ -55,6 +55,35 @@
   gap: 8px;
 }
 
+.ask .ask-send {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+}
+
+.ask-large {
+  display: grid;
+  margin-top: 0;
+  padding: 16px 14px 14px 22px;
+  border-radius: 26px;
+  box-shadow: var(--shadow);
+}
+
+.ask-large textarea {
+  min-height: 52px;
+  padding-left: 0;
+  font-size: 1.05rem;
+}
+
+.ask-large .ask-tools {
+  align-self: auto;
+  margin-left: -8px;
+}
+
+.ask-large .ask-send {
+  margin-left: auto;
+}
+
 @media (width <= 820px) {
   .ask {
     display: grid;

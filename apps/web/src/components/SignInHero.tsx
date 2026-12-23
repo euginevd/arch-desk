@@ -2,7 +2,7 @@ import { useRoute } from "../route";
 import { type PortalId, portalAt, PORTALS } from "../portals";
 import { TEAMS } from "../teams";
 import { AgentIcon } from "./AgentIcon";
-import { SampleTracker } from "./SampleTracker";
+import { JourneyScene } from "./JourneyScene";
 import "./SignInHero.css";
 
 /** The left of the sign-in page. Everybody signs in the same way, and each portal has its own. */
@@ -27,7 +27,7 @@ const HEROES: Record<PortalId, { Title: () => React.ReactNode; Scene: () => Reac
         From design <em>to signed.</em>
       </>
     ),
-    Scene: SampleTracker,
+    Scene: JourneyScene,
   },
   architect: {
     Title: () => (

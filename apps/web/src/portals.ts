@@ -6,7 +6,7 @@ export const PORTALS = {
   requester: {
     name: "Requester portal",
     /** Where it opens. */
-    page: "requests",
+    page: "requester",
     line: "Send in a design and see where it's up to.",
     /** Who signs in with one click in a demo (apps/api/src/accounts.ts). */
     demo: "project-team",

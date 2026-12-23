@@ -20,6 +20,7 @@ export { Steps, Timeline } from "./Steps";
 export { Table } from "./Table";
 export { TabPanel, type TabItem, Tabs } from "./Tabs";
 export { Toast } from "./Toast";
+export { classes } from "./classes";
 export { useCurrentInView } from "./useCurrentInView";
 export { useEscape } from "./useEscape";
 export { useFocusHeading } from "./useFocusHeading";

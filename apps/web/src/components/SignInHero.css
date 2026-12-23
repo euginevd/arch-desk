@@ -4,125 +4,171 @@
   text-wrap: balance;
 }
 
-/* A sample design on its way from submitted to signed. */
-.tracker-scene {
-  max-width: 590px;
-  margin-top: clamp(28px, 6vh, 64px);
+/* A design on its way from Sam to Alex, past the AI architects. */
+.journey {
+  max-width: 640px;
+  margin-top: clamp(8px, 2vh, 24px);
   animation: page-in 0.7s 0.2s var(--ease) both;
 }
 
-.tracker-card {
-  padding: 24px 26px 26px;
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  background: var(--bg);
+.journey-map {
+  position: relative;
+  aspect-ratio: 760 / 440;
+  max-height: 46vh;
+}
+
+/* A field of dots, like squared paper, that fades out at the edges. */
+.journey-map::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--line-3) 1.2px, transparent 1.6px) 0 0 / 15px 15px;
+  mask-image: radial-gradient(58% 58% at 50% 50%, var(--ink) 30%, transparent);
+}
+
+.journey-map > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.journey-path,
+.journey-trail,
+.journey-answer {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.journey-path {
+  stroke: var(--line-3);
+  stroke-width: 2.5;
+  stroke-dasharray: 1 9;
+}
+
+.journey-trail {
+  stroke: var(--acc);
+  stroke-width: 3;
+}
+
+.journey-answer {
+  stroke: var(--acc-edge);
+  stroke-width: 2.5;
+  stroke-dasharray: 1 9;
+}
+
+.journey-agent,
+.journey-person {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.journey-agent .agent-icon {
+  width: 56px;
+  height: 56px;
+  opacity: 0.28;
+  transition:
+    opacity 0.4s,
+    box-shadow 0.4s,
+    transform 0.4s var(--ease);
+}
+
+.journey-agent.lit .agent-icon {
+  opacity: 1;
   box-shadow: var(--shadow);
 }
 
-.tracker-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+.journey-agent.asks .agent-icon {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 6px var(--warn-edge);
 }
 
-.tracker-head > span:nth-child(2) {
-  flex: 1;
-}
-
-.tracker-head b {
-  font-size: 1.05rem;
-  font-weight: 500;
-}
-
-.tracker-head small {
-  display: block;
-  color: var(--ink-3);
-  font-size: var(--text-label);
-}
-
-.tracker-file {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: var(--acc-tint);
-  color: var(--acc);
-}
-
-.tracker-steps {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  margin-top: 30px;
-}
-
-.tracker-steps li {
-  position: relative;
+.journey-person {
   display: grid;
   justify-items: center;
-  gap: 10px;
-  color: var(--ink-3);
-  font-size: var(--text-label);
-  transition: color 0.4s;
-}
-
-/* The line from the step before. */
-.tracker-steps li + li::before {
-  content: "";
-  position: absolute;
-  top: 15px;
-  right: calc(50% + 21px);
-  left: calc(-50% + 21px);
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--acc) 50%, var(--line) 50%) 100% 0 / 200% 100%;
-  transition: background-position 0.7s var(--ease);
-}
-
-.tracker-steps li:is(.done, .now)::before {
-  background-position: 0 0;
-}
-
-.tracker-steps i {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 2px solid var(--line);
-  border-radius: 50%;
-  background: var(--bg);
-  color: var(--bg);
-  transition:
-    background 0.4s 0.3s,
-    border-color 0.4s 0.3s,
-    box-shadow 0.4s 0.3s;
-}
-
-.tracker-steps .done i {
-  border-color: var(--acc);
-  background: var(--acc);
-}
-
-.tracker-steps .now {
-  color: var(--ink);
-  font-weight: 500;
-}
-
-.tracker-steps .now i {
-  border-color: var(--acc);
-  box-shadow: 0 0 0 6px var(--acc-glow);
-}
-
-.tracker-says {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 22px 0 0 6px;
+  gap: 6px;
+  margin-top: 13px;
   color: var(--ink-2);
   font-size: var(--text-control);
 }
 
-.tracker-says span:last-child {
+.journey-person .avatar {
+  width: 58px;
+  height: 58px;
+  font-size: 1.1rem;
+}
+
+.journey-page rect {
+  fill: var(--bg);
+  stroke: var(--line-3);
+  filter: drop-shadow(0 10px 16px var(--veil));
+}
+
+.journey-page path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.journey-page .journey-lines,
+.journey-page .journey-line {
+  stroke: var(--soft-2);
+  stroke-width: 5;
+  transition: stroke 0.4s;
+}
+
+.journey-page .journey-line.asked {
+  stroke: var(--warn);
+}
+
+.journey-page .journey-line.answered {
+  stroke: var(--good-dot);
+}
+
+.journey-page .journey-signature {
+  stroke: var(--acc-d);
+  stroke-width: 2.4;
+}
+
+.journey-mark circle {
+  fill: var(--warn);
+}
+
+.journey-mark.signed circle {
+  fill: var(--good-dot);
+}
+
+.journey-mark text {
+  fill: var(--bg);
+  font: 600 17px var(--font-body);
+}
+
+.journey-mark path {
+  stroke: var(--bg);
+  stroke-width: 3;
+}
+
+.journey-reply {
+  fill: var(--ink);
+}
+
+.journey-reply-words {
+  fill: none;
+  stroke: var(--acc-light);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* What's happening, one short line at a time. */
+.scene-says {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  color: var(--ink-2);
+}
+
+.scene-says span:last-child {
   animation: page-in 0.5s var(--ease) both;
 }
 
@@ -162,7 +208,7 @@
 }
 
 @media (width <= 1020px) {
-  .tracker-scene,
+  .journey,
   .all-teams {
     display: none;
   }

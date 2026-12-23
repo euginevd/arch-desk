@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  FileText,
   FlaskConical,
   House,
   LayoutDashboard,
@@ -16,6 +17,7 @@ import { DesignsPage } from "./pages/DesignsPage";
 import { HomePage } from "./pages/HomePage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { PasskeysPage } from "./pages/PasskeysPage";
+import { RequesterPage } from "./pages/RequesterPage";
 import { RequestsPage } from "./pages/RequestsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StandardsPage } from "./pages/StandardsPage";
@@ -48,14 +50,24 @@ export interface Page {
 }
 
 const can = (action: string) => (me: Me) => me.can.includes(action);
-const opens = (portal: PortalId) => (me: Me) => portalsOf(me).includes(portal);
+/** Their roles open the portal, and let them do what the page needs. */
+const opens = (portal: PortalId, action?: string) => (me: Me) =>
+  portalsOf(me).includes(portal) && (!action || me.can.includes(action));
 
 export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   {
-    id: "requests",
+    id: "requester",
     label: "Home",
     portals: ["requester"],
     icon: House,
+    shows: opens("requester"),
+    Page: RequesterPage,
+  },
+  {
+    id: "requests",
+    label: "Your requests",
+    portals: ["requester"],
+    icon: FileText,
     shows: opens("requester"),
     Page: RequestsPage,
   },
@@ -80,7 +92,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     label: "Designs",
     portals: ["architect"],
     icon: TextAlignStart,
-    shows: can("designs.read"),
+    shows: opens("architect", "designs.read"),
     Page: DesignsPage,
   },
   {
@@ -102,9 +114,9 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   {
     id: "agents",
     label: "Agents",
-    portals: ["architect", "admin"],
+    portals: ["admin"],
     icon: UsersRound,
-    shows: can("agents.read"),
+    shows: opens("admin"),
     Page: AgentsPage,
   },
   {
@@ -112,7 +124,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     label: "Go-live testing",
     portals: ["architect"],
     icon: FlaskConical,
-    shows: (me) => can("testing.read")(me) && me.features.includes("assurance-team"),
+    shows: (me) => opens("architect", "testing.read")(me) && me.features.includes("assurance-team"),
     Page: TestingPage,
   },
 ];

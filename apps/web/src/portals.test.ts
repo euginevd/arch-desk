@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { portalAt, PORTALS } from "./portals";
 
 it.each([
-  ["requests", "Requester portal"],
+  ["requester", "Requester portal"],
   ["home", "Architect portal"],
   ["designs", "Architect portal"],
   ["overview", "Admin portal"],

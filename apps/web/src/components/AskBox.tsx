@@ -1,5 +1,5 @@
-import { AssistantMark, Button } from "@arch-desk/ui";
-import { FolderGit2, Paperclip } from "lucide-react";
+import { AssistantMark, Button, classes } from "@arch-desk/ui";
+import { ArrowUp, FolderGit2, Paperclip } from "lucide-react";
 import { type DragEvent, useId, useRef, useState } from "react";
 import "./AskBox.css";
 
@@ -11,9 +11,11 @@ interface AskBoxProps {
   /** For someone who can send a design in: with files that were dropped, or none yet. */
   onFiles?: ((files: File[]) => void) | undefined;
   onRepo?: (() => void) | undefined;
+  /** The whole page is about this box, so it's taller. */
+  large?: boolean;
 }
 
-export function AskBox({ onAsk, prompt, onFiles, onRepo }: AskBoxProps) {
+export function AskBox({ onAsk, prompt, onFiles, onRepo, large }: AskBoxProps) {
   const id = useId();
   const [question, setQuestion] = useState("");
   const [over, setOver] = useState(false);
@@ -38,7 +40,7 @@ export function AskBox({ onAsk, prompt, onFiles, onRepo }: AskBoxProps) {
       {/* Dropping files is a shortcut. The keyboard has the Add a file button. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <form
-        className={over ? "ask ask-over" : "ask"}
+        className={classes("ask", large && "ask-large", over && "ask-over")}
         onSubmit={(event) => {
           event.preventDefault();
           ask(question);
@@ -58,7 +60,7 @@ export function AskBox({ onAsk, prompt, onFiles, onRepo }: AskBoxProps) {
         <label className="visually-hidden" htmlFor={id}>
           {prompt}
         </label>
-        <AssistantMark size={22} />
+        {!large && <AssistantMark size={22} />}
         <textarea
           rows={1}
           id={id}
@@ -94,7 +96,9 @@ export function AskBox({ onAsk, prompt, onFiles, onRepo }: AskBoxProps) {
               Link a repo
             </Button>
           )}
-          <Button type="submit">Start</Button>
+          <Button type="submit" aria-label="Ask" className="ask-send">
+            <ArrowUp size={19} strokeWidth={2} aria-hidden="true" />
+          </Button>
         </div>
       </form>
     </>

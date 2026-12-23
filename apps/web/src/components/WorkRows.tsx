@@ -21,7 +21,7 @@ export interface Work {
   stage?: ReactNode;
 }
 
-function Row({ href: to, onOpen, children }: Pick<Work, "href" | "onOpen"> & Children) {
+function Row({ href: to, onOpen, children }: RowProps) {
   return onOpen ? (
     <button type="button" className="work-row" onClick={onOpen}>
       {children}
@@ -32,7 +32,9 @@ function Row({ href: to, onOpen, children }: Pick<Work, "href" | "onOpen"> & Chi
     </a>
   );
 }
-interface Children {
+interface RowProps {
+  href: string | undefined;
+  onOpen: (() => void) | undefined;
   children: ReactNode;
 }
 
@@ -69,7 +71,7 @@ export function WorkRows({
     <ul className={firstUp ? "work-rows first-up" : "work-rows"} aria-label={label}>
       {rows.map((row) => (
         <li key={row.key}>
-          <Row {...row}>
+          <Row href={row.href} onOpen={row.onOpen}>
             <span className="work-id">{row.id}</span>
             <span className="work-what">
               <b>{row.title}</b>
@@ -94,7 +96,16 @@ export function WorkRows({
 }
 
 /** How far a design has come. An AI system has go-live testing after its design is signed. */
-function Strip({ at, aiSystem }: { at: Standing; aiSystem: boolean }) {
+export function Strip({
+  at,
+  aiSystem,
+  says = true,
+}: {
+  at: Standing;
+  aiSystem: boolean;
+  /** Off where the words around it already say the stage. */
+  says?: boolean;
+}) {
   return (
     <>
       <span className="strip" aria-hidden="true">
@@ -113,17 +124,17 @@ function Strip({ at, aiSystem }: { at: Standing; aiSystem: boolean }) {
           />
         ))}
       </span>
-      <small className="strip-says">{at.stageSays}</small>
+      {says && <small className="strip-says">{at.stageSays}</small>}
     </>
   );
 }
 
-/** A design as a row, for the person looking. */
-export function designRow(design: DesignSummary, signs: boolean): Work {
+/** A design as a row, for the person looking. A requester's opens in their own portal. */
+export function designRow(design: DesignSummary, signs: boolean, page = "designs"): Work {
   const at = standing(design, signs);
   return {
     key: design.id,
-    href: href("designs", design.id),
+    href: href(page, design.id),
     id: design.id,
     title: design.name,
     sub: `${design.aiSystem ? "AI system: design and go-live" : "Design only"}, ${design.team.name}`,

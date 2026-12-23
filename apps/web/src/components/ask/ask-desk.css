@@ -27,16 +27,6 @@
   box-shadow: 0 8px 20px -14px rgb(16 23 22 / 45%);
 }
 
-.ask-tag {
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--soft);
-  color: var(--ink-2);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
 /* ---------- What's in the panel ---------- */
 
 .ask-body {
