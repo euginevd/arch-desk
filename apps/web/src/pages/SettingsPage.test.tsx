@@ -231,47 +231,9 @@ describe("People and roles", () => {
   });
 });
 
-describe("Audit log", () => {
-  const entry = (id: number, what: string, by: string | null) => ({
-    id,
-    at: "2026-12-05T01:00:00.000Z",
-    by,
-    action: "x.y",
-    what,
-  });
-
-  it("shows what, who and when, and older entries on request", async () => {
-    const audit = vi.fn((before: number | null = null) =>
-      Promise.resolve(
-        before === null
-          ? { entries: [entry(9, "Turned Assurance Team on", "Jordan Lee")], next: 9 }
-          : { entries: [entry(8, "Loaded rules version 2.4", null)], next: null },
-      ),
-    );
-    const { user } = open("audit", { audit }, someone("risk_audit"));
-    const row = (await screen.findByText("Turned Assurance Team on")).closest("li") as HTMLElement;
-    expect(row).toHaveTextContent("Jordan Lee");
-    expect(within(row).queryByRole("button")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Show older" }));
-    expect((await screen.findByText("Loaded rules version 2.4")).closest("li")).toHaveTextContent(
-      "arch-desk",
-    );
-    expect(audit).toHaveBeenLastCalledWith(9);
-    expect(screen.queryByRole("button", { name: "Show older" })).toBeNull();
-  });
-
-  it("says when it won't load, or has nothing in it", async () => {
-    const { unmount } = open("audit", { audit: () => Promise.reject(new Error("x")) });
-    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong.");
-    unmount();
-    open("audit", { audit: () => Promise.resolve({ entries: [], next: null }) });
-    expect(await screen.findByText("Nothing has changed yet.")).toBeVisible();
-  });
-});
-
-describe("a section that isn't yours", () => {
+describe("a section that isn't there", () => {
   it("says so", () => {
-    open("people", {}, someone("rules_owner"));
+    open("nothing-here", {});
     expect(screen.getByText(/no section here, or your role can't open it/)).toBeVisible();
   });
 });

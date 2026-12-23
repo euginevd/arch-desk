@@ -171,7 +171,7 @@ describe("the five roles", () => {
     "GET /rules": ["rules_owner", "administrator"],
     "PUT /rules/connection": ["administrator"],
     "POST /rules/sync": ["rules_owner", "administrator"],
-    "GET /rules/published": ["project_team", "named_architect", "rules_owner"],
+    "GET /rules/published": ["project_team", "named_architect", "rules_owner", "administrator"],
     "GET /rules/versions/:number": ["rules_owner", "administrator"],
     "GET /rules/versions/:number/diff": ["rules_owner", "administrator"],
     "GET /rules/versions/:number/changes": ["rules_owner", "administrator"],

@@ -80,7 +80,9 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
                   </>
                 ) : (
                   <td colSpan={5} className="muted small">
-                    Not scored. These tests are for the five who review designs.
+                    {agent.name === "desk-assistant"
+                      ? "Not scored. These tests are for the five who review designs."
+                      : `Not scored yet on ${agent.model.name}.`}
                   </td>
                 )}
               </tr>
