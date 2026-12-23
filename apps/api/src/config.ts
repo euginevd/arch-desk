@@ -31,15 +31,15 @@ const EnvSchema = z
     DATABASE_URL: z.string().startsWith("postgres", "DATABASE_URL must be a postgres:// address"),
     ...TLS_ENV,
     ...DATA_KEY_ENV,
-    // The whole install is a demo: anyone can sign in as a role, and everything in it is made up.
-    // It turns on the two below. The server won't start if there's a real organisation too (demo.ts).
+    // The whole install is a demo: anyone can sign in as a role. It turns on LOCAL_SIGN_IN, and
+    // starts with three people and no designs. The server won't start if there's a real organisation too (demo.ts).
     DEMO: flag,
     // The worker answers with simple rules in code instead of a model. Here it's only shown.
     PRACTICE_ANSWERS: flag,
     // With the one above on, a model still writes for the people who submit designs. Reviews don't
     // use it. Here it's only shown: the worker has the key.
     WRITING_HELP: flag,
-    // Adds the demo's organisation, people and designs if they aren't there. Alone, it's local only.
+    // For the automated checks only: adds made-up designs at every stage. Never on a database people use.
     SEED_DEMO: flag,
     // The company the demo is for: the name beside each person's.
     DEMO_COMPANY: z.string().trim().min(1).max(80).default("Financial Group"),
@@ -124,8 +124,8 @@ const EnvSchema = z
     message: "LOCAL_SIGN_IN=true is only allowed when ENVIRONMENT=local, or in a DEMO",
     path: ["LOCAL_SIGN_IN"],
   })
-  .refine((env) => !env.SEED_DEMO || env.DEMO || env.ENVIRONMENT === "local", {
-    message: "SEED_DEMO=true is only allowed when ENVIRONMENT=local, or in a DEMO",
+  .refine((env) => !env.SEED_DEMO || (!env.DEMO && env.ENVIRONMENT === "local"), {
+    message: "SEED_DEMO=true is only for automated checks: ENVIRONMENT=local, with DEMO off",
     path: ["SEED_DEMO"],
   })
   .refine((env) => !env.GITHUB_APP_ID === !env.GITHUB_APP_PRIVATE_KEY, {
@@ -226,7 +226,7 @@ export const writesWithModel = (config: Config): boolean =>
 export function loadConfig(env: Record<string, string | undefined>): Config {
   // An .env from before there was one app has a key for each side. The desk's becomes the one key.
   const SESSION_KEY = env.SESSION_KEY || env.SESSION_KEY_DESK;
-  const demo = env.DEMO === "true" ? { LOCAL_SIGN_IN: "true", SEED_DEMO: "true" } : {};
+  const demo = env.DEMO === "true" ? { LOCAL_SIGN_IN: "true" } : {};
   const parsed = EnvSchema.safeParse({ ...env, ...demo, SESSION_KEY });
   if (!parsed.success) {
     const problems = parsed.error.issues.map(

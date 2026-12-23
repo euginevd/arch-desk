@@ -63,6 +63,53 @@ const DEMO_SYSTEMS = [
   },
 ] as const;
 
+/** Who a new install starts with: one person for each portal. */
+const FIRST_PEOPLE = ["p-tom", "p-alex", "p-jordan"];
+
+/**
+ * A new install's organisation, its three people and their team. No designs, reviews or rules: all
+ * of those come from people using the app. An organisation that's already there is left alone.
+ */
+export async function startEmpty(db: Db, company: string = DEMO_ORG.name): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const { rows } = await tx.query(
+      "INSERT INTO organisations (id, name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING RETURNING id",
+      [DEMO_ORG.id, company],
+    );
+    if (!rows.length) return false;
+    // The other two products are switched on in Admin.
+    await tx.query(
+      "INSERT INTO org_features (org_id, feature) VALUES ($1, 'architecture-team') ON CONFLICT DO NOTHING",
+      [DEMO_ORG.id],
+    );
+    for (const id of FIRST_PEOPLE) {
+      const person = DEMO_PEOPLE.find((each) => each.id === id);
+      const role = DEMO_ROLES.find((each) => each.personId === id)?.role;
+      if (!person || !role) throw new Error(`${id} isn't one of the people it starts with`);
+      await tx.query("INSERT INTO people (id, name, email) VALUES ($1, $2, $3)", [
+        person.id,
+        person.name,
+        person.email,
+      ]);
+      await tx.query("INSERT INTO person_roles (person_id, org_id, role) VALUES ($1, $2, $3)", [
+        person.id,
+        DEMO_ORG.id,
+        role,
+      ]);
+    }
+    await tx.query(
+      `INSERT INTO project_teams (id, org_id, name, architect_id)
+       VALUES ('claims', $1, 'Financial crime', 'p-alex')`,
+      [DEMO_ORG.id],
+    );
+    await tx.query(
+      "INSERT INTO project_team_members (team_id, person_id) VALUES ('claims', 'p-tom')",
+    );
+    return true;
+  });
+}
+
+/** What the automated checks start from: more people, and one for every role. */
 export async function seedDemo(db: Db, company: string = DEMO_ORG.name): Promise<void> {
   await db.transaction(async (tx) => {
     const org = { ...DEMO_ORG, name: company };

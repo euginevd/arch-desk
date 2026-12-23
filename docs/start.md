@@ -1,6 +1,6 @@
 # Start arch-desk
 
-From nothing to signed in, on one computer. The demo takes one command once you have the repo. It costs nothing to run, and everything in it is made up.
+From nothing to signed in, on one computer. The demo takes one command once you have the repo. It costs nothing to run, and it starts empty: three people, and no designs.
 
 ## 1. What you need
 
@@ -33,7 +33,11 @@ The last line is the one that starts it. It downloads the images, makes the keys
 
 To change to someone else, open the menu under your name at the top right, choose **All portals**, then open another portal and sign in there.
 
-There's nothing to fill in. The keys are made on your computer the first time, and kept in a Docker volume that only these containers read.
+**Connect the rules first.** Nothing is reviewed until there are rules to review against. Sign in as Jordan, open Standards, Connection, and connect `euginevd/reef-architecture`, branch `main`. Load the rules, then publish them.
+
+Everything after that comes from people using it. Sam uploads a design, the reviewers read it, Alex decides, and Jordan sees the record.
+
+There's nothing else to fill in. The keys are made on your computer the first time, and kept in a Docker volume that only these containers read.
 
 ## 3. Start a real one
 
