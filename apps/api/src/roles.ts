@@ -55,6 +55,8 @@ export const CAN = {
   "rules.publish": ["rules_owner", "administrator"],
   "rules.connect": ["administrator"],
   "agents.read": ["reviewer", "named_architect", "administrator"],
+  // The words each agent is given. They'd help someone word a design to get past it.
+  "agents.instructions": ["administrator"],
   "models.read": ["administrator"],
   "models.choose": ["administrator"],
   "models.test": ["administrator"],

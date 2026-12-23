@@ -24,9 +24,10 @@ export const TEAMS = {
       ["lead-analyst", "Lead analyst"],
       ["test-analyst", "Test analyst"],
       ["remediation-analyst", "Remediation analyst"],
-      // The fifth, the risk analyst, isn't built yet, so nothing here names it.
       ["compliance-analyst", "Compliance analyst"],
     ],
+    // No code is behind it yet. Pages that draw the team say so in words.
+    planned: [["risk-analyst", "Risk analyst", "Checks the third-party suppliers."]],
   },
   portfolio: {
     name: "Portfolio Team",

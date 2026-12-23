@@ -12,7 +12,7 @@ An alert opens once, however many servers run. It closes by itself when its caus
 | --- | --- | --- |
 | Reviews are waiting too long to start | A review has been in the queue for more than 10 minutes. Reviews held by the budget don't count | Check that the engine is running and has a model key. If it's busy, raise `WORKER_CONCURRENCY` or run another engine |
 | A review failed, or stopped at a limit | It ended without a draft. The alert goes when someone carries on with it or sends a new version, or after 7 days | Ask an architect to open the design, read why and carry on. For a failure, search the log for the trace the alert shows |
-| An agent is wrong more than usual | In the last 30 days people marked at least 10 of its findings, at least 4 were wrong, and the wrong share is at least 15 points above usual | Ask the architects what it got wrong. Run the accuracy tests before you change its model or version |
+| An agent is wrong more than usual | In the last 30 days people marked at least 10 of its findings, at least 4 were wrong, and the wrong share is at least 15 points above usual | Ask the architects what it got wrong. Run the evaluation before you change its model or version |
 | Failed sign-ins have jumped | At least 10 failed in the last hour, and that's at least 3 times the usual hour | Look in the audit log for who and when. One person is often a lost passkey. Many at once may be someone trying to get in |
 | This month's AI budget is nearly used, or used up | 80% is spent. A second alert opens at 100%, when new reviews wait | Look at what used it in Settings, AI model. Raise it, or wait for next month |
 

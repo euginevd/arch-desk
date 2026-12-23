@@ -5,5 +5,5 @@
 }
 
 .templates-note {
-  margin: 12px 6px 22px;
+  margin: 12px var(--card-inset, 6px) 22px;
 }

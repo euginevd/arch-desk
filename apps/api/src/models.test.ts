@@ -82,7 +82,8 @@ interface Teams {
     agents: { name: string; score: Record<string, unknown> | null }[];
   }[];
 }
-const teams = async () => ((await call("p-alex", "GET", "/agents")).body as unknown as Teams).teams;
+const teams = async (person = "p-alex") =>
+  ((await call(person, "GET", "/agents")).body as unknown as Teams).teams;
 
 describe("the Agents page", () => {
   it("shows each team's agents, and never makes up a score", async () => {
@@ -102,9 +103,10 @@ describe("the Agents page", () => {
       earlier,
       model: { id: HAIKU, name: "Claude Haiku 5.5" },
       score: null,
-      // What it's told, what it can use and where it stops. It has no tools.
+      ran: null,
+      // What it can use and where it stops. It has no tools.
       made: {
-        persona: expect.stringMatching(/\S/) as string,
+        persona: null,
         skills: expect.arrayContaining([
           { name: expect.any(String) as string, description: expect.any(String) as string },
         ]) as unknown[],
@@ -113,6 +115,10 @@ describe("the Agents page", () => {
         jobs: expect.any(Array) as string[],
         limits: architect("security-architect").limits,
       },
+    });
+    // Only an administrator reads what an agent is told.
+    expect((await teams(ADMIN))[0]?.agents[3]).toMatchObject({
+      made: { persona: expect.stringMatching(/\S/) as string },
     });
     expect(assurance).toMatchObject({ id: "assurance", state: "on" });
     expect(assurance?.agents.length).toBeGreaterThan(0);
