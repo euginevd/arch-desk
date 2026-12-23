@@ -126,6 +126,8 @@ All three can also install skills from a plugin. One skills folder in the repo f
 | Exceptions | Database | Each has a named architect and an end date. Extending one makes a new record |
 | Audit log | Database | Entries can be added, never changed or deleted |
 
+A design's Markdown is its only source. Its key facts, drawings and downloads are made from it ([0052](decisions/0052-keep-one-source-for-each-design.md)). Its words are sealed, so the server searches them in memory and keeps no index ([0051](decisions/0051-search-designs-in-memory.md)).
+
 The database is PostgreSQL. It, the evidence pack, the lock and the audit log are today's.
 
 Skills have no database. Their drafts are files ([Experience 6](experience.md#6-coding-agent)).

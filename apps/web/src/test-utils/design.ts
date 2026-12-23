@@ -183,6 +183,14 @@ export const design = (over: Partial<ReviewedDesign> = {}): ReviewedDesign =>
     stage: "design",
     source: { kind: "document", files: ["design.md"] },
     textDeleted: null,
+    facts: {
+      owner: null,
+      technicalOwner: null,
+      hosting: null,
+      overseas: null,
+      sensitivity: [],
+      systems: [],
+    },
     sections: [
       { id: "s-1", heading: "Summary", level: 2, text: "Analysts read a short summary." },
       { id: "s-2", heading: "Data", level: 2, text: `Names and notes. ${QUOTE}` },

@@ -9,11 +9,12 @@ COPY package.json package-lock.json .npmrc ./
 COPY apps/api/package.json apps/api/
 COPY packages/engine/package.json packages/engine/
 COPY packages/checks/package.json packages/checks/
+COPY packages/diagrams/package.json packages/diagrams/
 COPY packages/schemas/package.json packages/schemas/
 COPY teams/architecture/package.json teams/architecture/
 COPY teams/assurance/package.json teams/assurance/
 COPY teams/portfolio/package.json teams/portfolio/
-RUN npm ci --ignore-scripts --omit=dev --omit=optional -w apps/api -w packages/engine -w packages/checks -w packages/schemas -w teams/architecture -w teams/assurance -w teams/portfolio
+RUN npm ci --ignore-scripts --omit=dev --omit=optional -w apps/api -w packages/engine -w packages/checks -w packages/diagrams -w packages/schemas -w teams/architecture -w teams/assurance -w teams/portfolio
 # Only the engine runs the go-live tests, so the server goes without the test engine (promptfoo) and
 # the hundreds of packages it brings. Types and source maps go too: nothing reads them here.
 RUN npm pkg delete dependencies.promptfoo -w teams/assurance \
@@ -29,6 +30,7 @@ COPY --from=install /repo/node_modules node_modules
 COPY package.json ./
 COPY packages/engine packages/engine
 COPY packages/checks packages/checks
+COPY packages/diagrams packages/diagrams
 COPY packages/schemas packages/schemas
 COPY teams/architecture teams/architecture
 COPY teams/assurance teams/assurance

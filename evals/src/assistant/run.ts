@@ -96,6 +96,7 @@ export function standInAssistant(
     const next = question.looks[results.length];
     if (next) {
       const entries = Object.entries(next.input).map(([name, value]) => {
+        if (typeof value !== "string") return [name, value];
         if (!value.startsWith("#")) {
           return [name, placed(value, ids, name === "decision" ? "decision" : "design")];
         }

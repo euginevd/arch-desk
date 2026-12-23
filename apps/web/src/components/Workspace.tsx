@@ -99,6 +99,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             <QuickSearch
               pages={searchable}
               designs={me.can.includes("designs.read") ? api.designs.list : undefined}
+              inside={me.can.includes("designs.read") ? api.designs.search : undefined}
               onAsk={me.can.includes("designs.read") ? desk.onAsk : undefined}
             />
           )

@@ -9,6 +9,7 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@arch-desk/diagrams": "*",
     "@arch-desk/ui": "*",
     "@simplewebauthn/browser": "14.0.0",
     "lucide-react": "1.73.0",

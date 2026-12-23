@@ -41,7 +41,7 @@ const counts: Record<string, number> = {
     count("/teams/") +
     count("/apps/worker/"),
   api: count("/apps/api/"),
-  web: count("/apps/web/") + count("/packages/ui/"),
+  web: count("/apps/web/") + count("/packages/ui/") + count("/packages/diagrams/"),
   safety: count("/safety.test.ts"),
 };
 

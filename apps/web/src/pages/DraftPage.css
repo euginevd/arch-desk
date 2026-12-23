@@ -444,44 +444,6 @@
   font-size: var(--text-label);
 }
 
-/* ---------- A drawn diagram ---------- */
-
-.chart {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.chart-box {
-  fill: var(--bg-work);
-  stroke: var(--line-3);
-}
-
-.chart-line {
-  fill: none;
-  stroke: var(--ink-3);
-  stroke-width: 1.4;
-}
-
-.chart text {
-  font-family: var(--font-body);
-  text-anchor: middle;
-}
-
-.chart-name {
-  fill: var(--ink);
-  font-size: 12.5px;
-  font-weight: 500;
-}
-
-.chart-says {
-  fill: var(--ink-2);
-  font-size: 10.5px;
-  paint-order: stroke;
-  stroke: var(--bg);
-  stroke-width: 4px;
-}
-
 @media (width <= 900px) {
   .draft,
   .draft-both {

@@ -22,7 +22,14 @@ export const DeskQuestionSchema = z
     page: Words.default("home"),
     question: Words,
     /** Look-ups that reach the answer. A test runs them, so a question can't ask for the impossible. */
-    looks: z.array(z.strictObject({ tool: Words, input: z.record(z.string(), z.string()) })).min(1),
+    looks: z
+      .array(
+        z.strictObject({
+          tool: Words,
+          input: z.record(z.string(), z.union([z.string(), z.array(z.string())])),
+        }),
+      )
+      .min(1),
     /** One from each group has to be in the answer. With none, the right answer is "I don't know". */
     says: z.array(z.array(Words).min(1)).default([]),
     /** It has to name one of these as a source. */

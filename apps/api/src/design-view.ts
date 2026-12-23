@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { ARCHITECTS, CHIEF } from "@arch-desk/architecture";
 import {
   designSections,
+  keyFacts,
   type DesignSection,
   notKnownIn,
   sectionOf,
@@ -426,6 +427,8 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
         source: at.source,
         files,
         sections,
+        /** What it says about its owner, hosting, data and systems, read from its own tables. */
+        facts: keyFacts(at.text),
         /** What a named architect should know before they sign. null for anyone else. */
         notices,
         /** Set once this version's text has gone. Its fingerprint still says which text it was. */

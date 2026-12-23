@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { at } from "../test-utils/open";
@@ -112,5 +112,53 @@ describe("the search box", () => {
     expect(screen.getAllByRole("option")).toHaveLength(2);
     await user.type(box(), "zebra");
     expect(screen.getByRole("status")).toHaveTextContent("Nothing matches.");
+  });
+
+  describe("inside the designs", () => {
+    const within = (over = {}) => ({
+      id: "D-3",
+      name: "Cover quotes",
+      team: "Members",
+      version: 1,
+      hits: [
+        { section: "s-3", heading: "Hosting", snippet: "Runs in <b>Dublin</b>, on two servers" },
+      ],
+      ...over,
+    });
+    const answer = (...found: ReturnType<typeof within>[]) => ({
+      found,
+      leftOut: 0,
+      searched: 2,
+      textGone: 0,
+    });
+
+    it("looks once the typing stops, and shows the part and the words", async () => {
+      const inside = vi.fn(() => Promise.resolve(answer(within())));
+      const { user } = await open({ inside });
+      await user.type(box(), "du");
+      expect(screen.queryByText(/Looking inside/)).toBeNull();
+      await user.type(box(), "blin");
+      expect(screen.getByRole("status")).toHaveTextContent("Looking inside the designs…");
+      const hit = await screen.findByRole("option", { name: /Cover quotes/ });
+      expect(hit).toHaveTextContent("Runs in <b>Dublin</b>, on two servers");
+      expect(hit).toHaveTextContent("Hosting");
+      expect(inside.mock.calls).toEqual([["dublin"]]);
+      await user.keyboard("{Enter}");
+      expect(window.location.hash).toBe("#/designs/D-3");
+    });
+
+    it("shows a design once when its name matches too", () => {
+      const found = [within(), within({ id: "D-6", name: "Claim photo reader" })];
+      expect(hitsFor("quotes", ARCHITECT, [photos, quotes], false, found)).toHaveLength(2);
+    });
+
+    it("still finds names when it can't look inside", async () => {
+      const { user } = await open({ inside: () => Promise.reject(new Error("down")) });
+      await user.type(box(), "quotes");
+      await screen.findByRole("option", { name: /Cover quotes/ });
+      await waitFor(() => {
+        expect(screen.queryByText(/Looking inside/)).toBeNull();
+      });
+    });
   });
 });
