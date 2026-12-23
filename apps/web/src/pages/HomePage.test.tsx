@@ -26,8 +26,19 @@ const toSign = (over: Partial<ToSign> = {}): ToSign => ({
     summary: "It does its job.",
     recommended: [],
     conditions: 2,
-    weigh: "Words in a payment could steer the agents",
-    fixed: ["Drafting runs in Sydney"],
+    context: "Five agents read a photo. A person decides every claim.",
+    open: [
+      {
+        ...{ id: "F-01", title: "Words in a payment could steer the agents", level: "high" },
+        ...{ why: "Anyone can type one.", rule: "STD-904" },
+      },
+      {
+        ...{ id: "F-02", title: "Nobody owns the store", level: "medium" },
+        ...{ why: "It has no owner.", rule: "STD-901" },
+      },
+    ],
+    fixed: 1,
+    coverage: { finished: ["security-architect", "chief-architect"], of: 2, standards: 6 },
   },
   ...over,
 });
@@ -36,35 +47,45 @@ function open(me: Me, home: Partial<Home>) {
   openApp(me, { home: { get: vi.fn(() => Promise.resolve(aHome(home))) } });
 }
 const links = async (name: string) =>
-  within(await screen.findByRole("list", { name }))
+  within(await screen.findByRole(name === "Review queue" ? "table" : "list", { name }))
     .getAllByRole("link")
     .map((row) => ({ to: row.getAttribute("href"), says: row.textContent }));
 
 const ALEX = someone("named_architect");
 
 describe("a named architect's Home", () => {
-  it("opens on the next decision as a question, with what else waits under it", async () => {
+  it("puts the first one on its own, says why it's first, and queues only the rest", async () => {
     const quick = toSign({
       id: "D-0002",
       name: "Branch roster",
+      openFindings: 0,
       serious: { high: 0, medium: 0 },
       draft: null,
     });
-    open(ALEX, { namedArchitect: work({ toSign: [toSign(), quick] }) });
-    const next = within(await screen.findByRole("region", { name: "Your next decision" }));
-    expect(
-      next.getByRole("heading", { name: "Can Claim photo reader go ahead with two conditions?" }),
-    ).toBeVisible();
-    expect(next.getByRole("link", { name: "Open the decision" })).toHaveAttribute(
+    const first = toSign({ serious: { high: 1, medium: 1 } });
+    open(ALEX, { namedArchitect: work({ toSign: [first, quick] }) });
+    const next = within(await screen.findByRole("region", { name: "Priority review" }));
+    expect(next.getByRole("heading", { name: "Claim photo reader" })).toBeVisible();
+    expect(next.getByText("First because of 1 high-severity finding.")).toBeVisible();
+    expect(next.getByText("The Chief reviewer recommends approval with conditions.")).toBeVisible();
+    expect(next.getByText("Five agents read a photo. A person decides every claim.")).toBeVisible();
+    expect(next.getByText("1 high-severity finding")).toBeVisible();
+    expect(next.getByText("Nobody owns the store")).toBeVisible();
+    expect(next.getByText("1 fixed in this version")).toBeVisible();
+    expect(next.getByText("All two AI reviewers finished")).toBeVisible();
+    expect(next.getByText("6 standards checked")).toBeVisible();
+    expect(next.getByText("2 findings to assess")).toBeVisible();
+    expect(next.getByText("4 working days left")).toBeVisible();
+    expect(next.getByRole("link", { name: "Review and decide" })).toHaveAttribute(
       "href",
       "#/designs/D-0001",
     );
-    expect(next.getByText("Medium risk")).toBeVisible();
-    expect(next.getByText("4 days left")).toBeVisible();
-    expect(screen.getByText("Two designs are waiting on you. One is quick.")).toBeVisible();
-    const [row] = await links("Waiting on you");
-    expect(row?.to).toBe("#/designs/D-0002");
-    expect(row?.says).toContain("Low risk");
+    const serious = within(next.getByRole("list", { name: "High-risk findings" }));
+    expect(serious.getByRole("link")).toHaveAttribute("href", "#/designs/D-0001/F-01");
+    expect(screen.getByText("2 designs are awaiting your decision.")).toBeVisible();
+    expect(screen.getByText("1 more design needs you")).toBeVisible();
+    expect((await links("Review queue")).map(({ to }) => to)).toEqual(["#/designs/D-0002"]);
+    expect(screen.getByText("All mandatory checks passed")).toBeVisible();
   });
 
   it("lists messages, go-live reviews and stopped reviews that wait on them", async () => {
@@ -79,31 +100,49 @@ describe("a named architect's Home", () => {
         ],
         goLive: [aRow("D-7", "Shop assistant", aStage("sign", "architect", "Sign it"))],
         stopped: [
-          aDesign({ id: "D-0008", stuck: { kind: "stopped", reason: "It failed twice." } }),
+          aDesign({
+            id: "D-0008",
+            review: { id: "R-0008", status: "stopped" },
+            stuck: { kind: "stopped", reason: "It failed twice." },
+          }),
         ],
       }),
     });
     expect(await screen.findByText("Nothing needs your decision right now.")).toBeVisible();
-    const [message, goLive, stopped] = await links("Waiting on you");
+    const [message, goLive] = await links("Also waiting on you");
+    const [stopped] = await links("Review queue");
     expect(message?.to).toBe("#/designs/D-0006/messages/m-2");
     expect(message?.says).toContain("Is that enough?");
     expect(message?.says.length).toBeLessThan(200);
     expect(goLive?.to).toBe("#/go-live/D-7");
-    expect(screen.getByText("One design is waiting on you.")).toBeVisible();
-    expect(stopped?.says).toContain("It failed twice.");
+    expect(screen.getByText("1 design needs you: 1 interrupted review.")).toBeVisible();
+    expect(stopped?.to).toBe("#/designs/D-0008");
+    // It couldn't be assessed, so nothing about it is called a risk.
+    const row = screen.getByRole("row", { name: /It failed twice/ });
+    expect(row).toHaveTextContent("Review interrupted");
+    expect(row).not.toHaveTextContent(/severity|risk/i);
+  });
+
+  it("leaves out every card that has nothing to show", async () => {
+    open(ALEX, { namedArchitect: work() });
+    expect(await screen.findByText("Nothing needs your decision right now.")).toBeVisible();
+    expect(screen.getByText("No designs are awaiting your decision.")).toBeVisible();
+    for (const name of ["Review queue", "Upcoming governance deadlines", "Emerging patterns"]) {
+      expect(screen.queryByRole("heading", { name })).toBeNull();
+    }
   });
 
   it("asks a reviewer for a review, and tells the approver what one said", async () => {
     const said = [{ by: "Noah Williams", result: "send-back" as const }];
     const draft = toSign().draft && { ...toSign().draft, recommended: said };
     open(ALEX, { namedArchitect: work({ toSign: [toSign({ draft } as Partial<ToSign>)] }) });
-    const next = await screen.findByRole("region", { name: "Your next decision" });
+    const next = await screen.findByRole("region", { name: "Priority review" });
     expect(next).toHaveTextContent("Noah Williams recommends sending it back");
     cleanup();
     open(someone("reviewer"), { namedArchitect: work({ toSign: [toSign()] }) });
-    const first = await screen.findByRole("region", { name: "Your next review" });
-    expect(within(first).getByRole("link", { name: "Open the review" })).toBeVisible();
-    expect(screen.queryByText("Dates you set")).toBeNull();
+    const first = await screen.findByRole("region", { name: "Priority review" });
+    expect(within(first).getByRole("link", { name: "Review and recommend" })).toBeVisible();
+    expect(screen.queryByText("Upcoming governance deadlines")).toBeNull();
   });
 
   it("keeps to go-live checks while Architecture is off", async () => {
@@ -118,9 +157,9 @@ describe("a named architect's Home", () => {
       },
     );
     expect((await links("Waiting on you")).map(({ to }) => to)).toEqual(["#/go-live/D-7"]);
-    expect(screen.queryByRole("region", { name: "Your next decision" })).toBeNull();
-    expect(screen.queryByText("Dates you set")).toBeNull();
-    expect(screen.queryByRole("link", { name: "See all reviews" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Priority review" })).toBeNull();
+    expect(screen.queryByText("Upcoming governance deadlines")).toBeNull();
+    expect(screen.queryByRole("link", { name: "View all reviews" })).toBeNull();
   });
 
   it("shows the dates they set, the nearest first, and a gap several designs share", async () => {
@@ -139,18 +178,19 @@ describe("a named architect's Home", () => {
           name: "Untrusted words",
           days: 90,
           designs: [
-            { id: "D-1", name: "One" },
-            { id: "D-2", name: "Two" },
+            { id: "D-1", name: "One", finding: "F-03" },
+            { id: "D-2", name: "Two", finding: "F-01" },
           ],
         },
       }),
     });
-    const dates = await links("Dates you set");
+    const dates = await links("Upcoming governance deadlines");
     expect(dates.map((each) => each.to)).toEqual(["#/decisions/E-0001", "#/decisions/conditions"]);
     expect(dates[0]?.says).toContain("Late, was due 4 Jan 2027");
-    expect(screen.getByRole("region", { name: "Desk noticed" })).toHaveTextContent(
-      "Two designs in the last 90 days missed the same standard, Untrusted words.",
+    expect(screen.getByRole("region", { name: "Emerging patterns" })).toHaveTextContent(
+      "Two designs in 90 days missed Untrusted words: One, Two.",
     );
+    expect(screen.getByRole("link", { name: "One" })).toHaveAttribute("href", "#/designs/D-1/F-03");
   });
 
   it("shows the server's reason when it can't load", async () => {

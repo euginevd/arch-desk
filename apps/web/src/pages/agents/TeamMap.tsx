@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Panel } from "@arch-desk/ui";
 import type { AgentDetails } from "../../api";
+import { AgentIcon } from "../../components/AgentIcon";
 import { AgentFace } from "../../components/AgentFace";
 import { PersonIcon } from "../../components/PersonIcon";
 import { href } from "../../route";
@@ -9,11 +10,26 @@ import { AgentAside } from "./AgentAside";
 import { scoreWords } from "./words";
 
 /** Each team's own picture: who asks, who leads and who signs. Any other team gets its name. */
-type From = readonly [who: string, does: string];
+type From = readonly [who: string, does: string, passes: string];
 const CREWS: Partial<Record<keyof typeof TEAMS, { title: string; from: From }>> = {
-  architecture: { title: "How a design is reviewed", from: ["Project team", "Sends a design"] },
-  assurance: { title: "How a built system is tested", from: ["Project team", "Connects it"] },
-  portfolio: { title: "How every system is planned", from: ["Named architect", "Asks for a plan"] },
+  architecture: {
+    title: "How a design is reviewed",
+    from: ["Project team", "Sends a design", "Submits"],
+  },
+  assurance: {
+    title: "How a built system is tested",
+    from: ["Project team", "Connects it", "Connects"],
+  },
+  portfolio: {
+    title: "How every system is planned",
+    from: ["Named architect", "Asks for a plan", "Asks"],
+  },
+};
+/** Agents a team is meant to have, with nothing built yet. */
+type Missing = readonly (readonly [name: string, title: string, does: string])[];
+const missingFrom = (id: keyof typeof TEAMS): Missing => {
+  const team = TEAMS[id];
+  return "planned" in team ? team.planned : [];
 };
 const DESK = "desk-assistant";
 
@@ -34,6 +50,18 @@ function Node({ agent, open }: { agent: AgentDetails; open: boolean }) {
   );
 }
 
+/** Its place in the team, kept for it. There's nothing to open and nothing was evaluated. */
+const PlannedAgent = ({ name, title, does }: { name: string; title: string; does: string }) => (
+  <div className="ag-node planned">
+    <AgentIcon agent={name} coming />
+    <span>
+      <b>{title}</b>
+      <small>{does}</small>
+      <small className="ag-node-score">Planned</small>
+    </span>
+  </div>
+);
+
 /** Who asks, at the start. */
 const Asks = ({ name, does }: { name: string; does: string }) => (
   <div className="ag-person">
@@ -49,7 +77,7 @@ const Decides = () => (
     <PersonIcon signs />
     <b>Human architect</b>
     <span className="ag-decides">Independent decision</span>
-    <small>Weighs the draft, then signs or sends back</small>
+    <small>Reads the draft, then decides and signs</small>
   </div>
 );
 
@@ -65,10 +93,11 @@ const [APART, DOWN, UP, TALL] = [9, 26, 58, 88];
 
 /**
  * Two lines between the lead and each of the others: the work it hands out goes down, and what
- * they found comes back up to it. Lengths across are shares of the width, so it fits any.
+ * they found comes back up to it. Lengths across are shares of the width, so it fits any. Agents
+ * that aren't built come last in the row, and no line goes to them.
  */
-function Fan({ to }: { to: number }) {
-  const x = (at: number) => `${String(((at + 0.5) / to) * 100)}%`;
+function Fan({ to, row }: { to: number; row: number }) {
+  const x = (at: number) => `${String(((at + 0.5) / row) * 100)}%`;
   const each = Array.from({ length: to }, (_, at) => x(at));
   const [first, last] = [x(0), x(to - 1)];
   return (
@@ -112,20 +141,26 @@ interface CrewProps {
   /** Who the findings go back to. */
   leader: string;
   others: ReactNode[];
+  planned: Missing;
 }
 /** One team at work: its lead between who asks and who signs, and the others under it. */
-function Crew({ from, lead, leader, others }: CrewProps) {
+function Crew({ from, lead, leader, others, planned }: CrewProps) {
   return (
     <div className="ag-flow">
       <div className="ag-top">
         <Asks name={from[0]} does={from[1]} />
-        <Arrow says="Submits" />
+        <Arrow says={from[2]} />
         {lead}
         <Arrow says="Recommends" />
         <Decides />
       </div>
-      <Fan to={others.length} />
-      <div className="ag-four">{others}</div>
+      <Fan to={others.length} row={others.length + planned.length} />
+      <div className="ag-four">
+        {others}
+        {planned.map(([name, title, does]) => (
+          <PlannedAgent key={name} name={name} title={title} does={does} />
+        ))}
+      </div>
       <ul className="ag-key" aria-label="What the lines mean">
         <li className="out">Delegates each its part</li>
         <li className="returns">Returns findings to the {leader.toLowerCase()}</li>
@@ -144,7 +179,7 @@ export function TeamMap({ agents, open, picked }: TeamMapProps) {
     const names: readonly string[] = TEAMS[id].agents.map(([name]) => name);
     const own = agents.filter((agent) => names.includes(agent.name));
     const lead = own.find((agent) => agent.name === TEAMS[id].lead);
-    const from: From = ["Project team", "Asks for it"];
+    const from: From = ["Project team", "Asks for it", "Asks"];
     const picture = CREWS[id] ?? { title: TEAMS[id].name, from };
     return lead ? [{ id, ...picture, lead, others: own.filter((each) => each !== lead) }] : [];
   });
@@ -153,7 +188,13 @@ export function TeamMap({ agents, open, picked }: TeamMapProps) {
       <div className="ag-crews">
         {crews.map(({ id, title, from, lead, others }, at) => (
           <Panel key={id} title={title}>
-            <Crew from={from} lead={node(lead)} leader={lead.title} others={others.map(node)} />
+            <Crew
+              from={from}
+              lead={node(lead)}
+              leader={lead.title}
+              others={others.map(node)}
+              planned={missingFrom(id)}
+            />
             {desk && at === 0 && (
               <section className="ag-desk" aria-label="Outside the review">
                 <div>

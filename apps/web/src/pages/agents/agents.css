@@ -113,7 +113,16 @@
     box-shadow 0.2s;
 }
 
-.ag-node:hover {
+.ag-node.planned {
+  border-style: dashed;
+  background: transparent;
+}
+
+.ag-node.planned b {
+  color: var(--ink-2);
+}
+
+.ag-node:not(.planned):hover {
   border-color: var(--line-3);
   box-shadow: var(--shadow);
 }
@@ -200,6 +209,7 @@
 
 .ag-four .ag-node {
   grid-template-columns: minmax(0, 1fr);
+  align-content: start;
 }
 
 .ag-desk {
