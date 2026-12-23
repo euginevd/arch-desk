@@ -18,8 +18,8 @@
     <link rel="stylesheet" href="ui/styles/tokens.css" />
     <link rel="stylesheet" href="ui/styles/base.css" />
     <link rel="stylesheet" href="ui/styles/parts.css" />
-    <link rel="stylesheet" href="styles.css" integrity="sha384-bOpI4JarXP+blV6xL/PzJlqht90pVmg71knHY+mULk/914T5IcLDFwuduUJx0KEN" />
-    <script src="app.js" integrity="sha384-UK66xwP5MJZNVGvN/eEc9oPHKbgXb0cH0XWqfQ5J4/vaeYVRMPcJTJDBUhL65I3p" defer></script>
+    <link rel="stylesheet" href="styles.css" integrity="sha384-EukO+eCgVRndnte+SyMXZk2L4TAgziTKZaZ9t315w++LUQghwBVbAE2VhzsdFzaK" />
+    <script src="app.js" integrity="sha384-uOlRZmQzzEXu9oTLEcIKgPm/cmV4nhetlNkILo+2ZOmXY9dZt6IHSoP3dj2NSecL" defer></script>
   </head>
   <body>
     <svg width="0" height="0" class="sprite" aria-hidden="true">
@@ -44,142 +44,124 @@
       <header class="top wrap">
         <span class="home-brand">
           <img src="ui/logo.svg" alt="" width="38" height="38" />
-          <span class="wm"><b>arch-desk</b><small>Architecture governance</small></span>
+          <b>arch-desk</b>
         </span>
       </header>
 
       <main id="main" class="wrap">
-        <div class="hero">
-          <div class="pitch">
-            <h1>AI reviews the design. <em>You make the call.</em></h1>
-            <p class="lede">Five AI architecture reviewers check each design against your standards. A named architect makes the decision, with a clear record of why.</p>
-          </div>
-          <nav aria-label="The three portals">
-            <ul class="doors">
-          <li>
-            <a href="/app/#/requester">
-              <span class="face"><svg aria-hidden="true"><use href="#i-person" /></svg></span>
-              <span class="door-words"><b>Requester portal</b><span>Submit designs and track the review</span></span>
-              <svg class="door-go" aria-hidden="true"><use href="#i-arrow" /></svg>
-            </a>
-          </li>
-          <li>
-            <a href="/app/#/home">
-              <span class="face"><svg aria-hidden="true"><use href="#i-signer" /></svg></span>
-              <span class="door-words"><b>Architect portal</b><span>Assess findings and make a decision</span></span>
-              <svg class="door-go" aria-hidden="true"><use href="#i-arrow" /></svg>
-            </a>
-          </li>
-          <li>
-            <a href="/app/#/overview">
-              <span class="face"><svg aria-hidden="true"><use href="#i-admin" /></svg></span>
-              <span class="door-words"><b>Admin portal</b><span>Govern reviewers, models and access</span></span>
-              <svg class="door-go" aria-hidden="true"><use href="#i-arrow" /></svg>
-            </a>
-          </li>
-            </ul>
-          </nav>
+        <div class="pitch">
+          <h1>AI reviews the design. <em>You make the call.</em></h1>
+          <p class="lede">Five AI architecture reviewers check each design. A named architect makes the decision.</p>
         </div>
 
-        <!-- One design's way through. data-step says how far it's got, and styles.css draws each step.
-             It starts at the end, so the page still makes sense with no script or no motion. -->
+        <!-- One design's way through, drawn live like a film. data-step says how far it's got, and
+             styles.css draws each step. It starts at the end, so it makes sense with no script. -->
         <figure class="story" id="story" data-step="5">
-          <h2 class="story-name">See a review, step by step</h2>
-          <div class="desk" role="img" aria-label="One design's way through. Sam Rivera sends in the AML alert agents. Four AI reviewers read it, and the security reviewer finds that words in a payment could steer the agents. Alex sends it back, and Sam fixes that line. The chief reviewer drafts the decision, and Alex Reid, the lead architect, approves version 2 and signs it, with one condition still open.">
-            <svg class="threads" id="threads"></svg>
+          <div class="film">
+            <svg viewBox="0 0 1120 440" role="img" aria-label="One design's way through. Sam Rivera submits the AML alert agents. Four AI reviewers read it, and the Security reviewer finds that words in a payment could steer the agents. Sam fixes that line. The Chief reviewer suggests a decision, and Alex Reid, the lead architect, approves version 2 with one condition.">
+              <path class="track" d="M280 208H840" />
+              <path class="trail to-readers" pathLength="1" d="M280 208H666" />
+              <path class="trail to-decision" pathLength="1" d="M666 208H840" />
+              <path class="found-it" pathLength="1" d="M280 262C330 384 640 400 666 300" />
 
-            <div class="paper design">
-              <div class="paper-top">
-                <h2>AML alert agents</h2>
-                <p>Solution design from Sam Rivera <span class="swap version"><span class="was">Version 1</span><span class="now">Version 2</span></span></p>
-              </div>
-              <h3>Summary</h3>
-              <p>Six agents gather the evidence for each anti-money laundering alert. An analyst makes every decision, and lodges every report by hand.</p>
-              <div class="diagram">
-                <h3>Diagram</h3>
-                <svg viewBox="-8 0 448 112">
-                  <path d="M78 56H98M172 56C186 56 180 18 196 18M172 56H196M172 56C186 56 180 94 196 94M276 18C292 18 286 56 300 56M276 56H300M276 94C292 94 286 56 300 56M368 56H386" />
-                  <g><rect x="-7" y="42" width="85" height="28" rx="6" /><rect x="98" y="42" width="74" height="28" rx="6" /><rect x="196" y="4" width="80" height="28" rx="6" /><rect class="touched" x="196" y="42" width="80" height="28" rx="6" /><rect x="196" y="80" width="80" height="28" rx="6" /><rect x="300" y="42" width="68" height="28" rx="6" /><rect x="386" y="42" width="52" height="28" rx="14" /></g>
-                  <g class="names"><text x="35.5" y="60">Case system</text><text x="135" y="60">Triage</text><text x="236" y="22">Diligence</text><text x="236" y="60">Transactions</text><text x="236" y="98">Screening</text><text x="334" y="60">Drafting</text><text x="412" y="60">Analyst</text></g>
-                </svg>
-              </div>
-              <h3>Data</h3>
-              <p>Customer, identity and transaction records, read only. Everything runs in Sydney, with a second copy in Melbourne.</p>
-              <p class="swap line" id="line"><span class="was"><mark>Payment references are passed to the agents as they were typed.</mark></span><span class="now"><mark>Payment references are marked as data, and odd ones are flagged.</mark></span></p>
-              <p>The evidence for each alert stays in the evidence store after it's closed.</p>
-            </div>
+              <g class="design">
+                <rect class="paper" x="64" y="66" width="216" height="288" rx="16" />
+                <text class="title" x="88" y="110">AML alert agents</text>
+                <path class="words" d="M92 142H252M92 162H232M92 182H244M92 202H210" />
+                <rect class="line-back" x="80" y="244" width="184" height="36" rx="9" />
+                <path class="words line" d="M92 262H240" />
+                <path class="words" d="M92 222H236" />
+                <path class="wires" d="M136 316H150M194 316H208" />
+                <g class="boxes"><rect x="92" y="305" width="44" height="22" rx="6" /><rect x="150" y="305" width="44" height="22" rx="6" /><rect x="208" y="305" width="44" height="22" rx="6" /></g>
+              </g>
+              <text class="under" x="172" y="388"><tspan class="version-1">Version 1, from Sam</tspan></text>
+              <text class="under" x="172" y="388"><tspan class="version-2">Version 2, from Sam</tspan></text>
 
-            <div class="team">
-              <h3>AI architecture reviewers</h3>
-              <ul class="readers">
-              <li class="reader r-building">
-                <span class="tile"><svg><use href="#i-building" /></svg></span>
-                <b>Enterprise reviewer</b>
-                <span class="says"><span class="found reading">Reading the design</span><span class="found medium">Nobody owns the evidence store</span></span>
-              </li>
-              <li class="reader r-shapes">
-                <span class="tile"><svg><use href="#i-shapes" /></svg></span>
-                <b>Domain reviewer</b>
-                <span class="says"><span class="found reading">Reading the design</span><span class="found fine">Customer records stay in Australia</span></span>
-              </li>
-              <li class="reader r-pencil">
-                <span class="tile"><svg><use href="#i-pencil" /></svg></span>
-                <b>Solution reviewer</b>
-                <span class="says"><span class="found reading">Reading the design</span><span class="found low">The case system asks too often</span></span>
-              </li>
-              <li class="reader r-shield">
-                <span class="tile"><svg><use href="#i-shield" /></svg></span>
-                <b>Security reviewer</b>
-                <span class="says"><span class="found reading">Reading the design</span><span class="found high">Payment words could steer the agents</span><span class="found fine fixed">Payment references marked as data</span></span>
-              </li>
-              <li class="reader r-compass">
-                <span class="tile"><svg><use href="#i-compass" /></svg></span>
-                <b>Chief reviewer</b>
-                <span class="says"><span class="found fine">Suggests signing, with one condition</span></span>
-              </li>
-              </ul>
-            </div>
+                <g class="reader r-building" transform="translate(378 208)">
+                  <rect class="tile" x="-31" y="-31" width="62" height="62" rx="18" />
+                  <use href="#i-building" x="-14" y="-14" width="28" height="28" />
+                  <text y="58">Enterprise<tspan x="0" dy="20">reviewer</tspan></text>
+                </g>
+                <g class="reader r-shapes" transform="translate(474 208)">
+                  <rect class="tile" x="-31" y="-31" width="62" height="62" rx="18" />
+                  <use href="#i-shapes" x="-14" y="-14" width="28" height="28" />
+                  <text y="58">Domain<tspan x="0" dy="20">reviewer</tspan></text>
+                </g>
+                <g class="reader r-pencil" transform="translate(570 208)">
+                  <rect class="tile" x="-31" y="-31" width="62" height="62" rx="18" />
+                  <use href="#i-pencil" x="-14" y="-14" width="28" height="28" />
+                  <text y="58">Solution<tspan x="0" dy="20">reviewer</tspan></text>
+                </g>
+                <g class="reader r-shield" transform="translate(666 208)">
+                  <rect class="tile" x="-31" y="-31" width="62" height="62" rx="18" />
+                  <use href="#i-shield" x="-14" y="-14" width="28" height="28" />
+                  <text y="58">Security<tspan x="0" dy="20">reviewer</tspan></text>
+                </g>
+                <g class="reader r-compass" transform="translate(762 208)">
+                  <rect class="tile" x="-31" y="-31" width="62" height="62" rx="18" />
+                  <use href="#i-compass" x="-14" y="-14" width="28" height="28" />
+                  <text y="58">Chief<tspan x="0" dy="20">reviewer</tspan></text>
+                </g>
+              <g class="mark problem" transform="translate(696 178)"><circle r="12" /><path d="M0-5V1M0 5V5.1" /></g>
+              <g class="mark fixed" transform="translate(696 178)"><circle r="12" /><path d="M-5 0l3.5 3.5L5-3.5" /></g>
 
-            <div class="right">
-              <div class="paper finding">
-                <span class="swap level"><span class="was chip">High</span><span class="now chip fine">Fixed</span></span>
-                <h2>Words in a payment could steer the agents</h2>
-                <p>Anyone can type an instruction in a payment reference, and an agent could follow it.</p>
-                <h3>Suggested fix</h3>
-                <p>Mark payment references as data, and flag any that read like an instruction.</p>
-                <p class="swap next"><span class="was">Alex sent it back to Sam</span><span class="now"><span class="tick"><svg><use href="#i-tick" /></svg></span>Sam fixed it in version 2</span></p>
-              </div>
-              <div class="paper decision">
-                <p class="waiting">The decision goes here, once the reviewers have read the design.</p>
-                <div class="decided">
-                  <p class="kind swap"><span class="draft">Suggested by the Chief reviewer</span><span class="final">Decision on version 2</span></p>
-                  <h2 class="swap"><span class="draft">Approve, with<br />one condition?</span><span class="final">Approved, with<br />one condition</span></h2>
-                  <p>An analyst still makes every decision, and customer records stay in Australia.</p>
-                  <h3>Condition <span class="chip open final">Still open</span></h3>
-                  <p>Name an owner for the evidence store, and say how long evidence is kept.</p>
-                  <p class="by">Head of financial crime, by 22 January 2027</p>
-                </div>
-                <div class="sign">
-                  <svg viewBox="0 0 190 56"><path pathLength="1" d="M8 44C20 34 34 8 40 8s-4 34 2 34 8-16 12-16-2 16 4 16 10-32 14-32-8 32-2 32 12-14 17-14-8 14-1 14 10-13 15-13-3 13 4 13c10 0 16-26 24-26s-10 28-2 28 16-20 22-20 2 14 26 6" /></svg>
-                  <p class="swap"><span class="draft">Waiting for <b>Alex Reid</b></span><span class="final">Decided and signed by <b>Alex Reid</b></span></p>
-                  <p>Lead architect<span class="final">, 23 December 2026</span></p>
-                </div>
-              </div>
-            </div>
+              <rect class="empty" x="840" y="66" width="216" height="288" rx="16" />
+              <g class="decision">
+                <rect class="paper" x="840" y="66" width="216" height="288" rx="16" />
+                <g class="draft"><text class="title" x="866" y="110">Approve?</text></g>
+                <g class="final"><text class="title" x="866" y="110">Approved</text><rect class="open-back" x="860" y="190" width="172" height="34" rx="9" /><circle class="open-dot" cx="878" cy="207" r="5" /><path class="open-words" d="M896 207H1014" /></g>
+                <text class="small" x="866" y="136">with one condition</text>
+                <path class="words" d="M868 166H1024" />
+                <path class="words draft" d="M868 207H1008" />
+                <g transform="translate(864 258) scale(.88)"><path class="signature" pathLength="1" d="M8 44C20 34 34 8 40 8s-4 34 2 34 8-16 12-16-2 16 4 16 10-32 14-32-8 32-2 32 12-14 17-14-8 14-1 14 10-13 15-13-3 13 4 13c10 0 16-26 24-26s-10 28-2 28 16-20 22-20 2 14 26 6" /></g>
+                <path class="rule" d="M866 310H1030" />
+                <text class="small" x="866" y="334">Alex Reid</text>
+              </g>
+              <text class="under" x="948" y="388">Lead architect decides</text>
+            </svg>
           </div>
 
-          <div class="rail" id="rail" hidden>
-            <button type="button" class="hold" id="hold"><svg aria-hidden="true"><use href="#i-pause" /></svg><span>Pause</span></button>
-            <button type="button" class="hold" id="replay"><svg aria-hidden="true"><use href="#i-replay" /></svg><span>Replay</span></button>
+          <div class="player" id="player" hidden>
+            <div class="pill">
+              <button type="button" id="hold" aria-label="Pause"><svg aria-hidden="true"><use href="#i-pause" /></svg></button>
+              <p id="says"></p>
+              <button type="button" id="replay" aria-label="Replay"><svg aria-hidden="true"><use href="#i-replay" /></svg></button>
+            </div>
             <ol id="steps">
-              <li><button type="button"><span class="number">1</span>Design submitted</button></li>
-              <li><button type="button"><span class="number">2</span>Review in progress</button></li>
-              <li><button type="button"><span class="number">3</span>Issue identified</button></li>
-              <li><button type="button"><span class="number">4</span>Fix applied</button></li>
-              <li><button type="button"><span class="number">5</span>Decision signed</button></li>
+              <li><button type="button" aria-label="Design submitted"></button></li>
+              <li><button type="button" aria-label="Review in progress"></button></li>
+              <li><button type="button" aria-label="Issue identified"></button></li>
+              <li><button type="button" aria-label="Fix applied"></button></li>
+              <li><button type="button" aria-label="Decision signed"></button></li>
             </ol>
           </div>
         </figure>
+
+        <nav aria-label="The three portals">
+          <ul class="doors">
+            <li>
+              <a href="/app/#/requester">
+                <span class="face"><svg aria-hidden="true"><use href="#i-person" /></svg></span>
+                <span class="door-words"><b>Requester portal</b><span>Submit and track designs</span></span>
+                <svg class="door-go" aria-hidden="true"><use href="#i-arrow" /></svg>
+              </a>
+            </li>
+            <li>
+              <a href="/app/#/home">
+                <span class="face"><svg aria-hidden="true"><use href="#i-signer" /></svg></span>
+                <span class="door-words"><b>Architect portal</b><span>Assess and decide</span></span>
+                <svg class="door-go" aria-hidden="true"><use href="#i-arrow" /></svg>
+              </a>
+            </li>
+            <li>
+              <a href="/app/#/overview">
+                <span class="face"><svg aria-hidden="true"><use href="#i-admin" /></svg></span>
+                <span class="door-words"><b>Admin portal</b><span>Govern models and access</span></span>
+                <svg class="door-go" aria-hidden="true"><use href="#i-arrow" /></svg>
+              </a>
+            </li>
+          </ul>
+        </nav>
       </main>
     </div>
     <!-- The same footer as the web app's (packages/ui/src/Footer.tsx). -->

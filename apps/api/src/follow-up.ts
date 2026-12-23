@@ -3,6 +3,7 @@ import { designSections } from "@arch-desk/checks";
 import type { Db } from "./db.ts";
 import { DesignRefused, designs } from "./designs.ts";
 import { rules } from "./rules.ts";
+import { today } from "./today.ts";
 import { secret } from "./vault.ts";
 
 // What a named architect needs beyond one design (docs/experience.md 3): the conditions they set,
@@ -16,10 +17,6 @@ const SOON_DAYS = 14;
 const PATTERN_DAYS = 90;
 const PATTERN_LEAST = 2;
 const PRECEDENTS = 3;
-
-/** Today where the records are signed, as 2026-12-23. */
-const today = (now = new Date()) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(now);
 
 /** A condition of a decision that still stands. */
 export interface ConditionView extends Condition {

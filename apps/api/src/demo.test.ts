@@ -128,7 +128,7 @@ describe("the one-click sign-in", () => {
   const ORIGIN = "http://localhost:5173";
   const config = loadConfig({ ...BASE, ENVIRONMENT: "local", WEB_ORIGINS: ORIGIN, DEMO: "true" });
   const open = async () => {
-    await startDemo({ ...config, DEMO_COMPANY: "Acme Bank" }, db, memoryStore());
+    await startDemo({ ...config, SEED_DEMO: true, DEMO_COMPANY: "Acme Bank" }, db, memoryStore());
     const app = createApp(config, db, null, null, memoryStore());
     const list = async () =>
       (await (await app.request("/api/work/test-accounts")).json()) as {

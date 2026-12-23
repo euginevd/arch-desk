@@ -24,6 +24,7 @@ import { secret, secretJson } from "./vault.ts";
 import { buildDesignPack } from "./design-pack.ts";
 import { enqueue, latest, resume } from "./jobs.ts";
 import { threatModels } from "./threat-models.ts";
+import { TODAY, today } from "./today.ts";
 import {
   type Origin,
   ORIGIN_OF_RECORD,
@@ -630,7 +631,7 @@ export function designs(db: Db) {
       closed_reason: string | null;
     }>(
       // An extension covers the same finding, so a request for the fix stays with it.
-      `SELECT e.*, e.ends_on::text AS ends_on, p.name AS by_name, e.ends_on - current_date AS days_left,
+      `SELECT e.*, e.ends_on::text AS ends_on, p.name AS by_name, e.ends_on - ${TODAY} AS days_left,
               d.name AS design_name, t.id AS team_id, t.name AS team_name, f.level,
               r.id AS decision_id, r.status AS decision_status,
               q.asked_by, q.asked_at, q.note AS asked_note, w.person_id AS owner_id,
@@ -1345,7 +1346,7 @@ export function designs(db: Db) {
                   {
                     text: `${finding.id}: ${finding.fix}`.slice(0, 4000),
                     owner: "Project team",
-                    dueOn: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
+                    dueOn: today(30),
                   },
                 ]
               : body.conditions,
@@ -1441,7 +1442,7 @@ export function designs(db: Db) {
         if (finding.status !== "open") {
           throw new DesignRefused("decided", `${findingId} is already ${finding.status}.`);
         }
-        if (input.endsOn <= new Date().toISOString().slice(0, 10)) {
+        if (input.endsOn <= today()) {
           throw new DesignRefused("wrong", "Pick an end date after today.");
         }
         const { rows } = await tx.query<{ id: string }>(
@@ -1534,7 +1535,7 @@ export function designs(db: Db) {
           `INSERT INTO design_exceptions
              (org_id, design_id, review_id, finding_id, rule, title, reason, accepted_by, ends_on, extends)
            SELECT org_id, design_id, review_id, finding_id, rule, title, $3, $4,
-                  GREATEST(ends_on, current_date) + 30, id
+                  GREATEST(ends_on, ${TODAY}) + 30, id
              FROM design_exceptions e
             WHERE org_id = $1 AND id = $2
               AND NOT EXISTS (SELECT 1 FROM design_exceptions n WHERE n.extends = e.id)
