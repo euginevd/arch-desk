@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
+import { TEST_ACCOUNTS } from "../../api/src/accounts";
 import type { Me } from "./api";
 import { App } from "./App";
 import { someone } from "./test-utils/open";
@@ -16,12 +17,22 @@ const TOKEN = "t".repeat(43);
 
 // A fake server: the session lives in a variable, as the cookie would.
 const JORDAN = { ...someone("administrator"), demo: true };
-const TOM = { ...someone("project_team"), demo: true };
-const ACCOUNTS = [
-  { key: "demo-user", label: "Demo user", name: "Casey Morgan" },
-  { key: "project-team", label: "Project team", name: TOM.name },
-  { key: "administrator", label: "Administrator", name: JORDAN.name },
-];
+const SAM = { ...someone("project_team"), demo: true };
+const ALEX = { ...someone("named_architect"), demo: true };
+const MEI = { ...someone("rules_owner"), demo: true };
+const NIA = { ...someone("risk_audit"), demo: true };
+// The server's own list, so a change there shows here.
+const PEOPLE: Record<string, Me> = {
+  "project-team": SAM,
+  "named-architect": ALEX,
+  "rules-owner": MEI,
+  "risk-audit": NIA,
+  administrator: JORDAN,
+};
+const ACCOUNTS = TEST_ACCOUNTS.map(({ key, label }) => ({
+  ...{ key, label },
+  name: PEOPLE[key]?.name ?? "Casey Morgan",
+}));
 let session: Me | null;
 /** Who the next passkey signs in. */
 let holder: Me;
@@ -42,7 +53,7 @@ function serve(path: string, init?: RequestInit): Response {
   const [route = "", what = "", id = ""] = path.replace("/api/work/", "").split("/");
   if (route === "test-accounts") return json(ACCOUNTS);
   if (route === "test-sign-in") {
-    const me = { "demo-user": TOM, "project-team": TOM, administrator: JORDAN }[body.account ?? ""];
+    const me = PEOPLE[body.account ?? ""];
     if (!me || demoGone) return json({ error: "That demo account doesn't exist." }, 404);
     signIn(me);
     return json(me);
@@ -68,7 +79,7 @@ function serve(path: string, init?: RequestInit): Response {
       removed.push(id);
       return new Response(null, { status: 204 });
     }
-    const person = { ...TOM, id: "p-tom", teams: [], joined: true, workLogin: session.workLogin };
+    const person = { ...SAM, id: "p-tom", teams: [], joined: true, workLogin: session.workLogin };
     return json({ people: removed.length ? [] : [person], teams: [], roles: [] });
   }
   return json({ error: "Not found." }, 404);
@@ -94,14 +105,14 @@ afterEach(() => {
 });
 
 describe("signing in", () => {
-  it("offers a passkey first, then the demo user", async () => {
+  it("offers a passkey first, then one demo person", async () => {
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
-    const demo = await screen.findByRole("button", { name: "Try the demo" });
+    const demo = await screen.findByRole("button", { name: /Try as Alex.*Lead architect/ });
     const passkey = screen.getByRole("button", { name: "Sign in with a passkey" });
     expect(passkey).toBeEnabled();
     expect(passkey.compareDocumentPosition(demo)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(screen.queryByRole("button", { name: /administrator/i })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /^Try as/ })).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Back to the project page" })).toHaveAttribute(
       "href",
       "http://localhost:5172/",
@@ -109,17 +120,72 @@ describe("signing in", () => {
     expect(document.title).toBe("Sign in · arch-desk");
   });
 
-  it("signs the demo user in with one click", async () => {
+  it.each([
+    ["requester", "Requester portal", /Try as Sam.*Solution architect/, "Messages"],
+    ["home", "Architect portal", /Try as Alex.*Lead architect/, "Today"],
+    ["overview", "Admin portal", /Try as Jordan.*Platform administrator/, "Security"],
+  ])("signs in with one click at #/%s, the %s", async (page, portal, button, item) => {
     const user = userEvent.setup();
+    window.history.replaceState(null, "", `/#/${page}`);
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Try the demo" }));
-    expect(await screen.findByRole("navigation", { name: "Main" })).toBeVisible();
+    expect(screen.getByText(portal)).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: button }));
+    const main = await screen.findByRole("navigation", { name: "Main" });
+    expect(within(main).getByRole("link", { name: item })).toBeVisible();
+    expect(window.location.hash).toBe(`#/${page}`);
+    expect(document.title).toContain(portal);
+  });
+
+  it.each([
+    ["project_team", SAM, "#/requester"],
+    ["named_architect", ALEX, "#/home"],
+    ["rules_owner", MEI, "#/standards"],
+    ["risk_audit", NIA, "#/audit"],
+    ["administrator", JORDAN, "#/overview"],
+  ])(
+    "takes %s to their own first page, whichever door they came in by",
+    async (_role, me, first) => {
+      const user = userEvent.setup();
+      holder = me;
+      for (const door of ["", "#/requester", "#/home", "#/overview"]) {
+        session = null;
+        window.history.replaceState(null, "", `/${door}`);
+        const { unmount } = render(<App />);
+        await user.click(await screen.findByRole("button", { name: "Sign in with a passkey" }));
+        await screen.findByRole("navigation", { name: "Main" });
+        await waitFor(() => {
+          expect(window.location.hash || "#/home").toBe(first);
+        });
+        expect(screen.queryByRole("heading", { name: "There's no page here" })).toBeNull();
+        unmount();
+      }
+    },
+  );
+
+  it("lands on the next person's first page when the demo is seen as someone else", async () => {
+    const user = userEvent.setup();
+    session = MEI;
+    window.history.replaceState(null, "", "/#/standards");
+    render(<App />);
+    for (const [next, first] of [
+      [SAM, "#/requester"],
+      [NIA, "#/audit"],
+      [ALEX, "#/home"],
+      [JORDAN, "#/overview"],
+    ] as const) {
+      await user.click(await screen.findByRole("button", { name: /Sample company/ }));
+      await user.click(await screen.findByRole("button", { name: new RegExp(`^${next.name}`) }));
+      await waitFor(() => {
+        expect(window.location.hash).toBe(first);
+      });
+      expect(screen.getByRole("button", { name: new RegExp(next.name) })).toBeVisible();
+    }
   });
 
   it("shows the server's reason when a demo sign-in fails", async () => {
     const user = userEvent.setup();
     render(<App />);
-    const button = await screen.findByRole("button", { name: "Try the demo" });
+    const button = await screen.findByRole("button", { name: /^Try as Alex/ });
     demoGone = true;
     await user.click(button);
     expect(await screen.findByRole("alert")).toHaveTextContent("That demo account doesn't exist.");
@@ -173,11 +239,11 @@ describe("a one-time link", () => {
     await user.click(screen.getByRole("button", { name: "Add a passkey" }));
     expect(await screen.findByRole("heading", { name: /Jordan$/ })).toBeVisible();
     expect(startRegistration).toHaveBeenCalled();
-    expect(window.location.hash).toBe("#/home");
+    expect(window.location.hash).toBe("#/overview");
   });
 
   it("opens even for someone who's signed in, and says when it has expired", async () => {
-    session = TOM;
+    session = SAM;
     window.history.replaceState(null, "", `/#/enrol/${"x".repeat(43)}`);
     render(<App />);
     expect(await screen.findByRole("alert")).toHaveTextContent("This link has expired");
@@ -185,35 +251,35 @@ describe("a one-time link", () => {
 });
 
 describe("a change that needs a recent sign-in", () => {
-  const removeTom = async () => {
+  const removeSam = async () => {
     const user = userEvent.setup();
     session = JORDAN;
     fresh = false;
     window.history.replaceState(null, "", "/#/settings/people");
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Change Tom Walsh" }));
+    await user.click(await screen.findByRole("button", { name: "Change Sam Rivera" }));
     await user.click(screen.getByRole("button", { name: "Remove from arch-desk" }));
-    await user.click(screen.getByRole("button", { name: "Remove Tom Walsh" }));
+    await user.click(screen.getByRole("button", { name: "Remove Sam Rivera" }));
     await screen.findByRole("dialog", { name: "Sign in again" });
     expect(removed).toEqual([]);
     return user;
   };
 
   it("asks for one, then carries on by itself", async () => {
-    const user = await removeTom();
+    const user = await removeSam();
     await user.click(screen.getByRole("button", { name: "Use your passkey" }));
-    expect(await screen.findByText("Tom Walsh is removed.")).toBeVisible();
+    expect(await screen.findByText("Sam Rivera is removed.")).toBeVisible();
     expect(removed).toEqual(["p-tom"]);
   });
 
   it("takes the demo account in the demo", async () => {
-    const user = await removeTom();
+    const user = await removeSam();
     await user.click(await screen.findByRole("button", { name: "Use the demo account" }));
-    expect(await screen.findByText("Tom Walsh is removed.")).toBeVisible();
+    expect(await screen.findByText("Sam Rivera is removed.")).toBeVisible();
   });
 
   it("changes nothing when it's cancelled, or the prompt is closed", async () => {
-    const user = await removeTom();
+    const user = await removeSam();
     vi.mocked(startAuthentication).mockRejectedValueOnce(new Error("no"));
     await user.click(screen.getByRole("button", { name: "Use your passkey" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The passkey didn't work.");
@@ -223,8 +289,8 @@ describe("a change that needs a recent sign-in", () => {
   });
 
   it("doesn't carry on as someone else", async () => {
-    const user = await removeTom();
-    holder = TOM;
+    const user = await removeSam();
+    holder = SAM;
     await user.click(screen.getByRole("button", { name: "Use your passkey" }));
     expect(await screen.findByRole("heading", { name: "There's no page here" })).toBeVisible();
     expect(removed).toEqual([]);
