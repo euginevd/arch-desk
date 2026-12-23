@@ -8,10 +8,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { anthropicModel } from "@arch-desk/engine";
 import { REVIEW_MODEL } from "../reviewer.ts";
-import { cardContent, fingerprint } from "@arch-desk/engine";
+import { cardContent } from "./card.ts";
 import { EVALS, runEvals } from "./evals.ts";
 import type { EvalFile } from "./index.ts";
 import { METHOD } from "./index.ts";
+import { fingerprint } from "./lock-check.ts";
 
 const id = process.argv[2] ?? "reviewer";
 const card = METHOD.cards.find((each) => each.id === id);

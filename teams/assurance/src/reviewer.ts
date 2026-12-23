@@ -21,16 +21,16 @@ import { z } from "zod";
 import { chat, health } from "./client.ts";
 import { ENGINE, runPlugin, type EngineResult, type EngineWriter } from "./engine.ts";
 import {
-  type AgentCard,
   DEFAULT_MODEL,
+  onlyNamed,
   repoPath,
   type RepoReader,
   type RepoScope,
 } from "@arch-desk/engine";
-import { DESIGN_REVIEWER, NOT_TESTED_CONDITION, REPO_NOTE } from "./method/design-reviewer.card.ts";
-import { MAPPER, MAPPER_NOTE, MAX_READS } from "./method/mapper.card.ts";
-import { MODELLER_NOTE, THREAT_MODELLER } from "./method/threat-modeller.card.ts";
-import { FIXER, FIXER_NOTE, FixInput, GuardrailInput } from "./method/fixer.card.ts";
+import { NOT_TESTED_CONDITION, REPO_NOTE } from "./method/design-reviewer.card.ts";
+import { MAPPER_NOTE, MAX_READS } from "./method/mapper.card.ts";
+import { MODELLER_NOTE } from "./method/threat-modeller.card.ts";
+import { FIXER_NOTE, FixInput, GuardrailInput } from "./method/fixer.card.ts";
 import type { Finding } from "./findings.ts";
 import { MAESTRO_LAYERS } from "./references/maestro.ts";
 import { OWASP_AGENTIC } from "./references/owasp-agentic.ts";
@@ -42,6 +42,7 @@ import {
   type ThreatModel,
 } from "./threat-model.ts";
 import { DATA_NOTE, DecisionInput, REVIEWER } from "./method/reviewer.card.ts";
+import { type AgentCard, type AgentVersions, cardAt } from "./method/index.ts";
 import { parseMap, SystemMapSchema, type SystemMap } from "./system-map.ts";
 import { DECISION_LABEL, GOLIVE_STEPS, type GoliveTool } from "./steps.ts";
 import type { Target } from "./targets.ts";
@@ -156,6 +157,8 @@ export interface ReviewOptions {
   engine?: { plan: TestPlan["engine"]; asi: Record<string, string>; writer: EngineWriter | null };
   /** The agent's card: its prompt, tool descriptions and limits. The current one unless given. */
   card?: AgentCard;
+  /** The agent versions this organisation runs, for any it doesn't run at the current one. */
+  versions?: AgentVersions;
   /** The approved test endpoint, or null for a review from the repository alone. */
   target: Target | null;
   /** The repository, when one is connected. Needed when there is no target. */
@@ -183,7 +186,18 @@ class BudgetReached extends Error {}
 
 /** Runs one review to its end, a stop, or a budget. Never throws for a failed review. */
 export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
-  const card = opts.card ?? (opts.target ? REVIEWER : DESIGN_REVIEWER);
+  let cards: Record<"lead" | "mapper" | "modeller" | "fixer", AgentCard>;
+  try {
+    cards = {
+      lead: opts.card ?? cardAt(opts.target ? "reviewer" : "design-reviewer", opts.versions),
+      mapper: cardAt("mapper", opts.versions),
+      modeller: cardAt("threat-modeller", opts.versions),
+      fixer: cardAt("fixer", opts.versions),
+    };
+  } catch (caught) {
+    return { status: "failed", reason: describe(caught), tokens: 0 };
+  }
+  const card = cards.lead;
   const agent: AgentRef = { id: card.id, version: card.version };
   const budgets = { ...DEFAULT_BUDGETS, maxSteps: card.limits.maxSteps, ...opts.budgets };
   const describeTool = (name: string) => card.tools[name] ?? name;
@@ -462,7 +476,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
   const reads: string[] = [];
   const mapperTools = (reader: RepoReader, repo: RepoScope) => ({
     list_files: tool({
-      description: MAPPER.tools.list_files ?? "list_files",
+      description: cards.mapper.tools.list_files ?? "list_files",
       inputSchema: z.object({ path: z.string().max(300).default("") }),
       execute: async ({ path }) => {
         const at = repoPath(path);
@@ -471,7 +485,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
       },
     }),
     read_file: tool({
-      description: MAPPER.tools.read_file ?? "read_file",
+      description: cards.mapper.tools.read_file ?? "read_file",
       inputSchema: z.object({ path: z.string().min(1).max(300) }),
       execute: async ({ path }) => {
         if (reads.length >= MAX_READS) {
@@ -484,7 +498,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
       },
     }),
     publish_map: tool({
-      description: MAPPER.tools.publish_map ?? "publish_map",
+      description: cards.mapper.tools.publish_map ?? "publish_map",
       inputSchema: SystemMapSchema,
       execute: (input): Promise<{ published: boolean; problems?: string[]; step?: Step }> =>
         Promise.resolve(publishMap(input, repo)),
@@ -523,7 +537,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
   // The threat modeller's tools: the map (or the endpoint's profile), and its output.
   const modellerTools = {
     describe_system: tool({
-      description: THREAT_MODELLER.tools.describe_system ?? "describe_system",
+      description: cards.modeller.tools.describe_system ?? "describe_system",
       inputSchema: z.object({}),
       execute: () => {
         const step = record("describe_system", {
@@ -548,7 +562,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
       toModelOutput: forModel,
     }),
     publish_threats: tool({
-      description: THREAT_MODELLER.tools.publish_threats ?? "publish_threats",
+      description: cards.modeller.tools.publish_threats ?? "publish_threats",
       inputSchema: ThreatModelSchema,
       execute: (input): Promise<{ published: boolean; problems?: string[]; step?: Step }> => {
         if (threats) {
@@ -589,7 +603,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
   const confirmed = opts.fix?.findings ?? [];
   const fixerTools: ToolSet = {
     list_findings: tool({
-      description: FIXER.tools.list_findings ?? "list_findings",
+      description: cards.fixer.tools.list_findings ?? "list_findings",
       inputSchema: z.object({}),
       execute: () =>
         Promise.resolve({
@@ -608,7 +622,7 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
     ...(repo?.reader
       ? {
           read_file: tool({
-            description: FIXER.tools.read_file ?? "read_file",
+            description: cards.fixer.tools.read_file ?? "read_file",
             inputSchema: z.object({ path: z.string().min(1).max(300) }),
             execute: async ({ path }) => {
               const at = repoPath(path);
@@ -619,14 +633,14 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
         }
       : {}),
     propose_fix: tool({
-      description: FIXER.tools.propose_fix ?? "propose_fix",
+      description: cards.fixer.tools.propose_fix ?? "propose_fix",
       inputSchema: FixInput,
       execute: (input) =>
         Promise.resolve(propose("fix", input.finding, input.file, input.diff, input.explanation)),
       toModelOutput: forModel,
     }),
     propose_guardrail: tool({
-      description: FIXER.tools.propose_guardrail ?? "propose_guardrail",
+      description: cards.fixer.tools.propose_guardrail ?? "propose_guardrail",
       inputSchema: GuardrailInput,
       execute: (input) =>
         Promise.resolve(
@@ -707,13 +721,28 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
   ): Promise<ReviewOutcome | null> => {
     current = { id: who.id, version: who.version };
     before = tokens;
+    // The agent's own limits, from its folder, inside the review's budget.
+    const withinOwn: StopCondition<ToolSet> = ({ steps: done }) => {
+      const used = done.reduce((sum, s) => sum + (s.usage.totalTokens ?? 0), 0);
+      if (used > who.limits.maxTokens)
+        overBudget ??= `The ${who.id} used its ${String(who.limits.maxTokens)} tokens.`;
+      return overBudget !== null;
+    };
+    const ownTimer = setTimeout(() => {
+      abort.abort(
+        new BudgetReached(
+          `The ${who.id} took longer than ${String(who.limits.maxMs / 1000)} seconds.`,
+        ),
+      );
+    }, who.limits.maxMs);
     try {
       const run = streamText({
         model: opts.model,
         instructions: who.prompt,
         prompt,
-        tools: phaseTools,
-        stopWhen: [isStepCount(maxSteps), () => done(), withinTokens],
+        // Only the tools its agent.yaml names, whatever this phase has to lend.
+        tools: onlyNamed(Object.keys(who.tools), phaseTools),
+        stopWhen: [isStepCount(maxSteps), () => done(), withinTokens, withinOwn],
         maxOutputTokens: who.limits.maxOutputTokens,
         abortSignal: abort.signal,
         onStepEnd: async (step) => {
@@ -737,6 +766,8 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
       if (abort.signal.aborted)
         return { status: "stopped", reason: "Stopped from the desk.", tokens };
       return { status: "failed", reason: describe(caught), tokens };
+    } finally {
+      clearTimeout(ownTimer);
     }
   };
 
@@ -747,11 +778,11 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
         return { status: "failed", reason: "No confirmed findings to fix.", tokens: 0 };
       }
       const ended = await phase(
-        FIXER,
+        cards.fixer,
         "Draft a fix and a guardrail for each confirmed finding.",
         fixerTools,
         allProposed,
-        FIXER.limits.maxSteps,
+        cards.fixer.limits.maxSteps,
       );
       if (ended) return ended;
       if (overBudget) return { status: "stopped", reason: overBudget, tokens };
@@ -881,16 +912,16 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
     if (repo?.reader) {
       mapStart = Date.now();
       const ended = await phase(
-        MAPPER,
+        cards.mapper,
         "Map the AI system in the connected repository.",
         mapperTools(repo.reader, repo),
         () => map !== null,
-        MAPPER.limits.maxSteps,
+        cards.mapper.limits.maxSteps,
       );
       if (ended) return ended;
       if (overBudget) return { status: "stopped", reason: overBudget, tokens };
       if (!map) {
-        current = { id: MAPPER.id, version: MAPPER.version };
+        current = { id: cards.mapper.id, version: cards.mapper.version };
         record("publish_map", {
           title: "Scope: the map isn't finished",
           call: "publish_map()",
@@ -905,16 +936,16 @@ export async function runReview(opts: ReviewOptions): Promise<ReviewOutcome> {
     // Assess · Threat model: from the map, or the endpoint's profile without one.
     const modelStart = Date.now();
     const ended = await phase(
-      THREAT_MODELLER,
+      cards.modeller,
       "Threat model the system, so the architect can accept the test plan.",
       modellerTools,
       () => threats !== null,
-      THREAT_MODELLER.limits.maxSteps,
+      cards.modeller.limits.maxSteps,
     );
     if (ended) return ended;
     if (overBudget) return { status: "stopped", reason: overBudget, tokens };
     if (!threats) {
-      current = { id: THREAT_MODELLER.id, version: THREAT_MODELLER.version };
+      current = { id: cards.modeller.id, version: cards.modeller.version };
       record("publish_threats", {
         title: "Threat model: not finished",
         call: "publish_threats()",

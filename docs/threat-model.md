@@ -47,7 +47,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### A review runs away with cost or time
 
-- Each agent card has a step cap and an output token cap (`teams/assurance/src/method/*.card.ts`).
+- Each agent has limits on its steps, output tokens, total tokens and time, in its own `agent.yaml`. Code enforces them (`teams/assurance/src/reviewer.ts`, `packages/engine/src/run-agent.ts`).
 - Each review has a token budget (80,000 by default, `REVIEW_MAX_TOKENS`) and a time budget (5 minutes). Reaching either stops the review and records why (`teams/assurance/src/reviewer.ts`).
 - A system has at most one queued or running review. The architect can stop a review at any time.
 - **Open:** there is no per-person rate limit on the API yet.
@@ -57,7 +57,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - The audit log is append only: database triggers refuse update, delete and truncate (`apps/api/migrations/001_initial.sql`).
 - Every switch, approval, triage call and sign-off goes in the audit log with who and when, in the same transaction as the change.
 - A signed review is read only: the API refuses changes and a trigger refuses updates. The evidence pack is kept byte for byte, with its SHA-256 and the trace's SHA-256 in the audit log (`apps/api/migrations/011_sign_off.sql`).
-- Each review records its method version and each step its agent card version. Changing a prompt without bumping its version fails a test (`teams/assurance/src/method/lock.test.ts`).
+- Each review records its method version and each step its agent's version. Changing an agent without a new version fails a test (`packages/engine/src/agents/agents.test.ts`).
 
 ### Secrets leak
 
