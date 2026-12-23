@@ -116,7 +116,7 @@ export type DesignDraft = z.infer<typeof DraftSchema>;
 
 const DesignDecisionSchema = z.object({
   id: z.string(),
-  status: z.enum(["draft", "sent-back", "signed", "superseded"]),
+  status: z.enum(["draft", "sent-back", "signed", "superseded", "rejected"]),
   /** Goes up with every change to a draft. */
   revision: z.number(),
   /** null for a project team until it's decided. */
@@ -146,6 +146,7 @@ const ReviewStatusSchema = z.enum([
   "stopped",
   "drafted",
   "sent-back",
+  "rejected",
   "signed",
 ]);
 const PartSchema = z.enum(["summary", "diagram", "data", "systems"]);
@@ -427,7 +428,7 @@ export interface DraftChange {
   tradeOffs: DesignDraft["tradeOffs"];
 }
 export type DesignDecide =
-  | { result: "send-back"; reasons: string; revision: number }
+  | { result: "send-back" | "reject"; reasons: string; revision: number }
   | {
       result: "approve" | "approve-with-conditions";
       reasons: string;

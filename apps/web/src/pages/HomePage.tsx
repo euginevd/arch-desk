@@ -29,6 +29,7 @@ import { href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { POLL_MS, usePoll } from "../use-poll";
 import { ago } from "../when";
+import { toReview } from "./decisions/Evidence";
 import { RECOMMENDS } from "./design/Recommend";
 import { toneOf } from "./go-live/words";
 import "./HomePage.css";
@@ -94,7 +95,7 @@ function lineFor({ toSign, stopped }: Work, signs: boolean): string {
 function Waiting({ work, signs }: { work: Work; signs: boolean }) {
   const [next, ...rest] = work.toSign;
   const queue = [...rest, ...work.stopped];
-  const others = [...messageRows(work), ...goLiveRows(work)];
+  const others = [...(signs ? evidenceRows(work) : []), ...messageRows(work), ...goLiveRows(work)];
   const dates = signs ? datesOf(work) : [];
   // A card is only here while it has something to show.
   const queues = queue.length > 0 || others.length > 0;
@@ -408,6 +409,16 @@ const messageRows = (work: Work): Row[] =>
       sub: start(each.words),
       end: <small>{ago(each.at)}</small>,
     }));
+
+/** Conditions the team has given evidence for, which close once an architect has read it. */
+const evidenceRows = (work: Work): Row[] =>
+  work.conditions.filter(toReview).map((each) => ({
+    key: `evidence ${each.decisionId} ${String(each.n)}`,
+    to: href("decisions", "conditions"),
+    badge: <Badge tone="info">Evidence</Badge>,
+    title: `Evidence to review for ${each.design.name}`,
+    sub: start(each.text),
+  }));
 
 const goLiveRows = (work: Work): Row[] =>
   work.goLive.map(({ design, stage }) => ({

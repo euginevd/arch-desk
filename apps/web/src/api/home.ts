@@ -149,7 +149,7 @@ export const HomeSchema = z.object({
         z.object({
           id: z.string(),
           design: DesignSchema,
-          result: z.enum(["approve", "approve-with-conditions", "send-back"]),
+          result: z.enum(["approve", "approve-with-conditions", "send-back", "reject"]),
           signedBy: z.string(),
           signedAt: z.string(),
           projectTeam: z.string(),

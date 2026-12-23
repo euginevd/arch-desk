@@ -20,7 +20,7 @@ const TONE: Record<Status["key"], Tone> = {
   decision: "info",
   changes: "warn",
   signed: "good",
-  rejected: "neutral",
+  rejected: "bad",
 };
 /** `decides` is true for someone who can decide it, so theirs says so. */
 export const badgeOf = ({ key, says }: Status, decides = false): { tone: Tone; says: string } =>

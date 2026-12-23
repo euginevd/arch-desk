@@ -73,6 +73,8 @@ export function openApp(me: Me, fakes: Fakes = {}) {
       filters: loading,
       exceptions: loading,
       conditions: loading,
+      conditionsOf: loading,
+      owners: loading,
       trail: loading,
     },
     agents: { teams: loading },

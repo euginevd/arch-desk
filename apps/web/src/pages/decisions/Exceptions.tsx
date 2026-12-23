@@ -39,6 +39,7 @@ export function Exceptions({ list }: { list: readonly Exception[] }) {
                 <th scope="col">Exception</th>
                 <th scope="col">Standard</th>
                 <th scope="col">Approved by</th>
+                <th scope="col">Risk owner</th>
                 <th scope="col">Expires</th>
                 <th scope="col">Status</th>
               </tr>
@@ -56,6 +57,7 @@ export function Exceptions({ list }: { list: readonly Exception[] }) {
                   </th>
                   <td>{each.rule}</td>
                   <td>{each.acceptedBy.name}</td>
+                  <td>{each.riskOwner?.name ?? <span className="muted">Not assigned</span>}</td>
                   <td>{day(each.endsOn)}</td>
                   <td>
                     <DaysLeft exception={each} />

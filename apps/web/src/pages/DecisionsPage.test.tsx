@@ -6,6 +6,7 @@ import { aCondition, anException, aRow, aTrail, fakeDecisions } from "../test-ut
 import { at, go, openApp, someone } from "../test-utils/open";
 
 const ALEX = someone("named_architect");
+const ALEX_ID = { id: "p-alex", name: "Alex Reid" };
 const ORIGIN = {
   tool: "A coding agent",
   says: "This review was made in a coding agent.",
@@ -82,7 +83,7 @@ describe("the register", () => {
     expect(screen.getByRole("button", { name: "Filters, 5 on" })).toBeInTheDocument();
     await user.type(screen.getByRole("searchbox", { name: "Search decisions" }), "policy");
     const all = {
-      status: "signed",
+      status: "signed,rejected",
       system: "D-0001",
       team: "architecture",
       projectTeam: "claims",
@@ -148,7 +149,9 @@ describe("the register", () => {
     expect(screen.queryByRole("button", { name: /^(Awaiting|Closed)/ })).not.toBeInTheDocument();
     await user.click(await exception());
     const drawer = await screen.findByRole("dialog", { name: "Exception" });
-    expect(within(drawer).queryByRole("button", { name: /Ask|Extend/ })).not.toBeInTheDocument();
+    expect(
+      within(drawer).queryByRole("button", { name: /Ask|Renew|Close it|Assign/ }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -161,7 +164,7 @@ describe("conditions", () => {
       ...{ n: 3, text: "Name an owner", state: "done" },
       done: { by: "Alex Reid", at: "2026-12-20T01:00:00Z", proof: "It's in the register." },
     });
-    const { conditionDone, trail } = open(ALEX, {
+    const { trail } = open(ALEX, {
       conditions: () => Promise.resolve([late, aCondition(), done]),
     });
     const list = within(
@@ -173,20 +176,71 @@ describe("conditions", () => {
     expect(trail).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Show 1 met" }));
     expect(list.getByText(/It's in the register/)).toBeInTheDocument();
+  });
 
-    await user.click(list.getByRole("button", { name: "Mark as met: Test a restore" }));
-    const box = within(screen.getByRole("dialog", { name: "Mark as met" }));
-    expect(box.getByRole("button", { name: "Mark as met" })).toBeDisabled();
-    await user.type(box.getByRole("textbox"), "It ran on Monday. ");
-    await user.click(box.getByRole("button", { name: "Mark as met" }));
-    expect(conditionDone).toHaveBeenCalledWith("DR-0002", 2, "It ran on Monday.");
-    expect(await screen.findByText("Marked as met for Policy search.")).toBeInTheDocument();
+  const EVIDENCE = { kind: "evidence", at: "2026-12-21T01:00:00Z", by: "Sam Rivera" } as const;
+  const given = {
+    text: "Test a restore",
+    evidence: [{ ...EVIDENCE, note: "It ran on Monday.", reference: "CHG-1204" }],
+  };
+  const openReview = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    await user.click(await screen.findByRole("button", { name: `${name}: Test a restore` }));
+    return within(await screen.findByRole("dialog"));
+  };
+
+  it("close only with a named owner, the team's evidence and a person's word", async () => {
+    const user = userEvent.setup();
+    const { conditionDone } = open(ALEX, {
+      conditions: () =>
+        Promise.resolve([
+          aCondition({ ...given, accountable: { id: "p-tom", name: "Sam Rivera" } }),
+        ]),
+    });
+    expect(await rowOf(/Test a restore/)).toHaveTextContent("Evidence to review");
+    const box = await openReview(user, "Review evidence");
+    expect(box.getByText("CHG-1204")).toBeInTheDocument();
+    const confirm = box.getByRole("button", { name: "Confirm it's met" });
+    expect(confirm).toBeDisabled();
+    await user.type(box.getByRole("textbox"), "I read the report. ");
+    await user.click(confirm);
+    expect(conditionDone).toHaveBeenCalledWith("DR-0002", 1, "I read the report.");
+    expect(
+      await screen.findByText("Condition met for Policy search, confirmed in your name."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("need an owner first, and more evidence can be asked for", async () => {
+    const user = userEvent.setup();
+    const { askForMore, ownCondition } = open(ALEX, {
+      conditions: () => Promise.resolve([aCondition(given)]),
+    });
+    expect(await rowOf(/Test a restore/)).toHaveTextContent("Not assigned");
+    const box = await openReview(user, "Review evidence");
+    await user.type(box.getByRole("textbox"), "Which restore?");
+    expect(box.getByRole("button", { name: "Confirm it's met" })).toBeDisabled();
+    await box.findByRole("option", { name: "Sam Rivera, Claims" });
+    await user.selectOptions(box.getByRole("combobox"), "p-tom");
+    await user.click(box.getByRole("button", { name: "Assign owner" }));
+    expect(ownCondition).toHaveBeenCalledWith("DR-0002", 1, "p-tom");
+    // What was typed is still there.
+    await user.click(box.getByRole("button", { name: "Ask for more" }));
+    expect(askForMore).toHaveBeenCalledWith("DR-0002", 1, "Which restore?");
+    expect(await screen.findByText("Claims has been asked for more evidence.")).toBeInTheDocument();
+  });
+
+  it("can't be confirmed while there's no evidence", async () => {
+    const user = userEvent.setup();
+    open(ALEX, { conditions: () => Promise.resolve([aCondition({ text: "Test a restore" })]) });
+    const box = await openReview(user, "Assign owner");
+    expect(box.getByText(/No evidence yet/)).toBeInTheDocument();
+    expect(box.queryByRole("button", { name: "Confirm it's met" })).toBeNull();
   });
 
   it("are only for reading by risk and audit", async () => {
     open(someone("risk_audit"));
     await screen.findByRole("table", { name: "Outstanding approval conditions" });
-    expect(screen.queryByRole("button", { name: /Mark as met/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Assign owner|Review evidence/ })).toBeNull();
   });
 });
 
@@ -244,22 +298,23 @@ describe("exceptions", () => {
     expect(exceptions).toHaveBeenCalledTimes(2);
   });
 
-  it("extends it by 30 days with a reason, and says why when it can't", async () => {
+  it("renews it by 30 days with a reason, and says why when it can't", async () => {
     const user = userEvent.setup();
     const extend = vi
       .fn<DecisionsApi["extend"]>()
       .mockRejectedValueOnce(new ApiError(409, "It was extended already."))
       .mockResolvedValue({ id: "E-0002", endsOn: "2027-02-03" });
-    open(ALEX, { extend });
+    const riskOwner = { id: "p-tom", name: "Sam Rivera" };
+    open(ALEX, { extend, exceptions: () => Promise.resolve([anException({ riskOwner })]) });
     const drawer = await openIt(user);
-    await user.click(drawer.getByRole("button", { name: "Extend by 30 days" }));
-    const send = drawer.getByRole("button", { name: "Extend by 30 days" });
+    await user.click(drawer.getByRole("button", { name: "Renew by 30 days" }));
+    const send = drawer.getByRole("button", { name: "Renew by 30 days" });
     expect(send).toBeDisabled();
     await user.type(drawer.getByRole("textbox", { name: /Why it needs longer/ }), "Two more weeks");
     await user.click(send);
     expect(await drawer.findByText("It was extended already.")).toBeInTheDocument();
     await user.click(send);
-    expect(await screen.findByText("Extended to 3 Feb 2027, as E-0002.")).toBeInTheDocument();
+    expect(await screen.findByText("Renewed to 3 Feb 2027, as E-0002.")).toBeInTheDocument();
     expect(extend).toHaveBeenLastCalledWith("E-0001", "Two more weeks");
   });
 
@@ -267,17 +322,43 @@ describe("exceptions", () => {
     const user = userEvent.setup();
     const fixAsked = { by: "Alex Reid", at: "2026-12-20T01:00:00Z", note: "Before January." };
     open(ALEX, {
-      exceptions: () => Promise.resolve([anException({ fixAsked, extends: "E-0000" })]),
+      exceptions: () =>
+        Promise.resolve([anException({ fixAsked, extends: "E-0000", riskOwner: ALEX_ID })]),
     });
     const drawer = await openIt(user);
     expect(drawer.getByText("Before January.")).toBeInTheDocument();
-    expect(drawer.getByText(/which extended E-0000/)).toBeInTheDocument();
+    expect(drawer.getByText(/which renewed E-0000/)).toBeInTheDocument();
     expect(drawer.queryByRole("button", { name: "Ask for the fix" })).not.toBeInTheDocument();
-    await user.click(drawer.getByRole("button", { name: "Extend by 30 days" }));
+    await user.click(drawer.getByRole("button", { name: "Renew by 30 days" }));
     await user.click(drawer.getByRole("button", { name: "Cancel" }));
     expect(drawer.queryByRole("textbox")).not.toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("an exception's risk owner, and closing it", () => {
+  it("is someone other than who approved it, and has to be named before it's renewed", async () => {
+    const user = userEvent.setup();
+    const { ownException, closeException } = open();
+    await user.click(await exception());
+    const drawer = within(await screen.findByRole("dialog", { name: "Exception" }));
+    expect(drawer.getByRole("button", { name: "Renew by 30 days" })).toBeDisabled();
+    await drawer.findByRole("option", { name: "Alex Reid" });
+    // Priya approved it.
+    expect(drawer.queryByRole("option", { name: "Priya Natarajan" })).toBeNull();
+    await user.selectOptions(drawer.getByRole("combobox"), "p-tom");
+    await user.click(drawer.getByRole("button", { name: "Assign owner" }));
+    expect(ownException).toHaveBeenCalledWith("E-0001", "p-tom");
+    expect(await screen.findByText("Risk owner assigned.")).toBeInTheDocument();
+
+    await user.click(drawer.getByRole("button", { name: "Close it" }));
+    const close = drawer.getByRole("button", { name: "Close the exception" });
+    expect(close).toBeDisabled();
+    await user.type(drawer.getByRole("textbox"), "Names stay home now.");
+    await user.click(close);
+    expect(closeException).toHaveBeenCalledWith("E-0001", "Names stay home now.");
+    expect(await screen.findByText("E-0001 is closed.")).toBeInTheDocument();
   });
 });
 

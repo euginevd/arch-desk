@@ -123,7 +123,7 @@ All three can also install skills from a plugin. One skills folder in the repo f
 | List of systems | Files in the rules repo's systems/ folder, plus every signed design | Each portfolio plan names the version it used |
 | The review record, with its findings and draft | Database | Can change until the record is signed |
 | Signed decisions and plans | Database, with an evidence pack to download | Locked once signed. Only its status, and a link to the record that replaces it, can be added. The pack's fingerprint shows if a copy was changed. A plan has no pack yet |
-| Exceptions | Database | Each has a named architect and an end date. Extending one makes a new record |
+| Exceptions | Database | Each has the architect who approved it, someone else who owns the risk, and an end date. Renewing one makes a new record |
 | Audit log | Database | Entries can be added, never changed or deleted |
 
 A design's Markdown is its only source. Its key facts, drawings and downloads are made from it ([0052](decisions/0052-keep-one-source-for-each-design.md)). Its words are sealed, so the server searches them in memory and keeps no index ([0051](decisions/0051-search-designs-in-memory.md)).

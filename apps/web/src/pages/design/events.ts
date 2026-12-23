@@ -7,13 +7,16 @@ export function eventsOf(page: ReviewedDesign) {
   const decided = decision?.decided;
   const accepted = (review?.findings ?? []).filter((each) => each.exception);
   const done = review && !["queued", "running", "stopped"].includes(review.status);
+  const did = { "sent-back": "Changes requested", rejected: "Rejected" } as Partial<
+    Record<string, string>
+  >;
   return [
     {
       title: `Version ${String(page.shown)} submitted by ${page.submittedBy.name}`,
       detail: when(page.submittedAt),
     },
     missing.length
-      ? { title: "Intake sent it back", detail: page.add.join(" ") }
+      ? { title: "Intake asked for more", detail: page.add.join(" ") }
       : { title: "Intake found everything it needs" },
     ...(review
       ? [
@@ -46,7 +49,7 @@ export function eventsOf(page: ReviewedDesign) {
     ...(decided
       ? [
           {
-            title: `${decision.status === "sent-back" ? "Sent back" : "Signed"} by ${decided.by}`,
+            title: `${did[decision.status] ?? "Signed"} by ${decided.by}`,
             detail: when(decided.at),
           },
         ]
