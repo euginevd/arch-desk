@@ -2,7 +2,7 @@ import { AppShell, PageHeader } from "@arch-desk/ui";
 import { SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type { Api, Me } from "../api";
-import { MENU, pageFor, SETTINGS } from "../menu";
+import { barFor, firstPage, MENU, pageFor, SETTINGS } from "../menu";
 import { href, type Route } from "../route";
 import { PORTAL_IDS, type PortalId, PORTALS, portalsOf } from "../portals";
 import { AskDesk, AskDeskButton } from "./ask/AskDesk";
@@ -23,12 +23,14 @@ interface WorkspaceProps {
 /** Everything after sign-in: the menu this person's roles give them, and the open page. */
 export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps) {
   const page = pageFor(route.page, me);
-  const pages = MENU.filter((each) => each.shows(me));
   const portals = portalsOf(me);
   // A page in more than one portal stays in the one that's open.
   const [picked, setPicked] = useState<PortalId>(portals[0] ?? "architect");
   const portal = !page || page.portals.includes(picked) ? picked : (page.portals[0] ?? picked);
   if (portal !== picked) setPicked(portal);
+  const searchable = [...MENU, SETTINGS].filter(
+    (each) => each.id !== "testing" && each.portals.includes(portal) && each.shows(me),
+  );
   // Someone who came in by another portal's door goes to their own. A design has a page in two.
   const twin = { designs: "requests", requests: "designs" }[route.page];
   const instead = page
@@ -36,7 +38,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
     : twin && pageFor(twin, me)
       ? href(twin, ...route.path)
       : PORTAL_IDS.some((id) => PORTALS[id].page === route.page)
-        ? href(PORTALS[portal].page)
+        ? href(firstPage(portal, me))
         : null;
   useEffect(() => {
     if (instead) window.location.replace(instead);
@@ -49,7 +51,8 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   // open design keeps itself up to date, and may hold words they haven't sent.
   const [changes, setChanges] = useState(0);
   const onChanged = () => {
-    if (!(route.page === "designs" && route.path.length)) setChanges((n) => n + 1);
+    if (!(["designs", "requests"].includes(route.page) && route.path.length))
+      setChanges((n) => n + 1);
   };
   const desk = useDesk(api.desk, [route.page, ...route.path].join("/"), onChanged);
 
@@ -60,7 +63,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   return (
     <>
       <AppShell
-        home={href(PORTALS[portal].page)}
+        home={href(firstPage(portal, me))}
         portal={
           portals.length > 1 ? (
             <PortalMenu portals={portals} open={portal} />
@@ -70,24 +73,17 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
         }
         search={
           <QuickSearch
-            pages={[...pages, ...(SETTINGS.shows(me) ? [SETTINGS] : [])]}
+            pages={searchable}
             designs={me.can.includes("designs.read") ? api.designs.list : undefined}
             onAsk={me.can.includes("designs.read") ? desk.onAsk : undefined}
           />
         }
-        nav={pages
-          .filter((each) => each.portals.includes(portal))
-          .map(({ id, label, icon }) => ({
-            id,
-            label,
-            icon,
-            href: href(id),
-          }))}
+        nav={barFor(portal, me).map(({ id, label, icon }) => ({ id, label, icon, href: href(id) }))}
         current={route.page}
         assistant={<AskDeskButton desk={desk} />}
         user={
           <>
-            {SETTINGS.shows(me) && (
+            {portal === "admin" && SETTINGS.shows(me) && (
               <a
                 className="icon-button"
                 href={href(SETTINGS.id)}
@@ -118,7 +114,8 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             title="There's no page here"
             line={
               <>
-                Or your role can't open it. <a href={href(PORTALS[portal].page)}>Go to Home</a>.
+                Or your role can't open it.{" "}
+                <a href={href(firstPage(portal, me))}>Go to your first page</a>.
               </>
             }
           />

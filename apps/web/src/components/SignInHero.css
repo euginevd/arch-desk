@@ -4,6 +4,23 @@
   text-wrap: balance;
 }
 
+/* A person: a light circle, where an AI agent is a dark tile. */
+.person-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 2px solid var(--acc);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--acc-d);
+}
+
+.person-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
 /* A design on its way from Sam to Alex, past the AI architects. */
 .journey {
   max-width: 640px;
@@ -13,8 +30,8 @@
 
 .journey-map {
   position: relative;
-  aspect-ratio: 760 / 440;
-  max-height: 46vh;
+  width: min(100%, 48vh * 760 / 500);
+  aspect-ratio: 760 / 500;
 }
 
 /* A field of dots, like squared paper, that fades out at the edges. */
@@ -63,6 +80,22 @@
   transform: translate(-50%, -50%);
 }
 
+.journey-agent {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  width: 84px;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+  line-height: 1.2;
+  text-align: center;
+  transition: color 0.4s;
+}
+
+.journey-agent.lit {
+  color: var(--ink);
+}
+
 .journey-agent .agent-icon {
   width: 56px;
   height: 56px;
@@ -79,8 +112,7 @@
 }
 
 .journey-agent.asks .agent-icon {
-  transform: scale(1.12);
-  box-shadow: 0 0 0 6px var(--warn-edge);
+  box-shadow: 0 0 0 5px var(--warn-edge);
 }
 
 .journey-person {
@@ -90,12 +122,6 @@
   margin-top: 13px;
   color: var(--ink-2);
   font-size: var(--text-control);
-}
-
-.journey-person .avatar {
-  width: 58px;
-  height: 58px;
-  font-size: 1.1rem;
 }
 
 .journey-page rect {

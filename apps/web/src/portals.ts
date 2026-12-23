@@ -30,8 +30,8 @@ export const PORTAL_IDS = Object.keys(PORTALS) as PortalId[];
 
 const ROLES: Record<PortalId, readonly string[]> = {
   requester: ["project_team"],
-  architect: ["named_architect", "rules_owner", "risk_audit"],
-  admin: ["administrator"],
+  architect: ["named_architect"],
+  admin: ["administrator", "rules_owner", "risk_audit"],
 };
 
 /** The portals someone's roles open. Most people have one. */

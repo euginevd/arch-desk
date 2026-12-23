@@ -28,7 +28,7 @@ export const CAN = {
   "decisions.read": ["named_architect", "risk_audit"],
   "exceptions.read": ["named_architect", "risk_audit"],
   "exceptions.ask-fix": ["named_architect"],
-  "rules.read": ["project_team", "named_architect", "rules_owner"],
+  "rules.read": ["project_team", "named_architect", "rules_owner", "administrator"],
   "rules.versions": ["rules_owner", "administrator"],
   "rules.sync": ["rules_owner", "administrator"],
   "rules.publish": ["rules_owner"],
