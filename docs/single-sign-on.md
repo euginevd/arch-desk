@@ -79,7 +79,7 @@ arch-desk matches people by their tenant and object ID, never by email. An email
 
 To move someone from a passkey:
 
-1. They open **Your passkeys**, then **Move to your work login**. Or an administrator sends them a one-time link from People.
+1. They open **Manage passkeys**, then **Move to your work login**. Or an administrator sends them a one-time link from People.
 2. They sign in with their work login from that link.
 
 They keep their history and project teams, and their roles then come from Entra. To move them back, remove them in People and add them again with the same email.
