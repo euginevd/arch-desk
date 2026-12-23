@@ -140,7 +140,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "rules.load": (d) =>
     `Loaded rules version ${text(d.version)}, with ${count(d.rules, "rule")}${
       d.problems ? ` and ${count(d.problems, "problem")}` : ""
-    }`,
+    }${d.systems ? `, and a list of ${count(d.systems, "system")}` : ""}`,
   "rules.publish": (d) => `Published rules version ${text(d.version)}`,
 
   // The demo

@@ -1,4 +1,10 @@
-import { type ReviewedDesign, reviewDesign, type Score, SCORES } from "@arch-desk/architecture";
+import {
+  othersThan,
+  type ReviewedDesign,
+  reviewDesign,
+  type Score,
+  SCORES,
+} from "@arch-desk/architecture";
 import { type Agent, type LanguageModel, metered, type ModelChoice } from "@arch-desk/engine";
 import type { Task } from "@arch-desk/schemas";
 import { usedSince } from "./budget.ts";
@@ -7,6 +13,8 @@ import { designs } from "./designs.ts";
 import type { JobHandler } from "./loop.ts";
 import { modelChoice } from "./model-choice.ts";
 import { modelTests } from "./model-tests.ts";
+import { hasFeature } from "./catalogue.ts";
+import { inventory } from "./inventory.ts";
 import { rules } from "./rules.ts";
 
 // Runs a design's review as a job: the Architecture Team's workflow, with each agent's progress
@@ -60,6 +68,11 @@ export function designReview(opts: DesignReviewOptions): JobHandler {
         parts: { summary, diagram, data, systems },
         text: at.text,
       };
+      // Only with Portfolio Team on. Off, the agent gets exactly what it was scored on.
+      const version = review.rules.version ?? 0;
+      const known = (await hasFeature(context.db, job.orgId, "portfolio-team"))
+        ? othersThan(design.id, (await inventory(context.db).load(job.orgId, version)).systems)
+        : [];
       await store.progress(review.id, { status: "running", gaps: [] });
       const modelFor = opts.modelsFor(choice, [...SCORES, ...scores]);
       // What it used before a crash counts. Telling it to carry on starts the count again.
@@ -79,7 +92,7 @@ export function designReview(opts: DesignReviewOptions): JobHandler {
       }, limits.minutes * 60_000);
       let tasksNow: Task[] = review.tasks;
       const outcome = await reviewDesign(
-        { design, rules: ruleSet.rules, earlier },
+        { design, rules: ruleSet.rules, earlier, systems: known },
         {
           modelFor: (agent) => metered(context.meter(modelFor(agent), agent.name), count),
           store: context.store,
@@ -126,6 +139,7 @@ export function designReview(opts: DesignReviewOptions): JobHandler {
           ...outcome.draft,
           agents: unique(tasks.map((task) => task.agent)),
           models: unique(tasks.map((task) => task.model)),
+          ...(known.length && { systems: { version, count: known.length } }),
         });
       });
     },

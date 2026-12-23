@@ -58,6 +58,59 @@ export function checkRuleSet(rules: Rule[]): string[] {
   return problems;
 }
 
+/** The .md files in one folder, in name order. Anything else there is a problem. */
+export async function filesIn(
+  reader: RulesReader,
+  folder: string,
+  kind: string,
+  problems: string[],
+): Promise<string[]> {
+  const entries = await reader.list(folder);
+  if (entries === "missing") return [];
+  if (entries === "not-a-folder") {
+    problems.push(`${folder}: This has to be a folder of ${kind} files.`);
+    return [];
+  }
+  const paths: string[] = [];
+  for (const entry of [...entries].sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    const path = `${folder}/${entry.name}`;
+    if (NOT_RULES.has(entry.name)) continue;
+    if (entry.type === "folder") {
+      problems.push(`${path}: This is a folder. Keep each ${kind} file directly in ${folder}/.`);
+    } else if (entry.type !== "file") {
+      problems.push(`${path}: This is a link or a special file. Use a plain file.`);
+    } else if (!entry.name.endsWith(".md")) {
+      problems.push(
+        `${path}: This isn't a ${kind} file. Only .md ${kind} files belong in ${folder}/.`,
+      );
+    } else if ((entry.size ?? 0) > RULES_LIMITS.fileBytes) {
+      problems.push(tooBig(path));
+    } else {
+      paths.push(path);
+    }
+  }
+  return paths;
+}
+
+/** Reads the files a few at a time, and hands each one over in order. */
+export async function readEach(
+  reader: RulesReader,
+  paths: readonly string[],
+  problems: string[],
+  take: (path: string, text: string) => void,
+): Promise<void> {
+  for (let at = 0; at < paths.length; at += AT_ONCE) {
+    const batch = paths.slice(at, at + AT_ONCE);
+    const texts = await Promise.all(batch.map((path) => reader.read(path)));
+    for (const [index, path] of batch.entries()) {
+      const text = texts[index] ?? "";
+      // Checked again here, because not every reader gives a size.
+      if (Buffer.byteLength(text) > RULES_LIMITS.fileBytes) problems.push(tooBig(path));
+      else take(path, text);
+    }
+  }
+}
+
 /**
  * Reads and checks every rule. A problem with a file goes in `problems`. A reader that fails, such
  * as a network error, throws instead: that says nothing about the rules.
@@ -66,27 +119,7 @@ export async function loadRulesFrom(reader: RulesReader): Promise<LoadedRules> {
   const problems: string[] = [];
   const paths: string[] = [];
   for (const folder of RULE_TYPES.map((type) => RULE_FOLDERS[type])) {
-    const entries = await reader.list(folder);
-    if (entries === "missing") continue;
-    if (entries === "not-a-folder") {
-      problems.push(`${folder}: This has to be a folder of rule files.`);
-      continue;
-    }
-    for (const entry of [...entries].sort((a, b) => (a.name < b.name ? -1 : 1))) {
-      const path = `${folder}/${entry.name}`;
-      if (NOT_RULES.has(entry.name)) continue;
-      if (entry.type === "folder") {
-        problems.push(`${path}: This is a folder. Keep each rule file directly in ${folder}/.`);
-      } else if (entry.type !== "file") {
-        problems.push(`${path}: This is a link or a special file. Use a plain file.`);
-      } else if (!entry.name.endsWith(".md")) {
-        problems.push(`${path}: This isn't a rule file. Only .md rule files belong in ${folder}/.`);
-      } else if ((entry.size ?? 0) > RULES_LIMITS.fileBytes) {
-        problems.push(tooBig(path));
-      } else {
-        paths.push(path);
-      }
-    }
+    paths.push(...(await filesIn(reader, folder, "rule", problems)));
   }
 
   if (paths.length > RULES_LIMITS.files) {
@@ -100,21 +133,11 @@ export async function loadRulesFrom(reader: RulesReader): Promise<LoadedRules> {
   }
 
   const rules: Rule[] = [];
-  for (let at = 0; at < paths.length; at += AT_ONCE) {
-    const batch = paths.slice(at, at + AT_ONCE);
-    const texts = await Promise.all(batch.map((path) => reader.read(path)));
-    for (const [index, path] of batch.entries()) {
-      const text = texts[index] ?? "";
-      // Checked again here, because not every reader gives a size.
-      if (Buffer.byteLength(text) > RULES_LIMITS.fileBytes) {
-        problems.push(tooBig(path));
-        continue;
-      }
-      const parsed = parseRule(path, text);
-      if (parsed.ok) rules.push(parsed.rule);
-      else problems.push(...parsed.problems);
-    }
-  }
+  await readEach(reader, paths, problems, (path, text) => {
+    const parsed = parseRule(path, text);
+    if (parsed.ok) rules.push(parsed.rule);
+    else problems.push(...parsed.problems);
+  });
   problems.push(...checkRuleSet(rules));
   return { rules: rules.sort(byId), problems: capped(problems) };
 }
@@ -122,7 +145,7 @@ export async function loadRulesFrom(reader: RulesReader): Promise<LoadedRules> {
 const tooBig = (path: string) =>
   `${path}: The file is too big. Keep it under ${String(RULES_LIMITS.fileBytes / 1000)} KB.`;
 
-function capped(problems: string[]): string[] {
+export function capped(problems: string[]): string[] {
   const extra = problems.length - RULES_LIMITS.problems;
   return extra > 0
     ? [...problems.slice(0, RULES_LIMITS.problems), `And ${String(extra)} more.`]

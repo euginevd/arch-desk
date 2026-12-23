@@ -93,6 +93,16 @@ export const DecisionRecordSchema = z
       rules: RulesVersionSchema,
       agents: z.array(AgentRefSchema).min(1),
       models: z.array(Line).min(1),
+      /**
+       * The list of systems the enterprise architect was given, by the version of the rules it came
+       * with and how many were in it. Left out when it had none.
+       */
+      systems: z
+        .strictObject({
+          version: z.number().int().positive(),
+          count: z.number().int().positive(),
+        })
+        .optional(),
     }),
     /** For Reporting: when the design came in, and what stage it was at. */
     submittedAt: TimeSchema,
