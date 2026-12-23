@@ -45,6 +45,8 @@ services:
       GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
       GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-arcvault-desk}
+      # Turns on /metrics for the organisation's own monitoring. Empty: it's off.
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
       # Uploaded designs.
       FILES_DIR: /data/files
     volumes:
@@ -66,6 +68,9 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-10}
+      # The most one design's review may use before it stops and says why.
+      DESIGN_REVIEW_MAX_TOKENS: ${DESIGN_REVIEW_MAX_TOKENS:-1500000}
+      DESIGN_REVIEW_MAX_MINUTES: ${DESIGN_REVIEW_MAX_MINUTES:-30}
       # Opens each test endpoint's token.
       ENDPOINT_KEY: ${ENDPOINT_KEY:-}
       # Reads a connected repository, read only.
