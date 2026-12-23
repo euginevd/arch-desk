@@ -78,7 +78,7 @@ async function drafted(
 const all = (value: unknown, key: string): unknown[] =>
   typeof value !== "object" || value === null
     ? []
-    : Object.entries(value).flatMap(([name, each]) => [
+    : Object.entries(value as Record<string, unknown>).flatMap(([name, each]) => [
         ...(name === key ? [each] : []),
         ...all(each, key),
       ]);

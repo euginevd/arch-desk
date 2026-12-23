@@ -88,6 +88,11 @@ describe("the panel", () => {
     expect(screen.getByRole("button", { name: /^Ask the desk/ })).toHaveFocus();
   });
 
+  it("keeps its name on a phone, where only the mark and the tag show", () => {
+    openApp(alex);
+    expect(screen.getByRole("button", { name: "Ask the desk AI" })).toHaveAttribute("aria-label");
+  });
+
   it("lays an answer out with its sources, and asks the next question", async () => {
     const asks = vi
       .fn()

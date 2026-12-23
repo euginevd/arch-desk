@@ -213,6 +213,7 @@
 
 .ask-points {
   display: grid;
+  list-style: disc;
   gap: 5px;
   margin: 8px 0 0;
   padding-left: 18px;
@@ -305,6 +306,7 @@
 
 .ask-confirm ul {
   display: grid;
+  list-style: disc;
   gap: 4px;
   margin: 2px 0;
   padding-left: 18px;

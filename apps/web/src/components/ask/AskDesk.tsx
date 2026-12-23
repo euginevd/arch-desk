@@ -25,6 +25,8 @@ export function AskDeskButton({ desk }: { desk: DeskState }) {
     <button
       type="button"
       className="ask-pill"
+      // A phone hides the words, so the name can't come from them.
+      aria-label="Ask the desk AI"
       aria-expanded={desk.open}
       onClick={desk.open ? desk.close : desk.show}
     >
