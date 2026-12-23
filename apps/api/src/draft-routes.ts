@@ -59,7 +59,15 @@ const SectionSchema = z
 /** What the section said when they opened it, or null for nothing. */
 const Was = z.string().max(DESIGN_LIMITS.text).nullable().optional();
 const WriteSchema = z.union([
-  z.strictObject({ text: Words(60_000), was: Was }),
+  z.strictObject({
+    text: Words(60_000),
+    /** The note or the quotes it was written from. "desk" is when Claude wrote it. */
+    from: Words(4000).optional(),
+    by: z.literal("desk").optional(),
+    /** Saved as they type, so they haven't said it's right yet. */
+    checked: z.literal(false).optional(),
+    was: Was,
+  }),
   z.strictObject({ right: z.literal(true), was: Was }),
   z.strictObject({ again: z.literal(true), was: Was }),
   z.strictObject({ notKnown: z.literal(true), note: Words(1000).optional(), was: Was }),

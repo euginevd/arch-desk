@@ -32,6 +32,14 @@ import { z } from "zod";
 import { budgetOf } from "./budget.ts";
 import type { Db } from "./db.ts";
 import { DesignRefused, sha256, type Submission } from "./designs.ts";
+import {
+  type Choice,
+  CHOICES,
+  drawnFrom,
+  QUESTIONS,
+  suggested,
+  type Suggestion,
+} from "./gap-help.ts";
 import { inputGate } from "./gate.ts";
 import { feedback } from "./feedback.ts";
 import { engineStatus, enqueue } from "./jobs.ts";
@@ -137,6 +145,8 @@ export interface DraftSection {
   was: { under: string[]; moved: boolean; reworded: boolean } | null;
   /** Who else on the draft had the last word on it, or null when it was this person. */
   changedBy: string | null;
+  /** Until it's accepted: what to ask, choices to tap, and what the documents say already. */
+  help: { question: string; choices: readonly Choice[]; suggested: Suggestion | null } | null;
 }
 
 export interface DraftView {
@@ -311,20 +321,6 @@ const foundIn = (draft: DraftRow) =>
   stopsIn(wholeText(draft), draft.unseen, draft.buried).filter(
     (each) => !draft.cleared.includes(each.id),
   );
-
-/** What Desk asks about each section when nothing else is more useful. */
-const QUESTIONS: Record<SectionId, string> = {
-  summary: "What are you building, who is it for, and what does it do?",
-  diagram: "What are the main parts, and what talks to what?",
-  data: "What data does it handle? Say if any of it is about customers or staff.",
-  systems: "Which other systems does it read from or write to?",
-  hosting: "Where will it run, and who looks after it?",
-  security: "How do people sign in, and how is the data protected?",
-  availability: "What happens if it goes down, and how fast does it need to be back?",
-  cost: "What do you expect it to cost to build and run?",
-  decisions: "What did you decide between, and why did you pick this way?",
-  exceptions: "Does anything in it go against one of your standards?",
-};
 
 /** Another document an architect is likely to ask for, going by what this one says. */
 function alsoNeeded(draft: DraftRow): DraftView["also"] {
@@ -546,6 +542,27 @@ export function drafts(
     const checked = shared.mine ? turns.rows.filter((row) => row.checks).at(-1) : undefined;
     turns.rows = turns.rows.filter((row) => !row.checks);
     const has = covered([asFile(draft)]);
+    const found = foundIn(draft);
+    const systems = has.systems ?? draft.sections.systems?.text;
+    const leftOut = (draft.rewrite?.left ?? []).map(({ under, text }) => ({
+      ...{ name: under ?? "Your document", text },
+    }));
+    const without = (section: SectionId): DraftRow["sections"] =>
+      Object.fromEntries(Object.entries(draft.sections).filter(([each]) => each !== section));
+    const helpWith = (section: SectionId): DraftSection["help"] => ({
+      question: QUESTIONS[section],
+      choices: CHOICES[section] ?? [],
+      suggested:
+        section === "diagram"
+          ? systems
+            ? drawnFrom(draft.name, systems)
+            : null
+          : // Never from its own words, only from the rest of the design.
+            suggested(section, wholeText({ body: draft.body, sections: without(section) }), [
+              ...leftOut,
+              ...draft.supporting,
+            ]),
+    });
     const sections = outlineFor(draft).map((each): DraftSection => {
       const { id: section, heading, guide, needed } = each;
       const by = draft.sections[section]?.who;
@@ -555,7 +572,7 @@ export function drafts(
       if (inFile !== undefined) {
         return {
           ...{ ...base, state: "in-document", text: inFile },
-          ...{ from: null, by: "document", was: null },
+          ...{ from: null, by: "document", was: null, help: null },
         };
       }
       const written = draft.sections[section];
@@ -567,10 +584,13 @@ export function drafts(
             from: written.from,
             by: written.by,
             was: cameFrom(draft.rewrite, section),
+            help: written.ok ? null : helpWith(section),
           }
-        : { ...base, state: "empty", text: null, from: null, by: null, was: null };
+        : {
+            ...{ ...base, state: "empty", text: null, from: null, by: null, was: null },
+            help: helpWith(section),
+          };
     });
-    const found = foundIn(draft);
     const empty = sections.find((each) => each.state === "empty");
     const team = who.teams.find((each) => each.id === draft.team_id);
     return {
@@ -982,7 +1002,12 @@ export function drafts(
       id: string,
       section: SectionId,
       input:
-        | { text: string }
+        | {
+            text: string;
+            from?: string | undefined;
+            by?: "desk" | undefined;
+            checked?: false | undefined;
+          }
         | { right: true }
         | { notKnown: true; note?: string | undefined }
         | { picture: true }
@@ -1006,9 +1031,10 @@ export function drafts(
           const same = now?.text === input.text;
           sections[section] = {
             text: input.text,
-            from: same ? (now.from ?? null) : null,
-            by: same ? now.by : "person",
-            ok: true,
+            // The words they gave, when what's saved was written or quoted from them.
+            from: input.from ?? (same ? (now.from ?? null) : null),
+            by: input.by ?? (same ? now.by : "person"),
+            ok: input.checked ?? true,
           };
         } else if ("right" in input) {
           if (!now) throw new DesignRefused("wrong", "There's nothing written there yet.");

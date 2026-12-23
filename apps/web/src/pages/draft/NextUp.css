@@ -1,0 +1,184 @@
+/* One question at a time, on the left of a draft. */
+
+.next-up {
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--acc-edge);
+  border-radius: var(--radius-card);
+  background: var(--bg-work);
+}
+
+.next-up.ready {
+  background: var(--acc-tint);
+}
+
+.next-up > * {
+  margin: 0;
+}
+
+.next-up > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.next-up > header > :nth-child(2) {
+  margin-right: auto;
+}
+
+.next-up > header .icon-button {
+  margin: -6px -4px -6px 0;
+}
+
+.next-up h2 {
+  font: 400 1.35rem/1.3 var(--font-head);
+}
+
+.next-up h2 small {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink-3);
+  font: 600 var(--text-label) var(--font-body);
+}
+
+/* What there already is to say, and where it's from. */
+.next-offer {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+  background: var(--bg);
+}
+
+.next-offer > p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
+.next-offer > p svg {
+  flex: none;
+  color: var(--acc);
+}
+
+.next-offer > ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.next-offer li small {
+  color: var(--ink-3);
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+.next-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.next-pick legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: var(--text-control);
+  font-weight: 500;
+}
+
+.next-pick legend small {
+  margin-left: 8px;
+  color: var(--ink-3);
+  font-size: var(--text-label);
+  font-weight: 400;
+}
+
+.next-pick button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1px solid var(--line-3);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 var(--text-control) var(--font-body);
+  cursor: pointer;
+}
+
+.next-pick button:hover {
+  border-color: var(--acc);
+}
+
+.next-pick button[aria-pressed="true"] {
+  border-color: var(--acc);
+  background: var(--acc-tint);
+  color: var(--acc-d);
+  font-weight: 500;
+}
+
+.next-up .draft-choices {
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.next-wait {
+  color: var(--ink-3);
+}
+
+.next-picture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  font-size: var(--text-control);
+}
+
+.next-picture label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--acc-d);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.next-picture label:focus-within {
+  border-radius: 4px;
+  outline: 2px solid var(--acc);
+  outline-offset: 3px;
+}
+
+.next-asks {
+  font-size: var(--text-control);
+}
+
+.next-asks ul,
+.next-check {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+.next-moved,
+.next-rest {
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+.next-rest {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}

@@ -3,6 +3,16 @@ import { z } from "zod";
 import { at, type Call } from "./client";
 import { type NewDesign, ReceivedSchema } from "./designs";
 
+/** The words something rests on, and the heading or the file they're in. */
+const FromSchema = z.array(z.object({ quote: z.string(), where: z.string() }));
+const HelpSchema = z.object({
+  text: z.string().nullable(),
+  from: FromSchema,
+  ask: z.array(z.string()),
+});
+/** What Claude wrote for one section, to read before it goes in. */
+export type Help = z.infer<typeof HelpSchema>;
+
 const DraftSectionSchema = z.object({
   id: z.string(),
   heading: z.string(),
@@ -20,6 +30,21 @@ const DraftSectionSchema = z.object({
     .nullable(),
   /** Who else on the draft had the last word on it. */
   changedBy: z.string().nullable(),
+  /** Until it's accepted: what to ask, choices to tap, and what their documents say already. */
+  help: z
+    .object({
+      question: z.string(),
+      choices: z.array(
+        z.object({
+          ask: z.string(),
+          label: z.string(),
+          many: z.boolean(),
+          options: z.array(z.string()),
+        }),
+      ),
+      suggested: z.object({ text: z.string(), from: FromSchema }).nullable(),
+    })
+    .nullable(),
 });
 export type DraftSection = z.infer<typeof DraftSectionSchema>;
 
@@ -198,7 +223,7 @@ export type DraftRow = z.infer<typeof DraftRowSchema>;
 
 /** What the person says about one section. */
 export type Write =
-  | { text: string }
+  | { text: string; from?: string; by?: "desk"; checked?: false }
   | { right: true }
   | { again: true }
   | { notKnown: true; note?: string }
@@ -260,6 +285,11 @@ export function createDrafts(call: Call) {
     },
     unsupport: async (id: string, name: string) =>
       DraftSchema.parse(await call(at(BASE, id, "files", name), { method: "DELETE" })),
+    /** Writes a section from a note, or suggests one from the design. Nothing is saved. */
+    help: async (id: string, section: string, note?: string) =>
+      HelpSchema.parse(
+        await call(at(BASE, id, "help"), { method: "POST", json: { section, note } }),
+      ),
     details: (id: string, to: NewDesign) => draft(at(BASE, id), "PUT", to),
     /** `was` is what the section said on the page, so nobody writes over someone else's words. */
     write: (id: string, section: string, what: Write & { was?: string | null }) =>

@@ -203,6 +203,14 @@ export function Decision({
             Address the findings
           </Button>
         )}
+        {rejected && may.own && !may.newVersion && (
+          <>
+            <p className="muted small">A different approach starts as a new design.</p>
+            <ButtonLink variant="secondary" href={href("requester", "draft")}>
+              Start a new design
+            </ButtonLink>
+          </>
+        )}
         {may.newVersion && (
           <Button
             variant={

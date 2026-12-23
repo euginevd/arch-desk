@@ -53,7 +53,7 @@ it("shows where each design stands, with what needs the team first", async () =>
   expect(await cards("With the AI reviewers or your architect")).toEqual([
     ["#/requests/D-0002", expect.stringMatching(/AI review in progress.*AI review, now/)],
   ]);
-  expect(await cards("Signed")).toEqual([
+  expect(await cards("Finished")).toEqual([
     ["#/requests/D-0004", expect.stringMatching(/Policy wording search.*Approved/)],
   ]);
   // The menu counts the same ones.
@@ -98,7 +98,7 @@ it("searches, picks a status, sorts and lists what they have", async () => {
   );
   await user.selectOptions(screen.getByRole("combobox", { name: "Status" }), "Approved (1)");
   expect(screen.queryByRole("region", { name: "Drafts" })).toBeNull();
-  expect(await cards("Signed")).toHaveLength(1);
+  expect(await cards("Finished")).toHaveLength(1);
   await user.selectOptions(screen.getByRole("combobox", { name: "Status" }), "All statuses (5)");
   await user.click(screen.getByRole("button", { name: "List" }));
   await user.selectOptions(screen.getByRole("combobox", { name: "Sort by" }), "Submission date");

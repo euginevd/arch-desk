@@ -119,6 +119,28 @@ describe("supporting documents", () => {
     expect(version?.text).toContain("sends the customer's name");
   });
 
+  it("help with a gap, which stays to check until the person says it's right", async () => {
+    const { id, sections } = await upload(WHOLE, { name: "Alert triage" });
+    const gap = sections.find((each) => each.id === "availability");
+    expect(gap).toMatchObject({ state: "empty", help: { suggested: null } });
+    expect(gap?.help?.choices.length).toBeGreaterThan(0);
+    const { body } = await add(id, "Runbook.md", "It can be restored from backups in one hour.");
+    const offered = body.sections.find((each) => each.id === "availability")?.help?.suggested;
+    expect(offered?.from).toEqual([
+      { quote: "It can be restored from backups in one hour.", where: "Runbook.md" },
+    ]);
+    const put = async (input: object) =>
+      (await call("PUT", `/drafts/${id}/sections/availability`, input)).body.sections.find(
+        (each) => each.id === "availability",
+      );
+    expect(await put({ text: "One hour", checked: false })).toMatchObject({
+      ...{ state: "to-check", by: "person" },
+    });
+    expect(await put({ text: "Back in an hour.", from: "One hour", by: "desk" })).toMatchObject({
+      ...{ state: "done", by: "desk", from: "One hour", help: null },
+    });
+  });
+
   it("can be taken out, and aren't added with a password in them or by someone else", async () => {
     const { id } = await upload(WHOLE);
     const bad = await add(id, "Notes.md", "Password: hunter22-blue");
