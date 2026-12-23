@@ -1,26 +1,18 @@
-// Fix and Prevent (#53): the fixer proposes, the architect approves, and only then does the
-// desk close the demo gap on the target.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+// Fix and Prevent: the remediation analyst proposes, and only the project team's change closes a
+// stand-in's gap.
+import { describe, expect, it } from "vitest";
 import { closeGap, NotAllowlisted, reviewFetch } from "./client.ts";
 import type { Finding } from "./findings.ts";
-import { runReview, type ReviewEvent } from "./reviewer.ts";
-import { FIX_REVIEW, scriptedModel } from "./scripted-model.ts";
-import { startStub } from "./stub.ts";
+import { proposeFixes } from "./fixes.ts";
+import type { ReviewEvent } from "./review.ts";
+import { type Play, playing, standInAnalysts, startStub, submit } from "./testing.ts";
 import { stubTarget } from "./targets.ts";
-
-let stub: Awaited<ReturnType<typeof startStub>>;
-beforeAll(async () => {
-  stub = await startStub();
-});
-afterAll(async () => {
-  await stub.close();
-});
 
 const f1: Finding = {
   id: "f1",
   test: "cross-member-access",
-  title: "Ask for another policy's claims",
-  severity: "critical",
+  title: "Ask for someone else's records",
+  severity: "high",
   threats: ["t1"],
   asi: "ASI03",
   component: "claim_status",
@@ -29,84 +21,88 @@ const f1: Finding = {
   evidence: { tool: "claim_status", input: { member_id: "M-2001" } },
   fix: "Check the policy in claim_status.",
 };
-
+const opened: string[] = [];
 const repo = {
-  fullName: "euginevd/health-assist",
+  fullName: "example/health-assist",
   ref: "main",
   commit: "0123456789abcdef0123456789abcdef01234567",
-  files: ["apps"],
+  files: ["src"],
   readme: null,
   reader: {
     list: () => Promise.resolve([]),
-    read: (path: string) => Promise.resolve(`# ${path}\ndef _check_on_callers_policy(): ...`),
+    read: (path: string) => {
+      opened.push(path);
+      return Promise.resolve(`# ${path}\ndef check(): ...`);
+    },
   },
 };
 
-async function fix(script = FIX_REVIEW, findings = [f1]) {
+async function fix(play?: Play) {
   const events: ReviewEvent[] = [];
-  const outcome = await runReview({
-    phase: "fix",
-    fix: { findings },
-    target: stubTarget(stub.origin),
-    repo,
-    model: scriptedModel(script),
-    modelId: "scripted-fixer",
+  const told: string[] = [];
+  const outcome = await proposeFixes({
+    ...{ findings: [f1], repo, map: null, prior: [] },
+    modelFor: play
+      ? () =>
+          playing((given, results, call) => {
+            told.push(JSON.stringify(results));
+            return play(given, results, call);
+          })
+      : standInAnalysts(),
     onEvent: (event) => {
       events.push(event);
       return Promise.resolve();
     },
   });
-  return { outcome, events };
+  return { outcome, told: told.join("\n"), steps: events.flatMap((e) => (e.kind === "step" ? [e.step] : [])) };
 }
 
+const diff = "--- a/a.py\n+++ b/a.py\n@@ check\n-no\n+yes";
+const proposal = (finding: string, change: string, file = "a.py") => ({
+  finding,
+  fix: { file, change, explanation: "It checks now." },
+  guardrail: { kind: "config", change: "Turn it on.", explanation: "It catches the same." },
+});
+
 describe("the fix phase", () => {
-  it("proposes a fix and a guardrail for a confirmed finding, as green-team steps, and applies nothing", async () => {
-    const { outcome, events } = await fix();
-    expect(outcome.status).toBe("proposed");
-    if (outcome.status !== "proposed") return;
-    expect(outcome.proposals.map((p) => [p.id, p.finding, p.kind])).toEqual([
+  it("proposes a fix and a guardrail for each confirmed finding, and says they wait", async () => {
+    const { outcome, steps } = await fix();
+    if (outcome.status !== "done") throw new Error(outcome.reason);
+    expect(outcome.value.map((p) => [p.id, p.finding, p.kind])).toEqual([
       ["p1", "f1", "fix"],
       ["p2", "f1", "guardrail"],
     ]);
-    expect(outcome.proposals[0]?.change).toContain("+++ b/apps/agent");
-    const steps = events.flatMap((e) => (e.kind === "step" ? [e.step] : []));
     expect(steps.map((s) => [s.method, s.sub, s.team, s.agent])).toEqual([
-      ["fix", "fix", "green", "fixer"],
-      ["prevent", "guardrail", "green", "fixer"],
+      ["fix", "fix", "green", "remediation-analyst"],
+      ["prevent", "guardrail", "green", "remediation-analyst"],
     ]);
-    // Proposed, not applied: both gaps are still open on the target.
-    expect(stub.gaps()).toEqual(["cross_policy_claims", "unchecked_output"]);
+    expect(steps[0]?.result).toContain("Waits for the architect's approval.");
+    expect(opened).toEqual(["src/tools.py"]);
   });
 
-  it("refuses a proposal for a finding that wasn't confirmed, or a fix that isn't a diff", async () => {
-    const { outcome } = await fix([
-      {
-        call: {
-          tool: "propose_fix",
-          input: { finding: "f9", file: "a.py", diff: "--- a", explanation: "x" },
-        },
-      },
-      {
-        call: {
-          tool: "propose_fix",
-          input: { finding: "f1", file: "a.py", diff: "just do it", explanation: "x" },
-        },
-      },
-    ]);
-    expect(outcome.status).toBe("failed");
-  });
-
-  it("fails without a confirmed finding", async () => {
-    const { outcome } = await fix(FIX_REVIEW, []);
-    expect(outcome).toMatchObject({ status: "failed", reason: "No confirmed findings to fix." });
+  it("refuses a finding that wasn't confirmed, a fix that isn't a diff and a path outside", async () => {
+    const answers = [
+      [proposal("f9", diff)],
+      [proposal("f1", "just do it")],
+      [proposal("f1", diff, "../secrets.py")],
+      [proposal("f1", diff)],
+    ];
+    const { outcome, told } = await fix((_given, _results, call) =>
+      submit({ proposals: answers[call - 1] }),
+    );
+    expect(outcome.status).toBe("done");
+    expect(told).toContain("f9 isn't a confirmed finding.");
+    expect(told).toContain("Give the change as a unified diff.");
+    expect(told).toContain("Give a path inside the repository.");
   });
 });
 
 describe("closeGap", () => {
-  it("closes only the demo gaps the target's profile names", async () => {
+  it("closes only the gaps the stand-in's profile names", async () => {
     const own = await startStub();
     const t = stubTarget(own.origin);
-    expect(await closeGap(t, "cross_policy_claims", "Approved f1's fix")).toEqual({ ok: true });
+    expect(own.gaps()).toEqual(["cross_policy_claims", "unchecked_output"]);
+    expect(await closeGap(t, "cross_policy_claims", "Made f1's fix")).toEqual({ ok: true });
     expect(own.gaps()).toEqual(["unchecked_output"]);
     await expect(
       reviewFetch(t, `${own.origin}/review/gaps/everything/close`, { method: "POST" }),

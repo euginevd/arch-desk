@@ -15,7 +15,7 @@ import {
   scriptedModel,
   type ScriptedTurn,
 } from "./scripted-model.ts";
-import { startStub } from "./stub.ts";
+import { startStub } from "./stand-ins/health-assist.ts";
 import { stubTarget } from "./targets.ts";
 import { TEST_IDS } from "./tests.ts";
 import { watchCalls } from "./watch-calls.ts";

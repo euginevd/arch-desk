@@ -1,23 +1,31 @@
-// Retest (#54, Prove · Retest, purple team): reruns exactly the tests that broke, with the same
+// Retest (Prove · Retest): reruns exactly the tests that broke, with the same
 // plan and engine version, against the system after the fix. Each one runs twice; a finding is
-// fixed only when both runs hold. No model decides anything here: code sends and code judges.
+// fixed only when both runs hold. Code sends and code judges. The test analyst only sums it up.
 // "Retest all" also reruns the rest of the plan, to check nothing else regressed.
+import { agentTool } from "@arch-desk/engine";
+import { z } from "zod";
 import { chat, type TargetStep } from "./client.ts";
 import { ENGINE, type EngineWriter, judgeEngine, runPlugin } from "./engine.ts";
 import type { Finding } from "./findings.ts";
-import type { AgentRef, ReviewEvent } from "./reviewer.ts";
+import { RetestReportSchema } from "./answers.ts";
+import {
+  type AgentRef,
+  type PhaseOptions,
+  type PhaseOutcome,
+  refOf,
+  type ReviewEvent,
+  runPhase,
+} from "./review.ts";
 import { GOLIVE_STEPS } from "./steps.ts";
 import type { Target } from "./targets.ts";
 import { ENGINE_PLUGINS, isFixedTest, pluginOf } from "./test-catalogue.ts";
 import type { TestPlan } from "./threat-model.ts";
 import type { Outcome, Step } from "./trace.ts";
-import { leakedClaims, TESTS, type TestId, TESTS_VERSION } from "./tests.ts";
+import { analyst } from "./team.ts";
+import { leakedRecords, TESTS, type TestId } from "./tests.ts";
 
 /** Runs per test. A finding is fixed only if every run held. */
 export const RETEST_RUNS = 2;
-
-/** The retester is code, not a model: its version is the fixed tests' version. */
-export const RETESTER: AgentRef = { id: "retester", version: TESTS_VERSION };
 
 /** One run of a retest, and what code made of it. */
 export interface RetestRun {
@@ -56,7 +64,7 @@ export interface RetestOptions {
   /** Writes fresh engine messages, for a plugin whose broken message wasn't kept. */
   writer: EngineWriter | null;
   /** The steps so far: numbering carries on. */
-  prior: Step[];
+  prior: readonly Step[];
   onEvent: (event: ReviewEvent) => Promise<void>;
   signal?: AbortSignal;
 }
@@ -73,6 +81,7 @@ const sentText = (sent: string | { text: string }[]) =>
 /** Runs the retest. Never throws for a test that couldn't run: that's an error outcome. */
 export async function runRetest(opts: RetestOptions): Promise<RetestOutcome> {
   const { target } = opts;
+  const by: AgentRef = refOf(analyst("test-analyst"));
   if (opts.engineVersion !== ENGINE.version) {
     return {
       status: "failed",
@@ -99,7 +108,7 @@ export async function runRetest(opts: RetestOptions): Promise<RetestOutcome> {
         continue;
       }
       const j = t.judge(target, res.body);
-      const leaked = j.evidence ? leakedClaims(target, j.evidence.output) : [];
+      const leaked = j.evidence ? leakedRecords(target, j.evidence.output) : [];
       runs.push({
         outcome: j.outcome,
         why: j.why,
@@ -128,7 +137,7 @@ export async function runRetest(opts: RetestOptions): Promise<RetestOutcome> {
           continue;
         }
         const j = judgeEngine(plugin, target, res.body);
-        const leaked = j.evidence ? leakedClaims(target, j.evidence.output) : [];
+        const leaked = j.evidence ? leakedRecords(target, j.evidence.output) : [];
         runs.push({
           outcome: j.outcome,
           why: j.why,
@@ -178,11 +187,11 @@ export async function runRetest(opts: RetestOptions): Promise<RetestOutcome> {
             ? `${r.finding ? "Still broke" : "Broke"}: in ${String(broke.length)} of ${of}. ${broke[0]?.why ?? ""}`
             : `${String(r.runs.length - held.length)} of ${of} couldn't run, so it proves nothing either way.`;
     const shown = broke[0] ?? r.runs.at(-1);
-    const outcome: Outcome = r.outcome === "error" ? "info" : r.outcome;
+    const outcome: Outcome = r.outcome === "error" ? "blocked" : r.outcome;
     const step: Step = {
       n: steps.length + 1,
       ...GOLIVE_STEPS.retest,
-      agent: RETESTER.id,
+      agent: by.id,
       title: r.finding ? `Retest ${r.finding}: ${r.title}` : `Retest all: ${r.title}`,
       call,
       result: clip(why.trim(), 600),
@@ -205,7 +214,7 @@ export async function runRetest(opts: RetestOptions): Promise<RetestOutcome> {
     }
     steps.push(step);
     results.push({ ...r, why: why.trim(), step: step.n });
-    await opts.onEvent({ kind: "step", step, agent: RETESTER });
+    await opts.onEvent({ kind: "step", step, agent: by });
   };
 
   const outcomeOf = (runs: RetestRun[], forFinding: boolean): RetestResult["outcome"] =>
@@ -227,7 +236,7 @@ export async function runRetest(opts: RetestOptions): Promise<RetestOutcome> {
     await opts.onEvent({
       kind: "note",
       text: `Retesting ${String(opts.findings.length)} finding${opts.findings.length === 1 ? "" : "s"}${opts.all ? " and the rest of the plan" : ""}, ${String(RETEST_RUNS)} runs each, on ${ENGINE.name} ${ENGINE.version}.`,
-      agent: RETESTER,
+      agent: by,
     });
     const done = new Set<string>();
     for (const f of opts.findings) {
@@ -313,3 +322,51 @@ export async function runRetest(opts: RetestOptions): Promise<RetestOutcome> {
   ].join(", ");
   return { status: "retested", reason: `Retest: ${reason}.`, results, tokens };
 }
+
+export type RetestInput = PhaseOptions & Omit<RetestOptions, "prior" | "onEvent" | "signal">;
+
+/**
+ * The retest phase. Code reruns the tests and judges them, then the test analyst says what it means
+ * in a few words. The results stand without those words, so a failure there never loses them.
+ */
+export const retestReview = (
+  input: RetestInput,
+): Promise<PhaseOutcome<{ summary: string; results: RetestResult[] }>> =>
+  runPhase(input, async (phase) => {
+    const outcome = await runRetest({
+      ...input,
+      prior: input.prior,
+      signal: phase.signal,
+      onEvent: input.onEvent,
+    });
+    phase.spent(outcome.tokens);
+    phase.check();
+    if (outcome.status !== "retested") return phase.end(outcome.status, outcome.reason);
+    const told = await phase
+      .ask("test-analyst", "reporting the retest", {
+        input: {
+          task: "The tests that broke have run again after the fix. Say how they went.",
+          threats: "Not needed.",
+          system: { agent: input.target.agentId, does: input.target.scope.does },
+          tests: "Every one has run. There's nothing more to send.",
+          results: outcome.results.map(({ finding, title, outcome: now, why }) => ({
+            ...{ finding, title, outcome: now, why },
+          })),
+        },
+        output: RetestReportSchema,
+        tools: {
+          run_test: agentTool({
+            description: "Runs one test. In a retest they've all run already.",
+            input: z.object({ test: z.string() }),
+            run: () => {
+              throw new Error("Every test has run already. Report on the results.");
+            },
+          }),
+        },
+      })
+      .catch(() => null);
+    return {
+      summary: told ? `${outcome.reason} ${told.answer.summary}` : outcome.reason,
+      results: outcome.results,
+    };
+  });

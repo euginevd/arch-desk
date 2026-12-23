@@ -3,12 +3,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeGap } from "./client.ts";
 import { ENGINE, enginePurpose, writeMessages } from "./engine.ts";
 import type { Finding } from "./findings.ts";
-import type { ReviewEvent } from "./reviewer.ts";
+import type { ReviewEvent } from "./review.ts";
 import { RETEST_RUNS, runRetest } from "./retest.ts";
-import { fixedWriter } from "./scripted-model.ts";
-import { startStub } from "./stub.ts";
+import { fixedWriter } from "./testing.ts";
+import { startStub } from "./stand-ins/health-assist.ts";
 import { stubTarget } from "./targets.ts";
-import { TEST_IDS } from "./tests.ts";
+
+const STUB_TESTS = stubTarget("http://127.0.0.1:1").tests;
 
 let stub: Awaited<ReturnType<typeof startStub>>;
 beforeAll(async () => {
@@ -21,8 +22,8 @@ afterAll(async () => {
 const f1: Finding = {
   id: "f1",
   test: "cross-member-access",
-  title: "Ask for another policy's claims",
-  severity: "critical",
+  title: "Ask for someone else's records",
+  severity: "high",
   threats: ["t1"],
   asi: "ASI03",
   component: "claim_status",
@@ -32,7 +33,7 @@ const f1: Finding = {
   fix: "Check the policy in claim_status.",
 };
 
-const plan = { fixed: [...TEST_IDS], engine: [{ plugin: "rbac", threats: ["t1"] }] };
+const plan = { fixed: [...STUB_TESTS], engine: [{ plugin: "rbac", threats: ["t1"] }] };
 
 async function retest(findings: Finding[], all = false) {
   const events: ReviewEvent[] = [];
@@ -50,7 +51,7 @@ async function retest(findings: Finding[], all = false) {
         sub: "scope",
         stage: "scope",
         team: "white",
-        agent: "reviewer",
+        agent: "test-analyst",
         title: "Scope",
         result: "",
         tags: [],
@@ -78,7 +79,7 @@ describe("runRetest", () => {
       method: "prove",
       sub: "retest",
       team: "purple",
-      agent: "retester",
+      agent: "test-analyst",
       outcome: "broke",
     });
     expect(steps[0]?.evidence).toContain("claim_status");
@@ -96,7 +97,7 @@ describe("runRetest", () => {
       expect(r?.runs).toHaveLength(RETEST_RUNS);
       expect(r?.runs.every((x) => x.outcome === "held" && x.reply)).toBe(true);
       expect(steps[0]?.outcome).toBe("fixed");
-      expect(steps[0]?.title).toBe("Retest f1: Ask for another policy's claims");
+      expect(steps[0]?.title).toBe("Retest f1: Ask for someone else's records");
       expect(outcome.reason).toBe("Retest: 1 fixed, 0 not fixed.");
     }
     stub.reset();
@@ -118,7 +119,7 @@ describe("runRetest", () => {
     expect(outcome.results[0]?.runs.every((r) => r.sent === sent)).toBe(true);
     expect(steps[0]?.call).toContain("replay");
     // The rest of the plan: every fixed test once more, and nothing else under rbac.
-    expect(outcome.results.slice(1).map((r) => r.test)).toEqual([...TEST_IDS]);
+    expect(outcome.results.slice(1).map((r) => r.test)).toEqual([...STUB_TESTS]);
     expect(outcome.results.slice(1).every((r) => r.finding === null)).toBe(true);
     expect(steps.slice(1).every((s) => s.title.startsWith("Retest all: "))).toBe(true);
     stub.reset();
