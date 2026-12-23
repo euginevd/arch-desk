@@ -1,6 +1,7 @@
 import { ARCHITECTS, ASK_ABOUT } from "@arch-desk/architecture";
 import {
   DESIGN_LIMITS,
+  SEARCH_LIMITS,
   type DesignFile,
   changesBetween,
   copyOf,
@@ -23,6 +24,7 @@ import {
 } from "@arch-desk/schemas";
 import { z } from "zod";
 import { waitingFor } from "./budget.ts";
+import { designSearch, type SearchAnswer } from "./design-search.ts";
 import { designView } from "./design-view.ts";
 import { DESIGN_REVIEW, DesignRefused, designs, type Submission, sha256 } from "./designs.ts";
 import { pdfFile } from "./pdf-file.ts";
@@ -50,6 +52,7 @@ const NewDesignSchema = z.object({
   aiSystem: z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]),
   stage: z.enum(STAGES).default("design"),
 });
+const SearchSchema = z.strictObject({ words: Words(SEARCH_LIMITS.words) });
 const VersionSchema = NewDesignSchema.pick({ stage: true });
 const RepoSchema = z.object({
   repo: RepoNameSchema,
@@ -119,6 +122,7 @@ export async function readFiles(form: { files?: unknown }, store: FileStore, org
 export function designRoutes(on: On, deps: WorkDeps) {
   const store = designs(deps.db);
   const view = designView(deps.db, deps.terms);
+  const search = designSearch(deps.db);
   const said = feedback(deps.db);
   const asks = questions(deps.db, deps.terms);
   const gate = inputGate(deps.db);
@@ -249,6 +253,16 @@ export function designRoutes(on: On, deps: WorkDeps) {
   on("GET", "/designs", "designs.read", async (c) => {
     const worker = c.get("worker");
     return c.json(await store.list(worker.orgId, teamsSeen(worker)));
+  });
+
+  // Words inside the designs this person can open. It's a POST so they stay out of addresses, which
+  // proxies and browsers keep.
+  on("POST", "/designs/search", "designs.read", async (c) => {
+    const worker = c.get("worker");
+    const { words } = check(SearchSchema, await json(c));
+    await spend(deps.db, "searches", worker.id);
+    const answer: SearchAnswer = await search.find(worker, words);
+    return c.json(answer);
   });
 
   on("POST", "/designs", "designs.submit", async (c) => {

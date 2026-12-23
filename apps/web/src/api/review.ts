@@ -256,6 +256,15 @@ export const DesignPageSchema = z.object({
   sections: z.array(SectionSchema),
   /** What was sent in, as it came. */
   files: z.array(z.object({ name: z.string(), sha256: z.string() })).default([]),
+  /** What the design's own tables say. null or empty is something it doesn't say there. */
+  facts: z.object({
+    owner: z.string().nullable(),
+    technicalOwner: z.string().nullable(),
+    hosting: z.string().nullable(),
+    overseas: z.object({ says: z.string(), answer: z.enum(["yes", "no"]) }).nullable(),
+    sensitivity: z.array(z.string()),
+    systems: z.array(z.string()),
+  }),
   /** What a named architect should know before they sign. null for anyone else. */
   notices: z
     .object({

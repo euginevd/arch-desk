@@ -175,6 +175,22 @@
     "sources": ["Leaflet translation drafts"]
   },
   {
+    "id": "across-designs",
+    "who": "p-alex",
+    "kind": "known",
+    "question": "Which of our designs send anything to the United States?",
+    "looks": [
+      {
+        "tool": "search_designs",
+        "input": {
+          "words": ["United States", "overseas"]
+        }
+      }
+    ],
+    "says": [["Case summaries for payment alerts"]],
+    "sources": ["Case summaries for payment alerts"]
+  },
+  {
     "id": "audit",
     "who": "p-jordan",
     "kind": "known",

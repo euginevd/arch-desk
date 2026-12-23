@@ -53,6 +53,7 @@
     "@arch-desk/architecture": "*",
     "@arch-desk/assurance": "*",
     "@arch-desk/checks": "*",
+    "@arch-desk/diagrams": "*",
     "@arch-desk/engine": "*",
     "@arch-desk/portfolio": "*",
     "@arch-desk/schemas": "*",

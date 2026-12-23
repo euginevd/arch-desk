@@ -46,7 +46,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 - **More than one role:** someone whose roles open two or three portals changes between them under the name at the top left.
 - **Another portal's address:** opens the person's own first page. A design's address opens it in whichever portal they have.
 - **Off the menu:** Decisions and Standards for an architect, Standards for a project team, and Decisions for risk and audit. Links, search and the assistant open them.
-- **Search:** finds a page or a design, from every page of the Architect and Admin portals. A requester has a filter on Designs instead.
+- **Search:** finds a page or a design, and words inside a design, from every page of the Architect and Admin portals. A requester has a filter on Designs instead. Anyone can ask the assistant a question across the designs they may see, such as which ones hold data overseas.
 - **Settings** is an icon at the top right of the Admin portal ([2.5](#25-settings)).
 - **Portfolio** is on the architect's menu only while Portfolio Team is switched on ([2.11](#211-portfolio)).
 - **Go-live** shows only while Assurance Team is switched on. A project team has no menu item for it: its design's page opens its part, and Home says when it's waiting on the team ([5](#5-go-live)).

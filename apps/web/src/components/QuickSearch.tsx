@@ -2,7 +2,7 @@ import { AssistantMark, useOverlay } from "@arch-desk/ui";
 import { Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { DesignSummary } from "../api";
+import type { DesignSearch, DesignSummary } from "../api";
 import { href } from "../route";
 import "./QuickSearch.css";
 
@@ -12,6 +12,8 @@ interface Hit {
   hint: string;
   /** Where it goes. Without it, the words go to Desk. */
   to?: string;
+  /** The words around what was found inside a design. */
+  words?: string;
 }
 
 interface QuickSearchProps {
@@ -19,33 +21,53 @@ interface QuickSearchProps {
   pages: readonly { id: string; label: string }[];
   /** For someone who can read designs. */
   designs?: (() => Promise<DesignSummary[]>) | undefined;
+  /** Looks inside the designs, for someone who can read them. */
+  inside?: ((words: string) => Promise<DesignSearch>) | undefined;
   /** For someone who can ask the desk. */
   onAsk?: ((question: string) => void) | undefined;
 }
 
-/** What matches: pages first, then up to eight designs by number, name or team, then asking the desk. */
+/** How many letters before it looks inside the designs, and how long after the last one. */
+const LEAST = 3;
+const PAUSE_MS = 250;
+
+/**
+ * What matches: pages first, then up to eight designs by number, name or team, then up to six more by
+ * what they say, then asking the desk.
+ */
 export function hitsFor(
   query: string,
   pages: QuickSearchProps["pages"],
   designs: readonly DesignSummary[],
   asks: boolean,
+  inside: DesignSearch["found"] = [],
 ): Hit[] {
   const wanted = query.trim().toLowerCase();
   // A requester's designs have a page of their own.
   const home = pages.some((page) => page.id === "requests") ? "requests" : "designs";
   const matches = (text: string) => text.toLowerCase().includes(wanted);
+  const named = designs
+    .filter((design) => [design.id, design.name, design.team.name].some(matches))
+    .slice(0, 8);
   return [
     ...pages
       .filter((page) => matches(page.label))
       .map((page) => ({ id: page.id, label: page.label, hint: "Page", to: href(page.id) })),
-    ...designs
-      .filter((design) => [design.id, design.name, design.team.name].some(matches))
-      .slice(0, 8)
-      .map((design) => ({
-        id: design.id,
-        label: design.name,
-        hint: `${design.id}, ${design.team.name}`,
-        to: href(home, design.id),
+    ...named.map((design) => ({
+      id: design.id,
+      label: design.name,
+      hint: `${design.id}, ${design.team.name}`,
+      to: href(home, design.id),
+    })),
+    ...inside
+      .filter(({ id, hits }) => hits.length && !named.some((each) => each.id === id))
+      .slice(0, 6)
+      .map(({ id, name, hits: [first] }) => ({
+        id,
+        label: name,
+        hint: first?.heading || "In the design",
+        to: href(home, id),
+        words: first?.snippet,
       })),
     ...(asks && wanted ? [{ id: "ask", label: query.trim(), hint: "Ask the desk" }] : []),
   ];
@@ -99,7 +121,13 @@ export function QuickSearch(props: QuickSearchProps) {
   );
 }
 
-function Palette({ pages, designs, onAsk, onClose }: QuickSearchProps & { onClose: () => void }) {
+function Palette({
+  pages,
+  designs,
+  inside,
+  onAsk,
+  onClose,
+}: QuickSearchProps & { onClose: () => void }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
@@ -119,7 +147,40 @@ function Palette({ pages, designs, onAsk, onClose }: QuickSearchProps & { onClos
       live = false;
     };
   }, [load]);
-  const hits = hitsFor(query, pages, found, Boolean(onAsk));
+  const [look] = useState(() => inside);
+  const wanted = query.trim();
+  /** What the last search said, and which words it was for. */
+  const [within, setWithin] = useState<{ words: string; found: DesignSearch["found"] } | null>(
+    null,
+  );
+  const long = look !== undefined && wanted.length >= LEAST;
+  useEffect(() => {
+    if (!look || wanted.length < LEAST) return;
+    let live = true;
+    const wait = setTimeout(() => {
+      look(wanted).then(
+        ({ found: some }) => {
+          if (live) setWithin({ words: wanted, found: some });
+        },
+        () => {
+          // The names, the pages and Desk still work without it.
+          if (live) setWithin({ words: wanted, found: [] });
+        },
+      );
+    }, PAUSE_MS);
+    return () => {
+      live = false;
+      clearTimeout(wait);
+    };
+  }, [look, wanted]);
+  const looking = long && within?.words !== wanted;
+  const hits = hitsFor(
+    query,
+    pages,
+    found,
+    Boolean(onAsk),
+    long && !looking ? (within?.found ?? []) : [],
+  );
   // The arrow keys move between the hits while the box keeps the focus.
   const current = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -192,14 +253,17 @@ function Palette({ pages, designs, onAsk, onClose }: QuickSearchProps & { onClos
               }}
             >
               {!hit.to && <AssistantMark size={20} />}
-              <span>{hit.label}</span>
+              <span>
+                {hit.label}
+                {hit.words && <em>{hit.words}</em>}
+              </span>
               <small>{hit.hint}</small>
             </button>
           ))}
         </div>
-        {!hits.length && (
+        {(looking || !hits.length) && (
           <p className="palette-none" role="status">
-            Nothing matches.
+            {looking ? "Looking inside the designs…" : "Nothing matches."}
           </p>
         )}
       </div>
