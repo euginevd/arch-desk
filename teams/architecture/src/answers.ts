@@ -1,0 +1,202 @@
+import { quoteIsIn } from "@arch-desk/checks";
+import {
+  type Answer,
+  AnswerSchema,
+  type Finding,
+  higher,
+  type Level,
+  Line,
+  type NewFinding,
+  Paragraph,
+  type Rule,
+  RuleIdSchema,
+} from "@arch-desk/schemas";
+import { z } from "zod";
+import { type Architect, ARCHITECTS } from "./team.ts";
+
+// The shape of each handoff, with the checks code makes before the next step sees it
+// (docs/architects.md 2.2). An agent that gets one wrong is told what's wrong and can fix it
+// inside its own limits.
+
+/** A finding with a name for the draft to point at, such as security-architect/1. */
+export interface RaisedFinding extends NewFinding {
+  ref: string;
+  /** The agent and its version. */
+  by: string;
+}
+
+/** One architect's answer, checked against the rules and the words it was given. */
+export function answerSchema(given: { rules: readonly Rule[]; text: string }): z.ZodType<Answer> {
+  const rules = new Map(given.rules.map((rule) => [rule.id, rule]));
+  return AnswerSchema.superRefine((answer, c) => {
+    answer.findings.forEach((finding, i) => {
+      const say = (path: string, message: string) => {
+        c.addIssue({ code: "custom", path: ["findings", i, path], message });
+      };
+      const rule = rules.get(finding.rule);
+      if (!rule) {
+        say("rule", `${finding.rule} isn't one of the rules you were given.`);
+      } else if (rule.strength === "must" && finding.level !== "high") {
+        say(
+          "level",
+          `${rule.id} is a must rule, so breaking it is high. If the design meets it, take the finding out.`,
+        );
+      }
+      if (finding.evidence.kind === "quoted" && !quoteIsIn(given.text, finding.evidence.quote)) {
+        say(
+          "evidence",
+          "These words aren't in what you were given. Copy one passage exactly, or mark it worked-out.",
+        );
+      }
+    });
+  });
+}
+
+/** The rules someone checks when the chief architect leaves one out. */
+const USUAL: Record<Rule["type"], Architect> = {
+  principle: "enterprise-architect",
+  standard: "domain-architect",
+  pattern: "solution-architect",
+};
+
+/** What the chief architect hands out: who checks which rules, and where to look. */
+export type Plan = { agent: Architect; rules: string[]; focus: string }[];
+
+export function planSchema(rules: readonly Rule[]) {
+  const known = new Set(rules.map((rule) => rule.id));
+  return z
+    .strictObject({
+      architects: z
+        .array(
+          z.strictObject({
+            agent: z.enum(ARCHITECTS),
+            rules: z.array(RuleIdSchema),
+            focus: Paragraph,
+          }),
+        )
+        .length(ARCHITECTS.length),
+    })
+    .superRefine(({ architects }, c) => {
+      const missing = ARCHITECTS.filter((name) => !architects.some((each) => each.agent === name));
+      if (missing.length) {
+        c.addIssue({
+          code: "custom",
+          path: ["architects"],
+          message: `Plan for each of the four once. Missing: ${missing.join(", ")}.`,
+        });
+      }
+      const unknown = architects.flatMap((each) => each.rules.filter((id) => !known.has(id)));
+      if (unknown.length) {
+        c.addIssue({
+          code: "custom",
+          path: ["architects"],
+          message: `There's no such rule: ${unknown.join(", ")}.`,
+        });
+      }
+    });
+}
+
+/**
+ * Makes sure nothing goes unchecked. The enterprise architect always has every principle and the
+ * solution architect every pattern, and a rule nobody was given goes to the one who usually has it.
+ */
+export function complete(
+  plan: z.infer<ReturnType<typeof planSchema>>,
+  rules: readonly Rule[],
+): Plan {
+  const given = new Set(plan.architects.flatMap((each) => each.rules));
+  return ARCHITECTS.map((agent) => {
+    const own = plan.architects.find((each) => each.agent === agent);
+    const has = new Set(own?.rules);
+    const checks = rules.filter(
+      ({ id, type }) =>
+        has.has(id) || (USUAL[type] === agent && (type !== "standard" || !given.has(id))),
+    );
+    return { agent, rules: checks.map((rule) => rule.id), focus: own?.focus ?? "" };
+  });
+}
+
+/** A finding of the version before, for the chief architect to look for in this one. */
+export type EarlierFinding = Pick<
+  Finding,
+  "id" | "title" | "rule" | "where" | "level" | "why" | "fix"
+>;
+
+/** The highest level among these findings. */
+export const highest = (findings: readonly { level: Level }[]): Level =>
+  findings.reduce<Level>((level, each) => higher(level, each.level), "low");
+
+/** How the chief architect joins the four answers. Code turns it into findings and a draft. */
+export function joinSchema(given: {
+  raised: readonly RaisedFinding[];
+  earlier: readonly EarlierFinding[];
+}) {
+  const levels = new Map(given.raised.map((each) => [each.ref, each]));
+  const ids = new Set(given.earlier.map((each) => each.id));
+  return z
+    .strictObject({
+      summary: Paragraph,
+      groups: z.array(
+        z.strictObject({
+          findings: z.array(z.string()).min(1),
+          title: Line,
+          where: Line,
+          why: Paragraph,
+          fix: Paragraph,
+          /** Needed for a medium finding: what lets the design be signed with it open. */
+          condition: z
+            .strictObject({ text: Paragraph, owner: Line, days: z.number().int().min(1).max(365) })
+            .nullable(),
+        }),
+      ),
+      disagreements: z.array(
+        z.strictObject({ findings: z.array(z.string()).min(1), text: Paragraph }),
+      ),
+      earlier: z.array(
+        z.strictObject({
+          id: z.string(),
+          now: z.enum(["fixed", "still-there"]),
+          /** The new finding that covers it, when an architect raised it again. */
+          sameAs: z.string().nullable(),
+          why: Paragraph,
+        }),
+      ),
+    })
+    .superRefine((join, c) => {
+      const say = (path: string, message: string) => {
+        c.addIssue({ code: "custom", path: [path], message });
+      };
+      const used = join.groups.flatMap((group) => group.findings);
+      const all = [
+        ...used,
+        ...join.disagreements.flatMap((each) => each.findings),
+        ...join.earlier.flatMap((each) => each.sameAs ?? []),
+      ];
+      const unknown = all.filter((ref) => !levels.has(ref));
+      if (unknown.length) say("groups", `There's no such finding: ${unknown.join(", ")}.`);
+      const left = [...levels.keys()].filter((ref) => !used.includes(ref));
+      if (left.length) say("groups", `Every finding goes in a group. Missing: ${left.join(", ")}.`);
+      const twice = used.filter((ref, i) => used.indexOf(ref) !== i);
+      if (twice.length) say("groups", `These are in two groups: ${twice.join(", ")}.`);
+      for (const group of join.groups) {
+        const own = group.findings.flatMap((ref) => levels.get(ref) ?? []);
+        if (highest(own) === "medium" && !group.condition)
+          say("groups", `"${group.title}" is medium, so it needs a condition.`);
+      }
+      const answered = join.earlier.map((each) => each.id);
+      const missed = [...ids].filter((id) => !answered.includes(id));
+      if (missed.length)
+        say("earlier", `Say what happened to each earlier finding: ${missed.join(", ")}.`);
+      if (answered.some((id) => !ids.has(id)) || new Set(answered).size !== answered.length)
+        say("earlier", "List each earlier finding once, and no others.");
+      const same = join.earlier.flatMap((each) => each.sameAs ?? []);
+      if (join.earlier.some((each) => each.now === "fixed" && each.sameAs !== null))
+        say("earlier", "A finding that's fixed isn't the same as one that's open now.");
+      if (new Set(same.map((ref) => groupOf(join.groups, ref))).size !== same.length)
+        say("earlier", "Two earlier findings can't be the same new one.");
+    });
+}
+export type Join = z.infer<ReturnType<typeof joinSchema>>;
+
+const groupOf = (groups: readonly { findings: string[] }[], ref: string) =>
+  groups.findIndex((group) => group.findings.includes(ref));
