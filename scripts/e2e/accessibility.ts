@@ -160,9 +160,9 @@ try {
     await keyboard(page, where);
   };
   await page.goto(WEB);
-  await page.getByRole("button", { name: "Try the demo as Casey" }).waitFor();
+  await page.getByRole("button", { name: "Try the demo" }).waitFor();
   await look("sign-in");
-  await page.getByRole("button", { name: "Try the demo as Casey" }).click();
+  await page.getByRole("button", { name: "Try the demo" }).click();
   await page.getByRole("navigation", { name: "Main" }).waitFor();
   for (const each of PAGES) {
     await page.goto(`${WEB}/#/${each}`);

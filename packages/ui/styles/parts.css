@@ -135,30 +135,6 @@
   padding: 0 28px;
 }
 
-.foot-id {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-}
-
-.foot-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.foot-brand b {
-  color: var(--bg);
-  font-size: 1.02rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-}
-
-.foot-co span {
-  white-space: nowrap;
-}
-
 .foot-nav {
   display: flex;
   flex-wrap: wrap;
@@ -279,7 +255,7 @@
 }
 
 .logo-words small {
-  color: var(--mut);
+  color: var(--ink-3);
   font-size: 12px;
   line-height: 1;
   white-space: nowrap;
@@ -1218,6 +1194,35 @@ textarea.input {
   background: var(--acc-tint);
   color: var(--acc-d);
   font-size: 0.7rem;
+}
+
+/* An agent's own icon: apps/web/src/components/AgentIcon.tsx. */
+.agent-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 30%;
+  background: var(--ink);
+  color: var(--acc-light);
+}
+
+.agent-icon svg {
+  width: 50%;
+  height: 50%;
+}
+
+.agent-icon.large {
+  width: 48px;
+  height: 48px;
+}
+
+/* Its team isn't switched on yet. */
+.agent-icon.coming {
+  border: 1px solid var(--acc-edge);
+  background: var(--bg);
+  color: var(--acc-d);
 }
 
 .meter {

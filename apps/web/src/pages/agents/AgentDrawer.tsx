@@ -1,4 +1,5 @@
-import { Avatar, Badge, Drawer, Notice } from "@arch-desk/ui";
+import { Badge, Drawer, Notice } from "@arch-desk/ui";
+import { AgentIcon } from "../../components/AgentIcon";
 import type { AgentDetails, Measured, Score } from "../../api";
 import { day } from "../../when";
 
@@ -64,11 +65,7 @@ function Scores({ score, version }: { score: Score; version: string }) {
 export function AgentDrawer({ agent, onClose }: { agent: AgentDetails; onClose: () => void }) {
   const versions = [{ version: agent.version, ...agent.released }, ...agent.earlier];
   return (
-    <Drawer
-      title={agent.title}
-      mark={<Avatar name={agent.title} shape="square" />}
-      onClose={onClose}
-    >
+    <Drawer title={agent.title} mark={<AgentIcon agent={agent.name} />} onClose={onClose}>
       <p>{agent.does}</p>
       <dl className="facts">
         <div>

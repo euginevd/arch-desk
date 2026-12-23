@@ -1,9 +1,9 @@
-import { Avatar, Button, ErrorNotice, Field, Footer, Input, Loading, Logo } from "@arch-desk/ui";
+import { Button, ErrorNotice, Field, Footer, Input, Loading, Logo } from "@arch-desk/ui";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { ArrowLeft, Building2, KeyRound } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { type Me, problem as inWords, type SessionApi, type TestAccount } from "../api";
-import { SignInHero } from "../components/SignInHero";
+import { OtherTeams, SignInHero } from "../components/SignInHero";
 import { PROJECT_URL } from "../local";
 import { passkeyProblem } from "../passkey-problem";
 import { keepPlace, leave } from "../work-login";
@@ -136,110 +136,105 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
       </header>
       <main className="signin-main" id="main" tabIndex={-1}>
         <SignInHero />
-        <section className="signin-shell" aria-labelledby={`${ids}-title`} aria-busy={checking}>
-          <div className="signin-card">
-            <h2 id={`${ids}-title`}>Sign in to arch-desk</h2>
-            {checking ? (
-              <Loading>Checking your sign-in…</Loading>
-            ) : (
-              <>
-                <p className="signin-sub">
-                  {workLogin
-                    ? "Use your organisation's sign-in, or a passkey."
-                    : "Your face, fingerprint or PIN. No password."}
-                </p>
-                {message && <ErrorNotice>{message}</ErrorNotice>}
-                {workButton}
-                {workButton && enrolling && (
-                  <p className="fine">
-                    With a work login, your roles come from your organisation, and any passkey you
-                    have here stops working. If you'd rather use a passkey, add one below.
-                  </p>
-                )}
-                {enrolling && token ? (
-                  <form
-                    className="signin-form"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      void signIn(
-                        "enrol",
-                        () => api.addPasskey(token, label.trim()),
-                        passkeyProblem,
-                      );
-                    }}
-                  >
-                    <p className="muted">
-                      Hi {enrolling.name.split(" ")[0]}. This link adds a passkey for arch-desk,
-                      once. Your device asks for your face, fingerprint or PIN.
+        <div>
+          <section className="signin-shell" aria-labelledby={`${ids}-title`} aria-busy={checking}>
+            <div className="signin-card">
+              <h2 id={`${ids}-title`}>Sign in</h2>
+              {checking ? (
+                <Loading>Checking your sign-in…</Loading>
+              ) : (
+                <>
+                  {message && <ErrorNotice>{message}</ErrorNotice>}
+                  {workButton}
+                  {workButton && enrolling && (
+                    <p className="fine">
+                      With a work login, your roles come from your organisation, and any passkey you
+                      have here stops working. If you'd rather use a passkey, add one below.
                     </p>
-                    <Field label="Name this passkey (optional)">
-                      <Input
-                        maxLength={60}
-                        placeholder="Work laptop"
-                        value={label}
-                        onChange={(event) => {
-                          setLabel(event.target.value);
-                        }}
-                      />
-                    </Field>
+                  )}
+                  {enrolling && token ? (
+                    <form
+                      className="signin-form"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void signIn(
+                          "enrol",
+                          () => api.addPasskey(token, label.trim()),
+                          passkeyProblem,
+                        );
+                      }}
+                    >
+                      <p className="muted">
+                        Hi {enrolling.name.split(" ")[0]}. This link adds a passkey for arch-desk,
+                        once. Your device asks for your face, fingerprint or PIN.
+                      </p>
+                      <Field label="Name this passkey (optional)">
+                        <Input
+                          maxLength={60}
+                          placeholder="Work laptop"
+                          value={label}
+                          onChange={(event) => {
+                            setLabel(event.target.value);
+                          }}
+                        />
+                      </Field>
+                      <Button
+                        wide
+                        type="submit"
+                        variant={workButton ? "secondary" : "primary"}
+                        disabled={busy !== null || !supported}
+                      >
+                        <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
+                        {busy === "enrol" ? "Waiting for your device…" : "Add a passkey"}
+                      </Button>
+                    </form>
+                  ) : (
                     <Button
                       wide
-                      type="submit"
                       variant={workButton ? "secondary" : "primary"}
                       disabled={busy !== null || !supported}
-                    >
-                      <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
-                      {busy === "enrol" ? "Waiting for your device…" : "Add a passkey"}
-                    </Button>
-                  </form>
-                ) : (
-                  <Button
-                    wide
-                    variant={workButton ? "secondary" : "primary"}
-                    disabled={busy !== null || !supported}
-                    onClick={() =>
-                      void signIn("passkey", () => api.passkeySignIn(), passkeyProblem)
-                    }
-                  >
-                    <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
-                    {busy === "passkey" ? "Waiting for your device…" : "Sign in with a passkey"}
-                  </Button>
-                )}
-                {!supported && !workButton && (
-                  <ErrorNotice>
-                    This browser can't use passkeys. Open arch-desk in a current Chrome, Edge,
-                    Safari or Firefox.
-                  </ErrorNotice>
-                )}
-                {demoUser && !token && (
-                  <>
-                    <p className="or">or</p>
-                    <Button
-                      wide
-                      variant="secondary"
-                      disabled={busy !== null}
                       onClick={() =>
-                        void signIn(demoUser.key, () => api.testSignIn(demoUser.key), inWords)
+                        void signIn("passkey", () => api.passkeySignIn(), passkeyProblem)
                       }
                     >
-                      <Avatar name={demoUser.name} />
-                      {busy === demoUser.key
-                        ? "Signing in…"
-                        : `Try the demo as ${demoUser.name.split(" ")[0] ?? demoUser.name}`}
+                      <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
+                      {busy === "passkey" ? "Waiting for your device…" : "Sign in with a passkey"}
                     </Button>
-                  </>
-                )}
-                {!token && !demoUser && (
-                  <p className="fine">
-                    {workButton
-                      ? "New here? Use your work login. It works once someone gives you a role in your organisation's directory."
-                      : "New here? An administrator adds you and sends you a link. For a new device, add its passkey from a device that's already signed in."}
-                  </p>
-                )}
-              </>
-            )}
-          </div>
-        </section>
+                  )}
+                  {!supported && !workButton && (
+                    <ErrorNotice>
+                      This browser can't use passkeys. Open arch-desk in a current Chrome, Edge,
+                      Safari or Firefox.
+                    </ErrorNotice>
+                  )}
+                  {demoUser && !token && (
+                    <>
+                      <p className="or">or</p>
+                      <Button
+                        wide
+                        variant="secondary"
+                        disabled={busy !== null}
+                        onClick={() =>
+                          void signIn(demoUser.key, () => api.testSignIn(demoUser.key), inWords)
+                        }
+                      >
+                        {busy === demoUser.key ? "Signing in…" : "Try the demo"}
+                      </Button>
+                    </>
+                  )}
+                  {!token && !demoUser && (
+                    <p className="fine">
+                      {workButton
+                        ? "New here? Use your work login. It works once someone gives you a role in your organisation's directory."
+                        : "New here? An administrator adds you and sends you a link. For a new device, add its passkey from a device that's already signed in."}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          </section>
+          {!token && <OtherTeams />}
+        </div>
       </main>
       <Footer top={false} />
     </div>

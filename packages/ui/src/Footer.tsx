@@ -1,5 +1,4 @@
 import { ArrowUp } from "lucide-react";
-import { LogoTile } from "./Logo";
 
 const SITE = "https://arcvault.com.au";
 const LINKEDIN =
@@ -17,7 +16,7 @@ function Round({ href, name, path }: { href: string; name: string; path: string 
   );
 }
 
-/** One dark row, as on arcvault.com.au: who makes arch-desk, and where to find them. */
+/** One dark row: who makes arch-desk, and where to find them. */
 export function Footer({
   top = true,
 }: {
@@ -26,16 +25,7 @@ export function Footer({
   return (
     <footer className="foot">
       <div className="foot-in">
-        <span className="foot-id">
-          <span className="foot-brand">
-            <LogoTile size={26} />
-            <b>arch-desk</b>
-          </span>
-          <span className="foot-co">
-            © {new Date().getFullYear()} ArcVault AI Pty Ltd · <span>ABN 11 696 486 987</span> ·
-            Australia
-          </span>
-        </span>
+        <span>© {new Date().getFullYear()} ArcVault</span>
         <nav className="foot-nav" aria-label="Footer">
           <a href={`${SITE}/privacy/`}>Privacy</a>
           <a href={`${SITE}/terms/`}>Terms</a>

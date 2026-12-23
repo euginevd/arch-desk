@@ -504,244 +504,100 @@
 }
 
 .signin-hero h1 {
-  font-size: clamp(36px, min(4vw, 6.6vh), 54px);
+  font-size: clamp(38px, min(4.4vw, 7vh), 60px);
   line-height: 1.06;
   animation: page-in 0.7s var(--ease) both;
 }
 
-.signin-hero h1 span {
-  display: block;
-}
-
 .signin-lede {
   max-width: 480px;
-  margin-top: 16px;
+  margin-top: 14px;
   color: var(--ink-2);
-  font-size: 17px;
+  font-size: 19px;
   line-height: 1.6;
   animation: page-in 0.7s 0.1s var(--ease) both;
 }
 
-/* The sample review: a card on two faint ones. */
-.scene {
+/* The team's agents: the lead in the middle, the others around it. */
+.team-scene {
   position: relative;
   max-width: 560px;
-  margin-top: clamp(14px, 3.2vh, 32px);
-  padding: 24px 6% 0 0;
+  height: clamp(300px, 34vh, 400px);
+  margin-top: clamp(20px, 5vh, 56px);
   animation: page-in 0.7s 0.2s var(--ease) both;
 }
 
-.scene-back,
-.scene-front {
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--bg);
-}
-
-.scene-back {
+.team-scene > svg {
   position: absolute;
-  top: 12px;
-  right: 6%;
-  left: 0;
-  height: 60px;
-  opacity: 0.8;
-  transform: scale(0.95);
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
-.scene-back.two {
-  top: 0;
-  opacity: 0.5;
-  transform: scale(0.9);
+.team-scene > svg path {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke: var(--acc-edge);
+  stroke-width: 2.5;
+  stroke-dasharray: 1 9;
+  stroke-linecap: round;
+  animation: flow 1.6s linear infinite;
 }
 
-.scene-front {
-  position: relative;
-  padding: 16px 18px;
-  background: linear-gradient(170deg, var(--bg) 50%, var(--acc-tint) 150%);
-  box-shadow: var(--shadow);
-}
-
-.scene-chip {
-  position: absolute;
-  top: 2px;
-  right: 0;
-  z-index: 2;
-  padding: 7px 12px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--bg);
-  box-shadow: var(--lift);
-  font-size: 12.5px;
-}
-
-.scene-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.scene-id {
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-}
-
-.scene-title {
-  margin-top: 3px;
-  font-weight: 500;
-}
-
-.scene-count,
-.signin-figure {
-  font-family: var(--font-head);
-  line-height: 1;
-}
-
-.scene-count {
-  font-size: 26px;
-}
-
-.scene-count small,
-.signin-figure small {
-  color: var(--ink-3);
-  font-family: var(--font-body);
-  font-size: 13px;
-}
-
-.scene-draft {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  margin-top: 12px;
-  padding: 11px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-inner);
-  background: var(--bg);
-}
-
-.scene-words {
-  flex: 1;
-  min-width: 0;
-  animation: fade-in 0.4s var(--ease);
-}
-
-.scene-words b,
-.scene-words small {
-  display: block;
-  line-height: 1.35;
-}
-
-.scene-words b {
-  font-size: 13.5px;
-  font-weight: 500;
-}
-
-.scene-words small {
-  color: var(--ink-3);
-  font-size: 12px;
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
+@keyframes flow {
+  to {
+    stroke-dashoffset: 20;
   }
 }
 
-.scene-pill,
-.scene-sources span {
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  font-size: 12px;
-}
-
-.scene-pill {
-  background: var(--soft);
-  color: var(--ink-2);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.scene-pill.warn {
-  background: var(--warn-tint);
-  color: var(--warn);
-}
-
-.scene-pill.good {
-  background: var(--good-tint);
-  color: var(--good);
-}
-
-.scene-sources {
-  display: flex;
-  gap: 6px;
-  margin-top: 10px;
-}
-
-.scene-sources span {
-  background: var(--acc-tint);
-  color: var(--acc-d);
-  opacity: 0;
-  transition: opacity 0.35s var(--ease);
-}
-
-.scene-sources.on span {
-  opacity: 1;
-}
-
-.scene-sources.on span:nth-child(2) {
-  transition-delay: 0.35s;
-}
-
-.scene-sources.on span:nth-child(3) {
-  transition-delay: 0.7s;
-}
-
-.scene-signed {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  color: var(--ink-2);
-  font-size: 12.5px;
-  opacity: 0;
-  transition: opacity 0.35s;
-}
-
-.scene-signed.on {
-  opacity: 1;
-}
-
-.scene-signed .avatar,
-.signin-card .button .avatar {
-  width: 24px;
-  height: 24px;
-  font-size: 10px;
-}
-
-/* Three points in a divided row. */
-.signin-points {
+.team-scene li {
+  position: absolute;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  max-width: 560px;
-  margin-top: clamp(16px, 3vh, 30px);
-  padding-top: clamp(14px, 2.4vh, 22px);
-  border-top: 1px solid var(--line-3);
+  justify-items: center;
+  gap: 10px;
+  width: 120px;
+  margin-left: -60px;
   color: var(--ink-2);
-  font-size: 13px;
-  animation: page-in 0.7s 0.3s var(--ease) both;
+  font-size: var(--text-control);
 }
 
-.signin-points li + li {
-  padding-left: 22px;
-  border-left: 1px solid var(--line-3);
-}
-
-.signin-figure {
-  display: block;
-  margin-bottom: 6px;
+/* The lead, then the four corners. Each tile's middle is where its line ends. */
+.team-scene li:nth-child(1) {
+  top: calc(44.4% - 52px);
+  left: 50%;
   color: var(--ink);
-  font-size: clamp(28px, 3.8vh, 36px);
+  font-weight: 500;
+}
+
+.team-scene li:nth-child(2) {
+  top: calc(17.2% - 38px);
+  left: 13.6%;
+}
+
+.team-scene li:nth-child(3) {
+  top: calc(17.2% - 38px);
+  left: 86.4%;
+}
+
+.team-scene li:nth-child(4) {
+  top: calc(74.4% - 38px);
+  left: 13.6%;
+}
+
+.team-scene li:nth-child(5) {
+  top: calc(74.4% - 38px);
+  left: 86.4%;
+}
+
+.team-scene .agent-icon {
+  width: 76px;
+  height: 76px;
+  box-shadow: var(--shadow);
+}
+
+.team-scene li:first-child .agent-icon {
+  width: 104px;
+  height: 104px;
 }
 
 /* The card, in a glass ring. */
@@ -752,6 +608,39 @@
   background: color-mix(in srgb, var(--bg) 45%, transparent);
   box-shadow: var(--shadow);
   animation: page-in 0.7s 0.25s var(--ease) both;
+}
+
+/* The other two teams, under the card. */
+.other-teams {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  animation: page-in 0.7s 0.35s var(--ease) both;
+}
+
+.other-teams a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px 9px 9px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  font-size: var(--text-control);
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+
+.other-teams small {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.other-teams a:hover {
+  border-color: var(--acc-edge);
 }
 
 .signin-card {
@@ -766,13 +655,9 @@
 }
 
 .signin-card h2 {
+  margin-bottom: 8px;
   font: 400 34px / 1.05 var(--font-head);
   letter-spacing: -0.02em;
-}
-
-.signin-sub {
-  margin: -4px 0 8px;
-  color: var(--ink-2);
 }
 
 .signin-card .button.wide {
@@ -838,8 +723,7 @@
     margin-inline: auto;
   }
 
-  .signin-hero .scene,
-  .signin-hero .signin-points {
+  .team-scene {
     display: none;
   }
 }

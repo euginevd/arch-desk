@@ -288,7 +288,7 @@ cp .env.example .env
 npm start
 ```
 
-Open http://localhost:5173 and press **Try the demo as Casey**. Casey is the demo user, with every role, so there's no password and every page is there to try. The project page is on http://localhost:5172. There's nothing to fill in: arch-desk makes its own keys on the first start.
+Open http://localhost:5173 and press **Try the demo**. You're Casey, the demo user, with every role, so there's no password and every page is there to try. The project page is on http://localhost:5172. There's nothing to fill in: arch-desk makes its own keys on the first start.
 
 `npm start` builds from source. Once the container images are published, `docker compose up --detach --wait` does the same without Node ([Start](docs/start.md)). There are guides for [backups](docs/backups.md), [releases](docs/releases.md) and [monitoring](docs/monitoring.md) too.
 

@@ -1,125 +1,93 @@
-import { AssistantMark, Avatar } from "@arch-desk/ui";
-import { useEffect, useState } from "react";
+import { href, useRoute } from "../route";
+import { AgentIcon } from "./AgentIcon";
 
-// The left of the sign-in page. The card is a sample review going round: the architects read the
-// design, their evidence shows, a draft waits for a person, and the person signs. It's decoration,
-// so screen readers skip it, and with reduced motion it stays on the signed frame.
-const FRAMES = [
-  {
-    title: "Five architects are reading it",
-    detail: "Diagram, data and systems",
-    pill: "Checking",
-    tone: "",
+// The left of the sign-in page: one sign-in for everybody, and the team whose page you're opening.
+// A new team is one more entry here. The lead comes first, and sits in the middle. A preview is a team
+// whose agents aren't connected yet, so its pages show sample data.
+const TEAMS = {
+  architecture: {
+    name: "Architecture Team",
+    page: "home",
+    preview: false,
+    line: "Pick up where your reviews left off.",
+    agents: [
+      ["chief-architect", "Chief"],
+      ["enterprise-architect", "Enterprise"],
+      ["domain-architect", "Domain"],
+      ["solution-architect", "Solution"],
+      ["security-architect", "Security"],
+    ],
   },
-  {
-    title: "Five architects are reading it",
-    detail: "Diagram, data and systems",
-    pill: "Checking",
-    tone: "",
+  assurance: {
+    name: "Assurance Team",
+    page: "testing",
+    preview: true,
+    line: "Pick up where your tests left off.",
+    agents: [
+      ["lead-analyst", "Lead"],
+      ["test-analyst", "Test"],
+      ["remediation-analyst", "Remediation"],
+      ["compliance-analyst", "Compliance"],
+      ["risk-analyst", "Risk"],
+    ],
   },
-  {
-    title: "Approve with 1 condition",
-    detail: "The photo store needs an owner",
-    pill: "Your call",
-    tone: "warn",
+  portfolio: {
+    name: "Portfolio Team",
+    page: "portfolio",
+    preview: true,
+    line: "Pick up where your plans left off.",
+    agents: [
+      ["lead-planner", "Lead"],
+      ["application-planner", "Application"],
+      ["technology-planner", "Technology"],
+      ["cost-planner", "Cost"],
+      ["roadmap-planner", "Roadmap"],
+    ],
   },
-  {
-    title: "Approve with 1 condition",
-    detail: "The photo store needs an owner",
-    pill: "Signed",
-    tone: "good",
-  },
-] as const;
-const LAST = FRAMES.length - 1;
-const FRAME_MS = 2400;
+} as const;
 
-const POINTS = [
-  { figure: "5", unit: "architects", text: "Check every design" },
-  { figure: "100", unit: "%", text: "Findings show evidence" },
-  { figure: "1", unit: "person", text: "Signs each decision" },
-];
-
-function still(): boolean {
-  return (
-    typeof window.matchMedia !== "function" ||
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
-function SampleReview() {
-  const [at, setAt] = useState(() => (still() ? LAST : 0));
-  useEffect(() => {
-    if (still()) return;
-    const loop = window.setInterval(() => {
-      setAt((now) => (now + 1) % FRAMES.length);
-    }, FRAME_MS);
-    return () => {
-      window.clearInterval(loop);
-    };
-  }, []);
-  const frame = FRAMES[at] ?? FRAMES[3];
-
-  return (
-    <div className="scene" aria-hidden="true">
-      <span className="scene-chip">Sample design</span>
-      <div className="scene-back two" />
-      <div className="scene-back" />
-      <div className="scene-front">
-        <div className="scene-head">
-          <div>
-            <p className="scene-id">Claims team · Version 1</p>
-            <p className="scene-title">Claim photo reader</p>
-          </div>
-          <span className="scene-count">
-            2 <small>findings</small>
-          </span>
-        </div>
-        <div className="scene-draft">
-          <AssistantMark size={26} />
-          <span key={frame.title} className="scene-words">
-            <b>{frame.title}</b>
-            <small>{frame.detail}</small>
-          </span>
-          <span className={`scene-pill ${frame.tone}`}>{frame.pill}</span>
-        </div>
-        <div className={at >= 1 ? "scene-sources on" : "scene-sources"}>
-          <span>The rule</span>
-          <span>The quote</span>
-          <span>The fix</span>
-        </div>
-        <p className={at === LAST ? "scene-signed on" : "scene-signed"}>
-          <Avatar name="Alex Reid" />
-          Signed by Alex Reid, named architect
-        </p>
-      </div>
-    </div>
-  );
+/** The page someone's opening says which team. Home and the shared pages show Architecture. */
+export function teamFor(page: string) {
+  return Object.values(TEAMS).find((team) => team.page === page) ?? TEAMS.architecture;
 }
 
 export function SignInHero() {
+  const team = teamFor(useRoute().page);
   return (
-    <section className="signin-hero">
-      <h1>
-        Agents check the design.{" "}
-        <span>
-          <em>You</em> make the call.
-        </span>
-      </h1>
-      <p className="signin-lede">
-        AI architects read each design against your organisation's own rules. The draft comes to
-        you, with the rule and the evidence behind every finding.
-      </p>
-      <SampleReview />
-      <ul className="signin-points">
-        {POINTS.map(({ figure, unit, text }) => (
-          <li key={text}>
-            <span className="signin-figure">
-              {figure} <small>{unit}</small>
-            </span>
-            {text}
-          </li>
-        ))}
-      </ul>
+    <section className="signin-hero" key={team.page}>
+      <h1>{team.name}</h1>
+      <p className="signin-lede">{team.line}</p>
+      <div className="team-scene">
+        <svg viewBox="0 0 560 360" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M280 160C200 160 170 62 76 62M280 160C360 160 390 62 484 62M280 160C200 160 170 268 76 268M280 160C360 160 390 268 484 268" />
+        </svg>
+        <ul aria-label="The team's agents">
+          {team.agents.map(([agent, name]) => (
+            <li key={agent}>
+              <AgentIcon agent={agent} />
+              {name}
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
+  );
+}
+
+/** Under the card: the other teams. One sign-in opens all of them, so this only changes the page. */
+export function OtherTeams() {
+  const open = teamFor(useRoute().page);
+  return (
+    <nav className="other-teams" aria-label="Other teams">
+      {Object.values(TEAMS)
+        .filter((team) => team !== open)
+        .map((team) => (
+          <a key={team.page} href={href(team.page)}>
+            <AgentIcon agent={team.agents[0][0]} />
+            <span>{team.name}</span>
+            {team.preview && <small>Preview</small>}
+          </a>
+        ))}
+    </nav>
   );
 }

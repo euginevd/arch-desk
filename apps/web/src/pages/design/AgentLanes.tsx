@@ -1,4 +1,5 @@
-import { Avatar, Badge, Panel, StatusBadge } from "@arch-desk/ui";
+import { Badge, Panel, StatusBadge } from "@arch-desk/ui";
+import { AgentIcon } from "../../components/AgentIcon";
 import type { DesignFinding, ReviewAgent, ReviewedDesign } from "../../api";
 
 const LEVEL = { high: "High", medium: "Medium", low: "Low" };
@@ -43,7 +44,7 @@ function AgentCard({
     <Panel as="article" className={`agent agent-${status}`} label={label}>
       <h3 title={ref ?? undefined}>
         {/* Two of them would be SA, so the security architect is SE. */}
-        <Avatar name={agent.name === "security-architect" ? "S E" : label} shape="square" />
+        <AgentIcon agent={agent.name} />
         {label}
       </h3>
       <p>{says}</p>

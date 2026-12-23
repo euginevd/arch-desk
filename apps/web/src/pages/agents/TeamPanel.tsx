@@ -1,4 +1,5 @@
-import { Avatar, Badge, Panel } from "@arch-desk/ui";
+import { Badge, Panel } from "@arch-desk/ui";
+import { AgentIcon } from "../../components/AgentIcon";
 import type { AgentDetails, AgentTeam } from "../../api";
 import { href } from "../../route";
 
@@ -21,7 +22,7 @@ function ScoreLine({ score }: Pick<AgentDetails, "score">) {
 const Row = ({ agent }: { agent: AgentDetails }) => (
   <li>
     <a className="agent-link" href={href("agents", agent.name)}>
-      <Avatar name={agent.title} shape="square" />
+      <AgentIcon agent={agent.name} />
       <span className="agent-what">
         <b>{agent.title}</b>
         <small>{agent.does}</small>

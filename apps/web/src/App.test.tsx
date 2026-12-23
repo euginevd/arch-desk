@@ -96,8 +96,8 @@ afterEach(() => {
 describe("signing in", () => {
   it("offers a passkey first, then the demo user", async () => {
     render(<App />);
-    expect(await screen.findByRole("heading", { name: "Sign in to arch-desk" })).toBeVisible();
-    const demo = await screen.findByRole("button", { name: "Try the demo as Casey" });
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
+    const demo = await screen.findByRole("button", { name: "Try the demo" });
     const passkey = screen.getByRole("button", { name: "Sign in with a passkey" });
     expect(passkey).toBeEnabled();
     expect(passkey.compareDocumentPosition(demo)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -112,14 +112,14 @@ describe("signing in", () => {
   it("signs the demo user in with one click", async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Try the demo as Casey" }));
+    await user.click(await screen.findByRole("button", { name: "Try the demo" }));
     expect(await screen.findByRole("navigation", { name: "Main" })).toBeVisible();
   });
 
   it("shows the server's reason when a demo sign-in fails", async () => {
     const user = userEvent.setup();
     render(<App />);
-    const button = await screen.findByRole("button", { name: "Try the demo as Casey" });
+    const button = await screen.findByRole("button", { name: "Try the demo" });
     demoGone = true;
     await user.click(button);
     expect(await screen.findByRole("alert")).toHaveTextContent("That demo account doesn't exist.");
@@ -159,7 +159,7 @@ describe("signing in", () => {
     session = null;
     await userEvent.setup().click(screen.getByRole("link", { name: "Settings" }));
     window.location.hash = "#/settings/people";
-    expect(await screen.findByRole("heading", { name: "Sign in to arch-desk" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
   });
 });
 
