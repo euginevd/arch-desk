@@ -645,6 +645,39 @@
     height: 34px;
   }
 
+  .ag-person.decides .person-icon {
+    grid-row: span 3;
+  }
+
+  .ag-person > :not(.person-icon) {
+    grid-column: 2;
+  }
+
+  .ag-four {
+    margin-top: 12px;
+  }
+
+  .table.stacks.ag-scores tbody td[data-label] {
+    padding-left: 62%;
+  }
+
+  .table.stacks.ag-scores td[data-label]::before {
+    width: 59%;
+  }
+
+  .ag-scores .meter {
+    display: none;
+  }
+
+  .ag-desk {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ag-desk .ag-node {
+    width: 100%;
+  }
+
   .ag-person b {
     margin: 0;
   }

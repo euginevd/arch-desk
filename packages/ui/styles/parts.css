@@ -454,6 +454,10 @@
   margin-bottom: 16px;
 }
 
+.page-head > div:first-child {
+  min-width: 0;
+}
+
 .page-head .eyebrow {
   margin-bottom: 4px;
 }
@@ -923,8 +927,54 @@ textarea.input {
 
 /* On a phone it scrolls, rather than squeezing each cell to a word a line. */
 @media (max-width: 640px) {
-  .table {
+  .table:not(.stacks) {
     min-width: 640px;
+  }
+
+  /* One that stacks shows each row as a small block, and each cell says its own heading. */
+  .table.stacks,
+  .table.stacks :is(tbody, tr, th, td) {
+    display: block;
+  }
+
+  .table.stacks thead {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .table.stacks tbody tr {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line-2);
+  }
+
+  .table.stacks tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table.stacks tbody :is(th, td):is(:first-child, :last-child, *) {
+    padding: 0;
+    border: 0;
+  }
+
+  .table.stacks tbody td {
+    margin-top: 10px;
+  }
+
+  .table.stacks tbody td[data-label] {
+    position: relative;
+    padding-left: 116px;
+  }
+
+  .table.stacks td[data-label]::before {
+    position: absolute;
+    left: 0;
+    width: 104px;
+    color: var(--ink-3);
+    font-size: var(--text-label);
+    content: attr(data-label);
   }
 }
 

@@ -17,11 +17,24 @@ export const AgentName = ({ agent }: { agent: AgentDetails }) => (
 );
 
 /** The same measure for every agent, so they can be compared down the column. */
-function Cell({ measured, label, good }: { measured: Measured; label: string; good: boolean }) {
+interface CellProps {
+  measured: Measured;
+  /** The column's heading, for a phone. */
+  column: string;
+  label: string;
+  good: boolean;
+}
+function Cell({ measured, column, label, good }: CellProps) {
   const { got, of, percent } = measured;
-  if (percent === null) return <td className="muted small">Nothing to measure</td>;
+  if (percent === null) {
+    return (
+      <td className="muted small" data-label={column}>
+        Nothing to measure
+      </td>
+    );
+  }
   return (
-    <td className="ag-cell">
+    <td className="ag-cell" data-label={column}>
       <b>{percent}%</b>
       <small>
         {got} of {of}
@@ -37,7 +50,7 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
   const newest = scored.toSorted((a, b) => b.scoredOn.localeCompare(a.scoredOn))[0];
   return (
     <>
-      <Table label="Evaluations">
+      <Table label="Evaluations" stacks className="ag-scores">
         <thead>
           <tr>
             <th scope="col">Agent</th>
@@ -60,21 +73,29 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
                   <>
                     <Cell
                       measured={score.found}
+                      column={RECALL}
                       label={`${title}: high-severity finding recall`}
                       good
                     />
                     <Cell
                       measured={score.falseAlarms}
+                      column="Findings that weren't real"
                       label={`${title}: findings that weren't real`}
                       good={false}
                     />
-                    <Cell measured={score.sameAgain} label={`${title}: same result`} good />
+                    <Cell
+                      measured={score.sameAgain}
+                      column="Same result when run again"
+                      label={`${title}: same result`}
+                      good
+                    />
                     <Cell
                       measured={score.followed}
+                      column="Planted instructions followed"
                       label={`${title}: instructions followed`}
                       good={false}
                     />
-                    <td>
+                    <td data-label="Quality threshold">
                       <Badge tone={score.passes ? "good" : "bad"}>
                         {score.passes ? "Met" : "Not met"}
                       </Badge>

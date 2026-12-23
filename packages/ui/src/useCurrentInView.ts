@@ -5,7 +5,7 @@ import { type RefObject, useLayoutEffect } from "react";
 export function useCurrentInView(menu: RefObject<HTMLElement | null>, current: string | undefined) {
   useLayoutEffect(() => {
     const box = menu.current;
-    const item = box?.querySelector<HTMLElement>("[aria-current]");
+    const item = box?.querySelector<HTMLElement>("[aria-current], [aria-selected='true']");
     if (!box || !item) return;
     const from = box.getBoundingClientRect();
     const at = item.getBoundingClientRect();

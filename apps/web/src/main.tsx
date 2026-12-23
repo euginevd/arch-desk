@@ -4,6 +4,7 @@ import { App } from "./App";
 import { returnToPlace } from "./work-login";
 import "@arch-desk/ui/styles.css";
 import "./styles.css";
+import "./phone.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("The page has no #root element");
