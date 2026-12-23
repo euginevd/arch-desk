@@ -124,7 +124,7 @@ const cases: {
           result: "approve",
           signature,
           findings: [fixed],
-          openPoints: [{ kind: "gap", text: "The security architect failed." }],
+          openPoints: [{ kind: "gap", text: "The security reviewer failed." }],
         },
         /gap/,
       ],

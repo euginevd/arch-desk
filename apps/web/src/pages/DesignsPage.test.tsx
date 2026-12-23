@@ -11,7 +11,7 @@ const stopped = aDesign({
   id: "D-0005",
   name: "Branch visit notes",
   review: { id: "R-0005", status: "stopped" },
-  stuck: { kind: "stopped", reason: "The solution architect failed twice." },
+  stuck: { kind: "stopped", reason: "The solution reviewer failed twice." },
 });
 
 function open(me: Me, designs: DesignSummary[], over = {}) {
@@ -43,8 +43,8 @@ describe("the reviews", () => {
     expect(toSign).toHaveTextContent("Two to weigh");
     expect(toSign).toHaveTextContent("4 days left");
     expect(stuck).toHaveTextContent("StoppedBranch visit notes");
-    expect(stuck).toHaveTextContent("The solution architect failed twice.");
-    expect(live).toHaveTextContent("AI architects1 day here");
+    expect(stuck).toHaveTextContent("The solution reviewer failed twice.");
+    expect(live).toHaveTextContent("AI reviewers1 day here");
     expect(intake).toHaveTextContent("Intake sent it back. Add a diagram.");
     expect(done).toHaveTextContent("20 Dec 2026");
   });
@@ -53,7 +53,7 @@ describe("the reviews", () => {
     const { user } = open(ALEX, [aDesign(), running, noDiagram, signed]);
     for (const [name, to] of [
       ["Waiting on you1", "D-0001"],
-      ["With the AI architects1", "D-0002"],
+      ["With the AI reviewers1", "D-0002"],
       ["Back with teams1", "D-0003"],
       ["Signed1", "D-0004"],
     ] as const) {

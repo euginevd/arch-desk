@@ -90,7 +90,7 @@ export function TeamMap({ agents, open, picked }: TeamMapProps) {
   const crews = (Object.keys(TEAMS) as (keyof typeof TEAMS)[]).flatMap((id) => {
     const names: readonly string[] = TEAMS[id].agents.map(([name]) => name);
     const own = agents.filter((agent) => names.includes(agent.name));
-    const lead = own.find((agent) => agent.name === names[0]);
+    const lead = own.find((agent) => agent.name === TEAMS[id].lead);
     const from: From = ["Project team", "Asks for it"];
     const picture = CREWS[id] ?? { title: TEAMS[id].name, from };
     return lead ? [{ id, ...picture, lead, others: own.filter((each) => each !== lead) }] : [];

@@ -14,12 +14,12 @@ import { decisionPackUrl, decisionThreatModelUrl, type DecisionsApi, type Trail 
 import { href } from "../../route";
 import { useLoaded } from "../../use-loaded";
 import { day, when } from "../../when";
-import { agentLabel } from "../design/words";
+import { agentLabel, agentWords } from "../design/words";
 import { count, DaysLeft, ResultBadge, STATUS } from "./words";
 
-const by = (ref: string) => `By the ${(ref.split("@")[0] ?? ref).replaceAll("-", " ")}`;
+const by = (ref: string) => `By the ${agentWords(ref)}`;
 
-/** "security-architect@1.1.0" as "Security architect 1.1.0". */
+/** "security-architect@1.1.0" as "Security reviewer 1.1.0". */
 const agentAt = (ref: string) => `${agentLabel(ref)} ${ref.split("@")[1] ?? ""}`.trim();
 
 /** What happened to it, oldest first. */

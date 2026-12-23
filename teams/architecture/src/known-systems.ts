@@ -1,7 +1,7 @@
 import type { Agent } from "@arch-desk/engine";
 import type { System } from "@arch-desk/schemas";
 
-// When Portfolio Team is on, the enterprise architect also gets the organisation's list of systems,
+// When Portfolio Team is on, the enterprise reviewer also gets the organisation's list of systems,
 // so a design that does the same job as one of them is caught (docs/planners.md 5). With the team
 // off nothing here is used, and the agent gets exactly the words and parts it was scored on.
 //

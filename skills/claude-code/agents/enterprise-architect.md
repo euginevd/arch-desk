@@ -1,6 +1,6 @@
 ---
 name: enterprise-architect
-description: The enterprise architect in an arch-desk review
+description: The enterprise reviewer in an arch-desk review
   (enterprise-architect@1.1.0). Only the review-design skill starts it, with an
   input file from the arch-desk command.
 tools: Read, Write

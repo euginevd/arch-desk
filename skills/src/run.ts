@@ -26,7 +26,7 @@ import {
   textFor,
   toAnswer,
 } from "@arch-desk/architecture";
-import type { Finding, Rule } from "@arch-desk/schemas";
+import { agentWords, type Finding, type Rule } from "@arch-desk/schemas";
 import { z } from "zod";
 import { houseRules } from "./agent-text.ts";
 import { ANSWER_FILE, INPUT_FILE, RUN_PREFIX } from "./hand-out-names.ts";
@@ -87,7 +87,6 @@ export type Now =
 
 const agentFor = (step: Step): Agent =>
   architect(step === "plan" || step === "join" ? CHIEF : step);
-const spoken = (name: string) => name.replace("-", " ");
 
 export class Run {
   readonly folder: string;
@@ -244,7 +243,7 @@ export class Run {
       } else if (state?.status === "failed") {
         const doing = { plan: " while planning the review", join: " while writing the draft" };
         gaps.push(
-          `The ${spoken(agent)} failed twice${step === "plan" || step === "join" ? doing[step] : ""}.\n${state.problem ?? ""}`,
+          `The ${agentWords(agent)} failed twice${step === "plan" || step === "join" ? doing[step] : ""}.\n${state.problem ?? ""}`,
         );
       }
     }

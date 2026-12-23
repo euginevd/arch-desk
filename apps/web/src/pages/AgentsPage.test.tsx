@@ -24,7 +24,7 @@ const row = async (name: RegExp) =>
 describe("Agents", () => {
   it("shows the built agents with the first one open, and nothing for a team that isn't built", async () => {
     open();
-    expect(await aside("Chief architect")).toHaveTextContent("95%of serious problems found");
+    expect(await aside("Chief reviewer")).toHaveTextContent("95%of serious problems found");
     expect(screen.queryByText(/Portfolio|Assurance/)).toBeNull();
   });
 
@@ -46,9 +46,9 @@ describe("Agents", () => {
 
   it("opens one agent: what fell, every measure, its limits, and why each version was released", async () => {
     const { user } = open("agents/chief-architect");
-    expect(await aside("Chief architect")).toHaveTextContent("Scored as version 1.0.9.");
-    await user.click(screen.getByRole("link", { name: /^Domain architect/ }));
-    const panel = await aside("Domain architect");
+    expect(await aside("Chief reviewer")).toHaveTextContent("Scored as version 1.0.9.");
+    await user.click(screen.getByRole("link", { name: /^Domain reviewer/ }));
+    const panel = await aside("Domain reviewer");
     expect(panel).toHaveTextContent("Serious problems found: 85%, down from 95%.");
     expect(panel).toHaveTextContent("it needs at least 9 in 10");
     expect(panel).toHaveTextContent("85%, 17 of 20 that were there");
@@ -65,18 +65,18 @@ describe("Agents", () => {
 
   it("makes up no score for an agent that has none", async () => {
     open("agents/security-architect");
-    const panel = await aside("Security architect");
+    const panel = await aside("Security reviewer");
     expect(panel).toHaveTextContent("Not scored yet on A model.");
     expect(panel).not.toHaveTextContent("%");
   });
 
   it("compares every agent's scores", async () => {
     open("agents/scores");
-    expect(await row(/^Chief architect/)).toHaveTextContent("Passes");
-    const domain = await row(/^Domain architect/);
+    expect(await row(/^Chief reviewer/)).toHaveTextContent("Passes");
+    const domain = await row(/^Domain reviewer/);
     expect(domain).toHaveTextContent("85%17 of 20");
     expect(domain).toHaveTextContent("Misses itScored as version 1.0.9Fell since 1.0.0");
-    expect(await row(/^Security architect/)).toHaveTextContent("Not scored yet on A model.");
+    expect(await row(/^Security reviewer/)).toHaveTextContent("Not scored yet on A model.");
   });
 
   it("says why the desk assistant has no score", async () => {
@@ -90,7 +90,7 @@ describe("Agents", () => {
 
   it("lists each version in use, with the ones before it folded", async () => {
     open("agents/versions");
-    const chief = await row(/^Chief architect/);
+    const chief = await row(/^Chief reviewer/);
     expect(chief).toHaveTextContent("v1.1.0Fewer false alarms.1 earlier version");
     expect(within(chief).getByText("The first version.")).not.toBeVisible();
   });
@@ -106,7 +106,7 @@ describe("Agents", () => {
     );
     const list = await screen.findByRole("list", { name: "Spend by agent" });
     const [first, second] = within(list).getAllByRole("listitem");
-    expect(first).toHaveTextContent("Domain architect2 callsUS$3.00");
+    expect(first).toHaveTextContent("Domain reviewer2 callsUS$3.00");
     expect(second).toHaveTextContent("No callsUS$0.00");
   });
 

@@ -7,7 +7,7 @@ import { cancel, enqueue, type JobStatus, latest, resume } from "./jobs.ts";
 // and the scoring are in evals/, which only the engine loads. This keeps how each test is going,
 // and the scores it ends with.
 
-/** The job that tests the five architects on one model. Its ref is the test's id. */
+/** The job that tests the five AI reviewers on one model. Its ref is the test's id. */
 export const MODEL_TEST = "model-test";
 
 /**

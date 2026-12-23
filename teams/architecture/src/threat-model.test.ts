@@ -1,4 +1,4 @@
-// The security architect's second job, with a stand-in for its model: what code checks, how it
+// The security reviewer's second job, with a stand-in for its model: what code checks, how it
 // works out a level, and that the design review it was scored on hasn't moved.
 import {
   type Agent,
@@ -54,7 +54,7 @@ const design: ReviewedDesign = good.design;
 const finding: Finding = { ...good.finding, raisedBy: ["security-architect@1.1.0"] };
 const agent = (() => {
   const found = threatModeller();
-  if (!found) throw new Error("The security architect has no threat model job");
+  if (!found) throw new Error("The security reviewer has no threat model job");
   return found;
 })();
 const model = (answers: Answers, over: { findings?: Finding[]; rules?: Rule[] } = {}) =>

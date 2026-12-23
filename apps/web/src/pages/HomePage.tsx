@@ -92,7 +92,7 @@ function Waiting({ work, signs }: { work: Work; signs: boolean }) {
         >
           <div className="next-main">
             <h2>Nothing needs your {signs ? "decision" : "review"} right now.</h2>
-            <p>A design shows here once the architects have finished with it.</p>
+            <p>A design shows here once the AI reviewers have finished with it.</p>
           </div>
         </section>
       )}
@@ -100,7 +100,7 @@ function Waiting({ work, signs }: { work: Work; signs: boolean }) {
         <WaitingRows rows={rows} title={next ? "Then these" : "Waiting on you"}>
           <p className="desk-rest">
             <span>
-              {underWay} with the AI architects, {withTeams} back with their teams
+              {underWay} with the AI reviewers, {withTeams} back with their teams
             </span>
             <a href={href("designs")}>See all reviews</a>
           </p>
@@ -155,9 +155,9 @@ function WaitingRows({
 }
 
 const SUGGESTS = {
-  approve: "The Chief architect suggests signing it.",
-  "approve-with-conditions": "The Chief architect suggests signing it, with conditions.",
-  "send-back": "The Chief architect suggests sending it back.",
+  approve: "The Chief reviewer suggests signing it.",
+  "approve-with-conditions": "The Chief reviewer suggests signing it, with conditions.",
+  "send-back": "The Chief reviewer suggests sending it back.",
 } as const;
 
 /** The one to decide first, as a question. */

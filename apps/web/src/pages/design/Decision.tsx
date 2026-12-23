@@ -44,7 +44,7 @@ function By({ page, by }: { page: ReviewedDesign; by: string }) {
   }
   return (
     <p className="decision-by">
-      {by === "Chief architect" ? (
+      {by === "Chief reviewer" ? (
         <AgentIcon agent="chief-architect" />
       ) : (
         <AssistantMark size={26} working={review?.status === "running"} />

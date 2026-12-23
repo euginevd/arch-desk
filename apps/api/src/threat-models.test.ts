@@ -303,7 +303,7 @@ describe("asking for one", () => {
       asked: {
         id: failed,
         status: "failed",
-        problem: "The security architect couldn't finish it. Ask again.",
+        problem: "The security reviewer couldn't finish it. Ask again.",
       },
       ask: { open: true },
     });

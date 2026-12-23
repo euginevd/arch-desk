@@ -1,4 +1,4 @@
-import { type Part, PARTS, type Task } from "@arch-desk/schemas";
+import { agentWords, type Part, PARTS, type Task } from "@arch-desk/schemas";
 import type { ReviewStatus } from "./designs.ts";
 
 // Where a design's card sits, who has it now and whether it's stuck (docs/experience.md 2.2). All
@@ -59,9 +59,9 @@ function workingDays(from: number, to: number): number {
 
 /** "security-architect@1.0.0" as an agent's name. */
 export const agentName = (ref: string) => ref.split("@")[0] ?? ref;
-/** An agent as people say it, such as "Security architect". */
+/** An agent as people say it, such as "Security reviewer". */
 export const agentLabel = (ref: string) => {
-  const words = agentName(ref).replaceAll("-", " ");
+  const words = agentWords(ref);
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 export const inWords = (items: readonly string[]) =>
@@ -128,8 +128,8 @@ function at(facts: PlaceFacts): Omit<Place, "days" | "answerIn"> {
       ];
       const names = agents.map((name) => name.replace("-architect", ""));
       const says = agents.length
-        ? `The ${inWords(names)} ${agents.length > 1 ? "architects are" : "architect is"} working on it.`
-        : "Waiting for the architects to start.";
+        ? `The ${inWords(names)} ${agents.length > 1 ? "reviewers are" : "reviewer is"} working on it.`
+        : "Waiting for the AI reviewers to start.";
       return { ...inReview, who: turn("agents", says, agents) };
     }
   }

@@ -19659,6 +19659,7 @@ function date4(params) {
 }
 
 // packages/schemas/src/common.ts
+var agentWords = (ref) => (ref.split("@")[0] ?? ref).replace(/-architect$/, "-reviewer").replaceAll("-", " ");
 var AgentRefSchema = external_exports.string().regex(
   /^[a-z][a-z0-9-]*@\d+\.\d+\.\d+$/,
   "Name the agent with its version, like security-architect@1.2.0"
@@ -19713,7 +19714,7 @@ var NewFindingSchema = external_exports.strictObject({
 var FINDING_STATUSES = ["open", "fixed", "accepted"];
 var FindingSchema = NewFindingSchema.extend({
   id: external_exports.string().min(1),
-  /** Who raised it. Two or more when the chief architect merged the same problem. */
+  /** Who raised it. Two or more when the chief reviewer merged the same problem. */
   raisedBy: external_exports.array(AgentRefSchema),
   /** The person who added it, when no agent raised it. */
   addedBy: PersonRefSchema.optional(),
@@ -19853,7 +19854,7 @@ var DecisionRecordSchema = external_exports.strictObject({
     agents: external_exports.array(AgentRefSchema).min(1),
     models: external_exports.array(Line).min(1),
     /**
-     * The list of systems the enterprise architect was given, by the version of the rules it came
+     * The list of systems the enterprise reviewer was given, by the version of the rules it came
      * with and how many were in it. Left out when it had none.
      */
     systems: external_exports.strictObject({
@@ -20117,7 +20118,7 @@ var AnswerSchema = external_exports.strictObject({
   findings: external_exports.array(NewFindingSchema).max(40),
   checked: Paragraph,
   noProblems: external_exports.boolean(),
-  /** Options and trade-offs the solution architect saw. Empty from the others. */
+  /** Options and trade-offs the solution reviewer saw. Empty from the others. */
   tradeOffs: external_exports.array(external_exports.strictObject({ option: Line, chosen: external_exports.boolean(), why: Paragraph })).max(12).default([])
 }).refine((a) => a.findings.length > 0 || a.noProblems, {
   path: ["noProblems"],
@@ -20128,7 +20129,7 @@ var AnswerSchema = external_exports.strictObject({
 });
 var TaskStatusSchema = external_exports.enum(["waiting", "running", "done", "failed"]);
 var TaskSchema = external_exports.strictObject({
-  /** The step it's doing. The chief architect has two: plan and join. */
+  /** The step it's doing. The chief reviewer has two: plan and join. */
   step: Line,
   agent: AgentRefSchema,
   model: Line,
@@ -22575,7 +22576,7 @@ function joinSchema(given) {
 var groupOf = (groups, ref) => groups.findIndex((group) => group.findings.includes(ref));
 
 // teams/architecture/src/draft.ts
-var who = (ref) => (ref.split("@")[0] ?? ref).replace("-", " ");
+var who = (ref) => agentWords(ref);
 var sentence = (text2) => text2.charAt(0).toUpperCase() + text2.slice(1);
 var list3 = (items) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1) ?? ""}`;
 var after = (at, days) => new Date(Date.parse(at) + days * 864e5).toISOString().slice(0, 10);
@@ -22795,7 +22796,7 @@ var SavedReviewSchema = external_exports.strictObject({
   /** Every agent that took part, with the fingerprint of its files. */
   agents: external_exports.array(external_exports.strictObject({ ref: AgentRefSchema, sha256: Sha })).min(1),
   models: external_exports.array(Line).min(1),
-  /** The last version's open findings, and what was decided. The chief architect saw both. */
+  /** The last version's open findings, and what was decided. The chief reviewer saw both. */
   earlier: external_exports.strictObject({ findings: external_exports.array(FindingSchema), decisions: external_exports.array(external_exports.string()) }),
   /** As each agent handed it in, with its verdict on every rule. */
   answers: external_exports.strictObject({
@@ -23706,7 +23707,6 @@ var TRIES = 2;
 var ANSWER_BYTES = 1e6;
 var STEPS = ["plan", ...ARCHITECTS, "join"];
 var agentFor = (step) => architect(step === "plan" || step === "join" ? CHIEF : step);
-var spoken = (name) => name.replace("-", " ");
 var Run = class _Run {
   folder;
   input;
@@ -23848,7 +23848,7 @@ ${JSON.stringify(external_exports.toJSONSchema(shape, { io: "input", unrepresent
       } else if (state?.status === "failed") {
         const doing = { plan: " while planning the review", join: " while writing the draft" };
         gaps.push(
-          `The ${spoken(agent2)} failed twice${step === "plan" || step === "join" ? doing[step] : ""}.
+          `The ${agentWords(agent2)} failed twice${step === "plan" || step === "join" ? doing[step] : ""}.
 ${state.problem ?? ""}`
         );
       }
@@ -23964,7 +23964,7 @@ import { join as join8, relative as relative3 } from "node:path";
 // skills/src/page.ts
 var plain4 = (text2) => text2.replace(/\s+/g, " ").trim().replace(/[\\`*_[\]<>|#~]/g, "\\$&");
 var capital = (text2) => text2.charAt(0).toUpperCase() + text2.slice(1);
-var agent = (ref) => capital((ref.split("@")[0] ?? ref).replace("-", " "));
+var agent = (ref) => capital(agentWords(ref));
 var bullets = (items, none) => items.length ? items.map((each) => `- ${each}`).join("\n") : none;
 var NOT_SIGNED = "> This is a draft. Nothing here is approved. A named architect signs it in the arch-desk web app.";
 function rulesLine({ rules }) {
@@ -23986,7 +23986,7 @@ ${plain4(draft.summary)}
 
 ${bullets(
     draft.openPoints.map(
-      (each) => each.kind === "gap" ? plain4(each.text) : `${plain4(each.findingId)}: ${each.kind === "disagreement" ? "The architects disagree. " : ""}${plain4(each.text)}`
+      (each) => each.kind === "gap" ? plain4(each.text) : `${plain4(each.findingId)}: ${each.kind === "disagreement" ? "The AI reviewers disagree. " : ""}${plain4(each.text)}`
     ),
     "None."
   )}

@@ -68,7 +68,7 @@ export function standing(design: DesignSummary, signs: boolean): Standing {
           };
     case "queued":
       return {
-        why: "Next in line for the architects",
+        why: "Next in line for the AI reviewers",
         by: "Architecture Team",
         stage: 1,
         stageSays: "Waiting to start",
@@ -76,10 +76,10 @@ export function standing(design: DesignSummary, signs: boolean): Standing {
       };
     case "running":
       return {
-        why: "The architects are on it now",
+        why: "The AI reviewers are on it now",
         by: `Architecture Team${open}`,
         stage: 1,
-        stageSays: "Architects at work",
+        stageSays: "AI review under way",
         badge: { tone: "info", says: "Live" },
       };
     case "stopped":
@@ -98,9 +98,9 @@ export function standing(design: DesignSummary, signs: boolean): Standing {
           : architect
             ? `With ${architect} for sign-off`
             : "Waiting to be signed",
-        by: `Chief architect${open}`,
+        by: `Chief reviewer${open}`,
         stage: 2,
-        stageSays: "Architects done",
+        stageSays: "AI review done",
         badge: { tone: "warn", says: signs ? "Sign" : "To sign" },
       };
     case "sent-back":

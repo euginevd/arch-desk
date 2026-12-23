@@ -1,4 +1,4 @@
-// The enterprise architect with the organisation's list of systems, and without it (ARC-47).
+// The enterprise reviewer with the organisation's list of systems, and without it (ARC-47).
 import { createHash } from "node:crypto";
 import type { Rule, System } from "@arch-desk/schemas";
 import { describe, expect, it } from "vitest";
@@ -91,7 +91,7 @@ const sent = ({ system: words, prompt }: Given) =>
     .update(`${words}\n${prompt}`.replace(/data-[0-9a-f]{12}/g, "data-x"))
     .digest("hex");
 
-describe("the enterprise architect", () => {
+describe("the enterprise reviewer", () => {
   it("gets byte for byte what it was scored on when there's no list", async () => {
     // Worked out from the code before the list came in. If it changes, 1.1.0's score is no longer its.
     const scored = "b53c83ea808e4a513d3f98124e14e7fc5f7dc7b2ba2f86bf6d95e81a8d48ba1a";
