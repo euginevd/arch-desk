@@ -12,7 +12,7 @@ import { secret } from "./vault.ts";
 
 const DAY_MS = 86_400_000;
 /** A condition is due soon this many days before its date. */
-const SOON_DAYS = 14;
+export const SOON_DAYS = 14;
 /** How far back a pattern looks, and how many designs make one. */
 const PATTERN_DAYS = 90;
 const PATTERN_LEAST = 2;

@@ -6,6 +6,7 @@ import { loadConfig } from "./config.ts";
 import { startDemo } from "./demo.ts";
 import { memoryStore } from "./files.ts";
 import { type Changes, type ConditionView, differing, type Precedent } from "./follow-up.ts";
+import type { Home } from "./home.ts";
 import { testDb } from "./testing.ts";
 import { workCaller } from "./testing-work.ts";
 
@@ -92,6 +93,51 @@ describe("conditions", () => {
     }
     const missing = `/decisions/${decision}/conditions/7/done`;
     expect((await call("p-alex", "POST", missing, { proof })).status).toBe(404);
+  });
+});
+
+describe("evidence the team owes", () => {
+  const asked = async (person: string) =>
+    ((await call<Home>(person, "GET", "/home")).body.projectTeam?.waiting ?? []).filter(
+      (each) => each.kind === "condition",
+    );
+
+  it("is on Home when it's due soon, or when an architect asks for more", async () => {
+    const [soon, ...rest] = await conditions();
+    const theirs = rest.find((each) => each.design.name === "Card order tracker");
+    // Sam's isn't due for a while, so it can wait.
+    expect(await asked("p-tom")).toEqual([]);
+    const { rows } = await db.query<{ id: string; team_id: string }>(
+      "SELECT id, team_id FROM designs WHERE id = ANY($1::text[])",
+      [[soon?.design.id, theirs?.design.id]],
+    );
+    const team = (id?: string) => rows.find((each) => each.id === id)?.team_id;
+    await db.query(
+      "INSERT INTO project_team_members (team_id, person_id) VALUES ($1, 'p-tom') ON CONFLICT DO NOTHING",
+      [team(soon?.design.id)],
+    );
+    expect(await asked("p-tom")).toMatchObject([
+      {
+        design: { name: "Branch roster" },
+        title: "Add evidence for 1 condition",
+        detail: `Due in ${String(soon?.daysLeft)} days: ${soon?.text ?? ""}`,
+      },
+    ]);
+
+    const at = `/decisions/${theirs?.decisionId ?? ""}/conditions/${String(theirs?.n)}`;
+    const give = () => call("p-tom", "POST", `${at}/evidence`, { note: "It's been tested." });
+    await give();
+    expect(await asked("p-tom")).toHaveLength(1);
+    await call("p-alex", "POST", `${at}/ask-more`, { note: "Which test?" });
+    expect(
+      (await asked("p-tom")).find((each) => each.design.id === theirs?.design.id),
+    ).toMatchObject({
+      title: "Add more evidence for 1 condition",
+      detail: "Alex Reid needs more: Which test?",
+      from: "Alex Reid",
+    });
+    await give();
+    expect(await asked("p-tom")).toHaveLength(1);
   });
 });
 

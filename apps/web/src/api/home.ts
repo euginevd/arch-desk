@@ -8,7 +8,7 @@ import { GoLiveRowSchema } from "./testing";
 const DesignSchema = z.object({ id: z.string(), name: z.string() });
 
 export const TeamTaskSchema = z.object({
-  kind: z.enum(["add-parts", "sent-back", "open-findings", "fix-asked", "go-live"]),
+  kind: z.enum(["add-parts", "sent-back", "open-findings", "fix-asked", "go-live", "condition"]),
   design: DesignSchema,
   title: z.string(),
   detail: z.string(),
