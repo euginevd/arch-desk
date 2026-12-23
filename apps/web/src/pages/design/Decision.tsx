@@ -1,0 +1,201 @@
+import { AssistantMark, Avatar, Button, ButtonLink, LevelBadge, LinkButton } from "@arch-desk/ui";
+import type { ReactNode } from "react";
+import type { DesignFinding, ReviewedDesign } from "../../api";
+import { evidencePackUrl } from "../../api/review";
+import { AgentIcon } from "../../components/AgentIcon";
+import { href } from "../../route";
+import { day } from "../../when";
+import { at, byUrgency, headline, type May } from "./words";
+
+interface DecisionProps {
+  page: ReviewedDesign;
+  may: May;
+  busy: boolean;
+  onOpen: (finding: DesignFinding) => void;
+  onNewVersion: () => void;
+  onCarryOn: () => void;
+  /** Asks the desk about this design. */
+  onAsk?: (() => void) | undefined;
+  /** Where a named architect signs, or sends it back. */
+  children?: ReactNode;
+}
+
+/** Who's speaking: an agent, intake, or the person who decided. */
+function By({ page, by }: { page: ReviewedDesign; by: string }) {
+  const { decision, review } = page;
+  const decided = decision?.decided;
+  if (decision && decided) {
+    const signed = decision.status !== "sent-back";
+    return (
+      <p className="decision-by">
+        <Avatar name={decided.by} />
+        <span>
+          {signed ? "Signed" : "Sent back"} by {decided.by}, {at(decided.at)}
+          {signed && `. Record ${decision.id}`}
+          {decision.replaces && `, which replaced ${decision.replaces}`}
+          {decision.replacedBy && `, now replaced by ${decision.replacedBy}`}
+        </span>
+      </p>
+    );
+  }
+  return (
+    <p className="decision-by">
+      {by === "Chief architect" ? (
+        <AgentIcon agent="chief-architect" />
+      ) : (
+        <AssistantMark size={26} working={review?.status === "running"} />
+      )}
+      {decision?.status === "draft" && decision.says ? `${by}'s draft` : by}
+    </p>
+  );
+}
+
+function Points({ label, items }: { label: string; items: readonly ReactNode[] }) {
+  return items.length ? (
+    <ul className="decision-list" aria-label={label}>
+      {items.map((each, i) => (
+        <li key={i}>{each}</li>
+      ))}
+    </ul>
+  ) : null;
+}
+
+/** What the project team still has to answer, one line a finding. */
+function ToAnswer({ findings, titled, onOpen }: Pick<DecisionProps, "onOpen"> & Findings) {
+  const open = byUrgency(findings).filter((each) => each.status === "open" && !each.provisional);
+  if (!open.length) return null;
+  return (
+    <section className="decision-answer" aria-label="Answer the findings">
+      {titled && <h3>Answer the findings</h3>}
+      <ul>
+        {open.map((each) => (
+          <li key={each.id}>
+            <button
+              type="button"
+              onClick={() => {
+                onOpen(each);
+              }}
+            >
+              <LevelBadge level={each.level} />
+              <span>
+                {each.title}
+                {each.claim && !each.claim.checked && <small>You marked it fixed</small>}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+interface Findings {
+  findings: readonly DesignFinding[];
+  /** Off where the heading above it says enough. */
+  titled: boolean;
+}
+
+/** Beside the evidence, always in view: what's been decided, or what this person does next. */
+export function Decision({
+  page,
+  may,
+  busy,
+  onOpen,
+  onNewVersion,
+  onCarryOn,
+  onAsk,
+  children,
+}: DecisionProps) {
+  const { review, decision, add } = page;
+  const { by, title, reason } = headline(page, may);
+  // Who failed, when what's missing doesn't already name it.
+  const named = review?.gaps.join(" ").toLowerCase() ?? "";
+  const failed = (review?.status === "stopped" ? review.agents : []).filter(
+    (each) => each.status === "failed" && !named.includes(each.label.toLowerCase()),
+  );
+  const signed = decision?.status === "signed" || decision?.status === "superseded";
+  // While it's a draft, the form has the conditions, to change.
+  const conditions = signed || !may.decide ? (decision?.says?.conditions ?? []) : [];
+  const todo = may.newVersion && review?.status !== "signed";
+  return (
+    <aside className="decision" aria-labelledby="verdict">
+      <div className="decision-says">
+        <By page={page} by={by} />
+        <h2 id="verdict" tabIndex={-1}>
+          {title}
+        </h2>
+        {reason && <p className="decision-reason">{reason}</p>}
+        {todo && <h3>What you need to do</h3>}
+        <Points label="What to add" items={add} />
+        <Points label="What's missing" items={review?.gaps ?? []} />
+        <Points
+          label="Who couldn't finish"
+          items={failed.map((agent) => (
+            <>
+              <b>{agent.label}:</b> {agent.says}
+            </>
+          ))}
+        />
+        {conditions.length > 0 && <h3>Conditions</h3>}
+        <Points
+          label="Conditions"
+          items={conditions.map((each) => (
+            <>
+              {each.text}
+              <small>
+                {each.owner}, by {day(each.dueOn)}
+              </small>
+            </>
+          ))}
+        />
+        {may.claim && review && (
+          <ToAnswer findings={review.findings} titled={!todo} onOpen={onOpen} />
+        )}
+        {/* Why someone who usually signs can't touch this one. */}
+        {!may.decide &&
+          decision?.blocks
+            .filter((block) => block.reason === "own-design")
+            .map((block) => (
+              <p key={block.reason} className="decision-block">
+                {block.message}
+              </p>
+            ))}
+        {review?.status === "stopped" && !may.carryOn && may.latest && (
+          <p className="muted small">A named architect can carry it on.</p>
+        )}
+      </div>
+      {children}
+      <div className="decision-do">
+        {may.carryOn && (
+          <Button disabled={busy} onClick={onCarryOn}>
+            {review ? "Carry on the review" : "Start the review"}
+          </Button>
+        )}
+        {may.newVersion && (
+          <Button
+            variant={
+              review?.status === "signed" || review?.status === "stopped" ? "secondary" : "primary"
+            }
+            onClick={onNewVersion}
+          >
+            Send in a new version
+          </Button>
+        )}
+        {signed && may.pack && (
+          <>
+            <ButtonLink href={evidencePackUrl(decision.id)} download>
+              Download the evidence pack
+            </ButtonLink>
+            <a className="small" href={href("decisions", decision.id)}>
+              See the record
+            </a>
+          </>
+        )}
+        {onAsk && review && review.status !== "queued" && review.status !== "running" && (
+          <LinkButton className="small" onClick={onAsk}>
+            Ask the agents why
+          </LinkButton>
+        )}
+      </div>
+    </aside>
+  );
+}

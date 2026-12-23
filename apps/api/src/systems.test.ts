@@ -313,7 +313,7 @@ describe("a project team's systems", () => {
     });
     expect((set.json() as System).endpoint).toMatchObject({
       status: "pending",
-      addedBy: "Tom Walsh",
+      addedBy: "Sam Rivera",
     });
     // The architect sees it waiting, and approves it.
     const seen = (await t

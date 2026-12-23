@@ -1,0 +1,149 @@
+/* ---------- Audit: the log, and how to find something in it ---------- */
+
+.au-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.au-tabs a,
+.au-kinds button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.au-tabs a:hover,
+.au-kinds button:hover {
+  color: var(--ink);
+}
+
+.au-tabs [aria-current],
+.au-kinds [aria-pressed="true"] {
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: var(--lift);
+}
+
+.au-lock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--good);
+  font-size: var(--text-small);
+}
+
+.au-lock svg {
+  flex: none;
+}
+
+.au-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 14px;
+}
+
+.au-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.au-kinds span {
+  color: var(--ink-3);
+  font-size: var(--text-label);
+  font-weight: 400;
+}
+
+.au-bar .input {
+  width: 220px;
+}
+
+.au-bar select.input {
+  width: 170px;
+}
+
+.au-list {
+  margin: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  box-shadow: var(--double-ring);
+}
+
+.au-list li {
+  display: grid;
+  grid-template-columns: 150px 210px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 20px;
+  padding: 11px 20px;
+  font-size: var(--text-control);
+}
+
+.au-list li + li {
+  border-top: 1px solid var(--line-2);
+}
+
+.au-list li:hover {
+  background: var(--bg-hover);
+}
+
+.au-list time {
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
+.au-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+}
+
+.au-what {
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.au-older {
+  align-self: center;
+  margin-top: 18px;
+}
+
+@media (width <= 760px) {
+  .au-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .au-list time {
+    order: 1;
+  }
+
+  .au-what {
+    grid-column: 1 / -1;
+    order: 2;
+  }
+
+  .au-bar .input {
+    flex: 1 1 100%;
+  }
+
+  .au-bar select.input {
+    flex: 1 1 100%;
+  }
+}

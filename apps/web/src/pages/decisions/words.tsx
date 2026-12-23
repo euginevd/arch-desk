@@ -1,17 +1,17 @@
-import { Badge } from "@arch-desk/ui";
+import { Badge, type Tone } from "@arch-desk/ui";
 import type { DesignResult, Exception, RecordStatus } from "../../api";
 
 export const STATUS: Record<RecordStatus, string> = {
   draft: "Draft",
   "sent-back": "Sent back",
   signed: "Signed",
-  superseded: "Superseded",
+  superseded: "Replaced",
 };
 
 const RESULT = {
-  approve: { tone: "good", label: "Approve" },
-  "approve-with-conditions": { tone: "warn", label: "Approve with conditions" },
-  "send-back": { tone: "bad", label: "Send back" },
+  approve: { tone: "good", label: "Approved" },
+  "approve-with-conditions": { tone: "warn", label: "Approved with conditions" },
+  "send-back": { tone: "bad", label: "Sent back" },
 } as const;
 
 /** The result. An old record's is grey, because it isn't in force. */
@@ -24,12 +24,16 @@ export const count = (n: number, noun: string) => `${String(n)} ${noun}${n === 1
 /** Less than this many days left is worth a warning colour. */
 const SOON = 15;
 
-export function DaysLeft({ exception: { state, daysLeft } }: { exception: Exception }) {
-  if (state === "closed") return <Badge>Closed</Badge>;
-  if (daysLeft < 0) return <Badge tone="bad">Ended {count(-daysLeft, "day")} ago</Badge>;
-  return (
-    <Badge tone={daysLeft < SOON ? "warn" : "neutral"}>
-      {daysLeft === 0 ? "Ends today" : `${count(daysLeft, "day")} left`}
-    </Badge>
-  );
+export function daysLeft({ state, daysLeft: left }: Exception): { tone: Tone; says: string } {
+  if (state === "closed") return { tone: "neutral", says: "Closed" };
+  if (left < 0) return { tone: "bad", says: `Ended ${count(-left, "day")} ago` };
+  return {
+    tone: left < SOON ? "warn" : "neutral",
+    says: left === 0 ? "Ends today" : `${count(left, "day")} left`,
+  };
+}
+
+export function DaysLeft({ exception }: { exception: Exception }) {
+  const { tone, says } = daysLeft(exception);
+  return <Badge tone={tone}>{says}</Badge>;
 }

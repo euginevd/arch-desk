@@ -1,0 +1,10 @@
+/** Each kind of work that costs money, in words. One that's new here shows by its own name. */
+export const WORK: Record<string, string> = {
+  "design-review": "Design reviews",
+  "go-live-review": "Go-live testing",
+  "model-test": "Model tests",
+  "finding-question": "Questions about findings",
+  "desk-question": "Ask the desk",
+};
+/** How a budget's meter looks, from how much of it is gone. */
+export const TONE = { none: "accent", ok: "accent", near: "warn", reached: "bad" } as const;

@@ -8,7 +8,7 @@ export function ivy(): AiSystem {
   return {
     id: "health-assist-ivy",
     orgId: "health-assist",
-    orgName: "Health Assist (sample)",
+    orgName: "Sample company",
     name: "Ivy, the member assistant",
     description: "A fictional health insurer's AI agent.",
     repo: null,

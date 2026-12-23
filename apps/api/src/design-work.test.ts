@@ -40,7 +40,7 @@ afterEach(async () => {
 });
 
 const medium: Finding = { ...good.finding, id: "F-02", level: "medium", title: "No owner named" };
-/** A draft on a design of Tom's, straight into the database. */
+/** A draft on a design of Sam's, straight into the database. */
 async function drafted(findings: Finding[] = [good.finding, medium], name = "Case summaries") {
   const store = designs(db);
   const at = await store.submit(
@@ -210,6 +210,12 @@ describe("Home for the other roles", () => {
         inUse: { number: 3, publishedAt: expect.any(String) as string },
         signIn: { failedToday: 0 },
         backups: { checkedAt: null, late: true },
+        week: { days: 7, sentIn: 1, signed: 0, spentUsd: expect.any(Number) as number },
+        // Its job is still queued: the draft was put in by hand.
+        queue: { waiting: 1, running: 0 },
+        working: [],
+        activity: expect.any(Array) as unknown[],
+        budget: { spentUsd: expect.any(Number) as number, monthlyUsd: null, state: "none" },
         // Counts and ids, never a design's words.
         changes: expect.any(Array) as unknown[],
       },
@@ -329,7 +335,7 @@ describe("asking an agent", () => {
           status: "answered",
           answer: "Use a model at home. F-01 is now fixed.",
           answeredBy: architect("security-architect").ref,
-          askedBy: "Tom Walsh",
+          askedBy: "Sam Rivera",
         },
       ],
       left: MAX_QUESTIONS - 1,
@@ -482,6 +488,18 @@ describe("the register", () => {
     expect(
       (await app.call("p-alex", "GET", "/decisions/export?status=draft")).text.split("\r\n"),
     ).toHaveLength(2);
+    expect((await app.call("p-sam", "GET", "/decisions/export?q=secret-words")).status).toBe(200);
+    // A project team can't, and nothing is logged for it.
+    expect((await app.call("p-tom", "GET", "/decisions/export")).status).toBe(403);
+    const { rows } = await db.query<{ actor_id: string; detail: unknown }>(
+      "SELECT actor_id, detail FROM audit_log WHERE action = 'decision.export' ORDER BY id",
+    );
+    expect(rows).toEqual([
+      { actor_id: "p-alex", detail: { count: 1, filters: [] } },
+      { actor_id: "p-alex", detail: { count: 1, filters: ["status"] } },
+      { actor_id: "p-alex", detail: { count: 0, filters: ["status"] } },
+      { actor_id: "p-sam", detail: { count: 0, filters: ["q"] } },
+    ]);
   });
 
   it("lists every signed record a version of an agent worked on", async () => {

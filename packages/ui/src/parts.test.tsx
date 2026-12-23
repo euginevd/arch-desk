@@ -7,7 +7,6 @@ import {
   AssistantMark,
   Avatar,
   Badge,
-  Banner,
   Button,
   ButtonLink,
   Dialog,
@@ -282,7 +281,6 @@ describe("the parts together", () => {
   it("draws every part with the names a screen reader needs", () => {
     render(
       <>
-        <Banner>This is a demo. Everything in it is made up.</Banner>
         <AppShell
           home="#/home"
           nav={[

@@ -1,4 +1,5 @@
 import {
+  Avatar,
   Badge,
   Button,
   ButtonLink,
@@ -8,11 +9,11 @@ import {
   LinkButton,
   Loading,
   PageHeader,
-  Panel,
   Select,
   Skeleton,
   Toast,
 } from "@arch-desk/ui";
+import { Download } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   type DecisionRow,
@@ -21,32 +22,45 @@ import {
   type Named,
   type RegisterFilter,
 } from "../api";
-import { LoadReview } from "../components/LoadReview";
+import { PersonIcon } from "../components/PersonIcon";
+import { type Work, WorkRows } from "../components/WorkRows";
 import type { PageProps } from "../menu";
 import { go, href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { day } from "../when";
 import { DecisionDrawer } from "./decisions/DecisionDrawer";
 import { ExceptionDrawer } from "./decisions/ExceptionDrawer";
-import { DaysLeft, ResultBadge, STATUS } from "./decisions/words";
+import { daysLeft, ResultBadge, STATUS } from "./decisions/words";
 import "./DecisionsPage.css";
 
 const TABS = ["all", "draft", "sent-back", "signed", "superseded"] as const;
 /** Long enough to finish a word before the search runs. */
 const TYPING_MS = 250;
 
-function Exceptions({ list, onOpen }: { list: Exception[]; onOpen: (one: Exception) => void }) {
+const exceptionRow = (each: Exception): Work => ({
+  key: each.id,
+  href: href("decisions", each.id),
+  id: each.id,
+  title: each.title,
+  sub: each.designName,
+  why: each.fixAsked ? "Fix asked for" : `Accepted by ${each.acceptedBy.name}`,
+  by: `Until ${day(each.endsOn)}`,
+  badge: daysLeft(each),
+});
+
+function Exceptions({ list }: { list: Exception[] }) {
   const [all, setAll] = useState(false);
   const live = list.filter((each) => each.state !== "closed");
   // The server puts the ones about to end first, then the ones that have.
   const soon = live.filter((each) => each.state !== "current");
   const later = live.length - soon.length;
+  const shown = all ? live : soon;
   if (!live.length) return null;
   return (
     <section aria-labelledby="exceptions">
       <div className="dec-head">
         <h2 id="exceptions">Exceptions ending soon</h2>
-        {soon.length > 0 && <span className="dec-count">{soon.length}</span>}
+        {soon.length > 0 && <span className="list-count">{soon.length}</span>}
         {later > 0 && (
           <LinkButton
             className="small"
@@ -59,32 +73,8 @@ function Exceptions({ list, onOpen }: { list: Exception[]; onOpen: (one: Excepti
           </LinkButton>
         )}
       </div>
-      {soon.length || all ? (
-        <Panel className="exceptions" label="Exceptions">
-          <ul className="rows">
-            {(all ? live : soon).map((each) => (
-              <li key={each.id}>
-                <span>
-                  <b>{each.designName}</b>
-                  <small>{each.title}</small>
-                </span>
-                <span className="row-end">
-                  {each.fixAsked && <Badge tone="info">Fix asked for</Badge>}
-                  <DaysLeft exception={each} />
-                  <LinkButton
-                    className="small"
-                    aria-label={`Open the exception on ${each.designName}: ${each.title}`}
-                    onClick={() => {
-                      onOpen(each);
-                    }}
-                  >
-                    Open
-                  </LinkButton>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Panel>
+      {shown.length ? (
+        <WorkRows label="Exceptions" rows={shown.map(exceptionRow)} />
       ) : (
         <p className="muted small">None end within a month.</p>
       )}
@@ -98,16 +88,18 @@ function Row({ decision, signs }: { decision: DecisionRow; signs: boolean }) {
   const { signature, status } = record;
   const draft = status === "draft";
   const old = status === "superseded";
+  const who = signature?.by.name ?? sentBack?.by;
   return (
     <li>
       <a
-        className={old ? "register-row old" : "register-row"}
+        className={old ? "work-row dec-row old" : "work-row dec-row"}
         href={draft && signs ? href("designs", record.designId) : href("decisions", record.id)}
       >
-        <span className="register-name">
+        <span className="work-id">{record.id}</span>
+        <span className="work-what">
           <b>{record.designName}</b>
           <small>
-            Design decision {record.id}, version {record.versions.design}. {team}
+            {team}, version {record.versions.design}
           </small>
           {origin && (
             <span className="dec-badges">
@@ -120,19 +112,20 @@ function Row({ decision, signs }: { decision: DecisionRow; signs: boolean }) {
             </span>
           )}
         </span>
-        <span>
-          {signature?.by.name ?? sentBack?.by ?? "Not signed yet"}
-          <small>
-            {signature ? day(signature.at) : sentBack ? day(sentBack.at) : "Waiting to be signed"}
-          </small>
+        <span className="dec-who">
+          {who ? <Avatar name={who} /> : <PersonIcon signs />}
+          <span>
+            {who ?? "Not signed yet"}
+            {(signature ?? sentBack) && <small>{day((signature ?? sentBack)?.at ?? "")}</small>}
+          </span>
         </span>
-        <span className="small">{STATUS[status]}</span>
-        <span>
+        <span className="dec-result">
           {draft ? (
             <Badge tone="warn">{signs ? "Sign" : "Draft"}</Badge>
           ) : (
             <ResultBadge result={sentBack ? "send-back" : record.result} old={old} />
           )}
+          {old && <small>Replaced</small>}
         </span>
       </a>
     </li>
@@ -169,8 +162,7 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
   const can = (action: string) => me.can.includes(action);
   const [filter, setFilter] = useState<RegisterFilter>({});
   const [words, setWords] = useState("");
-  const [open, setOpen] = useState<Exception | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [narrowing, setNarrowing] = useState(false);
   const [says, setSays] = useState<string | null>(null);
 
   const register = useLoaded(useCallback(() => api.list(filter), [api, filter]));
@@ -205,41 +197,37 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
   // Drafts aren't for everyone, so nobody sees a tab that's always empty for them.
   const tabs = reader ? TABS.filter((tab) => tab !== "draft" && tab !== "sent-back") : TABS;
   const id = path[0];
+  const open = exceptions.data?.find((each) => each.id === id);
+  // An exception opens at its own address here too, once the list says it's one.
+  const recordId =
+    open || (id?.startsWith("E-") && !exceptions.data && !exceptions.error) ? undefined : id;
+  const picks = [filter.system, filter.team, filter.projectTeam, filter.signedBy, filter.agent];
+  const picked = picks.filter(Boolean).length;
 
   return (
     <>
       <PageHeader
-        title="Decisions"
+        title="Decision log"
         line="What was decided, who signed it and why."
         actions={
-          can("reviews.load") && (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setLoading(true);
-              }}
-            >
-              Load a review
-            </Button>
-          )
-        }
-      />
-      {exceptions.error && <ErrorNotice>Exceptions: {exceptions.error}</ErrorNotice>}
-      {exceptions.data && <Exceptions list={exceptions.data} onOpen={setOpen} />}
-
-      <section aria-labelledby="register">
-        <div className="dec-head">
-          <h2 id="register">Register</h2>
           <ButtonLink
-            className="dec-end"
             variant="secondary"
             href={exportUrl(filter)}
             download
             title="The signed decisions shown here, as a CSV file. Drafts are left out."
           >
+            <Download size={16} strokeWidth={1.75} aria-hidden="true" />
             Export
           </ButtonLink>
-        </div>
+        }
+      />
+      {exceptions.error && <ErrorNotice>Exceptions: {exceptions.error}</ErrorNotice>}
+      {exceptions.data && <Exceptions list={exceptions.data} />}
+
+      <section aria-labelledby="register">
+        <h2 id="register" className="visually-hidden">
+          Register
+        </h2>
         <div className="register-filters">
           <div className="register-tabs" role="group" aria-label="Status">
             {tabs.map((tab) => {
@@ -270,51 +258,64 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
               setWords(event.target.value);
             }}
           />
-          <Pick
-            label="System"
-            any="Any system"
-            options={facts.data?.systems ?? []}
-            value={filter.system}
-            onChange={(system) => {
-              pick({ system });
+          <Button
+            variant="secondary"
+            aria-expanded={narrowing}
+            onClick={() => {
+              setNarrowing(!narrowing);
             }}
-          />
-          <Pick
-            label="Team"
-            any="Any team"
-            options={facts.data?.teams ?? []}
-            value={filter.team}
-            onChange={(team) => {
-              pick({ team });
-            }}
-          />
-          <Pick
-            label="Project team"
-            any="Any project team"
-            options={facts.data?.projectTeams ?? []}
-            value={filter.projectTeam}
-            onChange={(projectTeam) => {
-              pick({ projectTeam });
-            }}
-          />
-          <Pick
-            label="Signed by"
-            any="Signed by anyone"
-            options={facts.data?.signers ?? []}
-            value={filter.signedBy}
-            onChange={(signedBy) => {
-              pick({ signedBy });
-            }}
-          />
-          <Pick
-            label="Agent version"
-            any="Any agent version"
-            options={facts.data?.agents ?? []}
-            value={filter.agent}
-            onChange={(agent) => {
-              pick({ agent });
-            }}
-          />
+          >
+            {picked ? `Filters, ${String(picked)} on` : "Filters"}
+          </Button>
+          {narrowing && (
+            <div className="register-picks">
+              <Pick
+                label="System"
+                any="Any system"
+                options={facts.data?.systems ?? []}
+                value={filter.system}
+                onChange={(system) => {
+                  pick({ system });
+                }}
+              />
+              <Pick
+                label="Team"
+                any="Any team"
+                options={facts.data?.teams ?? []}
+                value={filter.team}
+                onChange={(team) => {
+                  pick({ team });
+                }}
+              />
+              <Pick
+                label="Project team"
+                any="Any project team"
+                options={facts.data?.projectTeams ?? []}
+                value={filter.projectTeam}
+                onChange={(projectTeam) => {
+                  pick({ projectTeam });
+                }}
+              />
+              <Pick
+                label="Signed by"
+                any="Signed by anyone"
+                options={facts.data?.signers ?? []}
+                value={filter.signedBy}
+                onChange={(signedBy) => {
+                  pick({ signedBy });
+                }}
+              />
+              <Pick
+                label="Agent version"
+                any="Any agent version"
+                options={facts.data?.agents ?? []}
+                value={filter.agent}
+                onChange={(agent) => {
+                  pick({ agent });
+                }}
+              />
+            </div>
+          )}
         </div>
         {register.error ? (
           <ErrorNotice>{register.error}</ErrorNotice>
@@ -324,7 +325,7 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
             <Skeleton rows={5} />
           </>
         ) : rows.length ? (
-          <ul className="register">
+          <ul className="work-rows" aria-label="Register">
             {rows.map((each) => (
               <Row key={each.record.id} decision={each} signs={!reader} />
             ))}
@@ -343,39 +344,29 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
         )}
       </section>
 
-      {id !== undefined && (
+      {recordId !== undefined && (
         <DecisionDrawer
-          key={id}
+          key={recordId}
           api={api}
-          id={id}
+          id={recordId}
           opensDesigns={can("designs.read")}
           onClose={() => {
             go("decisions");
           }}
         />
       )}
-      {open && id === undefined && (
+      {open && (
         <ExceptionDrawer
           api={api}
           exception={open}
           can={{ ask: can("exceptions.ask-fix"), extend: can("findings.accept") }}
           onClose={() => {
-            setOpen(null);
+            go("decisions");
           }}
           onChanged={(what) => {
-            setOpen(null);
+            go("decisions");
             setSays(what);
             refresh();
-          }}
-        />
-      )}
-      {loading && (
-        <LoadReview
-          api={api}
-          me={me}
-          onLoaded={refresh}
-          onClose={() => {
-            setLoading(false);
           }}
         />
       )}

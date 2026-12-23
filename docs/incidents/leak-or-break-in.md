@@ -17,7 +17,7 @@ docker compose run --rm backup now evidence
 docker compose logs --timestamps > arch-desk-logs.txt
 ```
 
-Copy both somewhere safe, with the time you found out and how. Old backups are deleted after 30 days, so move the ones you need. The audit log can only be added to, so it still shows who did what: it's in Settings, and in the backup.
+Copy both somewhere safe, with the time you found out and how. Old backups are deleted after 30 days, so move the ones you need. The audit log can only be added to, so it still shows who did what: it's on Audit in the Admin portal, and in the backup.
 
 ## 3. Change the keys
 

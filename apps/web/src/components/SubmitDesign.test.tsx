@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, type Received } from "../api";
@@ -29,11 +29,35 @@ describe("sending in a design", () => {
     await user.type(screen.getByRole("textbox", { name: "Name" }), " Roster ");
     await user.selectOptions(screen.getByRole("combobox", { name: "Project team" }), "members");
     await user.click(screen.getByRole("checkbox", { name: /It's an AI system/ }));
-    expect(screen.getByText("design.md")).toBeVisible();
+    expect(screen.getByRole("list", { name: "Files to send" })).toHaveTextContent("design.md");
     await user.click(press("Send it in"));
     expect(api.submit).toHaveBeenCalledWith(
       { name: "Roster", team: "members", aiSystem: true },
       { files: [file] },
+    );
+  });
+
+  it("adds files one after another, takes one out, and names the design from the first", async () => {
+    const { api, user } = open();
+    const input = screen.getByLabelText("Files");
+    const list = () => screen.getByRole("list", { name: "Files to send" });
+    const reader = new File(["# Reader"], "claim-photo_reader.md");
+    await user.upload(input, reader);
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Claim photo reader");
+    await user.upload(input, new File(["v1"], "parts.svg"));
+    // The same name again is a newer copy of it, not one more.
+    const newer = new File(["v2"], "parts.svg");
+    await user.upload(input, newer);
+    expect(within(list()).getAllByRole("listitem")).toHaveLength(2);
+    fireEvent.drop(screen.getByText("Drop files here, or browse"), {
+      dataTransfer: { files: [file] },
+    });
+    await user.click(press("Take out design.md"));
+    expect(list()).not.toHaveTextContent("design.md");
+    await user.click(press("Send it in"));
+    expect(api.submit).toHaveBeenCalledWith(
+      { name: "Claim photo reader", team: "claims", aiSystem: false },
+      { files: [reader, newer] },
     );
   });
 
@@ -93,6 +117,31 @@ describe("sending in a design", () => {
 });
 
 describe("what happens next", () => {
+  it("says the four steps, and leads to the design in this portal", async () => {
+    const { user, onClose } = open({ files: [file] });
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Roster");
+    await user.click(press("Send it in"));
+    const sent = await screen.findByRole("dialog", { name: "Your design is in" });
+    const steps = within(sent).getAllByRole("listitem");
+    expect(steps).toHaveLength(4);
+    expect(steps[0]).toHaveTextContent("It's in, as D-0009");
+    expect(steps[2]).toHaveTextContent("A named architect decides");
+    expect(within(sent).getByRole("link", { name: "Open the design" })).toHaveAttribute(
+      "href",
+      "#/requests/D-0009",
+    );
+    await user.click(press("Done"));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("says why the review hasn't started", async () => {
+    const waiting = "No rules are published yet.";
+    const { user } = open({ files: [file] }, received({ waiting }));
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Roster");
+    await user.click(press("Send it in"));
+    expect(await screen.findByText(waiting)).toBeVisible();
+  });
+
   it("lists what intake needs", async () => {
     const answer = received({ missing: ["diagram"], add: ["Diagram: the main parts."] });
     const { user, onSent } = open({ files: [file] }, answer);

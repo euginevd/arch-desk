@@ -1,0 +1,307 @@
+/* The pictures on the left of the sign-in page. The architects' own is in styles.css. */
+
+.signin-hero h1 {
+  text-wrap: balance;
+}
+
+/* A person: a light circle, where an AI agent is a dark tile. */
+.person-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 2px solid var(--acc);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--acc-d);
+}
+
+.person-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+/* A design on its way from Sam to Alex, past the AI architects. */
+.journey {
+  max-width: 640px;
+  margin-top: clamp(8px, 2vh, 24px);
+  animation: page-in 0.7s 0.2s var(--ease) both;
+}
+
+.journey-map {
+  position: relative;
+  width: min(100%, 48vh * 760 / 500);
+  aspect-ratio: 760 / 500;
+}
+
+/* A field of dots, like squared paper, that fades out at the edges. */
+.journey-map::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--line-3) 1.2px, transparent 1.6px) 0 0 / 15px 15px;
+  mask-image: radial-gradient(58% 58% at 50% 50%, var(--ink) 30%, transparent);
+}
+
+.journey-map > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.journey-path,
+.journey-trail,
+.journey-answer {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.journey-path {
+  stroke: var(--line-3);
+  stroke-width: 2.5;
+  stroke-dasharray: 1 9;
+}
+
+.journey-trail {
+  stroke: var(--acc);
+  stroke-width: 3;
+}
+
+.journey-answer {
+  stroke: var(--acc-edge);
+  stroke-width: 2.5;
+  stroke-dasharray: 1 9;
+}
+
+.journey-agent,
+.journey-person {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.journey-agent {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  width: 84px;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+  line-height: 1.2;
+  text-align: center;
+  transition: color 0.4s;
+}
+
+.journey-agent.lit {
+  color: var(--ink);
+}
+
+.journey-agent .agent-icon {
+  width: 56px;
+  height: 56px;
+  opacity: 0.28;
+  transition:
+    opacity 0.4s,
+    box-shadow 0.4s,
+    transform 0.4s var(--ease);
+}
+
+.journey-agent.lit .agent-icon {
+  opacity: 1;
+  box-shadow: var(--shadow);
+}
+
+.journey-agent.asks .agent-icon {
+  box-shadow: 0 0 0 5px var(--warn-edge);
+}
+
+.journey-person {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin-top: 13px;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+.journey-page rect {
+  fill: var(--bg);
+  stroke: var(--line-3);
+  filter: drop-shadow(0 10px 16px var(--veil));
+}
+
+.journey-page path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.journey-page .journey-lines,
+.journey-page .journey-line {
+  stroke: var(--soft-2);
+  stroke-width: 5;
+  transition: stroke 0.4s;
+}
+
+.journey-page .journey-line.asked {
+  stroke: var(--warn);
+}
+
+.journey-page .journey-line.answered {
+  stroke: var(--good-dot);
+}
+
+.journey-page .journey-signature {
+  stroke: var(--acc-d);
+  stroke-width: 2.4;
+}
+
+.journey-mark circle {
+  fill: var(--warn);
+}
+
+.journey-mark.signed circle {
+  fill: var(--good-dot);
+}
+
+.journey-mark text {
+  fill: var(--bg);
+  font: 600 17px var(--font-body);
+}
+
+.journey-mark path {
+  stroke: var(--bg);
+  stroke-width: 3;
+}
+
+.journey-reply {
+  fill: var(--ink);
+}
+
+.journey-reply-words {
+  fill: none;
+  stroke: var(--acc-light);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* What's happening, one short line at a time. */
+.scene-says {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  color: var(--ink-2);
+}
+
+.scene-says span:last-child {
+  animation: page-in 0.5s var(--ease) both;
+}
+
+/* What a page or a mark is. */
+.scene-label {
+  position: absolute;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.4s;
+}
+
+.scene-label.hidden {
+  opacity: 0;
+}
+
+/* The design going out to be read, and the findings coming back. */
+.scene-flow {
+  fill: none;
+  stroke: var(--acc-edge);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.scene-finding rect {
+  fill: var(--bg);
+  stroke: var(--line-3);
+  filter: drop-shadow(0 6px 8px var(--veil));
+}
+
+.scene-finding path {
+  stroke: var(--line-3);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.scene-finding .good,
+.scene-dot.good {
+  fill: var(--good-dot);
+}
+
+.scene-finding .warn,
+.scene-dot.warn {
+  fill: var(--warn);
+}
+
+.scene-finding .bad,
+.scene-dot.bad {
+  fill: var(--bad);
+}
+
+/* The condition Alex adds to the draft. */
+.journey-page .scene-plus,
+.journey-page .scene-condition {
+  stroke: var(--acc-d);
+}
+
+.journey-page .scene-plus {
+  stroke-width: 3;
+}
+
+.journey-page .scene-condition {
+  stroke-width: 5;
+}
+
+/* How each architect scores, against the pass mark. */
+.scene-score rect {
+  fill: var(--soft-2);
+}
+
+.scene-score .scene-score-got {
+  fill: var(--acc);
+  transition: fill 0.4s;
+}
+
+.scene-score.low .scene-score-got {
+  fill: var(--warn);
+}
+
+.scene-pass {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 7 7;
+}
+
+/* A model: a chip with a letter on it. */
+.scene-model path {
+  stroke: var(--line-3);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.scene-model > rect {
+  fill: var(--bg);
+  stroke: var(--line-3);
+  filter: drop-shadow(0 8px 12px var(--veil));
+}
+
+.scene-model > text {
+  fill: var(--ink);
+  font: 600 25px var(--font-body);
+}
+
+@media (width <= 1020px) {
+  .journey {
+    display: none;
+  }
+}

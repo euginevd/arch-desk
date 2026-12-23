@@ -22,6 +22,7 @@ import { handleAlert } from "./alerts.ts";
 import { home } from "./home.ts";
 import { failureOf, log, traceFromId, traceOf } from "./log.ts";
 import { addressKey, callerAddress, LimitReached, spend } from "./limits.ts";
+import { messages } from "./messages.ts";
 import { modelsRoutes } from "./models-routes.ts";
 import { ownPasskeyRoutes, publicPasskeyRoutes } from "./passkeys.ts";
 import type { ProviderTerms } from "./provider-terms.ts";
@@ -29,6 +30,7 @@ import { type Action, allowed, can, type Worker } from "./roles.ts";
 import { rulesRoutes, standardsRoutes } from "./rules-routes.ts";
 import type { RulesDeps } from "./rules.ts";
 import { endSession, hasEnded, readSessionClaims, signSession } from "./session.ts";
+import { securityRoutes } from "./security-routes.ts";
 import { settingsLimit, settingsRoutes } from "./settings-routes.ts";
 import {
   BadBody,
@@ -186,6 +188,9 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   const homeFor = home(deps.db);
   on("GET", "/home", "home.read", async (c) => c.json(await homeFor(c.get("worker"))));
 
+  const messagesFor = messages(deps.db);
+  on("GET", "/messages", "messages.read", async (c) => c.json(await messagesFor(c.get("worker"))));
+
   on("POST", "/alerts/:id/handled", "alerts.handle", async (c) => {
     const { orgId, id: byId } = c.get("worker");
     return (await handleAlert(deps.db, orgId, param(c, "id"), byId))
@@ -202,6 +207,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   signInAgainRoute(on, workLogin);
   routes.use("/settings/*", settingsLimit);
   settingsRoutes(on, deps.db);
+  securityRoutes(on, config, deps);
   goLiveRoutes(on, deps.goLive);
   rulesRoutes(on, deps.rules);
   standardsRoutes(on, deps.db, deps.rules);

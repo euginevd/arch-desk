@@ -1,0 +1,126 @@
+/* ---------- Security: how it stands, four figures, then each protection ---------- */
+
+.sec-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.sec-top > svg {
+  color: var(--warn);
+}
+
+.sec-top.fine > svg {
+  color: var(--good);
+}
+
+.sec-top h2 {
+  font: 400 1.5rem/1.25 var(--font-head);
+}
+
+.sec-top p {
+  margin-top: 3px;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
+.sec-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+  margin: 14px 0 28px;
+}
+
+.sec-figures li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.sec-figures span,
+.sec-figures small {
+  color: var(--ink-3);
+  font-size: var(--text-label);
+}
+
+.sec-figures b {
+  margin: 4px 0;
+  font: 400 1.9rem/1.15 var(--font-head);
+}
+
+.sec-figures a {
+  margin-top: 14px;
+}
+
+.sec-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  padding: 0 6px 6px;
+}
+
+.sec-group h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.sec-group h2 svg {
+  color: var(--acc-d);
+}
+
+.sec-group li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-2);
+}
+
+.sec-group li:last-child {
+  padding-bottom: 0;
+}
+
+.sec-group li > span:first-child {
+  display: grid;
+  gap: 3px;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.sec-group b {
+  color: var(--ink);
+  font-size: var(--text-control);
+  font-weight: 500;
+}
+
+.sec-group small {
+  color: var(--ink-3);
+  font-size: var(--text-label);
+}
+
+@media (width <= 1100px) {
+  .sec-groups {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  }
+}
+
+@media (width <= 640px) {
+  .sec-top {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .sec-top .button {
+    grid-column: 1 / -1;
+  }
+}

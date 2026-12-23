@@ -56,10 +56,6 @@ describe("Standards", () => {
     const strip = await screen.findByRole("region", { name: "Where the rules come from" });
     expect(strip).toHaveTextContent("example-org/rules");
     expect(strip).toHaveTextContent("Version 1");
-    expect(within(strip).getByRole("link", { name: "Connection settings" })).toHaveAttribute(
-      "href",
-      "#/settings/rules",
-    );
     expect(names()).toEqual(["Windows are shut", "Rule PAT-950", "Rule STD-950"]);
     const [most, once, never] = screen.getAllByRole("listitem").slice(-3);
     expect(most).toHaveTextContent(
@@ -221,7 +217,7 @@ describe("a new version", () => {
     const strip = await screen.findByRole("region", { name: "Version 2 is waiting" });
     expect(strip).toHaveTextContent("waiting for a rules ownerNo rule is different.");
     expect(within(strip).queryByRole("button")).toBeNull();
-    expect(screen.queryByRole("link", { name: "Connection settings" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Connection" })).toBeNull();
   });
 
   it("points a rules owner to the problems when it has some", async () => {
@@ -235,7 +231,10 @@ describe("a new version", () => {
     };
     open(load({ waiting: broken }));
     expect(await screen.findByText("Version 2 has 2 problems")).toBeVisible();
-    expect(screen.getByRole("link", { name: "See the problems" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "See the problems" })).toHaveAttribute(
+      "href",
+      "#/standards/connection",
+    );
     expect(screen.queryByRole("button", { name: "See what changed" })).toBeNull();
   });
 });

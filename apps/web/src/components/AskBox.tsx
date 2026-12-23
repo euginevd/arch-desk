@@ -1,5 +1,5 @@
-import { Button } from "@arch-desk/ui";
-import { FolderGit2, Paperclip } from "lucide-react";
+import { AssistantMark, Button, classes } from "@arch-desk/ui";
+import { ArrowUp, FileUp, FolderGit2, Paperclip } from "lucide-react";
 import { type DragEvent, useId, useRef, useState } from "react";
 import "./AskBox.css";
 
@@ -8,14 +8,16 @@ interface AskBoxProps {
   onAsk: (question: string) => void;
   /** What the box says while it's empty. */
   prompt: string;
-  /** Questions to start from. Picking one asks it. */
-  ideas?: readonly string[];
+  /** The way to send a design in, as one main button. It takes the place of the two below. */
+  onNew?: (() => void) | undefined;
   /** For someone who can send a design in: with files that were dropped, or none yet. */
   onFiles?: ((files: File[]) => void) | undefined;
   onRepo?: (() => void) | undefined;
+  /** The whole page is about this box, so it's taller. */
+  large?: boolean;
 }
 
-export function AskBox({ onAsk, prompt, ideas = [], onFiles, onRepo }: AskBoxProps) {
+export function AskBox({ onAsk, prompt, onNew, onFiles, onRepo, large }: AskBoxProps) {
   const id = useId();
   const [question, setQuestion] = useState("");
   const [over, setOver] = useState(false);
@@ -40,7 +42,12 @@ export function AskBox({ onAsk, prompt, ideas = [], onFiles, onRepo }: AskBoxPro
       {/* Dropping files is a shortcut. The keyboard has the Add a file button. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <form
-        className={over ? "ask ask-over" : "ask"}
+        className={classes(
+          "ask",
+          large && "ask-large",
+          over && "ask-over",
+          onNew && !question.trim() && "ask-idle",
+        )}
         onSubmit={(event) => {
           event.preventDefault();
           ask(question);
@@ -60,7 +67,9 @@ export function AskBox({ onAsk, prompt, ideas = [], onFiles, onRepo }: AskBoxPro
         <label className="visually-hidden" htmlFor={id}>
           {prompt}
         </label>
+        {!large && <AssistantMark size={22} />}
         <textarea
+          rows={1}
           id={id}
           ref={box}
           placeholder={prompt}
@@ -76,8 +85,14 @@ export function AskBox({ onAsk, prompt, ideas = [], onFiles, onRepo }: AskBoxPro
             ask(question);
           }}
         />
-        <div className="ask-foot">
-          {onFiles && (
+        <div className="ask-tools">
+          {onNew && (
+            <Button className="ask-new" onClick={onNew}>
+              <FileUp size={17} strokeWidth={1.75} aria-hidden="true" />
+              New request
+            </Button>
+          )}
+          {onFiles && !onNew && (
             <Button
               variant="secondary"
               onClick={() => {
@@ -88,30 +103,17 @@ export function AskBox({ onAsk, prompt, ideas = [], onFiles, onRepo }: AskBoxPro
               Add a file
             </Button>
           )}
-          {onRepo && (
+          {onRepo && !onNew && (
             <Button variant="secondary" onClick={onRepo}>
               <FolderGit2 size={16} strokeWidth={1.75} aria-hidden="true" />
               Link a repo
             </Button>
           )}
-          <Button type="submit">Start</Button>
+          <Button type="submit" aria-label="Ask" className="ask-send">
+            <ArrowUp size={19} strokeWidth={2} aria-hidden="true" />
+          </Button>
         </div>
       </form>
-      {ideas.length > 0 && (
-        <div className="ask-ideas" role="group" aria-label="Questions to start from">
-          {ideas.map((idea) => (
-            <button
-              key={idea}
-              type="button"
-              onClick={() => {
-                ask(idea);
-              }}
-            >
-              {idea}
-            </button>
-          ))}
-        </div>
-      )}
     </>
   );
 }

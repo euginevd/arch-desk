@@ -27,5 +27,6 @@ export default defineConfig(
     extends: [jsxA11y.flatConfigs.strict, reactHooks.configs.flat.recommended],
     languageOptions: { globals: globals.browser },
   },
+  { files: ["apps/home/**/*.js"], languageOptions: { globals: globals.browser } },
   { files: ["**/*.js"], extends: [tseslint.configs.disableTypeChecked] },
 );

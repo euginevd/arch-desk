@@ -1,7 +1,11 @@
-import { Avatar, Badge, ErrorNotice, Loading, Panel, Switch } from "@arch-desk/ui";
+import { Badge, ErrorNotice, Loading, Panel, Switch } from "@arch-desk/ui";
 import type { Team } from "../../api";
+import { AgentIcon } from "../../components/AgentIcon";
 import type { PageProps } from "../../menu";
 import { useChange, useLoaded } from "../../use-loaded";
+
+/** "Chief architect" is chief-architect, the name its icon goes by. */
+const slug = (name: string) => name.toLowerCase().replaceAll(" ", "-");
 
 export function TeamsSection({ api, refresh }: PageProps) {
   const { data: teams, error: loadError, set } = useLoaded(api.settings.teams);
@@ -40,7 +44,7 @@ export function TeamsSection({ api, refresh }: PageProps) {
             <ul className="rows">
               {team.agents.map((agent) => (
                 <li key={agent.name} className="agent-row">
-                  <Avatar name={agent.name} shape="square" />
+                  <AgentIcon agent={slug(agent.name)} coming={!team.on} />
                   <span>
                     {agent.name}
                     <small>{agent.does}</small>

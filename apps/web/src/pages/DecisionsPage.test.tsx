@@ -30,7 +30,7 @@ describe("the register", () => {
     expect(draft).toHaveTextContent("Not signed yet");
     const back = screen.getByRole("link", { name: /Fraud scoring/ });
     expect(back).toHaveAttribute("href", "#/decisions/DR-0003");
-    expect(back).toHaveTextContent("Send back");
+    expect(back).toHaveTextContent("Sent back");
     expect(screen.getByRole("link", { name: /DR-0002/ })).toHaveTextContent("18 Dec 2026");
   });
 
@@ -53,6 +53,7 @@ describe("the register", () => {
   it("narrows by status, system, team, project team, signer and words, and exports the same", async () => {
     const user = userEvent.setup();
     const { list } = open();
+    await user.click(await screen.findByRole("button", { name: "Filters" }));
     await screen.findByRole("option", { name: "Alex Reid" });
     await user.click(screen.getByRole("button", { name: /^Signed/ }));
     expect(screen.getByRole("button", { name: /^Signed/ })).toHaveAttribute("aria-pressed", "true");
@@ -65,6 +66,7 @@ describe("the register", () => {
     ] as const) {
       await user.selectOptions(screen.getByRole("combobox", { name: label }), name);
     }
+    expect(screen.getByRole("button", { name: "Filters, 5 on" })).toBeInTheDocument();
     await user.type(screen.getByRole("searchbox", { name: "Search decisions" }), "policy");
     const all = {
       status: "signed",
@@ -122,30 +124,15 @@ describe("the register", () => {
     expect(screen.queryByText("The register didn't load.")).not.toBeInTheDocument();
   });
 
-  it("opens the panel that loads a review, then reads the register again", async () => {
-    const user = userEvent.setup();
-    const { list } = open();
-    await user.click(await screen.findByRole("button", { name: "Load a review" }));
-    const panel = within(await screen.findByRole("dialog", { name: "Load a review" }));
-    await user.upload(panel.getByLabelText(/Saved review/), new File(["{}"], "review.json"));
-    await user.selectOptions(await panel.findByLabelText("Project team"), "Claims");
-    await user.selectOptions(panel.getByLabelText(/AI system/), "Yes");
-    await user.click(panel.getByRole("button", { name: "Load this review" }));
-    await panel.findByText("It's loaded");
-    expect(list).toHaveBeenCalledTimes(2);
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
   it("gives risk and audit nothing to change", async () => {
     const user = userEvent.setup();
     open(someone("risk_audit"), {
       list: () => Promise.resolve([aRow("DR-0002", "Policy search", "signed")]),
     });
     await screen.findByRole("link", { name: /DR-0002/ });
-    expect(screen.queryByRole("button", { name: "Load a review" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Export" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^(Draft|Sent back)/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Open the exception/ }));
+    await user.click(screen.getByRole("link", { name: /E-0001/ }));
     const drawer = await screen.findByRole("dialog", { name: "Exception" });
     expect(within(drawer).queryByRole("button", { name: /Ask|Extend/ })).not.toBeInTheDocument();
   });
@@ -153,7 +140,7 @@ describe("the register", () => {
 
 describe("exceptions", () => {
   const openIt = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(await screen.findByRole("button", { name: /Open the exception/ }));
+    await user.click(await screen.findByRole("link", { name: /E-0001/ }));
     return within(await screen.findByRole("dialog", { name: "Exception" }));
   };
 
@@ -178,6 +165,13 @@ describe("exceptions", () => {
     expect(screen.queryByText("Later on")).not.toBeInTheDocument();
   });
 
+  it("opens one at its own address", async () => {
+    at("decisions/E-0001");
+    const { trail } = open();
+    expect(await screen.findByRole("dialog", { name: "Exception" })).toBeInTheDocument();
+    expect(trail).not.toHaveBeenCalled();
+  });
+
   it("says when none end within a month", async () => {
     open(ALEX, {
       exceptions: () => Promise.resolve([anException({ state: "current", daysLeft: 80 })]),
@@ -193,6 +187,7 @@ describe("exceptions", () => {
     await user.type(drawer.getByRole("textbox"), " January is close. ");
     await user.click(drawer.getByRole("button", { name: "Ask for the fix" }));
     expect(await screen.findByText("Claims has been asked for the fix.")).toBeInTheDocument();
+    expect(window.location.hash).toBe("#/decisions");
     expect(askForFix).toHaveBeenCalledWith("E-0001", "January is close.");
     expect(exceptions).toHaveBeenCalledTimes(2);
   });

@@ -1,4 +1,5 @@
 import {
+  Badge,
   EmptyState,
   ErrorNotice,
   Loading,
@@ -6,39 +7,58 @@ import {
   PageHeader,
   Skeleton,
   Steps,
+  TabPanel,
+  Tabs,
   Toast,
 } from "@arch-desk/ui";
+import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { DesignFinding, Me, ReviewApi } from "../api";
+import type { DesignFinding, Me, ReviewApi, ReviewedDesign } from "../api";
 import type { PageProps } from "../menu";
-import { go, href } from "../route";
+import { href, useRoute } from "../route";
 import { useChange } from "../use-loaded";
+import { when } from "../when";
 import { AgentLanes } from "./design/AgentLanes";
 import "./design/design.css";
+import { Decision } from "./design/Decision";
 import { DesignText, sectionId } from "./design/DesignText";
-import { FindingPanel } from "./design/FindingPanel";
+import { FindingList } from "./design/FindingList";
+import { type Doing, FindingPanel } from "./design/FindingPanel";
+import { History } from "./design/History";
+import { Messages } from "./design/Messages";
 import { MissDialog, Misses } from "./design/Misses";
 import { NewVersion } from "./design/NewVersion";
-import { SignPanel } from "./design/SignPanel";
+import { SignForm } from "./design/SignForm";
 import { useDesign } from "./design/use-design";
-import { Verdict } from "./design/Verdict";
-import { at, mayDo, progress, sameFinding } from "./design/words";
+import { mayDo, now, progress, sameFinding } from "./design/words";
 
-const back = (
-  <a className="design-back" href={href("designs")}>
-    Back to designs
-  </a>
-);
+type Tab = "findings" | "design" | "agents" | "messages" | "history";
+
+/** What's worth seeing first, until the person picks a tab. */
+function firstTab({ review }: ReviewedDesign): Tab {
+  if (!review) return "design";
+  return ["queued", "running", "stopped"].includes(review.status) ? "agents" : "findings";
+}
+
+/** How many messages there are: asked, answered, marked fixed and decided. */
+const saidOn = ({ review, decision }: ReviewedDesign) =>
+  (review?.findings ?? []).reduce((n, each) => n + each.questions * 2 + (each.claim ? 1 : 0), 0) +
+  (decision?.decided ? 1 : 0);
 
 /**
  * One design, from start to signature. #/designs/<id> is its latest version, and
- * #/designs/<id>/1 is version 1, to read.
+ * #/designs/<id>/1 is version 1, to read. A finding after either opens it: #/designs/<id>/F-01. The requester's is the same page, at #/requests/<id>.
  */
 export function DesignPage({ api, me, path, onAsk }: PageProps) {
-  const [id = "", asked] = path;
-  const version = asked && /^[1-9]\d{0,5}$/.test(asked) ? Number(asked) : null;
+  const [id = "", ...rest] = path;
+  const version = rest[0] && /^[1-9]\d{0,5}$/.test(rest[0]) ? Number(rest[0]) : null;
+  const linked = rest[version === null ? 0 : 1] ?? null;
+  const base = useRoute().page === "requests" ? "requests" : "designs";
   return (
-    <OneVersion key={`${id} ${String(version)}`} {...{ api: api.review, me, id, version, onAsk }} />
+    <OneVersion
+      key={[id, version, linked].join(" ")}
+      {...{ api: api.review, me, id, version, linked, base, onAsk }}
+    />
   );
 }
 
@@ -47,17 +67,30 @@ interface OneVersionProps {
   me: Me;
   id: string;
   version: number | null;
+  /** The finding the address names, which opens with the page. */
+  linked: string | null;
+  /** The page it's under: designs, or requests for the requester. */
+  base: string;
   onAsk: PageProps["onAsk"];
 }
 
-function OneVersion({ api, me, id, version, onAsk }: OneVersionProps) {
+function OneVersion({ api, me, id, version, linked, base, onAsk }: OneVersionProps) {
   const { page, error, reload } = useDesign(api, id, version);
-  const [opened, setOpened] = useState<DesignFinding | null>(null);
-  const [doing, setDoing] = useState<"sign" | "send-back" | "new-version" | "miss" | null>(null);
+  const [picked, setPicked] = useState<Tab | null>(null);
+  const [opened, setOpened] = useState<{ finding: DesignFinding; start?: Doing } | null>(null);
+  const [doing, setDoing] = useState<"new-version" | "miss" | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const change = useChange();
+  // Opened once, from the first answer that has it.
+  const [follow, setFollow] = useState(linked);
+  const named = follow && page?.review?.findings.find((each) => each.id === follow);
+  if (named) {
+    setFollow(null);
+    setOpened({ finding: named });
+  }
+  const tab = picked ?? (page ? firstTab(page) : "findings");
 
-  const section = opened?.section;
+  const section = tab === "design" ? opened?.finding.section : null;
   useEffect(() => {
     // The part of the design it's about comes into view beside the panel, once the panel
     // has taken focus.
@@ -70,11 +103,18 @@ function OneVersion({ api, me, id, version, onAsk }: OneVersionProps) {
     };
   }, [section]);
 
+  const back = (
+    <a className="crumb" href={href(base)}>
+      <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
+      Back to designs
+    </a>
+  );
   if (!page) {
     if (error?.missing) {
       return (
         <>
-          <PageHeader eyebrow={back} title="There's no design here" />
+          {back}
+          <PageHeader title="There's no design here" />
           <EmptyState title="We can't find that design.">
             It may belong to another team, or the address may be wrong.
           </EmptyState>
@@ -83,7 +123,8 @@ function OneVersion({ api, me, id, version, onAsk }: OneVersionProps) {
     }
     return (
       <>
-        <PageHeader eyebrow={back} title="Design" />
+        {back}
+        <PageHeader title="Design" />
         {error ? (
           <ErrorNotice>{error.message}</ErrorNotice>
         ) : (
@@ -99,130 +140,199 @@ function OneVersion({ api, me, id, version, onAsk }: OneVersionProps) {
   const may = mayDo(page, me);
   const { review, decision } = page;
   // The panel stays on its finding when the chief architect gives it its number.
-  const finding = opened && review?.findings.find((each) => sameFinding(opened, each));
+  const finding = opened && review?.findings.find((each) => sameFinding(opened.finding, each));
   const { steps, current } = progress(page);
-  const done = async (says: string) => {
-    setSaid(says);
+  const { tone, says, next } = now(page, may);
+  const rules = me.can.includes("rules.read");
+  const open = (each: DesignFinding, start?: Doing) => {
+    setOpened({ finding: each, ...(start && { start }) });
+  };
+  const done = async (words: string) => {
+    setSaid(words);
     await reload();
   };
-  const finish = async (says: string) => {
-    await done(says);
+  const finish = async (words: string) => {
+    await done(words);
     setDoing(null);
   };
   const close = () => {
     setDoing(null);
   };
-  const canMiss = may.mark && ["drafted", "sent-back", "signed"].includes(review?.status ?? "");
+  const canMiss =
+    may.mark &&
+    !page.textDeleted &&
+    ["drafted", "sent-back", "signed"].includes(review?.status ?? "");
+  const found = review?.findings.length ?? 0;
+  const messages = saidOn(page);
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "findings", label: found ? `Findings ${String(found)}` : "Findings" },
+    { id: "design", label: "Design" },
+    { id: "agents", label: "Agents' work" },
+    { id: "messages", label: messages ? `Messages ${String(messages)}` : "Messages" },
+    { id: "history", label: "History" },
+  ];
 
   return (
     <>
-      <PageHeader
-        eyebrow={back}
-        title={page.name}
-        line={`${page.team.name}. Version ${String(page.shown)}, sent in by ${page.submittedBy.name}, ${at(page.submittedAt)}`}
-        actions={
-          page.versions.length > 1 && (
-            <label className="version-pick">
-              Version
-              <select
-                className="input"
-                value={page.shown}
-                onChange={(event) => {
-                  const to = Number(event.target.value);
-                  go("designs", id, ...(to === page.version ? [] : [String(to)]));
-                }}
-              >
-                {page.versions.map((each) => (
-                  <option key={each.version} value={each.version}>
-                    {each.version}
-                    {each.version === page.version ? ", latest" : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )
-        }
-      />
-      <p className="visually-hidden" role="status">
-        {may.latest && page.who.says}
-      </p>
-      {error && (
-        <Notice tone="warn">We lost touch with the server, so this may be out of date.</Notice>
-      )}
-      {!may.latest && (
-        <Notice tone="info">
-          This is version {page.shown}, kept as it was.{" "}
-          <a href={href("designs", id)}>See version {page.version}</a>, the latest.
-        </Notice>
-      )}
-      {page.origin?.rulesNote && <Notice tone="warn">{page.origin.rulesNote}</Notice>}
-      {page.origin && <Notice tone="info">{page.origin.says}</Notice>}
-      <Steps label="Where it's up to" steps={steps} current={current} />
-      {change.error && <ErrorNotice>{change.error}</ErrorNotice>}
-      <Verdict
-        page={page}
-        may={may}
-        busy={change.busy}
-        onSign={() => {
-          setDoing("sign");
-        }}
-        onSendBack={() => {
-          setDoing("send-back");
-        }}
-        onNewVersion={() => {
-          setDoing("new-version");
-        }}
-        onAsk={
-          me.can.includes("desk.ask")
-            ? () => {
-                onAsk(`Why does ${page.name} (${page.id}) stand where it does?`);
-              }
-            : undefined
-        }
-        onCarryOn={() =>
-          void change.run(async () => {
-            await api.carryOn(id);
-            await done("The review carries on");
-          })
-        }
-      />
-      <AgentLanes page={page} testing={me.features.includes("assurance-team")} onOpen={setOpened} />
-      <DesignText
-        page={page}
-        open={finding ?? null}
-        onOpen={setOpened}
-        onMissed={
-          canMiss
-            ? () => {
-                setDoing("miss");
-              }
-            : undefined
-        }
-      />
-      {review && <Misses misses={review.misses} />}
+      {back}
+      <div className="design-grid">
+        <div className="design-main">
+          <PageHeader
+            eyebrow={`${page.team.name}${page.aiSystem ? " · AI system" : ""}`}
+            title={page.name}
+            actions={
+              <span className="design-now">
+                <Badge tone={tone}>{says}</Badge>
+              </span>
+            }
+          />
+          <p className="visually-hidden" role="status">
+            {may.latest && page.who.says}
+          </p>
+          <dl className="design-facts">
+            <div>
+              <dt>Sent in by</dt>
+              <dd>{page.submittedBy.name}</dd>
+            </div>
+            <div>
+              <dt>Sent in</dt>
+              <dd>{when(page.submittedAt)}</dd>
+            </div>
+            <div>
+              <dt>Version</dt>
+              <dd>
+                {page.shown}
+                {page.versions.length > 1 && ` of ${String(page.version)}`}
+              </dd>
+            </div>
+            {review && (
+              <div>
+                <dt>Checked against</dt>
+                <dd>
+                  {review.rules.source}
+                  {review.rules.version !== null && `, version ${String(review.rules.version)}`}
+                </dd>
+              </div>
+            )}
+            {may.latest && review?.status !== "signed" && (
+              <div>
+                <dt>Who&apos;s next</dt>
+                <dd>{next}</dd>
+              </div>
+            )}
+          </dl>
+          <Steps label="Where it's up to" steps={steps} current={current} />
+          {error && (
+            <Notice tone="warn">We lost touch with the server, so this may be out of date.</Notice>
+          )}
+          {!may.latest && (
+            <Notice tone="info">
+              This is version {page.shown}, kept as it was.{" "}
+              <a href={href(base, id)}>See version {page.version}</a>, the latest.
+            </Notice>
+          )}
+          {page.origin?.rulesNote && <Notice tone="warn">{page.origin.rulesNote}</Notice>}
+          {page.origin && <Notice tone="info">{page.origin.says}</Notice>}
+          {change.error && <ErrorNotice>{change.error}</ErrorNotice>}
 
-      {finding && (
+          <div className="design-evidence">
+            <h2 className="visually-hidden">The evidence</h2>
+            <Tabs label="The evidence" tabs={tabs} current={tab} onChange={setPicked} />
+            <TabPanel id={tab}>
+              {tab === "findings" && (
+                <>
+                  <FindingList
+                    page={page}
+                    rules={rules}
+                    onOpen={open}
+                    onMissed={
+                      canMiss
+                        ? () => {
+                            setDoing("miss");
+                          }
+                        : undefined
+                    }
+                  />
+                  {review && <Misses misses={review.misses} />}
+                </>
+              )}
+              {tab === "design" && <DesignText page={page} open={finding ?? null} onOpen={open} />}
+              {tab === "agents" && <AgentLanes page={page} onOpen={open} />}
+              {tab === "messages" && (
+                <Messages
+                  api={api}
+                  page={page}
+                  canRead={me.can.includes("findings.ask")}
+                  onOpen={(each) => {
+                    open(each, each.questions ? "ask" : undefined);
+                  }}
+                />
+              )}
+              {tab === "history" && <History page={page} base={base} />}
+            </TabPanel>
+          </div>
+        </div>
+        <Decision
+          page={page}
+          may={may}
+          busy={change.busy}
+          onOpen={open}
+          onNewVersion={() => {
+            setDoing("new-version");
+          }}
+          onAsk={
+            me.can.includes("desk.ask")
+              ? () => {
+                  onAsk(`Why does ${page.name} (${page.id}) stand where it does?`);
+                }
+              : undefined
+          }
+          onCarryOn={() =>
+            void change.run(async () => {
+              await api.carryOn(id);
+              await done("The review carries on");
+            })
+          }
+        >
+          {may.decide && decision && (
+            <SignForm
+              api={api}
+              page={page}
+              name={me.name}
+              onAccept={(each) => {
+                open(each, "accept");
+              }}
+              reload={reload}
+              onDecided={async (words) => {
+                await done(words);
+                // The form has gone, so focus goes to what was decided.
+                document.getElementById("verdict")?.focus();
+              }}
+            />
+          )}
+        </Decision>
+      </div>
+
+      {opened && finding && (
         <FindingPanel
           key={finding.provisional ? "provisional" : finding.id}
           api={api}
           page={page}
           finding={finding}
           may={may}
+          start={opened.start}
+          rules={rules}
+          onShow={
+            tab !== "design" && finding.section
+              ? () => {
+                  setPicked("design");
+                }
+              : undefined
+          }
           onClose={() => {
             setOpened(null);
           }}
           onChanged={done}
-        />
-      )}
-      {(doing === "sign" || doing === "send-back") && may.decide && decision && (
-        <SignPanel
-          api={api}
-          page={page}
-          name={me.name}
-          sendBack={doing === "send-back"}
-          onClose={close}
-          reload={reload}
-          onDecided={finish}
         />
       )}
       {doing === "new-version" && (

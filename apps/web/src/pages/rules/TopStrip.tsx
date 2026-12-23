@@ -6,7 +6,7 @@ import { when } from "../../when";
 import { changed, count } from "./words";
 
 /** Where the rules come from, the version in use and the last sync. */
-export function TopStrip({ standards, me }: { standards: Standards; me: Me }) {
+export function TopStrip({ standards }: { standards: Standards }) {
   const { repo, inUse, lastSyncedAt } = standards;
   return (
     <section className="rules-strip" aria-label="Where the rules come from">
@@ -25,9 +25,6 @@ export function TopStrip({ standards, me }: { standards: Standards; me: Me }) {
           <dd>{lastSyncedAt ? when(lastSyncedAt) : "Not yet"}</dd>
         </div>
       </dl>
-      {me.can.includes("rules.versions") && (
-        <a href={href("settings", "rules")}>Connection settings</a>
-      )}
     </section>
   );
 }
@@ -55,7 +52,7 @@ export function Waiting({ waiting, inUse, me, onCheck }: WaitingProps) {
           </b>
           <small>It can&apos;t be used until the files are fixed in Git and synced.{until}</small>
         </span>
-        {sees && <a href={href("settings", "rules")}>See the problems</a>}
+        {sees && <a href={href("standards", "connection")}>See the problems</a>}
       </section>
     );
   }
