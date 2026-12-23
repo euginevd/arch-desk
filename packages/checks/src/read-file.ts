@@ -1,4 +1,5 @@
 import { inflateRawSync } from "node:zlib";
+import { guideFromWord } from "./guide.ts";
 import type { DesignFile } from "./intake.ts";
 import { between, without } from "./scan.ts";
 
@@ -108,7 +109,7 @@ function wordText(bytes: Uint8Array, name: string): string {
     at = nameEnd + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
   }
   if (xml === null) throw broken();
-  return xml
+  const blocks = xml
     .split("</w:p>")
     .map((paragraph) => {
       const words = unescape(
@@ -118,11 +119,27 @@ function wordText(bytes: Uint8Array, name: string): string {
           .replace(/<\/w:tc>/g, " | ")
           .replace(/<[^<>]*>/g, ""),
       ).trim();
-      const level = /<w:pStyle w:val="Heading([1-6])"/.exec(paragraph)?.[1];
-      return words && level ? `${"#".repeat(Number(level))} ${words}` : words;
+      const style = /<w:pStyle w:val="([^"]*)"/.exec(paragraph)?.[1] ?? "";
+      const level = /^Heading([1-6])$/.exec(style)?.[1];
+      if (!words) return { words, kind: "words" };
+      if (style === "Code") return { words, kind: "code" };
+      if (style.startsWith("List")) return { words: `- ${words}`, kind: "list" };
+      return {
+        words: level ? `${"#".repeat(Number(level))} ${words}` : guideFromWord(words),
+        kind: "words",
+      };
     })
-    .filter(Boolean)
-    .join("\n\n");
+    .filter(({ words }) => words);
+  // Lines of code go back in one block, and a list's lines stay together.
+  return blocks
+    .map(({ words, kind }, i) => {
+      const [first, last] = [blocks[i - 1]?.kind !== kind, blocks[i + 1]?.kind !== kind];
+      if (kind === "words") return `${words}\n\n`;
+      if (kind === "list") return `${words}\n${last ? "\n" : ""}`;
+      return `${first ? "```\n" : ""}${words}\n${last ? "```\n\n" : ""}`;
+    })
+    .join("")
+    .trim();
 }
 
 const attribute = (tag: string, name: string) =>

@@ -1,5 +1,5 @@
 import type { Tone } from "@arch-desk/ui";
-import type { DesignSummary } from "./api";
+import type { DesignSummary, TeamTask } from "./api";
 
 // What a design's card and its row say about where it is.
 
@@ -17,6 +17,20 @@ const PART: Record<DesignSummary["missing"][number], string> = {
 export const isMoving = (design: DesignSummary) =>
   design.review?.status === "queued" || design.review?.status === "running";
 
+/** What a design needs from the person's team, short enough for a row: "2 findings to answer". */
+export function needs(task: TeamTask, design: DesignSummary): string {
+  switch (task.kind) {
+    case "open-findings":
+      return task.title === "Answer the open finding"
+        ? "1 finding to answer"
+        : `${count(design.openFindings, "finding")} to answer`;
+    case "sent-back":
+      return "Sent back for a new version";
+    default:
+      return task.title;
+  }
+}
+
 export interface Standing {
   /** What's happening, and whose turn it is. */
   why: string;
@@ -32,6 +46,7 @@ export interface Standing {
 export function standing(design: DesignSummary, signs: boolean): Standing {
   const { review, missing, days, openFindings } = design;
   const stuck = days ? `Stuck ${count(days, "day")}` : "Stuck";
+  const architect = design.team.architect;
   const open = openFindings ? `, ${count(openFindings, "open finding")}` : "";
   switch (review?.status) {
     case undefined:
@@ -70,7 +85,7 @@ export function standing(design: DesignSummary, signs: boolean): Standing {
     case "stopped":
       return {
         why: "The review stopped",
-        by: "A named architect can carry it on",
+        by: `${architect ?? "A named architect"} can carry it on`,
         stage: 1,
         stageSays: "Stopped part way",
         stopped: true,
@@ -78,7 +93,11 @@ export function standing(design: DesignSummary, signs: boolean): Standing {
       };
     case "drafted":
       return {
-        why: signs ? "Decision ready for you" : "Waiting to be signed",
+        why: signs
+          ? "Decision ready for you"
+          : architect
+            ? `With ${architect} for sign-off`
+            : "Waiting to be signed",
         by: `Chief architect${open}`,
         stage: 2,
         stageSays: "Architects done",

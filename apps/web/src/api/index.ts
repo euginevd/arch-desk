@@ -11,6 +11,7 @@ import { createDecisions } from "./decisions";
 import { createDesk } from "./desk";
 import { createSession } from "./session";
 import { createSettings } from "./settings";
+import { createTemplates } from "./templates";
 import { createTesting } from "./testing";
 
 export type * from "./agents";
@@ -26,6 +27,7 @@ export type * from "./desk";
 export type * from "./session";
 export type * from "./settings";
 export { auditExport } from "./settings";
+export * from "./templates";
 export * from "./testing";
 
 export function createApi(hooks?: Hooks) {
@@ -42,6 +44,7 @@ export function createApi(hooks?: Hooks) {
     desk: createDesk(call),
     session: createSession(call),
     settings: createSettings(call),
+    templates: createTemplates(call),
     testing: createTesting(call),
   };
 }

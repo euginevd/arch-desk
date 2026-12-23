@@ -14,6 +14,7 @@ import { savedReviewRoutes } from "./saved-review-routes.ts";
 import { decisionRoutes } from "./decision-routes.ts";
 import { deskRoutes } from "./desk-routes.ts";
 import { designRoutes } from "./design-routes.ts";
+import { templateRoutes } from "./template-routes.ts";
 import { DesignRefused } from "./designs.ts";
 import type { FileStore } from "./files.ts";
 import { NoSuchRef, NotInstalled, TooManyCalls } from "./github.ts";
@@ -199,6 +200,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   });
 
   designRoutes(on, deps);
+  templateRoutes(on);
   decisionRoutes(on, deps);
   savedReviewRoutes(on, deps);
   deskRoutes(on, deps);

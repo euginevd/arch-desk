@@ -75,7 +75,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     id: "messages",
     label: "Messages",
     portals: ["requester"],
-    bar: ["requester"],
+    bar: [],
     icon: Mail,
     shows: opens("requester"),
     Page: MessagesPage,

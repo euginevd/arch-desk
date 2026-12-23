@@ -77,7 +77,8 @@ export interface Handed extends HandedOver {
 export interface DesignSummary extends Place {
   id: string;
   name: string;
-  team: { id: string; name: string };
+  /** `architect` is the named architect who looks after the team, when there is one. */
+  team: { id: string; name: string; architect: string | null };
   aiSystem: boolean;
   traceId: string;
   version: number;
@@ -700,6 +701,7 @@ export function designs(db: Db) {
         VersionRow & {
           team_id: string;
           team_name: string;
+          architect: string | null;
           review_id: string | null;
           review_status: ReviewStatus | null;
           review_started: Date | null;
@@ -714,7 +716,8 @@ export function designs(db: Db) {
         }
       >(
         `SELECT DISTINCT ON (d.id) v.*, d.name, d.ai_system, d.trace_id, p.name AS by_name,
-                t.id AS team_id, t.name AS team_name, r.id AS review_id, r.status AS review_status,
+                t.id AS team_id, t.name AS team_name, a.name AS architect,
+                r.id AS review_id, r.status AS review_status,
                 r.created_at AS review_started, r.tasks, r.gaps, r.answers,
                 k.id AS decision_id, k.status AS decision_status, k.decided_at,
                 (SELECT count(*)::int FROM design_findings f
@@ -722,6 +725,7 @@ export function designs(db: Db) {
                 ${ORIGIN_OF_REVIEW}
            FROM designs d
            JOIN project_teams t ON t.id = d.team_id
+           LEFT JOIN people a ON a.id = t.architect_id
            JOIN design_versions v ON v.design_id = d.id
            JOIN people p ON p.id = v.submitted_by
            LEFT JOIN design_reviews r ON r.design_id = d.id AND r.design_version = v.version
@@ -734,7 +738,7 @@ export function designs(db: Db) {
       return rows.map((row) => ({
         id: row.design_id,
         name: row.name,
-        team: { id: row.team_id, name: row.team_name },
+        team: { id: row.team_id, name: row.team_name, architect: row.architect },
         aiSystem: row.ai_system,
         traceId: row.trace_id,
         version: row.version,
@@ -754,6 +758,7 @@ export function designs(db: Db) {
           ? row.open_findings
           : (row.answers ?? []).reduce((all, each) => all + each.found, 0),
         ...placeOf({
+          architect: row.architect,
           missing: row.missing,
           submittedAt: iso(row.submitted_at),
           review:

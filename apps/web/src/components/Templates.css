@@ -1,0 +1,79 @@
+/* The blank documents beside the ask box on the requester's Home. */
+
+.templates {
+  padding: 20px 20px 8px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg);
+}
+
+.templates h2 {
+  margin: 0;
+  font: 600 1rem var(--font-body);
+}
+
+.templates ul {
+  margin-top: 4px;
+}
+
+.templates li {
+  display: grid;
+  gap: 2px;
+  padding: 14px 0;
+}
+
+.templates li + li {
+  border-top: 1px solid var(--line);
+}
+
+.templates b {
+  font-weight: 500;
+}
+
+.templates small {
+  color: var(--ink-3);
+  font-size: var(--text-label);
+}
+
+.templates-files {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.templates-files a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: var(--text-label);
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+
+.templates-files a:hover {
+  border-color: var(--acc-edge);
+}
+
+.templates-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 28px;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acc-ink, var(--acc));
+  font: 500 var(--text-label) var(--font-body);
+  cursor: pointer;
+}
+
+.templates-copy:hover {
+  text-decoration: underline;
+}
