@@ -30,7 +30,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin: 28px 0 12px;
+  margin: 0 0 12px;
 }
 
 .register-tabs {
@@ -57,6 +57,7 @@
 }
 
 .register-filters .input {
+  width: auto;
   min-width: 0;
   font-size: var(--text-control);
 }
@@ -72,64 +73,47 @@
   width: 100%;
 }
 
-/* ---------- The register, in the same rows as Go-live ---------- */
+/* ---------- The register, conditions and exceptions, as rows with headings ---------- */
 
-.work-row.dec-row {
-  grid-template-columns: 92px minmax(0, 1fr) minmax(0, 260px) 210px;
+.table-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
 }
 
-.dec-who {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
+.table-card thead th {
+  border-top: 0;
 }
 
-.dec-who > span:last-child {
-  display: grid;
+.register tbody th,
+.conditions-table tbody th,
+.exceptions tbody th {
+  width: 44%;
 }
 
-.dec-who .person-icon {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-width: 1.5px;
-}
-
-.dec-who .person-icon svg {
-  width: 16px;
-  height: 16px;
-}
-
-.dec-result {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-}
-
-.dec-row .dec-badges {
+.register .dec-badges {
   margin-top: 5px;
 }
 
 /* Grey, but still easy to read. */
-.dec-row.old {
+.register .old :is(th, td) {
   color: var(--ink-3);
 }
 
+.exceptions .badge + .badge {
+  margin-left: 6px;
+}
+
+.condition-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 @media (max-width: 760px) {
-  .work-row.dec-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .dec-row .dec-result {
-    grid-area: 1 / 2;
-  }
-
-  .dec-row .dec-who {
-    grid-column: 1 / -1;
-  }
-
   .register-filters input.input {
     flex: 1;
     width: auto;
@@ -137,6 +121,10 @@
 
   .register-tabs {
     flex-basis: 100%;
+  }
+
+  .rows-table:is(.register, .conditions-table, .exceptions) tbody th {
+    width: auto;
   }
 }
 
@@ -196,50 +184,14 @@
   margin-top: 22px;
 }
 
-/* ---------- What designs were signed on the promise of ---------- */
+/* ---------- What's still owed on what was signed ---------- */
 
-.conditions {
+.dec-open {
   margin-bottom: 24px;
 }
 
-.conditions .not-connected {
+.dec-open .not-connected {
   margin-left: auto;
   color: var(--ink-3);
   font-size: var(--text-label);
-}
-
-.condition-rows {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--bg);
-}
-
-.condition-rows li {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 20px;
-}
-
-.condition-rows li + li {
-  border-top: 1px solid var(--line-2);
-}
-
-.condition-rows .desk-what {
-  flex: 1;
-}
-
-.condition-rows .badge,
-.condition-rows .button {
-  flex: none;
-}
-
-@media (max-width: 640px) {
-  .condition-rows li {
-    flex-wrap: wrap;
-  }
-
-  .condition-rows .desk-what {
-    flex-basis: 70%;
-  }
 }

@@ -66,6 +66,8 @@ const FilterSchema = z.object({
   projectTeam: Few,
   /** A person's id. */
   signedBy: Few,
+  /** What was decided. A draft has no outcome yet. */
+  outcome: z.enum(DESIGN_RESULTS).optional(),
   /** Words in the design's name, or an id. */
   q: Few,
   /** An agent that worked on it, at one version. */
@@ -94,6 +96,7 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
       system: asked.system,
       projectTeam: asked.projectTeam,
       signedBy: asked.signedBy,
+      outcome: asked.outcome,
       words: asked.q,
       agent: asked.agent,
     };

@@ -60,7 +60,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 
 | Page | What it shows |
 | --- | --- |
-| Home, for an architect | The next decision, asked as a question, with what the Chief architect suggests and how long is left. Then what else waits: other designs, messages from teams, go-live reviews and reviews that stopped. Beside it, the dates they set, and a standard that several designs have missed lately |
+| Home, for an architect | The priority review: why it comes first, what the Chief reviewer recommends, the design's own context, the key findings, what the AI review covered and when the decision is due. Then the review queue, which holds only the other designs that need this person. Beside it, approval conditions and exceptions by date, and a standard that several designs have missed lately, linked to each finding. A card with nothing to show isn't there |
 | Home, for a reviewer | The same page, asking for a review instead of a decision. A design leaves the list once they've recommended something |
 | Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one and one to draft one. What's waiting on them, their latest three designs, and the templates |
 | Overview, for an administrator | Whether everything is running, the agents and what they're doing now, and the last seven days. No designs |
@@ -70,9 +70,10 @@ A rules owner opens on Standards, and risk and audit opens on Audit.
 ### 2.2 Designs
 
 - **For a requester:** the team's own designs, those in progress first. Each says where it's up to and what it needs from the team.
-- **For an architect:** the page is called Reviews. It lists every design, the ones waiting on them first: late ones, then the most serious, then the oldest. Filters show whose turn it is.
+- **For an architect:** the page is called Reviews. It lists every design, the ones that need them first: overdue ones, then the most serious, then the ones due soonest. It can also be sorted by risk, deadline, submission date or last activity, and filtered by review status, business domain, AI reviewer and assigned architect. The count on a filter is always the number of rows it opens.
+- **Interrupted reviews:** a review that couldn't finish says which reviewer failed and why, with a button to retry it. It's shown as not assessed, never as a risk.
 - **Risk:** as high as the worst finding that's still open.
-- **Time:** a named architect has five working days to answer once the draft is in. The row counts down, and turns red when it's due or late.
+- **Time:** a named architect has five working days to answer once the draft is in. The row shows the date and the working days left, in red when it's nearly due or overdue.
 - **Moving:** a design moves on by itself when a stage finishes or someone signs. Nobody can move one by hand, so nobody can get a design past a signature.
 
 ### 2.3 Decisions
@@ -80,9 +81,9 @@ A rules owner opens on Standards, and risk and audit opens on Audit.
 An architect has it on the menu. An administrator, and risk and audit, see only what's signed.
 
 - **Conditions:** what each design was signed on the promise of, the nearest date first. The named architect marks one as met and says what showed it. That's kept beside the signed record, which stays as it was. They're followed up here because no ticket system is connected.
-- **Register:** every decision, marked draft, signed or superseded. Filters cover status, system, team and who signed.
-- **Trail:** one record shows the design, the rules version, the findings, who drafted it and who signed. An old record and the one that replaced it link to each other.
-- **Exceptions:** the ones ending within a month come next. The named architect asks for the fix, or extends one by 30 days, which makes a new record.
+- **Register:** every decision, for the Architect and the Admin portals alike. The outcome (approved, approved with conditions, or changes requested) and the record's status (awaiting signature, signed, superseded, or closed) are two columns. Filters cover both, and the design, business domain, signatory and agent version.
+- **Trail:** one record shows the design, the rules version, the findings, who drafted it and who signed. An old record and the one that superseded it link to each other.
+- **Exceptions:** the ones that expire within a month come next, each with its standard and who approved it. The named architect asks for the fix, or extends one by 30 days, which makes a new record.
 - **Export:** the signed decisions as a comma-separated values (CSV) file, for risk and audit. Drafts are left out.
 
 ### 2.4 Standards

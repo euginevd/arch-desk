@@ -24,42 +24,41 @@
 
 /* ---------- The one to decide first ---------- */
 
-.next {
+.priority {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 420px;
+  grid-template-columns: minmax(0, 1fr) 400px;
   overflow: hidden;
   border: 1px solid var(--acc-edge);
   border-radius: 22px;
   background: linear-gradient(180deg, var(--acc-tint) -40%, var(--bg) 62%);
-  box-shadow: 0 26px 60px -44px var(--acc-d);
+  box-shadow: 0 10px 28px -24px var(--acc-d);
 }
 
-.next.clear {
+.priority.clear {
   grid-template-columns: minmax(0, 1fr);
   border-color: var(--good-edge);
   background: linear-gradient(180deg, var(--good-tint) -60%, var(--bg));
   box-shadow: none;
 }
 
-.next-main {
-  padding: 32px 36px;
+.priority-main {
+  padding: 26px 30px;
 }
 
-.next-kicker {
+.priority-kicker {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px 0;
   color: var(--ink-2);
   font-size: var(--text-small);
 }
 
-.next-kicker b {
+.priority-kicker .badge {
   margin-right: 14px;
-  color: var(--acc-d);
-  font-weight: 600;
 }
 
-.next-kicker span + span::before {
+.priority-kicker span + span + span::before {
   content: "";
   display: inline-block;
   width: 3px;
@@ -69,70 +68,233 @@
   background: var(--ink-3);
 }
 
-.next h2 {
-  max-width: 20em;
-  margin: 12px 0 20px;
-  font: 400 2.15rem/1.18 var(--font-head);
+.priority h2 {
+  margin: 10px 0 4px;
+  font: 400 2.1rem/1.18 var(--font-head);
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
-  text-wrap: balance;
 }
 
-.next.clear h2 {
+.priority.clear h2 {
   margin: 0 0 8px;
 }
 
-.next.clear p {
+.priority.clear p,
+.priority-why {
   color: var(--ink-2);
 }
 
-.next-says {
+.priority-why {
+  font-size: var(--text-control);
+}
+
+/* What the AI says. The person's own part is the row of actions under it. */
+.recommends {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
-  max-width: 660px;
-  color: var(--ink-soft);
+  margin: 16px 0 18px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--soft);
 }
 
-.next-says b {
-  color: var(--ink);
+.recommends-send-back,
+.recommends-approve-with-conditions {
+  border-color: var(--warn-edge);
+  background: var(--warn-tint);
 }
 
-.next-says .agent-icon {
+.recommends-approve {
+  border-color: var(--good-edge);
+  background: var(--good-tint);
+}
+
+.recommends .agent-icon {
   flex: none;
 }
 
-.next-go {
+.recommends p {
+  display: grid;
+}
+
+.recommends small {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.recommends b {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.priority h3 {
+  margin-bottom: 6px;
+  font-size: 0.95rem;
+}
+
+.priority-parts {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  color: var(--ink-soft);
+  font-size: var(--text-control);
+  line-height: 1.5;
+}
+
+.priority-parts > div + div {
+  padding-left: 20px;
+  border-left: 1px solid var(--line);
+}
+
+.priority-parts > div:not(:last-child) {
+  padding-right: 20px;
+}
+
+.priority-parts li + li {
+  margin-top: 3px;
+}
+
+.priority-parts li {
+  position: relative;
+  padding-left: 14px;
+}
+
+.priority-parts li::before {
+  content: "";
+  position: absolute;
+  top: 0.6em;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+
+.priority-said {
+  margin-top: 12px;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.priority-go {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 18px;
-  margin-top: 24px;
+  gap: 10px 22px;
+  margin-top: 20px;
+  color: var(--ink-2);
+  font-size: var(--text-small);
 }
 
-.next-side {
-  display: grid;
-  align-content: center;
-  padding: 18px 30px;
+.priority-go > span,
+.priority-go > a:not(.button) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.priority-go > a:not(.button) {
+  color: var(--ink-2);
+}
+
+.priority-side {
+  padding: 24px 26px;
   border-left: 1px solid var(--line);
   background: var(--bg);
 }
 
-.next-side li {
-  display: grid;
-  grid-template-columns: 108px minmax(0, 1fr);
+.priority-due {
+  display: flex;
   align-items: center;
   gap: 14px;
-  padding: 13px 0;
-  font-size: 0.92rem;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line-2);
 }
 
-.next-side li + li {
-  border-top: 1px solid var(--line-2);
+.priority-due > p > small {
+  color: var(--ink-2);
+  font-size: var(--text-label);
 }
 
-.next-side .badge {
-  justify-self: start;
+.priority-due .due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  font: 400 1.35rem/1.2 var(--font-head);
+}
+
+.priority-due .due small {
+  font: 400 var(--text-small) / 1.4 var(--font-body);
+}
+
+.tile-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--acc-tint);
+  color: var(--acc-d);
+}
+
+.serious li + li {
+  margin-top: 10px;
+}
+
+.serious a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--bad-edge);
+  border-radius: 12px;
+  background: var(--bad-tint);
+  color: inherit;
+  text-decoration: none;
+}
+
+.serious a.serious-medium {
+  border-color: var(--warn-edge);
+  background: var(--warn-tint);
+}
+
+.serious a:hover b {
+  text-decoration: underline;
+}
+
+.serious a > span {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.serious b {
+  font-weight: 600;
+}
+
+.serious small {
+  color: var(--ink-soft);
+  font-size: var(--text-label);
+  line-height: 1.45;
+}
+
+.serious svg {
+  flex: none;
+}
+
+.serious-all {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: var(--text-small);
+}
+
+.priority-none {
+  color: var(--ink-2);
 }
 
 /* ---------- The rest ---------- */
@@ -175,11 +337,38 @@
   font-size: 1rem;
 }
 
-.desk-card h2 a {
+.desk-card h3 {
+  padding: 14px 20px 4px;
+  border-top: 1px solid var(--line-2);
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+
+/* A card's name, how many it holds, and the way to all of them. */
+.desk-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 20px 12px;
+}
+
+.desk-head h2 {
+  padding: 0;
+  white-space: nowrap;
+}
+
+.desk-head p {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.desk-head > a {
   margin-left: auto;
   color: var(--ink-2);
-  font-size: var(--text-label);
-  font-weight: 400;
+  font-size: var(--text-small);
+  white-space: nowrap;
 }
 
 .desk-rows a,
@@ -232,51 +421,28 @@
   font-size: var(--text-control);
 }
 
-.desk-rest {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 20px;
-  margin-top: auto;
-  padding: 14px 20px;
-  border-top: 1px solid var(--line-2);
-  color: var(--ink-2);
-  font-size: var(--text-small);
-}
-
-.desk-rest a {
-  color: var(--ink-2);
-}
-
-.noticed p {
-  padding: 0 20px;
+.emerging p {
+  padding: 0 20px 16px;
   color: var(--ink-soft);
+  font-size: var(--text-control);
   line-height: 1.55;
 }
 
-.noticed .noticed-in {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  padding-block: 10px 18px;
-  font-size: var(--text-small);
-}
-
-.noticed a {
+.emerging a {
   color: var(--acc-d);
 }
 
 @media (width >= 1600px) and (height >= 1100px) {
   .desk-top {
-    margin: 14px 0 28px;
+    margin: 6px 0 22px;
   }
 
-  .next-main {
-    padding: 44px 42px;
+  .priority-main {
+    padding: 32px 36px;
   }
 
-  .next h2 {
-    font-size: 2.4rem;
+  .priority h2 {
+    font-size: 2.3rem;
   }
 
   .desk-cols,
@@ -290,33 +456,47 @@
 
   .desk-rows a,
   .desk-dates a {
-    min-height: 82px;
+    min-height: 76px;
+    padding-block: 9px;
   }
 }
 
 @media (width <= 1080px) {
   .desk-top,
-  .next,
+  .priority,
   .desk-cols {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .next-side {
+  .priority-side {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+
+@media (width <= 760px) {
+  .priority-parts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .priority-parts > div + div {
+    padding: 14px 0 0;
     border-top: 1px solid var(--line);
     border-left: 0;
   }
 }
 
 @media (width <= 560px) {
-  .next-main {
+  .priority-main {
     padding: 24px 20px;
   }
 
-  .next h2 {
+  .priority h2 {
     font-size: 1.7rem;
   }
 
-  .next-side {
+  .priority-side {
     padding: 10px 20px;
   }
 

@@ -171,8 +171,13 @@ describe("the demo's data", () => {
             answerIn: 5,
             draft: {
               conditions: 2,
-              weigh: "Words in a payment could steer the agents",
-              fixed: ["Customer names go to a model overseas"],
+              open: [
+                { title: "Words in a payment could steer the agents", level: "high" },
+                { level: "medium" },
+                { level: "low" },
+              ],
+              fixed: 1,
+              coverage: { of: 5, standards: 6 },
             },
           },
         ],
