@@ -222,7 +222,7 @@ describe("people and roles", () => {
       teams: [{ id, name: "Pricing" }],
     });
     expect((await log()).entries.slice(0, 2).map((each) => each.what)).toEqual([
-      "Moved Sam Rivera from Claims to Pricing",
+      "Moved Sam Rivera from Financial crime to Pricing",
       "Gave Sam Rivera the rules owner role",
     ]);
     await call("PUT", "/settings/people/p-tom", { roles: ["risk_audit"], teams: [id] });

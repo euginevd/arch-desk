@@ -196,6 +196,7 @@ export const design = (over: Partial<ReviewedDesign> = {}): ReviewedDesign =>
       },
     ],
     messages: 0,
+    comments: 0,
     waiting: null,
     asking: { open: true, says: null },
     review: review(),

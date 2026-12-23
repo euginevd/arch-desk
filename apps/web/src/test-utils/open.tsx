@@ -73,7 +73,13 @@ export function openApp(me: Me, fakes: Fakes = {}) {
       messages: { unread: loading, read: loading, ...fakes.messages },
     }),
     ...(fakes.review && {
-      review: { messages: () => Promise.resolve([]), readMessages: loading, ...fakes.review },
+      review: {
+        messages: () => Promise.resolve([]),
+        comments: () => Promise.resolve([]),
+        readMessages: loading,
+        readComments: loading,
+        ...fakes.review,
+      },
     }),
     settings: {
       ...{ retention: loading, security: loading, audit: loading, auditFilters: loading },
