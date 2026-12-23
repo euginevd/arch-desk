@@ -1,5 +1,6 @@
 import { type ComponentType, type ReactNode, useRef } from "react";
 import { classes } from "./classes";
+import { Footer } from "./Footer";
 import { Logo } from "./Logo";
 import { useCurrentInView } from "./useCurrentInView";
 
@@ -28,7 +29,7 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-/** Every page's frame: the menu bar across the top, and the page under it. */
+/** Every page's frame: the menu bar across the top, the page, and the footer under the first screen. */
 export function AppShell({
   home,
   navLabel = "Main",
@@ -77,6 +78,7 @@ export function AppShell({
       <main className="workspace" id="main" tabIndex={-1}>
         {children}
       </main>
+      <Footer />
     </div>
   );
 }

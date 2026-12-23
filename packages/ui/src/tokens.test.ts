@@ -37,9 +37,10 @@ const TEXT: Record<string, string[]> = {
   info: [...PAGE, "info-tint"],
   warn: [...PAGE, "warn-tint"],
   bad: [...PAGE, "bad-tint"],
-  // Light on dark: buttons, avatars, toasts, and the project page's footer.
+  // Light on dark: buttons, avatars, toasts, and the footer.
   bg: ["black-1", "black-2", "black-3", "ink", "acc-d"],
   "line-3": ["ink"],
+  "acc-light": ["ink"],
 };
 
 describe("contrast", () => {

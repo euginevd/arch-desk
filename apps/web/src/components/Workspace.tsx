@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import type { Api, Me } from "../api";
 import { MENU, pageFor, SETTINGS } from "../menu";
 import { href, type Route } from "../route";
-import { DemoBanner } from "./DemoBanner";
 import { AskDesk, AskDeskButton } from "./ask/AskDesk";
 import { starters } from "./ask/starters";
 import { useDesk } from "./ask/use-desk";
@@ -39,7 +38,6 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
 
   return (
     <>
-      {me.demo && <DemoBanner />}
       <AppShell
         home={href("home")}
         nav={MENU.filter((each) => each.shows(me)).map(({ id, label, icon }) => ({

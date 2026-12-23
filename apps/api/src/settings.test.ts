@@ -267,7 +267,7 @@ describe("people and roles", () => {
     expect(await latest()).toMatchObject({ what: "Removed Tom Walsh" });
     const back = await call("POST", "/settings/people", {
       name: "Tom Walsh",
-      email: "tom@health-assist.example",
+      email: "tom@demo.example",
       roles: ["project_team"],
     });
     expect(back).toMatchObject({ status: 201, body: { person: { id: "p-tom" } } });

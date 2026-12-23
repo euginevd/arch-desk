@@ -90,18 +90,6 @@ describe("who sees what", () => {
   });
 });
 
-it("says on every page that it's a demo, and only in a demo", () => {
-  const banner = /Every person, design and decision in it is made up/;
-  at("home");
-  const { unmount } = openApp(someone("project_team", { demo: true }));
-  expect(screen.getByText(banner)).toBeVisible();
-  go("designs");
-  expect(screen.getByText(banner)).toBeVisible();
-  unmount();
-  openApp(someone("project_team"));
-  expect(screen.queryByText(banner)).toBeNull();
-});
-
 describe("the lines under the titles", () => {
   it.each([
     ["home", "What needs you today, and what the agents just finished."],
@@ -127,7 +115,7 @@ describe("the lines under the titles", () => {
 describe("the menu under your name", () => {
   const openMenu = async () => {
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Health Assist \(sample\)/ }));
+    await user.click(screen.getByRole("button", { name: /Sample company/ }));
     return { user, box: screen.getByRole("region", { name: "You and your workspace" }) };
   };
 
@@ -135,7 +123,7 @@ describe("the menu under your name", () => {
     at("home");
     openApp(someone("administrator", { logo: "/api/work/workspace/logo?v=1" }));
     const { user, box } = await openMenu();
-    expect(within(box).getByText("Health Assist (sample)")).toBeVisible();
+    expect(within(box).getByText("Sample company")).toBeVisible();
     expect(box.querySelector("img")).toHaveAttribute("src", "/api/work/workspace/logo?v=1");
     expect(within(box).getByRole("link", { name: "Workspace settings" })).toBeVisible();
     await user.keyboard("{Escape}");

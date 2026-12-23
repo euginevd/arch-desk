@@ -1,264 +1,430 @@
-/* What only the project page needs. The colours, type and shared parts are in
-   packages/ui/styles, served as ui/styles. No inline styles: the CSP refuses them. */
+/* The project page: one screen, the three teams, and the way into the app. White page, faint glows, dark text, teal
+   as an accent only. Colours are packages/ui's tokens, never raw values. index.html pins this file
+   by its hash. */
 
 html {
-  scroll-behavior: smooth;
+  scroll-padding-top: 0;
 }
 
-/* ---------- Layout: one screen under the menu bar on a large monitor ---------- */
+/* The page is exactly one window tall, and the picture takes what the words leave. */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background: var(--bg);
+}
 
-main {
-  display: grid;
-  grid-template-rows: auto auto 1fr;
-  gap: clamp(24px, 3vh, 38px);
-  max-width: var(--page-width);
-  min-height: calc(100svh - var(--header-h) - 1px);
+.wrap {
+  position: relative;
+  z-index: 1;
+  width: min(1180px, 100% - 64px);
   margin: 0 auto;
-  padding: clamp(24px, 3.2vh, 40px) 28px clamp(28px, 4vh, 48px);
 }
 
-.hero {
-  display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
+.sprite {
+  position: absolute;
+}
+
+symbol,
+svg use {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.solid {
+  fill: currentcolor;
+  stroke: none;
+}
+
+/* Page glows: three blurred blobs drifting slowly behind the content. */
+.page-glow {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+}
+
+.b1 {
+  top: 14vh;
+  right: 2vw;
+  width: 34vw;
+  height: 34vw;
+  background: var(--acc-tint);
+  opacity: 0.7;
+  animation: drift-1 26s ease-in-out infinite;
+}
+
+.b2 {
+  bottom: 2vh;
+  left: -6vw;
+  width: 26vw;
+  height: 26vw;
+  background: var(--good-tint);
+  opacity: 0.6;
+  animation: drift-2 30s ease-in-out infinite;
+}
+
+.b3 {
+  top: -12vw;
+  left: 30vw;
+  width: 24vw;
+  height: 24vw;
+  background: var(--info-tint);
+  opacity: 0.5;
+  animation: drift-3 34s ease-in-out infinite;
+}
+
+@keyframes drift-1 {
+  50% {
+    transform: translate(-4vw, 4vh) scale(1.06);
+  }
+}
+
+@keyframes drift-2 {
+  50% {
+    transform: translate(4vw, -5vh) scale(0.95);
+  }
+}
+
+@keyframes drift-3 {
+  50% {
+    transform: translate(5vw, 4vh) scale(1.05);
+  }
+}
+
+/* Entrances: rise, fade and a light blur, staggered. */
+.rise {
+  opacity: 0;
+  transform: translateY(14px);
+  filter: blur(6px);
+  animation: rise 0.9s var(--ease) forwards;
+}
+
+.d1 {
+  animation-delay: 0.08s;
+}
+
+.d2 {
+  animation-delay: 0.16s;
+}
+
+.d3 {
+  animation-delay: 0.24s;
+}
+
+.d4 {
+  animation-delay: 0.32s;
+}
+
+@keyframes rise {
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* Top bar */
+.top {
+  display: flex;
   align-items: center;
-  gap: 48px;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 0;
 }
 
-.hero h1 {
-  margin-top: 8px;
-  font-size: clamp(36px, 3.2vw, 50px);
+.home-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.wm {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.wm-name {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+}
+
+.wm small {
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  letter-spacing: 0.2px;
+}
+
+.gh {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.gh:hover {
+  background: var(--soft);
+}
+
+.gh svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* One centred column: what it is, what it looks like, and the way in. */
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 0 48px;
+  text-align: center;
+}
+
+h1 {
+  font-size: clamp(2.3rem, 4.4vw, 3.9rem);
   line-height: 1.06;
   text-wrap: balance;
 }
 
+h1 em {
+  display: block;
+  font-style: italic;
+}
+
 .lede {
-  max-width: 620px;
-  margin-top: 16px;
-  color: var(--ink-2);
-  font-size: 1.1rem;
-}
-
-.hero .actions {
+  max-width: 660px;
   margin-top: 20px;
-}
-
-/* ---------- The example review ---------- */
-
-.run {
-  display: grid;
-  gap: 8px;
-  margin: 6px;
-}
-
-.run-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.run-steps li {
-  display: grid;
-  grid-template-columns: 74px 1fr auto;
-  align-items: center;
-  gap: 12px;
-  padding: 7px 0;
-  border-top: 1px solid var(--line-2);
-}
-
-.run-steps li:first-child {
-  border-top: 0;
-}
-
-.signoff {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--acc-edge);
-  border-radius: var(--radius-inner);
-  background: linear-gradient(120deg, var(--acc-tint), var(--bg) 70%);
-}
-
-.signoff-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-}
-
-.serif {
-  font-family: var(--font-head);
-  font-size: 1.35rem;
-  letter-spacing: -0.02em;
-}
-
-.signoff p.small {
   color: var(--ink-2);
+  font-size: 17.5px;
+  line-height: 1.6;
+  text-wrap: balance;
 }
 
-.signoff .button {
-  cursor: default;
-}
-
-.note {
-  color: var(--ink-3);
-  font-size: var(--text-label);
-}
-
-/* ---------- The method, the modules and the ways in ---------- */
-
-main h2.eyebrow {
-  margin-bottom: 12px;
-}
-
-.grid4 {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.card {
-  padding: 16px 20px;
+/* Sized from the window's height, so the whole page fits without scrolling. */
+.screen {
+  display: block;
+  width: clamp(300px, (100svh - 592px) * 16 / 9, 1080px);
+  max-width: 100%;
+  height: auto;
+  margin-top: 36px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--bg);
+  border-radius: 24px;
+  background: var(--bg-work);
+  box-shadow: var(--shadow);
 }
 
-.card.later {
-  border-style: dashed;
-  border-color: var(--line-3);
-  background: none;
-}
-
-.card h3,
-.door h2 {
-  font: 400 1.4rem/1.2 var(--font-head);
-  letter-spacing: -0.02em;
-}
-
-.card h3 {
-  margin: 4px 0;
-}
-
-.card p:not(.eyebrow),
-.door p:not(.eyebrow, .url) {
-  color: var(--ink-2);
-  font-size: 0.93rem;
-}
-
-.num {
-  color: var(--acc-d);
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-}
-
-.lower {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 24px;
-}
-
-.doors {
+/* The three teams: a slim row of double-ring cards. Only a team that's built has a way in. */
+.teams {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  width: min(100%, 960px);
+  margin-top: 32px;
+  text-align: left;
 }
 
-.door {
+.team {
+  padding: 6px;
+  border: 1px solid var(--ring);
+  border-radius: 26px;
+  background: var(--bg);
+  transition: box-shadow 0.3s;
+}
+
+.team:has(.go):hover {
+  box-shadow: var(--shadow);
+}
+
+.team-in {
+  position: relative;
+  height: 100%;
+  padding: 18px 20px 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.wash-teal .team-in {
+  background: radial-gradient(120% 90% at 100% 100%, var(--acc-tint), transparent 62%), var(--bg);
+}
+
+.wash-sage .team-in {
+  background: radial-gradient(120% 90% at 100% 100%, var(--good-tint), transparent 62%), var(--bg);
+}
+
+.wash-sky .team-in {
+  background: radial-gradient(120% 90% at 100% 100%, var(--info-tint), transparent 62%), var(--bg);
+}
+
+.team h2 {
+  font-size: 15.5px;
+}
+
+.team p {
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+
+.go,
+.team .soon {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 6px;
-  padding: 18px 22px;
-}
-
-.door.open {
-  border: 1px dashed var(--line-3);
-  border-radius: var(--radius-card);
-}
-
-.door .button {
-  margin-top: 6px;
-}
-
-.url {
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 0.84rem;
-}
-
-/* ---------- Footer ---------- */
-
-.foot {
-  background: var(--ink);
-  color: var(--line-3);
-  font-size: 0.88rem;
-}
-
-.foot > div {
-  display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  max-width: var(--page-width);
-  margin: 0 auto;
-  padding: 32px 28px;
+  min-height: 42px;
+  margin-top: 14px;
+  padding: 0 6px 0 14px;
+  border-radius: 12px;
+  font-size: 14px;
 }
 
-.foot a:focus-visible {
-  outline-color: var(--bg);
+.go {
+  background: var(--soft);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    background 0.25s,
+    color 0.25s;
 }
 
-/* ---------- Motion ---------- */
-
-.rise {
-  animation: page-in 0.9s var(--ease) both;
+/* The whole card is the link's target. */
+.go::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
 }
 
-.d1 {
-  animation-delay: 0.12s;
+.go:focus-visible {
+  outline: none;
 }
 
-/* ---------- Smaller screens: stack, and let the page scroll ---------- */
+.go:focus-visible::after {
+  outline: 2px solid var(--acc-d);
+  outline-offset: 2px;
+}
 
-@media (max-width: 1100px) {
-  .hero {
-    grid-template-columns: minmax(0, 1fr);
+.go b {
+  font-weight: 600;
+}
+
+.go-tile {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--ink);
+  transition: transform 0.25s var(--ease);
+}
+
+.go-tile svg {
+  width: 15px;
+  height: 15px;
+}
+
+.team:hover .go {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.team:hover .go-tile {
+  transform: translateX(2px);
+}
+
+.team .soon {
+  border: 1px dashed var(--line-3);
+  color: var(--ink-3);
+}
+
+/* Shorter screens: trim the spacing before the picture. */
+@media (height <= 940px) {
+  .top {
+    padding: 16px 0;
   }
 
-  .grid4,
-  .doors {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 760px) {
   main {
-    padding-inline: 16px;
+    padding: 0 0 24px;
   }
 
-  .topnav {
-    display: none;
+  h1 {
+    font-size: clamp(2.2rem, 3.6vw, 3.2rem);
   }
 
-  .grid4,
-  .doors {
+  .lede {
+    margin-top: 14px;
+    font-size: 16.5px;
+    line-height: 1.5;
+  }
+
+  .screen {
+    width: clamp(300px, (100svh - 456px) * 16 / 9, 1080px);
+    margin-top: 24px;
+    border-radius: 18px;
+  }
+
+  .teams {
+    margin-top: 20px;
+  }
+
+  .team-in {
+    padding: 12px 16px;
+  }
+
+  .go,
+  .team .soon {
+    margin-top: 8px;
+  }
+}
+
+@media (width <= 720px) {
+  .wrap {
+    width: calc(100% - 32px);
+  }
+
+  .screen {
+    margin-top: 32px;
+    border-radius: 14px;
+  }
+
+  .teams {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  .run-steps li {
-    grid-template-columns: 1fr auto;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 
-  .run-steps li > .eyebrow {
-    grid-column: 1 / -1;
-  }
-
-  .foot > div {
-    padding-inline: 16px;
+  .rise {
+    opacity: 1;
+    transform: none;
+    filter: none;
   }
 }

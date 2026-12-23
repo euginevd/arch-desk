@@ -29,7 +29,7 @@ beforeEach(() => {
       {
         id: "p-tom",
         name: "Tom Walsh",
-        email: "tom@health-assist.example",
+        email: "tom@demo.example",
         roles: ["project_team"],
         teams: ["claims"],
         joined: false,
@@ -140,7 +140,7 @@ describe("People and roles", () => {
   it("lists each person with their roles and teams, and what each role can do", async () => {
     open("people", { people: list });
     const tom = (await screen.findByText("Tom Walsh")).closest("li") as HTMLElement;
-    expect(tom).toHaveTextContent("tom@health-assist.example, Claims team, no passkey yet");
+    expect(tom).toHaveTextContent("tom@demo.example, Claims team, no passkey yet");
     expect(within(tom).getByText("Project team")).toHaveClass("badge");
     const roles = screen.getByRole("region", { name: "What each role can do" });
     expect(within(roles).getByText("Submits designs")).toBeVisible();

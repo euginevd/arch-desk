@@ -96,12 +96,15 @@
   overflow-x: auto;
 }
 
+/* The first screen fills the window under the menu bar, so the footer starts below it. */
 .workspace {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
   flex-direction: column;
   width: 100%;
   min-width: 0;
+  min-height: calc(100vh - var(--header-h) - 1px);
+  min-height: calc(100svh - var(--header-h) - 1px);
   max-width: var(--page-width);
   margin: 0 auto;
   padding: 22px 28px 40px;
@@ -109,6 +112,107 @@
 
 .workspace:focus {
   outline: none;
+}
+
+/* ---------- Footer ---------- */
+
+.foot {
+  flex: none;
+  padding: 24px 0 26px;
+  background: var(--ink);
+  color: var(--line-3);
+  font-size: 13px;
+}
+
+.foot-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 28px;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+.foot-id {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.foot-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.foot-brand b {
+  color: var(--bg);
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.foot-co span {
+  white-space: nowrap;
+}
+
+.foot-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.foot-nav a,
+.foot-nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.foot-nav .foot-round {
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--ink-2);
+  border-radius: 8px;
+}
+
+.foot-nav a:hover,
+.foot-nav button:hover {
+  border-color: currentcolor;
+  color: var(--acc-light);
+}
+
+.foot :focus-visible {
+  outline-color: var(--acc-light);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .foot-nav a,
+  .foot-nav button {
+    min-height: 44px;
+  }
+
+  .foot-nav .foot-round {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 @media (max-width: 900px) {
@@ -134,6 +238,10 @@
 
   .workspace {
     padding: 18px 16px 40px;
+  }
+
+  .foot-in {
+    padding: 0 16px;
   }
 
   h1 {
@@ -941,16 +1049,6 @@ textarea.input {
   border-color: var(--acc-edge);
   background: var(--acc-tint);
   color: var(--acc-d);
-}
-
-.banner {
-  padding: 7px 28px;
-  border-bottom: 1px solid var(--info-edge);
-  background: var(--info-tint);
-  color: var(--info);
-  font-size: var(--text-small);
-  font-weight: 500;
-  text-align: center;
 }
 
 .loading {

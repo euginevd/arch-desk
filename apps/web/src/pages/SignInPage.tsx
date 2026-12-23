@@ -1,19 +1,9 @@
-import {
-  AppShell,
-  Avatar,
-  Badge,
-  Button,
-  ErrorNotice,
-  Field,
-  Input,
-  Loading,
-  Notice,
-} from "@arch-desk/ui";
+import { Avatar, Button, ErrorNotice, Field, Footer, Input, Loading, Logo } from "@arch-desk/ui";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
-import { ArrowLeft, Building2, KeyRound, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Building2, KeyRound } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { type Me, problem as inWords, type SessionApi, type TestAccount } from "../api";
-import { DemoBanner } from "../components/DemoBanner";
+import { SignInHero } from "../components/SignInHero";
 import { PROJECT_URL } from "../local";
 import { passkeyProblem } from "../passkey-problem";
 import { keepPlace, leave } from "../work-login";
@@ -35,7 +25,7 @@ const DEMO_USER = "demo-user";
 export function SignInPage({ api, checking, problem, token, onSignedIn }: SignInPageProps) {
   const ids = useId();
   const [error, setError] = useState<string | null>(null);
-  const [accounts, setAccounts] = useState<TestAccount[]>([]);
+  const [demoUser, setDemoUser] = useState<TestAccount | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [enrolling, setEnrolling] = useState<{ name: string } | null>(null);
   const [label, setLabel] = useState("");
@@ -75,10 +65,10 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
     let live = true;
     api.testAccounts().then(
       (list) => {
-        if (live) setAccounts(list);
+        if (live) setDemoUser(list.find((each) => each.key === DEMO_USER) ?? null);
       },
       () => {
-        // Not a demo: the server has no such page, so the box just doesn't show.
+        // Not a demo: the server has no such page, so its button just doesn't show.
       },
     );
     return () => {
@@ -119,9 +109,6 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
   }
 
   const message = error ?? problem;
-  const demo = accounts.length > 0 && !token;
-  const demoUser = accounts.find((each) => each.key === DEMO_USER);
-  const roles = accounts.filter((each) => each !== demoUser);
   // One main button: the work login where there is one, else the passkey.
   const workButton = workLogin && (!token || enrolling) && (
     <Button wide disabled={busy !== null} onClick={() => void goToWork()}>
@@ -131,86 +118,37 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
   );
 
   return (
-    <>
-      {accounts.length > 0 && <DemoBanner />}
-      <AppShell home="/">
-        <div className="page-glow" aria-hidden="true">
-          <span />
-          <span />
-        </div>
-        <div className="signin">
-          <a className="back" href={PROJECT_URL}>
-            <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
-            Back to the project page
-          </a>
-          <section className="signin-card" aria-labelledby={`${ids}-title`} aria-busy={checking}>
-            <h1 id={`${ids}-title`}>Sign in to arch-desk</h1>
-            <p className="page-line">
-              Every design is checked against your organisation's own standards, and a person signs
-              each decision.
-            </p>
-
+    <div className="signin">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <div className="page-glow" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
+      <header className="signin-top">
+        <Logo />
+        <a className="back" href={PROJECT_URL}>
+          <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
+          Back to the project page
+        </a>
+      </header>
+      <main className="signin-main" id="main" tabIndex={-1}>
+        <SignInHero />
+        <section className="signin-shell" aria-labelledby={`${ids}-title`} aria-busy={checking}>
+          <div className="signin-card">
+            <h2 id={`${ids}-title`}>Sign in to arch-desk</h2>
             {checking ? (
               <Loading>Checking your sign-in…</Loading>
             ) : (
               <>
+                <p className="signin-sub">
+                  {workLogin
+                    ? "Use your organisation's sign-in, or a passkey."
+                    : "Your face, fingerprint or PIN. No password."}
+                </p>
                 {message && <ErrorNotice>{message}</ErrorNotice>}
-
-                {demo && (
-                  <div className="demo" role="group" aria-labelledby={`${ids}-demo`}>
-                    {demoUser && (
-                      <>
-                        <div className="demo-user">
-                          <Avatar name={demoUser.name} />
-                          <span>
-                            <span className="demo-name">{demoUser.name}</span>
-                            <span className="demo-sub">
-                              The demo user, with every role. There's no password.
-                            </span>
-                          </span>
-                          <Badge>Demo</Badge>
-                        </div>
-                        <Button
-                          wide
-                          disabled={busy !== null}
-                          onClick={() =>
-                            void signIn(demoUser.key, () => api.testSignIn(demoUser.key), inWords)
-                          }
-                        >
-                          {busy === demoUser.key
-                            ? "Signing in…"
-                            : `Continue as ${demoUser.name.split(" ")[0] ?? demoUser.name}`}
-                        </Button>
-                      </>
-                    )}
-                    <p id={`${ids}-demo`} className="demo-title">
-                      Or try one role
-                    </p>
-                    <ul>
-                      {roles.map((account) => (
-                        <li key={account.key}>
-                          <span>
-                            <span className="demo-name">{account.label}</span>
-                            <span className="demo-sub">{account.name}</span>
-                          </span>
-                          <Button
-                            variant="secondary"
-                            disabled={busy !== null}
-                            small
-                            aria-label={`Try it as ${account.label.toLowerCase()}`}
-                            onClick={() =>
-                              void signIn(account.key, () => api.testSignIn(account.key), inWords)
-                            }
-                          >
-                            {busy === account.key ? "Signing in…" : "Try it"}
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="fine">Everything in the demo is made up.</p>
-                  </div>
-                )}
-
                 {workButton}
                 {workButton && enrolling && (
                   <p className="fine">
@@ -257,7 +195,7 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
                 ) : (
                   <Button
                     wide
-                    variant={workButton || demo ? "secondary" : "primary"}
+                    variant={workButton ? "secondary" : "primary"}
                     disabled={busy !== null || !supported}
                     onClick={() =>
                       void signIn("passkey", () => api.passkeySignIn(), passkeyProblem)
@@ -273,17 +211,25 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
                     Safari or Firefox.
                   </ErrorNotice>
                 )}
-                {!demo && (
-                  <Notice
-                    tone="accent"
-                    icon={<ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />}
-                  >
-                    Your passkey stays on your device: Face ID, Touch ID, Windows Hello or a
-                    security key.
-                  </Notice>
+                {demoUser && !token && (
+                  <>
+                    <p className="or">or</p>
+                    <Button
+                      wide
+                      variant="secondary"
+                      disabled={busy !== null}
+                      onClick={() =>
+                        void signIn(demoUser.key, () => api.testSignIn(demoUser.key), inWords)
+                      }
+                    >
+                      <Avatar name={demoUser.name} />
+                      {busy === demoUser.key
+                        ? "Signing in…"
+                        : `Try the demo as ${demoUser.name.split(" ")[0] ?? demoUser.name}`}
+                    </Button>
+                  </>
                 )}
-
-                {!token && !demo && (
+                {!token && !demoUser && (
                   <p className="fine">
                     {workButton
                       ? "New here? Use your work login. It works once someone gives you a role in your organisation's directory."
@@ -292,9 +238,10 @@ export function SignInPage({ api, checking, problem, token, onSignedIn }: SignIn
                 )}
               </>
             )}
-          </section>
-        </div>
-      </AppShell>
-    </>
+          </div>
+        </section>
+      </main>
+      <Footer top={false} />
+    </div>
   );
 }

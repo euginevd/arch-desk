@@ -3,119 +3,66 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>arch-desk</title>
-    <meta name="description" content="AI agents do the security architect's work. A senior security architect signs it off." />
+    <title>arch-desk project</title>
+    <meta name="description" content="AI agents review the design. A named architect makes the call." />
     <meta name="theme-color" content="#ffffff" />
     <!-- ui/ is packages/ui: the logo, fonts, colours and parts the web app uses too. -->
     <link rel="icon" href="ui/logo.svg" type="image/svg+xml" />
     <link rel="preload" href="ui/fonts/PlusJakartaSans-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="ui/fonts/Newsreader-Display-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="ui/fonts/Newsreader-Italic.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="ui/styles/fonts.css" />
     <link rel="stylesheet" href="ui/styles/tokens.css" />
     <link rel="stylesheet" href="ui/styles/base.css" />
     <link rel="stylesheet" href="ui/styles/parts.css" />
-    <link rel="stylesheet" href="styles.css" integrity="sha384-3mZyGHEu7sUDAjE7MttsqAudNKn41Z2T5d4A5903IHoT/kGmCMb7oRQNnfxVdtw5" />
+    <link rel="stylesheet" href="styles.css" integrity="sha384-ORKt3MlYmESjpBZL8DdTHoCVluHeWbJ+1yjMmOaeuQytYFiUPagFOeWUWxH7t11y" />
   </head>
   <body>
+    <svg width="0" height="0" class="sprite" aria-hidden="true">
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path class="solid" d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" /></symbol>
+    </svg>
+    <div class="page-glow" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
     <a class="skip-link" href="#main">Skip to content</a>
 
-    <header class="topbar">
-      <div class="topbar-in">
-        <a class="brand" href="/" aria-label="arch-desk home">
-          <span class="logo">
-            <img class="logo-tile" src="ui/logo.svg" width="34" height="34" alt="" />
-            <span class="logo-name">arch-desk</span>
-          </span>
-        </a>
-        <nav class="topnav" aria-label="Main">
-          <ul>
-            <li><a href="#method">How it works</a></li>
-            <li><a href="#modules">Modules</a></li>
-            <li><a href="#demo">Demo</a></li>
-            <li><a href="https://arcvault.com.au">arcvault.com.au <span aria-hidden="true">↗</span></a></li>
-          </ul>
-        </nav>
-      </div>
+    <header class="top wrap">
+      <span class="home-brand">
+        <img src="ui/logo.svg" alt="" width="38" height="38" />
+        <span class="wm"><span class="wm-name">arch-desk</span><small>Architecture reviews</small></span>
+      </span>
+      <a class="gh" href="https://github.com/euginevd/arch-desk" aria-label="Code on GitHub"><svg aria-hidden="true"><use href="#i-github" /></svg><span>GitHub</span></a>
     </header>
 
-    <main id="main">
-      <section class="hero">
-        <div class="hero-copy rise">
-          <p class="eyebrow">arch-desk · How it works</p>
-          <h1>AI agents do the security architect's work. A senior architect signs it off.</h1>
-          <p class="lede">You connect your agent, repo and docs. A small team of review agents scopes it, threat-models it, tests it, fixes what breaks and retests. Every go-live decision is signed by a named security architect, and you keep the evidence.</p>
-          <div class="actions">
-            <a class="button" href="#demo">See the demo review</a>
-            <a class="button secondary" href="#method">How the method works</a>
-          </div>
-        </div>
+    <main id="main" class="wrap">
+      <h1 class="rise d1">AI agents review the design. <em>An architect makes the call.</em></h1>
+      <p class="lede rise d2">Five AI architects check each design against your organisation's own rules. Every finding shows its evidence, and a named person signs.</p>
 
-        <section id="demo" class="panel run rise d1" aria-labelledby="demo-title">
-          <div class="run-head">
-            <h2 id="demo-title">AI security review · claims agent</h2>
-            <span class="eyebrow">Demo customer</span>
+      <!-- The app itself, until there's a walkthrough video to put here -->
+      <img class="screen rise d3" src="img/review.jpg" alt="A design review in arch-desk: the chief architect's draft decision, the checks, and what each of the five architects found" width="2880" height="1620" />
+
+      <section class="teams rise d4" aria-label="The agent teams">
+        <article class="team wash-teal">
+          <div class="team-in">
+            <h2>Architecture Team</h2>
+            <p>Reviews every design</p>
+            <a class="go" href="http://localhost:5173/#/designs"><b>Open<span class="sr-only"> arch-desk</span></b><span class="go-tile"><svg aria-hidden="true"><use href="#i-arrow" /></svg></span></a>
           </div>
-          <ol class="run-steps">
-            <li><span class="eyebrow">Assess</span><span>Scope, threat model, 14 tests planned</span><span class="badge badge-good">Done</span></li>
-            <li><span class="eyebrow">Test</span><span>Member data across accounts</span><span class="badge badge-bad">Broke</span></li>
-            <li><span class="eyebrow">Fix</span><span>Access check moved into the tool</span><span class="badge badge-good">Fixed</span></li>
-            <li><span class="eyebrow">Prevent</span><span>Guardrail added, retest held</span><span class="badge badge-good">Held</span></li>
-            <li><span class="eyebrow">Prove</span><span>Controls mapped, evidence pack built</span><span class="badge badge-warn">Waiting</span></li>
-          </ol>
-          <div class="signoff">
-            <div>
-              <p class="signoff-title"><span class="badge badge-accent">Agents</span><span class="serif">Go with conditions</span></p>
-              <p class="small">Drafted by the review team. Waiting on the architect's sign-off.</p>
-            </div>
-            <span class="button small" aria-disabled="true">Sign off</span>
+        </article>
+        <article class="team wash-sage">
+          <div class="team-in">
+            <h2>Assurance Team</h2>
+            <p>Tests what was built</p>
+            <p class="soon">Coming soon</p>
           </div>
-          <p class="note">An example run on a fictional insurer. Synthetic data only.</p>
-        </section>
+        </article>
+        <article class="team wash-sky">
+          <div class="team-in">
+            <h2>Portfolio Team</h2>
+            <p>Plans across every system</p>
+            <p class="soon">Coming soon</p>
+          </div>
+        </article>
       </section>
-
-      <section id="method" aria-labelledby="method-title">
-        <h2 id="method-title" class="eyebrow">The method</h2>
-        <ol class="grid4">
-          <li class="card"><span class="num">01</span><h3>Assess</h3><p>Scope the agent and threat-model it against what it can reach.</p></li>
-          <li class="card"><span class="num">02</span><h3>Fix</h3><p>Test it against real misuse, then fix what breaks behind a switch.</p></li>
-          <li class="card"><span class="num">03</span><h3>Prevent</h3><p>Add guardrails and retest, so each fix holds.</p></li>
-          <li class="card"><span class="num">04</span><h3>Prove</h3><p>Map the controls, build the evidence pack and sign off the go-live decision.</p></li>
-        </ol>
-      </section>
-
-      <div class="lower">
-        <section id="modules" aria-labelledby="modules-title">
-          <h2 id="modules-title" class="eyebrow">Modules · switched on per customer</h2>
-          <ul class="grid4">
-            <li class="card"><span class="badge badge-good">First module · 01</span><h3>Assurance Team</h3><p>Part of 01 Cloud and AI security assessment: 1A AI red teaming and 3A Threat modelling, end to end.</p></li>
-            <li class="card later"><span class="eyebrow">Next · 04</span><h3>Essential Eight assessment</h3><p>4A under 04 IRAP preparation: maturity by strategy, with evidence.</p></li>
-            <li class="card later"><span class="eyebrow">Later · 03</span><h3>Ongoing security assurance</h3><p>3C: monthly checks on your controls, with evidence kept current.</p></li>
-            <li class="card later"><span class="eyebrow">Later · 02</span><h3>Secure design and build</h3><p>A design and threat model before anything is built.</p></li>
-          </ul>
-        </section>
-
-        <section class="doors" aria-label="Sign in">
-          <div class="panel door">
-            <p class="eyebrow">The app</p>
-            <h2>Sign in</h2>
-            <p>One app for every role: designs, decisions, standards and go-live testing.</p>
-            <a class="button" href="http://localhost:5173/">Sign in</a>
-          </div>
-          <div class="door open">
-            <p class="eyebrow">Built in the open</p>
-            <h2>The demo customer</h2>
-            <p>A fictional health insurer with gaps left in on purpose, so the review has something real to find. Synthetic data only.</p>
-            <p class="url">Code goes public at launch</p>
-          </div>
-        </section>
-      </div>
     </main>
-
-    <footer class="foot">
-      <div>
-        <span>© 2026 ArcVault · Cloud and AI security · Australia</span>
-        <a href="https://arcvault.com.au">arcvault.com.au</a>
-      </div>
-    </footer>
   </body>
 </html>

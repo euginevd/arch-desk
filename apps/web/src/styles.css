@@ -399,6 +399,16 @@
 
 /* ---------- Sign-in ---------- */
 
+/* One window: the top row, the hero beside the card, and the footer at the foot. */
+.signin {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
 .page-glow {
   position: fixed;
   inset: 0;
@@ -413,23 +423,34 @@
   filter: blur(90px);
 }
 
-.page-glow span:first-child {
-  top: 4vh;
-  left: 14vw;
-  width: 46vw;
-  height: 46vw;
-  background: var(--acc-tint);
-  animation: drift 30s ease-in-out infinite;
-}
-
-.page-glow span:last-child {
-  right: 6vw;
-  bottom: -8vh;
+.page-glow span:nth-child(1) {
+  top: 14vh;
+  right: 2vw;
   width: 34vw;
   height: 34vw;
+  background: var(--acc-tint);
+  opacity: 0.9;
+  animation: drift 26s ease-in-out infinite;
+}
+
+.page-glow span:nth-child(2) {
+  right: 16vw;
+  bottom: -4vh;
+  width: 26vw;
+  height: 26vw;
   background: var(--good-tint);
+  opacity: 0.8;
+  animation: drift 30s ease-in-out infinite reverse;
+}
+
+.page-glow span:nth-child(3) {
+  top: -14vw;
+  left: -8vw;
+  width: 32vw;
+  height: 32vw;
+  background: var(--acc-tint);
   opacity: 0.7;
-  animation: drift 34s ease-in-out infinite reverse;
+  animation: drift 34s ease-in-out infinite;
 }
 
 @keyframes drift {
@@ -438,17 +459,27 @@
   }
 }
 
-.signin {
+.signin-top,
+.signin-main {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 44px;
+}
+
+.signin-top {
   display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 16px;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 24px;
 }
 
 .back {
   display: inline-flex;
   align-items: center;
-  align-self: flex-start;
   gap: 6px;
   min-height: 24px;
   color: var(--ink-2);
@@ -459,32 +490,293 @@
   color: var(--ink);
 }
 
+.signin-main {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.12fr) minmax(380px, 440px);
+  gap: 72px;
+  align-items: center;
+  padding-block: 24px 32px;
+}
+
+.signin-main:focus {
+  outline: none;
+}
+
+.signin-hero h1 {
+  font-size: clamp(36px, min(4vw, 6.6vh), 54px);
+  line-height: 1.06;
+  animation: page-in 0.7s var(--ease) both;
+}
+
+.signin-hero h1 span {
+  display: block;
+}
+
+.signin-lede {
+  max-width: 480px;
+  margin-top: 16px;
+  color: var(--ink-2);
+  font-size: 17px;
+  line-height: 1.6;
+  animation: page-in 0.7s 0.1s var(--ease) both;
+}
+
+/* The sample review: a card on two faint ones. */
+.scene {
+  position: relative;
+  max-width: 560px;
+  margin-top: clamp(14px, 3.2vh, 32px);
+  padding: 24px 6% 0 0;
+  animation: page-in 0.7s 0.2s var(--ease) both;
+}
+
+.scene-back,
+.scene-front {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg);
+}
+
+.scene-back {
+  position: absolute;
+  top: 12px;
+  right: 6%;
+  left: 0;
+  height: 60px;
+  opacity: 0.8;
+  transform: scale(0.95);
+}
+
+.scene-back.two {
+  top: 0;
+  opacity: 0.5;
+  transform: scale(0.9);
+}
+
+.scene-front {
+  position: relative;
+  padding: 16px 18px;
+  background: linear-gradient(170deg, var(--bg) 50%, var(--acc-tint) 150%);
+  box-shadow: var(--shadow);
+}
+
+.scene-chip {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  z-index: 2;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  box-shadow: var(--lift);
+  font-size: 12.5px;
+}
+
+.scene-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.scene-id {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.scene-title {
+  margin-top: 3px;
+  font-weight: 500;
+}
+
+.scene-count,
+.signin-figure {
+  font-family: var(--font-head);
+  line-height: 1;
+}
+
+.scene-count {
+  font-size: 26px;
+}
+
+.scene-count small,
+.signin-figure small {
+  color: var(--ink-3);
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+.scene-draft {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+  background: var(--bg);
+}
+
+.scene-words {
+  flex: 1;
+  min-width: 0;
+  animation: fade-in 0.4s var(--ease);
+}
+
+.scene-words b,
+.scene-words small {
+  display: block;
+  line-height: 1.35;
+}
+
+.scene-words b {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.scene-words small {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.scene-pill,
+.scene-sources span {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+}
+
+.scene-pill {
+  background: var(--soft);
+  color: var(--ink-2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.scene-pill.warn {
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+.scene-pill.good {
+  background: var(--good-tint);
+  color: var(--good);
+}
+
+.scene-sources {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.scene-sources span {
+  background: var(--acc-tint);
+  color: var(--acc-d);
+  opacity: 0;
+  transition: opacity 0.35s var(--ease);
+}
+
+.scene-sources.on span {
+  opacity: 1;
+}
+
+.scene-sources.on span:nth-child(2) {
+  transition-delay: 0.35s;
+}
+
+.scene-sources.on span:nth-child(3) {
+  transition-delay: 0.7s;
+}
+
+.scene-signed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.scene-signed.on {
+  opacity: 1;
+}
+
+.scene-signed .avatar,
+.signin-card .button .avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 10px;
+}
+
+/* Three points in a divided row. */
+.signin-points {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 560px;
+  margin-top: clamp(16px, 3vh, 30px);
+  padding-top: clamp(14px, 2.4vh, 22px);
+  border-top: 1px solid var(--line-3);
+  color: var(--ink-2);
+  font-size: 13px;
+  animation: page-in 0.7s 0.3s var(--ease) both;
+}
+
+.signin-points li + li {
+  padding-left: 22px;
+  border-left: 1px solid var(--line-3);
+}
+
+.signin-figure {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: clamp(28px, 3.8vh, 36px);
+}
+
+/* The card, in a glass ring. */
+.signin-shell {
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 32px;
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+  box-shadow: var(--shadow);
+  animation: page-in 0.7s 0.25s var(--ease) both;
+}
+
 .signin-card {
   display: grid;
-  gap: 12px;
-  width: min(100%, 456px);
-  margin: auto;
-  padding: 32px 34px 28px;
+  gap: 14px;
+  padding: 34px 32px 32px;
   border: 1px solid var(--line);
-  border-radius: 24px;
-  background: var(--bg);
-  box-shadow:
-    0 0 0 7px var(--bg),
-    0 0 0 8px var(--ring),
-    var(--shadow);
-  animation: page-in 0.5s var(--ease) both;
+  border-radius: 23px;
+  background:
+    radial-gradient(120% 80% at 100% 100%, var(--acc-tint), transparent 60%),
+    radial-gradient(90% 60% at 0% 100%, var(--good-tint), transparent 55%), var(--bg);
 }
 
-.signin-card .eyebrow {
-  margin-bottom: -8px;
+.signin-card h2 {
+  font: 400 34px / 1.05 var(--font-head);
+  letter-spacing: -0.02em;
 }
 
-.signin-card .page-line {
-  margin: -6px 0 6px;
+.signin-sub {
+  margin: -4px 0 8px;
+  color: var(--ink-2);
 }
 
-.signin-card .notice {
-  margin: 0;
+.signin-card .button.wide {
+  min-height: 52px;
 }
 
 .signin-form {
@@ -505,71 +797,7 @@
   content: "";
   flex: 1;
   height: 1px;
-  background: var(--line);
-}
-
-.demo {
-  margin-top: 4px;
-  padding: 12px 14px;
-  border: 1px dashed var(--line-3);
-  border-radius: var(--radius-inner);
-}
-
-.demo > .fine {
-  margin-top: 10px;
-}
-
-.demo-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--ink-2);
-  font-size: var(--text-small);
-}
-
-.demo-user {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.demo-user > span:nth-child(2) {
-  display: grid;
-  flex: 1;
-  line-height: 1.35;
-}
-
-.button + .demo-title {
-  margin-top: 16px;
-}
-
-.demo ul {
-  display: grid;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.demo li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.demo li > span {
-  display: grid;
-  line-height: 1.35;
-}
-
-.demo-name {
-  font-size: 0.95rem;
-  font-weight: 500;
-}
-
-.demo-sub {
-  color: var(--ink-2);
-  font-size: var(--text-small);
+  background: var(--line-3);
 }
 
 .fine {
@@ -577,33 +805,42 @@
   font-size: var(--text-small);
 }
 
-/* Shorter windows (laptops): trim the card's spacing, not its content, so it still fits. */
-@media (max-height: 960px) and (min-width: 641px) {
-  .signin {
-    gap: 8px;
+/* Shorter windows (laptops): trim the spacing, not the content, so it still fits. */
+@media (height <= 820px) and (width > 1020px) {
+  .signin-top {
+    padding-top: 16px;
   }
 
-  .signin-card {
-    gap: 9px;
-    padding: 22px 30px 20px;
+  .signin-main {
+    padding-block: 10px 16px;
   }
 
-  .demo-user,
-  .demo ul {
-    margin-bottom: 8px;
-  }
-
-  .button + .demo-title {
+  .signin-lede {
     margin-top: 10px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+}
+
+@media (width <= 1020px) {
+  .signin-main {
+    grid-template-columns: minmax(0, 460px);
+    gap: 28px;
+    align-content: center;
+    justify-content: center;
   }
 
-  .demo ul {
-    gap: 5px;
-    margin-block: 6px 0;
+  .signin-hero {
+    text-align: center;
   }
 
-  .workspace:has(.signin) {
-    padding-block: 14px 20px;
+  .signin-lede {
+    margin-inline: auto;
+  }
+
+  .signin-hero .scene,
+  .signin-hero .signin-points {
+    display: none;
   }
 }
 
@@ -1259,6 +1496,15 @@
     width: 1px;
     height: 1px;
     clip-path: inset(50%);
+  }
+
+  .signin-top,
+  .signin-main {
+    padding-inline: 16px;
+  }
+
+  .signin-hero h1 {
+    font-size: 32px;
   }
 
   .signin-card {

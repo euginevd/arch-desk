@@ -5,26 +5,31 @@ import { ROLES } from "./roles.ts";
 // under review. Safe to run again: anything already there is left alone.
 export const DEMO_ORG = {
   id: "health-assist",
-  name: "Health Assist (sample)",
+  /** Until the install names its own (DEMO_COMPANY). */
+  name: "Sample company",
   features: ["assurance-team"],
 } as const;
 /** A second made-up organisation that older versions added. A local database may still have it. */
 export const OLD_DEMO_ORG = { id: "bank-assist", name: "Bank Assist (sample)" } as const;
 
+/** What older versions called it, and its people's addresses. A demo started then takes the new ones. */
+const OLD_NAME = "Health Assist (sample)";
+const OLD_EMAILS = "@health-assist.example";
+
 /** Has every role, so one click on the sign-in page shows the whole app. */
 export const DEMO_USER = {
   id: "p-casey",
   name: "Casey Morgan",
-  email: "casey@health-assist.example",
+  email: "casey@demo.example",
 } as const;
 
 export const DEMO_PEOPLE = [
-  { id: "p-priya", name: "Priya Natarajan", email: "priya@health-assist.example" },
-  { id: "p-tom", name: "Tom Walsh", email: "tom@health-assist.example" },
-  { id: "p-mei", name: "Mei Tanaka", email: "mei@health-assist.example" },
-  { id: "p-sam", name: "Sam Okafor", email: "sam@health-assist.example" },
-  { id: "p-jordan", name: "Jordan Lee", email: "jordan@health-assist.example" },
-  { id: "p-alex", name: "Alex Reid", email: "alex@health-assist.example" },
+  { id: "p-priya", name: "Priya Natarajan", email: "priya@demo.example" },
+  { id: "p-tom", name: "Tom Walsh", email: "tom@demo.example" },
+  { id: "p-mei", name: "Mei Tanaka", email: "mei@demo.example" },
+  { id: "p-sam", name: "Sam Okafor", email: "sam@demo.example" },
+  { id: "p-jordan", name: "Jordan Lee", email: "jordan@demo.example" },
+  { id: "p-alex", name: "Alex Reid", email: "alex@demo.example" },
 ] as const;
 
 const DEMO_ROLES = [
@@ -46,9 +51,18 @@ const DEMO_SYSTEMS = [
   },
 ] as const;
 
-export async function seedDemo(db: Db): Promise<void> {
+export async function seedDemo(db: Db, company: string = DEMO_ORG.name): Promise<void> {
   await db.transaction(async (tx) => {
-    const org = DEMO_ORG;
+    const org = { ...DEMO_ORG, name: company };
+    await tx.query("UPDATE organisations SET name = $1 WHERE id = $2 AND name = ANY($3)", [
+      org.name,
+      org.id,
+      [DEMO_ORG.name, OLD_NAME],
+    ]);
+    await tx.query(
+      "UPDATE people SET email = replace(email, $1, '@demo.example') WHERE email LIKE '%' || $1",
+      [OLD_EMAILS],
+    );
     const inserted = await tx.query<{ id: string }>(
       "INSERT INTO organisations (id, name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING RETURNING id",
       [org.id, org.name],
