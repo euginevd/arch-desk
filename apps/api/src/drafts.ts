@@ -208,6 +208,8 @@ export interface DraftView {
   also: { template: "privacy-assessment" | "exception-request"; why: string }[];
   /** Whether Desk can write now, or why not. */
   asking: { open: boolean; says: string | null };
+  /** Whether a model can write a section from a note, or suggest one (draft-help.ts). */
+  writingHelp: boolean;
   /** Every section is in the files, or the person has said it's right. */
   ready: boolean;
   updatedAt: string;
@@ -428,7 +430,14 @@ export async function keepRewrite(
   );
 }
 
-export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING) {
+export type Drafts = ReturnType<typeof drafts>;
+
+export function drafts(
+  db: Db,
+  terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING,
+  /** Whether a model writes, not rules in code. */
+  writes = false,
+) {
   const resolve = resolving(db);
   const gate = inputGate(db);
 
@@ -636,6 +645,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         (empty ? QUESTIONS[empty.id] : null),
       also: alsoNeeded(draft),
       asking: open,
+      writingHelp: writes && open.open,
       ready:
         !found.length &&
         !!draft.name.trim() &&

@@ -6,6 +6,7 @@ import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
 import { DESK_QUESTION } from "./desk.ts";
 import { deskAnswerer } from "./desk-runner.ts";
+import { DRAFT_HELP, draftHelper } from "./draft-help.ts";
 import { draftWriter } from "./draft-writer.ts";
 import { DRAFT_PICTURE } from "./draft-pictures.ts";
 import { DRAFT_TURN } from "./drafts.ts";
@@ -32,7 +33,12 @@ export interface Answered<T> {
   headers: Headers;
 }
 
-export function workApp(db: Db, github: GitHub | null = null, apiUrl = "") {
+export function workApp(
+  db: Db,
+  github: GitHub | null = null,
+  apiUrl = "",
+  env: Record<string, string> = {},
+) {
   const config = loadConfig({
     ENVIRONMENT: "local",
     SESSION_KEY_APP: "a".repeat(64),
@@ -41,6 +47,7 @@ export function workApp(db: Db, github: GitHub | null = null, apiUrl = "") {
     DATABASE_URL: "postgres://not-used-in-tests",
     LOCAL_SIGN_IN: "true",
     ...(apiUrl && { GITHUB_API_URL: apiUrl }),
+    ...env,
   });
   const app = createApp(config, db, null, github, memoryStore());
 
@@ -109,6 +116,7 @@ export function engine(
       [THREAT_MODEL]: threatModelWriter({ modelsFor }),
       [DESK_QUESTION]: deskAnswerer({ modelFor: () => playing(desk) }),
       [DRAFT_TURN]: draftWriter({ modelFor: () => playing(desk) }),
+      [DRAFT_HELP]: draftHelper({ modelFor: () => playing(desk) }),
       [DRAFT_PICTURE]: pictureReader({ modelFor: () => playing(desk) }),
     },
     hasModel: true,

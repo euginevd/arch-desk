@@ -58,6 +58,8 @@ export interface AdministratorHome {
     untested: string[];
     /** Rules in code answer instead, so no model is used. */
     practice: boolean;
+    /** The model that still writes in a draft then, or null. */
+    writingHelp: string | null;
     /** What answered in the newest review that ran here, from its own record. Null: none has. */
     ran: { by: string; at: string } | null;
   };
@@ -246,6 +248,7 @@ export async function administratorHome(
   db: Db,
   orgId: string,
   practice = false,
+  writing: string | null = null,
 ): Promise<AdministratorHome> {
   const [everyone, speed, up, engineUp, alerts, engine, choice, scores, connection, versions] =
     await Promise.all([
@@ -287,6 +290,7 @@ export async function administratorHome(
     engine: { ...engine, uptime: engineUp },
     model: {
       practice,
+      writingHelp: writing,
       names: used.map(modelName),
       tested: used.every(tested),
       untested: MODELS.filter(({ id }) => !tested(id)).map(({ name }) => name),

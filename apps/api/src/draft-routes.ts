@@ -15,6 +15,7 @@ import { z } from "zod";
 import { readFiles } from "./design-routes.ts";
 import { DesignRefused, designs, sha256 } from "./designs.ts";
 import { drawnIn } from "./drawn.ts";
+import { draftHelpRoutes } from "./draft-help.ts";
 import { drafts, type Returned, startedFrom } from "./drafts.ts";
 import { draftPictures, type Taken } from "./draft-pictures.ts";
 import { inputGate } from "./gate.ts";
@@ -96,11 +97,12 @@ interface Sending {
 }
 
 export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: Sending) {
-  const store = drafts(deps.db, deps.terms);
+  const store = drafts(deps.db, deps.terms, deps.writingHelp);
   const sent = designs(deps.db);
   const gate = inputGate(deps.db);
   const pictures = draftPictures(deps.db, store);
   pictureRoutes(on, deps, store);
+  draftHelpRoutes(on, deps, store);
 
   const teamOf = (worker: Worker, team: string | undefined) => {
     const own = team ? worker.teams.find((each) => each.id === team) : worker.teams[0];

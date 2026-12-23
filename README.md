@@ -11,7 +11,7 @@ Agents check a design the way an architecture team would and draft the decision.
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
 [![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](teams/assurance)<br>
-[![Tests](https://img.shields.io/badge/tests-1603%20passing-2EA44F)](#engineering-assurance)
+[![Tests](https://img.shields.io/badge/tests-1594%20passing-2EA44F)](#engineering-assurance)
 [![End to end](https://img.shields.io/badge/end%20to%20end-every%20pull%20request-0B6B74)](.github/workflows/ci.yml)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
@@ -274,7 +274,7 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1603<!-- /count --> tests pass on every change: <!-- count:engine -->535<!-- /count --> in the engine and the teams, <!-- count:api -->466<!-- /count --> in the API and <!-- count:web -->572<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1594<!-- /count --> tests pass on every change: <!-- count:engine -->533<!-- /count --> in the engine and the teams, <!-- count:api -->470<!-- /count --> in the API and <!-- count:web -->561<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request. It says nothing about how good a real model is |
 | Accuracy scores | The five AI reviewers find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). The designs are few |
 | Ask the desk's scores | It answers with the right source, says when it doesn't know, and keeps back what the person can't open | Every mark met on 23 December 2026 with Claude Haiku 5.5: 26 questions, each asked twice |
@@ -312,6 +312,8 @@ The menu under your name changes to someone else, or to Casey, who has every rol
 `npm start` builds from source. Once the container images are published, `docker compose up --detach --wait` does the same without Node ([Start](docs/start.md)). There are guides for [backups](docs/backups.md), [releases](docs/releases.md) and [monitoring](docs/monitoring.md) too.
 
 To try the whole path with no key and no cost, set `PRACTICE_ANSWERS=true`. Simple rules in code answer instead of a model: they look for five common problems, and every record says that no AI model was used. It only works in the demo.
+
+To have Claude help write a design while the reviews stay on those rules, add `WRITING_HELP=true` and `ANTHROPIC_API_KEY`. A short note becomes a paragraph, and a gap gets an answer from what the design says. What's typed and the design's words go to Claude, and each use costs a little.
 
 For a real install, set `DEMO` to nothing and make the first passkey, as below. To use a full set of rules, sign in as the administrator and connect a rules repo under Standards, Connection, such as `euginevd/reef-architecture`.
 
@@ -356,7 +358,7 @@ The architect signs in with a passkey: Face ID, Touch ID, Windows Hello or a sec
 docker compose exec web node src/enrol.ts --email you@example.com --name "Your Name"
 ```
 
-The link works once, for 24 hours. After that, add a passkey for each other device under **Your passkeys**, in the menu under your name. Adding or removing one needs a sign-in from the last 10 minutes, and the app never removes your last one.
+The link works once, for 24 hours. After that, add a passkey for each other device under **Manage passkeys**, in the menu under your name. Adding or removing one needs a sign-in from the last 10 minutes, and the app never removes your last one.
 
 Passkeys belong to one domain: the host of the first `WEB_ORIGINS` entry, or `PASSKEY_RP_ID`. The demo (`DEMO`) never shares a database with a real organisation: the server won't start with both.
 

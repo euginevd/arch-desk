@@ -117,7 +117,7 @@ const WHY_NOW: Partial<Record<GoLiveRow["stage"]["key"], string>> = {
 };
 
 /** `practice` is a demo that answers with rules in code, and no AI model. */
-export function home(db: Db, practice = false) {
+export function home(db: Db, practice = false, writing: string | null = null) {
   const store = designs(db);
 
   async function justFinished(orgId: string, teamIds?: readonly string[]): Promise<JustFinished[]> {
@@ -389,7 +389,7 @@ export function home(db: Db, practice = false) {
       reviewing ? architectHome(worker, all, live) : null,
       has("rules_owner") ? rules(db).versions(orgId) : null,
       has("risk_audit") ? register(db).signed(orgId, NEWLY_SIGNED) : null,
-      has("administrator") ? administratorHome(db, orgId, practice) : null,
+      has("administrator") ? administratorHome(db, orgId, practice, writing) : null,
       sees ? justFinished(orgId, teamsSeen(worker)) : [],
     ]);
     const inUse = versions?.find((each) => each.status === "published")?.number ?? 0;

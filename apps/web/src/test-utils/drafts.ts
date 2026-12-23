@@ -37,6 +37,7 @@ export const aDraft = (over: Partial<Draft> = {}): Draft => ({
   next: "What does it do?",
   also: [],
   asking: { open: true, says: null },
+  writingHelp: false,
   ready: false,
   updatedAt: "2026-12-20T01:00:00.000Z",
   ...over,
