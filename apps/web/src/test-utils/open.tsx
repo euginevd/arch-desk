@@ -61,6 +61,7 @@ export function openApp(me: Me, fakes: Fakes = {}) {
     models: {},
     home: { get: loading },
     messages: { list: loading },
+    templates: { list: loading },
     designs: { list: loading },
     review: { open: loading },
     decisions: { list: loading, filters: loading, exceptions: loading, trail: loading },
@@ -71,6 +72,7 @@ export function openApp(me: Me, fakes: Fakes = {}) {
       ...{ retention: loading, security: loading, audit: loading, auditFilters: loading },
       ...fakes.settings,
     },
+    drafts: { list: loading, asks: loading, open: loading, ...fakes.drafts },
     desk: { ...desk, ...fakes.desk },
     session: { ...session, ...fakes.session },
   } as unknown as Api;

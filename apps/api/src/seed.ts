@@ -130,6 +130,11 @@ export async function seedDemo(db: Db, company: string = DEMO_ORG.name): Promise
     await tx.query(
       "INSERT INTO project_teams (id, org_id, name) VALUES ('claims', 'health-assist', 'Claims') ON CONFLICT DO NOTHING",
     );
+    // Who looks after the team, unless someone has been picked since.
+    await tx.query(
+      `UPDATE project_teams SET architect_id = 'p-alex' WHERE id = 'claims' AND architect_id IS NULL
+          AND EXISTS (SELECT 1 FROM person_roles WHERE person_id = 'p-alex' AND role = 'named_architect')`,
+    );
     await joinClaims();
     await tx.query(
       "INSERT INTO project_team_members (team_id, person_id) VALUES ('claims', 'p-tom') ON CONFLICT DO NOTHING",

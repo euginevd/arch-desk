@@ -124,6 +124,27 @@ export function settingsRoutes(on: On, db: Db) {
     return c.body(null, 204);
   });
 
+  // Whether Home offers the template's prompt to copy into another AI tool.
+  on("GET", "/settings/templates", "workspace.manage", async (c) => {
+    const { rows } = await db.query<{ copy_prompt: boolean }>(
+      "SELECT copy_prompt FROM organisations WHERE id = $1",
+      [org(c)],
+    );
+    return c.json({ copyPrompt: rows[0]?.copy_prompt ?? true });
+  });
+
+  on("PUT", "/settings/templates", "workspace.manage", async (c) => {
+    const { copyPrompt } = check(z.strictObject({ copyPrompt: z.boolean() }), await json(c));
+    await db.transaction(async (tx) => {
+      const { rows } = await tx.query(
+        "UPDATE organisations SET copy_prompt = $2 WHERE id = $1 AND copy_prompt <> $2 RETURNING id",
+        [org(c), copyPrompt],
+      );
+      if (rows.length) await audit(tx, c, "templates.copy-prompt", { on: copyPrompt });
+    });
+    return c.json({ copyPrompt });
+  });
+
   // How long designs are kept. Deleting can't be undone, so changing it needs a recent sign-in.
   on("GET", "/settings/retention", "workspace.manage", async (c) => {
     const asked = Number(c.req.query("days"));

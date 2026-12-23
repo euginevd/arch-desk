@@ -1322,3 +1322,14 @@
     overflow-x: auto;
   }
 }
+
+/* Between a phone and a laptop, the bar keeps the person's picture and drops the name. */
+@media (901px <= width <= 1120px) {
+  .who-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

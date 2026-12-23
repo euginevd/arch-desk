@@ -25,6 +25,8 @@ export interface Place {
 export interface PlaceFacts {
   missing: readonly Part[];
   submittedAt: string;
+  /** The named architect who looks after the team, when there is one. */
+  architect?: string | null;
   review: {
     status: ReviewStatus;
     startedAt: string;
@@ -58,6 +60,7 @@ export const toAdd = (missing: readonly Part[]) =>
 
 function at(facts: PlaceFacts): Omit<Place, "days"> {
   const { missing, review, submittedAt } = facts;
+  const architect = facts.architect ?? "a named architect";
   const turn = (who: Turn, says: string, agents: string[] = []) => ({ turn: who, agents, says });
   if (!review) {
     return missing.length
@@ -87,11 +90,14 @@ function at(facts: PlaceFacts): Omit<Place, "days"> {
     case "signed":
       return { column: "signed", who: turn("nobody", "Signed."), since, stuck: null };
     case "drafted":
-      return { ...inReview, who: turn("named-architect", "Waiting for a named architect.") };
+      return { ...inReview, who: turn("named-architect", `With ${architect} for sign-off.`) };
     case "stopped":
       return {
         ...inReview,
-        who: turn("named-architect", "The review stopped. A named architect can carry it on."),
+        who: turn(
+          "named-architect",
+          `The review stopped. ${facts.architect ?? "A named architect"} can carry it on.`,
+        ),
         stuck: {
           kind: "stopped",
           reason: review.gaps.join(" ") || "The review stopped before it was finished.",

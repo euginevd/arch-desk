@@ -85,6 +85,13 @@
   margin-left: auto;
 }
 
+/* The menu stands clear of the logo: 40px where there's room. */
+@media (min-width: 901px) {
+  .topbar-in:not(.two-rows) .topnav {
+    margin-left: clamp(4px, 5vw - 44px, 26px);
+  }
+}
+
 /* With a workspace switcher in the bar, the menu gets a row of its own. */
 .topbar-in.two-rows {
   flex-wrap: wrap;

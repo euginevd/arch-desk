@@ -5,13 +5,14 @@ import {
   ErrorNotice,
   Loading,
   PageHeader,
+  Input,
   Skeleton,
 } from "@arch-desk/ui";
 import { ArrowRight, Check, CircleAlert, FileUp } from "lucide-react";
 import { useState } from "react";
-import type { DesignSummary, TeamTask } from "../api";
+import type { DesignSummary, DraftRow, TeamTask } from "../api";
 import { AgentIcon } from "../components/AgentIcon";
-import { SubmitDesign } from "../components/SubmitDesign";
+import { UploadDesign } from "../components/UploadDesign";
 import { isMoving, standing } from "../design-words";
 import type { PageProps } from "../menu";
 import { href } from "../route";
@@ -26,12 +27,18 @@ export function RequestsPage(props: PageProps) {
   return props.path.length ? <DesignPage key={props.path[0]} {...props} /> : <All {...props} />;
 }
 
-function All({ api, me }: PageProps) {
+function All({ api }: PageProps) {
   // Home has the designs and what each one needs from the team, from the same moment.
   const { data: home, error, reload } = useLoaded(api.home.get);
+  const { data: drafts } = useLoaded(api.drafts.list);
   const [sending, setSending] = useState(false);
-  const { designs = [], waiting = [] } = home?.projectTeam ?? {};
-  usePoll(reload, designs.some(isMoving));
+  const [filter, setFilter] = useState("");
+  const { designs: every = [], waiting = [] } = home?.projectTeam ?? {};
+  usePoll(reload, every.some(isMoving));
+  const wanted = filter.trim().toLowerCase();
+  const has = (...words: string[]) => words.join(" ").toLowerCase().includes(wanted);
+  const designs = every.filter((each) => has(each.id, each.name, standing(each, false).badge.says));
+  const unsent = (drafts ?? []).filter((each) => has(each.name || "Untitled solution", "draft"));
   const tasks = (id: string) => waiting.filter((each) => each.design.id === id);
   const signed = designs.filter((each) => each.column === "signed");
   // What needs this person comes first. Each half stays newest first.
@@ -45,12 +52,32 @@ function All({ api, me }: PageProps) {
       }}
     >
       <FileUp size={17} strokeWidth={1.75} aria-hidden="true" />
-      New request
+      Upload solution design
     </Button>
   );
+  const any = every.length > 0 || !!drafts?.length;
   return (
     <div className="mine">
-      <PageHeader title="Designs" actions={designs.length > 0 && ask} />
+      <PageHeader
+        title="Designs"
+        actions={
+          any && (
+            <>
+              <Input
+                type="search"
+                className="mine-filter"
+                aria-label="Filter your designs"
+                placeholder="Filter by name or status"
+                value={filter}
+                onChange={(event) => {
+                  setFilter(event.target.value);
+                }}
+              />
+              {ask}
+            </>
+          )
+        }
+      />
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>
       ) : !home ? (
@@ -58,27 +85,68 @@ function All({ api, me }: PageProps) {
           <Loading>Loading your designs…</Loading>
           <Skeleton rows={4} />
         </>
-      ) : designs.length ? (
+      ) : any ? (
         <>
+          <p
+            className={designs.length || unsent.length ? "visually-hidden" : "muted"}
+            role="status"
+          >
+            {wanted &&
+              `${String(designs.length + unsent.length)} of your designs match "${filter.trim()}"`}
+          </p>
+          <Unsent drafts={unsent} />
           <Group title="In progress" designs={going} tasks={tasks} />
           <Group title="Signed" designs={signed} tasks={tasks} />
         </>
       ) : (
         <EmptyState title="No designs yet" action={ask}>
-          Send one in. Five AI architects read it, then a named architect decides.
+          Upload a solution design, or draft one from Home. Five AI architects read it, then a named
+          architect decides.
         </EmptyState>
       )}
       {sending && (
-        <SubmitDesign
-          api={api.designs}
-          me={me}
-          onSent={() => void reload().catch(() => undefined)}
+        <UploadDesign
+          api={api.drafts}
           onClose={() => {
             setSending(false);
           }}
         />
       )}
     </div>
+  );
+}
+
+/** Drafts nobody has sent yet. Only the person who started one sees it. */
+function Unsent({ drafts }: { drafts: readonly DraftRow[] }) {
+  if (!drafts.length) return null;
+  return (
+    <>
+      <h2 className="mine-group">
+        Drafts <span>{drafts.length}</span>
+      </h2>
+      <ul className="mine-cards" aria-label="Drafts">
+        {drafts.map((each) => (
+          <li key={each.id}>
+            <a className="mine-card signed" href={href("requester", "draft", each.id)}>
+              <span className="mine-head">
+                <b>{each.name || "Untitled solution"}</b>
+                <Badge tone="neutral">
+                  {each.toResolve
+                    ? `${String(each.toResolve)} to resolve`
+                    : each.left
+                      ? `${String(each.left)} section${each.left === 1 ? "" : "s"} to go`
+                      : "Ready to submit"}
+                </Badge>
+                <small>
+                  {each.next && "Next version, "}
+                  {each.next ? "last" : "Last"} changed {day(each.at)}
+                </small>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

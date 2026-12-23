@@ -8,7 +8,8 @@ const WAITING_MS = 12_000;
 const pause = ({ review, waiting }: ReviewedDesign): number | null =>
   review?.status === "running" || (review?.status === "queued" && !waiting)
     ? WORKING_MS
-    : waiting
+    : // A new version can come in while an architect is deciding.
+      waiting || review?.status === "drafted"
       ? WAITING_MS
       : null;
 

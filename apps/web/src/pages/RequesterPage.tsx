@@ -1,179 +1,265 @@
-import { AssistantMark, ErrorNotice, Notice } from "@arch-desk/ui";
-import {
-  ArrowRight,
-  BookOpen,
-  ChevronRight,
-  CircleAlert,
-  CircleCheck,
-  FileText,
-  ListChecks,
-  type LucideIcon,
-  MessageCircleQuestionMark,
-} from "lucide-react";
-import { type ReactNode, useState } from "react";
-import type { Home } from "../api";
+import { AssistantMark, Button, ErrorNotice, Input, Notice } from "@arch-desk/ui";
+import { ArrowRight, CircleAlert, CircleHelp } from "lucide-react";
+import { useState } from "react";
+import type { Asked, DesignSummary, DraftRow, Home, TeamTask } from "../api";
 import { AskBox } from "../components/AskBox";
-import { SubmitDesign } from "../components/SubmitDesign";
+import { Ideas } from "../components/Ideas";
+import { UploadDesign } from "../components/UploadDesign";
+import { Templates } from "../components/Templates";
 import { Strip } from "../components/WorkRows";
-import { count, isMoving, standing } from "../design-words";
+import { count, isMoving, needs, standing } from "../design-words";
 import type { PageProps } from "../menu";
+import { DraftPage } from "./DraftPage";
 import { href } from "../route";
-import { useLoaded } from "../use-loaded";
+import { useChange, useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
+import { day } from "../when";
 import "./RequesterPage.css";
 
 type Work = NonNullable<Home["projectTeam"]>;
+/** The list on Home is short. Designs has every one. */
+const SHOWN = 3;
 
-/** The Requester portal's first page: say what you need, and see where your designs are up to. */
-export function RequesterPage({ api, me, onAsk }: PageProps) {
+/** The Requester portal's first page. #/requester/draft is a solution design being put together. */
+export function RequesterPage(props: PageProps) {
+  return props.path[0] === "draft" ? <DraftPage {...props} /> : <Hello {...props} />;
+}
+
+/** What someone types when they mean the buttons. */
+const DRAFT =
+  /^(?:(?:please|can you|could you|help me|i want to|i need to|let's)\s+){0,2}(?:draft|write|start|create|make)\s+(?:me\s+)?(?:an?\s+|my\s+|the\s+)?(?:new\s+)?(?:solution design|solution architecture|sd|design)\b[\s.!?]*(.*)$/is;
+const UPLOAD =
+  /^(?:please\s+)?(?:upload|send in|submit)\s+(?:an?\s+|my\s+|the\s+)?(?:solution design|sd|design)[\s.!?]*$/i;
+
+/** Start a solution design, and see where yours are up to. */
+function Hello({ api, me, onAsk }: PageProps) {
   const { data: home, error, reload } = useLoaded(api.home.get);
-  /** The files a new request starts with, or null while there isn't one. */
+  const { data: drafts } = useLoaded(api.drafts.list);
+  const { data: asks, reload: again } = useLoaded(api.drafts.asks);
+  /** The files an upload starts with, or null while there isn't one. */
   const [sending, setSending] = useState<File[] | null>(null);
+  const start = useChange();
   const work = home?.projectTeam;
   usePoll(reload, work?.designs.some(isMoving) ?? false);
-  const next = work?.waiting[0];
-  const latest = work?.designs.find((each) => each.column !== "signed");
-  const ideas: [LucideIcon, string][] = [
-    [
-      MessageCircleQuestionMark,
-      latest ? `How is ${latest.name} going?` : "What happens to a design I send in?",
-    ],
-    [ListChecks, "What should a design have in it?"],
-    [BookOpen, "Which rules must every design meet?"],
-  ];
+  const latest = work?.designs[0];
+
+  /** Opens the guided draft, with what they typed as its first answer. */
+  const draft = (said?: string) =>
+    void start.run(async () => {
+      const opened = await api.drafts.start(said ? { said } : {});
+      window.location.assign(href("requester", "draft", opened.id));
+    });
+  const ask = (question: string) => {
+    const wants = DRAFT.exec(question);
+    if (wants && me.teams.length) draft(wants[1] ? question : undefined);
+    else if (UPLOAD.test(question) && me.teams.length) setSending([]);
+    else onAsk(question);
+  };
   return (
-    <section className="hello">
-      <AssistantMark size={44} />
-      <h1>
-        Hi <em>{me.name.split(" ")[0]}.</em>
-      </h1>
-      <p className="hello-line">What do you need reviewed?</p>
-      {error && <ErrorNotice>{error}</ErrorNotice>}
-      {!me.teams.length && (
-        // As when someone's first sign-in is with their work login.
-        <Notice>
-          You're not on a project team yet, so there are no designs here to see. Ask an
-          administrator to add you to one.
-        </Notice>
-      )}
-      {next && (
-        <a className="hello-news" href={href("requests", next.design.id)}>
-          <CircleAlert size={17} strokeWidth={1.75} aria-hidden="true" />
-          <span>
-            <b>{next.title}</b>
-            <small>
-              {next.design.name}. {next.detail}
-            </small>
-          </span>
-          <span className="hello-go">
-            Open
-            <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
-          </span>
-        </a>
-      )}
-      <AskBox
-        large
-        prompt="Ask anything, or drop in a design"
-        onAsk={onAsk}
-        onNew={() => {
-          setSending([]);
-        }}
-        onFiles={setSending}
-      />
-      <ul className="hello-ideas" aria-label="Ideas">
-        {ideas.map(([Icon, words]) => (
-          <li key={words}>
-            <button
-              type="button"
-              onClick={() => {
-                onAsk(words);
-              }}
-            >
-              <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-              {words}
-            </button>
-          </li>
+    <div className="hello">
+      <section className="hello-start">
+        <AssistantMark size={44} />
+        <h1>
+          Hi <em>{me.name.split(" ")[0]}.</em>
+        </h1>
+        <p className="hello-line">What are you working on?</p>
+        {(error ?? start.error) && <ErrorNotice>{error ?? start.error}</ErrorNotice>}
+        {!me.teams.length && (
+          // As when someone's first sign-in is with their work login.
+          <Notice>
+            You're not on a project team yet, so there are no designs here to see. Ask an
+            administrator to add you to one.
+          </Notice>
+        )}
+        {work && <Waiting work={work} />}
+        {asks?.map((each) => (
+          <AskedOfYou
+            key={each.id}
+            ask={each}
+            onAnswer={async (words) => {
+              await api.drafts.answer(each.id, words);
+              await again();
+            }}
+          />
         ))}
-      </ul>
-      {work && work.designs.length > 0 && <Glance work={work} />}
+        <AskBox
+          large
+          prompt="Describe it, ask a question, or drop in a solution design"
+          onAsk={ask}
+          onUpload={() => {
+            setSending([]);
+          }}
+          onDraft={() => {
+            draft();
+          }}
+          onFiles={setSending}
+        />
+        <Ideas
+          ideas={[
+            "Do I need a privacy impact assessment?",
+            latest ? "Where's my latest design up to?" : "What happens after I submit?",
+            "What's our standard for cloud hosting?",
+            "Which pattern should I use for an AI agent?",
+            "What are our rules on personal data?",
+          ]}
+          onAsk={onAsk}
+        />
+        {work && drafts && <Mine work={work} drafts={drafts} />}
+      </section>
+      <Templates api={api.templates} />
       {sending && (
-        <SubmitDesign
-          api={api.designs}
-          me={me}
+        <UploadDesign
+          api={api.drafts}
           files={sending}
-          onSent={() => void reload().catch(() => undefined)}
           onClose={() => {
             setSending(null);
           }}
         />
       )}
-    </section>
+    </div>
   );
 }
 
-/** Three cards: what's in progress, what the team has to do, and what's signed. */
-function Glance({ work: { designs, waiting } }: { work: Work }) {
-  const going = designs.filter((each) => each.column !== "signed");
-  const signed = designs.filter((each) => each.column === "signed");
-  const latest = going[0];
-  const at = latest && standing(latest, false);
-  const asking = new Set(waiting.map((each) => each.design.id)).size;
+/** The next thing the team has to do, and how many more there are. Nothing when there's nothing. */
+function Waiting({ work: { designs, waiting } }: { work: Work }) {
+  const [next, ...more] = waiting;
+  const design = designs.find((each) => each.id === next?.design.id);
+  if (!next) return null;
+  return (
+    <a className="hello-news" href={href("requests", next.design.id)}>
+      <CircleAlert size={17} strokeWidth={1.75} aria-hidden="true" />
+      <span>
+        <small>
+          Waiting on you{more.length > 0 && `, and ${count(more.length, "other thing")}`}
+        </small>
+        <b>
+          {next.design.name}: {design ? lower(needs(next, design)) : lower(next.title)}
+        </b>
+      </span>
+      <span className="hello-go">
+        Open
+        <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
+      </span>
+    </a>
+  );
+}
+
+/** Something a teammate needs from them to finish a design. They answer it here. */
+function AskedOfYou({ ask, onAnswer }: { ask: Asked; onAnswer: (words: string) => Promise<void> }) {
+  const [words, setWords] = useState("");
+  const change = useChange();
+  return (
+    <form
+      className="hello-news asked"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void change.run(() => onAnswer(words.trim()));
+      }}
+    >
+      <CircleHelp size={17} strokeWidth={1.75} aria-hidden="true" />
+      <div>
+        <small>
+          {ask.by} asks about {ask.design}
+        </small>
+        <b>{ask.question}</b>
+        <div className="asked-reply">
+          <Input
+            aria-label={`Answer ${ask.by}`}
+            placeholder="Type your answer"
+            maxLength={2000}
+            value={words}
+            onChange={(event) => {
+              setWords(event.target.value);
+            }}
+          />
+          <Button type="submit" small disabled={change.busy || !words.trim()}>
+            Send it back
+          </Button>
+        </div>
+        {change.error && <ErrorNotice>{change.error}</ErrorNotice>}
+      </div>
+    </form>
+  );
+}
+
+const lower = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
+
+/** Their latest few, sent in or still being written. What's in "Waiting on you" isn't said twice. */
+function Mine({ work: { designs, waiting }, drafts }: { work: Work; drafts: readonly DraftRow[] }) {
+  const task = (id: string) => waiting.find((each) => each.design.id === id);
+  const rows = [
+    ...drafts.map((each) => ({ at: each.at, id: each.id, row: <Unsent draft={each} /> })),
+    ...designs
+      .filter((each) => each.id !== waiting[0]?.design.id)
+      .map((each) => ({
+        at: each.submittedAt,
+        id: each.id,
+        row: <Row design={each} task={task(each.id)} />,
+      })),
+  ]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, SHOWN);
+  if (!rows.length) return null;
   return (
     <>
-      <h2>At a glance</h2>
-      <ul className="glance">
-        <Card icon={FileText} label="Designs" to={href("requests")}>
-          <b>{going.length ? `${String(going.length)} in progress` : "All finished"}</b>
-          {latest && at && (
-            <>
-              <small>
-                {latest.name}. {at.stageSays}
-              </small>
-              {/* The three stages to a signature. Go-live testing isn't one of them. */}
-              <Strip at={at} aiSystem={false} says={false} />
-            </>
-          )}
-        </Card>
-        <Card icon={CircleAlert} label="Needs you" to={href("requests")}>
-          <b>{waiting.length ? count(waiting.length, "thing") : "Nothing right now"}</b>
-          <small>
-            {waiting.length ? `On ${count(asking, "design")}` : "We'll say so here when it does."}
-          </small>
-        </Card>
-        <Card
-          icon={CircleCheck}
-          label="Signed"
-          to={signed.length === 1 && signed[0] ? href("requests", signed[0].id) : href("requests")}
-        >
-          <b>{signed.length ? count(signed.length, "design") : "None yet"}</b>
-          <small>{signed[0]?.name ?? "A named architect signs each one."}</small>
-        </Card>
+      <div className="hello-head">
+        <h2>Your designs</h2>
+        <a href={href("requests")}>See all</a>
+      </div>
+      <ul className="hello-designs" aria-label="Your designs">
+        {rows.map(({ id, row }) => (
+          <li key={id}>{row}</li>
+        ))}
       </ul>
     </>
   );
 }
 
-function Card({
-  icon: Icon,
-  label,
-  to,
-  children,
-}: {
-  icon: LucideIcon;
-  label: string;
-  to: string;
-  children: ReactNode;
-}) {
+function Unsent({ draft }: { draft: DraftRow }) {
   return (
-    <li>
-      <a href={to}>
-        <span className="glance-label">
-          <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
-          {label}
-          <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" />
-        </span>
-        {children}
-      </a>
-    </li>
+    <a href={href("requester", "draft", draft.id)}>
+      <span className="hello-name">
+        <b>{draft.name || "Untitled solution"}</b>
+        <small>
+          {draft.next ? "Next version" : "Draft"}, last changed {day(draft.at)}
+        </small>
+      </span>
+      <span />
+      <span className="hello-where">
+        {draft.toResolve
+          ? `${String(draft.toResolve)} to resolve`
+          : draft.left
+            ? `${count(draft.left, "section")} to go`
+            : "Ready to submit"}
+      </span>
+      <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
+    </a>
+  );
+}
+
+function Row({ design, task }: { design: DesignSummary; task: TeamTask | undefined }) {
+  const at = standing(design, false);
+  const signed = design.column === "signed";
+  return (
+    <a href={href("requests", design.id)}>
+      <span className="hello-name">
+        <b>{design.name}</b>
+        <small>
+          {task?.kind === "open-findings" ? at.why : `Sent in ${day(design.submittedAt)}`}
+          <span className="visually-hidden">. {at.stageSays}.</span>
+        </small>
+      </span>
+      <Strip at={at} says={false} />
+      <span className={task ? "hello-where needs" : signed ? "hello-where done" : "hello-where"}>
+        {task
+          ? needs(task, design)
+          : signed
+            ? "Signed"
+            : isMoving(design)
+              ? design.who.says
+              : at.why}
+      </span>
+      <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
+    </a>
   );
 }

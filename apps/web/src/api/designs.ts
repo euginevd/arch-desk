@@ -7,7 +7,8 @@ const PartSchema = z.enum(["summary", "diagram", "data", "systems"]);
 export const DesignSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
-  team: z.object({ id: z.string(), name: z.string() }),
+  /** `architect` is the named architect who looks after the team, when there is one. */
+  team: z.object({ id: z.string(), name: z.string(), architect: z.string().nullable() }),
   aiSystem: z.boolean(),
   version: z.number(),
   submittedBy: z.object({ id: z.string(), name: z.string() }),

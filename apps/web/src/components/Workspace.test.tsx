@@ -28,9 +28,9 @@ interface Sees {
 const SEES: Record<Role, Sees> = {
   project_team: {
     portal: "Requester portal",
-    menu: ["Home", "Messages", "Designs"],
+    menu: ["Home", "Designs"],
     first: "requester",
-    offMenu: ["standards"],
+    offMenu: ["messages", "standards"],
     settings: [],
   },
   named_architect: {

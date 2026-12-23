@@ -1,0 +1,545 @@
+/* A solution design being put together: the chat on one side, the document on the other. Each side
+   scrolls by itself, so the page is one screen. */
+
+.workspace:has(> .draft) {
+  padding-bottom: 24px;
+}
+
+.draft {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.draft-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.draft-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.draft-title h1 {
+  margin: 0;
+  font-size: 1.9rem;
+}
+
+.draft-title input {
+  width: 100%;
+  margin-left: -8px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-field);
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.draft-title input:hover {
+  border-color: var(--line);
+}
+
+.draft-title input:focus {
+  border-color: var(--acc-edge);
+  outline: 0;
+  background: var(--bg);
+  box-shadow: 0 0 0 4px var(--acc-glow);
+}
+
+.draft-title p {
+  margin-top: 2px;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+.draft-title select {
+  width: auto;
+  min-height: 30px;
+}
+
+.draft-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.draft-both {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(340px, 5fr) minmax(0, 8fr);
+  gap: 20px;
+  min-height: 440px;
+}
+
+.draft-talk,
+.draft-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg);
+}
+
+/* The two sides take their height from the window, not from what's in them. */
+@media (width > 900px) {
+  .draft-both {
+    height: 0;
+  }
+}
+
+/* ---------- The chat ---------- */
+
+.draft-talk {
+  padding: 0 16px 12px;
+}
+
+.draft-talk > .notice {
+  margin: 8px 0 0;
+}
+
+.draft-said {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px 4px 16px;
+  overflow-y: auto;
+}
+
+.draft-turn {
+  display: contents;
+}
+
+.draft-desk {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.draft-desk p + p {
+  margin-top: 8px;
+}
+
+.draft-desk b {
+  font-weight: 600;
+}
+
+.draft-ask {
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.draft-mine {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 11px 15px;
+  border-radius: 18px 18px 5px;
+  background: var(--acc-tint);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.draft-working {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-2);
+}
+
+.draft-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--line-3);
+  border-radius: 18px;
+}
+
+.draft-form:focus-within {
+  border-color: var(--acc-edge);
+  box-shadow: 0 0 0 4px var(--acc-glow);
+}
+
+.draft-form textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 180px;
+  padding: 8px 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: 400 1rem/1.45 var(--font-body);
+  field-sizing: content;
+  resize: none;
+}
+
+.draft-form .ask-send {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+
+.draft-foot {
+  margin-top: 8px;
+  color: var(--ink-3);
+  font-size: var(--text-label);
+  text-align: center;
+}
+
+/* ---------- The document ---------- */
+
+.draft-progress {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-control);
+}
+
+.draft-progress b {
+  font-weight: 600;
+}
+
+.draft-bar {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  width: 200px;
+}
+
+.draft-bar i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--soft-2);
+  transition: background 0.3s;
+}
+
+.draft-bar .to-check {
+  background: #e0a443;
+}
+
+.draft-bar .done,
+.draft-bar .in-document {
+  background: var(--good-dot);
+}
+
+.draft-paper {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 28px 24px;
+  overflow-y: auto;
+}
+
+.draft-section {
+  position: relative;
+  padding: 18px 0 20px;
+}
+
+.draft-section + .draft-section {
+  border-top: 1px solid var(--line-2);
+}
+
+.draft-section header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.draft-section h2 {
+  margin: 0;
+  font: 400 1.3rem/1.3 var(--font-head);
+}
+
+/* One that's still to write takes a line or two: what goes there, and its buttons beside it. */
+.draft-section.blank {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 20px;
+  padding: 13px 0 14px;
+}
+
+.draft-section.blank header {
+  margin: 0;
+}
+
+.draft-section.blank .draft-choices {
+  grid-area: 1 / 2 / 3;
+  margin: 0;
+}
+
+.draft-section.blank > textarea,
+.draft-section.blank > textarea ~ .draft-choices {
+  grid-area: auto / 1 / auto / 3;
+}
+
+.draft-section.blank > textarea ~ .draft-choices {
+  margin-top: 8px;
+}
+
+.draft-section.blank h2 {
+  color: var(--ink-2);
+}
+
+.draft-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-3);
+  font-size: var(--text-label);
+}
+
+.draft-state svg {
+  align-self: center;
+}
+
+.to-check .draft-state {
+  color: var(--warn);
+  font-weight: 500;
+}
+
+.done .draft-state,
+.in-document .draft-state {
+  color: var(--good);
+}
+
+.draft-section header .link-button {
+  margin-left: auto;
+  font-size: var(--text-label);
+}
+
+.draft-guide {
+  color: var(--ink-3);
+  font-size: var(--text-control);
+}
+
+.draft-from {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.draft-from svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--acc);
+}
+
+.draft-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.draft-has,
+.draft-also {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: var(--radius-inner);
+  background: var(--good-tint);
+  color: var(--good);
+  font-size: var(--text-control);
+}
+
+.draft-has svg,
+.draft-also svg {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 3px;
+}
+
+.draft-has span {
+  flex: 1;
+}
+
+.draft-has .link-button {
+  flex: none;
+}
+
+.draft-also {
+  background: var(--info-tint);
+  color: var(--info);
+}
+
+.draft-ai {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  font-size: var(--text-control);
+}
+
+.draft-ai input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--acc-d);
+}
+
+.draft-found {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--warn-edge);
+  border-radius: var(--radius-card);
+  background: var(--warn-tint);
+}
+
+.draft-found h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--warn);
+  font: 600 1rem var(--font-body);
+}
+
+.draft-found li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.draft-found li + li {
+  border-top: 1px solid var(--warn-edge);
+}
+
+.draft-found li span {
+  flex: 1;
+}
+
+.draft-found li b {
+  font-weight: 500;
+}
+
+.draft-found small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.draft-found > p {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+/* ---------- A drawn diagram ---------- */
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart-box {
+  fill: var(--bg-work);
+  stroke: var(--line-3);
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.4;
+}
+
+.chart text {
+  font-family: var(--font-body);
+  text-anchor: middle;
+}
+
+.chart-name {
+  fill: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.chart-says {
+  fill: var(--ink-2);
+  font-size: 10.5px;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+}
+
+@media (width <= 900px) {
+  .draft,
+  .draft-both {
+    flex: none;
+  }
+
+  .draft-section.blank {
+    display: block;
+  }
+
+  .draft-section.blank .draft-choices {
+    margin-top: 10px;
+  }
+
+  .draft-head {
+    flex-wrap: wrap;
+  }
+
+  .draft-title {
+    flex-basis: 100%;
+  }
+
+  .draft-actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+
+  .draft-both {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .draft-said {
+    max-height: 60vh;
+  }
+
+  .draft-paper {
+    overflow-y: visible;
+  }
+
+  .draft-progress {
+    flex-wrap: wrap;
+  }
+}
+
+@media (height <= 820px) {
+  .workspace:has(> .draft) {
+    padding-block: 14px;
+  }
+
+  .draft {
+    gap: 12px;
+  }
+
+  .draft-title h1 {
+    font-size: 1.6rem;
+  }
+}
+
+.draft-right svg {
+  color: var(--good);
+}

@@ -3,11 +3,13 @@
 import { architect } from "@arch-desk/architecture";
 import { type Answers, found, standInTeam } from "@arch-desk/architecture/testing";
 import type { Agent, LanguageModel, ModelChoice } from "@arch-desk/engine";
+import { onePage } from "@arch-desk/checks/testing";
 import * as good from "@arch-desk/schemas/samples";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "./db.ts";
 import { designReview } from "./design-runner.ts";
 import { DESIGN_REVIEW, designs } from "./designs.ts";
+import { type FileStore, memoryStore } from "./files.ts";
 import { latest } from "./jobs.ts";
 import { createLoop, type Loop } from "./loop.ts";
 import { chooseModel } from "./model-choice.ts";
@@ -40,10 +42,11 @@ async function work(
   over: Record<string, Answers> = {},
   modelsFor: (choice: ModelChoice) => (agent: Agent) => LanguageModel = () =>
     standInTeam([RULE], over),
+  files?: FileStore,
 ) {
   const loop = createLoop({
     db,
-    handlers: { [DESIGN_REVIEW]: designReview({ modelsFor }) },
+    handlers: { [DESIGN_REVIEW]: designReview({ modelsFor, ...(files && { files }) }) },
     hasModel: true,
     pollMs: 10,
     log: () => undefined,
@@ -54,10 +57,10 @@ async function work(
   await loop.close();
 }
 const submission = { ...good.design, missing: [], files: [], byId: "p-tom" };
-async function submit() {
+async function submit(files: { name: string; sha256: string; bytes: number }[] = []) {
   const store = designs(db);
   const design = { name: "Case summaries", teamId: "claims", aiSystem: true };
-  const at = await store.submit(ORG, design, submission);
+  const at = await store.submit(ORG, design, { ...submission, files });
   return { id: at.id, review: await store.startReview(ORG, at.id, 1, good.review.rules) };
 }
 const state = async (reviewId: string) => {
@@ -144,6 +147,45 @@ describe("a design's review", () => {
       findings: [{ id: "F-01", status: "fixed" }],
       openPoints: [],
     });
+  });
+
+  it("shows a PDF's own pages to the two who read the diagram, and says so when it can't", async () => {
+    const files = memoryStore();
+    const pdf = await files.put(ORG, onePage(["24 750 Summary", "12 700 It sorts alerts."]));
+    const shown = new Set<string>();
+    const watching = () => {
+      const team = standInTeam([RULE], {});
+      return (agent: Agent) => {
+        const model = team(agent) as Extract<LanguageModel, { specificationVersion: "v4" }>;
+        const doStream: typeof model.doStream = (options) => {
+          if (JSON.stringify(options.prompt).includes('"filename":"SD.pdf"')) shown.add(agent.name);
+          return model.doStream(options);
+        };
+        return { ...model, doStream };
+      };
+    };
+    const note = async (id: string) =>
+      (
+        await db.query<{ pdf_note: string | null }>(
+          "SELECT pdf_note FROM design_reviews WHERE id = $1",
+          [id],
+        )
+      ).rows[0]?.pdf_note;
+    const whole = await submit([{ name: "SD.pdf", ...pdf }]);
+    await work({}, watching, files);
+    expect([...shown].sort()).toEqual(["security-architect", "solution-architect"]);
+    expect(await note(whole.review.id)).toBeNull();
+
+    shown.clear();
+    const gone = await submit([{ name: "SD.pdf", sha256: "0".repeat(64), bytes: 10 }]);
+    await work({}, watching, files);
+    const big = await submit([{ name: "SD.pdf", ...pdf, bytes: 11_000_000 }]);
+    await work({}, watching, files);
+    expect(shown.size).toBe(0);
+    expect(await note(gone.review.id)).toMatch(/couldn't be opened/);
+    expect(await note(big.review.id)).toMatch(/too big/);
+    // Its words are still read, so the review goes ahead.
+    expect((await state(gone.review.id)).job?.status).toBe("done");
   });
 
   it("runs on the model the organisation picked, and stops when it can't be used", async () => {

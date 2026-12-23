@@ -98,8 +98,24 @@ describe("a design", () => {
   it("isn't reviewed until it's whole, and takes no new version while it's under review", async () => {
     const part = await store.submit(ORG, TEAM, submission({ missing: ["data"] }));
     expect(await refusal(store.startReview(ORG, part.id, 1, good.review.rules))).toBe("not-ready");
-    const whole = await drafted([good.finding]);
+    const whole = await store.submit(ORG, TEAM, submission());
+    await store.startReview(ORG, whole.id, 1, good.review.rules);
     expect(await refusal(store.resubmit(ORG, whole.id, submission()))).toBe("not-ready");
+  });
+
+  it("can be taken back to fix before anyone decides, and the first version is kept", async () => {
+    const at = await drafted([good.finding]);
+    await store.resubmit(ORG, at.id, submission({ text: "Fixed" }));
+    expect(await refusal(approve(at.decision))).toBe("decided");
+    expect(await store.version(ORG, at.id, 1)).toMatchObject({ text: good.design.text });
+    expect(await store.decision(ORG, at.decision)).toMatchObject({
+      record: { status: "sent-back", signature: null },
+      sentBack: { by: "Sam Rivera", reasons: expect.stringContaining("Taken back") as string },
+    });
+    const { rows } = await db.query<{ actor_id: string }>(
+      "SELECT actor_id FROM audit_log WHERE action = 'decision.take-back'",
+    );
+    expect(rows).toEqual([{ actor_id: "p-tom" }]);
   });
 });
 

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { HandedOver } from "@arch-desk/architecture";
+import type { Steering } from "@arch-desk/checks";
 import {
   type Brief,
   type DecisionRecord,
@@ -63,6 +64,10 @@ export interface Submission {
   text: string;
   files: { name: string; sha256: string; bytes: number }[];
   byId: string;
+  /** Words in it that seem meant for the AI reading it. */
+  steering?: Steering[];
+  /** The draft it came from, which goes as this is saved. */
+  draftId?: string;
 }
 
 export type ReviewStatus = "queued" | "running" | "stopped" | "drafted" | "sent-back" | "signed";
@@ -77,7 +82,8 @@ export interface Handed extends HandedOver {
 export interface DesignSummary extends Place {
   id: string;
   name: string;
-  team: { id: string; name: string };
+  /** `architect` is the named architect who looks after the team, when there is one. */
+  team: { id: string; name: string; architect: string | null };
   aiSystem: boolean;
   traceId: string;
   version: number;
@@ -364,8 +370,8 @@ export function designs(db: Db) {
   ) {
     await tx.query(
       `INSERT INTO design_versions
-         (design_id, version, org_id, stage, source, parts, missing, body, sha256, submitted_by)
-       VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8, $9, $10)`,
+         (design_id, version, org_id, stage, source, parts, missing, body, sha256, submitted_by, steering)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8, $9, $10, $11::jsonb)`,
       [
         designId,
         version,
@@ -377,8 +383,16 @@ export function designs(db: Db) {
         secret(s.text),
         sha256(s.text),
         s.byId,
+        secretJson(s.steering ?? []),
       ],
     );
+    if (s.draftId) {
+      // Only once: a second press finds it gone, and nothing is saved twice.
+      const { rows } = await tx.query("DELETE FROM solution_drafts WHERE id = $1 RETURNING id", [
+        s.draftId,
+      ]);
+      if (!rows.length) throw new DesignRefused("missing", "That draft has been sent already.");
+    }
     for (const file of s.files) {
       await tx.query(
         "INSERT INTO design_files (design_id, version, name, sha256, bytes) VALUES ($1, $2, $3, $4, $5)",
@@ -616,6 +630,34 @@ export function designs(db: Db) {
       .sort((a, b) => order[a.state] - order[b.state]);
   }
 
+  /**
+   * The team answers the findings before anyone has decided, so the draft for that version ends with
+   * nobody having signed it. The record says who took it back, and keeps the findings.
+   */
+  async function takeBack(tx: Db, orgId: string, designId: string, version: number, byId: string) {
+    const { rows } = await tx.query<{ id: string; review_id: string; status: string }>(
+      `SELECT k.id, k.review_id, k.status FROM decision_records k
+         JOIN design_reviews r ON r.id = k.review_id
+        WHERE r.org_id = $1 AND r.design_id = $2 AND r.design_version = $3 FOR UPDATE OF k`,
+      [orgId, designId, version],
+    );
+    const draft = rows[0];
+    if (draft?.status !== "draft") {
+      throw new DesignRefused("changed", "It has just been decided. Open it again to see how.");
+    }
+    await tx.query(
+      `UPDATE decision_records
+          SET status = 'sent-back', decided_by = $2, decided_at = now(), reasons = $3
+        WHERE id = $1`,
+      [draft.id, byId, secret("Taken back by the project team, to answer the findings.")],
+    );
+    await tx.query(
+      "UPDATE design_reviews SET status = 'sent-back', updated_at = now() WHERE id = $1",
+      [draft.review_id],
+    );
+    await audit(tx, byId, orgId, "decision.take-back", { decision: draft.id, design: designId });
+  }
+
   /** Takes the draft for deciding, and holds it until the transaction ends. */
   async function takeDraft(
     tx: Db,
@@ -684,12 +726,13 @@ export function designs(db: Db) {
           [id, last.version],
         );
         const status = rows[0]?.status;
-        if (status === "queued" || status === "running" || status === "drafted") {
+        if (status === "queued" || status === "running") {
           throw new DesignRefused(
             "not-ready",
-            `Version ${last.version} is still being reviewed. Send a new version once it's decided.`,
+            `The architects are still on version ${last.version}. Send a new version once they've finished.`,
           );
         }
+        if (status === "drafted") await takeBack(tx, orgId, id, last.version, s.byId);
         await addVersion(tx, orgId, id, last.version + 1, s);
         return { id, version: last.version + 1 };
       }),
@@ -700,6 +743,7 @@ export function designs(db: Db) {
         VersionRow & {
           team_id: string;
           team_name: string;
+          architect: string | null;
           review_id: string | null;
           review_status: ReviewStatus | null;
           review_started: Date | null;
@@ -714,7 +758,8 @@ export function designs(db: Db) {
         }
       >(
         `SELECT DISTINCT ON (d.id) v.*, d.name, d.ai_system, d.trace_id, p.name AS by_name,
-                t.id AS team_id, t.name AS team_name, r.id AS review_id, r.status AS review_status,
+                t.id AS team_id, t.name AS team_name, a.name AS architect,
+                r.id AS review_id, r.status AS review_status,
                 r.created_at AS review_started, r.tasks, r.gaps, r.answers,
                 k.id AS decision_id, k.status AS decision_status, k.decided_at,
                 (SELECT count(*)::int FROM design_findings f
@@ -722,6 +767,7 @@ export function designs(db: Db) {
                 ${ORIGIN_OF_REVIEW}
            FROM designs d
            JOIN project_teams t ON t.id = d.team_id
+           LEFT JOIN people a ON a.id = t.architect_id
            JOIN design_versions v ON v.design_id = d.id
            JOIN people p ON p.id = v.submitted_by
            LEFT JOIN design_reviews r ON r.design_id = d.id AND r.design_version = v.version
@@ -734,7 +780,7 @@ export function designs(db: Db) {
       return rows.map((row) => ({
         id: row.design_id,
         name: row.name,
-        team: { id: row.team_id, name: row.team_name },
+        team: { id: row.team_id, name: row.team_name, architect: row.architect },
         aiSystem: row.ai_system,
         traceId: row.trace_id,
         version: row.version,
@@ -754,6 +800,7 @@ export function designs(db: Db) {
           ? row.open_findings
           : (row.answers ?? []).reduce((all, each) => all + each.found, 0),
         ...placeOf({
+          architect: row.architect,
           missing: row.missing,
           submittedAt: iso(row.submitted_at),
           review:
@@ -918,13 +965,16 @@ export function designs(db: Db) {
       id: string,
       change: Partial<Pick<DesignReview, "status" | "briefs" | "tasks" | "gaps">> & {
         answers?: HandedOver[];
+        /** Left out, it stays as it is. */
+        pdfNote?: string | null;
       },
     ): Promise<void> {
       await db.query(
         `UPDATE design_reviews
             SET status = COALESCE($2, status), briefs = COALESCE($3::jsonb, briefs),
                 tasks = COALESCE($4::jsonb, tasks), gaps = COALESCE($5::jsonb, gaps),
-                answers = COALESCE($6::jsonb, answers), updated_at = now()
+                answers = COALESCE($6::jsonb, answers),
+                pdf_note = CASE WHEN $7 THEN $8 ELSE pdf_note END, updated_at = now()
           WHERE id = $1`,
         [
           id,
@@ -934,6 +984,8 @@ export function designs(db: Db) {
           secretJson(change.tasks),
           secretJson(change.gaps),
           secretJson(change.answers?.map((each) => ({ ...each, found: each.findings.length }))),
+          change.pdfNote !== undefined,
+          change.pdfNote ?? null,
         ],
       );
     },

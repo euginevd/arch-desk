@@ -171,6 +171,18 @@ export const DesignPageSchema = z.object({
     }),
   ]),
   sections: z.array(SectionSchema),
+  /** What a named architect should know before they sign. null for anyone else. */
+  notices: z
+    .object({
+      /** Words in the design that look meant for the AI. */
+      steering: z.array(z.object({ quote: z.string(), hidden: z.boolean() })),
+      /** How many things the design says aren't known yet. */
+      notKnown: z.number(),
+      /** What the architects couldn't look at. */
+      pdf: z.string().nullable(),
+    })
+    .nullable()
+    .default(null),
   /** Set once this version's words were deleted, as the organisation asks. */
   textDeleted: z.object({ at: z.string(), sha256: z.string() }).nullable(),
   versions: z.array(

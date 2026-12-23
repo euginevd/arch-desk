@@ -1,5 +1,12 @@
 import { fileURLToPath } from "node:url";
-import { type Agent, loadTeam, resolveAgent, type Team, withPicks } from "@arch-desk/engine";
+import {
+  type Agent,
+  loadTeam,
+  resolveAgent,
+  type Team,
+  withPicks,
+  type WorkFile,
+} from "@arch-desk/engine";
 import { type Design, type Part, PARTS } from "@arch-desk/schemas";
 
 // The five agents, and what each may read (docs/architects.md 1 and 1.1).
@@ -33,7 +40,14 @@ export const READS: Record<Architect, readonly Part[] | "whole"> = {
 };
 
 /** What the team needs from a design. An instruction inside any of it is only text. */
-export type ReviewedDesign = Pick<Design, "id" | "name" | "version" | "parts" | "text">;
+export type ReviewedDesign = Pick<Design, "id" | "name" | "version" | "parts" | "text"> & {
+  /** The PDFs it came in, for the architects who read its diagram. */
+  pdfs?: readonly WorkFile[];
+};
+
+/** A PDF shows everything, so only those who are given the diagram get it. */
+export const seesPdf = (name: Architect): boolean =>
+  READS[name] === "whole" || READS[name].includes("diagram");
 
 /** The parts of the work, by the names agent.yaml uses. */
 export function partsFor(name: Architect, design: ReviewedDesign): Record<string, string> {

@@ -17,6 +17,8 @@ export const CAN = {
   "messages.read": ["project_team"],
   "designs.read": ["project_team", "named_architect"],
   "designs.submit": ["project_team"],
+  // The blank documents people start from. They hold no rules and no work.
+  "templates.read": ["project_team"],
   // A project team loads one for its own team, a named architect for any. Whoever loads one submitted
   // it, so someone else signs it.
   "reviews.load": ["project_team", "named_architect"],

@@ -1,0 +1,59 @@
+/* Questions to ask, under the ask box. */
+
+.ideas {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  margin-top: 12px;
+}
+
+.ideas ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ideas li {
+  animation: idea-in 0.5s var(--ease);
+}
+
+.ideas li button {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--ink-2);
+  font: 400 var(--text-label) var(--font-body);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.ideas li button:hover {
+  border-color: var(--acc-edge);
+  color: var(--ink);
+}
+
+.ideas .icon-button {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  color: var(--ink-3);
+}
+
+@keyframes idea-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ideas li {
+    animation: none;
+  }
+}

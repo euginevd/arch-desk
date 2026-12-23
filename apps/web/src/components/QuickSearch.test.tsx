@@ -16,9 +16,13 @@ const REQUESTER = [
 const photos = aDesign({
   id: "D-6",
   name: "Claim photo reader",
-  team: { id: "c", name: "Claims" },
+  team: { id: "c", name: "Claims", architect: null },
 });
-const quotes = aDesign({ id: "D-3", name: "Cover quotes", team: { id: "m", name: "Members" } });
+const quotes = aDesign({
+  id: "D-3",
+  name: "Cover quotes",
+  team: { id: "m", name: "Members", architect: null },
+});
 const labels = (...given: Parameters<typeof hitsFor>) => hitsFor(...given).map((hit) => hit.label);
 
 describe("what it finds", () => {

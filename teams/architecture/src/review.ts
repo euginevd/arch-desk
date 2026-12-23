@@ -38,6 +38,7 @@ import {
   ARCHITECTS,
   CHIEF,
   type ReviewedDesign,
+  seesPdf,
   textFor,
 } from "./team.ts";
 
@@ -132,6 +133,7 @@ export async function reviewPart(given: {
     model,
     signal,
     input: partInput({ name, design, rules, focus }),
+    ...(design.pdfs?.length && seesPdf(name) && { files: design.pdfs }),
     output: handInSchema({ rules, text: textFor(name, design) }),
   });
   return run.ok ? { ...run, answer: toAnswer(run.answer) } : run;

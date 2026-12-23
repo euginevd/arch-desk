@@ -1,12 +1,21 @@
 import { inflateRawSync } from "node:zlib";
+import { guideFromWord } from "./guide.ts";
 import type { DesignFile } from "./intake.ts";
 import { between, without } from "./scan.ts";
 
 // Turns an uploaded file into text. Everything in it is data from outside, so sizes are capped,
 // nothing in it runs, and nothing it links to is fetched.
 
-/** What a design can be sent in as. */
-export const DESIGN_FILE_TYPES = [".md", ".txt", ".docx", ".mmd", ".drawio", ".svg"] as const;
+/** What a design can be sent in as. A PDF is read by pdf.ts. */
+export const DESIGN_FILE_TYPES = [
+  ".pdf",
+  ".docx",
+  ".md",
+  ".txt",
+  ".mmd",
+  ".drawio",
+  ".svg",
+] as const;
 export const DESIGN_LIMITS = { files: 20, bytes: 10_000_000, text: 400_000 } as const;
 
 /** The most any one file may unpack to, all its pages together. */
@@ -54,7 +63,7 @@ function read(name: string, bytes: Uint8Array): DesignFile {
       return { name, text: svgText(decode(bytes, name), name), diagram: true };
     default:
       throw new Unreadable(
-        `${name} can't be read. Send a design as ${DESIGN_FILE_TYPES.slice(0, 3).join(", ")}, or a diagram as ${DESIGN_FILE_TYPES.slice(3).join(", ")}.`,
+        `${name} can't be read. Send a design as ${DESIGN_FILE_TYPES.slice(0, 4).join(", ")}, or a diagram as ${DESIGN_FILE_TYPES.slice(4).join(", ")}.`,
       );
   }
 }
@@ -108,7 +117,7 @@ function wordText(bytes: Uint8Array, name: string): string {
     at = nameEnd + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
   }
   if (xml === null) throw broken();
-  return xml
+  const blocks = xml
     .split("</w:p>")
     .map((paragraph) => {
       const words = unescape(
@@ -118,11 +127,27 @@ function wordText(bytes: Uint8Array, name: string): string {
           .replace(/<\/w:tc>/g, " | ")
           .replace(/<[^<>]*>/g, ""),
       ).trim();
-      const level = /<w:pStyle w:val="Heading([1-6])"/.exec(paragraph)?.[1];
-      return words && level ? `${"#".repeat(Number(level))} ${words}` : words;
+      const style = /<w:pStyle w:val="([^"]*)"/.exec(paragraph)?.[1] ?? "";
+      const level = /^Heading([1-6])$/.exec(style)?.[1];
+      if (!words) return { words, kind: "words" };
+      if (style === "Code") return { words, kind: "code" };
+      if (style.startsWith("List")) return { words: `- ${words}`, kind: "list" };
+      return {
+        words: level ? `${"#".repeat(Number(level))} ${words}` : guideFromWord(words),
+        kind: "words",
+      };
     })
-    .filter(Boolean)
-    .join("\n\n");
+    .filter(({ words }) => words);
+  // Lines of code go back in one block, and a list's lines stay together.
+  return blocks
+    .map(({ words, kind }, i) => {
+      const [first, last] = [blocks[i - 1]?.kind !== kind, blocks[i + 1]?.kind !== kind];
+      if (kind === "words") return `${words}\n\n`;
+      if (kind === "list") return `${words}\n${last ? "\n" : ""}`;
+      return `${first ? "```\n" : ""}${words}\n${last ? "```\n\n" : ""}`;
+    })
+    .join("")
+    .trim();
 }
 
 const attribute = (tag: string, name: string) =>

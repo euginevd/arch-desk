@@ -59,10 +59,7 @@ export function mayDo(page: ReviewedDesign, me: Me): May {
     latest,
     own,
     newVersion:
-      latest &&
-      own &&
-      can("designs.submit") &&
-      !(status && ["queued", "running", "drafted"].includes(status)),
+      latest && own && can("designs.submit") && !(status && ["queued", "running"].includes(status)),
     claim: latest && own && can("findings.claim-fixed"),
     carryOn:
       latest &&

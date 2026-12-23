@@ -71,6 +71,12 @@ async function deleteText(tx: Db): Promise<number> {
   );
   let gone = 0;
   for (const { id: orgId, days } of orgs) {
+    // A draft nobody has touched for that long was never sent, so all of it goes.
+    await tx.query(
+      `DELETE FROM solution_drafts
+        WHERE org_id = $1 AND updated_at < now() - make_interval(days => $2)`,
+      [orgId, days],
+    );
     const { rows } = await tx.query<{ design_id: string; version: number; sha256: string }>(DUE, [
       orgId,
       days,
@@ -79,7 +85,7 @@ async function deleteText(tx: Db): Promise<number> {
       // Held, so nobody can send a new version in between.
       await tx.query("SELECT 1 FROM designs WHERE id = $1 FOR UPDATE", [design_id]);
       const { rows: cleared } = await tx.query(
-        `UPDATE design_versions SET body = '', parts = '{}', text_deleted_at = now()
+        `UPDATE design_versions SET body = '', parts = '{}', steering = '[]', text_deleted_at = now()
           WHERE design_id = $1 AND version = $2 AND text_deleted_at IS NULL
             AND NOT design_is_open($1) RETURNING version`,
         [design_id, version],
@@ -119,7 +125,10 @@ async function sweepFiles(db: Db, files: FileStore): Promise<void> {
     const { rows } = await db.query<{ sha256: string }>(
       `SELECT DISTINCT f.sha256 FROM design_files f
          JOIN design_versions v ON v.design_id = f.design_id AND v.version = f.version
-        WHERE v.org_id = $1 AND v.text_deleted_at IS NULL AND f.sha256 = ANY($2::text[])`,
+        WHERE v.org_id = $1 AND v.text_deleted_at IS NULL AND f.sha256 = ANY($2::text[])
+       UNION
+       SELECT file->>'sha256' FROM solution_drafts d, jsonb_array_elements(d.files) file
+        WHERE d.org_id = $1`,
       [orgId, old],
     );
     const kept = new Set(rows.map((row) => row.sha256));

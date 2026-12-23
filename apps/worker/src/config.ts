@@ -37,6 +37,8 @@ const EnvSchema = z
       .default(REVIEW_LIMITS.minutes),
     // The same tokens for a phase of a go-live review.
     REVIEW_MAX_TOKENS: z.coerce.number().int().positive().default(DEFAULT_BUDGETS.maxTokens),
+    // Uploaded designs, which it only reads. The same folder as the server's.
+    FILES_DIR: z.string().min(1).default("data/files"),
     // Reviews at once.
     WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(100).default(10),
     // How long running work gets to finish when the container stops. After that it's handed to
