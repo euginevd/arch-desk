@@ -13,6 +13,7 @@ import type { Home } from "./home.ts";
 import { claim } from "./jobs.ts";
 import { migrate } from "./db.ts";
 import { rules } from "./rules.ts";
+import { OLD_DEMO_ORG } from "./seed.ts";
 import { pglite, testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 import { workCaller } from "./testing-work.ts";
@@ -45,6 +46,19 @@ describe("a real install", () => {
       LOCAL_SIGN_IN: false,
       SEED_DEMO: false,
     });
+  });
+
+  it("starts on an older version's database, which had a second made-up organisation", async () => {
+    const older = pglite();
+    await migrate(older);
+    const add = (id: string, name: string) =>
+      older.query("INSERT INTO organisations (id, name) VALUES ($1, $2)", [id, name]);
+    await add(OLD_DEMO_ORG.id, OLD_DEMO_ORG.name);
+    await startDemo(DEMO, older, memoryStore());
+    // The same id under another name isn't it.
+    await older.query("UPDATE organisations SET name = 'Bank' WHERE id = $1", [OLD_DEMO_ORG.id]);
+    await expect(startDemo(DEMO, older, memoryStore())).rejects.toThrow(/real organisation/);
+    await older.close();
   });
 
   it("won't start as a demo either, once its workspace is there", async () => {

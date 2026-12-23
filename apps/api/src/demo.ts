@@ -25,7 +25,7 @@ import type { FileStore } from "./files.ts";
 import { cancel } from "./jobs.ts";
 import { people } from "./people.ts";
 import { rules } from "./rules.ts";
-import { DEMO_ORG, seedDemo } from "./seed.ts";
+import { DEMO_ORG, OLD_DEMO_ORG, seedDemo } from "./seed.ts";
 
 // The demo (docs/experience.md 1): anyone can sign in as a role, and everything in it is made up.
 // It never shares a database with a real organisation.
@@ -53,7 +53,10 @@ export async function startDemo(
   files: FileStore,
 ): Promise<void> {
   if (!config.LOCAL_SIGN_IN && !config.SEED_DEMO) return;
-  const { rows } = await db.query("SELECT 1 FROM organisations WHERE id <> $1 LIMIT 1", [ORG]);
+  const { rows } = await db.query(
+    "SELECT 1 FROM organisations WHERE id <> $1 AND NOT (id = $2 AND name = $3) LIMIT 1",
+    [ORG, OLD_DEMO_ORG.id, OLD_DEMO_ORG.name],
+  );
   if (rows.length) {
     throw new Error(
       "This database has a real organisation in it, so the server won't start with the demo on. " +

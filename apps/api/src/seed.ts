@@ -7,6 +7,8 @@ export const DEMO_ORG = {
   name: "Health Assist (sample)",
   features: ["assurance-team"],
 } as const;
+/** A second made-up organisation that older versions added. A local database may still have it. */
+export const OLD_DEMO_ORG = { id: "bank-assist", name: "Bank Assist (sample)" } as const;
 
 export const DEMO_PEOPLE = [
   { id: "p-priya", name: "Priya Natarajan", email: "priya@health-assist.example" },

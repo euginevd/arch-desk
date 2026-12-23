@@ -19,6 +19,9 @@ import { FINAL_RUNS, loadDesigns, loadEvalRules, reviewsIn } from "@arch-desk/ev
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { modelTest } from "./model-test.ts";
 
+// As if the release came with no scores, so each test decides what's been tested.
+vi.mock("@arch-desk/architecture", async (real) => ({ ...(await real<object>()), SCORES: [] }));
+
 const ORG = "health-assist";
 const ADMIN = "p-jordan";
 const SONNET = "claude-sonnet-5-6";

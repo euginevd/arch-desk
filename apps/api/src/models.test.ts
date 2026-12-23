@@ -3,7 +3,7 @@
 import { architect, type Score, theFive } from "@arch-desk/architecture";
 import { nothingWrong, standInTeam } from "@arch-desk/architecture/testing";
 import * as good from "@arch-desk/schemas/samples";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Budget, saveUsage } from "./budget.ts";
 import type { Db } from "./db.ts";
 import { designReview } from "./design-runner.ts";
@@ -14,6 +14,9 @@ import { modelTests } from "./model-tests.ts";
 import { testDb } from "./testing.ts";
 import { RULE, sampleRules } from "./testing-designs.ts";
 import { workCaller } from "./testing-work.ts";
+
+// As if the release came with no scores, so each test decides what's been tested.
+vi.mock("@arch-desk/architecture", async (real) => ({ ...(await real<object>()), SCORES: [] }));
 
 const ORG = "health-assist";
 const ADMIN = "p-jordan";
@@ -153,10 +156,10 @@ describe("the AI model", () => {
       {
         ...{ id: HAIKU, inUse: true, isDefault: true, state: "not-tested", tested: false },
         price: { input: 0.1, output: 0.5, checkedOn: "2026-12-23" },
-        estimate: { reviews: 34, usd: 0.41, overBudget: false },
+        estimate: { reviews: 34, usd: 0.57, overBudget: false },
       },
-      { id: SONNET, inUse: false, estimate: { usd: 8.2 }, lastTest: null },
-      { id: "claude-opus-5-6", inUse: false, estimate: { usd: 16.4 } },
+      { id: SONNET, inUse: false, estimate: { usd: 11.5 }, lastTest: null },
+      { id: "claude-opus-5-6", inUse: false, estimate: { usd: 23 } },
     ]);
   });
 
@@ -205,7 +208,7 @@ describe("the AI model", () => {
     const test = (body?: unknown) => call(ADMIN, "POST", `/models/${SONNET}/test`, body);
     expect(await test({})).toMatchObject({
       status: 400,
-      body: { reason: "confirm", estimate: { usd: 8.2 } },
+      body: { reason: "confirm", estimate: { usd: 11.5 } },
     });
     expect(await test({ confirm: true })).toMatchObject({
       status: 503,
