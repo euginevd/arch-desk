@@ -90,7 +90,7 @@ interface WeekRow {
   asking: boolean;
 }
 const WEEK = `
-  SELECT (SELECT count(*)::int FROM design_versions
+  SELECT (SELECT count(DISTINCT design_id)::int FROM design_versions
            WHERE org_id = $1 AND submitted_at > now() - $2 * interval '1 day') AS "sentIn",
          (SELECT count(*)::int FROM decision_records
            WHERE org_id = $1 AND kind = 'design' AND issued IS NOT NULL

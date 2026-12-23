@@ -30,7 +30,7 @@ function AgentCard({ agent, working }: { agent: AgentDetails; working: boolean }
           <span className="ov-agent-foot">
             <span className="ov-chip">{agent.model.name.replace(/^Claude /, "")}</span>
             <span className="ov-chip">v{agent.version}</span>
-            <span>{scoreWords(agent.score)}</span>
+            <span>{scoreWords(agent)}</span>
           </span>
         </span>
       </a>

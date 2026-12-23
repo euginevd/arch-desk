@@ -1,8 +1,9 @@
-import { AssistantMark, Badge, type Tone } from "@arch-desk/ui";
+import { Badge, type Tone } from "@arch-desk/ui";
 import type { ReactNode } from "react";
 import type { DesignSummary } from "../api";
 import { type Standing, standing } from "../design-words";
 import { href } from "../route";
+import { AgentIcon } from "./AgentIcon";
 import "./WorkRows.css";
 
 export interface Work {
@@ -15,8 +16,8 @@ export interface Work {
   sub: string;
   why: string;
   by: string;
-  /** An agent said so, which shows the agents' mark. */
-  agent?: boolean;
+  /** The agent that said so, such as "chief-architect". */
+  agent?: string | undefined;
   badge: { tone: Tone; says: string };
   stage?: ReactNode;
 }
@@ -80,7 +81,7 @@ export function WorkRows({
             <span className="work-why">
               <b>{row.why}</b>
               <small>
-                {row.agent && <AssistantMark size={15} />}
+                {row.agent && <AgentIcon agent={row.agent} />}
                 {row.by}
               </small>
             </span>
@@ -140,7 +141,7 @@ export function designRow(design: DesignSummary, signs: boolean, page = "designs
     sub: `${design.team.name}${design.aiSystem ? ", AI system" : ""}`,
     why: at.why,
     by: at.by,
-    agent: /^(Intake|Architecture|Chief)/.test(at.by),
+    agent: at.by.startsWith("Chief") ? "chief-architect" : undefined,
     badge: at.badge,
     stage: <Strip at={at} />,
   };

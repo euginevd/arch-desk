@@ -47,16 +47,17 @@ const saidOn = ({ review, decision }: ReviewedDesign) =>
 
 /**
  * One design, from start to signature. #/designs/<id> is its latest version, and
- * #/designs/<id>/1 is version 1, to read. The requester's is the same page, at #/requests/<id>.
+ * #/designs/<id>/1 is version 1, to read. A finding after either opens it: #/designs/<id>/F-01. The requester's is the same page, at #/requests/<id>.
  */
 export function DesignPage({ api, me, path, onAsk }: PageProps) {
-  const [id = "", asked] = path;
-  const version = asked && /^[1-9]\d{0,5}$/.test(asked) ? Number(asked) : null;
+  const [id = "", ...rest] = path;
+  const version = rest[0] && /^[1-9]\d{0,5}$/.test(rest[0]) ? Number(rest[0]) : null;
+  const linked = rest[version === null ? 0 : 1] ?? null;
   const base = useRoute().page === "requests" ? "requests" : "designs";
   return (
     <OneVersion
-      key={`${id} ${String(version)}`}
-      {...{ api: api.review, me, id, version, base, onAsk }}
+      key={[id, version, linked].join(" ")}
+      {...{ api: api.review, me, id, version, linked, base, onAsk }}
     />
   );
 }
@@ -66,18 +67,27 @@ interface OneVersionProps {
   me: Me;
   id: string;
   version: number | null;
+  /** The finding the address names, which opens with the page. */
+  linked: string | null;
   /** The page it's under: designs, or requests for the requester. */
   base: string;
   onAsk: PageProps["onAsk"];
 }
 
-function OneVersion({ api, me, id, version, base, onAsk }: OneVersionProps) {
+function OneVersion({ api, me, id, version, linked, base, onAsk }: OneVersionProps) {
   const { page, error, reload } = useDesign(api, id, version);
   const [picked, setPicked] = useState<Tab | null>(null);
   const [opened, setOpened] = useState<{ finding: DesignFinding; start?: Doing } | null>(null);
   const [doing, setDoing] = useState<"new-version" | "miss" | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const change = useChange();
+  // Opened once, from the first answer that has it.
+  const [follow, setFollow] = useState(linked);
+  const named = follow && page?.review?.findings.find((each) => each.id === follow);
+  if (named) {
+    setFollow(null);
+    setOpened({ finding: named });
+  }
   const tab = picked ?? (page ? firstTab(page) : "findings");
 
   const section = tab === "design" ? opened?.finding.section : null;

@@ -236,6 +236,15 @@ describe("a finding", () => {
     );
   });
 
+  it("opens from a link that names it, and stays closed once it's closed", async () => {
+    await openPage(sam, design(), {}, "requests/D-1/F-01");
+    const panel = await screen.findByRole("dialog");
+    fireEvent.click(within(panel).getByRole("button", { name: /Close/ }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
   it("is marked fixed by its own team, and stays open", async () => {
     const claimFixed = ok();
     const { server } = await openPage(sam, design(), { claimFixed });

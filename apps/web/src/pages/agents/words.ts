@@ -1,4 +1,4 @@
-import type { AgentTeam, Measured, Score } from "../../api";
+import type { AgentTeam, Measured } from "../../api";
 import { TEAMS } from "../../teams";
 
 /** The teams whose agents are built. The rest show nothing: there's nothing to see yet. */
@@ -8,7 +8,9 @@ export const builtTeams = (teams: readonly AgentTeam[]): AgentTeam[] =>
   );
 
 /** An agent's score in a few words. */
-export function scoreWords(score: Score | null): string {
+export function scoreWords({ name, score }: Pick<AgentTeam["agents"][number], "name" | "score">) {
+  // The assistant answers questions, so its test is its own (npm run evals:assistant).
+  if (name === "desk-assistant") return "Tested on its own";
   if (!score) return "Not scored";
   const { percent } = score.found;
   return percent === null ? "Nothing to find" : `Finds ${String(percent)}%`;
