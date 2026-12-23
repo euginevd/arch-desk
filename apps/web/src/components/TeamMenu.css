@@ -1,0 +1,70 @@
+/* The team under the name in the header, and the menu it opens. */
+
+.team-menu {
+  position: relative;
+}
+
+.team-menu > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  margin: -3px 0 -7px -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.team-menu > button:hover,
+.team-menu > button[aria-expanded="true"] {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.team-menu ul {
+  position: absolute;
+  top: calc(100% + 16px);
+  left: -52px;
+  z-index: 40;
+  display: grid;
+  gap: 2px;
+  width: 270px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+.team-menu li a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px 9px 9px;
+  border-radius: 12px;
+  font-size: var(--text-control);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.team-menu li a:hover,
+.team-menu li a[aria-current] {
+  background: var(--soft);
+}
+
+.team-menu li span:nth-child(2) {
+  flex: 1;
+}
+
+.team-menu li small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 400;
+}

@@ -4,10 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import type { Api, Me } from "../api";
 import { MENU, pageFor, SETTINGS } from "../menu";
 import { href, type Route } from "../route";
+import { type TeamId, TEAMS } from "../teams";
 import { AskDesk, AskDeskButton } from "./ask/AskDesk";
 import { starters } from "./ask/starters";
 import { useDesk } from "./ask/use-desk";
 import { PersonMenu } from "./PersonMenu";
+import { QuickSearch } from "./QuickSearch";
+import { TeamMenu } from "./TeamMenu";
+
+const TEAM_IDS = Object.keys(TEAMS) as TeamId[];
 
 interface WorkspaceProps {
   api: Api;
@@ -20,6 +25,12 @@ interface WorkspaceProps {
 /** Everything after sign-in: the menu this person's roles give them, and the open page. */
 export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps) {
   const page = pageFor(route.page, me);
+  const pages = MENU.filter((each) => each.shows(me));
+  const teams = TEAM_IDS.filter((id) => pages.some((each) => each.team === id));
+  // A team's own page opens its menu. A page they share keeps the menu that was open.
+  const [picked, setPicked] = useState<TeamId>("architecture");
+  const team = page?.team ?? picked;
+  if (team !== picked) setPicked(team);
   const refresh = useCallback(async () => {
     onMe(await api.session.me());
   }, [api, onMe]);
@@ -39,13 +50,29 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   return (
     <>
       <AppShell
-        home={href("home")}
-        nav={MENU.filter((each) => each.shows(me)).map(({ id, label, icon }) => ({
-          id,
-          label,
-          icon,
-          href: href(id),
-        }))}
+        home={href(TEAMS[team].page)}
+        team={
+          teams.length > 1 ? (
+            <TeamMenu teams={teams} open={team} />
+          ) : (
+            <small>Architecture governance</small>
+          )
+        }
+        search={
+          <QuickSearch
+            pages={[...pages, ...(SETTINGS.shows(me) ? [SETTINGS] : [])]}
+            designs={me.can.includes("designs.read") ? api.designs.list : undefined}
+            onAsk={me.can.includes("designs.read") ? desk.onAsk : undefined}
+          />
+        }
+        nav={pages
+          .filter((each) => !each.team || each.team === team)
+          .map(({ id, label, icon }) => ({
+            id,
+            label,
+            icon,
+            href: href(id),
+          }))}
         current={route.page}
         assistant={<AskDeskButton desk={desk} />}
         user={

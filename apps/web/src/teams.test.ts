@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { teamFor } from "./SignInHero";
+import { teamFor } from "./teams";
 
 it.each([
   ["home", "Architecture Team"],

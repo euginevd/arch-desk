@@ -36,13 +36,14 @@
 }
 
 .topnav {
+  flex: 0 0 auto;
   min-width: 0;
 }
 
 .topnav ul {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .topnav a {
@@ -50,7 +51,7 @@
   align-items: center;
   gap: 7px;
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 10px;
   border-radius: var(--radius-small);
   color: var(--ink-2);
   font-size: 0.93rem;
@@ -202,6 +203,7 @@
   }
 
   .topbar-in .topnav {
+    flex: 1 1 100%;
     order: 3;
     width: 100%;
     margin: 0;

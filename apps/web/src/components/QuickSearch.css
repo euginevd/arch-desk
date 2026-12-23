@@ -1,0 +1,138 @@
+/* The search in the header, and the box it opens. */
+
+.search-field {
+  display: inline-flex;
+  flex: 0 1 170px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 36px;
+  margin-left: 6px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--bg-work);
+  color: var(--ink-3);
+  font: inherit;
+  font-size: var(--text-control);
+  cursor: pointer;
+}
+
+.search-field:hover {
+  border-color: var(--line-3);
+}
+
+.search-field svg {
+  flex: none;
+}
+
+.search-field span {
+  flex: 1;
+  overflow: hidden;
+  text-align: left;
+}
+
+.search-field kbd,
+.palette kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--ink-3);
+  font: 11px var(--font-mono);
+}
+
+.palette-scrim {
+  align-items: start;
+  padding-top: 14vh;
+}
+
+.palette {
+  width: min(580px, calc(100vw - 32px));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+.palette:focus {
+  outline: none;
+}
+
+.palette-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--line-2);
+  color: var(--ink-3);
+}
+
+.palette-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+}
+
+.palette ul {
+  max-height: min(420px, 56vh);
+  overflow: auto;
+  padding: 8px;
+}
+
+.palette li.muted {
+  padding: 10px 12px;
+}
+
+.palette li button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-control);
+  text-align: left;
+  cursor: pointer;
+}
+
+.palette li button span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.palette li small {
+  color: var(--ink-3);
+  font-size: var(--text-label);
+}
+
+.palette li button:hover,
+.palette li button[aria-current] {
+  background: var(--soft);
+}
+
+@media (width <= 1180px) {
+  .search-field {
+    flex: none;
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .search-field span,
+  .search-field kbd {
+    display: none;
+  }
+}

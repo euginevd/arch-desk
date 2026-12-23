@@ -1,56 +1,8 @@
 import { href, useRoute } from "../route";
+import { TEAMS, teamFor } from "../teams";
 import { AgentIcon } from "./AgentIcon";
 
-// The left of the sign-in page: one sign-in for everybody, and the team whose page you're opening.
-// A new team is one more entry here. The lead comes first, and sits in the middle. A preview is a team
-// whose agents aren't connected yet, so its pages show sample data.
-const TEAMS = {
-  architecture: {
-    name: "Architecture Team",
-    page: "home",
-    preview: false,
-    line: "Pick up where your reviews left off.",
-    agents: [
-      ["chief-architect", "Chief"],
-      ["enterprise-architect", "Enterprise"],
-      ["domain-architect", "Domain"],
-      ["solution-architect", "Solution"],
-      ["security-architect", "Security"],
-    ],
-  },
-  assurance: {
-    name: "Assurance Team",
-    page: "testing",
-    preview: true,
-    line: "Pick up where your tests left off.",
-    agents: [
-      ["lead-analyst", "Lead"],
-      ["test-analyst", "Test"],
-      ["remediation-analyst", "Remediation"],
-      ["compliance-analyst", "Compliance"],
-      ["risk-analyst", "Risk"],
-    ],
-  },
-  portfolio: {
-    name: "Portfolio Team",
-    page: "portfolio",
-    preview: true,
-    line: "Pick up where your plans left off.",
-    agents: [
-      ["lead-planner", "Lead"],
-      ["application-planner", "Application"],
-      ["technology-planner", "Technology"],
-      ["cost-planner", "Cost"],
-      ["roadmap-planner", "Roadmap"],
-    ],
-  },
-} as const;
-
-/** The page someone's opening says which team. Home and the shared pages show Architecture. */
-export function teamFor(page: string) {
-  return Object.values(TEAMS).find((team) => team.page === page) ?? TEAMS.architecture;
-}
-
+/** The left of the sign-in page: one sign-in for everybody, and the team whose page you're opening. */
 export function SignInHero() {
   const team = teamFor(useRoute().page);
   return (

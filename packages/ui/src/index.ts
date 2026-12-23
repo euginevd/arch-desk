@@ -23,3 +23,4 @@ export { Toast } from "./Toast";
 export { useCurrentInView } from "./useCurrentInView";
 export { useEscape } from "./useEscape";
 export { useFocusHeading } from "./useFocusHeading";
+export { useOverlay } from "./useOverlay";

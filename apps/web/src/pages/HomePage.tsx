@@ -7,19 +7,21 @@ import {
   PageHeader,
   Skeleton,
 } from "@arch-desk/ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Home, Me } from "../api";
 import { AskBox } from "../components/AskBox";
 import { SubmitDesign } from "../components/SubmitDesign";
 import { designRow, ListHead, WorkRows } from "../components/WorkRows";
-import { isMoving } from "../design-words";
+import { count, isMoving } from "../design-words";
 import type { PageProps } from "../menu";
 import { href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
+import { Brief } from "./home/Brief";
 import { type Figure, Figures } from "./home/Figures";
+import { Folded } from "./home/Folded";
 import { JustFinished } from "./home/JustFinished";
-import { Running } from "./home/Running";
+import { Running, runningNow } from "./home/Running";
 import { signedRow, waitingRows } from "./home/waiting";
 import "./HomePage.css";
 
@@ -34,15 +36,14 @@ const greeting = (hour: number) =>
 const sendsDesigns = (me: Me) => me.can.includes("designs.submit");
 const asks = (me: Me) => me.can.includes("designs.read");
 
-/** What the page is for, for the roles this person has. */
-function lineFor(me: Me): string {
+/** What the page is for, when there's no brief to say it. */
+function lineFor(me: Me): string | undefined {
   if (me.roles.every((role) => role === "administrator")) {
     return `How arch-desk is running for ${me.workspace}.`;
   }
-  if (asks(me)) return "What needs you today, and what the agents just finished.";
-  return me.roles.includes("rules_owner")
-    ? "New versions of the rules for you to check."
-    : "The latest decisions, and who signed them.";
+  return me.roles.every((role) => role === "risk_audit")
+    ? "The latest decisions, and who signed them."
+    : undefined;
 }
 
 /** What needs this person today. Someone who only runs the app sees how it's running instead. */
@@ -56,6 +57,30 @@ export function HomePage({ api, me, onAsk }: PageProps) {
   // Nothing on an administrator's changes faster than the server checks for alerts.
   usePoll(reload, moving || Boolean(home?.administrator), moving ? undefined : CHECKED_MS);
   const sends = sendsDesigns(me);
+  const askBox = asks(me) && (
+    <AskBox
+      prompt={
+        sends
+          ? "What do you need reviewed? Drop in a design, or ask a question."
+          : "What do you want to know? Ask about a design, a rule or a decision."
+      }
+      onAsk={onAsk}
+      onFiles={
+        sends
+          ? (files) => {
+              setSending({ from: "files", files });
+            }
+          : undefined
+      }
+      onRepo={
+        sends
+          ? () => {
+              setSending({ from: "repo", files: [] });
+            }
+          : undefined
+      }
+    />
+  );
   return (
     <>
       <PageHeader
@@ -70,38 +95,15 @@ export function HomePage({ api, me, onAsk }: PageProps) {
           administrator to add you to one.
         </Notice>
       )}
-      {asks(me) && (
-        <>
-          <AskBox
-            prompt={
-              sends
-                ? "What do you need reviewed? Drop in a design, or ask a question."
-                : "What do you want to know? Ask about a design, a rule or a decision."
-            }
-            ideas={ideasFor(me, home)}
-            onAsk={onAsk}
-            onFiles={
-              sends
-                ? (files) => {
-                    setSending({ from: "files", files });
-                  }
-                : undefined
-            }
-            onRepo={
-              sends
-                ? () => {
-                    setSending({ from: "repo", files: [] });
-                  }
-                : undefined
-            }
-          />
-        </>
-      )}
       {error ? (
-        <ErrorNotice>{error}</ErrorNotice>
+        <>
+          <ErrorNotice>{error}</ErrorNotice>
+          {askBox}
+        </>
       ) : home ? (
         <Work
           home={home}
+          askBox={askBox}
           onSend={() => {
             setSending({ from: "files", files: [] });
           }}
@@ -128,38 +130,33 @@ export function HomePage({ api, me, onAsk }: PageProps) {
   );
 }
 
-/** Questions to start from. One is about a design that's waiting on them, when there is one. */
-function ideasFor(me: Me, home: Home | null): string[] {
-  if (me.roles.includes("named_architect")) {
-    return [
-      "What needs me today?",
-      "Which designs send data overseas?",
-      "Which rule gets broken the most?",
-    ];
-  }
-  const missing = home?.projectTeam?.waiting.find((each) => each.kind === "add-parts");
-  return [
-    "Which pattern should I use for an AI agent?",
-    ...(missing ? [`What is missing from ${missing.design.name}?`] : []),
-  ];
-}
-
 interface WorkProps {
   home: Home;
+  /** Sits over the lists, for someone who can ask. */
+  askBox: ReactNode;
   onSend: () => void;
   /** Marks an alert as handled, by its id. */
   onHandled: (alert: string) => Promise<unknown>;
 }
 
 /** Each part shows for the roles the server answered for. */
-function Work({ home, onSend, onHandled }: WorkProps) {
+function Work({ home, askBox, onSend, onHandled }: WorkProps) {
   const { projectTeam, namedArchitect, rulesOwner, riskAudit, administrator } = home;
   const waiting = waitingRows(home);
+  // Someone who only runs the app came for that, so it isn't folded away.
+  const onlyRuns = !(projectTeam ?? namedArchitect ?? rulesOwner ?? riskAudit);
   return (
     <>
+      {(projectTeam ?? namedArchitect ?? rulesOwner) && <Brief home={home} waiting={waiting} />}
+      {namedArchitect && <Figures items={figuresFor(namedArchitect.figures)} />}
+      {askBox}
       {(projectTeam ?? namedArchitect ?? rulesOwner) && (
         <>
-          <ListHead title="Waiting on you" waiting={waiting.length} />
+          <ListHead
+            title="Waiting on you"
+            waiting={waiting.length}
+            {...(waiting.length > 1 && { note: "most urgent first" })}
+          />
           {waiting.length ? (
             <WorkRows label="Waiting on you" rows={waiting} firstUp />
           ) : (
@@ -175,10 +172,12 @@ function Work({ home, onSend, onHandled }: WorkProps) {
           )}
         </>
       )}
-      {namedArchitect && <Figures items={figuresFor(namedArchitect.figures)} />}
       {projectTeam && (
-        <>
-          <ListHead title="Your designs" />
+        <Folded
+          title="Your designs"
+          says={count(projectTeam.designs.length, "design")}
+          open={!waiting.length}
+        >
           {projectTeam.designs.length ? (
             <WorkRows
               label="Your designs"
@@ -196,20 +195,32 @@ function Work({ home, onSend, onHandled }: WorkProps) {
               The architects review it, and a named architect decides.
             </EmptyState>
           )}
-        </>
+        </Folded>
+      )}
+      {(projectTeam ?? namedArchitect) && (
+        <JustFinished items={home.justFinished} open={!waiting.length} />
       )}
       {riskAudit && (
-        <>
-          <ListHead title="Newly signed" />
+        <Folded
+          title="Newly signed"
+          says={count(riskAudit.newlySigned.length, "decision")}
+          open={!waiting.length}
+        >
           {riskAudit.newlySigned.length ? (
             <WorkRows label="Newly signed" rows={riskAudit.newlySigned.map(signedRow)} />
           ) : (
             <p className="home-none">No decision has been signed yet.</p>
           )}
-        </>
+        </Folded>
       )}
-      {administrator && <Running facts={administrator} onHandled={onHandled} />}
-      {(projectTeam ?? namedArchitect) && <JustFinished items={home.justFinished} />}
+      {administrator &&
+        (onlyRuns ? (
+          <Running facts={administrator} onHandled={onHandled} />
+        ) : (
+          <Folded title="How arch-desk is running" says={runningNow(administrator)} open={false}>
+            <Running facts={administrator} onHandled={onHandled} />
+          </Folded>
+        ))}
     </>
   );
 }

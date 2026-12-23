@@ -6,39 +6,127 @@
   font-size: var(--text-control);
 }
 
+/* What needs the person, in a sentence or two, and where to start. */
+.brief {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 22px;
+  border: 1px solid var(--acc-edge);
+  border-radius: var(--radius-card);
+  background: linear-gradient(180deg, var(--acc-tint) -60%, var(--bg));
+}
+
+.brief.clear {
+  border-color: var(--good-edge);
+  background: linear-gradient(180deg, var(--good-tint) -60%, var(--bg));
+}
+
+.brief p {
+  font: 400 1.28rem/1.35 var(--font-head);
+}
+
+.brief small {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-3);
+  font: 0.77rem var(--font-body);
+}
+
+/* Four figures in one card. */
 .figures {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
-  margin-top: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
 }
 
 .figures > * {
-  padding: 14px 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-inner);
-  background: var(--bg);
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 14px 20px;
   color: var(--ink);
   text-decoration: none;
-  transition: border-color 0.2s;
+  transition: background 0.15s;
+}
+
+.figures > * + * {
+  border-left: 1px solid var(--line);
 }
 
 .figures a:hover {
-  border-color: var(--acc-edge);
+  background: var(--bg-hover);
+}
+
+.figures a:focus-visible {
+  outline-offset: -2px;
 }
 
 .figures b {
-  display: block;
-  font: 400 1.7rem/1.2 var(--font-head);
+  font: 400 1.75rem/1.15 var(--font-head);
 }
 
 .figures small {
   color: var(--ink-2);
-  font-size: 0.82rem;
+  font-size: var(--text-label);
+}
+
+.figures small::first-letter {
+  text-transform: uppercase;
 }
 
 .figures .hot b {
   color: var(--warn);
+}
+
+/* A list that can wait. */
+.folded {
+  margin-top: 14px;
+}
+
+.folded summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  list-style: none;
+  cursor: pointer;
+}
+
+.folded summary::-webkit-details-marker {
+  display: none;
+}
+
+.folded summary:hover {
+  background: var(--bg-hover);
+}
+
+.folded h2 {
+  font-size: 1rem;
+}
+
+.folded summary svg {
+  margin-left: auto;
+  color: var(--ink-3);
+  transition: transform 0.25s var(--ease);
+}
+
+.folded[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.folded[open] summary {
+  margin-bottom: 10px;
 }
 
 .home-panels {
@@ -50,7 +138,6 @@
 }
 
 .home-feed {
-  margin: 6px 6px 24px;
   padding-block: 6px;
 }
 
@@ -82,5 +169,28 @@
 
   .feed-row time {
     grid-column: 2;
+  }
+}
+
+@media (width <= 720px) {
+  .brief {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .brief .button {
+    grid-column: 1 / -1;
+  }
+
+  /* Two by two: the second row has a line above it. */
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .figures > :nth-child(odd) {
+    border-left: 0;
+  }
+
+  .figures > :nth-child(n + 3) {
+    border-top: 1px solid var(--line);
   }
 }

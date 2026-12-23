@@ -1,4 +1,4 @@
-import { Button } from "@arch-desk/ui";
+import { AssistantMark, Button } from "@arch-desk/ui";
 import { FolderGit2, Paperclip } from "lucide-react";
 import { type DragEvent, useId, useRef, useState } from "react";
 import "./AskBox.css";
@@ -8,14 +8,12 @@ interface AskBoxProps {
   onAsk: (question: string) => void;
   /** What the box says while it's empty. */
   prompt: string;
-  /** Questions to start from. Picking one asks it. */
-  ideas?: readonly string[];
   /** For someone who can send a design in: with files that were dropped, or none yet. */
   onFiles?: ((files: File[]) => void) | undefined;
   onRepo?: (() => void) | undefined;
 }
 
-export function AskBox({ onAsk, prompt, ideas = [], onFiles, onRepo }: AskBoxProps) {
+export function AskBox({ onAsk, prompt, onFiles, onRepo }: AskBoxProps) {
   const id = useId();
   const [question, setQuestion] = useState("");
   const [over, setOver] = useState(false);
@@ -60,7 +58,9 @@ export function AskBox({ onAsk, prompt, ideas = [], onFiles, onRepo }: AskBoxPro
         <label className="visually-hidden" htmlFor={id}>
           {prompt}
         </label>
+        <AssistantMark size={22} />
         <textarea
+          rows={1}
           id={id}
           ref={box}
           placeholder={prompt}
@@ -76,7 +76,7 @@ export function AskBox({ onAsk, prompt, ideas = [], onFiles, onRepo }: AskBoxPro
             ask(question);
           }}
         />
-        <div className="ask-foot">
+        <div className="ask-tools">
           {onFiles && (
             <Button
               variant="secondary"
@@ -97,21 +97,6 @@ export function AskBox({ onAsk, prompt, ideas = [], onFiles, onRepo }: AskBoxPro
           <Button type="submit">Start</Button>
         </div>
       </form>
-      {ideas.length > 0 && (
-        <div className="ask-ideas" role="group" aria-label="Questions to start from">
-          {ideas.map((idea) => (
-            <button
-              key={idea}
-              type="button"
-              onClick={() => {
-                ask(idea);
-              }}
-            >
-              {idea}
-            </button>
-          ))}
-        </div>
-      )}
     </>
   );
 }

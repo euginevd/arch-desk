@@ -18,6 +18,7 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { StandardsPage } from "./pages/StandardsPage";
 import { sectionsFor } from "./pages/settings/sections";
 import { TestingPage } from "./pages/TestingPage";
+import type { TeamId } from "./teams";
 
 // The pages, and who sees each one. To add a page, write its file in pages/ and add an entry here.
 // This only decides what shows: the server checks every request against the person's roles.
@@ -38,6 +39,8 @@ export interface Page {
   id: string;
   label: string;
   shows: (me: Me) => boolean;
+  /** Only in this team's menu. Without it, the page is in every team's. */
+  team?: TeamId;
   Page: ComponentType<PageProps>;
 }
 
@@ -45,10 +48,18 @@ const everyone = () => true;
 const can = (action: string) => (me: Me) => me.can.includes(action);
 
 export const MENU: readonly (Page & { icon: LucideIcon })[] = [
-  { id: "home", label: "Home", icon: House, shows: everyone, Page: HomePage },
+  {
+    id: "home",
+    label: "Home",
+    team: "architecture",
+    icon: House,
+    shows: everyone,
+    Page: HomePage,
+  },
   {
     id: "designs",
     label: "Designs",
+    team: "architecture",
     icon: TextAlignStart,
     shows: can("designs.read"),
     Page: DesignsPage,
@@ -78,6 +89,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   {
     id: "testing",
     label: "Go-live testing",
+    team: "assurance",
     icon: FlaskConical,
     shows: (me) => can("testing.read")(me) && me.features.includes("assurance-team"),
     Page: TestingPage,
