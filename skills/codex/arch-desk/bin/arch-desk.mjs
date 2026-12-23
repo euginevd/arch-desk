@@ -21214,6 +21214,7 @@ function svgText(xml, name) {
 // packages/checks/src/word-look.ts
 var word_look_exports = {};
 __export(word_look_exports, {
+  DRAWING: () => DRAWING,
   FONTS: () => FONTS,
   FONT_TABLE: () => FONT_TABLE,
   INK_2: () => INK_2,
@@ -21226,10 +21227,12 @@ __export(word_look_exports, {
   STYLES: () => STYLES,
   TEAL_WORDS: () => TEAL_WORDS,
   WIDTH: () => WIDTH,
+  drawing: () => drawing,
   fontBytes: () => fontBytes,
   footer: () => footer,
   header: () => header,
-  logo: () => logo
+  logo: () => logo,
+  plainFonts: () => plainFonts
 });
 import { readFileSync } from "node:fs";
 var HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -21252,6 +21255,11 @@ var ROW = 440;
 var PLACE = 4200;
 var file2 = (name) => readFileSync(new URL(`../word/${name}`, import.meta.url));
 var logo = () => file2("logo.png");
+var plainFonts = () => ({
+  headings: file2("Newsreader-Regular.ttf"),
+  words: file2("PlusJakartaSans-Regular.ttf"),
+  bold: file2("PlusJakartaSans-Bold.ttf")
+});
 function fontBytes({ source, key }) {
   const bytes = Buffer.from(file2(source));
   const mix = Buffer.from(key.replaceAll("-", ""), "hex").reverse();
@@ -21351,7 +21359,11 @@ var words = (text2, props = "") => `<w:r>${props && `<w:rPr>${props}</w:rPr>`}<w
 var field = (code, now) => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${code} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>${words(now)}<w:r><w:fldChar w:fldCharType="end"/></w:r>`;
 var RIGHT = `<w:pPr><w:pStyle w:val="PageEdge"/><w:tabs><w:tab w:val="right" w:pos="${String(WIDTH)}"/></w:tabs><w:textAlignment w:val="center"/></w:pPr>`;
 var SIZE = 24 * 12700;
-var LOGO_XML = `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${String(SIZE)}" cy="${String(SIZE)}"/><wp:docPr id="1" name="Logo" descr="arch-desk"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${String(SIZE)}" cy="${String(SIZE)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+function drawing(link, name, at, wide, high) {
+  const [id2, cx, cy] = [at, Math.round(wide), Math.round(high)].map(String);
+  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id2}" name="${name}" descr="${name}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id2}" name="${name}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${link}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+}
+var LOGO_XML = drawing("rId1", "arch-desk", 1, SIZE, SIZE);
 var DRAWING = 'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
 var header = ({ version: version2, name = "" }) => `${HEAD}<w:hdr ${W} ${R} ${DRAWING}><w:p>${RIGHT}${LOGO_XML}${words("  arch-desk", `<w:b/><w:color w:val="${INK}"/><w:sz w:val="20"/>`)}<w:r><w:tab/></w:r>${name && field('STYLEREF "Document name"', name)}${name && version2 && words("   |   ")}${version2 && words("Version ") + field('STYLEREF "Document version"', version2)}</w:p></w:hdr>`;
 var footer = (template) => `${HEAD}<w:ftr ${W}><w:p>${RIGHT}${template && words(template)}<w:r><w:tab/></w:r>${words("Page ")}${field("PAGE", "1")}${words(" of ")}${field("NUMPAGES", "1")}</w:p></w:ftr>`;
