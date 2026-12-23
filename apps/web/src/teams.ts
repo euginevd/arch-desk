@@ -31,7 +31,7 @@ export const TEAMS = {
     name: "Portfolio Team",
     when: "Across every system",
     page: "portfolio",
-    preview: true,
+    preview: false,
     agents: [
       ["lead-planner", "Lead planner"],
       ["application-planner", "Application planner"],

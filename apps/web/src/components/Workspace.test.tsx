@@ -133,7 +133,8 @@ describe("who sees what", () => {
   it("only asks about actions the server knows", async () => {
     const { sectionsFor } = await import("../pages/settings/sections");
     expect(sectionsFor(casey())).toHaveLength(4);
-    expect(MENU.every((page) => page.shows(casey()))).toBe(true);
+    const everyTeam = { ...casey(), features: ["assurance-team", "portfolio-team"] };
+    expect(MENU.every((page) => page.shows(everyTeam))).toBe(true);
   });
 });
 

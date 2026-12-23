@@ -56,12 +56,18 @@ const PEOPLE: Person[] = [
   {
     name: "architect",
     door: { page: "home", button: /^Try as Alex/ },
-    pages: ["home", "designs", "decisions", "standards", "testing"],
+    pages: [
+      ...["home", "designs", "decisions", "standards", "testing"],
+      ...["portfolio", "portfolio/PP-0001"],
+    ],
     lists: [
       { from: "designs", page: "designs" },
       { from: "decisions", page: "decisions" },
     ],
-    over: signingAndDesk,
+    over: async (page) => {
+      await thePlan(page);
+      await signingAndDesk(page);
+    },
   },
   {
     name: "administrator",
@@ -222,6 +228,24 @@ async function signingAndDesk(page: Page) {
   await page.getByRole("banner").first().getByRole("button", { name: /Desk/i }).click();
   await page.waitForTimeout(400);
   await axe(page, "Ask the desk (laptop)");
+}
+/** The newest plan: each tab, and one change and one system open beside it. */
+async function thePlan(page: Page) {
+  await page.goto(`${WEB}/#/portfolio`);
+  await page.getByRole("list", { name: "The changes, in order" }).waitFor();
+  const tabs = page.getByRole("main").getByRole("tab");
+  for (const tab of await tabs.all()) {
+    await tab.click();
+    await axe(page, `the plan, ${await tab.innerText()} (laptop)`);
+  }
+  for (const name of [/^The plan$/, /^Systems/]) {
+    await tabs.filter({ hasText: name }).click();
+    await page.getByRole("tabpanel").getByRole("button").first().click();
+    await page.getByRole("dialog").waitFor();
+    await axe(page, `one of ${String(name)} (laptop)`);
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+  }
 }
 async function portalMenu(page: Page) {
   await page.goto(`${WEB}/#/home`);

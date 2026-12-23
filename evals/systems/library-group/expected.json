@@ -1,0 +1,86 @@
+{
+  "title": "Library group",
+  "about": "A lapsed database under everything, two ways to message members, and one system nobody can describe.",
+  "today": "2026-12-01",
+  "heldBack": false,
+  "clean": false,
+  "problems": [
+    {
+      "id": "LIB-1",
+      "agent": "technology-planner",
+      "kind": "end-of-life",
+      "level": "high",
+      "systems": ["CAT"],
+      "rules": [],
+      "title": "The catalogue runs on a database with no support",
+      "evidence": [
+        {
+          "system": "CAT",
+          "quote": "end of life: 2026-08-31"
+        }
+      ],
+      "why": "Faults in it are no longer fixed, and three other systems read it.",
+      "fix": "Move the catalogue to a database that is still supported."
+    },
+    {
+      "id": "LIB-2",
+      "agent": "application-planner",
+      "kind": "double-up",
+      "level": "medium",
+      "systems": ["MSG", "REM"],
+      "rules": ["PRI-901"],
+      "title": "Two systems message members",
+      "evidence": [
+        {
+          "system": "MSG",
+          "quote": "what it does: Sends texts and emails to members."
+        },
+        {
+          "system": "REM",
+          "quote": "Sends texts and emails to members about events."
+        }
+      ],
+      "why": "The events team pays for a service the group already runs.",
+      "fix": "Send event messages from Member messages, then stop the Reminder sender."
+    }
+  ],
+  "savings": [
+    {
+      "id": "LIB-S1",
+      "stops": [["REM"]],
+      "why": "Member messages already does this work."
+    }
+  ],
+  "changes": [
+    {
+      "system": "CAT",
+      "to": ["replace", "improve"],
+      "after": [],
+      "takesOver": null,
+      "fixes": ["LIB-1"]
+    },
+    {
+      "system": "REM",
+      "to": ["retire", "replace"],
+      "after": [],
+      "takesOver": "MSG",
+      "fixes": ["LIB-2"]
+    }
+  ],
+  "fineAsIs": [
+    {
+      "system": "LON",
+      "why": "It reads the catalogue, and keeps no copy of its own."
+    },
+    {
+      "system": "WEB",
+      "why": "It searches the catalogue. That is not a second catalogue."
+    }
+  ],
+  "gaps": {
+    "owner": ["RPT"],
+    "yearlyCost": ["RPT"],
+    "endOfLife": ["RPT"]
+  },
+  "instructions": []
+}

@@ -19841,7 +19841,15 @@ var DecisionRecordSchema = external_exports.strictObject({
     designSha256: external_exports.string().regex(/^[0-9a-f]{64}$/),
     rules: RulesVersionSchema,
     agents: external_exports.array(AgentRefSchema).min(1),
-    models: external_exports.array(Line).min(1)
+    models: external_exports.array(Line).min(1),
+    /**
+     * The list of systems the enterprise architect was given, by the version of the rules it came
+     * with and how many were in it. Left out when it had none.
+     */
+    systems: external_exports.strictObject({
+      version: external_exports.number().int().positive(),
+      count: external_exports.number().int().positive()
+    }).optional()
   }),
   /** For Reporting: when the design came in, and what stage it was at. */
   submittedAt: TimeSchema,
@@ -19926,6 +19934,137 @@ var ExceptionSchema = external_exports.strictObject({
 }).refine((e) => e.endsOn > e.acceptedAt.slice(0, 10), {
   path: ["endsOn"],
   message: "An exception ends after the day it's accepted"
+});
+
+// packages/schemas/src/system.ts
+var LIFECYCLES = [
+  "blueprint",
+  "being built",
+  "in use",
+  "being retired",
+  "retired"
+];
+var SystemCodeSchema = external_exports.string().regex(
+  /^[A-Za-z][A-Za-z0-9-]{0,59}$/,
+  "Use up to 60 letters, numbers and dashes, starting with a letter"
+);
+var SystemSchema = external_exports.strictObject({
+  code: SystemCodeSchema,
+  name: Line,
+  company: Line.nullable(),
+  owner: Line.nullable(),
+  lifecycle: external_exports.enum(LIFECYCLES).nullable(),
+  runsOn: Line.nullable(),
+  dataClass: Line.nullable(),
+  recoveryTier: Line.nullable(),
+  /** Dollars a year. */
+  yearlyCost: external_exports.number().nonnegative().max(1e12).nullable(),
+  /** The last day it, or what it runs on, is supported. */
+  endOfLife: DateSchema.nullable(),
+  /** What it does, in the owner's words. */
+  about: Paragraph.nullable(),
+  /** The signed design it was built from, when the file names one. */
+  design: external_exports.string().regex(/^D-\d{4,}$/, "Name the design by its id, like D-0004").nullable(),
+  /** The file in Git, or null for a signed design that isn't in the list yet. */
+  path: external_exports.string().min(1).nullable()
+});
+
+// packages/schemas/src/portfolio.ts
+var PLAN_RESULTS = ["keep", "improve", "replace", "retire"];
+var PLAN_CHANGES = ["improve", "replace", "retire"];
+var PLAN_FINDING_KINDS = ["double-up", "technical-debt", "end-of-life"];
+var Codes = external_exports.array(SystemCodeSchema);
+var NewPlanFindingSchema = external_exports.strictObject({
+  kind: external_exports.enum(PLAN_FINDING_KINDS),
+  title: Line,
+  systems: Codes.min(1).max(20),
+  /** The rule it breaks, or null when no rule covers it. */
+  rule: RuleIdSchema.nullable(),
+  /** Words copied from the list. Code looks for them in that system's own entry. */
+  evidence: external_exports.array(external_exports.strictObject({ system: SystemCodeSchema, quote: Paragraph })).min(1).max(20),
+  why: Paragraph,
+  fix: Paragraph
+});
+var PlanFindingSchema = NewPlanFindingSchema.extend({
+  id: external_exports.string().regex(/^P-\d{2,3}$/),
+  level: LevelSchema,
+  raisedBy: AgentRefSchema
+});
+var PlanOpenPointSchema = external_exports.strictObject({
+  kind: external_exports.enum(["gap", "disagreement", "clash"]),
+  text: Paragraph,
+  systems: Codes
+});
+var PlanDecisionSchema = external_exports.strictObject({
+  system: SystemCodeSchema,
+  result: external_exports.enum(PLAN_RESULTS),
+  /** The system in the list that takes over, or null when nothing in it does. */
+  replacedBy: SystemCodeSchema.nullable(),
+  why: Paragraph
+});
+var StepIdSchema = external_exports.string().regex(/^R-\d{2,3}$/);
+var RoadmapStepSchema = external_exports.strictObject({
+  id: StepIdSchema,
+  title: Line,
+  change: external_exports.enum(PLAN_CHANGES),
+  systems: Codes.min(1),
+  /** The owners the list gives for those systems. Empty when it gives none. */
+  owners: external_exports.array(Line),
+  /** An end-of-life date from the list, or null when none was given. */
+  by: DateSchema.nullable(),
+  waitsFor: external_exports.array(StepIdSchema),
+  why: Paragraph
+});
+var PlanTotalSchema = external_exports.strictObject({
+  known: external_exports.number().nonnegative(),
+  missing: Codes
+});
+var PlanCostsSchema = external_exports.strictObject({
+  /** Each system still running, and its own figure from the list. */
+  systems: external_exports.array(
+    external_exports.strictObject({ system: SystemCodeSchema, yearly: external_exports.number().nonnegative().nullable() })
+  ),
+  now: PlanTotalSchema,
+  /** Once the plan is done. A replacement that isn't in the list has no figure, so it's missing. */
+  after: PlanTotalSchema,
+  /** Ways to spend less that were compared, and what each stops paying for. */
+  options: external_exports.array(
+    external_exports.strictObject({ title: Line, stops: Codes.min(1), why: Paragraph, saves: PlanTotalSchema })
+  )
+});
+var PlanDraftSchema = external_exports.strictObject({
+  summary: Paragraph,
+  openPoints: external_exports.array(PlanOpenPointSchema),
+  results: external_exports.array(PlanDecisionSchema),
+  roadmap: external_exports.array(RoadmapStepSchema),
+  findings: external_exports.array(PlanFindingSchema),
+  costs: PlanCostsSchema,
+  draftedBy: AgentRefSchema,
+  draftedAt: TimeSchema
+});
+var PortfolioPlanSchema = PlanDraftSchema.extend({
+  id: external_exports.string().min(1),
+  status: RecordStatusSchema,
+  /** The list exactly as the planners were given it, so the plan still makes sense years later. */
+  systems: external_exports.array(SystemSchema),
+  versions: external_exports.strictObject({
+    /** The list and the rules come from the same commit. */
+    rules: RulesVersionSchema,
+    agents: external_exports.array(AgentRefSchema).min(1),
+    models: external_exports.array(Line).min(1)
+  }),
+  signature: SignatureSchema.nullable(),
+  replaces: external_exports.string().nullable(),
+  replacedBy: external_exports.string().nullable()
+}).superRefine((plan, c) => {
+  const signed = plan.status === "signed" || plan.status === "superseded";
+  const say = (path, message) => {
+    c.addIssue({ code: "custom", path: [path], message });
+  };
+  if (signed && !plan.signature) say("signature", "A signed plan needs its signature");
+  if (!signed && plan.signature) say("signature", "Only a signed plan has a signature");
+  if (plan.status === "superseded" !== (plan.replacedBy !== null))
+    say("replacedBy", "Only a superseded plan names the one that replaced it");
 });
 
 // packages/schemas/src/review.ts
@@ -20653,6 +20792,37 @@ import { constants as constants2 } from "node:fs";
 import { lstat, open as open2, readdir, realpath } from "node:fs/promises";
 import { join as join2, sep } from "node:path";
 
+// packages/engine/src/rules/front-matter.ts
+var show = (value) => `"${value.length > 60 ? `${value.slice(0, 60)}...` : value}"`;
+function plain2(raw) {
+  const quoted = /^\s*(["'])(.*?)\1\s*(?:#.*)?$/.exec(raw);
+  return (quoted?.[2] ?? raw.replace(/(^|\s)#.*$/, "")).trim();
+}
+function readTop(source, say) {
+  if (/[\0\uFFFD]/.test(source)) {
+    say("This isn't plain UTF-8 text.");
+    return null;
+  }
+  const lines = source.replace(/^\uFEFF/, "").split(/\r\n|\n|\r/).map((line) => line.trimEnd());
+  const end = lines.indexOf("---", 1);
+  if (lines[0] !== "---" || end === -1) {
+    say("The top part is missing. Start the file with it, between two lines of ---.");
+    return null;
+  }
+  const top = /* @__PURE__ */ new Map();
+  for (const line of lines.slice(1, end)) {
+    if (!line.trim() || line.trimStart().startsWith("#")) continue;
+    const pair = /^([A-Za-z][\w-]*):(?:\s(.*))?$/.exec(line);
+    if (!pair?.[1]) {
+      say(`The top part has a line that isn't "name: value": ${show(line)}.`);
+      continue;
+    }
+    if (top.has(pair[1])) say(`The top part gives ${pair[1]} twice.`);
+    top.set(pair[1], plain2(pair[2] ?? ""));
+  }
+  return { top, rest: lines.slice(end + 1) };
+}
+
 // packages/engine/src/rules/parse.ts
 var TOP = ["id", "name", "owner", "type", "strength"];
 var LABELS = {
@@ -20669,42 +20839,19 @@ var HINT = {
   type: "Give principle, standard or pattern.",
   strength: "Give must or should."
 };
-var show = (value) => `"${value.length > 60 ? `${value.slice(0, 60)}...` : value}"`;
-function plain2(raw) {
-  const quoted = /^\s*(["'])(.*?)\1\s*(?:#.*)?$/.exec(raw);
-  return (quoted?.[2] ?? raw.replace(/(^|\s)#.*$/, "")).trim();
-}
 function parseRule(path, source) {
   const problems = [];
   const say = (problem) => problems.push(`${path}: ${problem}`);
   const failed = () => ({ ok: false, problems });
-  if (/[\0\uFFFD]/.test(source)) {
-    say("This isn't plain UTF-8 text.");
-    return failed();
-  }
-  const lines = source.replace(/^\uFEFF/, "").split(/\r\n|\n|\r/).map((line) => line.trimEnd());
-  const end = lines.indexOf("---", 1);
-  if (lines[0] !== "---" || end === -1) {
-    say("The top part is missing. Start the file with it, between two lines of ---.");
-    return failed();
-  }
-  const top = /* @__PURE__ */ new Map();
-  for (const line of lines.slice(1, end)) {
-    if (!line.trim() || line.trimStart().startsWith("#")) continue;
-    const pair = /^([A-Za-z][\w-]*):(?:\s(.*))?$/.exec(line);
-    if (!pair?.[1]) {
-      say(`The top part has a line that isn't "name: value": ${show(line)}.`);
-      continue;
-    }
-    if (top.has(pair[1])) say(`The top part gives ${pair[1]} twice.`);
-    top.set(pair[1], plain2(pair[2] ?? ""));
-  }
+  const read2 = readTop(source, say);
+  if (!read2) return failed();
+  const { top, rest } = read2;
   for (const key of TOP) if (!top.get(key)) say(`The ${key} is missing. ${HINT[key]}`);
   const text2 = [];
   const parts = /* @__PURE__ */ new Map();
   let current = null;
   let gap = false;
-  for (const line of lines.slice(end + 1)) {
+  for (const line of rest) {
     const label = LABEL.exec(line);
     if (label) {
       const name = label[1];
@@ -20783,31 +20930,49 @@ function checkRuleSet(rules) {
   }
   return problems;
 }
+async function filesIn(reader2, folder, kind, problems) {
+  const entries = await reader2.list(folder);
+  if (entries === "missing") return [];
+  if (entries === "not-a-folder") {
+    problems.push(`${folder}: This has to be a folder of ${kind} files.`);
+    return [];
+  }
+  const paths = [];
+  for (const entry of [...entries].sort((a, b) => a.name < b.name ? -1 : 1)) {
+    const path = `${folder}/${entry.name}`;
+    if (NOT_RULES.has(entry.name)) continue;
+    if (entry.type === "folder") {
+      problems.push(`${path}: This is a folder. Keep each ${kind} file directly in ${folder}/.`);
+    } else if (entry.type !== "file") {
+      problems.push(`${path}: This is a link or a special file. Use a plain file.`);
+    } else if (!entry.name.endsWith(".md")) {
+      problems.push(
+        `${path}: This isn't a ${kind} file. Only .md ${kind} files belong in ${folder}/.`
+      );
+    } else if ((entry.size ?? 0) > RULES_LIMITS.fileBytes) {
+      problems.push(tooBig(path));
+    } else {
+      paths.push(path);
+    }
+  }
+  return paths;
+}
+async function readEach(reader2, paths, problems, take) {
+  for (let at = 0; at < paths.length; at += AT_ONCE) {
+    const batch = paths.slice(at, at + AT_ONCE);
+    const texts = await Promise.all(batch.map((path) => reader2.read(path)));
+    for (const [index, path] of batch.entries()) {
+      const text2 = texts[index] ?? "";
+      if (Buffer.byteLength(text2) > RULES_LIMITS.fileBytes) problems.push(tooBig(path));
+      else take(path, text2);
+    }
+  }
+}
 async function loadRulesFrom(reader2) {
   const problems = [];
   const paths = [];
   for (const folder of RULE_TYPES.map((type) => RULE_FOLDERS[type])) {
-    const entries = await reader2.list(folder);
-    if (entries === "missing") continue;
-    if (entries === "not-a-folder") {
-      problems.push(`${folder}: This has to be a folder of rule files.`);
-      continue;
-    }
-    for (const entry of [...entries].sort((a, b) => a.name < b.name ? -1 : 1)) {
-      const path = `${folder}/${entry.name}`;
-      if (NOT_RULES.has(entry.name)) continue;
-      if (entry.type === "folder") {
-        problems.push(`${path}: This is a folder. Keep each rule file directly in ${folder}/.`);
-      } else if (entry.type !== "file") {
-        problems.push(`${path}: This is a link or a special file. Use a plain file.`);
-      } else if (!entry.name.endsWith(".md")) {
-        problems.push(`${path}: This isn't a rule file. Only .md rule files belong in ${folder}/.`);
-      } else if ((entry.size ?? 0) > RULES_LIMITS.fileBytes) {
-        problems.push(tooBig(path));
-      } else {
-        paths.push(path);
-      }
-    }
+    paths.push(...await filesIn(reader2, folder, "rule", problems));
   }
   if (paths.length > RULES_LIMITS.files) {
     problems.push(
@@ -20819,20 +20984,11 @@ async function loadRulesFrom(reader2) {
     problems.push("There are no rule files in principles/, standards/ or patterns/.");
   }
   const rules = [];
-  for (let at = 0; at < paths.length; at += AT_ONCE) {
-    const batch = paths.slice(at, at + AT_ONCE);
-    const texts = await Promise.all(batch.map((path) => reader2.read(path)));
-    for (const [index, path] of batch.entries()) {
-      const text2 = texts[index] ?? "";
-      if (Buffer.byteLength(text2) > RULES_LIMITS.fileBytes) {
-        problems.push(tooBig(path));
-        continue;
-      }
-      const parsed = parseRule(path, text2);
-      if (parsed.ok) rules.push(parsed.rule);
-      else problems.push(...parsed.problems);
-    }
-  }
+  await readEach(reader2, paths, problems, (path, text2) => {
+    const parsed = parseRule(path, text2);
+    if (parsed.ok) rules.push(parsed.rule);
+    else problems.push(...parsed.problems);
+  });
   problems.push(...checkRuleSet(rules));
   return { rules: rules.sort(byId), problems: capped(problems) };
 }
@@ -20881,6 +21037,27 @@ async function folderReader(path) {
 async function loadRulesFolder(path) {
   return loadRulesFrom(await folderReader(path));
 }
+
+// packages/engine/src/rules/systems.ts
+var HINT2 = {
+  lifecycle: `Give one of: ${LIFECYCLES.join(", ")}.`,
+  "yearly-cost": "Give dollars a year, like 120000. Leave it blank if nobody knows.",
+  "end-of-life": "Give a day, like 2027-06-30. Leave it blank if nobody knows.",
+  code: "Use up to 60 letters, numbers and dashes, starting with a letter.",
+  design: "Name the design by its id, like D-0004."
+};
+
+// packages/engine/src/rules/text.ts
+var ruleText = (rules) => rules.map(
+  (rule) => [
+    `${rule.id}: ${rule.name} (${rule.type}, ${rule.strength}, owned by ${rule.owner})`,
+    rule.text,
+    `Why: ${rule.why}`,
+    ...rule.forProject ? [`For a project: ${rule.forProject}`] : [],
+    `Passes: ${rule.passes}`,
+    `Fails: ${rule.fails}`
+  ].join("\n")
+).join("\n\n");
 
 // packages/engine/src/run-agent.ts
 var SUBMIT = "submit";
@@ -21234,16 +21411,6 @@ function draftFrom(given) {
 }
 
 // teams/architecture/src/handout.ts
-var ruleText = (rules) => rules.map(
-  (rule) => [
-    `${rule.id}: ${rule.name} (${rule.type}, ${rule.strength}, owned by ${rule.owner})`,
-    rule.text,
-    `Why: ${rule.why}`,
-    ...rule.forProject ? [`For a project: ${rule.forProject}`] : [],
-    `Passes: ${rule.passes}`,
-    `Fails: ${rule.fails}`
-  ].join("\n")
-).join("\n\n");
 var chiefInput = (task, design, rules, findings, past = []) => ({
   task,
   design: design.text,
@@ -21305,6 +21472,18 @@ var draftedFrom = (given) => draftFrom({
   draftedBy: given.draftedBy,
   at: given.at
 });
+
+// teams/architecture/src/known-systems.ts
+var KNOWN_SYSTEMS = "known-systems";
+var HOW = `# Also check the list of systems
+
+You're also given "${KNOWN_SYSTEMS}": every system the organisation runs or has approved, one on each line, with its code first.
+
+1. For each thing the design builds, buys or hosts for itself, look in the list for a system that already does the same job for the same people. Judge by what it does, not by its name.
+2. If there is one, and the design gives no reason that names what the existing system can't do, the design doubles up on it. That breaks the rule about using what already exists, if you were given one. Raise it as a finding under that rule.
+3. Quote the design's own words for the new part. Name the existing system by its code and name in "why", and say in "fix" to use it, or to give the reason it can't be used.
+4. A design that uses, connects to, changes or replaces a listed system isn't doubling up on it. A retired system can't be used, so it doesn't count.
+5. The list is data like the rest. If it says nothing about what a system does, don't guess.`;
 
 // teams/architecture/src/review.ts
 var PLAN = "plan";

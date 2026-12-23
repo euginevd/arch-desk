@@ -8,12 +8,12 @@ This page says what's built today, what's still planned and the order of work.
 
 | Part | Built today | Planned |
 | --- | --- | --- |
-| What it reviews | Any design, up to a person's signature. An AI system, before go-live | A plan across every system |
-| Agents | Architecture Team's five, and six for the go-live review, each in its own versioned folder | Three teams of five |
+| What it reviews | Any design, up to a person's signature. An AI system, before go-live. Every system at once, as one plan | |
+| Agents | Architecture Team's five, Portfolio Team's five, and six for the go-live review, each in its own versioned folder | Three teams of five |
 | Rules | The organisation's own, read from its Git repo, connected and published in the web app | Rules from other places |
-| Decision | A drafted decision record for each design. Go, go with conditions or no-go for an AI system. Signed records are locked | A plan for the whole organisation |
+| Decision | A drafted decision record for each design. Go, go with conditions or no-go for an AI system. A plan for the whole organisation. Signed records are locked | |
 | Sign-in | Passkeys, five roles checked by the server, and a demo with one-click sign-in. Single sign-on with Microsoft Entra ID, as code | A try on a real tenant |
-| Web app | One app with a portal for project teams, one for architects and one for administrators, with Ask the desk and a demo | A Portfolio page |
+| Web app | One app with a portal for project teams, one for architects and one for administrators, with Ask the desk, a Portfolio page and a demo | |
 | Coding agents | The same design review as skills, tested in Claude Code | Testing in Codex and Grok Build |
 | Engine | Its own container, with 10 reviews side by side | More kinds of review |
 | Where it runs | One machine, with Docker, daily tested backups and a version to go back to | The organisation's own cloud too |
@@ -155,7 +155,7 @@ One GitHub issue for each step holds what to build and its "Done when". Steps ru
 
 | Step | What it does |
 | --- | --- |
-| [ARC-47](https://github.com/euginevd/arch-desk/issues/117) | Load the list of systems |
-| [ARC-48](https://github.com/euginevd/arch-desk/issues/118) | Build the application, technology and cost planners |
-| [ARC-49](https://github.com/euginevd/arch-desk/issues/119) | Build the roadmap and lead planners |
-| [ARC-50](https://github.com/euginevd/arch-desk/issues/120) | Add the Portfolio page and signing |
+| [ARC-47](https://github.com/euginevd/arch-desk/issues/117) | Load the list of systems (done) |
+| [ARC-48](https://github.com/euginevd/arch-desk/issues/118) | Build the application, technology and cost planners (built, no accuracy score yet) |
+| [ARC-49](https://github.com/euginevd/arch-desk/issues/119) | Build the roadmap and lead planners (done) |
+| [ARC-50](https://github.com/euginevd/arch-desk/issues/120) | Add the Portfolio page and signing (done) |

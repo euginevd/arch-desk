@@ -1,4 +1,4 @@
-import type { PlanTotal, System } from "@arch-desk/schemas";
+import type { PlanTotal, System, SystemGap } from "@arch-desk/schemas";
 
 // The list of systems as the planners read it, and the sums code does on it. A blank says "blank",
 // so nobody has to work out whether a figure is missing or was left out by mistake.
@@ -44,3 +44,12 @@ export const endingSoon = (systems: readonly System[], today: string): System[] 
   running(systems).filter(
     (each) => each.endOfLife !== null && daysTo(today, each.endOfLife) <= SOON_DAYS,
   );
+
+/** The systems with a blank, by field. A retired one needs nothing filled in. */
+export const gapsByField = (systems: readonly System[]): Record<SystemGap, string[]> => {
+  const blank = (field: SystemGap) =>
+    running(systems)
+      .filter((each) => each[field] === null)
+      .map((each) => each.code);
+  return { owner: blank("owner"), yearlyCost: blank("yearlyCost"), endOfLife: blank("endOfLife") };
+};

@@ -6,6 +6,7 @@ import {
   House,
   LayoutDashboard,
   Mail,
+  Map as MapIcon,
   type LucideIcon,
   ScrollText,
   ShieldCheck,
@@ -21,6 +22,7 @@ import { HomePage } from "./pages/HomePage";
 import { MessagesPage } from "./pages/MessagesPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { PasskeysPage } from "./pages/PasskeysPage";
+import { PortfolioPage } from "./pages/PortfolioPage";
 import { RequesterPage } from "./pages/RequesterPage";
 import { RequestsPage } from "./pages/RequestsPage";
 import { SecurityPage } from "./pages/SecurityPage";
@@ -106,6 +108,16 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     icon: FileText,
     shows: opens("architect", "designs.read"),
     Page: DesignsPage,
+  },
+  {
+    id: "portfolio",
+    label: "Portfolio",
+    portals: ["architect"],
+    bar: ["architect"],
+    icon: MapIcon,
+    shows: (me) =>
+      opens("architect", "portfolio.read")(me) && me.features.includes("portfolio-team"),
+    Page: PortfolioPage,
   },
   {
     id: "overview",

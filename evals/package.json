@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@arch-desk/architecture": "*",
+    "@arch-desk/checks": "*",
     "@arch-desk/engine": "*",
     "@arch-desk/portfolio": "*",
     "@arch-desk/schemas": "*",
