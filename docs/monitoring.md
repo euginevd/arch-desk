@@ -18,7 +18,7 @@ An alert opens once, however many servers run. It closes by itself when its caus
 
 **Usual** for an agent is its wrong share in the 180 days before. With fewer than 20 marks in that time, it's 20%, the most the accuracy test allows. **Usual** for sign-ins is the hourly average of the week before.
 
-A passkey that arch-desk doesn't know can't be tied to an organisation, so it counts for every one.
+A passkey that arch-desk doesn't know can't be tied to an organisation, so it counts for every one. It isn't in any organisation's audit log either. If the log shows fewer failures than the alert, the rest were unknown passkeys.
 
 The numbers are in [alerts.ts](../apps/api/src/alerts.ts) and [budget.ts](../apps/api/src/budget.ts).
 
