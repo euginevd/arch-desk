@@ -56,3 +56,16 @@ Four have `heldBack: true`: one is clean, and the others cover all four architec
 - `loadDesigns()` leaves them out. Ask for them with `loadDesigns({ heldBack: "only" })`, or `"include"` for all.
 - Use them only for a final score before a release. Report that score apart from the others.
 - Don't read them, or paste them into a prompt, while writing an agent. If one has been used that way, set it to `false` and write a new one.
+
+## 5. Score the agents
+
+Scoring uses a real model, so it needs `ANTHROPIC_API_KEY` in `.env` and costs money. It prints what it used.
+
+| Command | What it does |
+| --- | --- |
+| `node --env-file=.env scripts/evals-score.ts --only case-summary --runs 1` | One design, once, to check that it works |
+| `node --env-file=.env scripts/evals-score.ts` | Every design but the held-back ones, twice |
+| `node --env-file=.env scripts/evals-score.ts --final` | All of them, and records the scores in `teams/architecture/scores.json` |
+| `npm run evals:gate` | Fails if an agent's version has no score, or is below a [pass mark](../docs/testing.md#3-pass-marks) |
+
+Each run keeps its answers in `evals/results/`, which Git ignores. Only `--final` changes the recorded scores.

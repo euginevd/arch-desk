@@ -8,14 +8,14 @@ This page says what's built today, what's still planned and the order of work.
 
 | Part | Built today | Planned |
 | --- | --- | --- |
-| What it reviews | An AI system, before go-live. Any design can be sent in and checked for its four parts | Agents that review any design |
-| Agents | Six, each in its own versioned folder | Three teams of five |
+| What it reviews | Any design, up to a draft for a person to sign. An AI system, before go-live | Screens for the design review |
+| Agents | Architecture Team's five, and six for the go-live review, each in its own versioned folder | Three teams of five |
 | Rules | The organisation's own, read from its Git repo, with versions to publish | Screens to connect and publish them |
-| Decision | Go, go with conditions or no-go. Signed design records are stored and locked | Agents that draft a decision record for each design, and a plan for the whole organisation |
+| Decision | A drafted decision record for each design. Go, go with conditions or no-go for an AI system. Signed records are locked | A plan for the whole organisation |
 | Sign-in | Passkeys for the architect, five roles checked by the server, and demo accounts on a local machine | Single sign-on |
 | Web app | An architect side and a customer side | One app, where a person's role decides what they see |
 | Coding agents | Nothing | The same reviews as skills |
-| Engine | Its own container, with 10 reviews side by side | The same, for design reviews too |
+| Engine | Its own container, with 10 reviews side by side | More kinds of review |
 | Where it runs | One machine, with Docker | The organisation's own cloud too |
 
 ## 2. Scope
@@ -92,14 +92,14 @@ One GitHub issue for each step holds what to build and its "Done when". Steps ru
 | Step | What it does |
 | --- | --- |
 | [ARC-13](https://github.com/euginevd/arch-desk/issues/83) | Load agents from their own folders (done) |
-| [ARC-14](https://github.com/euginevd/arch-desk/issues/84) | Choose a model, with a second provider |
+| [ARC-14](https://github.com/euginevd/arch-desk/issues/84) | Choose a model (done), with a second provider ([parked](https://github.com/euginevd/arch-desk/issues/121)) |
 | [ARC-15](https://github.com/euginevd/arch-desk/issues/85) | Write the test designs (built, waiting for a person to check them) |
-| [ARC-16](https://github.com/euginevd/arch-desk/issues/86) | Build the security architect |
-| [ARC-17](https://github.com/euginevd/arch-desk/issues/87) | Build the domain architect |
-| [ARC-18](https://github.com/euginevd/arch-desk/issues/88) | Build the solution architect |
-| [ARC-19](https://github.com/euginevd/arch-desk/issues/89) | Build the enterprise architect |
-| [ARC-20](https://github.com/euginevd/arch-desk/issues/90) | Build the chief architect |
-| [ARC-21](https://github.com/euginevd/arch-desk/issues/91) | Score every agent and gate releases |
+| [ARC-16](https://github.com/euginevd/arch-desk/issues/86) | Build the security architect (done) |
+| [ARC-17](https://github.com/euginevd/arch-desk/issues/87) | Build the domain architect (done) |
+| [ARC-18](https://github.com/euginevd/arch-desk/issues/88) | Build the solution architect (done) |
+| [ARC-19](https://github.com/euginevd/arch-desk/issues/89) | Build the enterprise architect (done) |
+| [ARC-20](https://github.com/euginevd/arch-desk/issues/90) | Build the chief architect (done) |
+| [ARC-21](https://github.com/euginevd/arch-desk/issues/91) | Score every agent and gate releases (done) |
 
 ### Web app
 
