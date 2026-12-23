@@ -1,0 +1,81 @@
+.submit-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.submit-form .notice,
+.submit-form .tabs {
+  margin: 0;
+}
+
+.submit-source {
+  display: grid;
+  gap: 10px;
+}
+
+.submit-source [role="tabpanel"] {
+  display: grid;
+  gap: 12px;
+}
+
+.submit-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.submit-form input[type="file"] {
+  padding: 7px 8px;
+  font-size: var(--text-control);
+}
+
+.submit-form input[type="file"]::file-selector-button {
+  min-height: 28px;
+  margin-right: 10px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.submit-files {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.submit-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--text-control);
+  cursor: pointer;
+}
+
+.submit-check input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  accent-color: var(--acc-d);
+}
+
+.submit-check small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.submit-add {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding-left: 18px;
+  list-style: disc;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}

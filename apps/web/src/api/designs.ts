@@ -1,0 +1,82 @@
+/* Designs: the board, and sending one in. The page one opens on has its own calls. */
+import { z } from "zod";
+import { at, type Call } from "./client";
+
+const PartSchema = z.enum(["summary", "diagram", "data", "systems"]);
+
+export const DesignSummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  team: z.object({ id: z.string(), name: z.string() }),
+  aiSystem: z.boolean(),
+  version: z.number(),
+  submittedBy: z.object({ id: z.string(), name: z.string() }),
+  submittedAt: z.string(),
+  missing: z.array(PartSchema),
+  /** The latest version's review, or null when intake sent it back or no rules are in use. */
+  review: z
+    .object({
+      id: z.string(),
+      status: z.enum(["queued", "running", "stopped", "drafted", "sent-back", "signed"]),
+    })
+    .nullable(),
+  decision: z.object({ id: z.string(), status: z.string() }).nullable(),
+  openFindings: z.number(),
+  column: z.enum(["intake", "architecture", "testing", "signed"]),
+  who: z.object({
+    turn: z.enum(["agents", "project-team", "named-architect", "rules-owner", "nobody"]),
+    /** Who's working, such as "security-architect". */
+    agents: z.array(z.string()),
+    says: z.string(),
+  }),
+  since: z.string(),
+  days: z.number(),
+  stuck: z.object({ kind: z.enum(["intake", "stopped", "slow"]), reason: z.string() }).nullable(),
+});
+export type DesignSummary = z.infer<typeof DesignSummarySchema>;
+
+/** What the server says once a design is in. */
+export const ReceivedSchema = z.object({
+  id: z.string(),
+  version: z.number(),
+  missing: z.array(PartSchema),
+  /** What to add, one line for each part that's missing. */
+  add: z.array(z.string()),
+  review: z.object({ id: z.string(), status: z.string() }).nullable(),
+  /** Why the review hasn't started, when that isn't up to the project team. */
+  waiting: z.string().nullish(),
+});
+export type Received = z.infer<typeof ReceivedSchema>;
+
+/** Where the design is: files from this computer, or a repo on GitHub. */
+export type DesignSource =
+  { files: readonly File[] } | { repo: string; branch: string; path?: string | undefined };
+export interface NewDesign {
+  name: string;
+  /** The project team's id. */
+  team: string;
+  aiSystem: boolean;
+}
+
+/** Files go as a form, and a repo as JSON. */
+function body(source: DesignSource, fields: Partial<NewDesign> = {}) {
+  if (!("files" in source)) return { json: { ...fields, ...source } };
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) form.set(name, String(value));
+  for (const file of source.files) form.append("files", file);
+  return { body: form };
+}
+
+export function createDesigns(call: Call) {
+  return {
+    list: async () => z.array(DesignSummarySchema).parse(await call("/designs")),
+    submit: async (design: NewDesign, source: DesignSource) =>
+      ReceivedSchema.parse(await call("/designs", { method: "POST", ...body(source, design) })),
+    /** Sends a design that came back again, as its next version. */
+    newVersion: async (id: string, source: DesignSource) =>
+      ReceivedSchema.parse(
+        await call(at("/designs", id, "versions"), { method: "POST", ...body(source) }),
+      ),
+  };
+}
+export type DesignsApi = ReturnType<typeof createDesigns>;

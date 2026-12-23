@@ -29,6 +29,8 @@ export interface PageProps {
   path: readonly string[];
   /** Reads the person again, after a change to their name, company, teams or roles. */
   refresh: () => Promise<void>;
+  /** Opens the assistant with a question. Workspace passes it once there is an assistant (#98). */
+  onAsk?: ((question: string) => void) | undefined;
 }
 
 export interface Page {

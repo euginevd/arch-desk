@@ -44,7 +44,12 @@ export function go(path: string): void {
 
 type Fakes = { [Area in keyof Api]?: Partial<Api[Area]> };
 
-/** Opens the app as this person, on the address set with `at`. A call with no fake here fails. */
+const loading = () => new Promise<never>(() => undefined);
+
+/**
+ * Opens the app as this person, on the address set with `at`. A call with no fake here fails, except
+ * that Home and Designs stay loading, for tests about something else.
+ */
 export function openApp(me: Me, fakes: Fakes = {}) {
   const onMe = vi.fn();
   const onSignedOut = vi.fn();
@@ -52,6 +57,8 @@ export function openApp(me: Me, fakes: Fakes = {}) {
   const api = {
     settings: {},
     testing: {},
+    home: { get: loading },
+    designs: { list: loading },
     ...fakes,
     session: { ...session, ...fakes.session },
   } as unknown as Api;

@@ -89,6 +89,18 @@ describe("who sees what", () => {
   });
 });
 
+it("says on every page that it's a demo, and only in a demo", () => {
+  const banner = /Every person, design and decision in it is made up/;
+  at("home");
+  const { unmount } = openApp(someone("project_team", { demo: true }));
+  expect(screen.getByText(banner)).toBeVisible();
+  go("designs");
+  expect(screen.getByText(banner)).toBeVisible();
+  unmount();
+  openApp(someone("project_team"));
+  expect(screen.queryByText(banner)).toBeNull();
+});
+
 describe("the lines under the titles", () => {
   it.each([
     ["home", "What needs you today, and what the agents just finished."],

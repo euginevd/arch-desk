@@ -21,6 +21,8 @@ export const MeSchema = z.object({
   features: z.array(z.string()),
   /** What their roles let them do, by the names in apps/api/src/roles.ts. */
   can: z.array(z.string()),
+  /** This install is a demo: anyone can sign in, and everything in it is made up. */
+  demo: z.boolean().optional(),
 });
 export type Me = z.infer<typeof MeSchema>;
 
