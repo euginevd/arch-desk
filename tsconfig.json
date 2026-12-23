@@ -4,6 +4,7 @@
     "apps/api",
     "packages/engine",
     "packages/schemas",
+    "packages/checks",
     "teams/assurance",
     "eslint.config.js",
     "vitest.config.ts"

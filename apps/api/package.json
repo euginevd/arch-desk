@@ -12,6 +12,7 @@
   "dependencies": {
     "@arch-desk/assurance": "*",
     "@arch-desk/engine": "*",
+    "@arch-desk/checks": "*",
     "@arch-desk/schemas": "*",
     "@hono/node-server": "2.1.11",
     "@simplewebauthn/server": "14.1.0",
