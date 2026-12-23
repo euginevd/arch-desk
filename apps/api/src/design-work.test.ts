@@ -204,6 +204,7 @@ describe("Home for the other roles", () => {
         engine: { running: false, hasModel: false, uptime: { percent: null, since: null } },
         model: {
           practice: false,
+          writingHelp: null,
           names: [expect.any(String)],
           tested: true,
           untested: expect.any(Array) as string[],
