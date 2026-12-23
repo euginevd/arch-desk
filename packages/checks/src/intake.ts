@@ -17,6 +17,10 @@ export interface DesignFile {
   pages?: number;
   /** Words in the file that don't show on its page, such as white ones. */
   unseen?: readonly string[];
+  /** Words there's no honest reason for: too small to read, off the page, or set to be hidden. */
+  buried?: readonly string[];
+  /** What its page headers, footers and own details say, where a marking usually is. */
+  edges?: readonly string[];
 }
 
 export interface Intake {

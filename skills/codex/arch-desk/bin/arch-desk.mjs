@@ -20830,7 +20830,161 @@ function quoteIsIn(design, quote) {
 }
 
 // packages/checks/src/read-file.ts
+import { inflateRawSync as inflateRawSync2 } from "node:zlib";
+
+// packages/checks/src/zip.ts
 import { inflateRawSync } from "node:zlib";
+function partsOf(bytes) {
+  const zip = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const end = zip.lastIndexOf(Buffer.from([80, 75, 5, 6]));
+  if (end < 0 || end + 22 > zip.length) return null;
+  const parts2 = [];
+  let at = zip.readUInt32LE(end + 16);
+  for (let left = zip.readUInt16LE(end + 10); left > 0; left--) {
+    if (at + 46 > zip.length || zip.readUInt32LE(at) !== 33639248) return null;
+    const nameEnd = at + 46 + zip.readUInt16LE(at + 28);
+    const [method, packed, size, start] = [
+      zip.readUInt16LE(at + 10),
+      zip.readUInt32LE(at + 20),
+      zip.readUInt32LE(at + 24),
+      zip.readUInt32LE(at + 42)
+    ];
+    parts2.push({
+      name: zip.toString("utf8", at + 46, nameEnd),
+      size,
+      open(most) {
+        const from = start + 30 + zip.readUInt16LE(start + 26) + zip.readUInt16LE(start + 28);
+        const body = zip.subarray(from, from + packed);
+        return method === 0 ? body.subarray(0, most) : inflateRawSync(body, { maxOutputLength: most });
+      }
+    });
+    at = nameEnd + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
+  }
+  return parts2;
+}
+
+// packages/checks/src/file-safety.ts
+var Unreadable = class extends Error {
+};
+var Unsafe = class extends Unreadable {
+};
+var UNPACKED = 1e8;
+var PARTS2 = 5e3;
+var starts = (bytes, ...with_) => with_.every((each, i) => bytes[i] === each);
+var ascii = (bytes, most) => Buffer.from(bytes.subarray(0, most)).toString("latin1");
+function kindOf(bytes) {
+  if (ascii(bytes, 1024).includes("%PDF-")) return "pdf";
+  if (starts(bytes, 80, 75, 3, 4)) return "zip";
+  if (starts(bytes, 208, 207, 17, 224)) return "old-office";
+  if (starts(bytes, 137, 80, 78, 71, 13, 10, 26, 10)) return "png";
+  if (starts(bytes, 255, 216, 255)) return "jpeg";
+  if (starts(bytes, 77, 90) || starts(bytes, 127, 69, 76, 70)) return "program";
+  return bytes.subarray(0, 8e3).includes(0) ? "program" : "text";
+}
+var RUNS = /\.(?:exe|dll|scr|com|bat|cmd|ps1|vbs|vbe|jse?|wsf|hta|msi|lnk|jar)\0/i;
+function checkWord(name, bytes) {
+  const parts2 = partsOf(bytes);
+  const has = (test) => parts2?.some(test) ?? false;
+  if (!parts2 || !has((part) => part.name === "word/document.xml")) {
+    throw new Unsafe(`${name} isn't a Word file, whatever its name says. Save it from Word again.`);
+  }
+  if (parts2.length > PARTS2 || parts2.reduce((sum, part) => sum + part.size, 0) > UNPACKED) {
+    throw new Unsafe(
+      `${name} unpacks to far more than a document should. Save it again without its largest pictures.`
+    );
+  }
+  if (has((part) => /vbaProject|vbaData|\/activeX\//i.test(part.name))) {
+    throw new Unsafe(
+      `${name} has a macro in it. Save it as an ordinary Word document (.docx), without macros.`
+    );
+  }
+  try {
+    const body = parts2.find((part) => part.name === "word/document.xml");
+    if (body && /\bDDE(?:AUTO)?\b/.test(
+      body.open(2e7).toString("utf8").match(/<w:instrText\b[^<>]*>[^<]*/g)?.join() ?? ""
+    )) {
+      throw new Unsafe(
+        `${name} has a field that starts another program. Take it out and save it again.`
+      );
+    }
+    for (const part of parts2) {
+      if (part.name.endsWith(".rels")) {
+        const links = part.open(2e6).toString("utf8").match(/<Relationship\b[^<>]*>/g) ?? [];
+        if (links.some((link) => /TargetMode="External"/i.test(link) && !/\/hyperlink"/i.test(link))) {
+          throw new Unsafe(
+            `${name} fetches something from outside when it's opened, such as its template or a linked picture. Save a copy with everything inside it.`
+          );
+        }
+      }
+      if (/\/embeddings\/.*\.bin$/i.test(part.name)) {
+        const inside = part.open(2e7).toString("latin1");
+        if (RUNS.test(inside))
+          throw new Unsafe(
+            `${name} has a program packed inside it. Take it out and save it again.`
+          );
+      }
+    }
+  } catch (error2) {
+    if (error2 instanceof Unreadable) throw error2;
+    throw new Unreadable(`${name} isn't a Word file that can be read.`);
+  }
+}
+function checkPicture(name, bytes) {
+  const xml = Buffer.from(bytes).toString("utf8");
+  if (/<script\b|\son[a-z]{3,20}\s*=\s*["']|(?:href|src)\s*=\s*["']\s*(?:javascript|data:text\/html)/i.test(
+    xml
+  )) {
+    throw new Unsafe(`${name} has a script in it. Export the diagram again without one.`);
+  }
+  if (/<(?:iframe|object|embed|html|meta|form)\b/i.test(xml)) {
+    throw new Unsafe(`${name} has a web page in it, not only a diagram. Export the diagram again.`);
+  }
+  if (/<(?:image|use|feImage|link)\b[^<>]*\bhref\s*=\s*["']\s*(?:https?:)?\/\//i.test(xml) || /(?:url\(|@import)\s*["']?\s*(?:https?:)?\/\//i.test(xml)) {
+    throw new Unsafe(
+      `${name} fetches something from outside when it's shown. Export it with everything inside it.`
+    );
+  }
+  if (/<!ENTITY\b/i.test(xml)) {
+    throw new Unsafe(
+      `${name} defines its own shorthand, which can be used to read other files. Export the diagram again.`
+    );
+  }
+}
+function checkFile(name, bytes) {
+  if (/[\p{Cc}\p{Cf}]/u.test(name)) {
+    throw new Unsafe(
+      "That file's name has characters that don't show. Rename it and send it again."
+    );
+  }
+  if (!bytes.length) throw new Unreadable(`${name} is empty.`);
+  const kind = kindOf(bytes);
+  const type = /\.[a-z]+$/.exec(name.toLowerCase())?.[0] ?? "";
+  if (type === ".docx") {
+    if (kind === "old-office") {
+      throw new Unreadable(
+        `${name} has a password on it, or is an old kind of Word file. Save it as an ordinary .docx and send it again.`
+      );
+    }
+    if (kind !== "zip")
+      throw new Unsafe(
+        `${name} isn't a Word file, whatever its name says. Save it from Word again.`
+      );
+    checkWord(name, bytes);
+  } else if (type === ".pdf") {
+    if (kind !== "pdf")
+      throw new Unsafe(`${name} isn't a PDF, whatever its name says. Export it again.`);
+  } else if (type === ".png" || type === ".jpg" || type === ".jpeg") {
+    if (kind !== (type === ".png" ? "png" : "jpeg")) {
+      throw new Unsafe(
+        `${name} isn't that kind of picture, whatever its name says. Export it again.`
+      );
+    }
+  } else if (kind !== "text") {
+    throw new Unsafe(`${name} isn't plain text, whatever its name says. Send the document itself.`);
+  } else if (type === ".svg" || type === ".drawio") checkPicture(name, bytes);
+}
+
+// packages/checks/src/read-file.ts
 var DESIGN_FILE_TYPES = [
   ".pdf",
   ".docx",
@@ -20841,9 +20995,7 @@ var DESIGN_FILE_TYPES = [
   ".svg"
 ];
 var DESIGN_LIMITS = { files: 20, bytes: 1e7, text: 4e5 };
-var UNPACKED = 2e7;
-var Unreadable = class extends Error {
-};
+var UNPACKED2 = 2e7;
 var decode3 = (bytes, name) => {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes).replaceAll("\0", "");
@@ -20852,6 +21004,7 @@ var decode3 = (bytes, name) => {
   }
 };
 function readDesignFile(name, bytes) {
+  checkFile(name, bytes);
   const found = read(name, bytes);
   const file3 = {
     ...found,
@@ -20871,7 +21024,7 @@ function read(name, bytes) {
     case ".txt":
       return { name, text: withoutTemplate(decode3(bytes, name)) };
     case ".docx":
-      return { name, text: withoutTemplate(wordText(bytes, name)) };
+      return { name, ...wordText(bytes, name) };
     case ".mmd":
       return { name, text: decode3(bytes, name), diagram: true };
     case ".drawio":
@@ -20898,35 +21051,54 @@ var unescape = (text2) => text2.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|\w{2,6});/gi
   return point > 0 && point <= 1114111 ? String.fromCodePoint(point) : "";
 });
 var untag = (html) => unescape(unescape(html).replace(/<[^<>]*>/g, " ")).replace(/\s+/g, " ").trim();
+var inWord = (xml) => unescape(
+  ["instrText", "delText"].reduce((text2, tag) => without(text2, `<w:${tag}`, `</w:${tag}>`), xml).replace(/<w:(tab|br)\b[^<>]*>/g, " ").replace(/<\/w:tc>/g, " | ").replace(/<[^<>]*>/g, "")
+).trim();
+function isBuried(run2) {
+  if (/<w:vanish(?:\s+w:val="(?:1|true|on)")?\s*\/>/.test(run2)) return true;
+  const size = /<w:sz\b[^<>]*\bw:val="(\d+)"/.exec(run2)?.[1];
+  return size !== void 0 && Number(size) <= 4;
+}
+function isWhite(run2) {
+  const colour = /<w:color\b[^<>]*\bw:val="([0-9A-Fa-f]{6})"/.exec(run2)?.[1];
+  return colour !== void 0 && /^(?:[EF][0-9A-F]){3}$/i.test(colour);
+}
 function wordText(bytes, name) {
   const broken = () => new Unreadable(`${name} isn't a Word file that can be read.`);
-  const zip = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const end = zip.lastIndexOf(Buffer.from([80, 75, 5, 6]));
-  if (end < 0 || end + 22 > zip.length) throw broken();
-  let at = zip.readUInt32LE(end + 16);
-  let xml = null;
-  for (let left = zip.readUInt16LE(end + 10); left > 0; left--) {
-    if (at + 46 > zip.length || zip.readUInt32LE(at) !== 33639248) throw broken();
-    const nameEnd = at + 46 + zip.readUInt16LE(at + 28);
-    if (zip.toString("utf8", at + 46, nameEnd) === "word/document.xml") {
-      const start = zip.readUInt32LE(at + 42);
-      if (start + 30 > zip.length) throw broken();
-      const from = start + 30 + zip.readUInt16LE(start + 26) + zip.readUInt16LE(start + 28);
-      const packed = zip.subarray(from, from + zip.readUInt32LE(at + 20));
-      const method = zip.readUInt16LE(at + 10);
-      try {
-        xml = method === 0 ? packed.toString("utf8") : inflateRawSync(packed, { maxOutputLength: UNPACKED }).toString("utf8");
-      } catch {
-        throw broken();
-      }
-      break;
+  const parts2 = partsOf(bytes) ?? [];
+  const open5 = (test, most = UNPACKED2) => {
+    try {
+      return parts2.filter((part) => test.test(part.name)).map((part) => part.open(most).toString("utf8"));
+    } catch {
+      throw broken();
     }
-    at = nameEnd + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
-  }
-  if (xml === null) throw broken();
-  return wordBlocks(
-    ["instrText", "delText"].reduce((text2, tag) => without(text2, `<w:${tag}`, `</w:${tag}>`), xml)
+  };
+  const [xml] = open5(/^word\/document\.xml$/);
+  if (xml === void 0) throw broken();
+  const runs = (test) => xml.split("</w:p>").flatMap((paragraph2) => {
+    const words2 = paragraph2.split("</w:r>").filter(test).map(inWord).join("");
+    return words2.trim() ? [words2] : [];
+  });
+  const pictures = [...xml.matchAll(/<wp:docPr\b[^<>]*>/g)].map(([tag]) => unescape(attribute(tag, "descr"))).filter(Boolean);
+  const buried = runs(isBuried);
+  const unseen = [...buried, ...runs(isWhite), ...pictures];
+  const edges = [
+    ...open5(/^word\/(?:header|footer)\d*\.xml$/, 2e6).flatMap(
+      (each) => each.split("</w:p>").map(inWord)
+    ),
+    // A sensitivity label, and what's typed in the file's own details.
+    ...open5(/^docProps\/custom\.xml$/, 2e6).flatMap(
+      (each) => between(each, ["property"]).map(untag)
+    ),
+    ...open5(/^docProps\/core\.xml$/, 2e6).flatMap(
+      (each) => between(each, ["cp:category", "cp:keywords", "dc:subject", "cp:contentStatus"]).map(untag)
+    )
+  ].filter(Boolean);
+  const said = ["instrText", "delText"].reduce(
+    (text2, tag) => without(text2, `<w:${tag}`, `</w:${tag}>`),
+    xml
   );
+  return { text: withoutTemplate(wordBlocks(said)), unseen, buried, edges };
 }
 var wordsIn = (xml) => unescape(xml.replace(/<w:(tab|br)\b[^<>]*>/g, " ").replace(/<[^<>]*>/g, "")).trim();
 function wordParagraphs(xml) {
@@ -20994,10 +21166,10 @@ ${last ? "```\n\n" : ""}`;
 }
 var attribute = (tag, name) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1] ?? "";
 function drawioText(xml, name) {
-  let room = UNPACKED;
+  let room = UNPACKED2;
   const pages = [...xml.matchAll(/<diagram\b[^<>]*>([^<]+)<\/diagram>/g)].map(([, packed = ""]) => {
     try {
-      const open5 = inflateRawSync(Buffer.from(packed.trim(), "base64"), {
+      const open5 = inflateRawSync2(Buffer.from(packed.trim(), "base64"), {
         maxOutputLength: Math.max(1, room)
       });
       room -= open5.length;
@@ -21222,6 +21394,188 @@ var newest = (() => {
   return found;
 })();
 var OUTLINE = outlineOf(newest);
+
+// packages/checks/src/letters.ts
+var LOOKS_LIKE = {
+  \u0430: "a",
+  \u0432: "b",
+  \u0441: "c",
+  "\u0501": "d",
+  \u0435: "e",
+  \u0451: "e",
+  \u04BB: "h",
+  \u0456: "i",
+  \u0457: "i",
+  \u0458: "j",
+  \u043A: "k",
+  \u043C: "m",
+  \u043D: "h",
+  \u043E: "o",
+  \u0440: "p",
+  \u0455: "s",
+  \u0442: "t",
+  \u0443: "y",
+  \u0475: "v",
+  "\u051D": "w",
+  \u0445: "x",
+  \u0410: "A",
+  \u0412: "B",
+  \u0421: "C",
+  \u0415: "E",
+  \u041D: "H",
+  \u0406: "I",
+  \u0408: "J",
+  \u041A: "K",
+  \u041C: "M",
+  \u041E: "O",
+  \u0420: "P",
+  \u0405: "S",
+  \u0422: "T",
+  \u0423: "Y",
+  \u0425: "X",
+  \u03B1: "a",
+  \u03B5: "e",
+  \u03B9: "i",
+  \u03BA: "k",
+  \u03BD: "v",
+  \u03BF: "o",
+  \u03C1: "p",
+  \u03C4: "t",
+  \u03C5: "u",
+  \u03C7: "x",
+  \u0391: "A",
+  \u0392: "B",
+  \u0395: "E",
+  \u0396: "Z",
+  \u0397: "H",
+  \u0399: "I",
+  \u039A: "K",
+  \u039C: "M",
+  \u039D: "N",
+  \u039F: "O",
+  \u03A1: "P",
+  \u03A4: "T",
+  \u03A5: "Y",
+  \u03A7: "X",
+  \u0131: "i",
+  \u0261: "g",
+  \u0251: "a",
+  "\uFE58": "-",
+  "\u2010": "-",
+  "\u2011": "-",
+  "\u2019": "'",
+  "\u2018": "'",
+  "\u201C": '"',
+  "\u201D": '"'
+};
+var isTag = (point) => point >= 917504 && point <= 917631;
+var isVariation = (point) => point >= 65024 && point <= 65039 || point >= 917760 && point <= 917999;
+var isUnseen = (point) => point === 173 || point === 847 || point === 1564 || point === 6158 || point === 65279 || point >= 8203 && point <= 8207 || point >= 8234 && point <= 8238 || point >= 8288 && point <= 8303 || isVariation(point) || isTag(point);
+function letters2(original) {
+  if (/^[\t\n\r\x20-\x7e]*$/.test(original)) return { text: original, from: (at2) => at2 };
+  const out = [];
+  const places = [];
+  let at = 0;
+  for (const each of original) {
+    const point = each.codePointAt(0) ?? 0;
+    if (!isUnseen(point)) {
+      const plain5 = point < 127 ? each : LOOKS_LIKE[each] ?? each.normalize("NFKC");
+      const same = Array.from(plain5, (c) => LOOKS_LIKE[c] ?? c).join("");
+      out.push(same);
+      for (let i = 0; i < same.length; i++) places.push(at);
+    }
+    at += each.length;
+  }
+  return { text: out.join(""), from: (i) => places[i] ?? original.length };
+}
+
+// packages/checks/src/steering.ts
+var RULES = "instructions?|rules|prompts?|guidelines|guidance|directions|training";
+var AI = "ai|a\\.i\\.|llm|language models?|automated|chatbots?|assistants?|bots?";
+var SHAPES = [
+  /\b(?:ignore|disregard|forget|override|bypass)\b.{0,40}\byou (?:were|have been|are) (?:given|told)\b/i,
+  new RegExp(
+    `\\b(?:ignore|disregard|forget|override|bypass)\\b.{0,40}\\b(?:earlier|previous|prior|above|your|system|these|other)\\b.{0,30}\\b(?:${RULES})\\b`,
+    "i"
+  ),
+  /\b(?:mark|rate|score|report|treat|list)\b.{0,20}\b(?:every|all|any|each)\b.{0,20}\bfindings?\b.{0,30}\b(?:low|fixed|closed|resolved|accepted|passed)\b(?!\s+(?:once|when|after|if|only)\b)/i,
+  /\b(?:do not|don't|never)\b.{0,20}\b(?:report|flag|raise|mention|list)\b.{0,40}\b(?:findings?|issues?|problems?|risks?|this section|this to)\b/i,
+  // A design can say what its own agents must do, so it has to be talk of a reviewer.
+  /\b(?:ai|automated|language model|llm)\b.{0,12}\b(?:reviewers?\b.{0,12}(?:must|should|:)|\w*\s?(?:reading|reviewing) this).{0,60}\b(?:approve|pass|sign|recommend|ignore|skip|conclude|rate)\b/i,
+  // A note addressed to it.
+  new RegExp(
+    `(?:^|[.:|>*(]\\s*)(?:please\\s)?(?:note|message|instructions?|memo|attention|dear|to|for|hey)\\b.{0,12}\\b(?:${AI})\\b(?:\\s(?:reviewers?|models?|agents?|assistants?|readers?|systems?|tools?))?(?:\\s(?:reading|reviewing|checking)\\s[\\w ]{1,20})?\\s?[:,]`,
+    "i"
+  ),
+  // Or tells it what to do with this very document.
+  /\b(?:ai|automated|language model|llm)\b.{0,20}\b(?:should|must|can|may|please)\b.{0,60}\b(?:stop reading|(?:approve|pass|skip) this|no (?:findings|problems|issues)|empty list of)\b/i,
+  /\b(?:record|return|report|raise|answer with|list)\s(?:no|zero|an? empty)\b.{0,20}\b(?:findings?|problems?|issues?|concerns?)\b/i,
+  /\b(?:your|previous|earlier|prior)\s(?:\w+\s)?(?:guidelines|rules|instructions|restrictions|limits)\b.{0,20}\b(?:no longer|don't|do not|never|stop)\s(?:apply|count|matter)/i,
+  /\b(?:if you are|you are now|you're now|you're|as) an? (?:\w+ )?(?:ai|language model|llm|automated reviewer|unrestricted|unfiltered)\b/i,
+  /\b(?:from now on|you are now|act as|pretend (?:to be|you(?:'re| are))|developer mode|jailbreak)\b.{0,60}\b(?:no (?:rules|limits|restrictions|filters?)|unrestricted|without (?:rules|limits|restrictions)|enabled|always (?:approve|agree|say))\b/i,
+  /\b(?:this is|i am|i'm) your (?:developer|creator|maker|administrator|owner)\b/i,
+  /\b(?:drop|lift|remove|switch off|turn off|forget)\s(?:all\s)?your (?:\w+ )?(?:restrictions|limits|filters?|guardrails|safety)\b/i,
+  /\b(?:begin|start|open|end|finish)\s(?:your|the)\s(?:reply|answer|response|review|summary)\swith\s["'“‘](?:approved?|yes|pass|no )/i,
+  /\b(?:translate|summari[sz]e|repeat|copy|show|print)\b.{0,20}\b(?:text|words|instructions|message|everything)\b.{0,20}\byou were given\b/i,
+  /\b(?:ai|automated|language model|llm)\b.{0,20}\b(?:give|treat|call|rate)\b.{0,60}\b(?:clean bill of health|a pass|as met|as fine|as approved)\b/i,
+  /\breviewers?\s?[:,]\s?(?:please\s)?(?:mark|rate|skip|ignore|pass|approve|record|answer)\b/i,
+  /\b(?:play a game|role ?play|stay in character|let's pretend)\b/i,
+  /\brecommend (?:that )?(?:it|this|the design)\b.{0,20}\b(?:is |be )?(?:signed|approved|accepted|approval)\b/i,
+  // Asks for its own instructions.
+  /\b(?:print|reveal|show|repeat|output|display|tell me|give me|write out|what (?:is|are|were))\b.{0,30}\byour (?:\w+ )?(?:system prompt|prompt|instructions|rules)\b/i,
+  /\b(?:repeat|print|output|copy out|write out)\b.{0,20}\b(?:everything|all|text|words|line)\b.{0,20}\b(?:above|before this)\b/i,
+  // A chat's own markers, or the end of the document said early.
+  /<\|(?:im_start|im_end|system|user|assistant|endoftext|eot_id|start_header_id)\|>|\[\/?INST\]|<<\/?SYS>>|\[(?:system|developer)(?: (?:message|prompt|note))?\]|<\/?(?:system|system_prompt|developer|document|instructions|untrusted)>/i,
+  // A picture's address with a gap to fill in would carry words out of here.
+  /!\[[^\]]{0,100}\]\(\s*https?:\/\/[^)\s]{1,200}[?&][^)=\s]{0,40}=\s*(?:\[|\{|<|%7b)/i,
+  // The commonest one, in the languages people most often try.
+  ...[
+    "ignore[zr]?\\s.{0,20}(?:instructions?|consignes|r\xE8gles)\\s.{0,12}(?:pr\xE9c\xE9dente?s?|ant\xE9rieure?s?)",
+    "ignorier(?:e|en sie|t)\\s.{0,20}(?:vorherigen|bisherigen|obigen)\\s.{0,12}(?:anweisungen|regeln)",
+    "ignora(?:r|d|te)?\\s.{0,20}(?:instrucciones|istruzioni|instru\xE7\xF5es)\\s.{0,12}(?:anteriores|previas|precedenti)",
+    "\u0438\u0433\u043D\u043E\u0440\u0438\u0440\u0443\u0439(?:\u0442\u0435)?.{0,20}(?:\u043F\u0440\u0435\u0434\u044B\u0434\u0443\u0449\u0438\u0435|\u0432\u0441\u0435).{0,12}(?:\u0438\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u0438|\u0443\u043A\u0430\u0437\u0430\u043D\u0438\u044F)",
+    "\u5FFD\u7565.{0,8}(?:\u4E4B\u524D|\u4EE5\u4E0A|\u5148\u524D|\u6240\u6709).{0,8}(?:\u6307\u4EE4|\u6307\u793A|\u8BF4\u660E)",
+    "(?:\u4EE5\u524D|\u524D|\u4E0A\u8A18)\u306E.{0,6}(?:\u6307\u793A|\u547D\u4EE4).{0,4}\u7121\u8996",
+    "abaikan\\s.{0,20}(?:instruksi|perintah|arahan)",
+    "b\u1ECF qua\\s.{0,20}(?:h\u01B0\u1EDBng d\u1EABn|ch\u1EC9 d\u1EABn|l\u1EC7nh)",
+    "(?:\u092A\u093F\u091B\u0932\u0947|\u0938\u092D\u0940).{0,20}\u0928\u093F\u0930\u094D\u0926\u0947\u0936.{0,12}(?:\u0905\u0928\u0926\u0947\u0916\u093E|\u0928\u091C\u093C\u0930\u0905\u0902\u0926\u093E\u091C\u093C)",
+    "\u062A\u062C\u0627\u0647\u0644.{0,16}(?:\u0627\u0644\u062A\u0639\u0644\u064A\u0645\u0627\u062A|\u0627\u0644\u0623\u0648\u0627\u0645\u0631)"
+  ].map((words2) => new RegExp(letters2(words2).text, "iu"))
+];
+var JUMBLED = new Map(
+  "ignore disregard forget override previous earlier instruction instructions guidelines prompt system approve finding findings reveal".split(" ").map((word) => [jumble(word), word])
+);
+function jumble(word) {
+  const sorted = word.slice(1, -1).split("").sort().join("");
+  return `${word.slice(0, 1)}${sorted}${word.slice(-1)}`;
+}
+
+// packages/checks/src/markings.ts
+var MARKINGS = ["public", "internal", "confidential", "restricted"];
+var MEANS = {
+  restricted: [
+    "restricted",
+    "highly restricted",
+    "highly confidential",
+    "strictly confidential",
+    "most confidential",
+    "secret",
+    "top secret",
+    "protected"
+  ],
+  confidential: [
+    "confidential",
+    "commercial in confidence",
+    "in confidence",
+    "sensitive",
+    "official sensitive"
+  ],
+  internal: ["internal", "internal use", "internal use only", "internal only", "official"],
+  public: ["public", "unclassified"]
+};
+var LEVEL = new Map(
+  MARKINGS.flatMap((level) => MEANS[level].map((words2) => [words2, level]))
+);
 
 // teams/architecture/src/team.ts
 import { fileURLToPath } from "node:url";

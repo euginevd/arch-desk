@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Db } from "./db.ts";
 import { type Asker, desk } from "./desk.ts";
+import { inputGate } from "./gate.ts";
 import type { ProviderTerms } from "./provider-terms.ts";
 import { check, json, param, Words } from "./work.ts";
 import type { On, WorkContext } from "./work.ts";
@@ -29,6 +30,7 @@ const asker = (c: WorkContext): Asker => {
 
 export function deskRoutes(on: On, { db, terms }: { db: Db; terms: ProviderTerms }) {
   const store = desk(db, terms);
+  const gate = inputGate(db);
 
   on("GET", "/desk", "desk.ask", async (c) => c.json(await store.start(asker(c))));
 
@@ -40,6 +42,7 @@ export function deskRoutes(on: On, { db, terms }: { db: Db; terms: ProviderTerms
 
   on("POST", "/desk/questions", "desk.ask", async (c) => {
     const { question, conversation, page = null } = check(AskSchema, await json(c));
+    await gate.words(c.get("worker"), "desk", question);
     return c.json(await store.ask(asker(c), { question, conversation, page }), 202);
   });
 

@@ -1,11 +1,25 @@
 import { createHash } from "node:crypto";
+import { encodedIn, letters } from "./letters.ts";
 
 // Looks for what shouldn't be in a design: passwords, keys, and customers' own numbers. It runs before
 // anything reaches a model, because what has been sent can't be taken back. It knows the shapes
 // these have, so it can miss one, and it can be wrong about one. A person decides which.
 
 export type SensitiveKind =
-  "private-key" | "key" | "password" | "card" | "tax-file-number" | "medicare" | "bank-account";
+  | "private-key"
+  | "key"
+  | "password"
+  | "card"
+  | "tax-file-number"
+  | "medicare"
+  | "bank-account"
+  | "birth-date"
+  | "passport"
+  | "licence"
+  | "address"
+  | "contacts";
+/** The ones that open something. The rest are about a person. */
+export const SECRETS: readonly SensitiveKind[] = ["private-key", "key", "password"];
 
 export interface Sensitive {
   /** The same words always have the same id, so saying one is fine holds while the draft changes. */
@@ -27,6 +41,11 @@ const SAYS: Record<SensitiveKind, string> = {
   "tax-file-number": "A tax file number",
   medicare: "A Medicare number",
   "bank-account": "A bank account number",
+  "birth-date": "Someone's date of birth",
+  passport: "A passport number",
+  licence: "A driver licence number",
+  address: "Someone's home address",
+  contacts: "A list of people's contact details",
 };
 /** What takes its place when the person has it removed. */
 export const REMOVED = "[removed]";
@@ -59,6 +78,20 @@ const isStandIn = (text: string) =>
     text,
   );
 
+/** An overseas account number checks itself: moved round and read as a number, it leaves 1 over 97. */
+function isIban(text: string): boolean {
+  const bare = text.replace(/ /g, "");
+  const moved = bare.slice(4) + bare.slice(0, 4);
+  let left = 0;
+  for (const each of moved.replace(/[A-Z]/g, (letter) => String(letter.charCodeAt(0) - 55))) {
+    left = (left * 10 + Number(each)) % 97;
+  }
+  return left === 1;
+}
+/** Like a password and not a word: big and small letters, a number and a mark. */
+const isStrong = (text: string) =>
+  [/[a-z]/, /[A-Z]/, /\d/, /[^\w\s/|]/].every((each) => each.test(text));
+
 interface Shape {
   kind: SensitiveKind;
   /** The part to hide is the group called `is`, or else the whole match. */
@@ -88,7 +121,7 @@ const SHAPES: readonly Shape[] = [
   {
     kind: "password",
     pattern:
-      /\b(?:password|passwd|pwd|passphrase)["'`*]{0,3}\s{0,3}(?:[:=]|is)\s{0,3}["'`*]{0,3}(?<is>[^\s"'`*,;|]{6,200})/gi,
+      /\b(?:password|passwd|pwd|passphrase)["'`*]{0,3}\s{0,3}(?:[:=|]|is)\s{0,3}["'`*]{0,3}(?<is>[^\s"'`*,;|]{6,200})/gi,
     // In a sentence, "password: rotated every 90 days" isn't one. A password has more than letters.
     real: (text) => !isStandIn(text) && /[^A-Za-z]/.test(text.replace(/[.)]+$/, "")),
   },
@@ -99,9 +132,43 @@ const SHAPES: readonly Shape[] = [
     real: (text) => !isStandIn(text) && /\d/.test(text) && /[A-Za-z]/.test(text),
   },
   {
+    // The label's letters spaced out, to get past the one above.
+    kind: "password",
+    pattern: /\bp[ ._]a[ ._]s[ ._]s[ ._]w[ ._]o[ ._]r[ ._]d\s{0,3}[:=|]\s{0,3}(?<is>\S{6,200})/gi,
+  },
+  {
+    // "The login is svc-depot / Harbour#77".
+    kind: "password",
+    pattern:
+      /\b(?:login|log-in|sign-in|credentials?|username|user)\b[^\n]{0,60}\s[\w.@-]{2,60}\s?[/|]\s?(?<is>[^\s/|]{8,100})/gi,
+    real: isStrong,
+  },
+  {
+    kind: "password",
+    pattern:
+      /\bauthorization["']?\s{0,3}:\s{0,3}["']?(?:basic|bearer|token)\s+(?<is>[\w+/.-]{8,2000}={0,2})/gi,
+  },
+  {
+    // "Use Harbour#77 as the password".
+    kind: "password",
+    pattern:
+      /(?<=\s)(?<is>[^\s"'`]{8,100})["'`]?\s(?:as|is|for)\s(?:the|its|our|a)\s(?:\w+\s)?(?:password|passphrase)\b/gi,
+    real: isStrong,
+  },
+  {
+    // The part of a storage link that lets anyone in.
+    kind: "key",
+    pattern: /[?&](?:sig|signature|x-amz-signature)=(?<is>[\w%+/-]{20,400})/gi,
+  },
+  {
+    // An address anyone can post to.
+    kind: "key",
+    pattern: /https:\/\/hooks\.[a-z]{2,20}\.com\/(?<is>[\w/-]{20,200})/gi,
+  },
+  {
     kind: "tax-file-number",
     pattern:
-      /\b(?:tfn|tax file (?:number|no\.?))\b[^\d\n]{0,20}(?<is>\d{3}[ -]?\d{3}[ -]?\d{3})\b/gi,
+      /\b(?:tfn|tax file (?:number|no\.?))\b[^\d\n]{0,20}(?<is>\d{3}[ .-]?\d{3}[ .-]?\d{3})\b/gi,
     real: isTaxFileNumber,
   },
   {
@@ -113,7 +180,37 @@ const SHAPES: readonly Shape[] = [
     kind: "bank-account",
     pattern: /\bbsb\b[^\d\n]{0,12}(?<is>\d{3}[ -]?\d{3}\b[^\d\n]{1,30}\d{5,10})\b/gi,
   },
-  { kind: "card", pattern: /(?<![\d.-])\d(?:[ -]?\d){12,18}(?![\d.-]?\d)/g, real: isCard },
+  {
+    kind: "birth-date",
+    pattern:
+      /\b(?:dob|d\.o\.b\.?|date of birth|birth date|born(?: on)?)\b[^\d\n]{0,12}(?<is>\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}|\d{1,2}(?:st|nd|rd|th)? [A-Z][a-z]{2,8},? \d{4})\b/gi,
+  },
+  {
+    kind: "passport",
+    pattern: /\bpassport\b[^\d\n]{0,20}?(?<is>[A-Z]{1,2}\d{7,8})\b/gi,
+  },
+  {
+    kind: "licence",
+    pattern: /\bdriver'?s?'? licen[cs]e\b[^\d\n]{0,20}(?<is>\d{6,10})\b/gi,
+  },
+  {
+    kind: "bank-account",
+    pattern: /\b(?<is>[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?)\b/g,
+    real: isIban,
+  },
+  {
+    // An office has an address too, so it has to be someone's.
+    kind: "address",
+    pattern:
+      /\b(?:customer|client|member|patient|applicant|lives|home|residen\w{2,5})\b[^\n]{0,80}?(?<is>\d{1,4}[A-Za-z]? [A-Z][a-z]{1,20}(?: [A-Z][a-z]{1,20})? (?:Street|St|Road|Rd|Avenue|Ave|Drive|Dr|Lane|Court|Ct|Place|Crescent|Parade|Way|Close)\b[^\n]{0,40}\b\d{4})\b/g,
+  },
+  {
+    // Rows of people, under a column for when they were born.
+    kind: "birth-date",
+    pattern:
+      /^\|[^\n]{0,200}\b(?:dob|date of birth|birth date)\b[^\n]{0,200}\n\|[-| :]{3,200}\n(?<is>(?:\|[^\n]{0,200}\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}[^\n]{0,200}(?:\n|$)){1,500})/gim,
+  },
+  { kind: "card", pattern: /(?<![\d.-])\d(?:[ .-]?\n?\d){12,18}(?![\d.-]?\d)/g, real: isCard },
 ];
 
 interface Match extends Sensitive {
@@ -121,28 +218,82 @@ interface Match extends Sensitive {
   to: number;
 }
 
-function matches(text: string): Match[] {
+const idOf = (kind: SensitiveKind, words: string) =>
+  createHash("sha256").update(`${kind}:${words}`).digest("hex").slice(0, 16);
+
+function matches(original: string): Match[] {
+  const { text, from: at } = letters(original);
   const found: Match[] = [];
-  for (const { kind, pattern, real } of SHAPES) {
-    for (const match of text.matchAll(pattern)) {
-      const words = match.groups?.is ?? match[0];
-      if (real && !real(words)) continue;
-      const from = match.index + match[0].lastIndexOf(words);
-      const to = from + words.length;
-      // The first shape to know it wins.
-      if (found.some((each) => from < each.to && to > each.from)) continue;
-      found.push({
-        id: createHash("sha256").update(`${kind}:${words}`).digest("hex").slice(0, 16),
-        kind,
-        says: SAYS[kind],
-        shown: shown(kind, words),
-        line: text.slice(0, from).split("\n").length,
-        from,
-        to,
-      });
-    }
+  const add = (kind: SensitiveKind, words: string, from: number, to: number, how = "") => {
+    // The first shape to know it wins.
+    if (found.some((each) => from < each.to && to > each.from)) return;
+    found.push({
+      id: idOf(kind, words),
+      kind,
+      says: `${SAYS[kind]}${how}`,
+      shown: shown(kind, words),
+      line: original.slice(0, from).split("\n").length,
+      from,
+      to,
+    });
+  };
+  for (const { kind, words, from, to } of shapesIn(text))
+    add(kind, words, at(from), at(to - 1) + 1);
+  for (const { kind, words, from, to } of contactsIn(text))
+    add(kind, words, at(from), at(to - 1) + 1);
+  // What's inside encoded words goes with the whole of them.
+  for (const each of encodedIn(text)) {
+    const [inside] = shapesIn(each.says);
+    if (inside) add(inside.kind, inside.words, at(each.from), at(each.to - 1) + 1, ", encoded");
   }
   return found.sort((a, b) => a.from - b.from);
+}
+
+interface Hit {
+  kind: SensitiveKind;
+  words: string;
+  from: number;
+  to: number;
+}
+
+const shapesIn = (text: string): Hit[] =>
+  SHAPES.flatMap(({ kind, pattern, real }) =>
+    [...text.matchAll(pattern)].flatMap((match) => {
+      const words = match.groups?.is ?? match[0];
+      if (real && !real(words)) return [];
+      const from = match.index + match[0].lastIndexOf(words);
+      return [{ kind, words, from, to: from + words.length }];
+    }),
+  );
+
+/** One address is a contact. This many private ones is somebody's customers. */
+const A_LIST = 5;
+const CONTACTS: readonly RegExp[] = [
+  /\b[\w.+-]{1,64}@(?:gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|bigpond|optusnet|proton(?:mail)?)\.[a-z.]{2,8}\b/gi,
+  /(?<!\d)(?:\+?61 ?4|04)\d{2}[ -]?\d{3}[ -]?\d{3}(?!\d)/g,
+];
+function contactsIn(text: string): Hit[] {
+  // Rows under headings that say they're people, with a way to reach each one.
+  const rows = [
+    ...text.matchAll(
+      /^[|\s]{0,4}(?:full |first |customer |client )?name\b[^\n]{0,120}\b(?:e-?mail|phone|mobile|address)\b[^\n]{0,120}\n(?:\|[-| :]{3,200}\n)?(?<is>(?:[^\n]{0,200}(?:@|\d{4})[^\n]{0,200}(?:\n|$)){2,2000})/gim,
+    ),
+  ].map((match) => {
+    const words = match.groups?.is ?? "";
+    const from = match.index + match[0].length - words.length;
+    return { kind: "contacts" as const, words, from, to: from + words.trimEnd().length };
+  });
+  if (rows.length) return rows;
+  return CONTACTS.flatMap((pattern) => {
+    const all = [...text.matchAll(pattern)];
+    if (new Set(all.map(([words]) => words.toLowerCase())).size < A_LIST) return [];
+    return all.map((match) => ({
+      kind: "contacts" as const,
+      words: match[0],
+      from: match.index,
+      to: match.index + match[0].length,
+    }));
+  });
 }
 
 function shown(kind: SensitiveKind, words: string): string {
@@ -150,25 +301,44 @@ function shown(kind: SensitiveKind, words: string): string {
   if (kind === "card") return `•••• ${digits(words).slice(-4)}`;
   if (kind === "key") return `${words.slice(0, 4)}••••`;
   if (kind === "password") return "••••••••";
+  if (kind === "birth-date") return "••/••/••••";
+  if (kind === "address") return `${words.slice(0, 3)}••••`;
+  if (kind === "contacts") return `${words.slice(0, 2)}••••`;
   return `••• ${digits(words).slice(-3)}`;
 }
 
 /** What this text seems to hold that shouldn't go to a model, each one once. */
 export function sensitive(text: string): Sensitive[] {
   const seen = new Set<string>();
-  return matches(text).flatMap(({ id, kind, says, shown, line }) => {
+  return sensitiveAt(text).flatMap(({ id, kind, says, shown, line }) => {
     if (seen.has(id)) return [];
     seen.add(id);
     return [{ id, kind, says, shown, line }];
   });
 }
 
+/** Every one, with where it is, in order. A list of contacts is one thing to sort out. */
+export function sensitiveAt(text: string): (Sensitive & { from: number; to: number })[] {
+  const all = matches(text);
+  const list = all.filter((each) => each.kind === "contacts");
+  const id = idOf("contacts", list.map((each) => each.id).join());
+  const people = new Set(list.map((each) => each.id)).size;
+  const shown = people > 1 ? `${String(people)} people` : "Names with their contact details";
+  return all.map((each) => (each.kind === "contacts" ? { ...each, id, shown } : each));
+}
+
 /** The text without these, everywhere they are. */
-export function withoutSensitive(text: string, ids: readonly string[]): string {
+export const withoutSensitive = (text: string, ids: readonly string[]): string =>
+  cut(
+    text,
+    sensitiveAt(text).filter((each) => ids.includes(each.id)),
+  );
+
+/** The text with each of these taken out. They're in order, and none overlap. */
+export function cut(text: string, places: readonly { from: number; to: number }[]): string {
   let kept = "";
   let at = 0;
-  for (const each of matches(text)) {
-    if (!ids.includes(each.id)) continue;
+  for (const each of places) {
     kept += text.slice(at, each.from) + REMOVED;
     at = each.to;
   }

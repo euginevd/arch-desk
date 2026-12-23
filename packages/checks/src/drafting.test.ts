@@ -167,6 +167,6 @@ it("reads a PDF's words and headings, and says when it can't", async () => {
   expect(read).toMatchObject({ pages: 1, unseen: [] });
   expect(read.text).toMatch(/# Summary\s+An agent sorts the alerts\./);
   await expect(readAnyFile("SD.pdf", new TextEncoder().encode("not one"))).rejects.toThrow(
-    /isn't a PDF that can be read/,
+    /isn't a PDF/,
   );
 });

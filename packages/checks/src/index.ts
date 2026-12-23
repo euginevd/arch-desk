@@ -8,4 +8,8 @@ export * from "./outline.ts";
 export * from "./sensitive.ts";
 export * from "./steering.ts";
 export * from "./pdf.ts";
+export * from "./gate.ts";
+export * from "./markings.ts";
+export { checkFile } from "./file-safety.ts";
+export * from "./gate-score.ts";
 export * from "./place.ts";

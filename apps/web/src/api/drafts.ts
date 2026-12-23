@@ -60,7 +60,8 @@ const FoundSchema = z.object({
   says: z.string(),
   /** Enough of it to find, and no more. */
   shown: z.string(),
-  line: z.number(),
+  /** Null when it doesn't show in the document. */
+  line: z.number().nullable(),
 });
 export type Found = z.infer<typeof FoundSchema>;
 

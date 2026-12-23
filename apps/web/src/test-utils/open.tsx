@@ -59,6 +59,7 @@ export function openApp(me: Me, fakes: Fakes = {}) {
   const api = {
     testing: { board: loading, page: loading },
     models: {},
+    gate: { get: loading, markings: loading },
     home: { get: loading },
     messages: { list: loading },
     templates: { list: loading },

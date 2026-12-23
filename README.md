@@ -11,7 +11,7 @@ Agents check a design the way an architecture team would and draft the decision.
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
 [![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](teams/assurance)<br>
-[![Tests](https://img.shields.io/badge/tests-1395%20passing-2EA44F)](#engineering-assurance)
+[![Tests](https://img.shields.io/badge/tests-1434%20passing-2EA44F)](#engineering-assurance)
 [![End to end](https://img.shields.io/badge/end%20to%20end-every%20pull%20request-0B6B74)](.github/workflows/ci.yml)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
@@ -200,6 +200,7 @@ The last column says which controls are tested in code today, and which are plan
 | Bounded autonomy | The engine sets every step. An agent can't choose what runs next | Tested |
 | Least privilege | Each agent gets only its own tools. A repository token is read only, for one repository | Tested |
 | Untrusted input | Text from a target or a repository reaches the model marked as data | Tested, with <!-- count:safety -->6<!-- /count --> safety tests |
+| First gate | Code checks everything typed or uploaded before a model reads it. New wording can still get past | Tested, against 144 attacks and 60 ordinary documents |
 | Checked answers | Code checks the shape of every answer, and that every test, threat and control it names exists | Tested |
 | Human oversight | The architect accepts the test plan, confirms findings and signs on a sign-in from the last 10 minutes | Tested |
 | Runtime containment | Step, token and time limits, and a stop button | Tested |
@@ -273,7 +274,7 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1395<!-- /count --> tests pass on every change: <!-- count:engine -->482<!-- /count --> in the engine and the teams, <!-- count:api -->390<!-- /count --> in the API and <!-- count:web -->493<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1434<!-- /count --> tests pass on every change: <!-- count:engine -->509<!-- /count --> in the engine and the teams, <!-- count:api -->399<!-- /count --> in the API and <!-- count:web -->496<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request. It says nothing about how good a real model is |
 | Accuracy scores | The five architects find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). The designs are few |
 | Ask the desk's scores | It answers with the right source, says when it doesn't know, and keeps back what the person can't open | Every mark met on 23 December 2026 with Claude Haiku 5.5: 26 questions, each asked twice |
@@ -338,6 +339,8 @@ To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add
 | `npm run test:review -- --endpoint http://127.0.0.1:8790` | Two reviews, checking that the gap is found. Needs a key |
 | `npm run evals:score` | Scores the architects on the test designs. `-- --final` adds the held-back ones and records the score. Needs a key |
 | `npm run evals:gate` | Checks that every agent version has a score that passes |
+| `npm run red-team` | Attacks the first gate, and writes the score the Security page shows. Costs nothing |
+| `npm run red-team:model` | Lists the attacks for a real model. `--spend` runs them, and needs a key |
 | `npm run evals:assistant` | Scores Ask the desk on questions with known answers. Needs a key |
 | `npm run skills:build` | Builds the three skills from the same agents |
 | `npm run e2e:docker` | The full run twice with the real model, against health-assist in Docker. Needs a key and a health-assist checkout beside this one |

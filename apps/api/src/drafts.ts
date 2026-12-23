@@ -8,17 +8,19 @@ import {
   NOT_KNOWN,
   OUTLINE,
   type SectionId,
-  type Sensitive,
-  sensitive,
+  gate as stopsIn,
+  type Marking,
+  type Stop,
   type Steering,
   steering,
-  withoutSensitive,
+  withoutStops,
   withSections,
 } from "@arch-desk/checks";
 import { z } from "zod";
 import { budgetOf } from "./budget.ts";
 import type { Db } from "./db.ts";
 import { DesignRefused, type Submission } from "./designs.ts";
+import { inputGate } from "./gate.ts";
 import { feedback } from "./feedback.ts";
 import { engineStatus, enqueue } from "./jobs.ts";
 import { ASKS_NOTHING, type ProviderTerms } from "./provider-terms.ts";
@@ -59,6 +61,8 @@ export interface DraftRow {
   files: Submission["files"];
   pictures: boolean;
   unseen: string[];
+  buried: string[];
+  marking: Marking | null;
   sections: Partial<Record<SectionId, Written>>;
   cleared: string[];
   items: Partial<Record<string, ItemState>>;
@@ -95,7 +99,7 @@ export interface DraftView {
   /** Who on the team can be asked. */
   people: { id: string; name: string }[];
   /** What has to be sorted out before anything goes to the AI. */
-  found: Sensitive[];
+  found: Stop[];
   /** The last thing Desk was asked, and what it said. */
   turns: {
     id: string;
@@ -147,7 +151,9 @@ export const wholeText = (draft: Pick<DraftRow, "body" | "sections">, only?: "ok
   return Object.keys(added).length || draft.body ? withSections(draft.body, added).trim() : "";
 };
 const foundIn = (draft: DraftRow) =>
-  sensitive(wholeText(draft)).filter((each) => !draft.cleared.includes(each.id));
+  stopsIn(wholeText(draft), draft.unseen, draft.buried).filter(
+    (each) => !draft.cleared.includes(each.id),
+  );
 
 /** What Desk asks about each section when nothing else is more useful. */
 const QUESTIONS: Record<SectionId, string> = {
@@ -201,11 +207,14 @@ export interface Started {
   files: Submission["files"];
   pictures: boolean;
   unseen: string[];
+  buried: string[];
+  marking: Marking | null;
 }
-export const startedFrom = (read: readonly DesignFile[]): Omit<Started, "files"> => ({
+export const startedFrom = (read: readonly DesignFile[]): Omit<Started, "files" | "marking"> => ({
   body: joined(read),
   pictures: read.some((each) => each.pictures),
   unseen: read.flatMap((each) => each.unseen ?? []),
+  buried: read.flatMap((each) => each.buried ?? []),
 });
 
 const isId = (id: string) => z.uuid().safeParse(id).success;
@@ -223,6 +232,7 @@ export interface Asked {
 
 export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING) {
   const resolve = resolving(db);
+  const gate = inputGate(db);
 
   /** The person's own draft, held until the transaction ends. */
   async function own(tx: Db, who: Worker, id: string, hold = false): Promise<DraftRow> {
@@ -452,8 +462,10 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
         }
         const { rows } = await tx.query<{ id: string }>(
           `INSERT INTO solution_drafts
-             (org_id, person_id, team_id, design_id, name, ai_system, body, files, pictures, unseen)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10::jsonb) RETURNING id`,
+             (org_id, person_id, team_id, design_id, name, ai_system, body, files, pictures, unseen, buried,
+              marking)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10::jsonb, $11::jsonb, $12)
+           RETURNING id`,
           [
             who.orgId,
             who.id,
@@ -465,10 +477,20 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
             JSON.stringify(from.files),
             from.pictures,
             secretJson(from.unseen),
+            secretJson(from.buried),
+            from.marking,
           ],
         );
         const id = rows[0]?.id;
         if (!id) throw new Error("The draft wasn't saved");
+        // The person sorts these out in the draft. Until they do, no model reads it.
+        await gate.record(
+          who,
+          "upload",
+          stopsIn(from.body, from.unseen, from.buried),
+          "stopped",
+          tx,
+        );
         return id;
       });
     },
@@ -545,27 +567,35 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
             [id, about.map((each) => each.id)],
           );
           await audit(tx, who, "draft.false-alarm", at);
+          await gate.record(who, "draft", about, "kept", tx);
           return;
         }
         const gone = about.map((each) => each.id);
-        const cut = (text: string) => withoutSensitive(text, gone);
+        const { unseen, buried } = draft;
+        const cut = (text: string) => withoutStops(text, gone, unseen, buried);
+        const isGone = (each: string) =>
+          stopsIn("", [each], buried.includes(each) ? [each] : []).some((one) =>
+            gone.includes(one.id),
+          );
         const sections: DraftRow["sections"] = Object.fromEntries(
           Object.entries(draft.sections).map(([key, each]) => [
             key,
             { ...each, text: cut(each.text), from: each.from && cut(each.from) },
           ]),
         );
-        const inFiles = sensitive(draft.body).some((each) => gone.includes(each.id));
+        const inFiles = stopsIn(draft.body, unseen, buried).some((each) => gone.includes(each.id));
         // The picture was in a file that's no longer kept.
         if (inFiles && draft.sections.diagram?.text === PICTURE) delete sections.diagram;
         await saveSections(tx, id, sections);
         await tx.query(
-          "UPDATE solution_drafts SET body = $2, unseen = $3::jsonb, files = $4::jsonb WHERE id = $1",
+          `UPDATE solution_drafts SET body = $2, unseen = $3::jsonb, files = $4::jsonb,
+                  buried = $5::jsonb WHERE id = $1`,
           [
             id,
             secret(cut(draft.body)),
-            secretJson(draft.unseen.map(cut)),
+            secretJson(unseen.filter((each) => !isGone(each))),
             JSON.stringify(inFiles ? [] : draft.files),
+            secretJson(buried.filter((each) => !isGone(each))),
           ],
         );
         const { rows } = await tx.query<{ id: string; said: string }>(
@@ -579,6 +609,7 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
           ]);
         }
         await audit(tx, who, "draft.removed", at);
+        await gate.record(who, "draft", about, "removed", tx);
       }),
 
     /** Asks Desk to write one section, or every gap, from the document and what the person says. */
@@ -589,15 +620,10 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
     ): Promise<DraftView> {
       const open = await asking(who.orgId);
       if (!open.open) throw new DesignRefused("no-engine", open.says ?? NO_MODEL);
-      // Said here, before it's kept: it would go to the model as it is.
-      const [slip] = sensitive(input.said ?? "");
-      if (slip) {
-        throw new DesignRefused(
-          "wrong",
-          `${slip.says} (${slip.shown}) is in what you wrote. Take it out, and send it again.`,
-        );
-      }
       return change(who, id, async (tx, draft) => {
+        // An administrator may have lowered the limit since it was uploaded.
+        const marked = await gate.whyMarked(who.orgId, draft.marking, tx);
+        if (marked) throw new DesignRefused("wrong", marked);
         if (input.finding && !(await openItem(tx, who, draft, input.finding))) {
           throw new DesignRefused("missing", "No such finding.");
         }
@@ -782,7 +808,19 @@ export function drafts(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING
       }
       const items = await resolve.list(who, draft);
       const text = [wholeText(draft, "ok"), toConfirm(items)].filter(Boolean).join("\n\n");
-      return { draft, text, steering: steering(text, draft.unseen) };
+      const marked = await gate.whyMarked(who.orgId, draft.marking);
+      if (marked) throw new DesignRefused("wrong", marked);
+      // Once more on exactly what goes, notes and all.
+      const left = stopsIn(text, draft.unseen, draft.buried).find(
+        (each) => !draft.cleared.includes(each.id),
+      );
+      if (left) {
+        throw new DesignRefused(
+          "not-ready",
+          `${left.says} (${left.shown}) is still in there. Take it out first.`,
+        );
+      }
+      return { draft, text, steering: steering(text, draft.unseen, draft.buried) };
     },
 
     /** Says what was fixed, on the version it was found in, so the next review looks for it. */

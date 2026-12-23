@@ -34,7 +34,7 @@ Each role gets this:
 
 | Threat | What stops it | Today |
 | --- | --- | --- |
-| A design or a repo carries planted instructions | It reaches the model marked as data, and code checks every answer has the right shape and points at something real | Built |
+| A design or a repo carries planted instructions | The first gate stops the ones it knows. The rest reaches the model marked as data, and code checks every answer has the right shape and points at something real | Built |
 | An agent reaches something it shouldn't | The engine checks every tool call in code. The agent has no open internet, and calls only approved addresses | Built |
 | The wrong person signs | Roles, passkeys and an audit entry for every sign-off | Built. Single sign-on is built as code, and not tried on a real tenant yet |
 | The assistant does something the person didn't mean | It has only that person's access, and nothing is signed or sent until they confirm it | Built |
@@ -42,6 +42,8 @@ Each role gets this:
 | A design leaks through the AI model | The provider agrees not to keep designs or train on them | An administrator has to confirm the terms before a real design goes to the model. The agreement itself is between the organisation and the provider |
 | A secret leaks | Secrets are sealed when stored, and never put in a prompt or a log | Built |
 | A design is uploaded with a password or someone's details in it | Code looks for them first, and the AI gets nothing until they're taken out or called a false alarm, which goes in the audit log | Built. It finds common shapes, not everything |
+| A document goes to the AI that's marked too high for it | An administrator sets the highest marking allowed. Anything above it is turned away and not saved | Built. A document with no marking goes through |
+| An uploaded file does harm when it's opened | It's checked by what's in it, and refused if it could run or fetch something | Built. It isn't a virus scanner |
 | Someone floods it with reviews | A limit for each person and for the whole app | Built |
 | A release is tampered with | Container images are signed, and list what's inside them | Written, and it runs with the first publish |
 

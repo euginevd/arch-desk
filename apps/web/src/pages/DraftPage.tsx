@@ -552,7 +552,8 @@ function FoundCard({
             <span>
               <b>{each.says}</b>
               <small>
-                <code>{each.shown}</code>, line {each.line}
+                <code>{each.shown}</code>,{" "}
+                {each.line === null ? "hidden in the file" : `line ${String(each.line)}`}
               </small>
             </span>
             <Button
