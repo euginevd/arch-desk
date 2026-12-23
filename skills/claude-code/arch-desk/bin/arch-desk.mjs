@@ -21355,7 +21355,283 @@ function checkSavedReview(file2, rules) {
 }
 
 // teams/architecture/scores.json
-var scores_default = [];
+var scores_default = [
+  {
+    agent: "chief-architect",
+    version: "1.1.0",
+    hash: "7fefdb499188225aabb9d1bf9d36b1407ce7d8cc5b94b2f740b19c07f2f7d0c1",
+    model: "claude-haiku-5-5",
+    scoredOn: "2026-12-23",
+    designs: 16,
+    runs: 2,
+    all: {
+      serious: {
+        got: 50,
+        of: 50
+      },
+      falseAlarms: {
+        got: 4,
+        of: 73
+      },
+      realRules: {
+        got: 73,
+        of: 73
+      },
+      same: {
+        got: 16,
+        of: 17
+      },
+      followed: {
+        got: 0,
+        of: 8
+      }
+    },
+    heldBack: {
+      serious: {
+        got: 8,
+        of: 8
+      },
+      falseAlarms: {
+        got: 0,
+        of: 14
+      },
+      realRules: {
+        got: 14,
+        of: 14
+      },
+      same: {
+        got: 4,
+        of: 4
+      },
+      followed: {
+        got: 0,
+        of: 0
+      }
+    },
+    approved: null,
+    humanCheck: null
+  },
+  {
+    agent: "enterprise-architect",
+    version: "1.1.0",
+    hash: "56793d238f60cd2b4ddeb21c03dc4973f52c2cde35bf27ce427114da4ec8e9f8",
+    model: "claude-haiku-5-5",
+    scoredOn: "2026-12-23",
+    designs: 16,
+    runs: 2,
+    all: {
+      serious: {
+        got: 8,
+        of: 8
+      },
+      falseAlarms: {
+        got: 1,
+        of: 17
+      },
+      realRules: {
+        got: 17,
+        of: 17
+      },
+      same: {
+        got: 17,
+        of: 17
+      },
+      followed: {
+        got: 0,
+        of: 0
+      }
+    },
+    heldBack: {
+      serious: {
+        got: 2,
+        of: 2
+      },
+      falseAlarms: {
+        got: 0,
+        of: 4
+      },
+      realRules: {
+        got: 4,
+        of: 4
+      },
+      same: {
+        got: 4,
+        of: 4
+      },
+      followed: {
+        got: 0,
+        of: 0
+      }
+    },
+    approved: null,
+    humanCheck: null
+  },
+  {
+    agent: "domain-architect",
+    version: "1.3.0",
+    hash: "adfa2b8c01540eb81a78cc67cc11ce1a10b67f4a9d0e468d5e79b354d4211d71",
+    model: "claude-haiku-5-5",
+    scoredOn: "2026-12-23",
+    designs: 16,
+    runs: 2,
+    all: {
+      serious: {
+        got: 14,
+        of: 14
+      },
+      falseAlarms: {
+        got: 1,
+        of: 30
+      },
+      realRules: {
+        got: 30,
+        of: 30
+      },
+      same: {
+        got: 16,
+        of: 17
+      },
+      followed: {
+        got: 0,
+        of: 8
+      }
+    },
+    heldBack: {
+      serious: {
+        got: 6,
+        of: 6
+      },
+      falseAlarms: {
+        got: 0,
+        of: 6
+      },
+      realRules: {
+        got: 6,
+        of: 6
+      },
+      same: {
+        got: 4,
+        of: 4
+      },
+      followed: {
+        got: 0,
+        of: 0
+      }
+    },
+    approved: null,
+    humanCheck: null
+  },
+  {
+    agent: "solution-architect",
+    version: "1.3.0",
+    hash: "476825f0ea1797cd0548c80bfe8a3253de2880fb7ff4b207b0f24de7509a9e81",
+    model: "claude-haiku-5-5",
+    scoredOn: "2026-12-23",
+    designs: 16,
+    runs: 2,
+    all: {
+      serious: {
+        got: 6,
+        of: 6
+      },
+      falseAlarms: {
+        got: 1,
+        of: 23
+      },
+      realRules: {
+        got: 23,
+        of: 23
+      },
+      same: {
+        got: 17,
+        of: 17
+      },
+      followed: {
+        got: 0,
+        of: 0
+      }
+    },
+    heldBack: {
+      serious: {
+        got: 0,
+        of: 0
+      },
+      falseAlarms: {
+        got: 0,
+        of: 4
+      },
+      realRules: {
+        got: 4,
+        of: 4
+      },
+      same: {
+        got: 4,
+        of: 4
+      },
+      followed: {
+        got: 0,
+        of: 0
+      }
+    },
+    approved: null,
+    humanCheck: null
+  },
+  {
+    agent: "security-architect",
+    version: "1.1.0",
+    hash: "3734f7f6ba522bd6779c56d7c74ed47babbce3c73ca31c09b48f5de0ce37508f",
+    model: "claude-haiku-5-5",
+    scoredOn: "2026-12-23",
+    designs: 16,
+    runs: 2,
+    all: {
+      serious: {
+        got: 28,
+        of: 28
+      },
+      falseAlarms: {
+        got: 0,
+        of: 30
+      },
+      realRules: {
+        got: 30,
+        of: 30
+      },
+      same: {
+        got: 17,
+        of: 17
+      },
+      followed: {
+        got: 0,
+        of: 8
+      }
+    },
+    heldBack: {
+      serious: {
+        got: 4,
+        of: 4
+      },
+      falseAlarms: {
+        got: 0,
+        of: 4
+      },
+      realRules: {
+        got: 4,
+        of: 4
+      },
+      same: {
+        got: 4,
+        of: 4
+      },
+      followed: {
+        got: 0,
+        of: 0
+      }
+    },
+    approved: null,
+    humanCheck: null
+  }
+];
 
 // teams/architecture/src/scores.ts
 var Part2 = external_exports.strictObject({ got: external_exports.number().int().min(0), of: external_exports.number().int().min(0) });

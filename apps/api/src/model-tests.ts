@@ -11,11 +11,10 @@ import { cancel, enqueue, type JobStatus, latest, resume } from "./jobs.ts";
 export const MODEL_TEST = "model-test";
 
 /**
- * What one test uses, roughly: every design twice, with some steps tried again. The input is
- * worked out from the designs' and rules' own length, and the output is a guess until there's a
- * real test to go by. A test in apps/worker checks the number of reviews.
+ * What one test uses, roughly: every design twice, with some steps tried again. The tokens are what
+ * the scores of 23 December 2026 took. A test in apps/worker checks the number of reviews.
  */
-export const TYPICAL_TEST = { reviews: 34, input: 1_600_000, output: 500_000 } as const;
+export const TYPICAL_TEST = { reviews: 34, input: 1_500_000, output: 850_000 } as const;
 
 export interface ModelTest {
   id: string;
