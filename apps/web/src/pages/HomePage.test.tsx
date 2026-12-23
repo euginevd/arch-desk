@@ -100,7 +100,11 @@ describe("a named architect's Home", () => {
         ],
         goLive: [aRow("D-7", "Shop assistant", aStage("sign", "architect", "Sign it"))],
         stopped: [
-          aDesign({ id: "D-0008", stuck: { kind: "stopped", reason: "It failed twice." } }),
+          aDesign({
+            id: "D-0008",
+            review: { id: "R-0008", status: "stopped" },
+            stuck: { kind: "stopped", reason: "It failed twice." },
+          }),
         ],
       }),
     });
@@ -117,6 +121,15 @@ describe("a named architect's Home", () => {
     const row = screen.getByRole("row", { name: /It failed twice/ });
     expect(row).toHaveTextContent("Review interrupted");
     expect(row).not.toHaveTextContent(/severity|risk/i);
+  });
+
+  it("leaves out every card that has nothing to show", async () => {
+    open(ALEX, { namedArchitect: work() });
+    expect(await screen.findByText("Nothing needs your decision right now.")).toBeVisible();
+    expect(screen.getByText("No designs are awaiting your decision.")).toBeVisible();
+    for (const name of ["Review queue", "Upcoming governance deadlines", "Emerging patterns"]) {
+      expect(screen.queryByRole("heading", { name })).toBeNull();
+    }
   });
 
   it("asks a reviewer for a review, and tells the approver what one said", async () => {

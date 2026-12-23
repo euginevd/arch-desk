@@ -95,6 +95,10 @@ function Waiting({ work, signs }: { work: Work; signs: boolean }) {
   const [next, ...rest] = work.toSign;
   const queue = [...rest, ...work.stopped];
   const others = [...messageRows(work), ...goLiveRows(work)];
+  const dates = signs ? datesOf(work) : [];
+  // A card is only here while it has something to show.
+  const queues = queue.length > 0 || others.length > 0;
+  const beside = dates.length > 0 || work.pattern !== null;
   return (
     <>
       {next ? (
@@ -107,35 +111,42 @@ function Waiting({ work, signs }: { work: Work; signs: boolean }) {
           </div>
         </section>
       )}
-      <div className="desk-cols">
-        <section className="desk-card" aria-labelledby="queue">
-          <div className="desk-head">
-            <span className="tile-icon" aria-hidden="true">
-              <Layers size={20} strokeWidth={1.75} />
-            </span>
-            <div>
-              <h2 id="queue">Review queue</h2>
-              <p>
-                {!queue.length
-                  ? "Nothing else needs you"
-                  : `${count(queue.length, next ? "more design" : "design")} ${queue.length === 1 ? "needs" : "need"} you`}
-              </p>
-            </div>
-            <a href={href("designs")}>View all reviews</a>
-          </div>
-          {queue.length > 0 && <Queue designs={queue.slice(0, QUEUE)} signs={signs} />}
-          {others.length > 0 && (
-            <>
-              <h3>Also waiting on you</h3>
-              <Others rows={others.slice(0, OTHERS)} label="Also waiting on you" />
-            </>
+      {(queues || beside) && (
+        <div className={queues && beside ? "desk-cols" : "desk-cols desk-alone"}>
+          {queues && (
+            <section className="desk-card" aria-labelledby="queue">
+              <div className="desk-head">
+                <span className="tile-icon" aria-hidden="true">
+                  <Layers size={20} strokeWidth={1.75} />
+                </span>
+                <div>
+                  <h2 id="queue">{queue.length ? "Review queue" : "Also waiting on you"}</h2>
+                  {queue.length > 0 && (
+                    <p>
+                      {count(queue.length, next ? "more design" : "design")}{" "}
+                      {queue.length === 1 ? "needs" : "need"} you
+                    </p>
+                  )}
+                </div>
+                <a href={href("designs")}>View all reviews</a>
+              </div>
+              {queue.length > 0 && <Queue designs={queue.slice(0, QUEUE)} signs={signs} />}
+              {others.length > 0 && (
+                <>
+                  {queue.length > 0 && <h3>Also waiting on you</h3>}
+                  <Others rows={others.slice(0, OTHERS)} label="Also waiting on you" />
+                </>
+              )}
+            </section>
           )}
-        </section>
-        <div className="desk-side">
-          {signs && <Deadlines work={work} />}
-          {work.pattern && <Emerging pattern={work.pattern} />}
+          {beside && (
+            <div className="desk-side">
+              {dates.length > 0 && <Deadlines dates={dates} />}
+              {work.pattern && <Emerging pattern={work.pattern} />}
+            </div>
+          )}
         </div>
-      </div>
+      )}
     </>
   );
 }
@@ -412,9 +423,8 @@ const start = (words: string, most = 90) =>
   words.length <= most ? words : `${words.slice(0, most).replace(/\s+\S*$/, "")}…`;
 
 /** What still has to happen after a signature: approval conditions, and exceptions that end. */
-function Deadlines({ work: { conditions, exceptions } }: { work: Work }) {
-  const title = "Upcoming governance deadlines";
-  const dates = [
+const datesOf = ({ conditions, exceptions }: Work) =>
+  [
     ...conditions.map((each) => ({
       key: `${each.decisionId} ${String(each.n)}`,
       to: href("decisions", "conditions"),
@@ -434,6 +444,9 @@ function Deadlines({ work: { conditions, exceptions } }: { work: Work }) {
       design: each.designName,
     })),
   ].sort((a, b) => a.on.localeCompare(b.on));
+
+function Deadlines({ dates }: { dates: ReturnType<typeof datesOf> }) {
+  const title = "Upcoming governance deadlines";
   return (
     <section className="desk-card" aria-labelledby="deadlines">
       <div className="desk-head">
@@ -442,25 +455,21 @@ function Deadlines({ work: { conditions, exceptions } }: { work: Work }) {
           {dates.length > DATES ? `All ${String(dates.length)}` : "See all"}
         </a>
       </div>
-      {dates.length ? (
-        <ul className="desk-dates" aria-label={title}>
-          {dates.slice(0, DATES).map(({ key, to, on, late, kind, title: what, design }) => (
-            <li key={key}>
-              <a href={to}>
-                <DateTile on={on} late={late} />
-                <span className="desk-what">
-                  <b>{what}</b>
-                  <small>
-                    {kind} · {design}
-                  </small>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="desk-none">Approval conditions and exceptions show here with their dates.</p>
-      )}
+      <ul className="desk-dates" aria-label={title}>
+        {dates.slice(0, DATES).map(({ key, to, on, late, kind, title: what, design }) => (
+          <li key={key}>
+            <a href={to}>
+              <DateTile on={on} late={late} />
+              <span className="desk-what">
+                <b>{what}</b>
+                <small>
+                  {kind} · {design}
+                </small>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

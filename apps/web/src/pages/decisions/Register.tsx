@@ -153,73 +153,78 @@ export function Register({ api, me, filter, onFilter, version = 0 }: RegisterPro
     { key: "agent", label: "Agent version", any: "Any agent version", options: facts?.agents },
   ] as const;
   const picked = more.filter(({ key }) => filter[key]).length;
+  const narrowed = Object.values(filter).some(Boolean);
+  /** Nothing has been drafted or signed yet, so there's nothing to filter. */
+  const empty = facts?.counts.all === 0 && !narrowed;
   return (
     <section aria-labelledby="register">
       <div className="dec-head">
         <h2 id="register">Decision register</h2>
       </div>
-      <div className="register-filters">
-        <div className="register-tabs" role="group" aria-label="Record status">
-          {tabs.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              className="tab"
-              aria-pressed={(filter.status ?? "all") === tab}
-              onClick={() => {
-                pick({ status: tab === "all" ? undefined : tab });
-              }}
-            >
-              {tab === "all" ? "All" : STATUS[tab]}
-              {facts && <span className="register-count">{facts.counts[tab]}</span>}
-            </button>
-          ))}
-        </div>
-        <Pick
-          label="Outcome"
-          any="Any outcome"
-          options={signs ? OUTCOMES : OUTCOMES.filter(({ id }) => id !== "send-back")}
-          value={filter.outcome}
-          onChange={(outcome) => {
-            pick({ outcome });
-          }}
-        />
-        <Input
-          type="search"
-          aria-label="Search decisions"
-          placeholder="Search decisions"
-          maxLength={100}
-          value={words}
-          onChange={(event) => {
-            setWords(event.target.value);
-          }}
-        />
-        <Button
-          variant="secondary"
-          aria-expanded={narrowing}
-          onClick={() => {
-            setNarrowing(!narrowing);
-          }}
-        >
-          {picked ? `Filters, ${String(picked)} on` : "Filters"}
-        </Button>
-        {narrowing && (
-          <div className="register-picks">
-            {more.map(({ key, label, any, options }) => (
-              <Pick
-                key={key}
-                label={label}
-                any={any}
-                options={options ?? []}
-                value={filter[key]}
-                onChange={(id) => {
-                  pick({ [key]: id });
+      {!empty && (
+        <div className="register-filters">
+          <div className="register-tabs" role="group" aria-label="Record status">
+            {tabs.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                className="tab"
+                aria-pressed={(filter.status ?? "all") === tab}
+                onClick={() => {
+                  pick({ status: tab === "all" ? undefined : tab });
                 }}
-              />
+              >
+                {tab === "all" ? "All" : STATUS[tab]}
+                {facts && <span className="register-count">{facts.counts[tab]}</span>}
+              </button>
             ))}
           </div>
-        )}
-      </div>
+          <Pick
+            label="Outcome"
+            any="Any outcome"
+            options={signs ? OUTCOMES : OUTCOMES.filter(({ id }) => id !== "send-back")}
+            value={filter.outcome}
+            onChange={(outcome) => {
+              pick({ outcome });
+            }}
+          />
+          <Input
+            type="search"
+            aria-label="Search decisions"
+            placeholder="Search decisions"
+            maxLength={100}
+            value={words}
+            onChange={(event) => {
+              setWords(event.target.value);
+            }}
+          />
+          <Button
+            variant="secondary"
+            aria-expanded={narrowing}
+            onClick={() => {
+              setNarrowing(!narrowing);
+            }}
+          >
+            {picked ? `Filters, ${String(picked)} on` : "Filters"}
+          </Button>
+          {narrowing && (
+            <div className="register-picks">
+              {more.map(({ key, label, any, options }) => (
+                <Pick
+                  key={key}
+                  label={label}
+                  any={any}
+                  options={options ?? []}
+                  value={filter[key]}
+                  onChange={(id) => {
+                    pick({ [key]: id });
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>
       ) : !rows ? (
@@ -246,7 +251,7 @@ export function Register({ api, me, filter, onFilter, version = 0 }: RegisterPro
             </tbody>
           </table>
         </div>
-      ) : Object.values(filter).some(Boolean) ? (
+      ) : narrowed ? (
         <EmptyState
           title="No decision matches that."
           action={
