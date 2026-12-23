@@ -91,7 +91,7 @@ export function PasskeysPage({ api: { session: api } }: PageProps) {
   return (
     <>
       <PageHeader
-        title="Your passkeys"
+        title="Manage passkeys"
         line="How you sign in. Adding or removing one needs a sign-in from the last 10 minutes."
       />
 

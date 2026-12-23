@@ -162,7 +162,7 @@ describe("someone with a work login", () => {
     expect(screen.getByRole("heading", { name: "There's no page here" })).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: /Jordan Lee/ }));
     expect(screen.getByText("Signed in with your work login")).toBeVisible();
-    expect(screen.queryByRole("link", { name: "Your passkeys" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Manage passkeys" })).toBeNull();
   });
 
   it("can be moved to from a passkey, through a one-time link", async () => {

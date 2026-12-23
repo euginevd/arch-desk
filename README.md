@@ -356,7 +356,7 @@ The architect signs in with a passkey: Face ID, Touch ID, Windows Hello or a sec
 docker compose exec web node src/enrol.ts --email you@example.com --name "Your Name"
 ```
 
-The link works once, for 24 hours. After that, add a passkey for each other device under **Your passkeys**, in the menu under your name. Adding or removing one needs a sign-in from the last 10 minutes, and the app never removes your last one.
+The link works once, for 24 hours. After that, add a passkey for each other device under **Manage passkeys**, in the menu under your name. Adding or removing one needs a sign-in from the last 10 minutes, and the app never removes your last one.
 
 Passkeys belong to one domain: the host of the first `WEB_ORIGINS` entry, or `PASSKEY_RP_ID`. The demo (`DEMO`) never shares a database with a real organisation: the server won't start with both.
 
