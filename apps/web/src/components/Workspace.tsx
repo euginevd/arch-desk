@@ -2,7 +2,8 @@ import { AppShell, PageHeader } from "@arch-desk/ui";
 import { useCallback, useEffect, useState } from "react";
 import { adminPlace, adminSections } from "../admin";
 import type { Api, Me } from "../api";
-import { barFor, firstPage, MENU, pageFor } from "../menu";
+import { barFor, firstPage, MENU, pageFor, PASSKEYS } from "../menu";
+import { NotReady } from "../pages/home/NotReady";
 import { href, type Route } from "../route";
 import { PORTAL_IDS, type PortalId, PORTALS, portalsOf } from "../portals";
 import { useNeeding } from "../use-needing";
@@ -43,6 +44,10 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   const [picked, setPicked] = useState<PortalId>(portals[0] ?? "architect");
   const portal = !page || page.portals.includes(picked) ? picked : (page.portals[0] ?? picked);
   if (portal !== picked) setPicked(portal);
+  // Nothing can be reviewed before the standards are published, so only the Admin portal opens. The
+  // server refuses new designs too. Their own passkeys stay in reach.
+  const closed = me.setUp === false && portal !== "admin";
+  const waits = closed && page?.id !== PASSKEYS.id;
   const sections = portal === "admin" ? adminSections(me) : [];
   const place = page && portal === "admin" ? adminPlace(sections, route) : undefined;
   const searchable =
@@ -75,11 +80,11 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   const desk = useDesk(api.desk, [route.page, ...route.path].join("/"), onChanged);
 
   // A quiet count beside Designs: the ones that need this person, as Home and Designs count them.
-  const inbox = portal === "requester" && me.can.includes("messages.read");
+  const inbox = !closed && portal === "requester" && me.can.includes("messages.read");
   const { unread, look } = useUnread(api.messages.list, inbox);
   const needing = useNeeding(api.home.get, inbox, unread, [route.page, ...route.path].join("/"));
 
-  const title = place?.page.label ?? page?.label ?? "No page here";
+  const title = waits ? "Being set up" : (place?.page.label ?? page?.label ?? "No page here");
   useEffect(() => {
     document.title = `${title} · ${PORTALS[portal].name}`;
   }, [title, portal]);
@@ -98,7 +103,8 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
         }
         // A project team has a handful of designs and a chat that finds the rest, so it does without.
         search={
-          portal !== "requester" && (
+          portal !== "requester" &&
+          !closed && (
             <QuickSearch
               pages={searchable}
               designs={me.can.includes("designs.read") ? api.designs.list : undefined}
@@ -113,7 +119,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
                 ...{ id, label, icon },
                 href: href(...(first?.at ?? [])),
               }))
-            : barFor(portal, me).map(({ id, label, icon }) => ({
+            : (closed ? [] : barFor(portal, me)).map(({ id, label, icon }) => ({
                 ...{ id, label, icon, href: href(id) },
                 ...(id === "requests" &&
                   needing > 0 && {
@@ -134,10 +140,14 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
           }
         }
         // Both of these have the chat on the page, and so does a draft, so a second way in isn't needed.
-        assistant={!["requester", "home"].includes(route.page) && <AskDeskButton desk={desk} />}
+        assistant={
+          !closed && !["requester", "home"].includes(route.page) && <AskDeskButton desk={desk} />
+        }
         user={<PersonMenu api={api.session} me={me} onSignedOut={onSignedOut} />}
       >
-        {page ? (
+        {waits ? (
+          <NotReady api={api} me={me} portal={portal} refresh={refresh} onMe={onMe} />
+        ) : page ? (
           // Someone else signing in starts every page afresh.
           <page.Page
             key={`${page.id} ${me.email} ${String(changes)}`}

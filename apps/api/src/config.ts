@@ -2,6 +2,7 @@ import { DEFAULT_MODEL, HOSTS_ENV } from "@arch-desk/engine";
 import { z } from "zod";
 import { DATA_KEY_ENV, dataKeyProblem } from "./data-key-env.ts";
 import { TLS_ENV, tlsProblem } from "./db-tls.ts";
+import { REPO_NAME } from "./github.ts";
 
 // Everything the API reads from its environment, checked once at start. A bad value stops the
 // API before it serves anything, rather than failing on the first request.
@@ -43,6 +44,8 @@ const EnvSchema = z
     SEED_DEMO: flag,
     // The company the demo is for: the name beside each person's.
     DEMO_COMPANY: z.string().trim().min(1).max(80).default("Financial Group"),
+    // The public repo of standards a demo's first step is filled in with, as owner/name.
+    DEMO_RULES_REPO: z.string().trim().regex(REPO_NAME, "Give it as owner/name.").optional(),
     // The demo's sign-in. Alone, it's local only: the API refuses to start with it anywhere else.
     LOCAL_SIGN_IN: flag,
     // Signs every session.

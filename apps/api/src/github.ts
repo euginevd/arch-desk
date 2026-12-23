@@ -125,6 +125,36 @@ function rulesReader(
   };
 }
 
+const DROPPED = new Set([
+  "ECONNRESET",
+  "EPIPE",
+  "ETIMEDOUT",
+  "UND_ERR_SOCKET",
+  "UND_ERR_CONNECT_TIMEOUT",
+]);
+
+/** Whether the connection broke before GitHub answered. An answer, even a refusal, isn't this. */
+export const connectionDropped = (error: unknown): boolean =>
+  error instanceof TypeError &&
+  error.cause instanceof Error &&
+  "code" in error.cause &&
+  DROPPED.has(String(error.cause.code));
+
+/**
+ * Reads again when the connection drops. One set of rules is a call for each file, so one drop in
+ * all of those would fail the lot. Only for a GET, which changes nothing.
+ */
+async function readAgain(read: () => Promise<Response>, tries = 4): Promise<Response> {
+  for (let tried = 1; ; tried++) {
+    try {
+      return await read();
+    } catch (error) {
+      if (tried >= tries || !connectionDropped(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 150 * 2 ** (tried - 1)));
+    }
+  }
+}
+
 /** Reads public repositories with no sign-in. It sends no key, so it can't open a private one. */
 export function publicGitHub(settings: { apiUrl?: string; rawUrl?: string } = {}): PublicGitHub {
   const api = (settings.apiUrl ?? "https://api.github.com").replace(/\/$/, "");
@@ -132,11 +162,13 @@ export function publicGitHub(settings: { apiUrl?: string; rawUrl?: string } = {}
   // come from GitHub's file host. Another GitHub server may not have one, so there the API is used.
   const raw = settings.rawUrl ?? (settings.apiUrl ? null : "https://raw.githubusercontent.com");
   const open = (url: string, headers: Record<string, string>) =>
-    fetch(url, {
-      headers: { "User-Agent": "arcvault-desk", ...headers },
-      redirect: "error",
-      signal: AbortSignal.timeout(15_000),
-    });
+    readAgain(() =>
+      fetch(url, {
+        headers: { "User-Agent": "arcvault-desk", ...headers },
+        redirect: "error",
+        signal: AbortSignal.timeout(15_000),
+      }),
+    );
   const get: Get = (path, headers = {}) =>
     open(`${api}${path}`, {
       Accept: "application/vnd.github+json",

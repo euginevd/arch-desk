@@ -424,6 +424,7 @@ describe("the six roles", () => {
 
   it("shows a project team its own designs, and says another team's isn't there", async () => {
     const t = setUp();
+    await sampleRules(db, ORG);
     const mine = await t.send("p-tom", { "design.md": WHOLE });
     const theirs = await t.send("p-ana", { "design.md": WHOLE });
     const id = theirs.body.id as string;
@@ -486,13 +487,25 @@ describe("the six roles", () => {
 });
 
 describe("taking in a design", () => {
+  it("takes none until the standards are published, and saves nothing", async () => {
+    const t = setUp();
+    const ready = async () => (await t.call("p-tom", "GET", "/me")).body.setUp;
+    expect(await ready()).toBe(false);
+    expect(await t.send("p-tom", { "design.md": WHOLE })).toMatchObject({
+      status: 409,
+      body: { reason: "not-ready", error: expect.stringContaining("being set up") as string },
+    });
+    // One with a part missing is refused too, so nobody fixes it for nothing.
+    expect((await t.send("p-tom", { "flow.mmd": "flowchart LR\n App --> Db" })).status).toBe(409);
+    for (const table of ["designs", "limit_counts WHERE name = 'reviews'"]) {
+      expect((await db.query(`SELECT 1 FROM ${table}`)).rows).toEqual([]);
+    }
+    await sampleRules(db, ORG);
+    expect(await ready()).toBe(true);
+  });
+
   it("lets one with no AI in it through, and queues its review on the rules in use", async () => {
     const t = setUp();
-    expect((await t.send("p-tom", { "design.md": WHOLE })).body).toMatchObject({
-      missing: [],
-      review: null,
-      waiting: "No rules are published yet, so the review can't start.",
-    });
     await sampleRules(db, ORG);
     const sent = await t.send("p-tom", { "design.md": WHOLE });
     expect(sent).toMatchObject({ status: 201, body: { version: 1, review: { status: "queued" } } });
@@ -525,6 +538,7 @@ describe("taking in a design", () => {
 
   it("takes a diagram file, and says what else it needs", async () => {
     const t = setUp();
+    await sampleRules(db, ORG);
     const sent = await t.send("p-tom", { "flow.mmd": "flowchart LR\n App --> Database" });
     expect(sent.body.missing).toEqual(["summary", "data", "systems"]);
     const seen = await t.call("p-tom", "GET", `/designs/${String(sent.body.id)}`);
@@ -533,6 +547,7 @@ describe("taking in a design", () => {
 
   it("reads one from a repo, at one commit", async () => {
     const t = setUp();
+    await sampleRules(db, ORG);
     const design = { name: "Bookings", aiSystem: false, repo: "example-org/bookings" };
     const sent = await t.call("p-tom", "POST", "/designs", design);
     expect(sent.body).toMatchObject({ missing: [] });

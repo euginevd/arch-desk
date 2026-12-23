@@ -37,6 +37,7 @@ import { feedback } from "./feedback.ts";
 import { NotInstalled, REPO_REF } from "./github.ts";
 import { engineStatus } from "./jobs.ts";
 import { spend } from "./limits.ts";
+import { failureOf, log } from "./log.ts";
 import { MAX_QUESTIONS, NO_ENGINE, questions } from "./questions.ts";
 import type { Worker } from "./roles.ts";
 import { BadBody, check, json, opensDesign, param, SIGNED, teamsSeen, Words } from "./work.ts";
@@ -215,10 +216,37 @@ export function designRoutes(on: On, deps: WorkDeps) {
       : { waiting: "No rules are published yet, so the review can't start." };
   }
 
-  /** Counts the review this design is about to start, before anything is saved. */
+  /**
+   * Before anything is saved: refuses it while arch-desk is still being set up, then counts the
+   * review it's about to start.
+   */
   async function countReview(c: WorkContext, missing: readonly unknown[]) {
     const { orgId, id } = c.get("worker");
+    if (!(await deps.rules.rules.published(orgId))) {
+      throw new DesignRefused(
+        "not-ready",
+        "arch-desk is still being set up. You can send this in once an administrator publishes your standards.",
+      );
+    }
     if (!missing.length && !(await ready(orgId)).waiting) await spend(deps.db, "reviews", id);
+  }
+
+  /**
+   * Starts every complete design that was waiting for rules. They're published by now, so a design
+   * that won't start is only logged: an architect can still start it from its page.
+   */
+  async function startWaiting(orgId: string) {
+    try {
+      const now = await ready(orgId);
+      if (now.waiting !== null) return;
+      for (const { id, version } of await store.unstarted(orgId)) {
+        await store.startReview(orgId, id, version, now.rules).catch((error: unknown) => {
+          log("waiting-design-not-started", { design: id, ...failureOf(error) });
+        });
+      }
+    } catch (error) {
+      log("waiting-designs-not-started", failureOf(error));
+    }
   }
 
   /** What the person hears back: accepted, or what to add. */
@@ -502,7 +530,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
     return c.json(draft);
   });
 
-  return { countReview, received };
+  return { countReview, received, startWaiting };
 }
 
 /** A design's repo at the commit the branch points at now, read only. */

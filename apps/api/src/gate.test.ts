@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "./db.ts";
 import type { GateView } from "./gate.ts";
 import { testDb } from "./testing.ts";
+import { sampleRules } from "./testing-designs.ts";
 import { workApp } from "./testing-work.ts";
 
 const SAM = "p-tom";
@@ -32,6 +33,7 @@ let app: ReturnType<typeof workApp>;
 beforeEach(async () => {
   db = await testDb();
   app = workApp(db);
+  await sampleRules(db, "health-assist");
 });
 afterEach(() => db.close());
 

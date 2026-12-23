@@ -23,6 +23,8 @@ export const MeSchema = z.object({
   features: z.array(z.string()),
   /** What their roles let them do, by the names in apps/api/src/roles.ts. */
   can: z.array(z.string()),
+  /** False until the standards are published. Until then only the Admin portal opens. */
+  setUp: z.boolean().optional(),
   /** This install is a demo: anyone can sign in, and everything in it is made up. */
   demo: z.boolean().optional(),
   /** This demo can be taken back to its first day. */

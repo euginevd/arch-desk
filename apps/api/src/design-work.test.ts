@@ -153,9 +153,11 @@ describe("the board", () => {
 
   it("starts a design that was waiting for rules, once there are some", async () => {
     await db.exec(`ALTER TABLE rules_versions DISABLE TRIGGER USER; DELETE FROM rules_versions;`);
-    const { id } = await app.send(
-      "p-tom",
-      "## Summary\n\nx\n\n## Diagram\n\ny\n\n## Data\n\nz\n\n## Systems\n\nw",
+    // Nobody can send one in now without rules. This one came in before that.
+    const { id } = await designs(db).submit(
+      ORG,
+      { name: "Portal", teamId: "claims", aiSystem: false },
+      { ...good.design, missing: [], files: [], byId: "p-tom" },
     );
     const start = () => app.call("p-alex", "POST", `/designs/${id}/carry-on`);
     expect((await app.call<DesignPage>("p-tom", "GET", `/designs/${id}`)).body).toMatchObject({

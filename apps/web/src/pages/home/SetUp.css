@@ -9,7 +9,7 @@
   list-style: none;
 }
 
-.set-up li {
+.set-up ol > li {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr);
   gap: 4px 14px;
@@ -17,7 +17,7 @@
   border-top: 1px solid var(--line-2);
 }
 
-.set-up li:first-child {
+.set-up ol > li:first-child {
   border-top: 0;
 }
 
@@ -49,7 +49,7 @@
   font-size: 1rem;
 }
 
-.set-up li p {
+.set-up ol > li p {
   margin: 2px 0 0;
   color: var(--ink-2);
 }
@@ -61,4 +61,15 @@
 .set-up-do {
   max-width: 560px;
   margin-top: 14px;
+}
+
+/* Neither holds up the steps, so they sit under them. */
+.set-up-also {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--line-2);
+  color: var(--ink-2);
+  list-style: none;
 }

@@ -8,6 +8,8 @@ const node = (name: string, root: string) => ({
     environment: "node" as const,
     include: ["src/**/*.test.ts"],
     testTimeout: 20_000,
+    // The first database in a file takes longer than the usual 10 seconds on a busy computer.
+    hookTimeout: 60_000,
   },
 });
 

@@ -189,7 +189,7 @@ How that works:
 **With no rules connected:**
 
 - **In a coding agent:** the review doesn't start. The skill says so and offers `connect`, with reef-architecture as the sample. Other people can use that sample once its repo is public.
-- **In the web app:** no review starts until a version is published. A new install has none, so its administrator connects a repo first, such as reef-architecture.
+- **In the web app:** no review starts until a version is published. Until then the server takes no new designs, and only the Admin portal opens. Publishing also starts any complete design that was already waiting. A new install has none, so its administrator connects a repo first, such as reef-architecture.
 
 ## 6. Models
 
