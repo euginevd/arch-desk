@@ -55,7 +55,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | Page | What it shows |
 | --- | --- |
 | Home, for a requester | One box to ask a question or drop in a design. What the team has to do next, and where its designs are up to |
-| Today, for an architect | What's most urgent, then every decision to sign and every exception about to end. Reviews under way, reviews stuck and decisions signed this month |
+| Today, for an architect | What's most urgent, then every decision to sign, every team waiting for an answer and every exception about to end. Reviews under way, reviews stuck and decisions signed this month |
 | Overview, for an administrator | Whether everything is running, the agents and what they're doing now, and the last seven days. No designs |
 
 A rules owner opens on Standards, and risk and audit opens on Audit.
@@ -115,7 +115,11 @@ The screen to copy is `apps/dashboard/src/components/Copilot.tsx`, and decision 
 
 ### 2.7 Messages
 
-What the agents and the architects have written to a requester's teams, newest first: a question, a finding to fix, a design sent back or a signed decision. Each one opens the design at the part it's about.
+- **Inbox:** what the agents and the architects have written to a requester's teams, newest first: a question, a finding to fix, a design sent back or a signed decision. Each one opens the design at the part it's about.
+- **Conversation:** a named architect and the design's own team write to each other on its Messages tab, oldest first. A message can be about one finding. It can't be edited, and it never changes a finding or a decision. Agents don't read it.
+- **Unread:** a small count beside Messages on the menu. It's kept for each person on the server, and opening the inbox or the conversation clears it.
+- **For an architect:** a team's message shows on Today, one row for each design. It goes when any architect answers, or when that person opens it.
+- **Once signed:** people can still write on the design. The signed record stays as it was.
 
 ### 2.8 Agents
 

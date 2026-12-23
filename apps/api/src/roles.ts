@@ -15,6 +15,9 @@ export const CAN = {
   "home.read": ROLES,
   // What was written to their own teams. A named architect's work is on Today.
   "messages.read": ["project_team"],
+  // What a project team and the architects write to each other on a design.
+  "conversation.read": ["project_team", "named_architect"],
+  "conversation.write": ["project_team", "named_architect"],
   "designs.read": ["project_team", "named_architect"],
   "designs.submit": ["project_team"],
   // The blank documents people start from. They hold no rules and no work.

@@ -172,6 +172,13 @@ export const CLAIM_PHOTOS = {
       by: ["solution-architect"],
     },
   ] satisfies DemoFinding[],
+  /** What the architect asked about the first finding, and what the team answered. */
+  messages: {
+    finding: "F-01",
+    asks: "I'm close to signing this. Who should own the photo store, and how long do you need the photos for?",
+    answers:
+      "The Head of data has said yes to owning it. We'd delete each photo 90 days after its claim is paid. Is that enough for a condition, or do you want it in the design first?",
+  },
 };
 
 export const COVER_QUOTES = {

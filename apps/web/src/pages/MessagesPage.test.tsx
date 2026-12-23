@@ -1,5 +1,5 @@
-import { screen, within } from "@testing-library/react";
-import { beforeEach, expect, it } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 import type { Message } from "../api";
 import { at, openApp, someone } from "../test-utils/open";
 
@@ -13,6 +13,7 @@ const message = (over: Partial<Message> = {}): Message => ({
   title: "One login is shared",
   words: "Give each person their own.",
   at: new Date().toISOString(),
+  unread: true,
   ...over,
 });
 const signed = message({
@@ -25,16 +26,26 @@ const signed = message({
   words: "Good to go.",
   at: "2026-01-05T01:00:00.000Z",
 });
-function open(list: () => Promise<Message[]>, me = someone("project_team")) {
+/** An inbox as the server keeps it: what's read stays read. */
+function open(start: Message[] | null) {
+  let kept = start ?? [];
+  const list = vi.fn(() =>
+    start ? Promise.resolve(kept) : Promise.reject<Message[]>(new Error("down")),
+  );
+  const read = vi.fn((ids: readonly string[]) => {
+    kept = kept.map((each) => (ids.includes(each.id) ? { ...each, unread: false } : each));
+    return Promise.resolve();
+  });
+  const unread = () => Promise.resolve(kept.filter((each) => each.unread).length);
   at("messages");
-  return openApp(me, { messages: { list } });
+  const app = openApp(someone("project_team"), { messages: { list, read, unread } });
+  return { ...app, read };
 }
-beforeEach(() => {
-  window.localStorage.clear();
-});
+const onMenu = () =>
+  within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: /^Messages/ });
 
 it("shows who wrote what, by day, and opens the design where it's about", async () => {
-  open(() => Promise.resolve([message(), signed]));
+  open([message(), signed]);
   const today = within(await screen.findByRole("region", { name: "Today" })).getByRole("link");
   expect(today).toHaveAttribute("href", "#/requests/D-0001/F-01");
   expect(today).toHaveTextContent(
@@ -45,27 +56,34 @@ it("shows who wrote what, by day, and opens the design where it's about", async 
   expect(earlier).toHaveTextContent("Alex Reid");
 });
 
-it("counts what's new to this person since last time", async () => {
-  const first = open(() => Promise.resolve([signed]));
+it("marks what's new, and reads it, so the count on the menu goes", async () => {
+  const app = open([message(), { ...signed, unread: false }]);
   expect(await screen.findByText("1 new")).toBeVisible();
-  first.unmount();
-  const next = open(() => Promise.resolve([message(), signed]));
-  expect(await screen.findByText("1 new")).toBeVisible();
+  expect(app.read).toHaveBeenCalledExactlyOnceWith(["finding 1"]);
+  // It stays marked while the page is open, though the menu's count has gone.
   expect(screen.getByRole("link", { name: /^New\.\s*Security/ })).toBeVisible();
-  next.unmount();
-  const again = open(() => Promise.resolve([message(), signed]));
-  await screen.findByRole("region", { name: "Today" });
-  expect(screen.queryByText(/ new$/)).toBeNull();
-  again.unmount();
-  // Someone else on the same computer has seen none of them.
-  open(() => Promise.resolve([signed]), someone("project_team", { email: "ana@demo.example" }));
-  expect(await screen.findByText("1 new")).toBeVisible();
+  await waitFor(() => {
+    expect(onMenu()).toHaveAccessibleName("Messages");
+  });
+});
+
+it("says how many are unread on every page of the portal", async () => {
+  at("standards");
+  openApp(someone("project_team"), { messages: { unread: () => Promise.resolve(3) } });
+  expect(await screen.findByRole("link", { name: "Messages, 3 unread" })).toBeVisible();
+  expect(onMenu()).toHaveTextContent("3");
+});
+
+it("opens what an architect wrote where it was written", async () => {
+  open([message({ id: "message m-1", kind: "message", from: { name: "Alex Reid", agent: null } })]);
+  const row = await screen.findByRole("link", { name: /Alex Reid/ });
+  expect(row).toHaveAttribute("href", "#/requests/D-0001/messages/m-1");
 });
 
 it("says so when there's nothing, and when it can't load", async () => {
-  const none = open(() => Promise.resolve([]));
+  const none = open([]);
   expect(await screen.findByRole("heading", { name: "No messages yet" })).toBeVisible();
   none.unmount();
-  open(() => Promise.reject(new Error("down")));
+  open(null);
   expect(await screen.findByRole("alert")).toBeVisible();
 });

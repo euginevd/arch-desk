@@ -102,8 +102,6 @@ export function Strip({
   says = true,
 }: {
   at: Standing;
-  /** Not used: go-live testing isn't built. The requester's page still passes it. */
-  aiSystem?: boolean;
   /** Off where the words around it already say the stage. */
   says?: boolean;
 }) {

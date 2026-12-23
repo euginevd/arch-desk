@@ -40,6 +40,8 @@ const SEVERITY = { high: "High", medium: "Medium", low: "Low" };
 export const ACTION_LABEL: Record<string, string> = {
   "design.submit": "Submitted a version",
   "design.text-deleted": "Deleted a version's text",
+  "design.message": "Wrote a message",
+  "design.messages-deleted": "Deleted old messages",
   "review.load": "Loaded a review from a coding agent",
   "review.carry-on": "Carried on a stopped review",
   "finding.claim-fixed": "Said a finding is fixed",

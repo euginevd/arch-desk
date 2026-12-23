@@ -1043,6 +1043,58 @@
   overflow-wrap: anywhere;
 }
 
+.said-words p {
+  white-space: pre-line;
+}
+
+.said-mine {
+  background: var(--acc-tint);
+}
+
+.said-agent {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+/* The one a link opened. */
+.said-named {
+  outline: none;
+}
+
+.said-named .said-words {
+  box-shadow: 0 0 0 2px var(--acc-edge);
+}
+
+.composer {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  max-width: calc(76ch + 48px);
+  margin-top: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-2);
+}
+
+.composer .field {
+  width: 100%;
+}
+
+.composer-about {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding-left: 12px;
+  border-radius: var(--radius-inner);
+  background: var(--soft);
+  font-size: var(--text-control);
+  overflow-wrap: anywhere;
+}
+
 .said li:has(.agent-icon) .said-words {
   border: 1px solid var(--line);
   background: var(--bg);

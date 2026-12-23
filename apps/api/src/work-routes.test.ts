@@ -138,6 +138,11 @@ describe("the five roles", () => {
   const ALLOWED: Record<string, Role[]> = {
     "GET /home": [...ROLES],
     "GET /messages": ["project_team"],
+    "GET /messages/unread": ["project_team"],
+    "POST /messages/read": ["project_team"],
+    "GET /designs/:id/messages": ["project_team", "named_architect"],
+    "POST /designs/:id/messages": ["project_team", "named_architect"],
+    "POST /designs/:id/messages/read": ["project_team", "named_architect"],
     "POST /alerts/:id/handled": ["administrator"],
     "GET /designs": ["project_team", "named_architect"],
     "POST /designs": ["project_team"],

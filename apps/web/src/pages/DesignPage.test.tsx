@@ -1,6 +1,14 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, type Draft, type DraftsApi, type FindingQuestions, type ReviewApi, type ReviewedDesign } from "../api";
+import {
+  ApiError,
+  type Draft,
+  type DraftsApi,
+  type FindingQuestions,
+  type ReviewApi,
+  type ReviewedDesign,
+  type Wrote,
+} from "../api";
 import { agents, decision, design, finding, HIGH_OPEN, medium, review } from "../test-utils/design";
 import { at, openApp, someone } from "../test-utils/open";
 
@@ -27,9 +35,9 @@ async function openPage(
   const server = { page };
   const open = vi.fn<ReviewApi["open"]>(() => Promise.resolve({ page: server.page, tag: '"t"' }));
   at(path);
-  openApp(me, { review: { open, ...fakes }, drafts });
+  const { unmount } = openApp(me, { review: { open, ...fakes }, drafts });
   await screen.findByRole("heading", { name: page.name, level: 1 });
-  return { server, open };
+  return { server, open, unmount };
 }
 const press = (name: string | RegExp, inside: HTMLElement = document.body) => {
   fireEvent.click(within(inside).getByRole("button", { name }));
@@ -366,6 +374,7 @@ describe("asking an agent", () => {
     problem: null,
     askedBy: "Sam Rivera",
     askedAt: "2026-12-21T01:00:00Z",
+    endedAt: null,
     ...over,
   });
   const answers = (over: Partial<FindingQuestions> = {}): FindingQuestions => ({
@@ -802,6 +811,7 @@ describe("the evidence", () => {
             problem: null,
             askedBy: "Alex Reid",
             askedAt: "2026-12-21T02:00:00Z",
+            endedAt: null,
           },
         ],
         left: 9,
@@ -839,6 +849,114 @@ describe("the evidence", () => {
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Mark as fixed" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("form", { name: "The decision" })).not.toBeInTheDocument();
+  });
+});
+
+describe("writing to each other", () => {
+  const wrote = (over: Partial<Wrote> = {}): Wrote => ({
+    ...{ id: "m-1", by: "Alex Reid", side: "architect", mine: false, unread: true },
+    ...{ words: "Who owns it?", at: "2026-12-21T01:00:00Z" },
+    finding: { id: "F-01", title: "Customer data goes overseas", version: 1 },
+    ...over,
+  });
+  const said = () =>
+    within(screen.getByRole("list", { name: "Messages" }))
+      .getAllByRole("listitem")
+      .map((each) => each.textContent);
+
+  it("opens at a message, oldest first, and marks them read", async () => {
+    const readMessages = vi.fn(() => Promise.resolve());
+    const mine = wrote({
+      ...{ id: "m-2", by: "Sam Rivera", side: "team", mine: true, unread: false },
+      ...{ words: "The Head of data.", at: "2026-12-21T02:00:00Z", finding: null },
+    });
+    await openPage(
+      sam,
+      design({ messages: 2 }),
+      { messages: () => Promise.resolve([wrote(), mine]), readMessages },
+      "requests/D-1/messages/m-1",
+    );
+    await screen.findByText("Who owns it?");
+    expect(screen.getByRole("tab", { name: "Messages 2" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(said()).toEqual([
+      expect.stringMatching(/Alex Reid as named architect.*About F-01: Customer data.*Who owns it/),
+      expect.stringMatching(/You for Claims.*The Head of data\./),
+    ]);
+    expect(screen.getAllByRole("listitem").find((each) => each === document.activeElement)).toBe(
+      screen.getByText("Who owns it?").closest("li"),
+    );
+    await waitFor(() => {
+      expect(readMessages).toHaveBeenCalledExactlyOnceWith("D-1", "m-2");
+    });
+    press("About F-01: Customer data goes overseas");
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Customer data goes overseas");
+  });
+
+  it("starts from a finding, and keeps the words when another tab is opened", async () => {
+    const list: Wrote[] = [];
+    const write = vi.fn<ReviewApi["write"]>((_id, { words }) => {
+      list.push(wrote({ words, mine: true, side: "architect", unread: false }));
+      return Promise.resolve();
+    });
+    await openPage(alex, design(), { messages: () => Promise.resolve([...list]), write });
+    press("Write to the team", await openFinding());
+    const box = await screen.findByLabelText("Write to Claims");
+    expect(box).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    type("Write to Claims", "Who owns it?");
+    tab("History");
+    tab("Messages");
+    expect(screen.getByLabelText("Write to Claims")).toHaveValue("Who owns it?");
+    press("Send");
+    await waitFor(() => {
+      expect(said()).toHaveLength(1);
+    });
+    expect(write).toHaveBeenCalledExactlyOnceWith("D-1", {
+      words: "Who owns it?",
+      about: { review: "r-1", finding: "F-01" },
+    });
+    expect(screen.getByLabelText("Write to Claims")).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Not about F-01" })).toBeNull();
+  });
+
+  it("keeps what was written when it can't be sent", async () => {
+    const write = () => Promise.reject(new ApiError(429, "You've had too many messages sent."));
+    await openPage(sam, design(), { write }, "requests/D-1/messages");
+    type("Write to the architect", "Hello");
+    press("Send");
+    expect(await screen.findByRole("alert")).toHaveTextContent("too many messages");
+    expect(screen.getByLabelText("Write to the architect")).toHaveValue("Hello");
+  });
+
+  it("opens a finding from another version there, and only reads on an older one", async () => {
+    const older = wrote({ finding: { id: "F-01", title: "Old one", version: 1 } });
+    const messages = () => Promise.resolve([older]);
+    const page = design({ version: 2, shown: 2, messages: 1 });
+    const { unmount } = await openPage(alex, page, { messages }, "designs/D-1/messages");
+    expect(await screen.findByRole("link", { name: /About F-01 on version 1/ })).toHaveAttribute(
+      "href",
+      "#/designs/D-1/1/F-01",
+    );
+    unmount();
+    await openPage(alex, design({ version: 2, messages: 1 }), { messages }, "designs/D-1/1");
+    tab("Messages 1");
+    await screen.findByText("Who owns it?");
+    expect(screen.queryByLabelText(/Write to/)).toBeNull();
+  });
+
+  it("can still be done once it's signed, and says it changes nothing", async () => {
+    const decided = { by: "Alex Reid", at: "2026-12-21T01:00:00Z", reasons: "Fine." };
+    const page = design({
+      review: review({ status: "signed" }),
+      decision: decision({ status: "signed", decided }),
+    });
+    await openPage(sam, page, {}, "requests/D-1/messages");
+    expect(await screen.findByLabelText("Write to the architect")).toHaveAccessibleDescription(
+      "Agents don't read this, and the decision stays as it is.",
+    );
   });
 });
 

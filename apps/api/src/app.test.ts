@@ -72,6 +72,8 @@ describe("demo sign-in", () => {
         "home.read",
         "messages.read",
         "templates.read",
+        "conversation.read",
+        "conversation.write",
         "designs.read",
         "designs.submit",
         "reviews.load",

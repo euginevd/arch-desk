@@ -1,8 +1,8 @@
-import type { EndingException, Home } from "../../api";
+import type { EndingException, Home, TeamAsks } from "../../api";
 import { designRow, type Work } from "../../components/WorkRows";
 import { count } from "../../design-words";
 import { href } from "../../route";
-import { day } from "../../when";
+import { ago, day } from "../../when";
 
 // Everything on Today that waits on this architect, as rows.
 
@@ -22,10 +22,30 @@ function exceptionRow(each: EndingException): Work {
   };
 }
 
+/** The words, cut at a space when there are many. */
+const start = (words: string, most = 64) =>
+  words.length <= most ? words : `${words.slice(0, most).replace(/\s+\S*$/, "")}…`;
+
+/** It opens the conversation, at the team's last words. */
+function messageRow(each: TeamAsks): Work {
+  return {
+    key: `message ${each.id}`,
+    href: href("designs", each.design.id, "messages", each.id),
+    id: each.design.id,
+    title: `${each.by} wrote to you`,
+    sub: `${each.design.name}, ${each.team}`,
+    why: start(each.words),
+    by: each.finding ? `About ${each.finding}, ${ago(each.at).toLowerCase()}` : ago(each.at),
+    badge: { tone: "info", says: "To answer" },
+  };
+}
+
 export const waitingRows = ({
   toSign,
+  messages,
   exceptions,
 }: NonNullable<Home["namedArchitect"]>): Work[] => [
   ...toSign.map((each) => designRow(each, true)),
+  ...messages.map(messageRow),
   ...exceptions.map(exceptionRow),
 ];

@@ -36,6 +36,7 @@ describe("a named architect's Home", () => {
     open(ALEX, {
       namedArchitect: {
         toSign: [aDesign()],
+        messages: [],
         exceptions: [
           exception,
           { ...exception, id: "E-0002", daysLeft: 0 },
@@ -68,9 +69,26 @@ describe("a named architect's Home", () => {
     ]);
   });
 
+  it("shows a team that's waiting for an answer, and opens what it wrote", async () => {
+    const words = `Is that enough for a condition? ${"We can change it. ".repeat(20)}`;
+    const message = {
+      ...{ id: "m-2", design: { id: "D-0006", name: "Claim photo reader" }, team: "Claims" },
+      ...{ by: "Sam Rivera", words, finding: "F-01", at: new Date().toISOString() },
+    };
+    open(ALEX, {
+      namedArchitect: { toSign: [], messages: [message], exceptions: [], figures: NONE },
+    });
+    const [row] = await rows("Waiting on you");
+    expect(row?.to).toBe("#/designs/D-0006/messages/m-2");
+    expect(row?.says).toMatch(/Sam Rivera wrote to you.*Claim photo reader, Claims.*About F-01/);
+    expect(row?.says).toContain("Is that enough for a condition?");
+    expect(row?.says.length).toBeLessThan(260);
+    expect(screen.getByText(/One team is waiting for your answer/)).toBeVisible();
+  });
+
   it("says so when nothing waits, and opens what the agents finished", async () => {
     open(ALEX, {
-      namedArchitect: { toSign: [], exceptions: [], figures: NONE },
+      namedArchitect: { toSign: [], messages: [], exceptions: [], figures: NONE },
       justFinished: [
         {
           agent: "intake",
@@ -93,7 +111,7 @@ describe("a named architect's Home", () => {
 
   it("folds what the agents finished when plenty waits, and starts with the first", async () => {
     const toSign = ["1", "2", "3", "4", "5"].map((n) => aDesign({ id: `D-000${n}` }));
-    open(ALEX, { namedArchitect: { toSign, exceptions: [], figures: NONE } });
+    open(ALEX, { namedArchitect: { toSign, messages: [], exceptions: [], figures: NONE } });
     expect(await screen.findByText(/Five designs are ready for you to sign/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Start with D-0001" })).toHaveAttribute(
       "href",

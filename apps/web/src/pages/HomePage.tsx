@@ -5,7 +5,7 @@ import { greeting } from "../greeting";
 import type { PageProps } from "../menu";
 import { href } from "../route";
 import { useLoaded } from "../use-loaded";
-import { usePoll } from "../use-poll";
+import { POLL_MS, usePoll } from "../use-poll";
 import { Brief } from "./home/Brief";
 import { type Figure, Figures } from "./home/Figures";
 import { JustFinished } from "./home/JustFinished";
@@ -19,7 +19,8 @@ const hasRoom = (waiting: number) => !waiting || (waiting <= 4 && window.innerHe
 export function HomePage({ api, me }: PageProps) {
   const { data: home, error, reload } = useLoaded(api.home.get);
   const today = home?.namedArchitect;
-  usePoll(reload, Boolean(today?.figures.underWay));
+  // A team can write at any time. Agents at work are worth a closer look.
+  usePoll(reload, Boolean(today), today?.figures.underWay ? POLL_MS : 30_000);
   return (
     <>
       <PageHeader {...greeting(me.name)} />
@@ -57,7 +58,9 @@ function Today({
       {waiting.length ? (
         <WorkRows label="Waiting on you" rows={waiting} firstUp />
       ) : (
-        <p className="home-none">Designs to sign and exceptions about to end show up here.</p>
+        <p className="home-none">
+          Designs to sign, messages from teams and exceptions about to end show up here.
+        </p>
       )}
       <JustFinished items={finished} open={hasRoom(waiting.length)} />
     </>

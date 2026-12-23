@@ -193,6 +193,8 @@ export const DesignPageSchema = z.object({
       decision: z.object({ status: DesignDecisionSchema.shape.status }).nullable(),
     }),
   ),
+  /** How many messages people wrote on the design. */
+  messages: z.number(),
   /** Why the agents haven't started, when that isn't up to them. */
   waiting: z.string().nullable(),
   asking: z.object({ open: z.boolean(), says: z.string().nullable() }),
@@ -213,6 +215,20 @@ export const DesignPageSchema = z.object({
 });
 export type ReviewedDesign = z.infer<typeof DesignPageSchema>;
 
+/** Something a person wrote on the design, to whoever is on the other side of it. */
+const WroteSchema = z.object({
+  id: z.string(),
+  by: z.string(),
+  side: z.enum(["team", "architect"]),
+  mine: z.boolean(),
+  unread: z.boolean(),
+  words: z.string(),
+  at: z.string(),
+  /** `version` is the design's, because a later one can have another F-01. */
+  finding: z.object({ id: z.string(), title: z.string(), version: z.number() }).nullable(),
+});
+export type Wrote = z.infer<typeof WroteSchema>;
+
 const QuestionSchema = z.object({
   id: z.string(),
   about: z.enum(["why", "fix"]),
@@ -223,6 +239,7 @@ const QuestionSchema = z.object({
   problem: z.string().nullable(),
   askedBy: z.string(),
   askedAt: z.string(),
+  endedAt: z.string().nullable(),
 });
 export type FindingQuestion = z.infer<typeof QuestionSchema>;
 const QuestionsSchema = z.object({
@@ -296,6 +313,20 @@ export function createReview(call: Call) {
       form.set("stage", sent.stage);
       for (const file of sent.files) form.append("files", file);
       return ReceivedSchema.parse(await call(path, { method: "POST", body: form }));
+    },
+
+    // What people write to each other. No agent reads it, and it changes nothing else.
+    messages: async (id: string) =>
+      z.array(WroteSchema).parse(await call(at("/designs", id, "messages"))),
+    write: async (
+      id: string,
+      message: { words: string; about?: { review: string; finding: string } },
+    ) => {
+      await call(at("/designs", id, "messages"), { method: "POST", json: message });
+    },
+    /** This person has read everything up to this one. */
+    readMessages: async (id: string, upTo: string) => {
+      await call(at("/designs", id, "messages", "read"), { method: "POST", json: { upTo } });
     },
 
     // What people say about a finding

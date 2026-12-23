@@ -1,16 +1,17 @@
 import { DecisionRecordSchema, FindingSchema, type Part, type Task } from "@arch-desk/schemas";
 import { agentLabel, agentName, inWords, toAdd } from "./board.ts";
 import type { Db } from "./db.ts";
+import { readName } from "./conversation.ts";
 import { designs } from "./designs.ts";
 import type { Worker } from "./roles.ts";
 
 // Messages: what the agents and the architects have written to this person's project teams, newest
-// first. Nothing is saved for it. Each one is read from the work it's about, so it says only what the
-// design's own page would show this person. What a draft decision says isn't here: that's the
+// first. Each one is read from the work it's about, so it says only what the design's own page would
+// show this person. Only which ones they've read is saved for it. What a draft decision says isn't here: that's the
 // architect's until it's signed or sent back.
 
 export interface Message {
-  /** The same each time, so the web app can tell which ones someone has seen. */
+  /** The same each time, so what someone has read stays read. */
   id: string;
   kind:
     | "add-parts"
@@ -20,7 +21,9 @@ export interface Message {
     | "signed"
     | "accepted"
     | "fix-asked"
-    | "answer";
+    | "answer"
+    /** An architect wrote it on the design (conversation.ts). */
+    | "message";
   /** `agent` is an agent's name, such as "security-architect", or null for a person. */
   from: { name: string; agent: string | null };
   design: { id: string; name: string };
@@ -31,7 +34,9 @@ export interface Message {
   title: string;
   words: string;
   at: string;
+  unread: boolean;
 }
+type Found = Omit<Message, "unread">;
 
 /** The most the inbox shows. */
 export const MAX_MESSAGES = 50;
@@ -47,8 +52,12 @@ const day = new Intl.DateTimeFormat("en-AU", {
   timeZone: "UTC",
 });
 
-export function messages(db: Db) {
-  return async ({ orgId, teams }: Pick<Worker, "orgId" | "teams">): Promise<Message[]> => {
+export function inbox(db: Db) {
+  async function find({
+    orgId,
+    id: me,
+    teams,
+  }: Pick<Worker, "orgId" | "id" | "teams">): Promise<Found[]> {
     const teamIds = teams.map((team) => team.id);
     if (!teamIds.length) return [];
     // Every query below is held to these designs, so another team's words are never even read.
@@ -61,7 +70,7 @@ export function messages(db: Db) {
     const byId = new Map(own.rows.map((row) => [row.id, row]));
     const only = [orgId, [...byId.keys()], MAX_MESSAGES];
 
-    const [intake, reviews, decided, answered, exceptions] = await Promise.all([
+    const [intake, reviews, decided, answered, wrote, exceptions] = await Promise.all([
       db.query<{ design_id: string; version: number; missing: Part[]; submitted_at: Date }>(
         `SELECT design_id, version, missing, submitted_at FROM design_versions
           WHERE org_id = $1 AND design_id = ANY($2::text[]) AND missing <> '[]'
@@ -119,6 +128,21 @@ export function messages(db: Db) {
           ORDER BY q.ended_at DESC LIMIT $3`,
         only,
       ),
+      db.query<{
+        id: string;
+        design_id: string;
+        finding_id: string | null;
+        by: string;
+        words: string;
+        written_at: Date;
+      }>(
+        `SELECT m.id, m.design_id, m.finding_id, p.name AS by, m.words, m.written_at
+           FROM design_messages m JOIN people p ON p.id = m.written_by
+          WHERE m.org_id = $1 AND m.design_id = ANY($2::text[]) AND m.side = 'architect'
+            AND m.written_by <> $4
+          ORDER BY m.n DESC LIMIT $3`,
+        [...only, me],
+      ),
       designs(db).exceptions(orgId, { teamIds }),
     ]);
     // An exception knows its decision, and the decision's review knows the version.
@@ -139,8 +163,8 @@ export function messages(db: Db) {
     const agent = (ref: string) => ({ name: agentLabel(ref), agent: agentName(ref) });
     const person = (name: string) => ({ name, agent: null });
 
-    const sent: Message[] = [
-      ...intake.rows.map((row): Message => ({
+    const sent: Found[] = [
+      ...intake.rows.map((row): Found => ({
         id: `intake ${row.design_id} ${String(row.version)}`,
         kind: "add-parts",
         from: { name: "Intake check", agent: "intake" },
@@ -150,7 +174,7 @@ export function messages(db: Db) {
         words: "The review can't start without it.",
         at: iso(row.submitted_at),
       })),
-      ...reviews.rows.flatMap((row): Message[] => {
+      ...reviews.rows.flatMap((row): Found[] => {
         // Until the chief architect has joined the draft, nobody can act on a finding.
         const join = row.tasks.find((task) => task.step === "join");
         if (join?.status !== "done" || !join.finishedAt || !row.found) return [];
@@ -168,7 +192,7 @@ export function messages(db: Db) {
             title: "The review is done",
             words: `${found.length ? count(found.length, "finding") : "No problems found"}. A named architect decides next.`,
           },
-          ...found.map((each): Message => ({
+          ...found.map((each): Found => ({
             ...base,
             id: `finding ${row.id} ${each.id}`,
             kind: "finding",
@@ -182,7 +206,7 @@ export function messages(db: Db) {
           })),
         ];
       }),
-      ...decided.rows.map((row): Message => {
+      ...decided.rows.map((row): Found => {
         const result =
           row.issued === null
             ? "send-back"
@@ -203,7 +227,7 @@ export function messages(db: Db) {
           at: iso(row.decided_at),
         };
       }),
-      ...answered.rows.map((row): Message => ({
+      ...answered.rows.map((row): Found => ({
         id: `answer ${row.id}`,
         kind: "answer",
         from: agent(row.agent),
@@ -217,7 +241,18 @@ export function messages(db: Db) {
         words: row.answer,
         at: iso(row.ended_at),
       })),
-      ...exceptions.flatMap((each): Message[] => {
+      ...wrote.rows.map((row): Found => ({
+        id: readName(row.id),
+        kind: "message",
+        from: person(row.by),
+        // It's on the design, whichever version is the latest.
+        ...about(row.design_id, undefined),
+        finding: row.finding_id,
+        title: row.finding_id ? `Wrote to you about ${row.finding_id}` : "Wrote to you",
+        words: row.words,
+        at: iso(row.written_at),
+      })),
+      ...exceptions.flatMap((each): Found[] => {
         const version = covered.rows.find((row) => row.id === each.decisionId)?.version;
         const base = { ...about(each.designId, version), finding: each.findingId };
         const { fixAsked } = each;
@@ -248,5 +283,30 @@ export function messages(db: Db) {
       }),
     ];
     return sent.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, MAX_MESSAGES);
+  }
+
+  return {
+    async list(worker: Pick<Worker, "orgId" | "id" | "teams">): Promise<Message[]> {
+      const found = await find(worker);
+      const { rows } = await db.query<{ message: string }>(
+        "SELECT message FROM message_reads WHERE person_id = $1 AND message = ANY($2::text[])",
+        [worker.id, found.map((each) => each.id)],
+      );
+      const read = new Set(rows.map((row) => row.message));
+      return found.map((each) => ({ ...each, unread: !read.has(each.id) }));
+    },
+
+    /** This person has read these. Anything that isn't in their inbox is left out. */
+    async read(
+      worker: Pick<Worker, "orgId" | "id" | "teams">,
+      ids: readonly string[],
+    ): Promise<void> {
+      const theirs = (await find(worker)).map((each) => each.id).filter((id) => ids.includes(id));
+      await db.query(
+        `INSERT INTO message_reads (person_id, message)
+         SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING`,
+        [worker.id, theirs],
+      );
+    },
   };
 }

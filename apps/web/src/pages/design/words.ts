@@ -46,6 +46,8 @@ export interface May {
   /** Say a finding is right or wrong, and record what was missed. */
   mark: boolean;
   ask: boolean;
+  /** Write to whoever is on the other side of the design. Signed or not. */
+  write: boolean;
   pack: boolean;
 }
 
@@ -72,6 +74,7 @@ export function mayDo(page: ReviewedDesign, me: Me): May {
       !decision.blocks.some((block) => block.reason === "own-design"),
     mark: latest && can("findings.mark"),
     ask: latest && can("findings.ask"),
+    write: latest && can("conversation.write"),
     pack: can("decisions.read"),
   };
 }
