@@ -37,6 +37,7 @@ import { href } from "../route";
 import { useChange, useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
 import { Compare } from "./draft/Compare";
+import { Pictures } from "./draft/Pictures";
 import { ResolveList } from "./draft/ResolveList";
 import { WhatChanged } from "./draft/WhatChanged";
 import { Markdown } from "./design/Markdown";
@@ -198,6 +199,11 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
                 onPutBack={(left, section) => run(() => drafts.putBack(id, left, section))}
               />
             )}
+            <Pictures
+              draft={draft}
+              pictures={api.pictures}
+              onUsed={() => void run(() => drafts.open(id))}
+            />
             <Sections
               draft={draft}
               drafts={drafts}

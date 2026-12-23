@@ -18,6 +18,9 @@ export const DESIGN_FILE_TYPES = [
   ".mmd",
   ".drawio",
   ".svg",
+  ".png",
+  ".jpg",
+  ".jpeg",
 ] as const;
 export const DESIGN_LIMITS = { files: 20, bytes: 10_000_000, text: 400_000 } as const;
 
@@ -68,6 +71,11 @@ function read(name: string, bytes: Uint8Array): DesignFile {
       return { name, text: drawioText(decode(bytes, name), name), diagram: true };
     case ".svg":
       return { name, text: svgText(decode(bytes, name), name), diagram: true };
+    // It has no words to read. Someone has to look at it, or ask Desk to.
+    case ".png":
+    case ".jpg":
+    case ".jpeg":
+      return { name, text: "", pictures: true };
     default:
       throw new Unreadable(
         `${name} can't be read. Send a design as ${DESIGN_FILE_TYPES.slice(0, 4).join(", ")}, or a diagram as ${DESIGN_FILE_TYPES.slice(4).join(", ")}.`,
