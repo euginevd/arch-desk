@@ -1,5 +1,5 @@
 import { DESIGN_LIMITS, Unreadable } from "@arch-desk/checks";
-import { Hono, type MiddlewareHandler } from "hono";
+import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
@@ -63,7 +63,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   const designFiles = limit(DESIGN_LIMITS.bytes, "That's too big. Send 10 MB at most.");
   const saved = limit(SAVED_REVIEW_BYTES, "That's too big for a saved review. The most is 5 MB.");
   const words = limit(1024 * 1024, "That's too long.");
-  routes.use("/*", (c, next) => {
+  routes.use("/*", (c: Context<WorkEnv, string>, next) => {
     const path = c.req.path.slice(WORK.prefix.length);
     if (/^\/designs(\/|$)/.test(path)) return designFiles(c, next);
     if (/^\/saved-reviews(\/|$)/.test(path)) return saved(c, next);
@@ -72,7 +72,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
 
   // Anyone can call these, so they're counted by where the call comes from.
   for (const path of ["/passkey/*", "/enrol/*", "/test-sign-in"]) {
-    routes.use(path, async (c, next) => {
+    routes.use(path, async (c: WorkContext, next) => {
       const from = callerAddress(c, config.TRUSTED_PROXIES);
       await spend(deps.db, "sign-ins", addressKey(from, config.SESSION_KEY));
       return next();
