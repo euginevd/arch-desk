@@ -6,6 +6,7 @@ import { count } from "../design-words";
 import { useDesign } from "../pages/design/use-design";
 import { href } from "../route";
 import { TEAMS } from "../teams";
+import { day } from "../when";
 import { AgentIcon } from "./AgentIcon";
 import "./Sent.css";
 
@@ -150,7 +151,7 @@ function progressOf(
     case "decision":
     case "changes":
     case "signed": {
-      const { answerIn } = page;
+      const { dueOn } = page;
       const theirs = page.status.key === "decision";
       return {
         says: theirs ? "Finished." : `Finished. ${page.status.says}.`,
@@ -158,9 +159,7 @@ function progressOf(
         decision: {
           now: theirs,
           says:
-            theirs && answerIn !== null && answerIn >= 0
-              ? `${architect} has ${count(answerIn, "working day")} to decide.`
-              : `${architect} decides.`,
+            theirs && dueOn ? `${architect} decides by ${day(dueOn)}.` : `${architect} decides.`,
         },
       };
     }

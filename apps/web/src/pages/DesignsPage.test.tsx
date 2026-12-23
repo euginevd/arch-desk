@@ -11,7 +11,7 @@ const stopped = aDesign({
   id: "D-0005",
   name: "Branch visit notes",
   review: { id: "R-0005", status: "stopped" },
-  stuck: { kind: "stopped", reason: "The solution reviewer failed twice." },
+  stuck: { kind: "stopped", reason: "Solution reviewer timed out after two attempts" },
 });
 
 function open(me: Me, designs: DesignSummary[], over = {}) {
@@ -21,7 +21,9 @@ function open(me: Me, designs: DesignSummary[], over = {}) {
   return { list, user: userEvent.setup() };
 }
 const links = async () =>
-  within(await screen.findByRole("list", { name: "Reviews" })).getAllByRole("link");
+  within(await screen.findByRole("table", { name: "Reviews" })).getAllByRole("link");
+const order = async () => (await links()).map((row) => row.getAttribute("href")?.slice(-6));
+const rowOf = (name: RegExp) => screen.getByRole("row", { name });
 
 afterEach(() => {
   vi.useRealTimers();
@@ -30,60 +32,108 @@ afterEach(() => {
 describe("the reviews", () => {
   it("lists every design, the ones that need this person first", async () => {
     open(ALEX, [signed, running, noDiagram, aDesign(), stopped]);
-    const rows = await links();
-    expect(rows.map((row) => row.getAttribute("href"))).toEqual([
-      "#/designs/D-0001",
-      "#/designs/D-0005",
-      "#/designs/D-0002",
-      "#/designs/D-0003",
-      "#/designs/D-0004",
+    expect(await order()).toEqual(["D-0001", "D-0005", "D-0002", "D-0003", "D-0004"]);
+    expect(screen.getAllByRole("columnheader").map((each) => each.textContent)).toEqual([
+      ...["Risk", "Design", "Findings", "Assigned to", "Due"],
     ]);
-    const [toSign, stuck, live, intake, done] = rows;
-    expect(toSign).toHaveTextContent("Medium risk");
-    expect(toSign).toHaveTextContent("Two to weigh");
-    expect(toSign).toHaveTextContent("4 days left");
-    expect(stuck).toHaveTextContent("Review interruptedBranch visit notes");
-    expect(stuck).toHaveTextContent("The solution reviewer failed twice.");
-    expect(live).toHaveTextContent("AI reviewers1 day here");
-    expect(intake).toHaveTextContent("Intake sent it back. Add a diagram.");
-    expect(done).toHaveTextContent("20 Dec 2026");
+    const mine = rowOf(/Claim photo reader/);
+    expect(mine).toHaveTextContent("2 findings · Medium severityAwaiting your decision");
+    expect(mine).toHaveTextContent("D-0001 · Claims · Version 1 · Sam Rivera");
+    expect(mine).toHaveTextContent("29 Dec 20264 working days left");
+    expect(rowOf(/Hospital cover/)).toHaveTextContent("AI review in progress");
+    expect(rowOf(/Member website/)).toHaveTextContent("Information needed");
+    expect(rowOf(/Policy wording/)).toHaveTextContent("All mandatory checks passedApproved");
+    expect(rowOf(/Policy wording/)).toHaveTextContent("Decided 20 Dec 2026");
   });
 
-  it("shows only whose turn it is when asked to", async () => {
+  it("keeps an interrupted review apart from risk, and can retry it", async () => {
+    const carryOn = vi.fn(() => Promise.resolve());
+    at("designs");
+    const list = vi.fn(() => Promise.resolve([stopped]));
+    openApp(ALEX, { designs: { list }, review: { carryOn } });
+    const user = userEvent.setup();
+    await links();
+    const row = rowOf(/Branch visit/);
+    expect(row).toHaveTextContent("Not assessed");
+    expect(row).toHaveTextContent("Solution reviewer timed out after two attempts");
+    await user.click(
+      screen.getByRole("button", { name: "Retry the review of Branch visit notes" }),
+    );
+    expect(carryOn).toHaveBeenCalledWith("D-0005");
+    expect(await screen.findByText(/has started again/)).toBeVisible();
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers no retry to someone who can't carry a review on", async () => {
+    open({ ...ALEX, can: ALEX.can.filter((each) => each !== "reviews.carry-on") }, [stopped]);
+    await links();
+    expect(screen.queryByRole("button", { name: /Retry/ })).toBeNull();
+  });
+
+  it("opens one state at a time, and only shows a rare one while there is one", async () => {
     const { user } = open(ALEX, [aDesign(), running, noDiagram, signed]);
     for (const [name, to] of [
-      ["Waiting on you1", "D-0001"],
-      ["With the AI reviewers1", "D-0002"],
-      ["Back with teams1", "D-0003"],
-      ["Signed1", "D-0004"],
+      ["Awaiting your decision1", "D-0001"],
+      ["AI review in progress1", "D-0002"],
+      ["Information needed1", "D-0003"],
+      ["Approved1", "D-0004"],
     ] as const) {
       await user.click(await screen.findByRole("button", { name }));
-      expect((await links()).map((row) => row.getAttribute("href"))).toEqual([`#/designs/${to}`]);
+      expect(await order()).toEqual([to]);
+    }
+    expect(screen.getByRole("button", { name: "Changes requested0" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Review interrupted/ })).toBeNull();
+  });
+
+  it("filters by business domain, AI reviewer and architect, and the counts follow", async () => {
+    const theirs = aDesign({
+      id: "D-0009",
+      team: { id: "cards", name: "Cards", architect: "Priya Natarajan" },
+      reviewers: ["domain-architect"],
+    });
+    const { user } = open(ALEX, [aDesign(), theirs]);
+    await links();
+    const pick = (label: string, option: string) =>
+      user.selectOptions(screen.getByRole("combobox", { name: label }), option);
+    await pick("Business domain", "Cards");
+    expect(await order()).toEqual(["D-0009"]);
+    expect(screen.getByRole("button", { name: "All1" })).toBeVisible();
+    await pick("Assigned architect", "Priya Natarajan");
+    await pick("AI reviewer", "security-architect");
+    expect(screen.getByText("No designs match.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Clear the filters" }));
+    expect(await order()).toEqual(["D-0001", "D-0009"]);
+  });
+
+  it("puts late ones first, then the most serious, and sorts other ways", async () => {
+    const { user } = open(ALEX, [
+      aDesign({
+        ...{ id: "D-0001", serious: { high: 0, medium: 0 }, openFindings: 0 },
+        ...{ dueOn: "2026-12-23", submittedAt: "2026-12-22T01:00:00.000Z" },
+      }),
+      aDesign({
+        ...{ id: "D-0002", serious: { high: 1, medium: 0 } },
+        ...{ dueOn: null, answerIn: null, updatedAt: "2026-12-22T01:00:00.000Z" },
+      }),
+      aDesign({ id: "D-0003", answerIn: -1, dueOn: "2026-12-22" }),
+    ]);
+    expect(await order()).toEqual(["D-0003", "D-0002", "D-0001"]);
+    expect(screen.getByText("1 working day overdue")).toBeVisible();
+    for (const [by, first] of [
+      ["Risk", "D-0002"],
+      ["Deadline", "D-0003"],
+      ["Submission date", "D-0001"],
+      ["Last activity", "D-0002"],
+    ] as const) {
+      await user.selectOptions(screen.getByRole("combobox", { name: "Sort by" }), by);
+      expect((await order())[0]).toBe(first);
     }
   });
 
-  it("puts late ones first, then the most serious", async () => {
-    const serious = { high: 1, medium: 0 };
-    open(ALEX, [
-      aDesign({ id: "D-1", serious: { high: 0, medium: 0 }, openFindings: 0 }),
-      aDesign({ id: "D-2", serious }),
-      aDesign({ id: "D-3", answerIn: -1 }),
-    ]);
-    const rows = await links();
-    expect(rows.map((row) => row.getAttribute("href"))).toEqual([
-      "#/designs/D-3",
-      "#/designs/D-2",
-      "#/designs/D-1",
-    ]);
-    expect(rows[0]).toHaveTextContent("1 day late");
-    expect(rows[1]).toHaveTextContent("One to weigh, high");
-    expect(rows[2]).toHaveTextContent("Meets every must");
-  });
-
-  it("loads a review made in a coding agent", async () => {
+  it("brings in a review made in a coding agent", async () => {
     const { user } = open(ALEX, [aDesign()]);
-    await user.click(await screen.findByRole("button", { name: "Load a review" }));
-    expect(await screen.findByRole("dialog", { name: "Load a review" })).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: "Import a completed review" }));
+    expect(await screen.findByRole("dialog", { name: "Import a completed review" })).toBeVisible();
   });
 
   it("looks again while agents are at work, and stops when they're done", async () => {
@@ -94,7 +144,7 @@ describe("the reviews", () => {
     list.mockResolvedValue([aDesign({ id: "D-0002" })]);
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
     expect(list).toHaveBeenCalledTimes(2);
-    expect(screen.getByText("You")).toBeVisible();
+    expect(rowOf(/Awaiting your decision/)).toBeVisible();
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS * 3));
     expect(list).toHaveBeenCalledTimes(2);
   });

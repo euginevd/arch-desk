@@ -249,8 +249,8 @@ export const DesignPageSchema = z.object({
   who: z.object({ says: z.string() }),
   /** Where the version shown stands. */
   status: StatusSchema,
-  /** Working days a named architect has left to answer the latest version, while it's theirs. */
-  answerIn: z.number().nullable().default(null),
+  /** The day a named architect has to answer the latest version by, while it's theirs. */
+  dueOn: z.string().nullable().default(null),
   missing: z.array(PartSchema),
   /** What to add for each missing part. */
   add: z.array(z.string()),

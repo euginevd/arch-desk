@@ -55,6 +55,14 @@ export const DesignSummarySchema = z.object({
   days: z.number(),
   /** Working days a named architect has left to answer. Below zero once it's late. */
   answerIn: z.number().nullable(),
+  /** The day that answer is due, as 2026-12-30. */
+  dueOn: z.string().nullable(),
+  /** How many are accepted until a date. */
+  accepted: z.number(),
+  /** The AI reviewers with an open finding on it, at work on it, or that failed. */
+  reviewers: z.array(z.string()),
+  /** The last time anything happened to it. */
+  updatedAt: z.string(),
   stuck: z.object({ kind: z.enum(["intake", "stopped", "slow"]), reason: z.string() }).nullable(),
 });
 export type DesignSummary = z.infer<typeof DesignSummarySchema>;

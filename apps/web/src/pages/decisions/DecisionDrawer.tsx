@@ -52,7 +52,7 @@ function steps(trail: Trail) {
     signed
       ? { title: `Signed by ${signed.by}`, detail: `${when(signed.at)}. Locked since then` }
       : sentBack
-        ? { title: `Sent back by ${sentBack.by}`, detail: when(sentBack.at) }
+        ? { title: `Changes requested by ${sentBack.by}`, detail: when(sentBack.at) }
         : { title: "Waiting for a named architect", detail: "Nobody has signed it yet" },
   ];
 }
@@ -76,9 +76,9 @@ function Record({ trail, opensDesigns }: { trail: Trail; opensDesigns: boolean }
       </p>
       {replacedBy && (
         <Notice>
-          A newer decision replaced this one. This record stays on file.{" "}
+          A newer decision superseded this one. This record stays on file.{" "}
           <a href={href("decisions", replacedBy)}>
-            See the decision that replaced it, {replacedBy}
+            See the decision that superseded it, {replacedBy}
           </a>
         </Notice>
       )}
@@ -87,12 +87,12 @@ function Record({ trail, opensDesigns }: { trail: Trail; opensDesigns: boolean }
       <Timeline label="What happened" items={steps(trail)} />
       {replaces && (
         <p className="dec-note">
-          <a href={href("decisions", replaces)}>See the older decision it replaced, {replaces}</a>
+          <a href={href("decisions", replaces)}>See the older decision it superseded, {replaces}</a>
         </p>
       )}
       {reasons && (
         <section className="dec-part">
-          <h3>{signed ? "Why it was signed" : "Why it was sent back"}</h3>
+          <h3>{signed ? "Why it was signed" : "Why changes were requested"}</h3>
           <p>{reasons}</p>
         </section>
       )}
@@ -105,7 +105,7 @@ function Record({ trail, opensDesigns }: { trail: Trail; opensDesigns: boolean }
                 <span>
                   {each.title}
                   <small>
-                    {each.id}, rule {each.rule}
+                    {each.id}, standard {each.rule}
                   </small>
                 </span>
                 <span className="row-end">
@@ -126,8 +126,8 @@ function Record({ trail, opensDesigns }: { trail: Trail; opensDesigns: boolean }
                 <span>
                   {each.reason}
                   <small>
-                    {each.id}, on {each.findingId}. Accepted by {each.acceptedBy.name} until{" "}
-                    {day(each.endsOn)}
+                    {each.id}, on {each.findingId}, standard {each.rule}. Approved by{" "}
+                    {each.acceptedBy.name} until {day(each.endsOn)}
                   </small>
                 </span>
                 <DaysLeft exception={each} />
