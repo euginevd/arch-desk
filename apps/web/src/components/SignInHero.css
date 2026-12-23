@@ -198,44 +198,110 @@
   animation: page-in 0.5s var(--ease) both;
 }
 
-/* All fifteen agents. */
-.all-teams {
-  display: grid;
-  gap: 12px;
-  max-width: 590px;
-  margin-top: clamp(24px, 5vh, 56px);
-  animation: page-in 0.7s 0.2s var(--ease) both;
+/* What a page or a mark is. */
+.scene-label {
+  position: absolute;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.4s;
 }
 
-.all-teams li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 16px 14px 22px;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--bg);
-  box-shadow: var(--shadow);
+.scene-label.hidden {
+  opacity: 0;
 }
 
-.all-teams b {
-  font-weight: 500;
+/* The design going out to be read, and the findings coming back. */
+.scene-flow {
+  fill: none;
+  stroke: var(--acc-edge);
+  stroke-width: 2.5;
+  stroke-linecap: round;
 }
 
-.all-teams li > span {
-  display: flex;
-  gap: 10px;
+.scene-finding rect {
+  fill: var(--bg);
+  stroke: var(--line-3);
+  filter: drop-shadow(0 6px 8px var(--veil));
 }
 
-.all-teams .agent-icon {
-  width: 46px;
-  height: 46px;
+.scene-finding path {
+  stroke: var(--line-3);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.scene-finding .good,
+.scene-dot.good {
+  fill: var(--good-dot);
+}
+
+.scene-finding .warn,
+.scene-dot.warn {
+  fill: var(--warn);
+}
+
+.scene-finding .bad,
+.scene-dot.bad {
+  fill: var(--bad);
+}
+
+/* The condition Alex adds to the draft. */
+.journey-page .scene-plus,
+.journey-page .scene-condition {
+  stroke: var(--acc-d);
+}
+
+.journey-page .scene-plus {
+  stroke-width: 3;
+}
+
+.journey-page .scene-condition {
+  stroke-width: 5;
+}
+
+/* How each architect scores, against the pass mark. */
+.scene-score rect {
+  fill: var(--soft-2);
+}
+
+.scene-score .scene-score-got {
+  fill: var(--acc);
+  transition: fill 0.4s;
+}
+
+.scene-score.low .scene-score-got {
+  fill: var(--warn);
+}
+
+.scene-pass {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 7 7;
+}
+
+/* A model: a chip with a letter on it. */
+.scene-model path {
+  stroke: var(--line-3);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.scene-model > rect {
+  fill: var(--bg);
+  stroke: var(--line-3);
+  filter: drop-shadow(0 8px 12px var(--veil));
+}
+
+.scene-model > text {
+  fill: var(--ink);
+  font: 600 25px var(--font-body);
 }
 
 @media (width <= 1020px) {
-  .journey,
-  .all-teams {
+  .journey {
     display: none;
   }
 }
