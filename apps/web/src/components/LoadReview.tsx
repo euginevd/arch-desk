@@ -168,7 +168,7 @@ function Questions({ checked, busy, onSend, onBack }: QuestionsProps) {
       </Field>
       <div className="actions">
         <Button type="submit" disabled={busy}>
-          {busy ? "Loading…" : "Load this review"}
+          {busy ? "Importing…" : "Import this review"}
         </Button>
         <Button variant="secondary" disabled={busy} onClick={onBack}>
           Choose another file
@@ -236,11 +236,11 @@ export function LoadReview({ api, me, onClose, onLoaded }: LoadReviewProps) {
 
   const architect = me.can.includes("decisions.decide");
   return (
-    <Drawer title="Load a review" onClose={onClose}>
+    <Drawer title="Import a completed review" onClose={onClose}>
       <div className="load-review">
         {loaded ? (
           <>
-            <h2>It's loaded</h2>
+            <h2>It's imported</h2>
             <Notice tone="good" role="status">
               {loaded.joined
                 ? `It's version ${String(loaded.version)} of ${loaded.id}.`
@@ -249,7 +249,7 @@ export function LoadReview({ api, me, onClose, onLoaded }: LoadReviewProps) {
             </Notice>
             <p>
               {architect
-                ? "You loaded it, so another named architect has to sign it."
+                ? "You imported it, so another named architect has to sign it."
                 : "It's waiting for a named architect to sign it, or send it back."}{" "}
               It's marked as made in a coding agent.
             </p>
@@ -266,6 +266,10 @@ export function LoadReview({ api, me, onClose, onLoaded }: LoadReviewProps) {
           <Found checked={checked} />
         ) : (
           <>
+            <p>
+              Use this when a coding agent has already reviewed a design outside arch-desk. The
+              review comes in as a draft, and a named architect still decides.
+            </p>
             <p>
               The arch-desk skills save each review beside the design, in a folder such as{" "}
               <code>design-review/version-1</code>. Choose the <code>review.json</code> file in it.

@@ -19,6 +19,10 @@ export const aDesign = (over: Partial<DesignSummary> = {}): DesignSummary => ({
   since: "2026-12-20T01:00:00.000Z",
   days: 0,
   answerIn: 4,
+  dueOn: "2026-12-29",
+  accepted: 0,
+  reviewers: ["security-architect"],
+  updatedAt: "2026-12-20T01:00:00.000Z",
   stuck: null,
   ...over,
 });
@@ -31,6 +35,7 @@ export const running = aDesign({
   openFindings: 0,
   serious: { high: 0, medium: 0 },
   answerIn: null,
+  dueOn: null,
   who: {
     turn: "agents",
     agents: ["solution-architect", "security-architect"],
@@ -49,6 +54,7 @@ export const noDiagram = aDesign({
   openFindings: 0,
   serious: { high: 0, medium: 0 },
   answerIn: null,
+  dueOn: null,
   column: "intake",
   who: { turn: "project-team", agents: [], says: "Waiting for a new version." },
   days: 3,
@@ -62,6 +68,7 @@ export const signed = aDesign({
   openFindings: 0,
   serious: { high: 0, medium: 0 },
   answerIn: null,
+  dueOn: null,
   column: "signed",
   who: { turn: "nobody", agents: [], says: "Signed." },
 });

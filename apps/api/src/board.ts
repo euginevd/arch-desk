@@ -21,6 +21,8 @@ export interface Place {
   stuck: { kind: "intake" | "stopped" | "slow"; reason: string } | null;
   /** Working days left for a named architect to answer. Below zero once it's late. null when it isn't with one. */
   answerIn: number | null;
+  /** The day that answer is due, as 2026-12-30. */
+  dueOn: string | null;
 }
 
 /** What a place is worked out from. */
@@ -33,7 +35,7 @@ export interface PlaceFacts {
     status: ReviewStatus;
     startedAt: string;
     decidedAt: string | null;
-    tasks: readonly Pick<Task, "agent" | "status" | "step">[];
+    tasks: readonly Pick<Task, "agent" | "status" | "step" | "attempts" | "problem">[];
     gaps: readonly string[];
   } | null;
 }
@@ -56,6 +58,16 @@ function workingDays(from: number, to: number): number {
   }
   return days;
 }
+/** The day that's this many working days after `from`, as 2026-12-30. */
+function workingDayAfter(from: number, count: number): string {
+  let at = from;
+  for (let left = count; left > 0;) {
+    at += DAY_MS;
+    const day = new Date(at).getUTCDay();
+    if (day !== 0 && day !== 6) left--;
+  }
+  return new Date(at).toISOString().slice(0, 10);
+}
 
 /** "security-architect@1.0.0" as an agent's name. */
 export const agentName = (ref: string) => ref.split("@")[0] ?? ref;
@@ -75,7 +87,23 @@ export const toAdd = (missing: readonly Part[]) =>
     ),
   )}`;
 
-function at(facts: PlaceFacts): Omit<Place, "days" | "answerIn"> {
+const TIMES = ["", "one attempt", "two attempts"];
+/**
+ * Why a review was interrupted: "Solution reviewer timed out after two attempts". It's about the
+ * agents, and says nothing about the design.
+ */
+function whyInterrupted({ tasks, gaps }: NonNullable<PlaceFacts["review"]>): string {
+  const failed = tasks.find((task) => task.status === "failed");
+  if (!failed) return gaps.join(" ") || "The review stopped before it was finished.";
+  const who = agentLabel(failed.agent);
+  const after = TIMES[failed.attempts] ? ` after ${TIMES[failed.attempts] ?? ""}` : "";
+  const { problem } = failed;
+  return /no answer in time|timed out/i.test(problem ?? "")
+    ? `${who} timed out${after}`
+    : `${who} failed${after}${problem ? `. ${problem}` : ""}`;
+}
+
+function at(facts: PlaceFacts): Omit<Place, "days" | "answerIn" | "dueOn"> {
   const { missing, review, submittedAt } = facts;
   const architect = facts.architect ?? "a named architect";
   const turn = (who: Turn, says: string, agents: string[] = []) => ({ turn: who, agents, says });
@@ -117,7 +145,7 @@ function at(facts: PlaceFacts): Omit<Place, "days" | "answerIn"> {
         ),
         stuck: {
           kind: "stopped",
-          reason: review.gaps.join(" ") || "The review stopped before it was finished.",
+          reason: whyInterrupted(review),
         },
       };
     default: {
@@ -142,13 +170,12 @@ export function placeOf(facts: PlaceFacts, now = Date.now()): Place {
   const days = Math.floor(here / DAY_MS);
   // A signed design has nowhere to be until its system is built, so it's never slow.
   const slow = place.column !== "signed" && here > SLOW_MS;
+  const answering = facts.review?.status === "drafted" ? dateOf(Date.parse(place.since)) : null;
   return {
     ...place,
     days,
-    answerIn:
-      facts.review?.status === "drafted"
-        ? ANSWER_DAYS - workingDays(dateOf(Date.parse(place.since)), dateOf(now))
-        : null,
+    answerIn: answering === null ? null : ANSWER_DAYS - workingDays(answering, dateOf(now)),
+    dueOn: answering === null ? null : workingDayAfter(answering, ANSWER_DAYS),
     stuck:
       place.stuck ??
       (slow ? { kind: "slow", reason: `It's been here for ${String(days)} days.` } : null),

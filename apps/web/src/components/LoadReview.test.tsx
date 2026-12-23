@@ -15,7 +15,7 @@ async function choose(me: Me, over: Partial<DecisionsApi> = {}) {
   const onClose = vi.fn();
   const onLoaded = vi.fn();
   render(<LoadReview api={decisions} me={me} onClose={onClose} onLoaded={onLoaded} />);
-  const panel = within(await screen.findByRole("dialog", { name: "Load a review" }));
+  const panel = within(await screen.findByRole("dialog", { name: "Import a completed review" }));
   await user.upload(panel.getByLabelText(/Saved review/), FILE);
   return { user, decisions, panel, onClose, onLoaded };
 }
@@ -27,7 +27,7 @@ describe("loading a review made in a coding agent", () => {
     expect(panel.getByText("Told by the coding agent, not checked")).toBeInTheDocument();
     expect(panel.getByText("Names go overseas")).toBeInTheDocument();
     expect(panel.getByText(/the published one/)).toBeInTheDocument();
-    const load = panel.getByRole("button", { name: "Load this review" });
+    const load = panel.getByRole("button", { name: "Import this review" });
     await user.click(load);
     expect(decisions.loadReview).not.toHaveBeenCalled();
     await user.selectOptions(panel.getByLabelText("Project team"), "Claims");
@@ -72,7 +72,7 @@ describe("loading a review made in a coding agent", () => {
     expect(await panel.findByText(note)).toBeInTheDocument();
     expect(panel.getByText(/fixed in this version/)).toBeInTheDocument();
     expect(panel.queryByLabelText("Project team")).not.toBeInTheDocument();
-    await user.click(panel.getByRole("button", { name: "Load this review" }));
+    await user.click(panel.getByRole("button", { name: "Import this review" }));
     expect(await panel.findByText(/version 2 of D-0005/)).toBeInTheDocument();
     expect(panel.getByText(/waiting for a named architect/)).toBeInTheDocument();
     expect(decisions.loadReview).toHaveBeenCalledWith(FILE, { stage: "design" });
@@ -96,8 +96,8 @@ describe("loading a review made in a coding agent", () => {
     expect(panel.queryByLabelText("Project team")).not.toBeInTheDocument();
     await user.click(panel.getByRole("radio", { name: /^No/ }));
     await user.selectOptions(panel.getByLabelText(/AI system/), "No");
-    await user.click(panel.getByRole("button", { name: "Load this review" }));
-    await panel.findByText("It's loaded");
+    await user.click(panel.getByRole("button", { name: "Import this review" }));
+    await panel.findByText("It's imported");
     expect(decisions.loadReview).toHaveBeenCalledWith(
       FILE,
       expect.objectContaining({ separate: true, team: "claims", aiSystem: false }),
@@ -131,7 +131,7 @@ describe("loading a review made in a coding agent", () => {
       loadReview: () => Promise.reject(new Error("offline")),
     });
     await user.selectOptions(await panel.findByLabelText(/AI system/), "Yes");
-    await user.click(panel.getByRole("button", { name: "Load this review" }));
+    await user.click(panel.getByRole("button", { name: "Import this review" }));
     expect(await panel.findByRole("alert")).toBeInTheDocument();
     expect(panel.getByLabelText(/AI system/)).toHaveValue("true");
   });

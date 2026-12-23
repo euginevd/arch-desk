@@ -10,14 +10,14 @@ import {
 } from "@arch-desk/ui";
 import { useState } from "react";
 import { type ConditionRow, type DecisionsApi, problem } from "../../api";
-import { DateTile } from "../../components/DateTile";
 import { count } from "../../design-words";
 import { href } from "../../route";
 import { day } from "../../when";
 
 /** How long is left to meet it. */
 function left({ state, daysLeft }: ConditionRow): { tone: Tone; says: string } {
-  if (state === "late") return { tone: "bad", says: `${count(-daysLeft, "day")} late` };
+  if (state === "done") return { tone: "good", says: "Met" };
+  if (state === "late") return { tone: "bad", says: `${count(-daysLeft, "day")} overdue` };
   if (!daysLeft) return { tone: "warn", says: "Due today" };
   return { tone: state === "soon" ? "warn" : "neutral", says: `${count(daysLeft, "day")} left` };
 }
@@ -39,9 +39,9 @@ export function Conditions({ api, list, closes, onDone }: ConditionsProps) {
   const shown = met ? [...open, ...done] : open;
   if (!list.length) return null;
   return (
-    <section className="conditions" aria-labelledby="conditions">
+    <section className="dec-open" aria-labelledby="conditions">
       <div className="dec-head">
-        <h2 id="conditions">Conditions to follow up</h2>
+        <h2 id="conditions">Outstanding approval conditions</h2>
         {open.length > 0 && <span className="list-count">{open.length}</span>}
         {done.length > 0 && (
           <LinkButton
@@ -54,48 +54,62 @@ export function Conditions({ api, list, closes, onDone }: ConditionsProps) {
             {met ? "Hide the ones that were met" : `Show ${String(done.length)} met`}
           </LinkButton>
         )}
-        <small className="not-connected">
+        <small className="not-connected" title="Conditions are tracked here, not in Jira">
           <i aria-hidden="true" />
           Jira not connected
         </small>
       </div>
       {shown.length ? (
-        <ul className="condition-rows" aria-label="Conditions">
-          {shown.map((each) => (
-            <li key={`${each.decisionId} ${String(each.n)}`}>
-              <DateTile on={each.dueOn} late={each.state === "late"} done={each.done !== null} />
-              <span className="desk-what">
-                <b>{each.text}</b>
-                <small>
-                  <a href={href("decisions", each.decisionId)}>{each.design.name}</a>, {each.team}.{" "}
-                  {each.owner} has it.
-                </small>
-                {each.done && (
-                  <small>
-                    Met {day(each.done.at)}, said {each.done.by}: {each.done.proof}
-                  </small>
-                )}
-              </span>
-              {!each.done && (
-                <>
-                  <Badge tone={left(each).tone}>{left(each).says}</Badge>
-                  {closes && (
-                    <Button
-                      variant="secondary"
-                      small
-                      aria-label={`Mark as met: ${each.text}`}
-                      onClick={() => {
-                        setClosing(each);
-                      }}
-                    >
-                      Mark as met
-                    </Button>
-                  )}
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+        <div className="table-card">
+          <table className="rows-table conditions-table" aria-labelledby="conditions">
+            <thead>
+              <tr>
+                <th scope="col">Condition</th>
+                <th scope="col">Owner</th>
+                <th scope="col">Due</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((each) => (
+                <tr key={`${each.decisionId} ${String(each.n)}`}>
+                  <th scope="row">
+                    <a className="row-link" href={href("decisions", each.decisionId)}>
+                      {each.text}
+                    </a>
+                    <small>
+                      {each.decisionId} · {each.design.name} · {each.team}
+                    </small>
+                    {each.done && (
+                      <small>
+                        Met {day(each.done.at)}, said {each.done.by}: {each.done.proof}
+                      </small>
+                    )}
+                  </th>
+                  <td>{each.owner}</td>
+                  <td>{day(each.dueOn)}</td>
+                  <td>
+                    <span className="condition-end">
+                      <Badge tone={left(each).tone}>{left(each).says}</Badge>
+                      {!each.done && closes && (
+                        <Button
+                          variant="secondary"
+                          small
+                          aria-label={`Mark as met: ${each.text}`}
+                          onClick={() => {
+                            setClosing(each);
+                          }}
+                        >
+                          Mark as met
+                        </Button>
+                      )}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <p className="muted small">Every condition has been met.</p>
       )}

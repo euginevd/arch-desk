@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import type { DesignBrief, DesignFinding, ReviewedDesign } from "../../api";
 import { AgentIcon } from "../../components/AgentIcon";
+import { ledeOf } from "../../review-words";
 import { day } from "../../when";
 import { EvidenceWords, FoundBy, RuleLink } from "./FindingList";
 import type { Doing } from "./FindingPanel";
@@ -25,20 +26,6 @@ interface BriefProps {
   onMissed?: (() => void) | undefined;
   /** Adds a finding of their own. */
   onAdd?: (() => void) | undefined;
-}
-
-/** The first few sentences of the design's own summary. */
-function ledeOf({ sections }: ReviewedDesign, most = 260): string | null {
-  const text = sections.find((each) => /summary|overview/i.test(each.heading))?.text ?? "";
-  const [first] = text.split(/\n\s*\n/);
-  if (!first || /^[#|>\-*`]/.test(first)) return null;
-  const sentences = first.replace(/[*_`]/g, "").split(/(?<=[.!?])\s+/);
-  let says = "";
-  for (const each of sentences) {
-    if (says && says.length + each.length > most) break;
-    says = says ? `${says} ${each}` : each;
-  }
-  return says;
 }
 
 /** The design's own picture, when it has one that can be drawn. */
@@ -63,7 +50,9 @@ export function Brief(props: BriefProps) {
   const matters = findings.filter((each) => each.level !== "low" || each.status !== "open");
   const low = findings.filter((each) => each.level === "low" && each.status === "open");
   const weigh = matters.filter((each) => each.status === "open").length;
-  const lede = ledeOf(page);
+  const lede = ledeOf(
+    page.sections.find((each) => /summary|overview/i.test(each.heading))?.text ?? "",
+  );
   const chart = chartOf(page);
   const pins = matters.flatMap((each, i): Pin[] =>
     each.status === "open"
@@ -84,10 +73,10 @@ export function Brief(props: BriefProps) {
           What matters
           <small>
             {!weigh
-              ? "Nothing left to weigh"
+              ? "Nothing left to assess"
               : page.decision?.decided
                 ? `${String(weigh)} still open`
-                : `${String(weigh)} to weigh${weigh > 1 ? ", most serious first" : ""}`}
+                : `${plural(weigh, "finding")} to assess${weigh > 1 ? ", most serious first" : ""}`}
           </small>
         </h2>
         {matters.length > 0 && (
@@ -104,7 +93,7 @@ export function Brief(props: BriefProps) {
         )}
         {!findings.length && (
           <EmptyState title="No problems found.">
-            Every architect checked its part against the standards.
+            Every reviewer checked its part against the standards.
           </EmptyState>
         )}
         {low.length > 0 && (
@@ -124,7 +113,7 @@ export function Brief(props: BriefProps) {
         )}
         {(onAdd ?? onMissed) && (
           <p className="brief-low">
-            Did the agents miss something?{" "}
+            Did the reviewers miss something?{" "}
             {onAdd && <LinkButton onClick={onAdd}>Add a finding</LinkButton>}
             {onMissed && <LinkButton onClick={onMissed}>Record a missed problem</LinkButton>}
           </p>

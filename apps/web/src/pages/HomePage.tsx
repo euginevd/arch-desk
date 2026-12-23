@@ -7,15 +7,24 @@ import {
   PageHeader,
   Skeleton,
 } from "@arch-desk/ui";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, CalendarDays, Layers, MessageSquare, TriangleAlert, User } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Home, ToSign } from "../api";
+import type { DesignSummary, Home, ToSign } from "../api";
 import { AgentIcon } from "../components/AgentIcon";
 import { AskBox } from "../components/AskBox";
 import { DateTile } from "../components/DateTile";
+import { count } from "../design-words";
 import { greeting } from "../greeting";
 import type { PageProps } from "../menu";
-import { capital, inWords, question, RiskBadge, TimeLeft } from "../review-words";
+import {
+  capital,
+  Due,
+  findingsOf,
+  inWords,
+  ledeOf,
+  RECOMMENDATION,
+  whyFirst,
+} from "../review-words";
 import { href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { POLL_MS, usePoll } from "../use-poll";
@@ -26,7 +35,7 @@ import "./HomePage.css";
 
 type Work = NonNullable<Home["namedArchitect"]>;
 /** Home is short. Reviews and Decisions have the rest. */
-const [ROWS, DATES] = [5, 4];
+const [QUEUE, OTHERS, DATES, SERIOUS] = [4, 3, 4, 3];
 
 /** The Architect portal's first page: the next decision, then what else waits on this person. */
 export function HomePage({ api, me, onAsk }: PageProps) {
@@ -34,15 +43,13 @@ export function HomePage({ api, me, onAsk }: PageProps) {
   const work = home?.namedArchitect;
   // Home is shared by the three products, and shows only the ones that are on.
   const architecture = me.features.includes("architecture-team");
+  const signs = me.can.includes("decisions.decide");
   // A team can write at any time. Agents at work are worth a closer look.
   usePoll(reload, Boolean(work), work?.figures.underWay ? POLL_MS : 30_000);
   return (
     <div className="desk-home">
       <div className="desk-top">
-        <PageHeader
-          {...greeting(me.name)}
-          line={work && architecture && lineFor(work, me.can.includes("decisions.decide"))}
-        />
+        <PageHeader {...greeting(me.name)} line={work && architecture && lineFor(work, signs)} />
         <AskBox prompt="Ask about any design or past decision" onAsk={onAsk} />
       </div>
       {error ? (
@@ -55,10 +62,13 @@ export function HomePage({ api, me, onAsk }: PageProps) {
       ) : (
         work &&
         (architecture ? (
-          <Waiting work={work} signs={me.can.includes("decisions.decide")} />
+          <Waiting work={work} signs={signs} />
         ) : (
           <div className="desk-cols desk-alone">
-            <WaitingRows rows={goLiveRows(work)} title="Waiting on you" />
+            <section className="desk-card" aria-labelledby="queue">
+              <h2 id="queue">Waiting on you</h2>
+              <Others rows={goLiveRows(work)} label="Waiting on you" />
+            </section>
           </div>
         ))
       )}
@@ -66,155 +76,276 @@ export function HomePage({ api, me, onAsk }: PageProps) {
   );
 }
 
-/** "Six designs are waiting on you. Three are quick." Reviews counts them the same way. */
+/** "12 designs need you: 11 awaiting your decision, 1 interrupted review." The parts add up. */
 function lineFor({ toSign, stopped }: Work, signs: boolean): string {
   const waiting = toSign.length + stopped.length;
-  if (!waiting) return `No designs are waiting for your ${signs ? "decision" : "review"}.`;
-  const quick = toSign.filter(({ serious }) => !serious.high && !serious.medium).length;
-  const all = `${capital(inWords(waiting, "design"))} ${waiting === 1 ? "is" : "are"} waiting on you.`;
-  return quick && quick < waiting
-    ? `${all} ${capital(inWords(quick))} ${quick === 1 ? "is" : "are"} quick.`
-    : all;
+  const what = signs ? "decision" : "review";
+  if (!waiting) return `No designs are awaiting your ${what}.`;
+  if (!stopped.length) {
+    return `${count(waiting, "design")} ${waiting === 1 ? "is" : "are"} awaiting your ${what}.`;
+  }
+  const parts = [
+    ...(toSign.length ? [`${String(toSign.length)} awaiting your ${what}`] : []),
+    count(stopped.length, "interrupted review"),
+  ];
+  return `${count(waiting, "design")} ${waiting === 1 ? "needs" : "need"} you: ${parts.join(" and ")}.`;
 }
 
 function Waiting({ work, signs }: { work: Work; signs: boolean }) {
   const [next, ...rest] = work.toSign;
-  const rows = rowsFor(work, rest);
-  const { underWay, withTeams } = work.figures;
+  const queue = [...rest, ...work.stopped];
+  const others = [...messageRows(work), ...goLiveRows(work)];
   return (
     <>
       {next ? (
-        <Next design={next} signs={signs} />
+        <Priority design={next} others={rest} messages={work.messages} signs={signs} />
       ) : (
-        <section
-          className="next clear"
-          aria-label={signs ? "Your next decision" : "Your next review"}
-        >
-          <div className="next-main">
+        <section className="priority clear" aria-label="Priority review">
+          <div className="priority-main">
             <h2>Nothing needs your {signs ? "decision" : "review"} right now.</h2>
-            <p>A design shows here once the architects have finished with it.</p>
+            <p>A design shows here once the AI review has finished.</p>
           </div>
         </section>
       )}
       <div className="desk-cols">
-        <WaitingRows rows={rows} title={next ? "Then these" : "Waiting on you"}>
-          <p className="desk-rest">
-            <span>
-              {underWay} with the AI architects, {withTeams} back with their teams
+        <section className="desk-card" aria-labelledby="queue">
+          <div className="desk-head">
+            <span className="tile-icon" aria-hidden="true">
+              <Layers size={20} strokeWidth={1.75} />
             </span>
-            <a href={href("designs")}>See all reviews</a>
-          </p>
-        </WaitingRows>
+            <div>
+              <h2 id="queue">Review queue</h2>
+              <p>
+                {!queue.length
+                  ? "Nothing else needs you"
+                  : `${count(queue.length, next ? "more design" : "design")} ${queue.length === 1 ? "needs" : "need"} you`}
+              </p>
+            </div>
+            <a href={href("designs")}>View all reviews</a>
+          </div>
+          {queue.length > 0 && <Queue designs={queue.slice(0, QUEUE)} signs={signs} />}
+          {others.length > 0 && (
+            <>
+              <h3>Also waiting on you</h3>
+              <Others rows={others.slice(0, OTHERS)} label="Also waiting on you" />
+            </>
+          )}
+        </section>
         <div className="desk-side">
-          <FollowUp work={work} title={signs ? "Dates you set" : "Dates to watch"} />
-          {work.pattern && <Noticed pattern={work.pattern} />}
+          {signs && <Deadlines work={work} />}
+          {work.pattern && <Emerging pattern={work.pattern} />}
         </div>
       </div>
     </>
   );
 }
 
-/** What waits, a few at a time. */
-function WaitingRows({
-  rows,
-  title,
-  children,
+/** The one to decide first: why it's first, what the AI review says, and what's left to a person. */
+function Priority({
+  design,
+  others,
+  messages,
+  signs,
 }: {
-  rows: readonly Row[];
-  title: string;
-  children?: ReactNode;
+  design: ToSign;
+  others: readonly DesignSummary[];
+  messages: Work["messages"];
+  signs: boolean;
 }) {
+  const { id, draft, team, name, version, openFindings } = design;
+  const message = messages.find((each) => each.design.id === id);
+  const context = draft && (ledeOf(draft.context, 200) ?? draft.summary);
   return (
-    <section className="desk-card" aria-labelledby="then">
-      <h2 id="then">
-        {title}
-        {rows.length > 0 && <span className="list-count">{rows.length}</span>}
-      </h2>
-      {rows.length ? (
-        <ul className="desk-rows" aria-label="Waiting on you">
-          {rows.slice(0, ROWS).map(({ key, to, badge, title, sub, end }) => (
-            <li key={key}>
-              <a href={to}>
-                {badge}
-                <span className="desk-what">
-                  <b>{title}</b>
-                  <small>{sub}</small>
-                </span>
-                {end}
-                <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="desk-none">Anything else that needs you shows up here.</p>
-      )}
-      {children}
+    <section className="priority" aria-label="Priority review">
+      <div className="priority-main">
+        <p className="priority-kicker">
+          <Badge tone="info">Priority review</Badge>
+          <span>{team.name}</span>
+          <span>{id}</span>
+          <span>Version {version}</span>
+        </p>
+        <h2>{name}</h2>
+        <p className="priority-why">First because of {whyFirst(design, others)}.</p>
+        {draft && (
+          <>
+            <div className={`recommends recommends-${draft.result}`}>
+              <AgentIcon agent="chief-architect" />
+              <p>
+                <small>AI recommendation</small>
+                <b>{RECOMMENDATION[draft.result]}</b>
+              </p>
+            </div>
+            <div className="priority-parts">
+              <div>
+                <h3>Design context</h3>
+                <p>{context}</p>
+              </div>
+              <div>
+                <h3>Key findings</h3>
+                <KeyFindings draft={draft} />
+              </div>
+              <div>
+                <h3>Review coverage</h3>
+                <Coverage draft={draft} />
+              </div>
+            </div>
+            {draft.recommended.map(({ by, result }) => (
+              <p key={by} className="priority-said">
+                {by} {RECOMMENDS[result]}.
+              </p>
+            ))}
+          </>
+        )}
+        <div className="priority-go">
+          <ButtonLink href={href("designs", id)}>
+            {signs ? "Review and decide" : "Review and recommend"}
+            <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+          </ButtonLink>
+          <span>
+            <User size={17} strokeWidth={1.75} aria-hidden="true" />
+            Awaiting your {signs ? "decision" : "review"}
+          </span>
+          <span>
+            <TriangleAlert size={17} strokeWidth={1.75} aria-hidden="true" />
+            {openFindings ? `${count(openFindings, "finding")} to assess` : "No open findings"}
+          </span>
+          {message && (
+            <a href={messageTo(message)}>
+              <MessageSquare size={17} strokeWidth={1.75} aria-hidden="true" />
+              New message from {message.by}
+            </a>
+          )}
+        </div>
+      </div>
+      <div className="priority-side">
+        <div className="priority-due">
+          <span className="tile-icon" aria-hidden="true">
+            <CalendarDays size={20} strokeWidth={1.75} />
+          </span>
+          <p>
+            <small>Decision due</small>
+            <Due design={design} />
+          </p>
+        </div>
+        {draft && <Serious id={id} open={draft.open} />}
+      </div>
     </section>
   );
 }
+type Draft = NonNullable<ToSign["draft"]>;
 
-const SUGGESTS = {
-  approve: "The Chief architect suggests signing it.",
-  "approve-with-conditions": "The Chief architect suggests signing it, with conditions.",
-  "send-back": "The Chief architect suggests sending it back.",
-} as const;
-
-/** The one to decide first, as a question. */
-function Next({ design, signs }: { design: ToSign; signs: boolean }) {
-  const { draft, serious, team, name, version, answerIn } = design;
+/** How many there are at each level, then the ones that aren't beside it already. */
+function KeyFindings({ draft: { open, fixed } }: { draft: Draft }) {
+  if (!open.length && !fixed) return <p>No open findings.</p>;
+  const at = (level: string) => open.filter((each) => each.level === level);
+  const [high, medium, low] = [at("high"), at("medium"), at("low")];
   return (
-    <section className="next" aria-label={signs ? "Your next decision" : "Your next review"}>
-      <div className="next-main">
-        <p className="next-kicker">
-          <b>{signs ? "Decide" : "Review"} this first</b>
-          <span>{team.name}</span>
-          <span>Version {version}</span>
-        </p>
-        <h2>{draft ? question(name, draft.result, draft.conditions) : name}</h2>
-        {draft && (
-          <div className="next-says">
-            <AgentIcon agent="chief-architect" />
-            <p>
-              <b>{SUGGESTS[draft.result]}</b> {draft.summary}
-            </p>
-          </div>
-        )}
-        <div className="next-go">
-          <ButtonLink href={href("designs", design.id)}>
-            Open the {signs ? "decision" : "review"}
-            <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
-          </ButtonLink>
-          <TimeLeft days={answerIn} />
-        </div>
-      </div>
-      <ul className="next-side">
-        <li>
-          <RiskBadge design={design} />
-          <span>{draft?.weigh ?? "It meets every must"}</span>
-        </li>
-        {serious.high + serious.medium > 1 && (
-          <li>
-            <Badge tone="warn">{serious.high + serious.medium} to weigh</Badge>
-            <span>Each one has a suggested fix</span>
-          </li>
-        )}
-        {draft?.recommended.map(({ by, result }) => (
-          <li key={by}>
-            <Badge tone="info">Reviewed</Badge>
-            <span>
-              {by} {RECOMMENDS[result]}
-            </span>
+    <ul>
+      {high.length > 0 && <li>{count(high.length, "high-severity finding")}</li>}
+      {high.length > 0
+        ? medium.slice(0, 2).map((each) => <li key={each.id}>{each.title}</li>)
+        : medium.length > 0 && <li>{count(medium.length, "medium-severity finding")}</li>}
+      {high.length > 0 && medium.length > 2 && <li>{medium.length - 2} more medium</li>}
+      {low.length > 0 && <li>{low.length} low, advice only</li>}
+      {fixed > 0 && <li>{fixed} fixed in this version</li>}
+    </ul>
+  );
+}
+
+/** What the AI review did, from its own record. */
+function Coverage({ draft: { coverage } }: { draft: Draft }) {
+  const { finished, of, standards } = coverage;
+  if (!of) return <p>Reviewed in a coding agent, outside arch-desk.</p>;
+  return (
+    <ul>
+      <li>
+        {finished.length === of
+          ? `All ${inWords(of)} AI reviewers finished`
+          : `${String(finished.length)} of ${String(of)} AI reviewers finished`}
+      </li>
+      {standards > 0 && <li>{count(standards, "standard")} checked</li>}
+    </ul>
+  );
+}
+
+/** The most serious open findings. Each one opens on its evidence. */
+function Serious({ id, open }: { id: string; open: Draft["open"] }) {
+  const high = open.filter((each) => each.level === "high");
+  const list = high.length ? high : open.filter((each) => each.level === "medium");
+  if (!list.length) {
+    return <p className="priority-none">No high or medium-severity findings are open.</p>;
+  }
+  return (
+    <>
+      <h3>
+        {high.length ? "High-risk findings" : "Medium-risk findings"} ({list.length})
+      </h3>
+      <ul className="serious" aria-label={high.length ? "High-risk findings" : "Findings"}>
+        {list.slice(0, SERIOUS).map(({ id: finding, title, why, rule, level }) => (
+          <li key={finding}>
+            <a className={`serious-${level}`} href={href("designs", id, finding)}>
+              <span>
+                <b>{title}</b>
+                <small>
+                  {start(why)} <code>{rule}</code>
+                </small>
+              </span>
+              <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+            </a>
           </li>
         ))}
-        {draft && draft.fixed.length > 0 && (
-          <li>
-            <Badge tone="good">{draft.fixed.length} fixed</Badge>
-            <span>{draft.fixed[0]}</span>
-          </li>
-        )}
       </ul>
-    </section>
+      {list.length > SERIOUS && (
+        <a className="serious-all" href={href("designs", id)}>
+          See all {list.length}
+        </a>
+      )}
+    </>
+  );
+}
+
+/** The designs after the first. Only ones this person has to act on. */
+function Queue({ designs, signs }: { designs: readonly DesignSummary[]; signs: boolean }) {
+  return (
+    <table className="rows-table queue">
+      <thead>
+        <tr>
+          <th scope="col">Design</th>
+          <th scope="col">Status</th>
+          <th scope="col">Findings</th>
+          <th scope="col">Due</th>
+        </tr>
+      </thead>
+      <tbody>
+        {designs.map((each) => {
+          const interrupted = each.review?.status === "stopped";
+          return (
+            <tr key={each.id}>
+              <th scope="row">
+                <a className="row-link" href={href("designs", each.id)}>
+                  {each.name}
+                </a>
+                <small>
+                  {each.id} · {each.team.name} · Version {each.version}
+                </small>
+              </th>
+              <td>
+                {interrupted ? (
+                  <Badge>Review interrupted</Badge>
+                ) : (
+                  <Badge tone="warn">Awaiting your {signs ? "decision" : "review"}</Badge>
+                )}
+              </td>
+              <td>{interrupted ? each.stuck?.reason : findingsOf(each)}</td>
+              <td>
+                <Due design={each} />
+                {interrupted && "Not set"}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 
@@ -227,37 +358,45 @@ interface Row {
   end?: ReactNode;
 }
 
-/** Everything else that waits on them: designs to sign first, then the rest. */
-function rowsFor(work: Work, toSign: readonly ToSign[]): Row[] {
-  return [
-    ...toSign.map((each) => ({
-      key: each.id,
-      to: href("designs", each.id),
-      badge: <RiskBadge design={each} />,
-      title: each.name,
-      sub: each.draft?.weigh ?? "Meets every must, with nothing to weigh",
-      end: <TimeLeft days={each.answerIn} />,
-    })),
-    ...work.messages.map((each) => ({
+/** What waits on them that isn't a design to decide: messages and go-live checks. */
+function Others({ rows, label }: { rows: readonly Row[]; label: string }) {
+  if (!rows.length) return <p className="desk-none">Anything that needs you shows up here.</p>;
+  return (
+    <ul className="desk-rows" aria-label={label}>
+      {rows.map(({ key, to, badge, title, sub, end }) => (
+        <li key={key}>
+          <a href={to}>
+            {badge}
+            <span className="desk-what">
+              <b>{title}</b>
+              <small>{sub}</small>
+            </span>
+            {end}
+            <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const messageTo = ({ id, design, comment }: Work["messages"][number]) =>
+  comment
+    ? href("designs", design.id, "comments", comment)
+    : href("designs", design.id, "messages", id);
+
+const messageRows = (work: Work): Row[] =>
+  work.messages
+    // The one on the priority review is on its card.
+    .filter((each) => each.design.id !== work.toSign[0]?.id)
+    .map((each) => ({
       key: `message ${each.id}`,
-      to: each.comment
-        ? href("designs", each.design.id, "comments", each.comment)
-        : href("designs", each.design.id, "messages", each.id),
+      to: messageTo(each),
       badge: <Badge tone="info">Message</Badge>,
       title: `${each.by} ${each.comment ? "commented on" : "wrote about"} ${each.design.name}`,
       sub: start(each.words),
       end: <small>{ago(each.at)}</small>,
-    })),
-    ...goLiveRows(work),
-    ...work.stopped.map((each) => ({
-      key: `stopped ${each.id}`,
-      to: href("designs", each.id),
-      badge: <Badge tone="bad">Stopped</Badge>,
-      title: each.name,
-      sub: each.stuck?.reason ?? "The review stopped. You can carry it on.",
-    })),
-  ];
-}
+    }));
 
 const goLiveRows = (work: Work): Row[] =>
   work.goLive.map(({ design, stage }) => ({
@@ -272,77 +411,82 @@ const goLiveRows = (work: Work): Row[] =>
 const start = (words: string, most = 90) =>
   words.length <= most ? words : `${words.slice(0, most).replace(/\s+\S*$/, "")}…`;
 
-/** The dates they set: conditions to be met, and gaps they accepted until then. */
-function FollowUp({ work: { conditions, exceptions }, title }: { work: Work; title: string }) {
+/** What still has to happen after a signature: approval conditions, and exceptions that end. */
+function Deadlines({ work: { conditions, exceptions } }: { work: Work }) {
+  const title = "Upcoming governance deadlines";
   const dates = [
     ...conditions.map((each) => ({
       key: `${each.decisionId} ${String(each.n)}`,
       to: href("decisions", "conditions"),
       on: each.dueOn,
       late: each.state === "late",
+      kind: "Approval condition",
       title: each.text,
-      sub: `${each.design.name}. ${each.owner}`,
+      design: each.design.name,
     })),
     ...exceptions.map((each) => ({
       key: each.id,
       to: href("decisions", each.id),
       on: each.endsOn,
       late: each.state === "ended",
+      kind: `Exception ${each.id} ${each.state === "ended" ? "has expired" : "expires"}`,
       title: each.title,
-      sub: `${each.designName}. ${each.state === "ended" ? "Accepted until then, and it's still open" : "Accepted until then"}`,
+      design: each.designName,
     })),
   ].sort((a, b) => a.on.localeCompare(b.on));
   return (
-    <section className="desk-card" aria-labelledby="follow-up">
-      <h2 id="follow-up">
-        {title}
+    <section className="desk-card" aria-labelledby="deadlines">
+      <div className="desk-head">
+        <h2 id="deadlines">{title}</h2>
         <a href={href("decisions", "conditions")}>
           {dates.length > DATES ? `All ${String(dates.length)}` : "See all"}
         </a>
-      </h2>
+      </div>
       {dates.length ? (
         <ul className="desk-dates" aria-label={title}>
-          {dates.slice(0, DATES).map(({ key, to, on, late, title, sub }) => (
+          {dates.slice(0, DATES).map(({ key, to, on, late, kind, title: what, design }) => (
             <li key={key}>
               <a href={to}>
                 <DateTile on={on} late={late} />
                 <span className="desk-what">
-                  <b>{title}</b>
-                  <small>{sub}</small>
+                  <b>{what}</b>
+                  <small>
+                    {kind} · {design}
+                  </small>
                 </span>
               </a>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="desk-none">Conditions show here once a design is signed with some.</p>
+        <p className="desk-none">Approval conditions and exceptions show here with their dates.</p>
       )}
     </section>
   );
 }
 
-/** The same gap in several designs. It's usually cheaper to fix once, at the start. */
-function Noticed({
+/** The same gap in several designs, each linked to the finding that shows it. */
+function Emerging({
   pattern: { rule, name, designs, days },
 }: {
   pattern: NonNullable<Work["pattern"]>;
 }) {
   return (
-    <section className="desk-card noticed" aria-labelledby="noticed">
-      <h2 id="noticed">
-        <AssistantMark size={24} />
-        Desk noticed
+    <section className="desk-card emerging" aria-labelledby="emerging">
+      <h2 id="emerging">
+        <AssistantMark size={22} />
+        Emerging patterns
       </h2>
       <p>
-        {capital(inWords(designs.length, "design"))} in the last {days} days missed the same
-        standard, <a href={href("standards", rule)}>{name}</a>.
-      </p>
-      <p className="noticed-in">
-        {designs.map((each) => (
-          <a key={each.id} href={href("designs", each.id)}>
-            {each.name}
-          </a>
+        {capital(inWords(designs.length, "design"))} in {days} days missed{" "}
+        <a href={href("standards", rule)}>{name}</a>:{" "}
+        {designs.map((each, i) => (
+          <span key={each.id}>
+            {i > 0 && ", "}
+            <a href={href("designs", each.id, each.finding)}>{each.name}</a>
+          </span>
         ))}
+        .
       </p>
     </section>
   );
