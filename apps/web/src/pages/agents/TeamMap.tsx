@@ -63,7 +63,7 @@ export function TeamMap({ agents, open, picked }: TeamMapProps) {
   );
   return (
     <div className="ag-team">
-      <Panel title="How a design is reviewed" className="ag-map">
+      <Panel title="How a design is reviewed">
         <div className="ag-flow">
           <div className="ag-top">
             <Person name="Project team" does="Sends a design" />

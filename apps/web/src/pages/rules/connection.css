@@ -34,4 +34,5 @@
 .rules-connection {
   display: grid;
   gap: 28px;
+  padding: 6px;
 }
