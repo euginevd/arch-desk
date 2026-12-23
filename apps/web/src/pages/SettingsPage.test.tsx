@@ -27,7 +27,7 @@ beforeEach(() => {
         workLogin: false,
       },
       {
-        id: "p-sam",
+        id: "p-tom",
         name: "Sam Rivera",
         email: "sam@demo.example",
         roles: ["project_team"],
@@ -224,7 +224,7 @@ describe("People and roles", () => {
     const { user } = open("people", { people: list, newLink });
     await user.click(await screen.findByRole("button", { name: "Change Sam Rivera" }));
     await user.click(screen.getByRole("button", { name: "Make a new sign-in link" }));
-    expect(newLink).toHaveBeenCalledWith("p-sam");
+    expect(newLink).toHaveBeenCalledWith("p-tom");
     expect(
       await screen.findByRole("dialog", { name: "A sign-in link for Sam Rivera" }),
     ).toBeVisible();
