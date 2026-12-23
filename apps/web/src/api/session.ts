@@ -34,6 +34,8 @@ export const TestAccountSchema = z.object({
   key: z.string(),
   label: z.string(),
   name: z.string(),
+  /** The company they work for. */
+  company: z.string(),
 });
 export type TestAccount = z.infer<typeof TestAccountSchema>;
 
