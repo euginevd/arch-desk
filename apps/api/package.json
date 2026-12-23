@@ -29,11 +29,11 @@
     "./prepare": "./src/prepare.ts",
     "./questions": "./src/questions.ts",
     "./reach": "./src/reach.ts",
+    "./rewrite": "./src/rewrite.ts",
     "./reviews": "./src/reviews.ts",
     "./runner": "./src/runner.ts",
     "./secret-files": "./src/secret-files.ts",
     "./systems": "./src/systems.ts",
-    "./rewrite": "./src/rewrite.ts",
     "./threat-model-jobs": "./src/threat-model-jobs.ts",
     "./threat-models": "./src/threat-models.ts",
     "./testing": "./src/testing.ts",
@@ -65,8 +65,5 @@
     "pdfmake": "0.3.16",
     "pg": "8.23.1",
     "zod": "4.6.7"
-  },
-  "devDependencies": {
-    "@types/pdfmake": "0.3.6"
   }
 }

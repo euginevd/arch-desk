@@ -1,5 +1,5 @@
 import { type Drawn, logo, plainFonts } from "@arch-desk/checks";
-import type { Content, TableCell } from "pdfmake/interfaces.js";
+import type { Content, Run, TableCell } from "pdfmake";
 
 // Writes a design as a PDF that looks like its Word file. It draws only what's in the Markdown:
 // nothing is fetched, and no picture or link in a design is followed.
@@ -11,7 +11,7 @@ const PAPER = "#F7F9F8";
 const TEAL = "#0B6B74";
 
 /** Bold and code, which are the two marks a design uses inside a line. */
-const inline = (words: string): Content[] =>
+const inline = (words: string): Run[] =>
   words
     .split(/(\*\*[^*]+\*\*|`[^`]+`)/)
     .filter(Boolean)
