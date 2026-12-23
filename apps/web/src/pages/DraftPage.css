@@ -388,16 +388,18 @@
 
 .draft-ai {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 18px;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 0 16px;
+  cursor: pointer;
   font-size: var(--text-control);
 }
 
 .draft-ai input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
   accent-color: var(--acc-d);
 }
 
@@ -600,6 +602,7 @@
   font-weight: 600;
 }
 
+.draft-ai small,
 .draft-correct small {
   display: block;
   font-weight: 400;

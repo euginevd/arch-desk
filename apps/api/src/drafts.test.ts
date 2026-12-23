@@ -131,6 +131,11 @@ describe("supporting documents", () => {
   });
 });
 
+it("guesses from an upload's words whether it uses AI", async () => {
+  expect((await upload(WHOLE.replace("An agent", "A language model"))).aiSystem).toBe(true);
+  expect((await upload("# Card orders\n\n## Summary\n\nIt posts new cards.")).aiSystem).toBe(false);
+});
+
 describe("a new draft", () => {
   it("is written by Desk from what they said, and it's right only when they say so", async () => {
     const said = "An agent sorts money laundering alerts.";

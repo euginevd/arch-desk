@@ -336,19 +336,6 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
                 </span>
               </p>
             ))}
-            {!draft.design && (
-              <label className="draft-ai">
-                <input
-                  type="checkbox"
-                  checked={draft.aiSystem}
-                  onChange={(event) => {
-                    const aiSystem = event.target.checked;
-                    void run(() => save({ aiSystem }));
-                  }}
-                />
-                This solution uses AI
-              </label>
-            )}
           </div>
         </section>
       </div>
@@ -409,6 +396,15 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
             setSending(null);
             change.setError(null);
           }}
+          onAi={(aiSystem) =>
+            void run(async () => {
+              const now = await save({ aiSystem });
+              // Still the draft they read, unless someone else changed the words meanwhile.
+              const same = JSON.stringify(now.sections) === JSON.stringify(sections);
+              if (same) setSending(now.updatedAt);
+              return now;
+            })
+          }
           onSend={() => {
             void change.run(async () => {
               setSent(await drafts.send(id, sending));
@@ -441,16 +437,18 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
 
 /** Nothing goes in until they've said it's right. That's kept with the design. */
 function Confirm({
-  draft: { name, rewrite, sections },
+  draft: { name, rewrite, sections, aiSystem, design },
   busy,
   error,
   onClose,
+  onAi,
   onSend,
 }: {
   draft: Draft;
   busy: boolean;
   error: string | null;
   onClose: () => void;
+  onAi: (aiSystem: boolean) => void;
   onSend: () => void;
 }) {
   const id = useId();
@@ -488,6 +486,22 @@ function Confirm({
           {count(unknown, "section")} {unknown === 1 ? "says" : "say"} "Not known yet". The
           architects will see that.
         </Notice>
+      )}
+      {!design && (
+        <label className="draft-ai">
+          <input
+            type="checkbox"
+            checked={aiSystem}
+            disabled={busy}
+            onChange={(event) => {
+              onAi(event.target.checked);
+            }}
+          />
+          <span>
+            This solution uses AI
+            <small>Change this if it's wrong. The architects see it with your design.</small>
+          </span>
+        </label>
       )}
       <label className="draft-correct" htmlFor={id}>
         <input

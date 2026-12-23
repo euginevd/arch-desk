@@ -86,6 +86,10 @@ const ChooseSchema = z.strictObject({ heading: Words(5000), use: z.enum(["mine",
 const PieceNumber = z.coerce.number().int().min(0).max(1_000_000);
 const FindingId = z.string().regex(/^F-\d{2,3}$/, "Give a finding's id.");
 
+/** Words that say a design uses AI. It's only a first guess: the person is asked when they submit. */
+const USES_AI =
+  /\b(AI|artificial intelligence|LLMs?|language models?|machine learning|generative|agents|chatbots?)\b/i;
+
 interface Sending {
   countReview: (c: WorkContext, missing: readonly unknown[]) => Promise<void>;
   received: (c: WorkContext, saved: { id: string; version: number }) => Promise<Response>;
@@ -224,6 +228,7 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
       if (start.body.length > DESIGN_LIMITS.text) {
         throw new BadBody(tooLong("That", start.body.length));
       }
+      if (!design && USES_AI.test(start.body)) aiSystem = true;
       taken = await openPictures(sent);
       if (!start.body && !taken.length) throw new BadBody("There's nothing in there to read.");
       from = { ...start, marking, files: await keep(), ...(returned && { returned }) };
