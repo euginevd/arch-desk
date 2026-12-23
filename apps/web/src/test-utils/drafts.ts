@@ -11,6 +11,7 @@ export const aSection = (over: Partial<DraftSection> = {}): DraftSection => ({
   by: null,
   was: null,
   changedBy: null,
+  help: null,
   ...over,
 });
 

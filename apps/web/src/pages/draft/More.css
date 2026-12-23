@@ -1,0 +1,73 @@
+/* The "More" menu at the top of a draft. */
+
+.more {
+  position: relative;
+}
+
+.more > ul {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: 290px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  list-style: none;
+}
+
+.more li > :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--ink);
+  font: 400 var(--text-control) / 1.35 var(--font-body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.more li > :is(a, button):not(:disabled):hover,
+.more li > :focus-visible {
+  background: var(--soft);
+}
+
+.more li > :focus-visible {
+  outline-offset: -2px;
+}
+
+.more li > :disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.more li small {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--text-label);
+}
+
+.more li svg {
+  flex: none;
+  color: var(--ink-2);
+}
+
+.more li.apart {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-2);
+}
+
+.more li.apart > button,
+.more li.apart svg {
+  color: var(--bad);
+}
