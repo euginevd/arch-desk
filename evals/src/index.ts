@@ -4,3 +4,4 @@ export * from "./page.ts";
 export * from "./run.ts";
 export * from "./schema.ts";
 export * from "./score.ts";
+export * from "./team-test.ts";

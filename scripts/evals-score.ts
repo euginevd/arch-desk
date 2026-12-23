@@ -10,38 +10,24 @@
  * Every answer is kept in evals/results, so a run that's cut off carries on where it stopped. It
  * starts again from nothing once an agent, a rule or a design changes.
  */
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { FINAL_RUNS, loadDesigns, loadEvalRules, testTeam } from "../evals/src/index.ts";
 import {
-  loadDesigns,
-  loadEvalRules,
-  type ReviewedVersion,
-  runDesigns,
-  scoreAll,
-  theFive,
-} from "../evals/src/index.ts";
-import { anthropicModel, type Json, MODELS } from "../packages/engine/src/index.ts";
-import {
-  missed,
-  PASS_MARKS,
-  type Score,
-  ScoreSchema,
-  SCORES,
-} from "../teams/architecture/src/index.ts";
-
-/** US dollars for a million tokens in and out, from the provider's price list, December 2026. */
-const PRICES: Record<string, [input: number, output: number]> = {
-  "claude-haiku-5-5": [0.1, 0.5],
-  "claude-sonnet-5-6": [2, 10],
-  "claude-opus-5-6": [4, 20],
-};
+  anthropicModel,
+  costOf,
+  type Json,
+  metered,
+  MODELS,
+} from "../packages/engine/src/index.ts";
+import { missed, PASS_MARKS, SCORES, theFive } from "../teams/architecture/src/index.ts";
 
 const { values } = parseArgs({
   options: {
     final: { type: "boolean", default: false },
-    runs: { type: "string", default: "2" },
+    runs: { type: "string", default: String(FINAL_RUNS) },
     only: { type: "string" },
     model: { type: "string" },
     "at-once": { type: "string", default: "4" },
@@ -49,7 +35,7 @@ const { values } = parseArgs({
 });
 const runs = Number(values.runs);
 const only = values.only?.split(",");
-if (values.final && (only || runs < 2)) {
+if (values.final && (only || runs < FINAL_RUNS)) {
   console.error("A final score needs every design, at least twice.");
   process.exit(1);
 }
@@ -71,35 +57,36 @@ const designs = loadDesigns({ heldBack: values.final ? "include" : "leave-out" }
 const agents = theFive();
 const modelOf = (agent: { model: string }) => values.model ?? agent.model;
 
-const stamp = createHash("sha256")
-  .update(JSON.stringify([agents.map((each) => [each.hash, modelOf(each)]), rules]))
-  .digest("hex")
-  .slice(0, 12);
-const folder = fileURLToPath(new URL(`../evals/results/${stamp}/`, import.meta.url));
-mkdirSync(folder, { recursive: true });
+const folder = fileURLToPath(new URL("../evals/results/", import.meta.url));
 
-const spent = new Map<string, { input: number; output: number }>();
+const spent = new Map<string, { input: number; output: number; dollars: number | null }>();
 const started = Date.now();
-const reviews = await runDesigns({
+const { all, scores } = await testTeam({
   designs,
   rules,
   runs,
+  model: values.model,
   atOnce: Number(values["at-once"]),
   modelFor: (agent) =>
-    anthropicModel({
-      apiKey,
-      workspaceId: process.env.ANTHROPIC_WORKSPACE_ID || undefined,
-      model: modelOf(agent),
-    }),
-  storeFor(name) {
-    const text = designs
-      .flatMap((d) => d.versions.map((v) => [`${d.slug}-v${String(v.version)}`, v.text]))
-      .find(([slug]) => name.startsWith(`${slug ?? ""}-run`))?.[1];
-    const mark = createHash("sha256")
-      .update(text ?? "")
-      .digest("hex")
-      .slice(0, 8);
-    const file = `${folder}${name}-${mark}.json`;
+    metered(
+      anthropicModel({
+        apiKey,
+        workspaceId: process.env.ANTHROPIC_WORKSPACE_ID || undefined,
+        model: modelOf(agent),
+      }),
+      ({ model, input, output }) => {
+        const was = spent.get(model) ?? { input: 0, output: 0, dollars: 0 };
+        const cost = costOf(model, { input, output });
+        spent.set(model, {
+          input: was.input + input,
+          output: was.output + output,
+          dollars: was.dollars === null || cost === null ? null : was.dollars + cost,
+        });
+      },
+    ),
+  answers(key) {
+    const file = `${folder}${key}.json`;
+    mkdirSync(dirname(file), { recursive: true });
     const steps = (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {}) as Record<
       string,
       Json
@@ -113,20 +100,11 @@ const reviews = await runDesigns({
       },
     };
   },
-  onRun(_step, tokens, model) {
-    const was = spent.get(model) ?? { input: 0, output: 0 };
-    spent.set(model, { input: was.input + tokens.input, output: was.output + tokens.output });
-  },
   onDone: (name, problem) => {
     console.log(problem ? `✗ ${name}: ${problem}` : `✓ ${name}`);
   },
 });
 
-const all = scoreAll(reviews, rules);
-const held = scoreAll(
-  reviews.filter((each: ReviewedVersion) => each.design.heldBack),
-  rules,
-);
 for (const agent of agents) {
   const { measures, notes } = all[agent.name] ?? { measures: null, notes: [] };
   if (!measures) continue;
@@ -144,43 +122,25 @@ for (const agent of agents) {
 }
 
 if (values.final) {
-  const scoredOn = new Date().toISOString().slice(0, 10);
-  const added = agents.flatMap((agent): Score[] => {
-    const measures = all[agent.name]?.measures;
-    const heldBack = held[agent.name]?.measures;
-    if (!measures || !heldBack) return [];
-    return [
-      ScoreSchema.parse({
-        agent: agent.name,
-        version: agent.version,
-        hash: agent.hash,
-        model: modelOf(agent),
-        scoredOn,
-        runs,
-        all: measures,
-        heldBack,
-        approved: null,
-        humanCheck: null,
-      }),
-    ];
-  });
   const kept = SCORES.filter(
     (was) =>
-      !added.some(
+      !scores.some(
         (now) => now.agent === was.agent && now.version === was.version && now.model === was.model,
       ),
   );
   const file = fileURLToPath(new URL("../teams/architecture/scores.json", import.meta.url));
-  writeFileSync(file, `${JSON.stringify([...kept, ...added], null, 2)}\n`);
+  writeFileSync(file, `${JSON.stringify([...kept, ...scores], null, 2)}\n`);
   console.log("\nSaved to teams/architecture/scores.json.");
 }
 
-let dollars = 0;
-for (const [model, { input, output }] of spent) {
-  const [per, perOut] = PRICES[model] ?? [0, 0];
-  dollars += (input * per + output * perOut) / 1e6;
+let total: number | null = 0;
+for (const [model, { input, output, dollars }] of spent) {
   console.log(`\n${model}: ${String(input)} tokens in, ${String(output)} out.`);
+  total = total === null || dollars === null ? null : total + dollars;
 }
+const minutes = String(Math.round((Date.now() - started) / 60_000));
 console.log(
-  `About US$${dollars.toFixed(2)}, in ${String(Math.round((Date.now() - started) / 60_000))} minutes.`,
+  total === null
+    ? `There's no price for one of the models. It took ${minutes} minutes.`
+    : `About US$${total.toFixed(2)}, in ${minutes} minutes.`,
 );

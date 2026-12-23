@@ -29,6 +29,8 @@ export const ScoreSchema = z.strictObject({
   hash: z.string().regex(/^[0-9a-f]{64}$/),
   model: z.string(),
   scoredOn: DateSchema,
+  /** How many designs it was scored on. */
+  designs: z.number().int().min(1),
   /** Times each design was reviewed. */
   runs: z.number().int().min(1),
   /** Every design, held-back ones included. The marks are judged on this. */
@@ -108,19 +110,60 @@ export const lower = (now: Measures, before: Measures): string[] =>
 /** A patch changes wording only, so it keeps the score of the version it patches. */
 export const line = (version: string) => version.split(".").slice(0, 2).join(".");
 
-/** Whether this agent has passed on this model. */
-export const hasScore = (
-  agent: { name: string; version: string },
+/** An agent's version. With its hash, a score of the same version with other files doesn't count. */
+export interface Scored {
+  name: string;
+  version: string;
+  hash?: string;
+}
+
+/**
+ * The score that counts for this agent on this model: its own version's, or the one its patch
+ * keeps. When there's more than one, the newest counts, and the last in the list on the same day.
+ */
+export function scoreFor(
+  agent: Scored,
   model: string,
   scores: readonly Score[] = SCORES,
-): boolean =>
-  scores.some(
+): Score | null {
+  const own = scores.filter(
     (each) =>
       each.agent === agent.name &&
-      line(each.version) === line(agent.version) &&
       each.model === model &&
-      missed(each.all).length === 0,
+      line(each.version) === line(agent.version) &&
+      (each.version !== agent.version || !agent.hash || each.hash === agent.hash),
   );
+  const exact = own.filter((each) => each.version === agent.version);
+  return (exact.length ? exact : own).reduce<Score | null>(
+    (best, each) => (best && best.scoredOn > each.scoredOn ? best : each),
+    null,
+  );
+}
+
+/** Whether this agent has passed on this model. */
+export function hasScore(agent: Scored, model: string, scores?: readonly Score[]): boolean {
+  const score = scoreFor(agent, model, scores);
+  return score !== null && missed(score.all).length === 0;
+}
+
+/** The score of the last version before this one, on the same model, so like is set beside like. */
+export const scoreBefore = (score: Score, scores: readonly Score[] = SCORES): Score | null =>
+  scores
+    .filter(
+      (each) =>
+        each.agent === score.agent &&
+        each.model === score.model &&
+        older(each.version, score.version),
+    )
+    .reduce<Score | null>(
+      (best, each) =>
+        best &&
+        (older(each.version, best.version) ||
+          (each.version === best.version && each.scoredOn < best.scoredOn))
+          ? best
+          : each,
+      null,
+    );
 
 export interface Gate {
   /** What stops the release. */

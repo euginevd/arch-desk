@@ -14,11 +14,23 @@ const sources = (folder: string) =>
     }));
 
 describe("the core", () => {
-  it("never imports a team or an app", () => {
+  it("never imports a team, an app or the test designs", () => {
     const wrong = sources("packages")
       .filter(({ text }) =>
-        /from "(@arch-desk\/(assurance|portfolio|api|web|worker)|[^"]*\/(teams|apps)\/)/.test(text),
+        /from "(@arch-desk\/(architecture|assurance|portfolio|api|web|worker|evals)|[^"]*\/(teams|apps|evals)\/)/.test(
+          text,
+        ),
       )
+      .map(({ path }) => path);
+    expect(wrong).toEqual([]);
+  });
+
+  // The engine scores a model on them (#97). Nothing that people reach over the network has them,
+  // and an agent's own team never does.
+  it("leaves the test designs to the engine", () => {
+    const wrong = ["apps/api/src", "apps/web/src", "teams/architecture", "teams/assurance"]
+      .flatMap(sources)
+      .filter(({ text }) => /from "(@arch-desk\/evals|[^"]*\/evals\/src)/.test(text))
       .map(({ path }) => path);
     expect(wrong).toEqual([]);
   });

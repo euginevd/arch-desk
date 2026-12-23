@@ -1,7 +1,5 @@
 import {
-  architect,
   ARCHITECTS,
-  CHIEF,
   type RaisedFinding,
   type ReviewedDesign,
   reviewDesign,
@@ -23,10 +21,25 @@ export interface RunOptions {
   /** Designs at once. */
   atOnce: number;
   /** Where one review's steps are kept, so a run that's cut off doesn't pay twice. */
-  storeFor: (name: string) => StepStore;
+  storeFor: (name: string, text: string) => StepStore;
+  /** Stops the run. What was saved stays saved. */
+  signal?: AbortSignal;
   /** What one run of one agent used. */
   onRun?: (step: string, tokens: { input: number; output: number }, model: string) => void;
-  onDone?: (name: string, problem: string | null) => void;
+  /** Awaited, so progress can be saved. */
+  onDone?: (name: string, problem: string | null) => void | Promise<void>;
+}
+
+/** Some reviews reached no draft, so there's no score. */
+export class Unfinished extends Error {
+  /** Why, for each review that didn't finish. */
+  readonly reasons: string[];
+  constructor(failed: { name: string; why: string }[]) {
+    super(
+      `Some reviews didn't finish:\n${failed.map(({ name, why }) => `${name}: ${why}`).join("\n")}`,
+    );
+    this.reasons = failed.map(({ why }) => why);
+  }
 }
 
 function designOf(design: TestDesign, version: TestVersion): ReviewedDesign {
@@ -41,10 +54,13 @@ function designOf(design: TestDesign, version: TestVersion): ReviewedDesign {
   };
 }
 
-/** Reviews every design, and gives each review that reached a draft. Throws when one didn't. */
+/**
+ * Reviews every design, and gives each review that reached a draft. Throws Unfinished when one
+ * didn't, and the signal's own reason when it was stopped.
+ */
 export async function runDesigns(opts: RunOptions): Promise<ReviewedVersion[]> {
   const done: ReviewedVersion[] = [];
-  const failed: string[] = [];
+  const failed: { name: string; why: string }[] = [];
   const queue = Array.from({ length: opts.runs }, (_, run) =>
     opts.designs.map((design) => ({ design, run: run + 1 })),
   ).flat();
@@ -54,7 +70,7 @@ export async function runDesigns(opts: RunOptions): Promise<ReviewedVersion[]> {
     for (const version of design.versions) {
       const name = `${design.slug}-v${String(version.version)}-run${String(run)}`;
       const saved: Record<string, Json> = {};
-      const store = opts.storeFor(name);
+      const store = opts.storeFor(name, version.text);
       const outcome = await reviewDesign(
         {
           design: designOf(design, version),
@@ -68,6 +84,7 @@ export async function runDesigns(opts: RunOptions): Promise<ReviewedVersion[]> {
         },
         {
           modelFor: opts.modelFor,
+          signal: opts.signal,
           store: {
             load: async () => Object.assign(saved, await store.load()),
             save: async (step, result, attempts) => {
@@ -78,10 +95,11 @@ export async function runDesigns(opts: RunOptions): Promise<ReviewedVersion[]> {
           onRun: (step, each) => opts.onRun?.(step, each.tokens, each.model),
         },
       );
-      if (outcome.status !== "drafted") {
-        const why = outcome.status === "stopped" ? outcome.gaps.join(" ") : "It was interrupted.";
-        failed.push(`${name}: ${why}`);
-        opts.onDone?.(name, why);
+      if (outcome.status === "interrupted") return;
+      if (outcome.status === "stopped") {
+        const why = outcome.gaps.join(" ");
+        failed.push({ name, why });
+        await opts.onDone?.(name, why);
         return;
       }
       const raised = ARCHITECTS.flatMap((agent): RaisedFinding[] => {
@@ -100,17 +118,18 @@ export async function runDesigns(opts: RunOptions): Promise<ReviewedVersion[]> {
         result: outcome.draft.result,
       };
       done.push(before);
-      opts.onDone?.(name, null);
+      await opts.onDone?.(name, null);
     }
   }
 
   await Promise.all(
     Array.from({ length: opts.atOnce }, async () => {
-      for (let next = queue.shift(); next; next = queue.shift()) await review(next);
+      for (let next = queue.shift(); next && !opts.signal?.aborted; next = queue.shift()) {
+        await review(next);
+      }
     }),
   );
-  if (failed.length) throw new Error(`Some reviews didn't finish:\n${failed.join("\n")}`);
+  opts.signal?.throwIfAborted();
+  if (failed.length) throw new Unfinished(failed);
   return done.sort((a, b) => (a.design.slug < b.design.slug ? -1 : 1));
 }
-
-export const theFive = () => [CHIEF, ...ARCHITECTS].map((name) => architect(name as typeof CHIEF));

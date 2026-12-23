@@ -15,6 +15,15 @@ export const ARCHITECTS = [
 ] as const;
 export type Architect = (typeof ARCHITECTS)[number];
 
+/** What each one does, in a line, for the people who use the app. */
+export const DOES: Record<Architect | typeof CHIEF, string> = {
+  "chief-architect": "Joins the four answers into one draft decision.",
+  "enterprise-architect": "Goals, principles and what already exists.",
+  "domain-architect": "Business, data, application and technology standards.",
+  "solution-architect": "Requirements, trade-offs and cost.",
+  "security-architect": "Threat modelling, trust boundaries and controls.",
+};
+
 /** The parts of a design each of the four is given. "whole" is every section. */
 export const READS: Record<Architect, readonly Part[] | "whole"> = {
   "enterprise-architect": ["summary", "systems"],
@@ -51,3 +60,7 @@ export const architectureTeam = (): Team =>
 
 export const architect = (name: Architect | typeof CHIEF, version?: string): Agent =>
   resolveAgent(architectureTeam(), name, version);
+
+/** All five, at their current versions. The chief architect is first. */
+export const theFive = (): Agent[] =>
+  ([CHIEF, ...ARCHITECTS] as const).map((name) => architect(name));
