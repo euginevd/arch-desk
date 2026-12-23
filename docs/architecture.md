@@ -207,7 +207,7 @@ The last two options run the same containers. Only the settings change.
 | Option | What runs | Records | Sign-in |
 | --- | --- | --- | --- |
 | Skills | Agents and checks only | Files | None |
-| Container | Web app, server, engine and database on one machine | Its own database | Passkey, or single sign-on |
+| Container | Three containers on one machine: web, app and db ([0054](decisions/0054-run-three-containers.md)) | Its own database | Passkey, or single sign-on |
 | Self-hosted | The same, on the organisation's own container service | The cloud's managed database | Single sign-on |
 
 Today Docker starts the whole app with one command.
@@ -223,7 +223,7 @@ The organisation picks its own cloud, and arch-desk doesn't recommend one. The r
 | Google Cloud | Cloud Run | Cloud SQL for PostgreSQL | Cloud Storage |
 
 - **Anywhere else:** Kubernetes or another container service works too, without a reference setup.
-- **What stays on:** the database and the engine, because reviews run in the background and the engine keeps watching the queue. The web app and server can switch off when nobody's using them, where the cloud allows it.
+- **What stays on:** the database and the engine, because reviews run in the background and the engine keeps watching the queue. The website and the server behind it can switch off when nobody's using them, where the cloud allows it.
 - **The engine:** it has its own container today, and runs up to 10 reviews side by side. Two engines can share the queue, because each review is held by one engine at a time. Only the engine has the AI model's key. The server starts a review only while an engine with a key is running.
 - **Functions:** AWS Lambda and the like don't suit it, because they don't stay on.
 

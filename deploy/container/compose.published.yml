@@ -4,21 +4,14 @@ x-pull: &pull
   build: !reset null
 
 services:
-  setup: &backup
+  db: &db
     <<: *pull
-    image: ghcr.io/euginevd/arch-desk-backup:${ARCH_DESK_VERSION:-0.1.0}
-  before-upgrade: *backup
-  backup: *backup
-  restore: *backup
-  api:
-    <<: *pull
-    image: ghcr.io/euginevd/arch-desk-api:${ARCH_DESK_VERSION:-0.1.0}
-  worker:
-    <<: *pull
-    image: ghcr.io/euginevd/arch-desk-worker:${ARCH_DESK_VERSION:-0.1.0}
+    image: ghcr.io/euginevd/arch-desk-db:${ARCH_DESK_VERSION:-0.1.0}
+  setup: *db
+  restore: *db
   web:
     <<: *pull
     image: ghcr.io/euginevd/arch-desk-web:${ARCH_DESK_VERSION:-0.1.0}
-  home:
+  app:
     <<: *pull
-    image: ghcr.io/euginevd/arch-desk-home:${ARCH_DESK_VERSION:-0.1.0}
+    image: ghcr.io/euginevd/arch-desk-app:${ARCH_DESK_VERSION:-0.1.0}

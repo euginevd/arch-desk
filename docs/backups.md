@@ -6,7 +6,7 @@ arch-desk backs itself up every day, and restores each backup to check it. This 
 
 - **Every day** at 2 am in Sydney (3 am in summer), it backs up the database and the uploaded files together. If the computer is off then, it does it when it's next on.
 - **Before an upgrade** changes the database, it makes one more. If that fails, the upgrade stops and nothing changes.
-- **Each daily backup is tested.** It's restored into a scratch database, and every table's rows and every file are checked. If a backup or its test fails, it tries again every 10 minutes. `docker compose ps` shows the backup container as unhealthy once 26 hours pass without a good one.
+- **Each daily backup is tested.** It's restored into a scratch database, and every table's rows and every file are checked. If a backup or its test fails, it tries again every 10 minutes. The Admin portal's Home says so once 26 hours pass without a good one.
 - **After 30 days** a backup is deleted. The newest one is always kept.
 
 The database and the files always match, because both are taken from one moment. Each backup is encrypted, and has checksums that show if it was damaged or changed.
@@ -35,11 +35,11 @@ docker compose run --rm setup keys
 
 | To | Run |
 | --- | --- |
-| Back up now | `docker compose run --rm backup now` |
-| List the backups | `docker compose run --rm backup list` |
-| Test the newest | `docker compose run --rm backup test` |
-| Test another | `docker compose run --rm backup test NAME` |
-| See how the last ones went | `docker compose logs backup` |
+| Back up now | `docker compose exec db backup now` |
+| List the backups | `docker compose exec db backup list` |
+| Test the newest | `docker compose exec db backup test` |
+| Test another | `docker compose exec db backup test NAME` |
+| See how the last ones went | `docker compose logs db` |
 
 `BACKUP_KEEP_DAYS` and `BACKUP_AT` in `.env` change how long they're kept and when they're made.
 
@@ -63,12 +63,14 @@ docker compose run --rm restore NAME
 **On this computer, to go back to an earlier day:** everything since that backup is lost, signed records included. Make a backup first, so it isn't gone for good. Then empty the database and the files, and restore. The keys and the backups stay.
 
 ```sh
-docker compose run --rm backup now before-restore
+docker compose exec db backup now before-restore
 docker compose down
-docker volume rm arch-desk_postgres-data arch-desk_design-files
+docker volume rm arch-desk_database arch-desk_design-files
 docker compose run --rm restore NAME
 docker compose up --detach --wait
 ```
+
+**From an older install, with a `postgres` container:** the database has a new home, so it moves by backup. Make one with the old version, stop it, and start this version with the same keys and backups. Restore the backup, then start arch-desk. The old database stays in its own volume, `postgres-data`.
 
 If it stops with an error, see [A failed restore](incidents/failed-restore.md).
 

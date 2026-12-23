@@ -99,7 +99,7 @@ for (let run = 1; run <= RUNS; run++) {
   try {
     down();
     target(["up", "--build", "--wait", "postgres", "context", "api", "agent"]);
-    desk(["up", "--build", "--wait", "postgres", "api", "worker"]);
+    desk(["up", "--build", "--wait", "web", "app"]);
     const result = await drive({
       api: "http://127.0.0.1:8100",
       endpoint: "http://health-assist-api-1:8000",

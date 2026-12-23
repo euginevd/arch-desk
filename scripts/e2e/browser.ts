@@ -151,7 +151,7 @@ export async function clickThrough(
     );
 
     // A design that was wrong goes back to its team, and nothing tests it again as it is.
-    await page.goto(`${web}/#/go-live`);
+    await page.goto(`${web}/app/#/go-live`);
     await main.getByText("Staff guide helper").click();
     await decision.getByRole("radio", { name: "No-go" }).check();
     await decision.getByRole("checkbox", { name: /The design itself is wrong/ }).check();
@@ -164,7 +164,7 @@ export async function clickThrough(
     check(true, "sends a wrong design back for a new version");
 
     // Once a new version went live, the first decision stays, and says what replaced it.
-    await page.goto(`${web}/#/go-live`);
+    await page.goto(`${web}/app/#/go-live`);
     await main.getByText("Rewards shop assistant").click();
     await main.getByRole("tab", { name: "History" }).click();
     await main.getByText(/Replaced by GL-\d+/).waitFor(long);

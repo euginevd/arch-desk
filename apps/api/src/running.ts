@@ -28,7 +28,7 @@ const WEEK_DAYS = 7;
 /** How many of the agents' latest steps show. */
 const ACTIVITY = 12;
 const DAY_MS = 86_400_000;
-/** The same 26 hours the backup container's own health check uses. */
+/** A daily backup, and two hours to spare. */
 const BACKUP_LATE_MS = 26 * 3_600_000;
 /** In the audit log, but they change nothing. */
 const NOT_CHANGES = ["auth.sign_in", "auth.sign_in.refused", "desk.ask"];
@@ -202,7 +202,7 @@ async function speedOf(db: Db, orgId: string): Promise<AdministratorHome["speed"
   };
 }
 
-/** The backup container writes this after each daily backup restores (deploy/container/backup). */
+/** The database's container writes this after each daily backup restores (deploy/container/db). */
 async function lastBackup(db: Db): Promise<Date | null> {
   const { rows } = await db.query<{ at: Date }>("SELECT checked_at AS at FROM backup_checks");
   return rows[0]?.at ?? null;

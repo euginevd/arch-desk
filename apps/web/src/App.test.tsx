@@ -115,10 +115,7 @@ describe("signing in", () => {
     expect(passkey).toBeEnabled();
     expect(passkey.compareDocumentPosition(demo)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.getAllByRole("button", { name: /^Continue as/ })).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "All portals" })).toHaveAttribute(
-      "href",
-      "http://localhost:5172/",
-    );
+    expect(screen.getByRole("link", { name: "All portals" })).toHaveAttribute("href", "/");
     expect(document.title).toBe("Sign in · arch-desk");
   });
 

@@ -49,7 +49,7 @@ Logs hold ids, counts and times. They never hold a design's words, a person's na
 
 ## Metrics
 
-Set `METRICS_TOKEN` to turn on `GET /metrics` on the API's own port. Your monitoring sends it as `Authorization: Bearer <token>`. Without a token set, the address isn't there. The web app's server doesn't pass it on, and the API's port isn't open to your computer. So your monitoring has to run on the `data` network, beside the API.
+Set `METRICS_TOKEN` to turn on `GET /metrics` on port 8100 of the web container, which isn't open to people. Your monitoring sends it as `Authorization: Bearer <token>`. Without a token set, the address isn't there. The web app's server doesn't pass it on, and the API's port isn't open to your computer. So your monitoring has to run on the `data` network, beside the API.
 
 | Metric | What it is |
 | --- | --- |

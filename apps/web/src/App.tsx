@@ -1,3 +1,4 @@
+import { APP } from "./local";
 import { ErrorBoundary } from "@arch-desk/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createApi, type Me } from "./api";
@@ -95,7 +96,7 @@ export function App() {
   if (route.page === "signed-in-again") return <SignedInAgainPage result={route.path[0] ?? ""} />;
 
   return (
-    <ErrorBoundary wayBack={<a href="/">go back to the start</a>}>
+    <ErrorBoundary wayBack={<a href={APP}>go back to the start</a>}>
       {me ? (
         // Someone else signing in starts afresh, so nobody sees the last person's answers.
         <Workspace

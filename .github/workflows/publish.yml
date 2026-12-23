@@ -37,11 +37,9 @@ jobs:
     strategy:
       matrix:
         include:
-          - { name: api, file: apps/api/Dockerfile }
-          - { name: worker, file: apps/worker/Dockerfile }
-          - { name: web, file: apps/web/Dockerfile }
-          - { name: home, file: apps/home/Dockerfile }
-          - { name: backup, file: deploy/container/backup/Dockerfile }
+          - { name: web, file: deploy/container/web/Dockerfile }
+          - { name: app, file: deploy/container/app/Dockerfile }
+          - { name: db, file: deploy/container/db/Dockerfile }
     env:
       IMAGE: ghcr.io/euginevd/arch-desk-${{ matrix.name }}
       FILE: ${{ matrix.file }}

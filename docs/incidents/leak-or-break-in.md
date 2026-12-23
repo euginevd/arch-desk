@@ -6,14 +6,14 @@ Someone may have seen or changed something they shouldn't have. Close access, ke
 
 - **All of it:** `docker compose stop web`. Nobody can sign in, and nothing is deleted.
 - **One person:** remove them in Settings. That ends their access straight away.
-- **A review that's running now:** `docker compose stop worker` as well.
+- **A review that's running now:** `docker compose stop app` as well.
 
 ## 2. Keep the evidence
 
 Do this before you fix anything. Don't delete anything, and don't run `docker compose down`: it throws the logs away.
 
 ```sh
-docker compose run --rm backup now evidence
+docker compose exec db backup now evidence
 docker compose logs --timestamps > arch-desk-logs.txt
 ```
 
@@ -35,13 +35,7 @@ docker compose run --rm --entrypoint openssl setup rand -hex 32
 | `ENDPOINT_KEY` | `.env` | Each test endpoint has to be added again, with a new token |
 | `DATA_KEY` | `.env`, with the old one in `DATA_KEY_OLD` | Protects what's saved from now on. What was saved before still opens with the old one |
 | `BACKUP_KEY` | `.env` | Protects new backups. Keep the old key for the old ones |
-| Database password | See below | Nothing outside Docker can reach the database, so this one is last |
-
-For the database password, run this and type the new one twice. Then put it in `.env` as `POSTGRES_PASSWORD`:
-
-```sh
-docker compose exec postgres psql -U desk -c '\password'
-```
+| Database password | `POSTGRES_PASSWORD` in `.env` | Nothing outside Docker can reach the database, so this one is last |
 
 `docker compose up --detach --wait` uses the new keys. It also opens the web app again, so do it once the way in is closed.
 

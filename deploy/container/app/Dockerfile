@@ -1,5 +1,5 @@
-# The review engine. Build from the repo root:
-#   docker build -f apps/worker/Dockerfile .
+# app: the review engine. Build from the repo root:
+#   docker build -f deploy/container/app/Dockerfile .
 # Node runs the TypeScript source as it is, so there's no build step.
 
 # Installed on the building machine's own chip. Nothing here is compiled, so it runs on any other.
