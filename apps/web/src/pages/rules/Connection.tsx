@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { PageProps } from "../../menu";
 import { useLoaded } from "../../use-loaded";
 import { ChangesDrawer } from "./ChangesDrawer";
+import { connectAndLoad } from "./connect";
 import { ConnectForm } from "./ConnectForm";
 import { ConnectionPanel } from "./ConnectionPanel";
 import { NewVersion } from "./NewVersion";
@@ -12,11 +13,7 @@ import "./rules.css";
 import "./connection.css";
 
 /** The rules repo and its versions. An administrator connects it, and a rules owner publishes. */
-export function RulesConnection({
-  api,
-  me,
-  onChanged,
-}: PageProps & { onChanged?: () => Promise<unknown> }) {
+export function RulesConnection({ api, me }: PageProps) {
   const { data, error, reload } = useLoaded(api.rules.setUp);
   const [changing, setChanging] = useState(false);
   const [checking, setChecking] = useState<number | null>(null);
@@ -34,10 +31,14 @@ export function RulesConnection({
       now={connection}
       installUrl={installUrl}
       onConnect={async (repo, branch) => {
-        const made = await api.rules.connect(repo, branch);
-        await Promise.all([reload(), onChanged?.()]);
+        const made = await connectAndLoad(api.rules, repo, branch);
+        await reload();
         setChanging(false);
-        setDone(`Connected ${made.repo}. Sync it to load its rules.`);
+        setDone(
+          made.problem
+            ? `Connected ${made.connection.repo}, but its rules didn't load: ${made.problem}`
+            : `Connected ${made.connection.repo}, and loaded version ${String(made.loaded)}.`,
+        );
       }}
       onCancel={
         connection

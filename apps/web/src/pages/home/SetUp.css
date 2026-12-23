@@ -1,0 +1,64 @@
+/* The first day: what to do before anyone can send a design in. */
+.set-up {
+  margin-bottom: 24px;
+}
+
+.set-up ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.set-up li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 4px 14px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line-2);
+}
+
+.set-up li:first-child {
+  border-top: 0;
+}
+
+.set-up-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.set-up .done .set-up-mark {
+  border-color: transparent;
+  background: var(--acc-d);
+  color: var(--bg);
+}
+
+.set-up .now .set-up-mark {
+  border-color: var(--acc-d);
+  color: var(--acc-d);
+  font-weight: 600;
+}
+
+.set-up h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.set-up li p {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+}
+
+.set-up li.later h3 {
+  color: var(--ink-2);
+}
+
+.set-up-do {
+  max-width: 560px;
+  margin-top: 14px;
+}

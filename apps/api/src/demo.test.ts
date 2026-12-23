@@ -9,6 +9,7 @@ import type { Db } from "./db.ts";
 import type { Said } from "./conversation.ts";
 import { AML_AGENTS, DEMO_RULES } from "./demo-data.ts";
 import { inDays, loadDemoAml, loadDemoThreats, loadDemoWork, NO_MODEL, startDemo } from "./demo.ts";
+import { resetDemo } from "./demo-reset.ts";
 import { loadDemoGoLive } from "./demo-go-live.ts";
 import { designs, type DesignSummary } from "./designs.ts";
 import { enrol } from "./enrol.ts";
@@ -22,7 +23,7 @@ import { rules } from "./rules.ts";
 import { OLD_DEMO_ORG, seedDemo } from "./seed.ts";
 import { pglite, testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
-import { workCaller } from "./testing-work.ts";
+import { workApp, workCaller } from "./testing-work.ts";
 import { threatModels } from "./threat-models.ts";
 
 const ORG = "health-assist";
@@ -548,5 +549,68 @@ describe("the demo's data", () => {
       expect(await loadDemoThreats(db)).toBe(false);
       expect(await count("threat_models")).toBe(0);
     });
+  });
+});
+
+describe("resetting the demo", () => {
+  const BY = { id: "p-jordan", name: "Jordan Lee" };
+
+  it("goes back to the first day, with signed records, files and the repo gone", async () => {
+    const files = memoryStore();
+    await startDemo(SEEDED, db, files);
+    const { sha256 } = await files.put(ORG, new TextEncoder().encode("a design"));
+    await db.query("INSERT INTO data_keys (id) VALUES ('0123456789ab')");
+    expect(await count("decision_records WHERE status = 'signed'")).toBeGreaterThan(0);
+    // One that's still queued goes too. Only running work holds it up.
+    await db.query("UPDATE jobs SET status = 'done' WHERE status = 'running'");
+
+    await new Promise((done) => setTimeout(done, 5));
+    await resetDemo(DEMO, db, files, BY);
+
+    for (const table of [
+      ...["designs", "solution_drafts", "design_reviews", "decision_records", "decision_packs"],
+      ...["design_messages", "jobs", "rules_connections", "rules_versions", "passkeys"],
+    ]) {
+      expect([table, await count(table)]).toEqual([table, 0]);
+    }
+    expect(await count("people")).toBe(3);
+    expect(await count("data_keys")).toBe(1);
+    expect(await count("daily_jobs")).toBe(1);
+    await expect(files.get(ORG, sha256)).rejects.toThrow();
+    const { rows } = await db.query("SELECT action, actor_id FROM audit_log");
+    expect(rows).toEqual([{ action: "demo.reset", actor_id: "p-jordan" }]);
+    // Numbers start again too, so the next design is D-0001.
+    const used = await db.query(
+      `SELECT sequencename FROM pg_sequences
+        WHERE last_value IS NOT NULL AND sequencename NOT LIKE 'audit_log%'`,
+    );
+    expect(used.rows).toEqual([]);
+    // What protects the records is back on.
+    await expect(db.query("DELETE FROM audit_log")).rejects.toThrow(/append only/);
+    await expect(db.exec("TRUNCATE decision_records")).rejects.toThrow();
+  });
+
+  it("waits for work that's running, and never touches a real install", async () => {
+    const files = memoryStore();
+    await startDemo(DEMO, db, files);
+    await expect(resetDemo({ ...DEMO, DEMO: false }, db, files, BY)).rejects.toThrow(/Only a demo/);
+    await db.query("INSERT INTO organisations (id, name) VALUES ('acme', 'Acme')");
+    await expect(resetDemo(DEMO, db, files, BY)).rejects.toThrow(/real organisation/);
+    expect(await count("organisations")).toBe(2);
+    await expect(db.query("DELETE FROM audit_log")).resolves.toBeDefined();
+  });
+
+  it("is only there in a demo, for an administrator who typed the word", async () => {
+    await startDemo(DEMO, db, memoryStore());
+    const reset = async (demo: string, person: string, confirm: string) =>
+      (
+        await workApp(db, null, "", { DEMO: demo }).call(person, "POST", "/settings/demo/reset", {
+          confirm,
+        })
+      ).status;
+    expect(await reset("false", "p-jordan", "reset")).toBe(404);
+    expect(await reset("true", "p-alex", "reset")).toBe(403);
+    expect(await reset("true", "p-jordan", "yes")).toBe(400);
+    expect(await reset("true", "p-jordan", "reset")).toBe(204);
   });
 });

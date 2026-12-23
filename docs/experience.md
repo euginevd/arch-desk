@@ -107,13 +107,15 @@ One Admin role opens all three sections for now.
 
 | Section | Its pages |
 | --- | --- |
-| Platform | Products, People and roles, Connections, Workspace |
+| Platform | Products, People and roles, Connections, Workspace, and Demo in a demo |
 | AI operations | Agents, AI model, Evaluations, Security, Versions, Cost |
 | Governance | Standards, Templates, Decision log, Audit log |
 
 - **Products:** Architecture Team, Assurance Team and Portfolio Team each show whether they're enabled, and apart from that how ready they are: built or partly built, evaluated or not. An agent that isn't built says "Planned". Before a switch, it says what happens to work under way, new work, scheduled jobs, permissions and records. One always stays on, the server refuses new work for one that's off, and the audit log keeps who switched it.
 - **People and roles:** add a person, change someone's roles, and see what each role can do.
-- **Connections:** where the standards come from, and where a signed design can be published. GitHub is the only one built. Confluence, SharePoint and Notion say "Not connected", and uploading files says "Coming later".
+- **First day:** until the first design comes in, Overview opens with five steps: connect the standards, publish them, check what answers reviews, add people, and send in a design. The first two are done on the page.
+- **Connections:** the GitHub repo the standards come from. It's the only kind of source there is.
+- **Demo:** resets a demo to its first day, once someone types "reset". It waits while agents are working. A real install has no such page, and its server has no such route.
 - **Decision log:** the same register as the Architect portal's Decisions, as an "Oversight view". It counts the outstanding conditions and expiring exceptions first, and says how many are overdue or expired. An administrator reads and exports signed records, and each export goes in the audit log. Only a named architect decides, and the server refuses anyone else.
 - **Workspace:** the company's name and logo. The arch-desk name and logo stay the same.
 - **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Evaluated". Only an evaluated one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.

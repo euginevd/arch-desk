@@ -15,6 +15,7 @@ import { CantSign, signGoLive } from "./go-live-sign.ts";
 import { reviewBody, testsHere } from "./go-live-view.ts";
 import type { Review, ReviewProposal } from "./reviews.ts";
 import { fresh, param, stale, type WorkContext, Words } from "./work.ts";
+import { today } from "./today.ts";
 
 // Each person's calls on a go-live review, in the order it reaches them: the plan, the findings, the
 // fixes the project team makes, the retest, the draft and the signature.
@@ -164,8 +165,7 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
       );
     }
     if (body.data.status === "accepted_risk") {
-      const today = new Date().toISOString().slice(0, 10);
-      if (body.data.expiresOn <= today) {
+      if (body.data.expiresOn <= today()) {
         return c.json({ error: "An accepted risk needs an expiry after today." }, 400);
       }
     }

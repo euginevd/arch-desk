@@ -169,6 +169,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "rules.publish": (d) => `Published rules version ${text(d.version)}`,
 
   // The demo
+  "demo.reset": () => "Reset the demo to its first day",
   "demo.load": () => "Added the first designs",
   "demo.load-bank": () => "Added the bank's designs",
   "demo.load-aml": () => "Added the AML design, with its second version",

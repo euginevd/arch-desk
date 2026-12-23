@@ -21,6 +21,7 @@ import {
   type WorkContext,
   Words,
 } from "./work.ts";
+import { today } from "./today.ts";
 
 // The Portfolio page: every system the organisation runs, and the plan for what changes next. It's
 // Portfolio Team's work, so with the team off nothing here answers.
@@ -127,11 +128,10 @@ export function portfolioRoutes(on: On, deps: { db: Db; terms: ProviderTerms }) 
     ]);
     const version = inUse?.version.version;
     const list = version ? await inventory(db).load(orgId, version) : null;
-    const today = new Date().toISOString().slice(0, 10);
     return c.json({
       /** Where the list comes from, or null while no rules are published. */
       rules: inUse && { source: inUse.version.source, version: version ?? null },
-      systems: systemsView(list?.systems ?? [], today),
+      systems: systemsView(list?.systems ?? [], today()),
       problems: list?.problems ?? [],
       plans,
       /** Why a plan can't be made now, or null when it can. */

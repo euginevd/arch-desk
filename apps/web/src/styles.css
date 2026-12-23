@@ -368,6 +368,14 @@
   color: var(--ink-2);
 }
 
+.demo-goes {
+  display: grid;
+  gap: 8px;
+  max-width: 70ch;
+  margin: 12px 0 18px;
+  padding-left: 18px;
+}
+
 .workspace-form {
   display: grid;
   justify-items: start;

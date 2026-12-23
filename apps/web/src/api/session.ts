@@ -25,6 +25,8 @@ export const MeSchema = z.object({
   can: z.array(z.string()),
   /** This install is a demo: anyone can sign in, and everything in it is made up. */
   demo: z.boolean().optional(),
+  /** This demo can be taken back to its first day. */
+  resets: z.boolean().optional(),
   /** They sign in with their work login, and their roles come from it. Else, a passkey. */
   workLogin: z.boolean(),
   /** The release the server runs. */

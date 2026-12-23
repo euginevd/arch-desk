@@ -124,7 +124,7 @@ All three can also install skills from a plugin. One skills folder in the repo f
 | The review record, with its findings and draft | Database | Can change until the record is signed |
 | Signed decisions and plans | Database, with an evidence pack to download | Locked once signed. Only its status, and a link to the record that replaces it, can be added. The pack's fingerprint shows if a copy was changed. A plan has no pack yet |
 | Exceptions | Database | Each has the architect who approved it, someone else who owns the risk, and an end date. Renewing one makes a new record |
-| Audit log | Database | Entries can be added, never changed or deleted |
+| Audit log | Database | Entries can be added, never changed or deleted. Only resetting a demo clears it |
 
 A design's Markdown is its only source. Its key facts, drawings and downloads are made from it ([0052](decisions/0052-keep-one-source-for-each-design.md)). Its words are sealed, so the server searches them in memory and keeps no index ([0051](decisions/0051-search-designs-in-memory.md)).
 
@@ -181,9 +181,9 @@ How that works:
 
 **In the web app,** once for the whole organisation, from a Git repo only. It's built:
 
-1. An administrator opens Standards, then Connection, and enters the repo and the branch.
+1. An administrator enters the repo and the branch, on Overview the first time and under Connections after that.
 2. They give arch-desk read-only access to that one repo. On GitHub that's an app that can only read files, and a private repo works the same way. A public repo needs no access at all. The app's key is a secret ([Security 1](security.md#1-assets)).
-3. They press Sync now, and arch-desk checks every rule file.
+3. arch-desk reads the repo and checks every rule file. After that, Sync now reads it again.
 4. A rules owner looks at the version and publishes it. Reviews use it from then on.
 
 **With no rules connected:**

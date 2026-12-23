@@ -13,6 +13,7 @@ import { inventory } from "./inventory.ts";
 import { enqueue, latest, resume } from "./jobs.ts";
 import { rules } from "./rules.ts";
 import { secret, secretJson } from "./vault.ts";
+import { today } from "./today.ts";
 
 // The portfolio plans (docs/planners.md): an architect asks for one, the planners draft it, and a
 // named architect signs it or sends it back. A signed plan never changes. The next one that's signed
@@ -215,7 +216,7 @@ export function portfolio(db: Db) {
           rules: inUse.version,
           systems,
           problems,
-          today: new Date().toISOString().slice(0, 10),
+          today: today(),
           past: sent.map((each) => `${each.id} was sent back. ${each.reasons}`),
         };
         const { rows } = await tx.query<{ id: string }>(
