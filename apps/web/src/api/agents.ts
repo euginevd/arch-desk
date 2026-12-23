@@ -47,7 +47,8 @@ export const AgentSchema = z.object({
   /** What it's made of. Null for an agent that isn't kept in files. */
   made: z
     .object({
-      persona: z.string(),
+      /** Null for anyone but an administrator. */
+      persona: z.string().nullable(),
       skills: z.array(z.object({ name: z.string(), description: z.string() })),
       tools: z.array(z.string()),
       reads: z.array(z.string()),
@@ -59,6 +60,17 @@ export const AgentSchema = z.object({
         totalTokens: z.number(),
         minutes: z.number(),
       }),
+    })
+    .nullable(),
+  /** What its newest step in a review here really used. Null: it hasn't run one. */
+  ran: z
+    .object({
+      at: z.string(),
+      design: z.string(),
+      designVersion: z.number(),
+      version: z.string(),
+      model: z.string(),
+      standards: z.number().nullable(),
     })
     .nullable(),
 });

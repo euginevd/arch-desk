@@ -4,9 +4,9 @@ import { when } from "../../when";
 import { usd } from "./money";
 
 const STATE = {
-  tested: { tone: "good", label: "Accuracy checked" },
+  tested: { tone: "good", label: "Evaluated" },
   missed: { tone: "bad", label: "Below the quality threshold" },
-  "not-tested": { tone: "warn", label: "Not checked yet" },
+  "not-tested": { tone: "warn", label: "Not evaluated" },
 } as const;
 
 function priceOf({ price }: Model): string {
@@ -22,7 +22,7 @@ function priceOf({ price }: Model): string {
 function unfinished({ status, done, total, costUsd, askedAt, problem }: ModelTest): string | null {
   if (status !== "stopped" && status !== "failed") return null;
   return [
-    `The last check ${status === "failed" ? "failed" : "was stopped"}`,
+    `The last evaluation ${status === "failed" ? "failed" : "was stopped"}`,
     total > 0 && `after ${String(done)} of ${String(total)} reviews`,
     costUsd !== null && `and cost ${usd(costUsd)}`,
     `(${when(askedAt)}).`,
@@ -73,16 +73,16 @@ export function ModelRow({ model, connected, busy, onSwitch, onTest }: ModelRowP
               variant="secondary"
               small
               disabled={busy}
-              aria-label={`Run the checks on ${model.name}`}
+              aria-label={`Run the evaluation on ${model.name}`}
               onClick={onTest}
             >
-              Run the checks
+              Run the evaluation
             </Button>
           )}
         </span>
       </div>
       <details className="model-scores">
-        <summary>Each AI reviewer&apos;s score</summary>
+        <summary>Each AI reviewer&apos;s result</summary>
         <ul>
           {model.agents.map(({ name, title, version, score }) => (
             <li key={name}>
@@ -90,7 +90,7 @@ export function ModelRow({ model, connected, busy, onSwitch, onTest }: ModelRowP
                 {title} <span className="mono">{version}</span>
               </span>
               <span className="muted">
-                {score ? (score.passes ? "Passed" : score.misses.join(" ")) : "Not scored yet"}
+                {score ? (score.passes ? "Passed" : score.misses.join(" ")) : "Not evaluated"}
               </span>
             </li>
           ))}

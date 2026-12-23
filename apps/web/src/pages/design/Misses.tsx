@@ -124,7 +124,7 @@ export function Misses({ misses }: { misses: readonly Miss[] }) {
     <section className="misses" aria-labelledby="misses">
       <h3 id="misses">What the agents missed</h3>
       <p className="muted small">
-        Each one can become an accuracy check, so the same mistake is caught next time. The file
+        Each one can become an evaluation case, so the same mistake is caught next time. The file
         holds this real design: change every name and number before it goes into a repo.
       </p>
       <ul className="rows">

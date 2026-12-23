@@ -71,7 +71,7 @@ export function AlertDialog({ alert, onHandled, onClose }: AlertDialogProps) {
         )}
       </dl>
       <p className="muted small">
-        It closes by itself once the cause has gone. Mark it as handled to take it off Home now.
+        It closes by itself once the cause has gone. Mark it as handled to take it off Overview now.
       </p>
       {error && <ErrorNotice>{error}</ErrorNotice>}
     </Dialog>

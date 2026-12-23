@@ -24,7 +24,9 @@ const row = async (name: RegExp) =>
 describe("Agents", () => {
   it("shows the built agents with the first one open, and nothing for a team that isn't built", async () => {
     open();
-    expect(await aside("Chief reviewer")).toHaveTextContent("95%of serious problems found");
+    expect(await aside("Chief reviewer")).toHaveTextContent(
+      "High-severity finding recall95%19 of 20 known problems found",
+    );
     expect(screen.queryByText(/Portfolio|Assurance/)).toBeNull();
   });
 
@@ -44,9 +46,26 @@ describe("Agents", () => {
     expect(within(design).queryByRole("link", { name: /planner/ })).toBeNull();
   });
 
+  it("keeps a place for an agent that's planned, with nothing to open", async () => {
+    const [architecture] = theTeams();
+    const analysts: AgentTeam = {
+      ...{ id: "assurance", name: "Assurance Team", does: "Tests it", state: "on" },
+      agents: [
+        anAgent("lead-analyst", "Lead analyst", null),
+        anAgent("compliance-analyst", "Compliance analyst", null),
+      ],
+    };
+    open("agents", architecture ? [architecture, analysts] : []);
+    const built = await screen.findByRole("region", { name: "How a built system is tested" });
+    expect(built).toHaveTextContent("Risk analystChecks the third-party suppliers.Planned");
+    expect(within(built).getAllByRole("link")).toHaveLength(2);
+  });
+
   it("opens one agent: what fell, every measure, its limits, and why each version was released", async () => {
     const { user } = open("agents/chief-architect");
-    expect(await aside("Chief reviewer")).toHaveTextContent("Scored as version 1.0.9.");
+    expect(await aside("Chief reviewer")).toHaveTextContent(
+      "1.0.9. 1.1.0 reviews designs the same way",
+    );
     await user.click(screen.getByRole("link", { name: /^Domain reviewer/ }));
     const panel = await aside("Domain reviewer");
     expect(panel).toHaveTextContent("Serious problems found: 85%, down from 95%.");
@@ -54,7 +73,7 @@ describe("Agents", () => {
     expect(panel).toHaveTextContent("85%, 17 of 20 that were there");
     expect(panel).toHaveTextContent("Nothing to measure");
     expect(panel).toHaveTextContent("No tools. It only reads what it's handed.");
-    expect(panel).toHaveTextContent("4 steps, 5 minutes or 90,000 tokens");
+    expect(panel).toHaveTextContent("Tokens in one run90,000");
     expect(panel).toHaveTextContent("Map trust boundaries");
     expect(panel).toHaveTextContent("You review designs.");
     const versions = within(panel).getByRole("list", { name: "Versions, newest first" });
@@ -63,20 +82,40 @@ describe("Agents", () => {
     expect(before).toHaveTextContent("v1.0.01 Dec 2026The first version.");
   });
 
+  it("keeps an agent's instructions from anyone but an administrator, and shows its last run", async () => {
+    const [team, ...rest] = theTeams();
+    const chief = anAgent("chief-architect", "Chief reviewer", null);
+    const agents = [
+      {
+        ...chief,
+        made: chief.made && { ...chief.made, persona: null },
+        ran: {
+          ...{ at: "2026-12-23T01:00:00Z", design: "D-0006", designVersion: 2 },
+          ...{ version: "1.1.0", model: "Built-in rule checks", standards: 2 },
+        },
+      },
+    ];
+    open("agents/chief-architect", team ? [{ ...team, agents }, ...rest] : []);
+    const panel = await aside("Chief reviewer");
+    expect(panel).toHaveTextContent("Only an administrator can read these.");
+    expect(panel).toHaveTextContent("Answered byBuilt-in rule checksReviewD-0006 version 2");
+    expect(panel).toHaveTextContent("EvaluationNone for what answered");
+  });
+
   it("makes up no score for an agent that has none", async () => {
     open("agents/security-architect");
     const panel = await aside("Security reviewer");
-    expect(panel).toHaveTextContent("Not scored yet on A model.");
+    expect(panel).toHaveTextContent("Not evaluated");
     expect(panel).not.toHaveTextContent("%");
   });
 
   it("compares every agent's scores", async () => {
     open("agents/scores");
-    expect(await row(/^Chief reviewer/)).toHaveTextContent("Passes");
+    expect(await row(/^Chief reviewer/)).toHaveTextContent("Met");
     const domain = await row(/^Domain reviewer/);
     expect(domain).toHaveTextContent("85%17 of 20");
-    expect(domain).toHaveTextContent("Misses itScored as version 1.0.9Fell since 1.0.0");
-    expect(await row(/^Security reviewer/)).toHaveTextContent("Not scored yet on A model.");
+    expect(domain).toHaveTextContent("Not metEvaluated as version 1.0.9Fell since 1.0.0");
+    expect(await row(/^Security reviewer/)).toHaveTextContent("Not evaluated yet on A model.");
   });
 
   it("says why the desk assistant has no score", async () => {

@@ -204,7 +204,7 @@ function Kept({ model, page }: { model: ThreatModel; page: ReviewedDesign }) {
           <b>{agentLabel(model.writtenBy)}</b>, {at(model.writtenAt)}, for {model.askedBy}
           <small>
             {model.ranOn.startsWith("No AI model") && `${model.ranOn}. `}
-            Threat models aren&apos;t scored for accuracy yet, so check it yourself.
+            Threat models haven&apos;t been evaluated yet, so check it yourself.
           </small>
         </p>
         <ButtonLink

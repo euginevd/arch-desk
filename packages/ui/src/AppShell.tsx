@@ -35,6 +35,8 @@ interface AppShellProps {
   pages?: PageBar | undefined;
   /** Under the name: which part of the app is open. */
   portal?: ReactNode;
+  /** One thin border on every card, for pages with many of them. */
+  flat?: boolean;
   /** Finds anything by its name. */
   search?: ReactNode;
   /** Beside the logo: which workspace is open. The menu then takes its own row. */
@@ -54,6 +56,7 @@ export function AppShell({
   current,
   pages,
   portal,
+  flat,
   search,
   workspace,
   assistant,
@@ -66,7 +69,7 @@ export function AppShell({
   useCurrentInView(bar, pages?.current);
   const barred = pages && pages.items.length > 1;
   return (
-    <div className={classes("shell", barred && "with-page-bar")}>
+    <div className={classes("shell", barred && "with-page-bar", flat && "flat-cards")}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>

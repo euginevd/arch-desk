@@ -1087,7 +1087,7 @@ describe("the threats", () => {
     await act(() => vi.advanceTimersByTimeAsync(3_100));
     expect(tab()).toHaveTextContent("Threats 2");
     expect(panel).toHaveTextContent("1 high1 low1 still open");
-    expect(panel).toHaveTextContent("Threat models aren't scored for accuracy yet");
+    expect(panel).toHaveTextContent("Threat models haven't been evaluated yet");
     expect(within(panel).getByRole("link", { name: "Download the threat model" })).toHaveAttribute(
       "href",
       "/api/work/designs/D-1/versions/1/threat-model",

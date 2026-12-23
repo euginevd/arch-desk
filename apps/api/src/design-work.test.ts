@@ -195,7 +195,7 @@ describe("Home for the other roles", () => {
         // Nothing has run here yet, so there's nothing to measure, and it says so.
         speed: {
           needs: 3,
-          days: 90,
+          days: 30,
           signed: { count: 0, averageHours: null },
           drafts: { count: 0, averageMinutes: null, inTime: 0, target: 30 },
         },
@@ -208,6 +208,8 @@ describe("Home for the other roles", () => {
           names: [expect.any(String)],
           tested: true,
           untested: expect.any(Array) as string[],
+          // The draft was put in by hand, so nothing has answered here yet.
+          ran: null,
         },
         rules: null,
         inUse: { number: 3, publishedAt: expect.any(String) as string },
@@ -216,6 +218,7 @@ describe("Home for the other roles", () => {
         week: { days: 7, sentIn: 1, signed: 0, spentUsd: expect.any(Number) as number },
         // Its job is still queued: the draft was put in by hand.
         queue: { waiting: 1, running: 0 },
+        reviews: { waiting: 1, running: 0 },
         working: [],
         activity: expect.any(Array) as unknown[],
         budget: { spentUsd: expect.any(Number) as number, monthlyUsd: null, state: "none" },

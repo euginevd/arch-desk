@@ -22,7 +22,7 @@ export function TestDialog({ model, onStart, onClose }: TestDialogProps) {
       actions={
         <>
           <Button disabled={busy} onClick={() => void run(onStart)}>
-            {busy ? "Starting…" : cost ? `Spend about ${cost}` : "Spend the money and check"}
+            {busy ? "Starting…" : cost ? `Spend about ${cost}` : "Spend the money and evaluate"}
           </Button>
           <Button variant="secondary" data-autofocus onClick={onClose}>
             Cancel
@@ -41,7 +41,9 @@ export function TestDialog({ model, onStart, onClose }: TestDialogProps) {
         You can stop it at any time, and you pay for what has run.
       </p>
       {carriesOn && (
-        <p>It carries on from the last check, so what&apos;s done isn&apos;t paid for twice.</p>
+        <p>
+          It carries on from the last evaluation, so what&apos;s done isn&apos;t paid for twice.
+        </p>
       )}
       {estimate.overBudget && (
         <Notice tone="warn">This would take you past this month&apos;s budget.</Notice>
