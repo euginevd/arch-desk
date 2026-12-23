@@ -57,7 +57,10 @@ interface TeamMapProps {
 export function TeamMap({ agents, open, picked }: TeamMapProps) {
   const find = (name: string) => agents.find((agent) => agent.name === name);
   const [chief, desk] = [find(CHIEF), find(DESK)];
-  const four = agents.filter((agent) => agent !== chief && agent !== desk);
+  const rest = agents.filter((agent) => agent !== chief && agent !== desk);
+  // Only the architects answer to the chief. The other teams' agents do their own work, later on.
+  const four = rest.filter((agent) => agent.name.endsWith("-architect"));
+  const analysts = rest.filter((agent) => agent.name.endsWith("-analyst"));
   const node = (agent: AgentDetails) => (
     <Node key={agent.name} agent={agent} open={agent === open} />
   );
@@ -78,6 +81,12 @@ export function TeamMap({ agents, open, picked }: TeamMapProps) {
           </p>
           <div className="ag-four">{four.map(node)}</div>
         </div>
+        {analysts.length > 0 && (
+          <div className="ag-later">
+            <p>Assurance Team, before what was built goes live</p>
+            <div className="ag-four">{analysts.map(node)}</div>
+          </div>
+        )}
         {desk && (
           <div className="ag-desk">
             <p>Beside the team</p>

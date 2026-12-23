@@ -28,6 +28,29 @@ describe("Agents", () => {
     expect(screen.queryByText(/Portfolio|Assurance/)).toBeNull();
   });
 
+  it("shows the Assurance Team's analysts on their own, not under the chief architect", async () => {
+    const teams = theTeams().map((team) =>
+      team.id === "assurance"
+        ? {
+            ...team,
+            state: "on" as const,
+            agents: [
+              anAgent("lead-analyst", "Lead analyst", null),
+              anAgent("test-analyst", "Test analyst", null),
+            ],
+          }
+        : team,
+    );
+    open("agents", teams);
+    const later = (await screen.findByText(/^Assurance Team/)).parentElement as HTMLElement;
+    const names = within(later).getAllByRole("link");
+    expect(names).toHaveLength(2);
+    expect(names[0]).toHaveTextContent("Lead analyst");
+    expect(names[0]).toHaveTextContent("Not scored");
+    expect(within(later).queryByText("Security architect")).toBeNull();
+    expect(screen.queryByText(/Risk analyst/)).toBeNull();
+  });
+
   it("opens one agent: what fell, every measure, its limits, and why each version was released", async () => {
     const { user } = open("agents/chief-architect");
     expect(await aside("Chief architect")).toHaveTextContent("Scored as version 1.0.9.");

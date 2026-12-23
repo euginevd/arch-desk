@@ -143,6 +143,25 @@
   padding-top: 18px;
 }
 
+/* Another team's agents, which come in after the design is signed. */
+.ag-later {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--line-3);
+}
+
+/* Boxes in a row are as tall as the tallest, so their words start at the top. */
+.ag-later .ag-node {
+  align-content: start;
+}
+
+.ag-later p {
+  color: var(--ink-3);
+  font-size: var(--text-label);
+}
+
 .ag-desk p {
   color: var(--ink-3);
   font-size: var(--text-label);

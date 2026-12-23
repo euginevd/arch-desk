@@ -49,14 +49,29 @@ const PEOPLE: Person[] = [
   {
     name: "requester",
     door: { page: "requester", button: /^Try as Sam/ },
-    pages: ["requester", "messages", "requests", "standards", "passkeys"],
+    pages: [
+      "requester",
+      "messages",
+      "requests",
+      "standards",
+      "passkeys",
+      "requests/D-0007/go-live",
+    ],
     lists: [{ from: "designs", page: "requests" }],
     over: search,
   },
   {
     name: "architect",
     door: { page: "home", button: /^Try as Alex/ },
-    pages: ["home", "designs", "decisions", "standards", "go-live"],
+    pages: [
+      "home",
+      "designs",
+      "decisions",
+      "standards",
+      "go-live",
+      "go-live/D-0008",
+      "go-live/D-0009",
+    ],
     lists: [
       { from: "designs", page: "designs" },
       { from: "decisions", page: "decisions" },
