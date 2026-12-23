@@ -1,9 +1,11 @@
 import { Badge, type Tone } from "@arch-desk/ui";
 import type { DesignResult, DesignSummary } from "./api";
 import { count } from "./design-words";
+import { day } from "./when";
 import "./review-words.css";
 
-// How a named architect's pages say what's at stake in a design, and how long there is.
+// How a named architect's pages say what's at stake in a design, how long there is, and what
+// comes first.
 
 const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 /** "two conditions", or only "two". Ten or more is a figure. */
@@ -13,42 +15,90 @@ export const capital = (words: string) => words.charAt(0).toUpperCase() + words.
 
 /** As serious as the worst finding that's still open. */
 export function riskOf({ serious }: Pick<DesignSummary, "serious">): { tone: Tone; says: string } {
-  if (serious.high) return { tone: "bad", says: "High risk" };
-  if (serious.medium) return { tone: "warn", says: "Medium risk" };
-  return { tone: "good", says: "Low risk" };
+  if (serious.high) return { tone: "bad", says: "High" };
+  if (serious.medium) return { tone: "warn", says: "Medium" };
+  return { tone: "good", says: "Low" };
 }
 
-/** The suggested decision, as the question it asks. */
-export function question(name: string, result: DesignResult, conditions: number): string {
-  if (result === "send-back") return `Should ${name} go back to the team?`;
-  if (!conditions) return `Is ${name} ready to sign?`;
-  return `Can ${name} go ahead with ${inWords(conditions, "condition")}?`;
+/** "6 findings · High severity". The severity is the worst of them. */
+export function findingsOf({
+  serious: { high, medium },
+  openFindings,
+  accepted,
+}: Pick<DesignSummary, "serious" | "openFindings" | "accepted">): string {
+  if (!openFindings) {
+    return accepted ? `${count(accepted, "finding")} accepted` : "All mandatory checks passed";
+  }
+  const level = high ? "High" : medium ? "Medium" : "Low";
+  return `${count(openFindings, "finding")} · ${level} severity`;
 }
 
-const ALLOWED = 5;
+/** What the Chief reviewer suggests. A person decides. */
+export const RECOMMENDATION: Record<DesignResult, string> = {
+  approve: "The Chief reviewer recommends approval.",
+  "approve-with-conditions": "The Chief reviewer recommends approval with conditions.",
+  "send-back": "The Chief reviewer recommends changes.",
+};
 
-/** How long is left to answer, as words and as a bar. */
-export function TimeLeft({ days }: { days: number | null }) {
-  if (days === null) return null;
-  const says =
-    days < 0
-      ? `${count(-days, "day")} late`
-      : days === 0
-        ? "Due today"
-        : `${count(days, "day")} left`;
+/** "4 working days left". */
+const left = (days: number) =>
+  days < 0
+    ? `${count(-days, "working day")} overdue`
+    : days === 0
+      ? "Due today"
+      : `${count(days, "working day")} left`;
+
+/** The day an answer is due, and how long that leaves. */
+export function Due({ design: { dueOn, answerIn } }: { design: DueDesign }) {
+  if (dueOn === null || answerIn === null) return null;
   return (
-    <span className={days <= 1 ? "time-left late" : "time-left"} title="Working days">
-      <span className="time-bar" aria-hidden="true">
-        {Array.from({ length: ALLOWED }, (_, i) => (
-          <i key={i} className={i < ALLOWED - Math.max(days, 0) ? "gone" : undefined} />
-        ))}
-      </span>
-      {says}
+    <span className={answerIn <= 1 ? "due due-soon" : "due"}>
+      {day(dueOn)}
+      <small>{left(answerIn)}</small>
     </span>
   );
 }
+type DueDesign = Pick<DesignSummary, "dueOn" | "answerIn">;
 
+/** How serious the findings are. It says nothing about how the review itself is going. */
 export function RiskBadge({ design }: { design: Pick<DesignSummary, "serious"> }) {
   const { tone, says } = riskOf(design);
   return <Badge tone={tone}>{says}</Badge>;
+}
+
+const rank = ({ serious }: DesignSummary) => (serious.high ? 0 : serious.medium ? 1 : 2);
+const overdue = ({ answerIn }: DesignSummary) => Number((answerIn ?? 0) >= 0);
+/** Overdue ones first, then the most serious, then the ones due soonest. The server sorts Home the same way. */
+export const byPriority = (a: DesignSummary, b: DesignSummary) =>
+  overdue(a) - overdue(b) || rank(a) - rank(b) || a.since.localeCompare(b.since);
+
+/** Why a design comes first, in the order byPriority looks at things. */
+export function whyFirst(first: DesignSummary, others: readonly DesignSummary[]): string {
+  const { serious, answerIn } = first;
+  const late = (answerIn ?? 0) < 0;
+  const risk = serious.high
+    ? count(serious.high, "high-severity finding")
+    : serious.medium
+      ? count(serious.medium, "medium-severity finding")
+      : "no serious findings";
+  const reasons = [
+    ...(late ? [`${count(-(answerIn ?? 0), "working day")} overdue`] : []),
+    risk,
+    ...(others.some((each) => overdue(each) === overdue(first) && rank(each) === rank(first))
+      ? ["the earliest due date at that level"]
+      : []),
+  ];
+  return new Intl.ListFormat("en-AU").format(reasons);
+}
+
+/** The first few sentences of a design's own summary, or null when it doesn't start with any. */
+export function ledeOf(text: string, most = 260): string | null {
+  const [first] = text.trim().split(/\n\s*\n/);
+  if (!first || /^[#|>\-*`]/.test(first)) return null;
+  let says = "";
+  for (const each of first.replace(/[*_`]/g, "").split(/(?<=[.!?])\s+/)) {
+    if (says && says.length + each.length > most) break;
+    says = says ? `${says} ${each}` : each;
+  }
+  return says;
 }

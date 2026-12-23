@@ -53,7 +53,8 @@ export interface Precedent {
 export interface Pattern {
   rule: string;
   name: string;
-  designs: { id: string; name: string }[];
+  /** Each design, with the finding that shows it. */
+  designs: { id: string; name: string; finding: string }[];
   days: number;
 }
 
@@ -162,13 +163,16 @@ export function followUp(db: Db) {
 
   /** The rules most often broken lately, by more than one design. */
   async function patterns(orgId: string): Promise<Pattern[]> {
-    const { rows } = await db.query<{ rule: string; id: string; name: string }>(
-      `SELECT DISTINCT f.rule, d.id, d.name
+    const { rows } = await db.query<{ rule: string; id: string; name: string; finding: string }>(
+      `SELECT DISTINCT ON (f.rule, d.id) f.rule, d.id, d.name, f.id AS finding
          FROM design_findings f
          JOIN design_reviews r ON r.id = f.review_id
          JOIN designs d ON d.id = r.design_id
         WHERE r.org_id = $1 AND r.created_at > now() - $2 * interval '1 day'
-        ORDER BY f.rule, d.id`,
+          -- Only what's on its newest reviewed version, so the link opens on it.
+          AND r.design_version = (SELECT max(n.design_version) FROM design_reviews n
+                                   WHERE n.design_id = d.id)
+        ORDER BY f.rule, d.id, f.id`,
       [orgId, PATTERN_DAYS],
     );
     const inUse = (await rules(db).inUse(orgId))?.rules ?? [];
@@ -176,7 +180,9 @@ export function followUp(db: Db) {
       .map((rule) => ({
         rule,
         name: inUse.find((each) => each.id === rule)?.name ?? "",
-        designs: rows.flatMap((row) => (row.rule === rule ? [{ id: row.id, name: row.name }] : [])),
+        designs: rows.flatMap((row) =>
+          row.rule === rule ? [{ id: row.id, name: row.name, finding: row.finding }] : [],
+        ),
         days: PATTERN_DAYS,
       }))
       .filter((each) => each.name && each.designs.length >= PATTERN_LEAST)

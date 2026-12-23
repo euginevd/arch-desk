@@ -1,23 +1,23 @@
 import {
-  Badge,
   Button,
   EmptyState,
   ErrorNotice,
   Loading,
   PageHeader,
+  Select,
   Skeleton,
+  Toast,
 } from "@arch-desk/ui";
-import { ArrowRight } from "lucide-react";
 import { useState } from "react";
-import type { DesignSummary } from "../api";
+import type { DesignSummary, Me } from "../api";
 import { AgentIcon } from "../components/AgentIcon";
 import { LoadReview } from "../components/LoadReview";
 import { PersonIcon } from "../components/PersonIcon";
-import { count, isMoving, standing } from "../design-words";
+import { isMoving } from "../design-words";
 import type { PageProps } from "../menu";
-import { capital, inWords, RiskBadge, TimeLeft } from "../review-words";
+import { byPriority, Due, findingsOf, RiskBadge } from "../review-words";
 import { href } from "../route";
-import { useLoaded } from "../use-loaded";
+import { useChange, useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
 import { day } from "../when";
 import { DesignPage } from "./DesignPage";
@@ -25,26 +25,64 @@ import { agentLabel } from "./design/words";
 import "./DecisionsPage.css";
 import "./DesignsPage.css";
 
-/** Whose turn each design is on. The words are the filter's. */
-const FILTERS = [
-  { id: "all", label: "All", has: () => true },
-  { id: "waiting", label: "Waiting on you", has: (each) => turn(each) === "you" },
-  { id: "agents", label: "With the AI reviewers", has: (each) => turn(each) === "agents" },
-  { id: "teams", label: "Back with teams", has: (each) => turn(each) === "team" },
-  { id: "signed", label: "Signed", has: (each) => each.column === "signed" },
-] as const satisfies readonly {
-  id: string;
-  label: string;
-  has: (design: DesignSummary) => boolean;
-}[];
-type Filter = (typeof FILTERS)[number]["id"];
+/** Where a design is, in the words of the tabs and the rows. */
+type State = "decide" | "reviewing" | "interrupted" | "changes" | "incomplete" | "waiting" | "done";
 
-function turn({ who, column }: DesignSummary) {
-  if (column === "signed") return "nobody";
-  return { "named-architect": "you", agents: "agents", "project-team": "team" }[who.turn as string];
+function stateOf({ review, missing }: DesignSummary): State {
+  switch (review?.status) {
+    case undefined:
+      return missing.length ? "incomplete" : "waiting";
+    case "queued":
+    case "running":
+      return "reviewing";
+    case "stopped":
+      return "interrupted";
+    case "drafted":
+      return "decide";
+    case "sent-back":
+      return "changes";
+    case "signed":
+      return "done";
+  }
 }
+const SAYS: Record<State, string> = {
+  decide: "Awaiting your decision",
+  interrupted: "Review interrupted",
+  reviewing: "AI review in progress",
+  changes: "Changes requested",
+  incomplete: "Information needed",
+  waiting: "Waiting for standards",
+  done: "Approved",
+};
+/** The order they need this person in. */
+const STATES = Object.keys(SAYS) as State[];
+/** These tabs are only there while a design is in that state. */
+const RARE: readonly State[] = ["interrupted", "incomplete", "waiting"];
 
-/** Every design, by whose turn it is. #/designs/<id> is one design's own page. */
+/** The five AI reviewers, in the order every page names them. */
+const REVIEWERS = ["enterprise", "domain", "solution", "security", "chief"].map(
+  (each) => `${each}-architect`,
+);
+
+const SORTS = {
+  priority: "Priority",
+  risk: "Risk",
+  due: "Deadline",
+  submitted: "Submission date",
+  activity: "Last activity",
+} as const;
+type Sort = keyof typeof SORTS;
+const risk = ({ serious: { high, medium } }: DesignSummary) => high * 1000 + medium;
+const COMPARE: Record<Sort, (a: DesignSummary, b: DesignSummary) => number> = {
+  priority: (a, b) => STATES.indexOf(stateOf(a)) - STATES.indexOf(stateOf(b)) || byPriority(a, b),
+  risk: (a, b) => risk(b) - risk(a) || byPriority(a, b),
+  // The ones with no date come last.
+  due: (a, b) => (a.dueOn ?? "9").localeCompare(b.dueOn ?? "9") || byPriority(a, b),
+  submitted: (a, b) => b.submittedAt.localeCompare(a.submittedAt),
+  activity: (a, b) => b.updatedAt.localeCompare(a.updatedAt),
+};
+
+/** Every design, by where it is. #/designs/<id> is one design's own page. */
 export function DesignsPage(props: PageProps) {
   return props.path.length ? (
     <DesignPage key={props.path[0]} {...props} />
@@ -56,25 +94,29 @@ export function DesignsPage(props: PageProps) {
 function AllDesigns({ api, me }: PageProps) {
   const { data: designs, error, reload } = useLoaded(api.designs.list);
   const [loading, setLoading] = useState(false);
+  const [says, setSays] = useState<string | null>(null);
+  const retry = useChange();
   usePoll(reload, designs?.some(isMoving) ?? false);
   return (
     <>
       <PageHeader
         title="Reviews"
-        line="Every design, with the ones that need you first."
+        line="What you're assessing and deciding, the most urgent first."
         actions={
           me.can.includes("reviews.load") && (
             <Button
               variant="secondary"
+              title="Bring in a review that a coding agent finished outside arch-desk"
               onClick={() => {
                 setLoading(true);
               }}
             >
-              Load a review
+              Import a completed review
             </Button>
           )
         }
       />
+      {retry.error && <ErrorNotice>{retry.error}</ErrorNotice>}
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>
       ) : !designs ? (
@@ -84,10 +126,21 @@ function AllDesigns({ api, me }: PageProps) {
         </>
       ) : !designs.length ? (
         <EmptyState title="No designs yet.">
-          Each one shows here once a project team sends it in.
+          Each one shows here once a project team submits it.
         </EmptyState>
       ) : (
-        <Reviews designs={designs} signs={me.can.includes("decisions.decide")} />
+        <Reviews
+          designs={designs}
+          me={me}
+          busy={retry.busy}
+          onRetry={(design) =>
+            void retry.run(async () => {
+              await api.review.carryOn(design.id);
+              setSays(`The review of ${design.name} has started again.`);
+              await reload();
+            })
+          }
+        />
       )}
       {loading && (
         <LoadReview
@@ -99,58 +152,143 @@ function AllDesigns({ api, me }: PageProps) {
           }}
         />
       )}
+      <Toast
+        message={says}
+        onClose={() => {
+          setSays(null);
+        }}
+      />
     </>
   );
 }
 
-const TURNS = ["you", "agents", "team", undefined, "nobody"];
-/** Whose turn it is, then late ones, then the most serious, then the oldest. */
-const byNeed = (a: DesignSummary, b: DesignSummary) =>
-  TURNS.indexOf(turn(a)) - TURNS.indexOf(turn(b)) ||
-  Number((b.answerIn ?? 0) < 0) - Number((a.answerIn ?? 0) < 0) ||
-  b.serious.high - a.serious.high ||
-  b.serious.medium - a.serious.medium ||
-  a.submittedAt.localeCompare(b.submittedAt);
+interface ReviewsProps {
+  designs: readonly DesignSummary[];
+  me: Me;
+  busy: boolean;
+  onRetry: (design: DesignSummary) => void;
+}
 
-function Reviews({ designs, signs }: { designs: readonly DesignSummary[]; signs: boolean }) {
-  const [now, setNow] = useState<Filter>("all");
-  const sorted = [...designs].sort(byNeed);
-  const tabs = FILTERS.map(({ id, label, has }) => ({
-    id,
-    label: id === "waiting" && !signs ? "Waiting on an architect" : label,
-    rows: sorted.filter(has),
-  }));
-  const rows = tabs.find(({ id }) => id === now)?.rows ?? [];
+function Reviews({ designs, me, busy, onRetry }: ReviewsProps) {
+  const [state, setState] = useState<State | "all">("all");
+  const [sort, setSort] = useState<Sort>("priority");
+  const [team, setTeam] = useState("");
+  const [reviewer, setReviewer] = useState("");
+  const [architect, setArchitect] = useState("");
+  const signs = me.can.includes("decisions.decide");
+  const sayOf = (each: State) =>
+    each === "decide" && !signs ? "Awaiting an architect's decision" : SAYS[each];
+
+  // The tabs count what the filters leave, so a number is always how many rows it opens.
+  const left = designs.filter(
+    (each) =>
+      (!team || each.team.id === team) &&
+      (!reviewer || each.reviewers.includes(reviewer)) &&
+      (!architect || each.team.architect === architect),
+  );
+  const tabs = (["all", ...STATES] as const).flatMap((id) => {
+    const n = left.filter((each) => id === "all" || stateOf(each) === id).length;
+    return id !== "all" && !n && id !== state && RARE.includes(id) ? [] : [{ id, n }];
+  });
+  const rows = left
+    .filter((each) => state === "all" || stateOf(each) === state)
+    .sort(COMPARE[sort]);
+  const teams = [...new Map(designs.map((each) => [each.team.id, each.team.name]))];
+  const architects = [...new Set(designs.flatMap((each) => each.team.architect ?? []))];
+  const narrowed = Boolean(team || reviewer || architect);
+  const clear = () => {
+    setTeam("");
+    setReviewer("");
+    setArchitect("");
+  };
   return (
     <>
-      <div className="register-tabs review-tabs" role="group" aria-label="Show">
-        {tabs.map(({ id, label, rows: { length } }) => (
+      <div className="register-tabs review-tabs" role="group" aria-label="Review status">
+        {tabs.map(({ id, n }) => (
           <button
             key={id}
             type="button"
             className="tab"
-            aria-pressed={id === now}
+            aria-pressed={id === state}
             onClick={() => {
-              setNow(id);
+              setState(id);
             }}
           >
-            {label}
-            <span className="register-count">{length}</span>
+            {id === "all" ? "All" : sayOf(id)}
+            <span className="register-count">{n}</span>
           </button>
         ))}
       </div>
+      <div className="review-picks">
+        <Pick label="Business domain" any="All business domains" value={team} onChange={setTeam}>
+          {teams}
+        </Pick>
+        <Pick label="AI reviewer" any="All AI reviewers" value={reviewer} onChange={setReviewer}>
+          {REVIEWERS.map((each) => [each, agentLabel(each)])}
+        </Pick>
+        <Pick
+          label="Assigned architect"
+          any="All architects"
+          value={architect}
+          onChange={setArchitect}
+        >
+          {architects.map((each) => [each, each])}
+        </Pick>
+        <label className="review-sort">
+          Sort by
+          <Select
+            value={sort}
+            onChange={(event) => {
+              setSort(event.target.value as Sort);
+            }}
+          >
+            {Object.entries(SORTS).map(([id, says]) => (
+              <option key={id} value={id}>
+                {says}
+              </option>
+            ))}
+          </Select>
+        </label>
+      </div>
       {rows.length ? (
-        <ul className="review-rows" aria-label="Reviews">
-          {rows.map((each) => (
-            <li key={each.id}>
-              <Row design={each} signs={signs} />
-            </li>
-          ))}
-        </ul>
+        <div className="review-rows">
+          <table className="rows-table reviews" aria-label="Reviews">
+            <thead>
+              <tr>
+                <th scope="col">Risk</th>
+                <th scope="col">Design</th>
+                <th scope="col">Findings</th>
+                <th scope="col">Assigned to</th>
+                <th scope="col">Due</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((each) => (
+                <Row
+                  key={each.id}
+                  design={each}
+                  me={me}
+                  says={sayOf(stateOf(each))}
+                  busy={busy}
+                  onRetry={me.can.includes("reviews.carry-on") ? onRetry : undefined}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
-        <EmptyState title="Nothing here now.">
-          {now === "waiting"
-            ? "A design shows here once the AI reviewers have finished with it."
+        <EmptyState
+          title="No designs match."
+          action={
+            narrowed && (
+              <Button variant="secondary" onClick={clear}>
+                Clear the filters
+              </Button>
+            )
+          }
+        >
+          {state === "decide" && !narrowed
+            ? "A design shows here once its AI review has finished."
             : "The other lists have the rest."}
         </EmptyState>
       )}
@@ -158,59 +296,96 @@ function Reviews({ designs, signs }: { designs: readonly DesignSummary[]; signs:
   );
 }
 
-function Row({ design, signs }: { design: DesignSummary; signs: boolean }) {
-  const { stuck, days, review, column, answerIn } = design;
-  const { badge } = standing(design, signs);
-  const signed = column === "signed";
+interface PickProps {
+  label: string;
+  any: string;
+  value: string;
+  onChange: (value: string) => void;
+  /** Each choice's value, and its words. */
+  children: readonly (readonly [string, string])[];
+}
+const Pick = ({ label, any, value, onChange, children }: PickProps) => (
+  <Select
+    aria-label={label}
+    value={value}
+    onChange={(event) => {
+      onChange(event.target.value);
+    }}
+  >
+    <option value="">{any}</option>
+    {children.map(([id, says]) => (
+      <option key={id} value={id}>
+        {says}
+      </option>
+    ))}
+  </Select>
+);
+
+interface RowProps {
+  design: DesignSummary;
+  me: Me;
+  /** The state it's in. */
+  says: string;
+  busy: boolean;
+  onRetry: ReviewsProps["onRetry"] | undefined;
+}
+
+function Row({ design, me, says, busy, onRetry }: RowProps) {
+  const state = stateOf(design);
+  // Only a finished AI review says anything about risk. One that failed doesn't.
+  const assessed = state === "decide" || state === "changes" || state === "done";
   return (
-    <a className="review-row" href={href("designs", design.id)}>
-      <span className="review-state">
-        {review?.status === "drafted" ? (
-          <RiskBadge design={design} />
-        ) : review?.status === "stopped" ? (
-          <Badge tone="bad">Stopped</Badge>
-        ) : (
-          <Badge tone={badge.tone}>{badge.says}</Badge>
-        )}
-      </span>
-      <span className="desk-what">
-        <b>{design.name}</b>
+    <tr>
+      <td>{assessed ? <RiskBadge design={design} /> : <small>Not assessed</small>}</td>
+      <th scope="row">
+        <a className="row-link" href={href("designs", design.id)}>
+          {design.name}
+        </a>
         <small>
-          {design.team.name}, version {design.version}, from {design.submittedBy.name}
+          {design.id} · {design.team.name} · Version {design.version} · {design.submittedBy.name}
         </small>
-      </span>
-      <span className="review-why">
-        {stuck?.reason ??
-          (review?.status === "drafted" ? toWeigh(design) : !signed && design.who.says)}
-      </span>
-      <Who design={design} signs={signs} />
-      <span className="review-when">
-        {answerIn !== null ? (
-          <TimeLeft days={answerIn} />
-        ) : signed ? (
-          day(design.since)
-        ) : days ? (
-          `${count(days, "day")} here`
+      </th>
+      <td>
+        <div className="review-found">
+          <span>
+            {assessed
+              ? findingsOf(design)
+              : state === "reviewing"
+                ? design.who.says
+                : (design.stuck?.reason ?? design.who.says)}
+            <small>{says}</small>
+          </span>
+          {state === "interrupted" && onRetry && (
+            <Button
+              variant="secondary"
+              small
+              disabled={busy}
+              aria-label={`Retry the review of ${design.name}`}
+              onClick={() => {
+                onRetry(design);
+              }}
+            >
+              Retry
+            </Button>
+          )}
+        </div>
+      </td>
+      <td>
+        <Assigned design={design} me={me} />
+      </td>
+      <td>
+        {design.dueOn ? (
+          <Due design={design} />
         ) : (
-          "Since today"
+          <small>{state === "done" ? `Decided ${day(design.since)}` : "Not set"}</small>
         )}
-      </span>
-      <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
-    </a>
+      </td>
+    </tr>
   );
 }
 
-/** "Three to weigh, one of them high" */
-function toWeigh({ serious: { high, medium }, openFindings }: DesignSummary): string {
-  const all = high + medium;
-  if (!all) return openFindings ? "Only advice is left" : "Meets every must, nothing to weigh";
-  const says = `${capital(inWords(all))} to weigh`;
-  if (!high) return says;
-  return high === all ? `${says}, high` : `${says}, ${inWords(high)} of them high`;
-}
-
-/** Who has it now: the agents by name, or the person whose turn it is. */
-function Who({ design: { who, team }, signs }: { design: DesignSummary; signs: boolean }) {
+/** Who has it now: the AI reviewers at work, the architect it's assigned to, or its team. */
+function Assigned({ design: { who, team }, me }: { design: DesignSummary; me: Me }) {
   if (who.turn === "agents") {
     return (
       <span className="review-who">
@@ -221,15 +396,18 @@ function Who({ design: { who, team }, signs }: { design: DesignSummary; signs: b
       </span>
     );
   }
-  if (who.turn === "nobody") return null;
+  const architect = team.architect
+    ? `${team.architect}${team.architect === me.name ? " (you)" : ""}`
+    : "Any architect";
   const person = {
     "project-team": team.name,
-    "named-architect": signs ? "You" : "Named architect",
-    "rules-owner": "Rules owner",
+    "named-architect": architect,
+    "rules-owner": "Standards owner",
+    nobody: architect,
   }[who.turn];
   return (
     <span className="review-who">
-      <PersonIcon signs={who.turn === "named-architect"} />
+      <PersonIcon signs={who.turn === "named-architect" || who.turn === "nobody"} />
       {person}
     </span>
   );

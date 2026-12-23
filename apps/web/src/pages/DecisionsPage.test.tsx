@@ -18,6 +18,15 @@ const open = (me: Me = ALEX, over: Partial<DecisionsApi> = {}) => {
   return decisions;
 };
 
+/** The link in the first exception. */
+const exception = async () => within(await rowOf(/E-0001/)).getByRole("link");
+/** A row of the register. A condition names its record too, so that alone isn't enough. */
+const record = async (name: RegExp) =>
+  within(await screen.findByRole("table", { name: "Decision register" })).findByRole("row", {
+    name,
+  });
+const rowOf = (name: RegExp) => screen.findByRole("row", { name });
+
 beforeEach(() => {
   at("decisions");
 });
@@ -25,13 +34,16 @@ beforeEach(() => {
 describe("the register", () => {
   it("shows each decision, and sends a draft to its review page to be signed", async () => {
     open();
-    const draft = await screen.findByRole("link", { name: /Travel claims/ });
-    expect(draft).toHaveAttribute("href", "#/designs/D-DR-0004");
-    expect(draft).toHaveTextContent("Not signed yet");
-    const back = screen.getByRole("link", { name: /Fraud scoring/ });
-    expect(back).toHaveAttribute("href", "#/decisions/DR-0003");
-    expect(back).toHaveTextContent("Sent back");
-    expect(screen.getByRole("link", { name: /DR-0002/ })).toHaveTextContent("18 Dec 2026");
+    const draft = await rowOf(/Travel claims/);
+    expect(within(draft).getByRole("link")).toHaveAttribute("href", "#/designs/D-DR-0004");
+    // What was decided and where the record is up to are two columns.
+    expect(draft).toHaveTextContent("Not decided");
+    expect(draft).toHaveTextContent("Awaiting signature");
+    const back = await rowOf(/Fraud scoring/);
+    expect(within(back).getByRole("link")).toHaveAttribute("href", "#/decisions/DR-0003");
+    expect(back).toHaveTextContent("Changes requested");
+    expect(back).toHaveTextContent("Closed");
+    expect(await record(/DR-0002/)).toHaveTextContent("18 Dec 2026");
   });
 
   it("marks one made in a coding agent, and one made with other rules", async () => {
@@ -42,10 +54,10 @@ describe("the register", () => {
           aRow("DR-0001", "Same rules", "signed", { origin: { ...ORIGIN, rulesNote: null } }),
         ]),
     });
-    const old = await screen.findByRole("link", { name: /Old rules/ });
+    const old = await rowOf(/Old rules/);
     expect(old).toHaveTextContent("Coding agent");
     expect(old).toHaveTextContent("Not the published rules");
-    const same = screen.getByRole("link", { name: /Same rules/ });
+    const same = await rowOf(/Same rules/);
     expect(same).toHaveTextContent("Coding agent");
     expect(same).not.toHaveTextContent("Not the published rules");
   });
@@ -58,11 +70,12 @@ describe("the register", () => {
     await user.click(screen.getByRole("button", { name: /^Signed/ }));
     expect(screen.getByRole("button", { name: /^Signed/ })).toHaveAttribute("aria-pressed", "true");
     for (const [label, name] of [
-      ["System", "Policy search"],
-      ["Team", "Architecture Team"],
-      ["Project team", "Claims"],
-      ["Signed by", "Alex Reid"],
+      ["Design", "Policy search"],
+      ["AI team", "Architecture Team"],
+      ["Business domain", "Claims"],
+      ["Signatory", "Alex Reid"],
       ["Agent version", "chief-architect@1.1.0"],
+      ["Outcome", "Approved"],
     ] as const) {
       await user.selectOptions(screen.getByRole("combobox", { name: label }), name);
     }
@@ -75,6 +88,7 @@ describe("the register", () => {
       projectTeam: "claims",
       signedBy: "p-alex",
       agent: "chief-architect@1.1.0",
+      outcome: "approve",
       q: "policy",
     };
     await waitFor(() => {
@@ -94,15 +108,15 @@ describe("the register", () => {
       list: (filter) =>
         Promise.resolve(filter?.q ? [] : [aRow("DR-0002", "Policy search", "signed")]),
     });
-    await screen.findByRole("link", { name: /DR-0002/ });
+    await record(/DR-0002/);
     await user.type(screen.getByRole("searchbox"), "zzz");
     await user.click(await screen.findByRole("button", { name: "Show them all" }));
-    expect(await screen.findByRole("link", { name: /DR-0002/ })).toBeInTheDocument();
+    expect(await record(/DR-0002/)).toBeInTheDocument();
     expect(screen.getByRole("searchbox")).toHaveValue("");
   });
 
   it.each([
-    ["named_architect", /once the agents have drafted it/],
+    ["named_architect", /once the AI review has drafted it/],
     ["risk_audit", /once a named architect has signed it/],
   ] as const)("says what will show here when it's empty (%s)", async (role, words) => {
     open(someone(role), { list: () => Promise.resolve([]), exceptions: () => Promise.resolve([]) });
@@ -120,7 +134,7 @@ describe("the register", () => {
     expect(await screen.findByText("The register didn't load.")).toBeInTheDocument();
     expect(await screen.findByText(/Exceptions: No answer/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Signed/ }));
-    expect(await screen.findByRole("link", { name: /DR-0002/ })).toBeInTheDocument();
+    expect(await record(/DR-0002/)).toBeInTheDocument();
     expect(screen.queryByText("The register didn't load.")).not.toBeInTheDocument();
   });
 
@@ -129,10 +143,10 @@ describe("the register", () => {
     open(someone("risk_audit"), {
       list: () => Promise.resolve([aRow("DR-0002", "Policy search", "signed")]),
     });
-    await screen.findByRole("link", { name: /DR-0002/ });
+    await record(/DR-0002/);
     expect(screen.getByRole("link", { name: "Export" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^(Draft|Sent back)/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("link", { name: /E-0001/ }));
+    expect(screen.queryByRole("button", { name: /^(Awaiting|Closed)/ })).not.toBeInTheDocument();
+    await user.click(await exception());
     const drawer = await screen.findByRole("dialog", { name: "Exception" });
     expect(within(drawer).queryByRole("button", { name: /Ask|Extend/ })).not.toBeInTheDocument();
   });
@@ -150,8 +164,10 @@ describe("conditions", () => {
     const { conditionDone, trail } = open(ALEX, {
       conditions: () => Promise.resolve([late, aCondition(), done]),
     });
-    const list = within(await screen.findByRole("list", { name: "Conditions" }));
-    expect(list.getAllByRole("listitem")[0]).toHaveTextContent("2 days late");
+    const list = within(
+      await screen.findByRole("table", { name: "Outstanding approval conditions" }),
+    );
+    expect(list.getAllByRole("row")[1]).toHaveTextContent("2 days overdue");
     expect(list.queryByText("Name an owner")).toBeNull();
     // The address is this page, not a record.
     expect(trail).not.toHaveBeenCalled();
@@ -169,14 +185,14 @@ describe("conditions", () => {
 
   it("are only for reading by risk and audit", async () => {
     open(someone("risk_audit"));
-    await screen.findByRole("list", { name: "Conditions" });
+    await screen.findByRole("table", { name: "Outstanding approval conditions" });
     expect(screen.queryByRole("button", { name: /Mark as met/ })).toBeNull();
   });
 });
 
 describe("exceptions", () => {
   const openIt = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(await screen.findByRole("link", { name: /E-0001/ }));
+    await user.click(await exception());
     return within(await screen.findByRole("dialog", { name: "Exception" }));
   };
 
@@ -191,10 +207,10 @@ describe("exceptions", () => {
           anException({ id: "E-4", designName: "All done", state: "closed" }),
         ]),
     });
-    expect(await screen.findByText("Ends today")).toBeInTheDocument();
-    expect(screen.getByText("Ended 1 day ago")).toBeInTheDocument();
+    expect(await screen.findByText("Expires today")).toBeInTheDocument();
+    expect(screen.getByText("Expired 1 day ago")).toBeInTheDocument();
     expect(screen.queryByText("Later on")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Show 1 ending later" }));
+    await user.click(screen.getByRole("button", { name: "Show 1 expiring later" }));
     expect(screen.getByText("80 days left")).toBeInTheDocument();
     expect(screen.queryByText("All done")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Hide the later ones" }));
@@ -212,7 +228,7 @@ describe("exceptions", () => {
     open(ALEX, {
       exceptions: () => Promise.resolve([anException({ state: "current", daysLeft: 80 })]),
     });
-    expect(await screen.findByText("None end within a month.")).toBeInTheDocument();
+    expect(await screen.findByText("None expire within a month.")).toBeInTheDocument();
   });
 
   it("asks the project team for the fix", async () => {
@@ -287,12 +303,12 @@ describe("one record's trail", () => {
       "href",
       "/api/work/decisions/DR-0002/pack",
     );
-    expect(drawer.getByRole("link", { name: /older decision it replaced/ })).toHaveAttribute(
+    expect(drawer.getByRole("link", { name: /older decision it superseded/ })).toHaveAttribute(
       "href",
       "#/decisions/DR-0001",
     );
     go("decisions/DR-0001");
-    expect(await screen.findByRole("link", { name: /that replaced it/ })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: /that superseded it/ })).toHaveAttribute(
       "href",
       "#/decisions/DR-0002",
     );
@@ -352,7 +368,7 @@ describe("one record's trail", () => {
           }),
         ),
     });
-    expect(await screen.findByText("Sent back by Alex Reid")).toBeInTheDocument();
+    expect(await screen.findByText("Changes requested by Alex Reid")).toBeInTheDocument();
     expect(screen.getByText("Fix F-01 first.")).toBeInTheDocument();
     await user.keyboard("{Escape}");
     await waitFor(() => {

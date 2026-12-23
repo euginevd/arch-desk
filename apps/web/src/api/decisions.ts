@@ -181,6 +181,7 @@ export interface RegisterFilter {
   team?: string;
   projectTeam?: string;
   signedBy?: string;
+  outcome?: string;
   /** An agent and its version, such as security-architect@1.1.0. */
   agent?: string;
   /** Words to search for. */

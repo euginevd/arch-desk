@@ -1,4 +1,4 @@
-import type { DesignResult, Task } from "@arch-desk/schemas";
+import type { DesignResult, Finding, Task } from "@arch-desk/schemas";
 import { agentLabel, agentName, toAdd } from "./board.ts";
 import { comments } from "./comments.ts";
 import { conversation, type TeamAsks } from "./conversation.ts";
@@ -47,10 +47,14 @@ export interface ToSign extends DesignSummary {
     result: DesignResult;
     summary: string;
     conditions: number;
-    /** The most serious finding that's still open. */
-    weigh: string | null;
-    /** What the version before had, and this one fixed. */
-    fixed: string[];
+    /** What the design is, from its own summary. */
+    context: string;
+    /** Every finding that's still open, the most serious first. */
+    open: { id: string; title: string; why: string; level: Finding["level"]; rule: string }[];
+    /** How many the version before had, and this one fixed. */
+    fixed: number;
+    /** What the agents did: who finished, by name, out of how many, and how many standards they had. */
+    coverage: { finished: string[]; of: number; standards: number };
     /** What reviewers think it should come to. */
     recommended: { by: string; result: DesignResult }[];
   } | null;
@@ -97,6 +101,7 @@ const DAY_MS = 86_400_000;
 const RECENT_DAYS = 14;
 const RECENT = 10;
 const NEWLY_SIGNED = 10;
+const LEVELS: Finding["level"][] = ["high", "medium", "low"];
 
 const count = (n: number, noun: string) => `${String(n)} ${noun}${n === 1 ? "" : "s"}`;
 const since = (at: string) => ({
@@ -296,23 +301,33 @@ export function home(db: Db, practice = false, writing: string | null = null) {
     );
     return Promise.all(
       sorted.map(async (each) => {
-        const [found, findings, said] = await Promise.all([
+        const [found, findings, said, review, version] = await Promise.all([
           each.decision && store.decision(orgId, each.decision.id),
           each.review ? store.findings(each.review.id) : [],
           each.decision ? store.recommendations(each.decision.id) : [],
+          each.review ? store.review(orgId, each.review.id) : null,
+          store.version(orgId, each.id, each.version),
         ]);
-        const open = (level: string) =>
-          findings.find((finding) => finding.status === "open" && finding.level === level);
+        // The chief's two steps, handing out and joining, count once.
+        const tasks = review?.tasks ?? [];
+        const agents = [...new Set(tasks.map((task) => agentName(task.agent)))];
+        const finished = agents.filter((name) =>
+          tasks.every((task) => agentName(task.agent) !== name || task.status === "done"),
+        );
+        const standards = new Set(review?.briefs.flatMap((brief) => brief.rules));
         return {
           ...each,
           draft: found && {
             result: found.record.result,
             summary: found.record.summary,
             conditions: found.record.conditions.length,
-            weigh: (open("high") ?? open("medium"))?.title ?? null,
-            fixed: findings.flatMap((finding) =>
-              finding.status === "fixed" ? [finding.title] : [],
-            ),
+            context: version?.parts.summary?.text ?? "",
+            open: findings
+              .filter((finding) => finding.status === "open")
+              .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level))
+              .map(({ id, title, why, level, rule }) => ({ id, title, why, level, rule })),
+            fixed: findings.filter((finding) => finding.status === "fixed").length,
+            coverage: { finished, of: agents.length, standards: standards.size },
             recommended: said.map(({ by, result }) => ({ by, result })),
           },
         };

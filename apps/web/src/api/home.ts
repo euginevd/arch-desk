@@ -69,9 +69,22 @@ const ToSignSchema = DesignSummarySchema.extend({
       result: Result,
       summary: z.string(),
       conditions: z.number(),
-      /** The most serious finding that's still open. */
-      weigh: z.string().nullable(),
-      fixed: z.array(z.string()),
+      /** The design's own summary. */
+      context: z.string(),
+      /** Every finding that's still open, the most serious first. */
+      open: z.array(
+        z.object({
+          id: z.string(),
+          title: z.string(),
+          why: z.string(),
+          level: z.enum(["high", "medium", "low"]),
+          rule: z.string(),
+        }),
+      ),
+      /** How many this version fixed. */
+      fixed: z.number(),
+      /** The agents that finished, out of how many, and how many standards they had. */
+      coverage: z.object({ finished: z.array(z.string()), of: z.number(), standards: z.number() }),
       /** What reviewers think it should come to. */
       recommended: z.array(z.object({ by: z.string(), result: Result })),
     })
@@ -82,7 +95,8 @@ export type ToSign = z.infer<typeof ToSignSchema>;
 const PatternSchema = z.object({
   rule: z.string(),
   name: z.string(),
-  designs: z.array(DesignSchema),
+  /** Each design, with the finding that shows it. */
+  designs: z.array(DesignSchema.extend({ finding: z.string() })),
   days: z.number(),
 });
 export type Pattern = z.infer<typeof PatternSchema>;
