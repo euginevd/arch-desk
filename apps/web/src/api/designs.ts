@@ -15,6 +15,7 @@ export const StatusSchema = z.object({
     "decision",
     "changes",
     "signed",
+    "rejected",
   ]),
   says: z.string(),
 });
@@ -33,7 +34,15 @@ export const DesignSummarySchema = z.object({
   review: z
     .object({
       id: z.string(),
-      status: z.enum(["queued", "running", "stopped", "drafted", "sent-back", "signed"]),
+      status: z.enum([
+        "queued",
+        "running",
+        "stopped",
+        "drafted",
+        "sent-back",
+        "signed",
+        "rejected",
+      ]),
     })
     .nullable(),
   decision: z.object({ id: z.string(), status: z.string() }).nullable(),

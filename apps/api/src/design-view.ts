@@ -356,7 +356,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
     const stop = worker.roles.includes("named_architect")
       ? await jobs.whyNot(orgId, designId, version)
       : null;
-    const decided = review.status === "signed" || review.status === "sent-back";
+    const decided = ["signed", "sent-back", "rejected"].includes(review.status);
     return {
       kept: kept && {
         id: kept.id,

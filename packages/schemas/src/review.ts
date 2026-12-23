@@ -71,6 +71,8 @@ export const REVIEW_STATUSES = [
   "drafted",
   "sent-back",
   "signed",
+  /** Signed as not to go ahead. */
+  "rejected",
 ] as const;
 
 /** The one shared record every handoff goes through. */

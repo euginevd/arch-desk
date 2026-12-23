@@ -20,6 +20,8 @@ interface DecisionProps {
   onAsk?: (() => void) | undefined;
   /** Its go-live page, once it's a signed AI system and that team is on. */
   goLive?: string | undefined;
+  /** The conditions as they're followed up, once it's approved. */
+  followed?: ReactNode;
   /** Where a named architect signs, or sends it back. */
   children?: ReactNode;
 }
@@ -30,14 +32,19 @@ function By({ page, by }: { page: ReviewedDesign; by: string }) {
   const decided = decision?.decided;
   if (decision && decided) {
     const signed = decision.status !== "sent-back";
+    const did = !signed
+      ? "Changes requested"
+      : decision.status === "rejected"
+        ? "Rejected"
+        : "Signed";
     return (
       <p className="decision-by">
         <Avatar name={decided.by} />
         <span>
-          {signed ? "Signed" : "Sent back"} by {decided.by}, {at(decided.at)}
+          {did} by {decided.by}, {at(decided.at)}
           {signed && `. Record ${decision.id}`}
-          {decision.replaces && `, which replaced ${decision.replaces}`}
-          {decision.replacedBy && `, now replaced by ${decision.replacedBy}`}
+          {decision.replaces && `, which superseded ${decision.replaces}`}
+          {decision.replacedBy && `, now superseded by ${decision.replacedBy}`}
         </span>
       </p>
     );
@@ -109,6 +116,7 @@ export function Decision({
   onCarryOn,
   onAsk,
   goLive,
+  followed,
   children,
 }: DecisionProps) {
   const { review, decision, add } = page;
@@ -118,11 +126,12 @@ export function Decision({
   const failed = (review?.status === "stopped" ? review.agents : []).filter(
     (each) => each.status === "failed" && !named.includes(each.label.toLowerCase()),
   );
-  const signed = decision?.status === "signed" || decision?.status === "superseded";
+  const rejected = decision?.status === "rejected";
+  const signed = rejected || decision?.status === "signed" || decision?.status === "superseded";
   // Nothing is met when it goes back, so its conditions wait on the signing step.
   const says = decision?.says;
-  const conditions = says && says.result !== "send-back" ? says.conditions : [];
-  const theirs = may.newVersion && review?.status !== "signed";
+  const conditions = says && says.result !== "send-back" && !rejected ? says.conditions : [];
+  const theirs = may.newVersion && !signed;
   /** Whether anything is theirs to do, or it's only waiting on someone else. */
   const owes =
     add.length > 0 ||
@@ -154,9 +163,10 @@ export function Decision({
           ))}
         />
         {conditions.length > 0 && <h3>Conditions</h3>}
+        {followed}
         <Points
           label="Conditions"
-          items={conditions.map((each) => (
+          items={(followed ? [] : conditions).map((each) => (
             <>
               {each.text}
               <small>
@@ -165,7 +175,7 @@ export function Decision({
             </>
           ))}
         />
-        {may.claim && review && (
+        {may.claim && review && !rejected && (
           <ToAnswer findings={review.findings} titled={!todo} onOpen={onOpen} />
         )}
         {/* Why someone who usually signs can't touch this one. */}
@@ -196,9 +206,7 @@ export function Decision({
         {may.newVersion && (
           <Button
             variant={
-              onResolve || !owes || review?.status === "signed" || review?.status === "stopped"
-                ? "secondary"
-                : "primary"
+              onResolve || !owes || signed || review?.status === "stopped" ? "secondary" : "primary"
             }
             onClick={onNewVersion}
           >

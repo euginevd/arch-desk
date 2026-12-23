@@ -106,7 +106,7 @@ The team produces one decision record for each design. Its parts are *proposed*:
 | Part | What it holds |
 | --- | --- |
 | Open points | Findings still open, and where the architects disagree |
-| Result | Approve, approve with conditions, or send back |
+| Result | Approve, approve with conditions, or send back. A named architect can also reject it, which agents never suggest |
 | Conditions | What has to be done, who owns it and by when |
 | Findings | Each one's level, its evidence, the change it needs, and whether it's open, fixed or accepted |
 | Trade-offs | The options looked at, and why this one was chosen |

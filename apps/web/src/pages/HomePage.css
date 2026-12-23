@@ -346,7 +346,7 @@
 }
 
 /* A card's name, how many it holds, and the way to all of them. */
-.desk-head {
+.desk-card .desk-head {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -354,17 +354,17 @@
   padding: 16px 20px 12px;
 }
 
-.desk-head h2 {
+.desk-card .desk-head h2 {
   padding: 0;
   white-space: nowrap;
 }
 
-.desk-head p {
+.desk-card .desk-head p {
   color: var(--ink-2);
   font-size: var(--text-small);
 }
 
-.desk-head > a {
+.desk-card .desk-head > a {
   margin-left: auto;
   color: var(--ink-2);
   font-size: var(--text-small);

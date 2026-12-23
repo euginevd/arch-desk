@@ -8,9 +8,10 @@ import "./recommend.css";
 type Recommendations = DesignDecision["recommendations"];
 
 export const RECOMMENDS: Record<DesignResult, string> = {
-  approve: "recommends signing",
-  "approve-with-conditions": "recommends signing with conditions",
-  "send-back": "recommends sending it back",
+  approve: "recommends approving it",
+  "approve-with-conditions": "recommends approving it with conditions",
+  "send-back": "recommends requesting changes",
+  reject: "recommends rejecting it",
 };
 
 /** What each reviewer thinks it should come to, for whoever decides. */
@@ -81,7 +82,7 @@ export function Recommend({ api, decision, onDone }: RecommendProps) {
     >
       <fieldset className="choices">
         <legend>What do you recommend?</legend>
-        {(["approve", "approve-with-conditions", "send-back"] as const).map((each) => (
+        {(["approve", "approve-with-conditions", "send-back", "reject"] as const).map((each) => (
           <label key={each}>
             <input
               type="radio"

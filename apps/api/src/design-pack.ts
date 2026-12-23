@@ -68,6 +68,7 @@ export const ACTION_LABEL: Record<string, string> = {
   "decision.edit": "Edited the draft",
   "decision.send-back": "Sent the design back",
   "decision.sign": "Signed the decision",
+  "decision.reject": "Rejected the design",
   "decision.pack": "Kept the evidence pack",
 };
 const PART_LABEL: Record<string, string> = {

@@ -150,7 +150,8 @@ function progressOf(
     case "findings":
     case "decision":
     case "changes":
-    case "signed": {
+    case "signed":
+    case "rejected": {
       const { dueOn } = page;
       const theirs = page.status.key === "decision";
       return {

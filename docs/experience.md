@@ -71,7 +71,7 @@ A rules owner opens on Standards, and risk and audit opens on Audit.
 
 - **For a requester:** the team's own designs, those that need them first. Each has its reference and version, its stages, and what it needs from the team. They can search, pick a status, sort, and switch between cards and a list.
 - **Needs you:** a design with something for the team to do, or a message they haven't read. Home, the number on the menu and the Designs page count the same ones.
-- **Status:** the server works it out once, and every page, export and answer uses its words: Information needed, Waiting for standards, AI review queued, AI review in progress, Review interrupted, Findings to address, Awaiting decision, Changes requested, Approved, Approved with conditions. An architect sees "Awaiting your decision" on the ones they can decide.
+- **Status:** the server works it out once, and every page, export and answer uses its words: Information needed, Waiting for standards, AI review queued, AI review in progress, Review interrupted, Findings to address, Awaiting decision, Changes requested, Approved, Approved with conditions, Rejected. An architect sees "Awaiting your decision" on the ones they can decide.
 - **Stages:** Submitted, AI review, Human decision, Signed. One that's back with the team has Your response before the decision, so nothing looks further along than it is.
 - **For an architect:** the page is called Reviews. It lists every design, the ones that need them first: overdue ones, then the most serious, then the ones due soonest. It can also be sorted by risk, deadline, submission date or last activity, and filtered by review status, business domain, AI reviewer and assigned architect. The count on a filter is always the number of rows it opens.
 - **Interrupted reviews:** a review that couldn't finish says which reviewer failed and why, with a button to retry it. It's shown as not assessed, never as a risk.
@@ -83,11 +83,11 @@ A rules owner opens on Standards, and risk and audit opens on Audit.
 
 An architect has it on the menu. An administrator, and risk and audit, see only what's signed.
 
-- **Conditions:** what each design was signed on the promise of, the nearest date first. The named architect marks one as met and says what showed it. That's kept beside the signed record, which stays as it was. They're followed up here because no ticket system is connected.
-- **Register:** every decision, for the Architect and the Admin portals alike. The outcome (approved, approved with conditions, or changes requested) and the record's status (awaiting signature, signed, superseded, or closed) are two columns. Filters cover both, and the design, business domain, signatory and agent version.
+- **Conditions:** what each design was signed on the promise of, the nearest date first. Each has an accountable owner, a named person, beside the role the record gives. The project team adds the evidence on the design's own page. A named architect reads it, then confirms the condition is met or asks for more, so nobody closes one on their own word. All of it is kept beside the signed record, which stays as it was. They're followed up here because no ticket system is connected.
+- **Register:** every decision, for the Architect and the Admin portals alike. The outcome (approved, approved with conditions, changes requested or rejected) and the record's status (awaiting signature, signed, superseded, or closed) are two columns. Filters cover both, and the design, business domain, signatory and agent version.
 - **Trail:** one record shows the design, the rules version, the findings, who drafted it and who signed. An old record and the one that superseded it link to each other.
-- **Exceptions:** the ones that expire within a month come next, each with its standard and who approved it. The named architect asks for the fix, or extends one by 30 days, which makes a new record.
-- **Export:** the signed decisions as a comma-separated values (CSV) file, for risk and audit. Drafts are left out.
+- **Exceptions:** the ones that expire within a month come next, each with its standard, who approved it and who owns the risk. The risk owner is a named person, and never the one who approved it. The named architect asks for the fix, closes it with what shows the gap is gone, or renews it by 30 days, which makes a new record and needs a risk owner.
+- **Export:** the signed decisions as a comma-separated values (CSV) file, for risk and audit. Each has its outcome, reasons and signatory, its conditions with their owners and evidence, its exceptions with their approvers and risk owners, and the fingerprints of the record and its evidence pack. Drafts are left out, and each export is in the audit log.
 
 ### 2.4 Standards
 
@@ -197,9 +197,9 @@ One page takes a design from start to signature. A named architect sees it as a 
 - **Brief:** what the design is, what changed since the version before, and its own diagram with a numbered pin for each finding whose part is in it. Then what matters, the most serious open: why, the exact words, the standard, the suggested fix, and both sides where the architects disagree.
 - **Beside it:** what the Chief architect suggests, and how the same gap was decided in other designs.
 - **Full design, Messages and History** are the other tabs. What each agent did is in History.
-- **Signing** is a step of its own: sign, sign with conditions, or send back. The record shows beside it as it will read, and fills in as they decide.
+- **Signing** is a step of its own: approve, approve with conditions, request changes, or reject. Rejecting is for a design that shouldn't go ahead at all. It needs a reason and a signature like an approval, open findings don't hold it up, and the design takes no new version, unless an earlier one is still approved. The record shows beside it as it will read, and fills in as they decide.
 
-- **Reviewing** is optional, and comes before signing. A reviewer sees the same brief, can add a finding the agents missed, and recommends signing, signing with conditions or sending back, and says why. The named architect sees that beside the brief and on the signing page, and the project team never does. It decides nothing by itself.
+- **Reviewing** is optional, and comes before signing. A reviewer sees the same brief, can add a finding the agents missed, and recommends one of the four, and says why. The named architect sees that beside the brief and on the signing page, and the project team never does. It decides nothing by itself.
 
 For everyone:
 

@@ -50,7 +50,10 @@ function steps(trail: Trail) {
       detail: `The ${edit.parts.join(", ")}. ${when(edit.at)}`,
     })),
     signed
-      ? { title: `Signed by ${signed.by}`, detail: `${when(signed.at)}. Locked since then` }
+      ? {
+          title: `${signed.result === "reject" ? "Rejected" : "Signed"} by ${signed.by}`,
+          detail: `${when(signed.at)}. Locked since then`,
+        }
       : sentBack
         ? { title: `Changes requested by ${sentBack.by}`, detail: when(sentBack.at) }
         : { title: "Waiting for a named architect", detail: "Nobody has signed it yet" },
@@ -92,7 +95,13 @@ function Record({ trail, opensDesigns }: { trail: Trail; opensDesigns: boolean }
       )}
       {reasons && (
         <section className="dec-part">
-          <h3>{signed ? "Why it was signed" : "Why changes were requested"}</h3>
+          <h3>
+            {!signed
+              ? "Why changes were requested"
+              : signed.result === "reject"
+                ? "Why it was rejected"
+                : "Why it was signed"}
+          </h3>
           <p>{reasons}</p>
         </section>
       )}
@@ -127,7 +136,9 @@ function Record({ trail, opensDesigns }: { trail: Trail; opensDesigns: boolean }
                   {each.reason}
                   <small>
                     {each.id}, on {each.findingId}, standard {each.rule}. Approved by{" "}
-                    {each.acceptedBy.name} until {day(each.endsOn)}
+                    {each.acceptedBy.name} until {day(each.endsOn)}.{" "}
+                    {each.riskOwner ? `Risk owner: ${each.riskOwner.name}` : "No risk owner named"}
+                    {each.closed && `. Closed by ${each.closed.by}: ${each.closed.reason}`}
                   </small>
                 </span>
                 <DaysLeft exception={each} />

@@ -27,6 +27,7 @@ import { AgentLanes } from "./design/AgentLanes";
 import "./design/design.css";
 import { Brief } from "./design/Brief";
 import { Decision } from "./design/Decision";
+import { FollowedConditions } from "./design/FollowedConditions";
 import { DesignText, sectionId } from "./design/DesignText";
 import { FindingList } from "./design/FindingList";
 import { type Doing, FindingPanel } from "./design/FindingPanel";
@@ -83,6 +84,7 @@ export function DesignPage({ api, me, path, onAsk, onRead }: PageProps) {
       {...{
         api: api.review,
         standards: api.rules.standards,
+        decisions: api.decisions,
         drafts: api.drafts,
         me,
         id,
@@ -100,6 +102,7 @@ export function DesignPage({ api, me, path, onAsk, onRead }: PageProps) {
 interface OneVersionProps {
   api: ReviewApi;
   standards: Api["rules"]["standards"];
+  decisions: Api["decisions"];
   drafts: DraftsApi;
   me: Me;
   id: string;
@@ -115,7 +118,20 @@ interface OneVersionProps {
 }
 
 function OneVersion(props: OneVersionProps) {
-  const { api, standards, drafts, me, id, version, linked, message, base, onAsk, onRead } = props;
+  const {
+    api,
+    standards,
+    decisions,
+    drafts,
+    me,
+    id,
+    version,
+    linked,
+    message,
+    base,
+    onAsk,
+    onRead,
+  } = props;
   const { page, error, reload } = useDesign(api, id, version);
   const [picked, setPicked] = useState<Tab | null>(
     linked === "messages" ? "messages" : linked === "comments" ? "design" : null,
@@ -215,7 +231,7 @@ function OneVersion(props: OneVersionProps) {
   const canMiss =
     may.mark &&
     !page.textDeleted &&
-    ["drafted", "sent-back", "signed"].includes(review?.status ?? "");
+    ["drafted", "sent-back", "signed", "rejected"].includes(review?.status ?? "");
   const found = review?.findings.length ?? 0;
   const messages = saidOn(page);
   const threats = hasThreats(page);
@@ -381,6 +397,18 @@ function OneVersion(props: OneVersionProps) {
             : href("go-live", id)
           : undefined
       }
+      followed={
+        decision?.status === "signed" && decision.says?.conditions.length ? (
+          <FollowedConditions
+            api={decisions}
+            design={id}
+            decision={decision.id}
+            signed={decision.says.conditions}
+            gives={may.own && me.can.includes("conditions.evidence")}
+            onDone={setSaid}
+          />
+        ) : undefined
+      }
       onCarryOn={() =>
         void change.run(async () => {
           await api.carryOn(id);
@@ -392,13 +420,13 @@ function OneVersion(props: OneVersionProps) {
       {may.decide && (
         <div className="decision-do decide">
           <ButtonLink href={href(base, id, "sign")}>
-            Review and sign
+            Review and decide
             <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
           </ButtonLink>
           <span>
             <ButtonLink variant="secondary" href={href(base, id, "sign", "send-back")}>
               <Undo2 size={15} strokeWidth={1.75} aria-hidden="true" />
-              Send back
+              Request changes
             </ButtonLink>
             <Button
               variant="secondary"
@@ -600,7 +628,7 @@ function OneVersion(props: OneVersionProps) {
                 </dd>
               </div>
             )}
-            {may.latest && review?.status !== "signed" && (
+            {may.latest && !["signed", "rejected"].includes(review?.status ?? "") && (
               <div>
                 <dt>Who&apos;s next</dt>
                 <dd>{next(page, may)}</dd>

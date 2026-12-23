@@ -23,6 +23,7 @@ export const STATUS = {
   decision: "Awaiting decision",
   changes: "Changes requested",
   signed: "Approved",
+  rejected: "Rejected",
 } as const;
 export type StatusKey = keyof typeof STATUS;
 export interface Status {
@@ -190,6 +191,8 @@ function at(facts: PlaceFacts): Omit<Place, "status" | "days" | "answerIn" | "du
       };
     case "signed":
       return { column: "signed", who: turn("nobody", "Signed."), since, stuck: null };
+    case "rejected":
+      return { column: "signed", who: turn("nobody", "Rejected."), since, stuck: null };
     case "drafted":
       return {
         ...inReview,

@@ -1,39 +1,36 @@
-import {
-  Badge,
-  Button,
-  Dialog,
-  ErrorNotice,
-  Field,
-  LinkButton,
-  Textarea,
-  type Tone,
-} from "@arch-desk/ui";
+import { Badge, Button, Dialog, ErrorNotice, Field, LinkButton, Textarea } from "@arch-desk/ui";
 import { useState } from "react";
-import { type ConditionRow, type DecisionsApi, problem } from "../../api";
-import { count } from "../../design-words";
+import type { ConditionRow, DecisionsApi } from "../../api";
 import { href } from "../../route";
+import { useChange } from "../../use-loaded";
 import { day } from "../../when";
+import { dueIn, EvidenceList, proofOf, toReview } from "./Evidence";
+import { OwnerPicker } from "./OwnerPicker";
 
-/** How long is left to meet it. */
-function left({ state, daysLeft }: ConditionRow): { tone: Tone; says: string } {
-  if (state === "done") return { tone: "good", says: "Met" };
-  if (state === "late") return { tone: "bad", says: `${count(-daysLeft, "day")} overdue` };
-  if (!daysLeft) return { tone: "warn", says: "Due today" };
-  return { tone: state === "soon" ? "warn" : "neutral", says: `${count(daysLeft, "day")} left` };
+/** What the button beside one does next. */
+const ask = (condition: ConditionRow) =>
+  toReview(condition) ? "Review evidence" : condition.accountable ? "View" : "Assign owner";
+
+function Proof({ condition }: { condition: ConditionRow }) {
+  const proof = proofOf(condition);
+  return proof && <Badge tone={proof.tone}>{proof.says}</Badge>;
 }
 
 interface ConditionsProps {
   api: DecisionsApi;
   list: readonly ConditionRow[];
-  /** Whether this person can say one was met. */
+  /** Whether this person can name an owner, and confirm one was met. */
   closes: boolean;
   onDone: (says: string) => void;
 }
 
+const keyOf = ({ decisionId, n }: ConditionRow) => `${decisionId} ${String(n)}`;
+
 /** What designs were signed on the promise of. The nearest date is first. */
 export function Conditions({ api, list, closes, onDone }: ConditionsProps) {
   const [met, setMet] = useState(false);
-  const [closing, setClosing] = useState<ConditionRow | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
+  const reviewing = list.find((each) => keyOf(each) === opened && !each.done);
   const open = list.filter((each) => !each.done);
   const done = list.filter((each) => each.done);
   const shown = met ? [...open, ...done] : open;
@@ -65,14 +62,14 @@ export function Conditions({ api, list, closes, onDone }: ConditionsProps) {
             <thead>
               <tr>
                 <th scope="col">Condition</th>
-                <th scope="col">Owner</th>
+                <th scope="col">Accountable owner</th>
                 <th scope="col">Due</th>
                 <th scope="col">Status</th>
               </tr>
             </thead>
             <tbody>
               {shown.map((each) => (
-                <tr key={`${each.decisionId} ${String(each.n)}`}>
+                <tr key={keyOf(each)}>
                   <th scope="row">
                     <a className="row-link" href={href("decisions", each.decisionId)}>
                       {each.text}
@@ -82,25 +79,31 @@ export function Conditions({ api, list, closes, onDone }: ConditionsProps) {
                     </small>
                     {each.done && (
                       <small>
-                        Met {day(each.done.at)}, said {each.done.by}: {each.done.proof}
+                        Met {day(each.done.at)}, confirmed by {each.done.by}: {each.done.proof}
                       </small>
                     )}
                   </th>
-                  <td>{each.owner}</td>
+                  <td>
+                    {each.accountable?.name ?? <span className="muted">Not assigned</span>}
+                    <small>{each.owner}</small>
+                  </td>
                   <td>{day(each.dueOn)}</td>
                   <td>
                     <span className="condition-end">
-                      <Badge tone={left(each).tone}>{left(each).says}</Badge>
+                      <span className="dec-badges">
+                        <Badge tone={dueIn(each).tone}>{dueIn(each).says}</Badge>
+                        <Proof condition={each} />
+                      </span>
                       {!each.done && closes && (
                         <Button
                           variant="secondary"
                           small
-                          aria-label={`Mark as met: ${each.text}`}
+                          aria-label={`${ask(each)}: ${each.text}`}
                           onClick={() => {
-                            setClosing(each);
+                            setOpened(keyOf(each));
                           }}
                         >
-                          Mark as met
+                          {ask(each)}
                         </Button>
                       )}
                     </span>
@@ -113,16 +116,16 @@ export function Conditions({ api, list, closes, onDone }: ConditionsProps) {
       ) : (
         <p className="muted small">Every condition has been met.</p>
       )}
-      {closing && (
-        <Met
+      {reviewing && (
+        <Review
           api={api}
-          condition={closing}
+          condition={reviewing}
           onClose={() => {
-            setClosing(null);
+            setOpened(null);
           }}
-          onDone={() => {
-            setClosing(null);
-            onDone(`Marked as met for ${closing.design.name}.`);
+          onChanged={(says, stay = false) => {
+            if (!stay) setOpened(null);
+            onDone(says);
           }}
         />
       )}
@@ -130,62 +133,104 @@ export function Conditions({ api, list, closes, onDone }: ConditionsProps) {
   );
 }
 
-/** Asks what showed it was met. The signed record stays as it was. */
-function Met({
-  api,
-  condition: { decisionId, n, text },
-  onClose,
-  onDone,
-}: {
+interface ReviewProps {
   api: DecisionsApi;
   condition: ConditionRow;
   onClose: () => void;
-  onDone: () => void;
-}) {
-  const [proof, setProof] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const send = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await api.conditionDone(decisionId, n, proof.trim());
-      onDone();
-    } catch (caught) {
-      setError(problem(caught));
-      setBusy(false);
-    }
+  /** Something was saved, in words. `stay` keeps this open. */
+  onChanged: (says: string, stay?: boolean) => void;
+}
+
+/**
+ * Who answers for it, the evidence, and an architect's answer to that. It closes only with a named
+ * owner and evidence someone else gave. The signed record stays as it was.
+ */
+function Review({ api, condition, onClose, onChanged }: ReviewProps) {
+  const { decisionId, n, text, owner, accountable, evidence, design, team, dueOn } = condition;
+  const [note, setNote] = useState("");
+  const { busy, error, run } = useChange();
+  const ready = toReview(condition);
+  const answer = async (work: Promise<unknown>, says: string) => {
+    if (await run(() => work)) onChanged(says);
   };
   return (
     <Dialog
-      title="Mark as met"
+      title={ready ? "Review evidence" : "Approval condition"}
       onClose={onClose}
       actions={
         <>
-          <Button disabled={busy || !proof.trim()} onClick={() => void send()}>
-            Mark as met
-          </Button>
+          {ready && (
+            <>
+              <Button
+                disabled={busy || !note.trim() || !accountable}
+                onClick={() =>
+                  void answer(
+                    api.conditionDone(decisionId, n, note.trim()),
+                    `Condition met for ${design.name}, confirmed in your name.`,
+                  )
+                }
+              >
+                Confirm it&apos;s met
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={busy || !note.trim()}
+                onClick={() =>
+                  void answer(
+                    api.askForMore(decisionId, n, note.trim()),
+                    `${team} has been asked for more evidence.`,
+                  )
+                }
+              >
+                Ask for more
+              </Button>
+            </>
+          )}
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {ready ? "Cancel" : "Close"}
           </Button>
         </>
       }
     >
       <p>{text}</p>
-      <Field
-        label="What showed it was done"
-        hint="It's kept beside the signed record, in your name. It can't be changed later."
-      >
-        <Textarea
-          rows={3}
-          maxLength={2000}
-          data-autofocus
-          value={proof}
-          onChange={(event) => {
-            setProof(event.target.value);
-          }}
-        />
-      </Field>
+      <p className="muted small">
+        {decisionId} · {design.name} · Due {day(dueOn)}
+      </p>
+      <OwnerPicker
+        key={accountable?.id}
+        api={api}
+        label="Accountable owner"
+        hint={`The person who answers for it. The signed record says ${owner}.`}
+        owner={accountable}
+        onPick={async (person) => {
+          await api.ownCondition(decisionId, n, person);
+          onChanged("Owner assigned.", true);
+        }}
+      />
+      {evidence.length > 0 ? (
+        <EvidenceList said={evidence} />
+      ) : (
+        <p className="muted">No evidence yet. {team} adds it on the design&apos;s page.</p>
+      )}
+      {ready && (
+        <Field
+          label="What you checked, or what's missing"
+          hint={
+            accountable
+              ? "It's kept beside the signed record, in your name. It can't be changed later."
+              : "Assign an owner before you confirm it."
+          }
+        >
+          <Textarea
+            rows={3}
+            maxLength={2000}
+            value={note}
+            onChange={(event) => {
+              setNote(event.target.value);
+            }}
+          />
+        </Field>
+      )}
       {error && <ErrorNotice>{error}</ErrorNotice>}
     </Dialog>
   );

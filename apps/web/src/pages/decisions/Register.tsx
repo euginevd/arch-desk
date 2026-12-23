@@ -16,7 +16,14 @@ import { useLoaded } from "../../use-loaded";
 import { day } from "../../when";
 import { RESULT, ResultBadge, STATUS } from "./words";
 
-const TABS = ["all", "draft", "signed", "superseded", "sent-back"] as const;
+/** One for each record status, by what the status filter takes. */
+const TABS = [
+  { id: "", label: "All", counts: ["all"] },
+  { id: "draft", label: STATUS.draft, counts: ["draft"] },
+  { id: "signed,rejected", label: STATUS.signed, counts: ["signed", "rejected"] },
+  { id: "superseded", label: STATUS.superseded, counts: ["superseded"] },
+  { id: "sent-back", label: STATUS["sent-back"], counts: ["sent-back"] },
+] as const;
 const OUTCOMES = Object.entries(RESULT).map(([id, { label }]) => ({ id, name: label }));
 /** Long enough to finish a word before the search runs. */
 const TYPING_MS = 250;
@@ -139,7 +146,7 @@ export function Register({ api, me, filter, onFilter, version = 0 }: RegisterPro
   };
   const signs = me.can.includes("decisions.decide");
   // Drafts aren't for everyone, so nobody sees a tab that's always empty for them.
-  const tabs = signs ? TABS : TABS.filter((tab) => tab !== "draft" && tab !== "sent-back");
+  const tabs = signs ? TABS : TABS.filter(({ id }) => id !== "draft" && id !== "sent-back");
   const more = [
     { key: "system", label: "Design", any: "Any design", options: facts?.systems },
     { key: "team", label: "AI team", any: "Any AI team", options: facts?.teams },
@@ -164,18 +171,22 @@ export function Register({ api, me, filter, onFilter, version = 0 }: RegisterPro
       {!empty && (
         <div className="register-filters">
           <div className="register-tabs" role="group" aria-label="Record status">
-            {tabs.map((tab) => (
+            {tabs.map(({ id, label, counts }) => (
               <button
-                key={tab}
+                key={id}
                 type="button"
                 className="tab"
-                aria-pressed={(filter.status ?? "all") === tab}
+                aria-pressed={(filter.status ?? "") === id}
                 onClick={() => {
-                  pick({ status: tab === "all" ? undefined : tab });
+                  pick({ status: id || undefined });
                 }}
               >
-                {tab === "all" ? "All" : STATUS[tab]}
-                {facts && <span className="register-count">{facts.counts[tab]}</span>}
+                {label}
+                {facts && (
+                  <span className="register-count">
+                    {counts.reduce((sum, each) => sum + facts.counts[each], 0)}
+                  </span>
+                )}
               </button>
             ))}
           </div>

@@ -55,8 +55,11 @@ export const SignatureSchema = z.strictObject({
 });
 export type Signature = z.infer<typeof SignatureSchema>;
 
-/** Draft until a named architect signs. A signed record can only become superseded. */
-export const RECORD_STATUSES = ["draft", "sent-back", "signed", "superseded"] as const;
+/**
+ * Draft until a named architect decides. A signed record can only become superseded. "rejected" is
+ * signed too, but the design isn't to go ahead, so nothing takes it for an approval.
+ */
+export const RECORD_STATUSES = ["draft", "sent-back", "signed", "superseded", "rejected"] as const;
 export const RecordStatusSchema = z.enum(RECORD_STATUSES);
 export type RecordStatus = z.infer<typeof RecordStatusSchema>;
 

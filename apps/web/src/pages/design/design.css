@@ -1258,3 +1258,34 @@
 .notices .notice {
   margin: 0;
 }
+
+/* ---------- Conditions of an approved design, as they're followed up ---------- */
+
+.followed {
+  display: grid;
+  gap: 14px;
+  margin-top: 10px;
+  font-size: var(--text-control);
+}
+
+.followed li {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+}
+
+.followed li + li {
+  padding-top: 14px;
+  border-top: 1px solid var(--line-2);
+}
+
+.followed small {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.followed .dec-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
