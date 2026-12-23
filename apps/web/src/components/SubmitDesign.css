@@ -25,32 +25,86 @@
   gap: 12px;
 }
 
-.submit-form input[type="file"] {
-  padding: 7px 8px;
-  font-size: var(--text-control);
+/* Where files go: drop them, or click anywhere in it. */
+.submit-drop {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  position: relative;
+  padding: 24px 18px 22px;
+  border: 1.5px dashed var(--line-3);
+  border-radius: var(--radius-inner);
+  background: var(--bg-work);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
 }
 
-.submit-form input[type="file"]::file-selector-button {
-  min-height: 28px;
-  margin-right: 10px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: var(--radius-small);
-  background: var(--soft);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
+.submit-drop:hover,
+.submit-drop.over {
+  border-color: var(--acc);
+  background: var(--acc-tint);
+}
+
+.submit-drop:has(:focus-visible) {
+  outline: 2px solid var(--acc-d);
+  outline-offset: 2px;
+}
+
+.submit-drop svg {
+  margin-bottom: 4px;
+  color: var(--acc-d);
+}
+
+.submit-drop small {
+  text-wrap: balance;
+}
+
+.submit-drop b {
+  font-weight: 500;
+}
+
+.submit-drop small,
+.submit-needs {
+  color: var(--ink-2);
+  font-size: var(--text-label);
 }
 
 .submit-files {
-  color: var(--ink-2);
+  display: grid;
+  gap: 6px;
+}
+
+.submit-files li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 3px 4px 3px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
   font-size: var(--text-small);
+}
+
+.submit-files span {
+  flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.submit-files svg {
+  flex: none;
+}
+
+.submit-files .icon-button {
+  width: 30px;
+  height: 30px;
 }
 
 .submit-check {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   font-size: var(--text-control);
   cursor: pointer;
@@ -60,14 +114,8 @@
   flex: none;
   width: 16px;
   height: 16px;
-  margin: 3px 0 0;
+  margin: 0;
   accent-color: var(--acc-d);
-}
-
-.submit-check small {
-  display: block;
-  color: var(--ink-2);
-  font-size: var(--text-label);
 }
 
 .submit-add {
@@ -78,4 +126,68 @@
   list-style: disc;
   color: var(--ink-2);
   font-size: var(--text-control);
+}
+
+/* What happens next: four steps down a line. */
+.submit-next {
+  display: grid;
+  margin-top: 18px;
+}
+
+.submit-next li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 13px;
+  padding-bottom: 18px;
+}
+
+.submit-next li:last-child {
+  padding-bottom: 4px;
+}
+
+.submit-next li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 34px;
+  bottom: 0;
+  left: 16px;
+  width: 2px;
+  background: var(--soft-2);
+}
+
+.submit-dot {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--ink-2);
+}
+
+.submit-next .done .submit-dot {
+  background: var(--good-tint);
+  color: var(--good);
+}
+
+.submit-next b {
+  display: block;
+  font-weight: 500;
+}
+
+.submit-next small {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.submit-agents {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.submit-agents .agent-icon {
+  width: 28px;
+  height: 28px;
 }

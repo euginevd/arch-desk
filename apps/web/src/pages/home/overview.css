@@ -1,0 +1,385 @@
+/* ---------- Overview: the last week, beside the greeting ---------- */
+
+.ov-week {
+  display: flex;
+  align-items: center;
+  gap: 8px 34px;
+  padding: 11px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.ov-week h2 {
+  font-size: var(--text-control);
+  font-weight: 500;
+}
+
+.ov-week dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+}
+
+.ov-week dl > div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.ov-week dt {
+  color: var(--ink-3);
+  font-size: var(--text-label);
+}
+
+.ov-week dd {
+  font: 400 1.32rem/1.2 var(--font-head);
+}
+
+/* ---------- How things stand, and the one thing to do ---------- */
+
+.ov-standing {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  margin-top: 10px;
+  padding: 22px 24px;
+  border: 1px solid var(--warn-edge);
+  border-radius: var(--radius-card);
+  background: linear-gradient(180deg, var(--warn-tint) -60%, var(--bg));
+}
+
+.ov-standing > svg {
+  color: var(--warn);
+}
+
+.ov-standing.fine {
+  border-color: var(--good-edge);
+  background: linear-gradient(180deg, var(--good-tint) -60%, var(--bg));
+}
+
+.ov-standing.fine > svg {
+  color: var(--good);
+}
+
+.ov-standing h2 {
+  font: 400 1.32rem/1.3 var(--font-head);
+}
+
+.ov-standing p {
+  margin-top: 5px;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
+/* The rest of what needs a look, folded onto one line. */
+.ov-more {
+  margin-top: 12px;
+}
+
+.ov-more summary {
+  width: fit-content;
+  padding: 2px 0;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+  cursor: pointer;
+}
+
+.ov-more summary:hover {
+  color: var(--ink);
+}
+
+.ov-more[open] summary {
+  margin-bottom: 10px;
+}
+
+.ov-health ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 0 34px;
+}
+
+.ov-health li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-2);
+  font-size: var(--text-control);
+}
+
+.ov-health small {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--text-label);
+}
+
+/* ---------- The agent team, and what's happening beside it ---------- */
+
+.ov-team {
+  display: grid;
+  grid-template-columns: minmax(0, 2.34fr) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 28px;
+  margin: 24px 6px 0;
+}
+
+.ov-team > .panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ov-feed-panel {
+  grid-row: span 2;
+}
+
+.ov-agents {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 10px;
+}
+
+.ov-agent {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 13px;
+  height: 100%;
+  padding: 16px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.ov-agent:hover {
+  border-color: var(--line-3);
+  box-shadow: var(--shadow);
+}
+
+/* The one that hands out the work, and joins it. */
+.ov-agents li:first-child .ov-agent {
+  border-color: var(--acc-edge);
+  background: linear-gradient(115deg, var(--bg) 45%, var(--acc-tint));
+}
+
+.ov-agent > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ov-agent-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ov-agent b {
+  font-size: 0.97rem;
+  font-weight: 600;
+}
+
+.ov-agent small {
+  margin: 3px 0 18px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+  line-height: 1.45;
+}
+
+.ov-agent-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 7px;
+  margin-top: auto;
+  font-size: var(--text-label);
+}
+
+.ov-chip {
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: var(--soft);
+  color: var(--ink-2);
+  font: 0.72rem/1.5 var(--font-mono);
+  white-space: nowrap;
+}
+
+.ov-state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: 0.76rem;
+}
+
+.ov-state i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line-3);
+}
+
+.ov-state.on {
+  color: var(--good);
+  font-weight: 500;
+}
+
+.ov-state.on i {
+  background: var(--good-dot);
+  box-shadow: 0 0 0 3px var(--good-tint);
+}
+
+/* It takes the height the team gives it, and scrolls inside. */
+.ov-feed {
+  flex: 1 1 340px;
+  min-height: 0;
+  height: 0;
+  overflow-y: auto;
+}
+
+.ov-feed li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 2px;
+  font-size: var(--text-control);
+}
+
+.ov-feed li + li {
+  border-top: 1px solid var(--line-2);
+}
+
+.ov-feed .agent-icon,
+.ov-feed .person-icon,
+.ov-feed .assistant-mark {
+  width: 28px;
+  height: 28px;
+}
+
+.ov-feed b {
+  font-weight: 500;
+}
+
+.ov-feed small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.ov-feed time {
+  color: var(--ink-3);
+  font-size: 0.76rem;
+}
+
+.ov-feed .now time {
+  color: var(--good);
+  font-weight: 500;
+}
+
+/* ---------- Six measures ---------- */
+
+.ov-measures {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.ov-measures li > * {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 15px 16px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  color: inherit;
+  text-decoration: none;
+}
+
+.ov-measures a:hover {
+  border-color: var(--line-3);
+}
+
+.ov-measures span,
+.ov-measures small {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.ov-measures b {
+  margin: 12px 0 6px;
+  font: 400 1.62rem/1.15 var(--font-head);
+}
+
+.ov-measures small {
+  margin-top: auto;
+  color: var(--ink-3);
+}
+
+.ov-measures .meter {
+  margin-bottom: 6px;
+}
+
+.ov-measures .hot b {
+  color: var(--warn);
+}
+
+@media (width <= 1100px) {
+  .ov-team {
+    grid-template: none / minmax(0, 1fr);
+  }
+
+  .ov-feed-panel {
+    grid-row: auto;
+  }
+
+  .ov-agents {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  }
+
+  .ov-feed {
+    flex: none;
+    height: auto;
+    max-height: 420px;
+  }
+
+  .ov-measures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 640px) {
+  .ov-week {
+    align-items: flex-start;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .ov-week dl {
+    gap: 4px 20px;
+  }
+
+  .ov-standing {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .ov-standing .button {
+    grid-column: 1 / -1;
+  }
+
+  .ov-measures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

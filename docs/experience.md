@@ -2,55 +2,75 @@
 
 *This page describes the finished app. The [README](../README.md#status-and-limitations) says what's built today.*
 
-How people use arch-desk, in the web app or in a coding agent. There's one web app for every team, and it looks the same on a demo as on a real install.
+How people use arch-desk, in the web app or in a coding agent. There's one web app, with a portal for each kind of person, and it looks the same on a demo as on a real install.
 
-The one app, the demo login, the menu ([2](#2-menu)), sections 2.1 to 2.6, the review page ([3](#3-review-page)) and the design ([4](#4-design)) are agreed, except where marked. Section 5 follows from the menu. The rest is *proposed*.
+The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the design ([4](#4-design)) are agreed, except where marked. Section 5 follows from the menu. The rest is *proposed*.
 
-The [mock-up](mock-up/index.html) shows how the web app looks and works ([4.1](#41-mock-up)).
+**What changed from the first plan:**
+
+| First plan | Now |
+| --- | --- |
+| One menu for everyone, with items hidden by role | Three portals in the one app: Requester, Architect and Admin. Each has a short menu of its own |
+| Home changed with the person's role | Each portal has its own first page |
+| One demo user, Casey, with every role | One demo person on each portal's sign-in page: Sam, Alex and Jordan. Casey is still in the menu under your name |
+| Decisions and Standards on the architect's menu | Off it. Links, search and the assistant open them |
+| Rules connection and Audit log in Settings | On Standards and Audit, in the Admin portal |
+| No page for what the agents wrote to a project team | Messages, in the Requester portal |
+| Go-live testing on the menu | Off it until Assurance Team is built |
+
+The [mock-up](mock-up/index.html) shows the first plan. Use it for the review page and the wording, not for the menus ([4.1](#41-mock-up)).
 
 ## 1. Sign-in
 
-- **Real use:** people log in and land on Home. [Architecture 7](architecture.md#7-deployment) says how each deployment option signs them in.
-- **Demo:** a test login lets anyone in without a password, and they pick a role to try. A banner says it's a demo, and everything in it is made up. Its rules come from reef-architecture, connected like any other repo.
-- **One app:** there's one for everybody, and a person's role decides what they see ([Security 2](security.md#2-access)).
+- **Three doors:** each portal has its own sign-in page, and the project page links to all three. Whichever one people use, they land on their own first page.
+- **Real use:** people log in with a passkey or their work login. [Architecture 7](architecture.md#7-deployment) says how each deployment option signs them in.
+- **Demo:** each sign-in page lets anyone in as one person, without a password, and everything in it is made up. They can change to someone else in the menu under their name.
 
-## 2. Menu
-
-| Item | The line under its title | Who sees it |
+| Portal | Its address | Demo person |
 | --- | --- | --- |
-| Home ([2.1](#21-home)) | What needs you today, and what the agents just finished. | Everyone |
-| Designs ([2.2](#22-designs)) | Every design being worked on, from intake to signature. | Named architect, and a project team for its own designs |
-| Decisions ([2.3](#23-decisions)) | What was decided, who signed it and why. | Named architect, risk and audit |
-| Standards ([2.4](#24-standards)) | The principles, standards and patterns every design is checked against. | Project team, named architect, rules owner |
-| Agents | Each agent's version and accuracy score, tested on known problems. | Named architect, administrator |
+| Requester portal | `#/requester` | Sam Rivera, solution architect |
+| Architect portal | `#/home` | Alex Reid, lead architect |
+| Admin portal | `#/overview` | Jordan Lee, platform administrator |
 
-- **The line** says what the page is for. Keep it very subtle: small (about 13 pixels), light grey and never bold. It still has to be readable on light and dark (NFR-06).
-- **An administrator's Home** has its own line: "How arch-desk is running for", then the company's name.
-- **Who sees each item** is *proposed*.
-- **Settings** is an icon at the top right ([2.5](#25-settings)). Its line is "Your workspace, teams, people and connections."
-- **Go-live testing** shows only when Assurance Team is switched on.
-- **Portfolio** joins the menu only when Portfolio Team is switched on. Its line is "Every system you run, and the plan for what changes next."
+- **Roles decide:** a portal only sets what the menu shows. The server checks every request against the person's roles ([Security 2](security.md#2-access)).
 
-### 2.1 Home
+## 2. Portals and menus
 
-Home changes with the person's role:
+| Portal | Its menu | Who it's for |
+| --- | --- | --- |
+| Requester | Home, Messages, Designs | A project team |
+| Architect | Today, Designs | A named architect |
+| Admin | Overview, Agents, Standards, Security, Audit | An administrator. A rules owner sees only Standards, and risk and audit sees only Audit |
 
-| Role | What Home shows |
+- **More than one role:** someone whose roles open two or three portals changes between them under the name at the top left.
+- **Another portal's address:** opens the person's own first page. A design's address opens it in whichever portal they have.
+- **Off the menu:** Decisions and Standards for an architect, Standards for a project team, and Decisions for risk and audit. Links, search and the assistant open them.
+- **Search:** finds a page or a design, from every page.
+- **Settings** is an icon at the top right of the Admin portal ([2.5](#25-settings)).
+- **Go-live testing** is on no menu until Assurance Team is built. A named architect can open it at `#/testing` while the team is switched on.
+- **Portfolio** joins a menu once Portfolio Team is built.
+
+### 2.1 First pages
+
+| Page | What it shows |
 | --- | --- |
-| Project team | The ask box, what's waiting on it and its own designs |
-| Named architect | The ask box, decisions to sign and exceptions about to end. Four figures follow: reviews under way, reviews stuck, exceptions ending within a month and decisions signed this month |
-| Administrator | How the app is running: speed, accuracy, uptime, health checks and the latest changes. No designs |
+| Home, for a requester | One box to ask a question or drop in a design. What the team has to do next, and where its designs are up to |
+| Today, for an architect | What's most urgent, then every decision to sign and every exception about to end. Reviews under way, reviews stuck and decisions signed this month |
+| Overview, for an administrator | Whether everything is running, the agents and what they're doing now, and the last seven days. No designs |
 
-Project teams and architects also see what the agents just finished. *Proposed:* a rules owner sees new versions to check, and risk and audit sees newly signed records.
+A rules owner opens on Standards, and risk and audit opens on Audit.
 
 ### 2.2 Designs
 
-- **Board:** four columns, for Intake, Architecture, Testing and Signed. A list view shows the same designs.
+- **For a requester:** the team's own designs, those in progress first. Each says where it's up to and what it needs from the team.
+- **For an architect:** a board with a column for each stage: Intake, Architecture, Testing and Signed. Testing shows only while something is in it.
 - **Card:** who's working on it, its open findings and how long it's been there. It turns amber when it's stuck, or after more than two days.
 - **Moving:** a card moves by itself when a stage finishes or someone signs. Nobody can drag one, so nobody can get a design past a signature.
 - **AI systems:** the card waits in Signed while the system is built, moves to Testing, then goes back to Signed after the go-live decision.
 
 ### 2.3 Decisions
+
+An architect, and risk and audit, can open it. It's called the Decision log.
 
 - **Register:** every decision, marked draft, signed or superseded. Filters cover status, system, team and who signed.
 - **Trail:** one record shows the design, the rules version, the findings, who drafted it and who signed. An old record and the one that replaced it link to each other.
@@ -65,25 +85,22 @@ Project teams and architects also see what the agents just finished. *Proposed:*
 - **Open one:** a side panel shows the rule in plain words, why it's there, whether it's a must or a should, and an example that passes and one that fails. It also shows the file in Git and the open reviews that use it. Changes are made in Git, not here.
 - **New version:** arch-desk loads it from Git and shows what was added, changed or removed. A rules owner checks it, then publishes it.
 
+- **Connection:** the repo, the branch, read-only access, every version and the last sync, with a Sync now button ([Architecture 5.2](architecture.md#52-rules-connection)). An administrator and a rules owner see it.
+
 Until it's published, reviews keep using the old version. A signed decision always keeps the version it used.
 
 ### 2.5 Settings
 
-The organisation sets up its workspace here: its name, people, rules and AI model. A menu down the left has six sections:
+The organisation sets up its workspace here, and only an administrator opens it. A menu down the left has four sections:
 
 | Section | What it holds |
 | --- | --- |
 | Workspace | The company's name and logo. The name shows under the person's own at the top right. The arch-desk name and logo stay the same |
-| Teams and agents | The three teams, with each team's five agents and what each one does. Architecture Team is always on, and the two add-ons each have a switch |
+| Teams and agents | The teams, with each team's agents and what each one does. Architecture Team is always on, and an add-on has a switch |
 | People and roles | Add a person, change someone's roles, and see what each of the five roles can do |
-| AI model | The list of models, which one is in use, and whether each is "Accuracy tested" or "Not tested yet". Only a tested one can be switched to, and an untested one can be tested ([Architecture 6](architecture.md#6-models)) |
-| Rules connection | The repo, the branch, read-only access, the version and the last sync, with a Sync now button ([Architecture 5.2](architecture.md#52-rules-connection)) |
-| Audit log | Who changed what, and when. Nothing in it can be edited or deleted |
+| AI model | The list of models, which one is in use, and whether each is "Accuracy tested" or "Not tested yet". Only a tested one can be switched to, and an untested one can be tested ([Architecture 6](architecture.md#6-models)). The monthly budget is here too |
 
-*Proposed:*
-
-- The monthly budget sits under AI model.
-- An administrator sees all six sections. A rules owner sees only Rules connection, and risk and audit see only the Audit log.
+The rules connection is on Standards ([2.4](#24-standards)) and the audit log is on Audit ([2.9](#29-security-and-audit)). Old links to them still work.
 
 ### 2.6 Assistant
 
@@ -95,6 +112,19 @@ Ask the desk opens from every page. It's a copy of the assistant in the travel-c
 - **Access:** it can see and do only what that person could.
 
 The screen to copy is `apps/dashboard/src/components/Copilot.tsx`, and decision 0024 there explains the confirm card. *Proposed:* it runs on arch-desk's own server and database, not the ones travel-claims uses.
+
+### 2.7 Messages
+
+What the agents and the architects have written to a requester's teams, newest first: a question, a finding to fix, a design sent back or a signed decision. Each one opens the design at the part it's about.
+
+### 2.8 Agents
+
+How a design is reviewed, then each agent by its full name, with its icon, score, versions and cost. Opening one shows what it can use, what it reads and where it stops. An agent with no score yet says so.
+
+### 2.9 Security and Audit
+
+- **Security:** what an agent can reach and what stops it, and what shows that each control is on. Anything that's off, or worth a look, comes first.
+- **Audit:** who did what, and when. Filters cover the kind of entry and the person, and it exports as a CSV file. Nothing in it can be edited or deleted.
 
 ## 3. Review page
 
@@ -118,10 +148,10 @@ The logo is the Doorway ([4.2](#42-logo)). *Proposed:* the assistant has its own
 
 The mock-up is the reference for building the web app. It's one HTML file, [mock-up/index.html](mock-up/index.html).
 
-- **It settles:** the layout, the wording and how each screen behaves.
-- **It doesn't settle:** the data or the code. Its people, reviews and scores are made up. It's one plain page with no build tools, so don't extend its code. Leave out its "See the demo as" switch, because the demo's test login does that job ([1](#1-sign-in)).
+- **It settles:** the review page, the wording and how each panel behaves. The menus and first pages have changed since ([2](#2-portals-and-menus)).
+- **It doesn't settle:** the data or the code. Its people, reviews and scores are made up. It's one plain page with no build tools, so don't extend its code. Its people have other names than the demo's.
 - **If they disagree:** this page wins.
-- **Not in it yet:** sign-in, connecting a rules repo for the first time, the demo banner, Home for a rules owner or risk and audit, a review stopped by a failed agent, editing a draft, downloading the evidence pack, marking a finding right or wrong, the monthly budget and the Portfolio page. Build these from this page, in the same style.
+- **Not in it:** the three portals, sign-in, Messages, Overview, Security, connecting a rules repo for the first time, a review stopped by a failed agent, editing a draft, downloading the evidence pack, marking a finding right or wrong, the monthly budget and the Portfolio page. Build these from this page, in the same style.
 
 ### 4.2 Logo
 
@@ -152,7 +182,7 @@ It hasn't been checked against other companies' trade marks yet.
 
 ## 5. Go-live testing's pages
 
-The go-live review keeps its own pages, under Go-live testing in the menu, until Assurance Team's five agents take over: Reviews, Systems, Actions, Evidence and Testing agents. Then they move into Designs, the review page and Decisions.
+The go-live review keeps its own pages, at `#/testing`, until Assurance Team's five agents take over: Reviews, Systems, Actions, Evidence and Testing agents. They're off the menu, and only a named architect opens them. Then they move into Designs, the review page and Decisions.
 
 ## 6. Coding agent
 

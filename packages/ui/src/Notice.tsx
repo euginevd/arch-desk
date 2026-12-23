@@ -32,15 +32,6 @@ export function ErrorNotice({ id, children }: { id?: string; children: ReactNode
   );
 }
 
-/** One line across the whole window, above the menu bar: this is a demo. */
-export function Banner({ children }: { children: ReactNode }) {
-  return (
-    <aside className="banner" aria-label="Notice">
-      {children}
-    </aside>
-  );
-}
-
 /** Waiting on the server, in words. */
 export function Loading({ children }: { children: ReactNode }) {
   return (

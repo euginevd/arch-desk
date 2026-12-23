@@ -43,33 +43,34 @@ describe("health", () => {
 });
 
 describe("demo sign-in", () => {
-  it("lists the demo user, then one account for each role", async () => {
+  it("lists someone with every role, then one person for each role", async () => {
     const list = (await (await app.request("/api/work/test-accounts")).json()) as {
       label: string;
       name: string;
     }[];
     expect(list.map((each) => [each.label, each.name])).toEqual([
-      ["Demo user", "Casey Morgan"],
-      ["Project team", "Tom Walsh"],
-      ["Named architect", "Alex Reid"],
+      ["Every role", "Casey Morgan"],
+      ["Solution architect", "Sam Rivera"],
+      ["Lead architect", "Alex Reid"],
       ["Rules owner", "Mei Tanaka"],
-      ["Risk and audit", "Sam Okafor"],
-      ["Administrator", "Jordan Lee"],
+      ["Risk and audit", "Nia Okafor"],
+      ["Platform administrator", "Jordan Lee"],
     ]);
   });
 
   it("signs one in, with a locked-down cookie and what the web app needs to know", async () => {
     const response = await post("/api/work/test-sign-in", { account: "project-team" });
     expect(await response.json()).toEqual({
-      name: "Tom Walsh",
-      email: "tom@health-assist.example",
-      workspace: "Health Assist (sample)",
+      name: "Sam Rivera",
+      email: "sam@demo.example",
+      workspace: "Sample company",
       logo: null,
       roles: ["project_team"],
       teams: [{ id: "claims", name: "Claims" }],
       features: ["assurance-team"],
       can: [
         "home.read",
+        "messages.read",
         "designs.read",
         "designs.submit",
         "reviews.load",

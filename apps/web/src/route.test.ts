@@ -10,6 +10,9 @@ describe("addresses", () => {
       page: "testing",
       path: ["reviews", "r-1"],
     });
+    // Two sections of Settings that have a page of their own now.
+    expect(parseRoute("#/settings/audit")).toEqual({ page: "audit", path: [] });
+    expect(parseRoute("#/settings/rules")).toEqual({ page: "standards", path: ["connection"] });
     expect(href("designs", "a/b")).toBe("#/designs/a%2Fb");
   });
 

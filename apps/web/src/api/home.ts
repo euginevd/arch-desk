@@ -130,6 +130,31 @@ export const HomeSchema = z.object({
           what: z.string(),
         }),
       ),
+      week: z.object({
+        days: z.number(),
+        sentIn: z.number(),
+        signed: z.number(),
+        spentUsd: z.number(),
+      }),
+      queue: z.object({ waiting: z.number(), running: z.number() }),
+      /** The agents at work now, by name. */
+      working: z.array(z.string()),
+      /** It has ids, never a design's name: an administrator can't open designs. */
+      activity: z.array(
+        z.object({
+          agent: z.string(),
+          label: z.string(),
+          says: z.string(),
+          version: z.number(),
+          at: z.string(),
+          working: z.boolean(),
+        }),
+      ),
+      budget: z.object({
+        spentUsd: z.number(),
+        monthlyUsd: z.number().nullable(),
+        state: z.enum(["none", "ok", "near", "reached"]),
+      }),
     })
     .nullable(),
   justFinished: z.array(

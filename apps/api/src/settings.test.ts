@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
-import { AUDIT_PAGE, AUDIT_WORDS, inWords } from "./audit-words.ts";
+import { AUDIT_KINDS, AUDIT_PAGE, AUDIT_WORDS, inWords } from "./audit-words.ts";
 import { WORK } from "./audiences.ts";
 import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
@@ -222,12 +222,12 @@ describe("people and roles", () => {
       teams: [{ id, name: "Pricing" }],
     });
     expect((await log()).entries.slice(0, 2).map((each) => each.what)).toEqual([
-      "Moved Tom Walsh from Claims to Pricing",
-      "Gave Tom Walsh the rules owner role",
+      "Moved Sam Rivera from Claims to Pricing",
+      "Gave Sam Rivera the rules owner role",
     ]);
     await call("PUT", "/settings/people/p-tom", { roles: ["risk_audit"], teams: [id] });
     expect(await latest()).toMatchObject({
-      what: "Gave Tom Walsh the risk and audit role and took away their project team and rules owner roles",
+      what: "Gave Sam Rivera the risk and audit role and took away their project team and rules owner roles",
     });
 
     expect((await call("PUT", "/settings/people/p-tom", { roles: [] })).status).toBe(400);
@@ -264,10 +264,10 @@ describe("people and roles", () => {
     expect((await call("DELETE", "/settings/people/p-tom")).status).toBe(204);
     expect((await call("GET", "/me", undefined, "p-tom")).status).toBe(401);
     expect((await db.query("SELECT 1 FROM enrolments")).rows).toEqual([]);
-    expect(await latest()).toMatchObject({ what: "Removed Tom Walsh" });
+    expect(await latest()).toMatchObject({ what: "Removed Sam Rivera" });
     const back = await call("POST", "/settings/people", {
-      name: "Tom Walsh",
-      email: "tom@health-assist.example",
+      name: "Sam Rivera",
+      email: "sam@demo.example",
       roles: ["project_team"],
     });
     expect(back).toMatchObject({ status: 201, body: { person: { id: "p-tom" } } });
@@ -336,6 +336,57 @@ describe("the audit log", () => {
       [5, 4, 3, 2, 1].map((n) => `Published rules version ${String(n)}`),
     );
     expect(second.next).toBeNull();
+  });
+
+  it("puts every action in one kind, so no filter misses it", () => {
+    for (const action of Object.keys(AUDIT_WORDS)) {
+      const kinds = Object.values(AUDIT_KINDS).filter((starts) =>
+        starts.some((start) => action.startsWith(start)),
+      );
+      expect(kinds, action).toHaveLength(1);
+    }
+  });
+
+  describe("found and exported", () => {
+    beforeEach(() =>
+      db.query(
+        `INSERT INTO audit_log (actor_id, org_id, action, detail) VALUES
+           ('p-mei', 'health-assist', 'rules.publish', '{"version": 7}'),
+           ('p-jordan', 'health-assist', 'workspace.name', '{"from": "Old", "to": "New"}'),
+           (NULL, 'health-assist', 'rules.publish', '{"version": 8}')`,
+      ),
+    );
+    const said = async (query: string) =>
+      (await log(`/audit?${query}`)).entries.map((each) => each.what);
+
+    it("finds entries by kind, person and words", async () => {
+      expect(await said("kind=rules")).toEqual([
+        "Published rules version 8",
+        "Published rules version 7",
+      ]);
+      expect(await said("kind=rules&by=p-mei")).toEqual(["Published rules version 7"]);
+      expect(await said("q=VERSION%208")).toEqual(["Published rules version 8"]);
+      expect(await said("q=mei")).toEqual(["Published rules version 7"]);
+      expect((await call("GET", "/audit?kind=nonsense")).status).toBe(400);
+      const { body } = await call("GET", "/audit/filters");
+      expect(body).toMatchObject({
+        kinds: expect.arrayContaining([{ id: "rules", count: 2 }]) as unknown,
+        people: expect.arrayContaining([{ id: "p-mei", name: "Mei Tanaka" }]) as unknown,
+      });
+    });
+
+    it("exports what the filter finds, and no cell can run as a formula", async () => {
+      await db.query("UPDATE people SET name = '=HYPERLINK(1)' WHERE id = 'p-mei'");
+      const response = await raw("p-jordan", "GET", "/audit/export?kind=rules");
+      expect(response.headers.get("content-type")).toContain("text/csv");
+      expect(response.headers.get("content-disposition")).toContain("attachment");
+      const text = await response.text();
+      expect(text).toContain("Published rules version 8");
+      expect(text).not.toContain("New");
+      expect(text).toContain("'=HYPERLINK(1)");
+      expect(text).not.toMatch(/(^|,|")=/m);
+      expect((await raw("p-tom", "GET", "/audit/export")).status).toBe(403);
+    });
   });
 
   it("has words for every action the code logs", () => {

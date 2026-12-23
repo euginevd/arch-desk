@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
-import { auditPage } from "./audit-words.ts";
+import { auditAll, type AuditFilter, auditFilters, auditKinds, auditPage } from "./audit-words.ts";
 import { FEATURES, setFeature, TEAMS } from "./catalogue.ts";
 import type { Db } from "./db.ts";
 import { spend } from "./limits.ts";
 import { people, PeopleRefused } from "./people.ts";
 import { KEEP_DAYS, retention } from "./retention.ts";
+import { csvCell } from "./register.ts";
 import { ROLE_WORDS, ROLES } from "./roles.ts";
 import { fresh, json, check, type On, stale, type WorkContext } from "./work.ts";
 
@@ -28,6 +29,13 @@ const KeepSchema = z.strictObject({
     .min(KEEP_DAYS.least, `Give ${String(KEEP_DAYS.least)} days or more.`)
     .max(KEEP_DAYS.most, `Give ${String(KEEP_DAYS.most)} days at most.`)
     .nullable(),
+});
+/** The most entries one file holds. */
+const AUDIT_EXPORT = 20_000;
+const AuditSchema = z.object({
+  kind: z.enum(auditKinds).optional(),
+  by: z.string().max(100).optional(),
+  q: z.string().max(200).optional(),
 });
 const SwitchSchema = z.strictObject({ on: z.boolean() });
 const AccessSchema = z.strictObject({
@@ -222,10 +230,32 @@ export function settingsRoutes(on: On, db: Db) {
   });
 
   // ---- Audit log: newest first, a page at a time. Nothing changes an entry, here or anywhere.
+  const filterOf = (c: WorkContext): AuditFilter => {
+    const { kind, by, q } = check(AuditSchema, c.req.query());
+    return { kind, by, words: q };
+  };
   on("GET", "/audit", "audit.read", async (c) => {
     const before = Number(c.req.query("before"));
-    return c.json(
-      await auditPage(db, org(c), Number.isInteger(before) && before > 0 ? before : null),
-    );
+    const from = Number.isInteger(before) && before > 0 ? before : null;
+    return c.json(await auditPage(db, org(c), from, [], filterOf(c)));
+  });
+  on("GET", "/audit/filters", "audit.read", async (c) => c.json(await auditFilters(db, org(c))));
+
+  // The same filters, as a file for a spreadsheet. A name or a label can say anything, so csvCell
+  // stops a cell from running as a formula.
+  on("GET", "/audit/export", "audit.read", async (c) => {
+    const { entries, more } = await auditAll(db, org(c), filterOf(c), AUDIT_EXPORT);
+    const rows = [
+      ["when", "who", "what", "action", "id"],
+      ...entries.map(({ at, by, what, action, id: entry }) => [
+        ...[at, by ?? "arch-desk", what, action, String(entry)],
+      ]),
+      ...(more
+        ? [["", "", `Only the newest ${String(AUDIT_EXPORT)} entries are here.`, "", ""]]
+        : []),
+    ];
+    c.header("Content-Type", "text/csv; charset=utf-8");
+    c.header("Content-Disposition", 'attachment; filename="audit-log.csv"');
+    return c.body(rows.map((row) => `${row.map(csvCell).join(",")}\r\n`).join(""));
   });
 }

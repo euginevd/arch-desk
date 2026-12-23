@@ -101,6 +101,16 @@ describe("the Agents page", () => {
       earlier,
       model: { id: HAIKU, name: "Claude Haiku 5.5" },
       score: null,
+      // What it's told, what it can use and where it stops. It has no tools.
+      made: {
+        persona: expect.stringMatching(/\S/) as string,
+        skills: expect.arrayContaining([
+          { name: expect.any(String) as string, description: expect.any(String) as string },
+        ]) as unknown[],
+        tools: [],
+        reads: expect.any(Array) as string[],
+        limits: architect("security-architect").limits,
+      },
     });
     expect(assurance).toMatchObject({ id: "assurance", state: "on" });
     expect(assurance?.agents.length).toBeGreaterThan(0);

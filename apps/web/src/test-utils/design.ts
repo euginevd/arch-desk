@@ -107,7 +107,7 @@ export const design = (over: Partial<ReviewedDesign> = {}): ReviewedDesign =>
     aiSystem: true,
     version: 1,
     shown: 1,
-    submittedBy: { id: "p-tom", name: "Tom Walsh" },
+    submittedBy: { id: "p-tom", name: "Sam Rivera" },
     submittedAt: "2026-12-20T01:00:00.000Z",
     who: { says: "Waiting for a named architect." },
     missing: [],

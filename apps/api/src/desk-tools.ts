@@ -459,7 +459,7 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
       async (_input, worker) => {
         const { entries } = await auditPage(db, worker.orgId, null);
         return {
-          source: seen.source("Audit log", page("settings", "audit")),
+          source: seen.source("Audit log", page("audit")),
           rows: entries.map(({ at, by, what }) => ({ at, by, what })),
         };
       },
