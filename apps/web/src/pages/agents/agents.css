@@ -8,18 +8,8 @@
   padding: 6px;
 }
 
-.ag-map {
-  display: flex;
-  flex-direction: column;
-  min-height: min(880px, calc(100vh - 260px));
-}
-
 .ag-flow {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  padding: 26px 0;
+  padding: 34px 0 38px;
 }
 
 .ag-top {
@@ -456,10 +446,6 @@
   .ag-team,
   .ag-spend {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ag-map {
-    min-height: 0;
   }
 }
 
