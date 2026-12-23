@@ -1,0 +1,65 @@
+/* Agents: each team's agents, with their versions, models and accuracy scores. */
+import { z } from "zod";
+import type { Call } from "./client";
+
+/** How many, of how many. The percent is null when there was nothing to measure. */
+const MeasuredSchema = z.object({
+  got: z.number(),
+  of: z.number(),
+  percent: z.number().nullable(),
+});
+export type Measured = z.infer<typeof MeasuredSchema>;
+
+export const ScoreSchema = z.object({
+  /** The version that was scored. A patch keeps the score of the version it patches. */
+  version: z.string(),
+  scoredOn: z.string(),
+  designs: z.number(),
+  runs: z.number(),
+  found: MeasuredSchema,
+  falseAlarms: MeasuredSchema,
+  realRules: MeasuredSchema,
+  sameAgain: MeasuredSchema,
+  followed: MeasuredSchema,
+  passes: z.boolean(),
+  /** Each pass mark it misses, in words. */
+  misses: z.array(z.string()),
+  /** The version before, and each measure that fell since. */
+  last: z
+    .object({ version: z.string(), scoredOn: z.string(), drops: z.array(z.string()) })
+    .nullable(),
+});
+export type Score = z.infer<typeof ScoreSchema>;
+
+const ReleaseSchema = z.object({ on: z.string(), why: z.string() });
+
+export const AgentSchema = z.object({
+  name: z.string(),
+  title: z.string(),
+  does: z.string(),
+  version: z.string(),
+  released: ReleaseSchema,
+  /** Newest first. */
+  earlier: z.array(ReleaseSchema.extend({ version: z.string() })),
+  model: z.object({ id: z.string(), name: z.string() }),
+  /** Null: not scored yet. */
+  score: ScoreSchema.nullable(),
+});
+export type AgentDetails = z.infer<typeof AgentSchema>;
+
+export const AgentTeamSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  does: z.string(),
+  state: z.enum(["on", "off", "not-built"]),
+  agents: z.array(AgentSchema),
+});
+export type AgentTeam = z.infer<typeof AgentTeamSchema>;
+
+export function createAgents(call: Call) {
+  const answer = z.object({ teams: z.array(AgentTeamSchema) });
+  return {
+    teams: async () => answer.parse(await call("/agents")).teams,
+  };
+}
+export type AgentsApi = ReturnType<typeof createAgents>;
