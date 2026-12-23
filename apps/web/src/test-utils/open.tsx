@@ -1,6 +1,6 @@
 import { act, render } from "@testing-library/react";
 import { vi } from "vitest";
-import { allowed, type Role } from "../../../api/src/roles";
+import { allowed, type Role, ROLE_WORDS } from "../../../api/src/roles";
 import type { Api, Me } from "../api";
 import { Workspace } from "../components/Workspace";
 import { useRoute } from "../route";
@@ -21,6 +21,7 @@ export function someone(role: Role, over: Partial<Me> = {}): Me {
     name,
     email: `${name.split(" ")[0]?.toLowerCase() ?? ""}@financialgroup.example`,
     workspace: "Financial Group",
+    job: ROLE_WORDS[role].name,
     logo: null,
     roles: [role],
     teams: role === "project_team" ? [{ id: "claims", name: "Claims" }] : [],

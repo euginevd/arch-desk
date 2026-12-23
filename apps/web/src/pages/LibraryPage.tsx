@@ -48,7 +48,7 @@ export function LibraryPage({ api, path }: PageProps) {
   return (
     <>
       <PageHeader
-        title="Library"
+        title="Architecture library"
         line="The standards, patterns and templates in use now. Open a topic, or search them all."
         actions={
           <Input

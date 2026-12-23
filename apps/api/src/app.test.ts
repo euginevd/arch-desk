@@ -65,6 +65,7 @@ describe("demo sign-in", () => {
       name: "Sam Rivera",
       email: "sam@financialgroup.example",
       workspace: "Financial Group",
+      job: "Solution architect",
       logo: null,
       roles: ["project_team"],
       teams: [{ id: "claims", name: "Financial crime" }],
