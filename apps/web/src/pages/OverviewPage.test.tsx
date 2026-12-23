@@ -174,6 +174,48 @@ describe("Overview", () => {
     ]);
   });
 
+  it("walks an administrator through the first day, and shows no empty dashboard", async () => {
+    at("overview");
+    const connection = {
+      ...{ repo: "acme/rules", branch: "main", access: "public" as const },
+      ...{ connectedBy: "Jordan Lee", connectedAt: daysAgo(0) },
+      ...{ lastSyncedAt: null, lastTriedAt: null, lastProblem: null },
+    };
+    const version = {
+      ...{ number: 1, repo: "acme/rules", branch: "main", commit: "abc", status: "draft" as const },
+      ...{ ruleCount: 58, problems: [], loadedBy: "Jordan Lee", loadedAt: daysAgo(0) },
+      ...{ publishedBy: null, publishedAt: null },
+    };
+    const setUp = vi
+      .fn()
+      .mockResolvedValueOnce({ connection: null, versions: [], inUse: null, installUrl: null })
+      .mockResolvedValue({ connection, versions: [version], inUse: null, installUrl: null });
+    const connect = vi.fn(() => Promise.resolve(connection));
+    const sync = vi.fn(() => Promise.resolve({ isNew: true, version }));
+    const administrator = {
+      ...well,
+      ...{ rules: null, inUse: null, week: { ...well.week, sentIn: 0 } },
+    };
+    openApp(JORDAN, {
+      home: { get: () => Promise.resolve(aHome({ administrator })) },
+      rules: { setUp, connect, sync },
+    });
+    const user = userEvent.setup();
+    const step = async () =>
+      (await screen.findAllByRole("listitem", { current: "step" })).map(
+        (each) => within(each).getByRole("heading").textContent,
+      );
+    expect(await step()).toEqual(["Connect your standards"]);
+    expect(screen.queryByText("Platform health")).toBeNull();
+    await user.type(screen.getByLabelText("GitHub repo"), "acme/rules");
+    await user.click(screen.getByRole("button", { name: "Connect" }));
+    expect(await screen.findByRole("button", { name: "Check and publish" })).toBeVisible();
+    expect(connect).toHaveBeenCalledWith("acme/rules", "main");
+    expect(sync).toHaveBeenCalledOnce();
+    expect(await step()).toEqual(["Check and publish them"]);
+    expect(screen.getByText(/58 rules loaded/)).toBeVisible();
+  });
+
   it("asks for the model key, for rules to be published and for a model to be tested", async () => {
     open(JORDAN, {
       administrator: {

@@ -129,6 +129,10 @@ const CopyPromptSchema = z.object({ copyPrompt: z.boolean() });
 export function createSettings(call: Call) {
   const teams = z.array(TeamSchema);
   return {
+    /** Clears everything in a demo. */
+    resetDemo: async () => {
+      await call("/settings/demo/reset", { method: "POST", json: { confirm: "reset" } });
+    },
     rename: async (name: string) => {
       await call("/settings/workspace", { method: "PUT", json: { name } });
     },

@@ -315,7 +315,8 @@ const outlineFor = (draft: Pick<DraftRow, "body" | "template">) => {
 /** The title table's row with this name, given a new value. */
 const withRow = (text: string, name: string, value: string) =>
   text.replace(new RegExp(`^(\\|\\s*${name}\\s*\\|)[^|\\n]*\\|`, "m"), `$1 ${value} |`);
-const today = () => new Date().toLocaleDateString("en-AU", { dateStyle: "long" });
+const today = () =>
+  new Date().toLocaleDateString("en-AU", { dateStyle: "long", timeZone: "Australia/Sydney" });
 
 const foundIn = (draft: DraftRow) =>
   stopsIn(wholeText(draft), draft.unseen, draft.buried).filter(

@@ -11,6 +11,8 @@ export interface AdminPage {
   at: readonly [page: string, ...path: string[]];
   /** The action that shows it. The server checks each request too. */
   needs: string;
+  /** Only in a demo that can be reset. */
+  demo?: true;
 }
 export interface AdminSection {
   id: string;
@@ -35,6 +37,7 @@ const SECTIONS: readonly AdminSection[] = [
       { label: "People and roles", at: ["settings", "people"], needs: "people.manage" },
       { label: "Connections", at: ["connections"], needs: "rules.versions" },
       { label: "Workspace", at: ["settings", "workspace"], needs: "workspace.manage" },
+      { label: "Demo", at: ["settings", "demo"], needs: "workspace.manage", demo: true },
     ],
   },
   {
@@ -67,7 +70,7 @@ const SECTIONS: readonly AdminSection[] = [
 export const adminSections = (me: Me): AdminSection[] =>
   SECTIONS.map((section) => ({
     ...section,
-    pages: section.pages.filter((page) => me.can.includes(page.needs)),
+    pages: section.pages.filter((page) => me.can.includes(page.needs) && (!page.demo || me.resets)),
   })).filter((section) => section.pages.length > 0);
 
 /** The section and page an address belongs to: the longest address that starts it. */

@@ -132,7 +132,10 @@ function Since({ changes }: { changes: NonNullable<DesignBrief["changes"]> }) {
       <p className="since">
         <b>Since version {since}</b>
         <span>
-          {sections.length} of {plural(of, "section")} changed
+          {/* A section that was taken out is one more than there are now. */}
+          {sections.length > of
+            ? `${plural(sections.length, "section")} changed`
+            : `${String(sections.length)} of ${plural(of, "section")} changed`}
         </span>
         <span>{fixed ? `${plural(fixed, "finding")} fixed` : "Nothing fixed"}</span>
         <span>{fresh ? `${String(fresh)} new` : "None new"}</span>

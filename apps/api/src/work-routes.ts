@@ -15,6 +15,7 @@ import { commentRoutes } from "./comment-routes.ts";
 import { conversationRoutes } from "./conversation-routes.ts";
 import { threatModelRoutes } from "./threat-model-routes.ts";
 import { decisionRoutes } from "./decision-routes.ts";
+import { resetDemo, ResetRefused } from "./demo-reset.ts";
 import { deskRoutes } from "./desk-routes.ts";
 import { designRoutes } from "./design-routes.ts";
 import { designWriter } from "./draft-writer.ts";
@@ -242,6 +243,20 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   signInAgainRoute(on, workLogin);
   routes.use("/settings/*", settingsLimit);
   settingsRoutes(on, deps.db);
+  // Only a demo has this route. It takes the whole install back to its first day.
+  if (config.DEMO) {
+    on("POST", "/settings/demo/reset", "workspace.manage", async (c) => {
+      check(z.strictObject({ confirm: z.literal("reset") }), await json(c));
+      try {
+        await resetDemo(config, deps.db, deps.files, c.get("worker"));
+      } catch (error) {
+        if (error instanceof ResetRefused) return c.json({ error: error.message }, 409);
+        throw error;
+      }
+      log("demo-reset");
+      return c.body(null, 204);
+    });
+  }
   securityRoutes(on, config, { ...deps, writing });
   gateRoutes(on, deps.db);
   goLiveRoutes(on, deps.goLive);
@@ -302,6 +317,8 @@ const me = (
   workLogin,
   /** Anyone can sign in as anyone here, so every page says it's a demo. */
   demo: config.LOCAL_SIGN_IN,
+  /** An administrator can take this demo back to its first day. */
+  resets: config.DEMO,
   /** The release this server runs. */
   version: VERSION,
 });

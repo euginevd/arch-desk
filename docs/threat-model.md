@@ -121,6 +121,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 ### The record is changed after the fact
 
 - The audit log is append only: database triggers refuse update, delete and truncate (`apps/api/migrations/001_initial.sql`).
+- One thing lifts that: resetting a demo (`apps/api/src/demo-reset.ts`). The route is only there with `DEMO` on, takes an administrator, and refuses when a real organisation is in the database. Anyone can sign in to a demo as its administrator, so anyone who can reach one can reset it.
 - Every switch, approval, triage call and sign-off goes in the audit log with who and when, in the same transaction as the change.
 - A signed review is read only: the API refuses changes and a trigger refuses updates. The evidence pack is kept byte for byte, with its SHA-256 and the trace's SHA-256 in the audit log (`apps/api/migrations/011_sign_off.sql`).
 - Each review records its method version and each step its agent's version. Changing an agent without a new version fails a test (`packages/engine/src/agents/agents.test.ts`).

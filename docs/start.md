@@ -33,9 +33,11 @@ The last line is the one that starts it. It downloads the images, makes the keys
 
 To change to someone else, open the menu under your name at the top right, choose **All portals**, then open another portal and sign in there.
 
-**Connect the rules first.** Nothing is reviewed until there are rules to review against. Sign in as Jordan, open Standards, Connection, and connect `euginevd/reef-architecture`, branch `main`. Load the rules, then publish them.
+**Set it up first.** Nothing is reviewed until there are rules to review against. Sign in as Jordan and follow the steps on Overview: connect `euginevd/reef-architecture`, branch `main`, then check the rules and publish them.
 
 Everything after that comes from people using it. Sam uploads a design, the reviewers read it, Alex decides, and Jordan sees the record.
+
+**Start again** when you want a clean slate: as Jordan, open Platform, Demo, and choose **Reset the demo**. Everything in it goes, the audit log and the rules connection included, and Overview shows the first steps again. Only a demo has this page.
 
 There's nothing else to fill in. The keys are made on your computer the first time, and kept in a Docker volume that only these containers read.
 
@@ -55,7 +57,7 @@ docker compose exec web node src/enrol.ts --email you@example.com --name "Your N
 docker compose run --rm setup keys
 ```
 
-5. In the Admin portal, connect your rules under Standards, Connection. Add your people in Settings.
+5. In the Admin portal, follow the steps on Overview to connect and publish your rules. Add your people in Settings.
 
 To run reviews, put `ANTHROPIC_API_KEY` in `.env` and run step 2 again. Reviews cost money. Until there's a key, the app works and says why it can't start one.
 

@@ -45,6 +45,21 @@ const quoted = (from: readonly { quote: string; where: string }[]) =>
     .join("\n")
     .slice(0, 4000);
 
+/** An answer from before, with the choices they tapped picked again and the rest as their words. */
+function pickedIn(text: string, choices: NonNullable<DraftSection["help"]>["choices"]) {
+  const picks: Record<string, readonly string[]> = {};
+  const rest = text.split("\n").filter((line) => {
+    const choice = choices.find(({ label }) => line.startsWith(`- **${label}:** `));
+    if (!choice) return true;
+    const said = line.slice(`- **${choice.label}:** `.length);
+    const options = choice.options.filter((option) => said.split(", ").includes(option));
+    if (options.join(", ") !== said) return true;
+    picks[choice.ask] = options;
+    return false;
+  });
+  return { picks, note: rest.join("\n").trim() };
+}
+
 /** One gap at a time: the question, what the design says about it already, and choices to tap. */
 export function NextUp(props: NextUpProps) {
   const { draft, section, place, busy, error, onGo, onWrite, onType, onHelp, onRest } = props;
@@ -54,8 +69,9 @@ export function NextUp(props: NextUpProps) {
   /** Kept from when it opened: once they type, the section isn't empty any more. */
   const [offer] = useState(section.text === null ? (help?.suggested ?? null) : null);
   const [offering, setOffering] = useState(offer !== null);
-  const [note, setNote] = useState(section.text ?? "");
-  const [picks, setPicks] = useState<Record<string, readonly string[]>>({});
+  const [before] = useState(() => pickedIn(section.text ?? "", help?.choices ?? []));
+  const [note, setNote] = useState(before.note);
+  const [picks, setPicks] = useState<Record<string, readonly string[]>>(before.picks);
   /** What Claude wrote, until they say it's right. */
   const [wrote, setWrote] = useState<{ help: Help; text: string; note: string } | null>(null);
   const [asking, setAsking] = useState<readonly string[]>([]);

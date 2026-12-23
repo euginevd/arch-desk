@@ -15,6 +15,7 @@ import type { Worker } from "./roles.ts";
 import { logRefusal, logSignIn } from "./sign-ins.ts";
 import { fresh, type On, stale, type WorkContext, type WorkEnv } from "./work.ts";
 import { findWorker } from "./workers.ts";
+import { today } from "./today.ts";
 
 // Passkey sign-in (WebAuthn). The browser signs a one-time challenge with a key that never
 // leaves the person's device; the server checks the signature against the public key it stored
@@ -253,7 +254,7 @@ function labelFrom(given: string, agent: string | undefined): string {
           : /Linux/.test(ua)
             ? "Linux"
             : "This device";
-  return `${os}, added ${new Date().toISOString().slice(0, 10)}`;
+  return `${os}, added ${today()}`;
 }
 
 interface Options {

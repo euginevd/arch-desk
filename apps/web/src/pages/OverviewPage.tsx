@@ -4,6 +4,7 @@ import type { PageProps } from "../menu";
 import { useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
 import { builtTeams } from "./agents/words";
+import { hasStarted, SetUp } from "./home/SetUp";
 import { Running } from "./home/Running";
 import { TeamAtWork } from "./home/TeamAtWork";
 
@@ -15,6 +16,10 @@ export function OverviewPage({ api, me }: PageProps) {
   const { data: home, error, reload } = useLoaded(api.home.get);
   const { data: teams } = useLoaded(api.agents.teams);
   const facts = home?.administrator;
+  /** The first day: nothing has come in, and this person can set it up. */
+  const first = facts && me.can.includes("rules.connect") && (!facts.inUse || !hasStarted(facts));
+  /** With no standards there's nothing to report on. */
+  const empty = first && !facts.inUse && !hasStarted(facts);
   usePoll(reload, Boolean(facts), CHECKED_MS);
   return (
     <>
@@ -22,12 +27,17 @@ export function OverviewPage({ api, me }: PageProps) {
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>
       ) : facts ? (
-        <Running facts={facts} onHandled={(alert) => api.home.handled(alert).then(reload)}>
-          <TeamAtWork
-            agents={teams && builtTeams(teams).flatMap((team) => team.agents)}
-            facts={facts}
-          />
-        </Running>
+        <>
+          {first && <SetUp api={api} me={me} facts={facts} onChanged={reload} />}
+          {!empty && (
+            <Running facts={facts} onHandled={(alert) => api.home.handled(alert).then(reload)}>
+              <TeamAtWork
+                agents={teams && builtTeams(teams).flatMap((team) => team.agents)}
+                facts={facts}
+              />
+            </Running>
+          )}
+        </>
       ) : (
         <>
           <Loading>Checking how it's running…</Loading>

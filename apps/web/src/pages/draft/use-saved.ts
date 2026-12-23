@@ -23,12 +23,15 @@ export function useSaved(
   const [saving, setSaving] = useState(false);
   /** The words that wouldn't save, so they aren't tried again until they change. */
   const [failed, setFailed] = useState<string | null>(null);
+  /** The words handed over with a button, so a late save doesn't mark them "Check this" again. */
+  const [handed, setHanded] = useState<string | null>(null);
   /** The same as `base`, for someone who has waited for a save. */
   const known = useRef(text);
   const flight = useRef<Promise<unknown>>(Promise.resolve());
   const moved = text !== base && text !== sent;
   const now = words.trim();
-  const due = on && !moved && now !== "" && now !== (base ?? "") && now !== failed;
+  const due =
+    on && !moved && now !== "" && now !== (base ?? "") && now !== failed && now !== handed;
 
   const save = useCallback(
     (to: string) => {
@@ -76,6 +79,7 @@ export function useSaved(
     moved,
     /** Waits for a save that's on its way, and answers what the section says after it. */
     settled: async () => {
+      setHanded(now);
       latest.current = null;
       await flight.current;
       return known.current;

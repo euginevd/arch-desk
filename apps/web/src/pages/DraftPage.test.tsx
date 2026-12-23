@@ -563,3 +563,14 @@ it("keeps what they're typing when a teammate changes the same section", async (
     was: "Sorts and closes alerts.",
   });
 });
+
+it("doesn't save an answer again after Next, which would ask to check it", async () => {
+  // A slow save, so the timer for saving as they go would run out while it's on its way.
+  const write = vi.fn<DraftsApi["write"]>(() => new Promise(() => undefined));
+  const user = open(aDraft({ files: ["SD triage.md"], sections: [hosting()] }), { write });
+  await user.click(await screen.findByRole("button", { name: "Our cloud" }));
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  await new Promise((done) => setTimeout(done, 900));
+  expect(write).toHaveBeenCalledOnce();
+  expect(write).toHaveBeenCalledWith("a", "hosting", { text: "- **Where it runs:** Our cloud" });
+});

@@ -249,6 +249,10 @@
     order: -1;
   }
 
+  .desk-grid .notice {
+    margin-bottom: 14px;
+  }
+
   /* The suggestion and its button come first on a brief, not after every finding. */
   .desk-grid:has(.desk-tab.open) .desk-beside {
     display: contents;
@@ -268,7 +272,6 @@
     grid-column: 2;
   }
 
-  .conn-page,
   .ag-spend {
     padding-inline: 0;
   }
