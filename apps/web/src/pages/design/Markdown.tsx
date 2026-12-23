@@ -1,6 +1,6 @@
+import { flowchart } from "@arch-desk/diagrams";
 import { memo, type ReactNode } from "react";
 import { Flowchart } from "./Flowchart";
-import { flowchart } from "./chart-layout";
 
 /*
  * Someone else's Markdown, shown safely. React writes every word as text, so HTML shows as the
@@ -185,7 +185,8 @@ export const Markdown = memo(function Markdown({ text, quote = null, drawn }: Ma
           case "code": {
             const chart =
               drawn && block.language.toLowerCase() === "mermaid" ? flowchart(block.text) : null;
-            return chart ? (
+            // A finding can quote the code, and its words have to be there to be marked.
+            return chart && !holds(block.text, quote) ? (
               <Flowchart key={at} chart={chart} />
             ) : (
               <figure

@@ -6,9 +6,11 @@ FROM --platform=$BUILDPLATFORM node:26.15.1-trixie-slim@sha256:a74d637856659a6f5
 WORKDIR /repo
 COPY package.json package-lock.json .npmrc tsconfig.base.json ./
 COPY apps/web/package.json apps/web/
+COPY packages/diagrams/package.json packages/diagrams/
 COPY packages/ui/package.json packages/ui/
 # The build tools are the repo's own dev dependencies.
-RUN npm ci --include-workspace-root -w apps/web -w packages/ui
+RUN npm ci --include-workspace-root -w apps/web -w packages/diagrams -w packages/ui
+COPY packages/diagrams packages/diagrams
 COPY packages/ui packages/ui
 COPY apps/web apps/web
 # The project page's address for the "Back to the project page" link.

@@ -1,8 +1,10 @@
+import { SEARCH_LIMITS } from "@arch-desk/checks";
 import { type AgentTool, agentTool } from "@arch-desk/engine";
 import { DESIGN_RESULT_LABEL } from "@arch-desk/schemas";
 import { z } from "zod";
 import { auditPage } from "./audit-words.ts";
 import type { Db } from "./db.ts";
+import { designSearch } from "./design-search.ts";
 import { type DesignPage, designView } from "./design-view.ts";
 import type { Seen } from "./desk-answer.ts";
 import { type Decision, designs, TEXT_GONE } from "./designs.ts";
@@ -42,6 +44,8 @@ const NOT_FOUND = { notFound: "There's nothing with that id that this person can
 
 const cut = (text: string, most: number) =>
   text.length > most ? `${text.slice(0, most)}\n(The rest is left out.)` : text;
+/** A fact is a line. A cell can hold far more. */
+const short = (words: string | null) => words && cut(words, 300);
 const few = <T>(rows: readonly T[]) => ({
   rows: rows.slice(0, ROWS),
   ...(rows.length > ROWS && { leftOut: rows.length - ROWS }),
@@ -51,6 +55,7 @@ const Id = z.string().trim().min(1).max(100);
 
 export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<string, AgentTool> {
   const store = designs(db);
+  const search = designSearch(db);
 
   /** One look-up: checks the person may, says what it's doing, and only then reads. */
   function tool<I>(
@@ -151,6 +156,69 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
               stuck: each.stuck?.reason ?? null,
               openFindings: each.openFindings,
               decision: each.decision,
+            })),
+          ),
+        };
+      },
+    ),
+
+    search_designs: tool(
+      "designs.read",
+      "Finds words inside every design this person can open, in the latest version of each. Give the few words that matter, and other ways to say them: for data kept overseas, also offshore and the names of countries. One match is enough, and the best come first. It matches words, not meaning, so read the section before you rely on it.",
+      z.strictObject({
+        words: z.array(z.string().trim().min(1).max(60)).min(1).max(SEARCH_LIMITS.terms),
+      }),
+      ({ words }) => `"${words.join('", "')}" in the designs`,
+      async ({ words }, worker) => {
+        // Each entry is looked for as it's given, so two words together stay together.
+        const asked = words.map((each) =>
+          /\s/.test(each) ? `"${each.replaceAll('"', "")}"` : each,
+        );
+        const answer = await search.find(
+          worker,
+          asked.join(" ").slice(0, SEARCH_LIMITS.words),
+          "any",
+        );
+        return {
+          ...answer,
+          found: answer.found.map((each) => ({
+            source: seen.source(
+              `${each.name}, version ${String(each.version)}`,
+              page("designs", each.id),
+            ),
+            ...each,
+          })),
+        };
+      },
+    ),
+
+    list_key_facts: tool(
+      "designs.read",
+      "What every design this person can open says about itself, side by side: owner, where it runs, whether data goes overseas, how sensitive its data is, and the systems it touches. Use it for a question about which designs do something. null or an empty list means the design doesn't say in its tables, not that the answer is no, so count those apart and look inside them with search_designs.",
+      z.strictObject({}),
+      () => "the key facts of the designs you can open",
+      async (_input, worker) => {
+        const { designs: found, textGone } = await search.facts(worker);
+        return {
+          textGone,
+          ...few(
+            found.map((each) => ({
+              source: seen.source(
+                `${each.name}, version ${String(each.version)}`,
+                page("designs", each.id),
+              ),
+              id: each.id,
+              name: each.name,
+              team: each.team,
+              owner: short(each.owner),
+              technicalOwner: short(each.technicalOwner),
+              hosting: short(each.hosting),
+              overseas: each.overseas && {
+                answer: each.overseas.answer,
+                says: short(each.overseas.says),
+              },
+              sensitivity: each.sensitivity.slice(0, 8).map(short),
+              systems: each.systems.slice(0, 15).map(short),
             })),
           ),
         };

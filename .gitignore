@@ -9,5 +9,6 @@ test-results/
 .dev.vars
 .wrangler/
 *.pem
-data/files/
+# Uploaded designs, when the server runs without Docker, from any folder.
+**/data/files/
 evals/results

@@ -80,4 +80,18 @@ never closed`}
     );
     expect(performance.now() - start).toBeLessThan(3_000);
   });
+
+  it("draws a diagram when asked, but shows its code when a finding quotes it", () => {
+    const code = "```mermaid\nflowchart LR\n  A[Case system] --> B[AI model]\n```";
+    const { rerender } = render(<Markdown text={code} drawn />);
+    expect(
+      screen.getByRole("img", { name: "Diagram. Case system to AI model" }),
+    ).toBeInTheDocument();
+    rerender(<Markdown text={code} drawn quote="A[Case system] --> B[AI model]" />);
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByText("Mermaid diagram, as code")).toBeInTheDocument();
+    // One that's more than a flowchart is never half drawn.
+    rerender(<Markdown text={"```mermaid\nsequenceDiagram\n  A->>B: Hello\n```"} drawn />);
+    expect(screen.queryByRole("img")).toBeNull();
+  });
 });

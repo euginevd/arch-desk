@@ -118,6 +118,17 @@
   overflow-wrap: anywhere;
 }
 
+.palette-list em {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+  font-style: normal;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .palette-list small {
   color: var(--ink-3);
   font-size: var(--text-label);
