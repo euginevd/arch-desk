@@ -13,14 +13,17 @@ import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import { testAccounts } from "./accounts.ts";
+import { agentsRoutes } from "./agents-routes.ts";
 import { WORK } from "./audiences.ts";
+import { waitingFor } from "./budget.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
-import { DesignRefused, designs, type Submission, sha256 } from "./designs.ts";
+import { DESIGN_REVIEW, DesignRefused, designs, type Submission, sha256 } from "./designs.ts";
 import type { FileStore } from "./files.ts";
 import { NoSuchRef, NotInstalled, REPO_REF, TooManyCalls } from "./github.ts";
+import { modelsRoutes } from "./models-routes.ts";
 import { type Action, can, type Worker } from "./roles.ts";
-import { rulesRoutes } from "./rules-routes.ts";
+import { rulesRoutes, standardsRoutes } from "./rules-routes.ts";
 import type { RulesDeps } from "./rules.ts";
 import { readSessionClaims, signSession } from "./session.ts";
 import { RepoNameSchema } from "./system-routes.ts";
@@ -228,8 +231,10 @@ export function workRoutes(config: Config, deps: WorkDeps) {
       return c.json({ ...saved, missing: [], add: [], review: null, waiting }, 201);
     }
     const review = await store.startReview(orgId, saved.id, saved.version, inUse.version);
+    // Queued either way. Over the monthly budget it waits there, and the person hears why.
+    const waiting = await waitingFor(deps.db, { kind: DESIGN_REVIEW, ref: review.id });
     return c.json(
-      { ...saved, missing: [], add: [], review: { id: review.id, status: review.status } },
+      { ...saved, missing: [], add: [], review: { id: review.id, status: review.status }, waiting },
       201,
     );
   }
@@ -280,6 +285,8 @@ export function workRoutes(config: Config, deps: WorkDeps) {
       review: design.review && {
         ...(await store.review(worker.orgId, design.review.id)),
         findings: await store.findings(design.review.id),
+        /** Why it hasn't started, when it's waiting for the monthly budget. */
+        waiting: await waitingFor(deps.db, { kind: DESIGN_REVIEW, ref: design.review.id }),
       },
     });
   });
@@ -368,6 +375,9 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   });
 
   rulesRoutes(on, deps.rules);
+  standardsRoutes(on, deps.db, deps.rules);
+  agentsRoutes(on, { db: deps.db, goLiveModel: config.REVIEW_MODEL });
+  modelsRoutes(on, { db: deps.db });
 
   routes.onError((error, c) => {
     if (error instanceof BadBody || error instanceof Unreadable) {

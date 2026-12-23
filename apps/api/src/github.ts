@@ -284,6 +284,12 @@ export function githubApp(settings: GitHubAppSettings): GitHub {
   };
 }
 
+/** Where people open a repo in a browser. GitHub Enterprise serves its API from the same host. */
+export const gitHubWeb = (apiUrl?: string): string =>
+  apiUrl && new URL(apiUrl).host !== "api.github.com"
+    ? new URL(apiUrl).origin
+    : "https://github.com";
+
 /** The GitHub App from the settings, if they name one. */
 export function githubFrom(config: {
   GITHUB_APP_ID?: string;

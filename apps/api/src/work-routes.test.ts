@@ -155,7 +155,18 @@ describe("the five roles", () => {
     "GET /rules/published": ["project_team", "named_architect", "rules_owner"],
     "GET /rules/versions/:number": ["rules_owner", "administrator"],
     "GET /rules/versions/:number/diff": ["rules_owner", "administrator"],
+    "GET /rules/versions/:number/changes": ["rules_owner", "administrator"],
     "POST /rules/versions/:number/publish": ["rules_owner"],
+    "GET /standards": ["project_team", "named_architect", "rules_owner"],
+    "GET /standards/:rule": ["project_team", "named_architect", "rules_owner"],
+    "GET /agents": ["named_architect", "administrator"],
+    "GET /models": ["administrator"],
+    "PUT /models/choice": ["administrator"],
+    "POST /models/:model/test": ["administrator"],
+    "GET /models/tests/:id": ["administrator"],
+    "POST /models/tests/:id/stop": ["administrator"],
+    "GET /models/budget": ["administrator"],
+    "PUT /models/budget": ["administrator"],
   };
 
   it("refuses the wrong role on every route there is", async () => {

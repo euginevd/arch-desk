@@ -16,6 +16,16 @@ export async function modelChoice(db: Db, orgId: string): Promise<ModelChoice> {
   return rows[0] ? ChoiceSchema.parse(rows[0].choice) : {};
 }
 
+/** Who picked it and when, or null while each agent runs on its own file's model. */
+export async function chosenBy(db: Db, orgId: string): Promise<{ by: string; at: string } | null> {
+  const { rows } = await db.query<{ by: string; at: Date }>(
+    `SELECT p.name AS by, m.set_at AS at FROM model_choices m JOIN people p ON p.id = m.set_by
+      WHERE m.org_id = $1 AND m.choice <> '{}'::jsonb`,
+    [orgId],
+  );
+  return rows[0] ? { by: rows[0].by, at: new Date(rows[0].at).toISOString() } : null;
+}
+
 export async function chooseModel(
   db: Db,
   orgId: string,

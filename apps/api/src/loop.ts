@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { StepStore } from "@arch-desk/engine";
+import { type LanguageModel, metered, type StepStore } from "@arch-desk/engine";
+import { saveUsage } from "./budget.ts";
 import type { Db } from "./db.ts";
 import {
   checkIn,
@@ -28,6 +29,11 @@ export interface JobContext {
   db: Db;
   /** Where the job's workflow saves its steps. */
   store: StepStore;
+  /**
+   * The same model, with what each call uses saved for the monthly budget. It's saved even once
+   * the lease is gone, because the money is spent all the same.
+   */
+  meter(model: LanguageModel, agent?: string): LanguageModel;
   /** Ends the job, with the work's own record in the same transaction. Default: done. */
   finish(end: JobEnd, also?: (tx: Db) => Promise<void>): Promise<void>;
 }
@@ -148,6 +154,16 @@ export function createLoop(opts: LoopOptions): Loop {
         signal: abort.signal,
         db: fenced(db, lease),
         store: stepStore(db, lease),
+        meter: (model, agent) =>
+          metered(model, (call) =>
+            saveUsage(db, {
+              ...call,
+              orgId: job.orgId,
+              kind: job.kind,
+              ref: job.ref,
+              agent: agent ?? null,
+            }),
+          ),
         finish: end,
       });
       if (!progress.ended) await end({ status: "done" });

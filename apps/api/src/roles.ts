@@ -22,6 +22,11 @@ export const CAN = {
   "rules.sync": ["rules_owner", "administrator"],
   "rules.publish": ["rules_owner"],
   "rules.connect": ["administrator"],
+  "agents.read": ["named_architect", "administrator"],
+  "models.read": ["administrator"],
+  "models.choose": ["administrator"],
+  "models.test": ["administrator"],
+  "models.budget": ["administrator"],
   "audit.read": ["risk_audit", "administrator"],
 } as const satisfies Record<string, readonly Role[]>;
 export type Action = keyof typeof CAN;

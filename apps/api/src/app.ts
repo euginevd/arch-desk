@@ -26,16 +26,18 @@ import {
 import { z } from "zod";
 import { type Person, testAccounts } from "./accounts.ts";
 import { type Audience, AUDIENCES, WORK } from "./audiences.ts";
+import { waitingFor } from "./budget.ts";
 import { catalogueView, FEATURES } from "./catalogue.ts";
 import type { Config } from "./config.ts";
 import { type Sealer, sealerFrom } from "./crypto.ts";
 import type { Db } from "./db.ts";
 import { type FileStore, folderStore } from "./files.ts";
-import { type GitHub, githubFrom, publicGitHub } from "./github.ts";
-import { engineStatus } from "./jobs.ts";
+import { type GitHub, githubFrom, gitHubWeb, publicGitHub } from "./github.ts";
+import { noEngine } from "./jobs.ts";
 import { repo, type Repo } from "./repo.ts";
 import {
   AlreadyRunning,
+  GO_LIVE_REVIEW,
   type Review,
   type ReviewFinding,
   reviews,
@@ -677,7 +679,9 @@ function audienceRoutes(audience: Audience, config: Config, deps: Deps): Hono<En
     routes.get("/reviews/:id", async (c) => {
       const review = await reviewData.review(c.req.param("id"));
       if (!review) return c.json({ error: "No such review." }, 404);
-      return c.json(await reviewBody(reviewData, review));
+      // Why it hasn't started, when it's waiting for the monthly budget.
+      const waiting = await waitingFor(deps.db, { kind: GO_LIVE_REVIEW, ref: review.id });
+      return c.json({ ...(await reviewBody(reviewData, review)), waiting });
     });
 
     routes.get("/reviews/:id/aibom", async (c) => {
@@ -1129,14 +1133,7 @@ export function createApp(
     sealer: sealerFrom(config),
     github,
     runner,
-    noEngine: async () => {
-      if (runner) return null;
-      const engine = await engineStatus(db);
-      if (engine.hasModel) return null;
-      return engine.running
-        ? "Reviews can't run yet: the review engine has no model key."
-        : "Reviews can't run yet: the review engine isn't running.";
-    },
+    noEngine: () => (runner ? Promise.resolve(null) : noEngine(db)),
     prepare: preparer({ systems: systems(db), sealer: sealerFrom(config), github }),
   };
   const app = new Hono<Env>();
@@ -1169,6 +1166,7 @@ export function createApp(
         rules: rules(db),
         github,
         publicGitHub: publicGitHub({ apiUrl: config.GITHUB_API_URL }),
+        webUrl: gitHubWeb(config.GITHUB_API_URL),
       },
     }).routes,
   );
