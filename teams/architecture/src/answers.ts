@@ -120,7 +120,15 @@ export function toAnswer({ rules, findings, tradeOffs }: HandIn): Answer {
     ...dropped.map((each) => `Looked at and let go: ${each.rule}, ${each.title}.`),
   ].filter(Boolean);
   return AnswerSchema.parse({
-    findings: kept.map(({ otherSide: _, stands: __, ...finding }) => finding),
+    findings: kept.map(({ title, rule, where, evidence, level, why, fix }) => ({
+      title,
+      rule,
+      where,
+      evidence,
+      level,
+      why,
+      fix,
+    })),
     checked: checked.join(" ").slice(0, 4000) || "It had no rules to check.",
     noProblems: kept.length === 0,
     tradeOffs,
