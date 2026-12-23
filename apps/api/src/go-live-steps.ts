@@ -1,12 +1,9 @@
 import {
   closeGap,
   isFixedTest,
-  isProfileId,
   parseMap,
   type PlannedThreat,
-  PROFILES,
   testPlan,
-  testsFor,
   ThreatSchema,
   weaknessOf,
 } from "@arch-desk/assurance";
@@ -15,7 +12,7 @@ import { z } from "zod";
 import { needFixes, toMake } from "./go-live-facts.ts";
 import type { GoLiveDeps, Run } from "./go-live-routes.ts";
 import { CantSign, signGoLive } from "./go-live-sign.ts";
-import { reviewBody } from "./go-live-view.ts";
+import { reviewBody, testsHere } from "./go-live-view.ts";
 import type { Review, ReviewProposal } from "./reviews.ts";
 import { fresh, param, stale, type WorkContext, Words } from "./work.ts";
 
@@ -62,22 +59,13 @@ const AcceptPlanSchema = z.object({ acceptRest: z.boolean().default(false) });
 const CorrectMapSchema = z.object({ map: z.unknown(), reason: z.string().trim().min(1).max(500) });
 
 export function goLiveSteps(run: Run, deps: GoLiveDeps) {
-  const { db, reviewData, runner, noEngine, prepare, systems } = deps;
+  const { db, reviewData, runner, noEngine, prepare } = deps;
   /** The review as it stands now, for the person who asked. */
   const now = async (c: WorkContext, id: string, status: 200 | 202 = 200) => {
     const saved = await reviewData.review(id);
     return c.json(saved && (await reviewBody(db, saved, c.get("worker"))), status);
   };
   const id = (c: WorkContext) => c.get("worker").id;
-
-  /** The tests this system can have, from its approved endpoint's profile. */
-  const testsHere = async (review: Review) => {
-    const profile = review.target
-      ? (await systems.sources(review.systemId))?.endpoint?.profile
-      : null;
-    const fixed = isProfileId(profile) ? PROFILES[profile].setup.tests : null;
-    return testsFor(fixed && { tests: fixed }).map((each) => each.id);
-  };
 
   // The architect's call on each threat: accept, edit, drop (with a reason) or put back.
   run("PUT", "/reviews/:id/threats/:threat", async (c, review) => {
@@ -103,7 +91,7 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
           400,
         );
       }
-      const here = await testsHere(review);
+      const here = (await testsHere(db, review)).map((each) => each.id);
       const unknown = threat.data.tests.filter((t) => !here.includes(t));
       if (unknown.length) {
         return c.json(
@@ -152,7 +140,7 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
       await reviewData.decideThreat(review, t.id, { status: "accepted", reason: null }, byId);
     }
     threats = await reviewData.threats(review.id);
-    const fixed = (await testsHere(review)).filter(isFixedTest);
+    const fixed = (await testsHere(db, review)).map((each) => each.id).filter(isFixedTest);
     const plan = testPlan(threats as PlannedThreat[], fixed);
     await reviewData.acceptPlan(review, plan, byId);
     runner?.nudge();

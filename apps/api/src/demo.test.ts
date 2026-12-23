@@ -5,13 +5,16 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
 import { DEMO_RULES } from "./demo-data.ts";
+import { loadDemoGoLive } from "./demo-go-live.ts";
 import { loadDemoWork, NO_MODEL, startDemo } from "./demo.ts";
 import { designs, type DesignSummary } from "./designs.ts";
 import { enrol } from "./enrol.ts";
 import { memoryStore } from "./files.ts";
+import type { GoLiveRow } from "./go-live-pages.ts";
 import type { Home } from "./home.ts";
 import { claim } from "./jobs.ts";
 import { migrate } from "./db.ts";
+import { GO_LIVE_REVIEW } from "./reviews.ts";
 import { rules } from "./rules.ts";
 import { OLD_DEMO_ORG, seedDemo } from "./seed.ts";
 import { pglite, testDb } from "./testing.ts";
@@ -99,26 +102,31 @@ describe("the demo's data", () => {
       "Contact centre roster": ["signed", "signed"],
       "Branch visit notes": ["architecture", "stopped"],
       "Claim photo reader": ["architecture", "drafted"],
+      "Claim status assistant": ["signed", "signed"],
+      "Staff guide helper": ["signed", "signed"],
+      "Equipment shop assistant": ["signed", "signed"],
     });
-    // The demo's project team sees only its own four.
-    expect((await call<DesignSummary[]>("p-tom", "GET", "/designs")).body).toHaveLength(4);
+    // The demo's project team sees only its own six.
+    expect((await call<DesignSummary[]>("p-tom", "GET", "/designs")).body).toHaveLength(6);
 
     const homeOf = async (id: string) => (await call<Home>(id, "GET", "/home")).body;
     expect(await homeOf("p-alex")).toMatchObject({
       namedArchitect: {
         toSign: [{ name: "Claim photo reader" }],
         exceptions: [{ daysLeft: 12 }, { daysLeft: 27 }],
-        figures: { underWay: 0, stuck: 2, exceptionsEnding: 2, signedThisMonth: 2 },
+        figures: { underWay: 0, stuck: 2, exceptionsEnding: 2, signedThisMonth: 6 },
       },
     });
     const tom = await homeOf("p-tom");
     expect(tom.projectTeam?.waiting.map((each) => each.kind).sort()).toEqual([
       "add-parts",
+      "go-live",
+      "go-live",
       "open-findings",
       "sent-back",
     ]);
     expect(tom.justFinished.length).toBeGreaterThan(0);
-    expect((await homeOf("p-sam")).riskAudit?.newlySigned).toHaveLength(2);
+    expect((await homeOf("p-sam")).riskAudit?.newlySigned).toHaveLength(6);
     const log = (await call("p-sam", "GET", "/audit")).text;
     expect(log).toContain("Loaded the demo's made-up designs");
   });
@@ -139,6 +147,47 @@ describe("the demo's data", () => {
     expect((await db.query("SELECT name FROM organisations")).rows).toEqual([
       { name: "Example Bank" },
     ]);
+  });
+
+  it("has a system at each point of going live, and gives an older demo the same", async () => {
+    // A demo from before the go-live reviews has only the designs.
+    await seedDemo(db);
+    expect(await loadDemoGoLive(db, memoryStore())).toBe(false);
+    await loadDemoWork(db, memoryStore());
+    const designsBefore = await count("designs");
+    await load();
+    expect(await count("designs")).toBe((designsBefore ?? 0) + 3);
+
+    const call = workCaller(db);
+    const board = async (who: string) =>
+      (await call<{ rows: GoLiveRow[] }>(who, "GET", "/testing/board")).body.rows;
+    const stages = Object.fromEntries(
+      (await board("p-alex")).map(({ design, stage }) => [
+        design.name,
+        [stage.key, stage.waitingOn],
+      ]),
+    );
+    expect(stages).toEqual({
+      "Policy wording search": ["connect", "team"],
+      "Claim status assistant": ["make-fixes", "team"],
+      "Staff guide helper": ["sign", "architect"],
+      "Equipment shop assistant": ["live", null],
+    });
+    expect((await board("p-tom")).map((each) => each.design.name)).not.toContain(
+      "Staff guide helper",
+    );
+    // The first decision on the shop was a no-go, and the one in force replaced it.
+    const { rows } = await db.query(
+      `SELECT status, replaced_by IS NOT NULL AS replaced FROM decision_records
+        WHERE kind = 'go-live' ORDER BY created_at, id`,
+    );
+    expect(rows).toEqual([
+      { status: "superseded", replaced: true },
+      { status: "signed", replaced: false },
+    ]);
+    await load();
+    expect(await count("designs")).toBe((designsBefore ?? 0) + 3);
+    expect(await count("reviews")).toBe(4);
   });
 
   /** Puts back the names two people had in demos before they changed. */
@@ -225,7 +274,7 @@ describe("the demo's data", () => {
 
   it("leaves nothing for an engine to run, and says no model wrote it", async () => {
     await load();
-    const kinds = ["design-review"];
+    const kinds = ["design-review", GO_LIVE_REVIEW];
     expect(await claim(db, { worker: "w", kinds, leaseMs: 1000 })).toBeNull();
     expect(await count("model_usage")).toBe(0);
     const signed = await designs(db).decisions(ORG, { statuses: ["signed"] });

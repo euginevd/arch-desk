@@ -145,6 +145,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
 
   // The demo
   "demo.load": () => "Loaded the demo's made-up designs",
+  "demo.load-go-live": () => "Loaded the demo's made-up go-live reviews",
 
   // Designs and decisions
   "design.submit": (d) => `Sent in design ${text(d.design)}, version ${text(d.version)}`,

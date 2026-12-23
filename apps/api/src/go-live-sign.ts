@@ -97,7 +97,12 @@ function check(evidence: Evidence, asked: Signing, today: string) {
 }
 
 /** Signs, or throws CantSign. The one it replaces links to it, and it links back. */
-export const signGoLive = (db: Db, id: string, worker: Worker, asked: Signing): Promise<void> =>
+export const signGoLive = (
+  db: Db,
+  id: string,
+  worker: Pick<Worker, "id" | "name" | "orgId">,
+  asked: Signing,
+): Promise<void> =>
   db.transaction(async (tx) => {
     const data = reviews(tx);
     const held = await waitsForArchitect(tx, id);

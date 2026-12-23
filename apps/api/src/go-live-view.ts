@@ -1,10 +1,13 @@
 import {
   type AsiId,
   assessControls,
+  isProfileId,
   MAESTRO_LAYERS,
   type MaestroLayer,
   OWASP_AGENTIC,
   parseMap,
+  PROFILES,
+  testsFor,
   toCycloneDx,
 } from "@arch-desk/assurance";
 import { streamSSE } from "hono/streaming";
@@ -19,6 +22,7 @@ import {
   reviews,
 } from "./reviews.ts";
 import { can, type Worker } from "./roles.ts";
+import { systems } from "./systems.ts";
 import type { WorkContext } from "./work.ts";
 
 // What a go-live review looks like to the person asking for it, and what they can download.
@@ -106,6 +110,8 @@ export async function reviewBody(db: Db, review: Review, worker: Pick<Worker, "i
             layerName:
               t.maestro in MAESTRO_LAYERS ? MAESTRO_LAYERS[t.maestro as MaestroLayer] : null,
           })),
+          /** The tests there are to pick from. */
+          tests: await testsHere(db, review),
           events: await data.events(review.id),
           mapEdits: await data.mapEdits(review.id),
           draft: draft && {
@@ -120,6 +126,15 @@ export async function reviewBody(db: Db, review: Review, worker: Pick<Worker, "i
         }
       : null,
   };
+}
+
+/** The tests this system can have, from its test endpoint's profile. */
+export async function testsHere(db: Db, review: Pick<Review, "systemId" | "target">) {
+  const sources = review.target ? await systems(db).sources(review.systemId) : null;
+  const profile = sources?.endpoint?.profile;
+  return testsFor(isProfileId(profile) ? { tests: PROFILES[profile].setup.tests } : null).map(
+    ({ id, title }) => ({ id, title }),
+  );
 }
 
 /** The controls of a review from before the analysts, from what it saved. */

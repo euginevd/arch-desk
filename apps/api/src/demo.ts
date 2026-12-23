@@ -20,6 +20,7 @@ import type {
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
 import * as made from "./demo-data.ts";
+import { loadDemoGoLive } from "./demo-go-live.ts";
 import { DESIGN_REVIEW, designs, type Draft, sha256, type Submission } from "./designs.ts";
 import type { FileStore } from "./files.ts";
 import { cancel } from "./jobs.ts";
@@ -67,6 +68,7 @@ export async function startDemo(
   if (!config.SEED_DEMO) return;
   await seedDemo(db, config.DEMO_COMPANY);
   if (await loadDemoWork(db, files)) log("demo-loaded");
+  if (await loadDemoGoLive(db, files)) log("demo-go-live-loaded");
 }
 
 /**
@@ -101,15 +103,11 @@ export async function loadDemoWork(db: Db, files: FileStore): Promise<boolean> {
   });
 }
 
-const inDays = (days: number) =>
+export const inDays = (days: number) =>
   new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
-async function load(
-  tx: Db,
-  files: FileStore,
-  inUse: InUse,
-  name: (id: string) => string,
-): Promise<void> {
+/** What the made-up designs are made with: the same code the app uses, with no model called. */
+export function demoDesigns(tx: Db, files: FileStore, inUse: InUse) {
   const store = designs(tx);
 
   const submission = async (text: string, byId: string): Promise<Submission> => {
@@ -191,6 +189,17 @@ async function load(
       models: [NO_MODEL],
     });
   };
+
+  return { store, submission, start, draft };
+}
+
+async function load(
+  tx: Db,
+  files: FileStore,
+  inUse: InUse,
+  name: (id: string) => string,
+): Promise<void> {
+  const { store, submission, start, draft } = demoDesigns(tx, files, inUse);
 
   // Signed on its second version, with an exception about to end.
   const { first, second, fixed } = made.POLICY_SEARCH;
@@ -352,13 +361,13 @@ async function load(
   });
 }
 
-interface InUse {
+export interface InUse {
   version: RulesVersion;
   rules: Rule[];
 }
 
 /** The version people connected and published, or the made-up one when no repo is connected. */
-async function rulesInUse(tx: Db): Promise<InUse | null> {
+export async function rulesInUse(tx: Db): Promise<InUse | null> {
   const store = rules(tx);
   const now = await store.inUse(ORG);
   if (now?.rules.length) return now;
