@@ -431,7 +431,7 @@
   }
 
   .draft-said {
-    max-height: 60vh;
+    overflow-y: visible;
   }
 
   .draft-paper {
