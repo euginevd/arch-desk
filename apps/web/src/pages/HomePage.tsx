@@ -66,12 +66,13 @@ export function HomePage({ api, me, onAsk }: PageProps) {
   );
 }
 
-/** "Six designs are waiting on you. Three are quick." */
-function lineFor({ toSign }: Work, signs: boolean): string {
-  if (!toSign.length) return `No designs are waiting for your ${signs ? "decision" : "review"}.`;
+/** "Six designs are waiting on you. Three are quick." Reviews counts them the same way. */
+function lineFor({ toSign, stopped }: Work, signs: boolean): string {
+  const waiting = toSign.length + stopped.length;
+  if (!waiting) return `No designs are waiting for your ${signs ? "decision" : "review"}.`;
   const quick = toSign.filter(({ serious }) => !serious.high && !serious.medium).length;
-  const all = `${capital(inWords(toSign.length, "design"))} ${toSign.length === 1 ? "is" : "are"} waiting on you.`;
-  return quick && quick < toSign.length
+  const all = `${capital(inWords(waiting, "design"))} ${waiting === 1 ? "is" : "are"} waiting on you.`;
+  return quick && quick < waiting
     ? `${all} ${capital(inWords(quick))} ${quick === 1 ? "is" : "are"} quick.`
     : all;
 }

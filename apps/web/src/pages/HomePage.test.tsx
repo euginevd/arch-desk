@@ -89,6 +89,7 @@ describe("a named architect's Home", () => {
     expect(message?.says).toContain("Is that enough?");
     expect(message?.says.length).toBeLessThan(200);
     expect(goLive?.to).toBe("#/go-live/D-7");
+    expect(screen.getByText("One design is waiting on you.")).toBeVisible();
     expect(stopped?.says).toContain("It failed twice.");
   });
 

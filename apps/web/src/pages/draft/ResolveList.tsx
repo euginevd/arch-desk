@@ -171,7 +171,7 @@ function Item({ item, draft, drafts, busy, run, onAsk }: ResolveListProps & { it
           <div>
             <dt>What good looks like</dt>
             <dd>
-              {rule.good}
+              {rule.good.charAt(0).toUpperCase() + rule.good.slice(1)}
               {example && (
                 <>
                   {" "}
