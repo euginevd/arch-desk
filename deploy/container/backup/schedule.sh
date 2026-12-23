@@ -1,3 +1,4 @@
+# shellcheck source=lib.sh
 # Makes a backup every day, and restores each one into a scratch database to show it works.
 AT=${BACKUP_AT:-16:00}
 [[ "$AT" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || {
@@ -9,6 +10,8 @@ rest() {
   sleep "$1" &
   wait $!
 }
+# The server brings the database up to date as it starts. The first backup waits for that.
+until (source /desk/lib.sh && left=$(pending) && [[ -z "$left" ]]); do rest 2; done
 while true; do
   # The last time a backup was due. Asked each minute, so one that's missed is made on waking.
   due=$(date -u -d "today $AT" +%s)

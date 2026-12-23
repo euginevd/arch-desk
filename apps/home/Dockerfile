@@ -1,6 +1,9 @@
 # The project page (desk.arcvault.com.au): static files only. Build from the repo root:
 #   docker build -f apps/home/Dockerfile .
 FROM nginxinc/nginx-unprivileged:1.31.7-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7
+# Fixes come out for its packages more often than for the image.
+USER root
+RUN apk upgrade --no-cache
 COPY apps/home/nginx.conf /etc/nginx/conf.d/default.conf
 COPY apps/home/index.html apps/home/styles.css /usr/share/nginx/html/
 # The logo, fonts and styles it shares with the web app.

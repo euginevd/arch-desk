@@ -1,11 +1,12 @@
 // Going back to an earlier release, and secrets that come from files.
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { migrate } from "./db.ts";
 import { readSecretFiles } from "./secret-files.ts";
 import { pglite } from "./testing.ts";
+import { VERSION } from "./version.ts";
 
 describe("a database a newer version has changed", () => {
   it("stops this version, unless the change says this one can still run", async () => {
@@ -51,5 +52,17 @@ describe("secrets from files", () => {
     expect(() => {
       readSecretFiles({ SESSION_KEY_FILE: join(folder, "none") });
     }).toThrow("ENOENT");
+  });
+});
+
+describe("a release's number", () => {
+  it("is the one the published images start at", () => {
+    const text = readFileSync(
+      new URL("../../../deploy/container/compose.published.yml", import.meta.url),
+      "utf8",
+    );
+    const found = [...text.matchAll(/ARCH_DESK_VERSION:-([^}]+)\}/g)].map((each) => each[1]);
+    expect(found).toHaveLength(5);
+    expect(new Set(found)).toEqual(new Set([VERSION]));
   });
 });

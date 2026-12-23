@@ -3,7 +3,7 @@
 #   docker build -f deploy/container/backup/Dockerfile .
 
 # Runs on the building machine's own chip. What comes out is only text and empty folders.
-FROM --platform=$BUILDPLATFORM postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994 AS files
+FROM --platform=$BUILDPLATFORM postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8 AS files
 COPY package.json /in/
 COPY apps/api/migrations /in/migrations
 # 1000 owns the uploaded files. The database's tools need whoever runs them to have a name.
@@ -14,7 +14,10 @@ RUN echo 'desk:x:1000:1000::/tmp:/usr/sbin/nologin' >> /etc/passwd \
   && ls /in/migrations > /out/desk/migrations \
   && test -s /out/desk/version
 
-FROM postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994
+FROM postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+# The database's image uses this to stop being root. Nothing here ever is, so it goes.
+USER root
+RUN rm /usr/local/bin/gosu
 COPY --from=files /etc/passwd /etc/group /etc/
 COPY --from=files /out/desk /desk
 COPY --from=files --chown=1000:1000 /out/empty /keys

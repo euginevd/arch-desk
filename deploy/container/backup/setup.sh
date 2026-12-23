@@ -23,4 +23,5 @@ keep() { # keep <file> <value from .env>
 keep database/password "${POSTGRES_PASSWORD:-}"
 keep server/session "${SESSION_KEY:-}"
 keep shared/endpoint "${ENDPOINT_KEY:-}"
+keep shared/data "${DATA_KEY:-}"
 keep backup/key "${BACKUP_KEY:-}"

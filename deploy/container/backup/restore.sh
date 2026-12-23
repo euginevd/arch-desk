@@ -9,6 +9,6 @@ lock
 [[ -z "$(find "$FILES" -type f -print -quit)" ]] ||
   stop "There are uploaded files here already. A restore goes into an empty install. See docs/backups.md."
 check_backup "$AT"
-say "Restoring $(basename "$AT"), made by $(head -n 1 "$AT/about.txt")."
+say "Restoring $(basename "$AT"). $(head -n 1 "$AT/about.txt")."
 put_back "$AT" "$FILES"
 say "Restored. Now start arch-desk."

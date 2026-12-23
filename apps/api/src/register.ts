@@ -2,7 +2,7 @@ import { DESIGN_RESULT_LABEL, type DesignResult, type RecordStatus } from "@arch
 import { partLabels } from "./design-pack.ts";
 import type { Db } from "./db.ts";
 import { type Origin, ORIGIN_OF_RECORD, type OriginRow, toOrigin } from "./origin.ts";
-import { AGENTS, type Decision, type DecisionFilter, designs } from "./designs.ts";
+import { type Decision, type DecisionFilter, designs } from "./designs.ts";
 
 // The register of decisions: what to filter it by, the trail behind one record, and the signed
 // ones as a file for risk and audit (docs/experience.md 2.3).
@@ -96,7 +96,7 @@ export function register(db: Db) {
         by: string | null;
         agents: string[];
       }>(
-        `SELECT r.status, ${AGENTS} AS agents, d.id AS design_id, d.name AS design, t.id AS team_id, t.name AS team,
+        `SELECT r.status, ARRAY(SELECT ref FROM decision_agents a WHERE a.decision_id = r.id ORDER BY ref) AS agents, d.id AS design_id, d.name AS design, t.id AS team_id, t.name AS team,
                 p.id AS by_id, p.name AS by
            FROM decision_records r
            JOIN designs d ON d.id = r.design_id

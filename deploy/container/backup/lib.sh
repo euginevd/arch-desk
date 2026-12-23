@@ -43,6 +43,15 @@ sql() { psql -X -At -q -v ON_ERROR_STOP=1 "$@"; }
 COUNTS="SELECT format('SELECT %L, count(*) FROM public.%I;', tablename, tablename)
           FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename"
 
+# The changes this version makes to the database that haven't been made yet.
+pending() {
+  if [[ "$(sql -c "SELECT to_regclass('public.schema_migrations') IS NOT NULL")" == t ]]; then
+    comm -23 <(sort /desk/migrations) <(sql -c "SELECT version FROM schema_migrations" | sort)
+  else
+    cat /desk/migrations
+  fi
+}
+
 # One of these at a time.
 lock() {
   exec 9> "$BACKUPS/.lock"

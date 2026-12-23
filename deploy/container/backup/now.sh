@@ -53,7 +53,7 @@ encrypt < /tmp/manifest > "$PART/manifest.enc"
 MISSING=$(comm -23 /tmp/needed /tmp/list | wc -l)
 
 {
-  echo "arch-desk $VERSION"
+  echo "Made by arch-desk $VERSION"
   echo "Made $NAME"
   echo "Tables: $(grep -c '^table ' /tmp/manifest). Rows: $(awk '/^table /{n+=$3} END{print n+0}' /tmp/manifest). Files: $(wc -l < /tmp/list)."
   echo "Files the database names that weren't there: $MISSING."

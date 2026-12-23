@@ -54,6 +54,12 @@ x-keys:
     target: /run/secrets/endpoint-key
     read_only: true
     volume: { subpath: shared/endpoint }
+  - &data-key
+    type: volume
+    source: keys
+    target: /run/secrets/data-key
+    read_only: true
+    volume: { subpath: shared/data }
   - &backup-key
     type: volume
     source: keys
@@ -73,6 +79,7 @@ services:
       # An .env from before there was one key has SESSION_KEY_DESK.
       SESSION_KEY: ${SESSION_KEY:-${SESSION_KEY_DESK:-}}
       ENDPOINT_KEY: ${ENDPOINT_KEY:-}
+      DATA_KEY: ${DATA_KEY:-}
       BACKUP_KEY: ${BACKUP_KEY:-}
     volumes:
       - keys:/keys
@@ -80,7 +87,7 @@ services:
   # The database. Only the containers on the data network can reach it.
   postgres:
     <<: *locked
-    image: postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994
+    image: postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
     # The image starts as root to hand over to this user. Starting as it needs none of that.
     user: "999:999"
     environment:
@@ -141,6 +148,8 @@ services:
       SESSION_KEY_FILE: /run/secrets/session-key
       # Seals each test endpoint's token.
       ENDPOINT_KEY_FILE: /run/secrets/endpoint-key
+      # Seals designs and records before they're stored.
+      DATA_KEY_FILE: /run/secrets/data-key
       # The domain people's passkeys belong to. Empty: the web app's host.
       PASSKEY_RP_ID: ${PASSKEY_RP_ID:-}
       WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:${WEB_PORT:-5173},http://127.0.0.1:${WEB_PORT:-5173}}
@@ -159,12 +168,15 @@ services:
       - *database-password
       - *session-key
       - *endpoint-key
+      - *data-key
     tmpfs: ["/tmp:mode=1777,size=64m"]
     mem_limit: 768m
     networks: [web, data]
     depends_on:
       postgres: { condition: service_healthy }
       before-upgrade: { condition: service_completed_successfully }
+      # Started again when a key changes.
+      setup: { condition: service_completed_successfully, restart: true }
 
   # The review engine: takes jobs from the queue and runs them side by side. It opens no port. The
   # model key is here and nowhere else.
@@ -182,6 +194,8 @@ services:
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-10}
       # Opens each test endpoint's token.
       ENDPOINT_KEY_FILE: /run/secrets/endpoint-key
+      # Seals designs and records before they're stored.
+      DATA_KEY_FILE: /run/secrets/data-key
       # Reads a connected repository, read only.
       GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
@@ -190,12 +204,15 @@ services:
     volumes:
       - *database-password
       - *endpoint-key
+      - *data-key
     tmpfs: ["/tmp:mode=1777,size=128m"]
     mem_limit: 2g
     networks: [data, out]
     # The API migrates the database, so the queue is there once it's healthy.
     depends_on:
       api: { condition: service_healthy }
+      # Started again when a key changes.
+      setup: { condition: service_completed_successfully, restart: true }
     # Longer than WORKER_GRACE_SECONDS, so work that can't finish is handed back first.
     stop_grace_period: 60s
 
@@ -241,8 +258,11 @@ services:
       - *backup-key
     networks: [data]
     mem_limit: 1g
+    # Not the server, so a backup can still be made when that won't start.
     depends_on:
-      api: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+      # Started again when a key changes.
+      setup: { condition: service_completed_successfully, restart: true }
 
   # Only runs when it's asked for: docker compose run --rm restore. It's the one that can write the
   # uploaded files, and it refuses an install that isn't empty.

@@ -6,8 +6,8 @@ if [[ "$(sql -c "SELECT to_regclass('public.schema_migrations') IS NOT NULL")" !
   say "A new database, so there's nothing to back up yet."
   exit 0
 fi
-sql -c "SELECT version FROM schema_migrations" | sort > /tmp/done
-if [[ -z "$(sort /desk/migrations | comm -23 - /tmp/done)" ]]; then
+PENDING=$(pending)
+if [[ -z "$PENDING" ]]; then
   say "Version $VERSION has no changes to make to the database."
   exit 0
 fi

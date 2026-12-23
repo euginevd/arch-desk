@@ -11,7 +11,7 @@
 import { AgentRefSchema } from "@arch-desk/schemas";
 import { loadConfig } from "./config.ts";
 import { type Db, postgres } from "./db.ts";
-import { AGENTS } from "./designs.ts";
+import { workedOnBy } from "./designs.ts";
 import { csvCell } from "./register.ts";
 import { readSecretFiles } from "./secret-files.ts";
 
@@ -38,13 +38,13 @@ export async function recordsBy(
        FROM decision_records r
        JOIN designs d ON d.id = r.design_id
        JOIN people p ON p.id = r.decided_by
-      WHERE r.kind = 'design' AND r.issued IS NOT NULL AND ${AGENTS} ? $1
+      WHERE r.kind = 'design' AND r.issued IS NOT NULL AND ${workedOnBy("$1")}
      UNION ALL
-     SELECT v.id::text, 'go-live', s.name, p.name, p.email,
-            (v.signoff->>'signedAt')::timestamptz, true
+     SELECT v.id::text, 'go-live', s.name, p.name, p.email, l.at, true
        FROM reviews v
        JOIN ai_systems s ON s.id = v.system_id
-       JOIN people p ON p.id = v.signoff->'signedBy'->>'id'
+       JOIN audit_log l ON l.action = 'review.sign' AND l.detail->>'review' = v.id::text
+       JOIN people p ON p.id = l.actor_id
       WHERE v.status = 'signed' AND EXISTS (
         SELECT 1 FROM review_events e
          WHERE e.review_id = v.id AND e.agent = $2 AND e.agent_version = $3)
@@ -53,7 +53,7 @@ export async function recordsBy(
   );
   const open = await db.query<{ n: number }>(
     `SELECT count(*)::int AS n FROM decision_records r
-      WHERE r.kind = 'design' AND r.status = 'draft' AND ${AGENTS} ? $1`,
+      WHERE r.kind = 'design' AND r.status = 'draft' AND ${workedOnBy("$1")}`,
     [ref],
   );
   return {
