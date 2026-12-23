@@ -462,6 +462,11 @@
 }
 
 @media (max-width: 960px) {
+  .desk-head > .page-head {
+    flex: 0 1 100%;
+    max-width: 100%;
+  }
+
   .desk-grid {
     gap: 18px;
   }

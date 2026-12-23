@@ -1,4 +1,5 @@
-import type { KeyboardEvent, ReactNode } from "react";
+import { type KeyboardEvent, type ReactNode, useRef } from "react";
+import { useCurrentInView } from "./useCurrentInView";
 
 export interface TabItem<Id extends string> {
   id: Id;
@@ -20,6 +21,9 @@ const panelId = (id: string) => `panel-${id}`;
 
 /** One tab stop. Arrow keys, Home and End move between the tabs and open each. */
 export function Tabs<Id extends string>({ label, tabs, current, onChange }: TabsProps<Id>) {
+  const list = useRef<HTMLDivElement>(null);
+  useCurrentInView(list, current);
+
   function onKeyDown(event: KeyboardEvent, at: number) {
     const to = {
       ArrowRight: (at + 1) % tabs.length,
@@ -35,7 +39,7 @@ export function Tabs<Id extends string>({ label, tabs, current, onChange }: Tabs
   }
 
   return (
-    <div className="tabs" role="tablist" aria-label={label}>
+    <div className="tabs" ref={list} role="tablist" aria-label={label}>
       {tabs.map((tab, at) => (
         <button
           key={tab.id}

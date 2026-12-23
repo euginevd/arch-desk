@@ -19,7 +19,7 @@ export function TemplatesPage({ api }: PageProps) {
       {problem && <ErrorNotice>{problem}</ErrorNotice>}
       {!templates && !error && <Loading>Loading the templates…</Loading>}
       {templates && (
-        <Table label="Templates">
+        <Table label="Templates" stacks>
           <thead>
             <tr>
               <th scope="col">Template</th>
@@ -34,8 +34,8 @@ export function TemplatesPage({ api }: PageProps) {
                   {name}
                   <small className="templates-about">{about}</small>
                 </th>
-                <td>v{version}</td>
-                <td>
+                <td data-label="Version">v{version}</td>
+                <td data-label="Download" className="templates-get">
                   <a href={templateUrl(id, "markdown")} download aria-label={`${name} as Markdown`}>
                     Markdown
                   </a>

@@ -100,6 +100,10 @@
     width: auto;
   }
 
+  .reviews tbody tr {
+    height: auto;
+  }
+
   .reviews td:nth-child(3) {
     flex: 1 0 100%;
   }

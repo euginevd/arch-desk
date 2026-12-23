@@ -1,0 +1,330 @@
+/* Phones. Loaded after every other stylesheet, so it has the last word. Each page's own file still
+   says how its layout folds: this is what every page shares when it's held in one hand. */
+
+/* A finger needs more room than a pointer, and under 16px iOS zooms in on a field it's typing in. */
+@media (pointer: coarse) {
+  :is(.input, .palette-search input, textarea, select) {
+    font-size: max(16px, 1em) !important;
+  }
+
+  .input,
+  .icon-button,
+  .button.secondary,
+  .button.small,
+  .tab,
+  .search-field,
+  .rules-filters button,
+  .au-kinds button {
+    min-height: 44px;
+  }
+
+  .icon-button,
+  .search-field {
+    width: 44px;
+  }
+
+  .link-button {
+    min-height: 32px;
+  }
+
+  summary {
+    padding-block: 8px;
+  }
+
+  /* The switch looks the same, and takes a tap around it too. */
+  .switch::before {
+    position: absolute;
+    inset: -10px -6px;
+    content: "";
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --tab-bar-h: 58px;
+    --tab-bar: calc(var(--tab-bar-h) + env(safe-area-inset-bottom));
+    /* One thin edge on a card, in line with the rest of the page. */
+    --double-ring: var(--lift);
+    --card-inset: 0px;
+  }
+
+  .shell {
+    padding-bottom: var(--tab-bar);
+  }
+
+  /* The bar at the top is one row, and stays. */
+  .topbar {
+    position: sticky;
+  }
+
+  .topbar-in {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding-block: 8px;
+  }
+
+  .topbar .brand {
+    margin-right: auto;
+  }
+
+  .topbar .search-field,
+  .topbar-right {
+    margin-left: 0;
+  }
+
+  .topbar-right {
+    gap: 8px;
+  }
+
+  /* The menu is at the bottom, under a thumb, with every item in sight. */
+  .topbar-in .topnav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    width: auto;
+    overflow: visible;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+
+  .topnav ul {
+    gap: 0;
+    height: var(--tab-bar-h);
+  }
+
+  .topnav li {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+  }
+
+  .topnav a,
+  .topnav a:hover {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    height: 100%;
+    padding: 0 2px;
+    border-radius: 0;
+    background: none;
+    font-size: 0.75rem;
+    line-height: 1.1;
+  }
+
+  .topnav svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .topnav a[aria-current="page"] {
+    background: none;
+    color: var(--acc-d);
+    font-weight: 600;
+  }
+
+  .topnav a[aria-current="page"]::before {
+    position: absolute;
+    top: -1px;
+    width: 34px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--acc-d);
+    content: "";
+  }
+
+  .nav-count {
+    position: absolute;
+    top: 5px;
+    left: calc(50% + 6px);
+    background: var(--acc-d);
+    color: var(--bg);
+  }
+
+  /* The first screen ends at the menu, so no strip of footer shows. */
+  .workspace {
+    min-height: calc(100svh - var(--bars-h, var(--header-h)) - var(--tab-bar) - 1px);
+    padding-bottom: 28px;
+  }
+
+  .toast-region {
+    bottom: calc(var(--tab-bar) + 12px);
+  }
+
+  /* Rows of filters and tabs swipe sideways, instead of filling half the screen. */
+  .register-tabs,
+  .rules-filters,
+  .au-kinds,
+  .workspace > .tabs {
+    flex-wrap: nowrap;
+    flex: 0 0 auto;
+    width: calc(100% + 32px);
+    max-width: none;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  :is(.register-tabs, .rules-filters, .au-kinds, .workspace > .tabs) > * {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* Choices sit two to a row, and a search takes its own. */
+  .rules-bar,
+  .rules-picks,
+  .review-picks,
+  .register-filters {
+    gap: 10px;
+  }
+
+  .rules-picks,
+  .review-picks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .rules-picks > .input,
+  .review-picks .input {
+    width: 100%;
+    max-width: none;
+  }
+
+  .rules-picks > :nth-child(n + 3),
+  .review-picks > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+
+  .review-sort .input {
+    flex: 1;
+  }
+
+  .register-filters input.input,
+  .workspace > .input[type="search"] {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+  }
+
+  /* The search leads, and what narrows it down shares the next line. */
+  .register-filters > .register-tabs {
+    order: -2;
+  }
+
+  .register-filters > input.input {
+    order: -1;
+  }
+
+  .register-filters > select.input {
+    flex: 1;
+  }
+
+  .mine-bar > .input,
+  .mine-bar .input[type="search"] {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .mine-sort {
+    flex: 1;
+  }
+
+  .mine-sort .input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .mine .page-head .actions {
+    display: grid;
+    width: 100%;
+  }
+
+  .mine .page-head .actions > :last-child {
+    order: -1;
+  }
+
+  /* The suggestion and its button come first on a brief, not after every finding. */
+  .desk-grid:has(.desk-tab.open) .desk-beside {
+    display: contents;
+  }
+
+  .desk-grid:has(.desk-tab.open) .decision {
+    order: -1;
+  }
+
+  /* What's connected: how it stands goes under what it is. */
+  .conn-list > li {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .conn-list > li > :nth-child(n + 3) {
+    grid-column: 2;
+  }
+
+  .conn-page,
+  .ag-spend {
+    padding-inline: 0;
+  }
+
+  /* A message can be about something with a long name. */
+  .link-button {
+    text-align: left;
+    white-space: normal;
+  }
+
+  /* Panels and questions come up over the whole screen, clear of the edges a phone keeps. */
+  .drawer,
+  .drawer.floating {
+    inset: 0;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  }
+
+  .drawer.floating {
+    z-index: 41;
+  }
+
+  .scrim:has(> .dialog) {
+    place-items: end center;
+    padding: 0;
+  }
+
+  .scrim > .dialog {
+    width: 100%;
+    max-height: calc(100dvh - 40px);
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .scrim.palette-scrim {
+    padding-top: 12px;
+  }
+
+  .table .templates-get a {
+    display: inline-block;
+    margin-block: -8px;
+    padding-block: 8px;
+  }
+
+  .palette-search kbd {
+    display: none;
+  }
+}
+
+/* Held sideways, nothing sits under the camera. */
+@media (max-width: 960px) and (orientation: landscape) {
+  .shell,
+  .signin {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+}
