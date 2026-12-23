@@ -1,4 +1,4 @@
-import { logo, plainFonts } from "@arch-desk/checks";
+import { type Drawn, logo, plainFonts } from "@arch-desk/checks";
 import type { Content, TableCell } from "pdfmake/interfaces.js";
 
 // Writes a design as a PDF that looks like its Word file. It draws only what's in the Markdown:
@@ -64,7 +64,7 @@ function table(lines: readonly string[]): Content {
   };
 }
 
-function content(markdown: string): Content[] {
+function content(markdown: string, drawn: Drawn): Content[] {
   const out: Content[] = [];
   const lines = markdown.split(/\r?\n/);
   let words: string[] = [];
@@ -88,6 +88,16 @@ function content(markdown: string): Content[] {
       const code: string[] = [];
       for (i++; i < lines.length && !lines[i]?.trim().startsWith(fence); i++) {
         code.push(lines[i] ?? "");
+      }
+      const picture = drawn.get(code.join("\n"));
+      if (picture) {
+        out.push({
+          image: `data:image/png;base64,${Buffer.from(picture.png).toString("base64")}`,
+          // As wide as the words at most, and no more than about half a page high.
+          fit: [483, 340],
+          margin: [0, 4, 0, 12],
+        });
+        continue;
       }
       out.push({
         table: {
@@ -133,7 +143,7 @@ function content(markdown: string): Content[] {
 /** Markdown as the bytes of a PDF. `edge` goes at the foot of every page, beside its number. */
 export async function pdfFile(
   markdown: string,
-  { title, edge }: { title: string; edge: string },
+  { title, edge, drawn = new Map() }: { title: string; edge: string; drawn?: Drawn },
 ): Promise<Uint8Array<ArrayBuffer>> {
   // Loaded when someone asks for a PDF, because it's large.
   const { default: pdfmake } = await import("pdfmake");
@@ -173,7 +183,7 @@ export async function pdfFile(
           },
         ],
       }),
-      content: content(markdown),
+      content: content(markdown, drawn),
       // A heading at the foot of a page goes to the next one, with its words.
       pageBreakBefore: (node, { getFollowingNodesOnPage }) =>
         node.headlineLevel !== undefined &&

@@ -27,6 +27,7 @@ import { waitingFor } from "./budget.ts";
 import { designSearch, type SearchAnswer } from "./design-search.ts";
 import { designView } from "./design-view.ts";
 import { DESIGN_REVIEW, DesignRefused, designs, type Submission, sha256 } from "./designs.ts";
+import { drawnIn } from "./drawn.ts";
 import { pdfFile } from "./pdf-file.ts";
 import { WORD_TYPE } from "./template-routes.ts";
 import type { FileStore } from "./files.ts";
@@ -362,10 +363,11 @@ export function designRoutes(on: On, deps: WorkDeps) {
         `attachment; filename*=UTF-8''${encodeURIComponent(`SD ${page.name} v${String(number)}.${end}`).replace(/['()*]/g, "")}`,
       );
       if (type === "markdown") return c.body(text);
-      if (type === "word") return c.body(wordFile(text));
+      if (type === "word") return c.body(wordFile(text, await drawnIn(text)));
       return c.body(
         await pdfFile(text, {
           title: `${page.name}, version ${String(number)}`,
+          drawn: await drawnIn(text),
           edge: `${id}, version ${String(number)}. Uncontrolled copy: the approved version is in arch-desk.`,
         }),
       );

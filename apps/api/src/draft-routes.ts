@@ -12,6 +12,7 @@ import {
 import { z } from "zod";
 import { readFiles } from "./design-routes.ts";
 import { DesignRefused, designs, sha256 } from "./designs.ts";
+import { drawnIn } from "./drawn.ts";
 import { drafts, type Returned, startedFrom } from "./drafts.ts";
 import { inputGate } from "./gate.ts";
 import { spend } from "./limits.ts";
@@ -324,7 +325,7 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
         `attachment; filename="${plain}"; filename*=UTF-8''${encodeURIComponent(file)}`,
       );
       c.header("Content-Type", word ? WORD_TYPE : "text/markdown; charset=utf-8");
-      return c.body(word ? wordFile(text) : text);
+      return c.body(word ? wordFile(text, await drawnIn(text)) : text);
     });
   }
 

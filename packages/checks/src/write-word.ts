@@ -143,7 +143,38 @@ function title(words: string): string {
   );
 }
 
-function body(markdown: string): { xml: string; numbered: number } {
+/** A diagram drawn from its Mermaid. The words stay under it, because they're what gets edited. */
+export interface DrawnDiagram {
+  png: Uint8Array;
+  width: number;
+  height: number;
+}
+/** Diagrams by their Mermaid, as it is in the document. */
+export type Drawn = ReadonlyMap<string, DrawnDiagram>;
+/** Word measures pictures in these: 635 to one of its own points for text. */
+const EMU = 635;
+/** The document's relationships that aren't pictures. */
+const LINKS = 7;
+
+function picture(drawn: DrawnDiagram, at: number): string {
+  // As wide as the words at most, and no more than about half a page high.
+  const scale = Math.min((WIDTH * EMU) / drawn.width, (7000 * EMU) / drawn.height, 9525);
+  return paragraph(
+    look.drawing(
+      `rId${String(LINKS + at)}`,
+      `Diagram ${String(at)}`,
+      at + 1,
+      drawn.width * scale,
+      drawn.height * scale,
+    ),
+  );
+}
+
+function body(
+  markdown: string,
+  drawn: Drawn,
+): { xml: string; numbered: number; pictures: Uint8Array[] } {
+  const pictures: Uint8Array[] = [];
   const out: string[] = [];
   const lines = markdown.split(/\r?\n/);
   let words: string[] = [];
@@ -158,9 +189,13 @@ function body(markdown: string): { xml: string; numbered: number } {
     const fence = /^\s{0,3}(```+|~~~+)/.exec(line)?.[1];
     if (fence) {
       flush();
+      const code: string[] = [];
       for (i++; i < lines.length && !lines[i]?.trim().startsWith(fence); i++) {
-        out.push(paragraph(run(lines[i] ?? ""), "Code"));
+        code.push(lines[i] ?? "");
       }
+      const made = drawn.get(code.join("\n"));
+      if (made) out.push(picture(made, pictures.push(made.png)));
+      out.push(...code.map((each) => paragraph(run(each), "Code")));
       continue;
     }
     const heading = /^\s{0,3}(#{1,6})\s+(\S.*)$/.exec(line);
@@ -201,7 +236,7 @@ function body(markdown: string): { xml: string; numbered: number } {
     }
   }
   flush();
-  return { xml: out.join(""), numbered };
+  return { xml: out.join(""), numbered, pictures };
 }
 
 const listOf = (id: number, format: string, text: string) =>
@@ -254,12 +289,14 @@ function about(markdown: string) {
   };
 }
 
+const mediaOf = (i: number) => `media/diagram${String(i + 1)}.png`;
+
 /** Markdown as the bytes of a .docx. The same words always give the same bytes. */
-export function wordFile(markdown: string): Uint8Array<ArrayBuffer> {
+export function wordFile(markdown: string, drawn: Drawn = new Map()): Uint8Array<ArrayBuffer> {
   const { heading, name, version, template } = about(markdown);
-  const { xml, numbered } = body(markdown);
+  const { xml, numbered, pictures } = body(markdown, drawn);
   const page = `<w:sectPr><w:headerReference w:type="first" r:id="rId5"/><w:headerReference w:type="default" r:id="rId6"/><w:footerReference w:type="first" r:id="rId7"/><w:footerReference w:type="default" r:id="rId7"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1700" w:right="${String(look.MARGIN)}" w:bottom="1300" w:left="${String(look.MARGIN)}" w:header="620" w:footer="560" w:gutter="0"/><w:titlePg/></w:sectPr>`;
-  const picture = relationships([office("image"), "media/logo.png"]);
+  const logo = relationships([office("image"), "media/logo.png"]);
   return zip([
     ["[Content_Types].xml", TYPES],
     [
@@ -283,11 +320,12 @@ export function wordFile(markdown: string): Uint8Array<ArrayBuffer> {
         [office("header"), "header1.xml"],
         [office("header"), "header2.xml"],
         [office("footer"), "footer1.xml"],
+        ...pictures.map((_, i): [string, string] => [office("image"), mediaOf(i)]),
       ),
     ],
     [
       "word/document.xml",
-      `${HEAD}<w:document ${W} xmlns:r="${OFFICE}"><w:body>${xml}${page}</w:body></w:document>`,
+      `${HEAD}<w:document ${W} xmlns:r="${OFFICE}" ${look.DRAWING}><w:body>${xml}${page}</w:body></w:document>`,
     ],
     ["word/styles.xml", look.STYLES],
     ["word/numbering.xml", numbering(numbered)],
@@ -298,11 +336,12 @@ export function wordFile(markdown: string): Uint8Array<ArrayBuffer> {
       relationships(...look.FONTS.map(({ path }): [string, string] => [office("font"), path])),
     ],
     ["word/header1.xml", look.header({ version })],
-    ["word/_rels/header1.xml.rels", picture],
+    ["word/_rels/header1.xml.rels", logo],
     ["word/header2.xml", look.header({ version, name })],
-    ["word/_rels/header2.xml.rels", picture],
+    ["word/_rels/header2.xml.rels", logo],
     ["word/footer1.xml", look.footer(template)],
     ["word/media/logo.png", look.logo()],
+    ...pictures.map((png, i): [string, Uint8Array] => [`word/${mediaOf(i)}`, png]),
     ...look.FONTS.map((font): [string, Uint8Array] => [`word/${font.path}`, look.fontBytes(font)]),
   ]);
 }

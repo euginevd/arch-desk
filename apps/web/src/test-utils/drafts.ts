@@ -25,6 +25,7 @@ export const aDraft = (over: Partial<Draft> = {}): Draft => ({
   resolve: [],
   people: [],
   rewrite: null,
+    returned: null,
   canRewrite: false,
   found: [],
   turns: [],
