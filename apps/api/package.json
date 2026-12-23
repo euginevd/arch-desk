@@ -10,6 +10,7 @@
     "./demo-data": "./src/demo-data.ts",
     "./design-runner": "./src/design-runner.ts",
     "./designs": "./src/designs.ts",
+    "./draft-help": "./src/draft-help.ts",
     "./crypto": "./src/crypto.ts",
     "./db": "./src/db.ts",
     "./desk": "./src/desk.ts",

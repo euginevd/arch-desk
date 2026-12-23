@@ -36,6 +36,9 @@ const EnvSchema = z
     DEMO: flag,
     // The worker answers with simple rules in code instead of a model. Here it's only shown.
     PRACTICE_ANSWERS: flag,
+    // With the one above on, a model still writes for the people who submit designs. Reviews don't
+    // use it. Here it's only shown: the worker has the key.
+    WRITING_HELP: flag,
     // For the automated checks only: adds made-up designs at every stage. Never on a database people use.
     SEED_DEMO: flag,
     // The company the demo is for: the name beside each person's.
@@ -215,6 +218,10 @@ function isHttps(origin: string) {
 }
 
 export type Config = z.infer<typeof EnvSchema>;
+
+/** Whether a model writes in a draft: always with one, and only when it's asked for without. */
+export const writesWithModel = (config: Config): boolean =>
+  !(config.DEMO && config.PRACTICE_ANSWERS) || config.WRITING_HELP;
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
   // An .env from before there was one app has a key for each side. The desk's becomes the one key.

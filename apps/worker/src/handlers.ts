@@ -4,7 +4,8 @@ import { DESK_QUESTION } from "@arch-desk/api/desk";
 import { deskAnswerer } from "@arch-desk/api/desk-runner";
 import { designReview } from "@arch-desk/api/design-runner";
 import { DRAFT_TURN } from "@arch-desk/api/drafts";
-import { draftWriter } from "@arch-desk/api/draft-writer";
+import { DRAFT_HELP, draftHelper } from "@arch-desk/api/draft-help";
+import { DESIGN_WRITER, draftWriter } from "@arch-desk/api/draft-writer";
 import { DRAFT_PICTURE } from "@arch-desk/api/draft-pictures";
 import { pictureReader } from "@arch-desk/api/picture-reader";
 import { DESIGN_REVIEW } from "@arch-desk/api/designs";
@@ -24,7 +25,9 @@ import { threatModelWriter } from "@arch-desk/api/threat-model-jobs";
 import { THREAT_MODEL } from "@arch-desk/api/threat-models";
 import { hasScore, type Score } from "@arch-desk/architecture";
 import {
+  type Agent,
   anthropicModel,
+  type LanguageModel,
   type ModelChoice,
   ModelRefused,
   MODELS,
@@ -35,6 +38,9 @@ import type { WorkerConfig } from "./config.ts";
 import { modelTest } from "./model-test.ts";
 import { practiceModel, practicePlanners } from "./practice.ts";
 
+const claude = (config: WorkerConfig, apiKey: string) => (id: string) =>
+  anthropicModel({ apiKey, workspaceId: config.ANTHROPIC_WORKSPACE_ID, model: id });
+
 /**
  * What this engine can run, by the kind of job. A new kind of review is one more line here. With
  * no model there's nothing it can run, so every job waits in the queue.
@@ -43,8 +49,7 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
   if (config.PRACTICE_ANSWERS) return practiceHandlers(config);
   if (!config.ANTHROPIC_API_KEY) return {};
   const apiKey = config.ANTHROPIC_API_KEY;
-  const anthropic = (id: string) =>
-    anthropicModel({ apiKey, workspaceId: config.ANTHROPIC_WORKSPACE_ID, model: id });
+  const anthropic = claude(config, apiKey);
   const modelsFor = (choice: ModelChoice, scores: readonly Score[]) =>
     modelsFrom({
       connect: { anthropic },
@@ -66,6 +71,7 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
     // the scores are the five AI reviewers'.
     [DESK_QUESTION]: deskAnswerer({ modelFor: modelsFor({}, []) }),
     [DRAFT_TURN]: draftWriter({ modelFor: modelsFor({}, []) }),
+    [DRAFT_HELP]: draftHelper({ modelFor: modelsFor({}, []) }),
     [DRAFT_PICTURE]: pictureReader({ modelFor: modelsFor({}, []) }),
     // The planners stay on the model in their own files too, until there are scores for them.
     [PORTFOLIO_PLAN]: portfolioPlan({
@@ -97,12 +103,21 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
   };
 }
 
+/** With WRITING_HELP, the design writer alone gets the real model. Everyone else stays on rules in code. */
+export function writerFor(config: WorkerConfig): (agent: Agent) => LanguageModel {
+  const { WRITING_HELP: helps, ANTHROPIC_API_KEY: apiKey } = config;
+  if (!helps || !apiKey) return practiceModel;
+  const real = modelsFrom({ connect: { anthropic: claude(config, apiKey) } });
+  return (agent) => (agent.name === DESIGN_WRITER ? real(agent) : practiceModel(agent));
+}
+
 /**
- * The demo with no model. Everything on a design's way to a signature is here. A go-live review and
+ * The demo with no model for its reviews. Everything on a design's way to a signature is here. A go-live review and
  * a model's test need the real thing, so those wait.
  */
 function practiceHandlers(config: WorkerConfig): JobHandlers {
   const modelsFor = () => practiceModel;
+  const writer = writerFor(config);
   return {
     [DESIGN_REVIEW]: designReview({
       modelsFor,
@@ -111,7 +126,8 @@ function practiceHandlers(config: WorkerConfig): JobHandlers {
     [FINDING_QUESTION]: questionAnswerer({ modelsFor }),
     [THREAT_MODEL]: threatModelWriter({ modelsFor }),
     [DESK_QUESTION]: deskAnswerer({ modelFor: practiceModel }),
-    [DRAFT_TURN]: draftWriter({ modelFor: practiceModel }),
+    [DRAFT_TURN]: draftWriter({ modelFor: writer }),
+    [DRAFT_HELP]: draftHelper({ modelFor: writer }),
     [DRAFT_PICTURE]: pictureReader({ modelFor: practiceModel }),
     [PORTFOLIO_PLAN]: portfolioPlan({ modelFor: practicePlanners() }),
   };

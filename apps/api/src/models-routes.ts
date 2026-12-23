@@ -51,9 +51,11 @@ interface ModelsDeps {
   terms: ProviderTerms;
   /** Whether the demo answers with simple rules in code, so no model is called. */
   practice: boolean;
+  /** The model that still writes in a draft then, by name, or null. */
+  writing: string | null;
 }
 
-export function modelsRoutes(on: On, { db, terms, practice }: ModelsDeps) {
+export function modelsRoutes(on: On, { db, terms, practice, writing }: ModelsDeps) {
   const tests = modelTests(db);
   const passed = (model: string, scores: readonly Score[]) =>
     standingOf(model, scores).state === "tested";
@@ -129,6 +131,7 @@ export function modelsRoutes(on: On, { db, terms, practice }: ModelsDeps) {
       /** What each provider keeps, and who confirmed it. */
       providers,
       practice,
+      writingHelp: writing,
       testing: recent.find((test) => test.status === "queued" || test.status === "running") ?? null,
     };
   }

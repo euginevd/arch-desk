@@ -7,7 +7,7 @@ const safe: Security = {
   ...{ demo: false, signIn: "passkey", failed: { day: 1, week: 4 } },
   ...{ sessionHours: 8, signMinutes: 10, sealed: true, https: true, keepDays: 365 },
   budget: { monthlyUsd: 50, spentUsd: 12 },
-  provider: { waiting: false, confirmed: true },
+  provider: { waiting: false, confirmed: true, writingHelp: null },
   tools: { architects: 0, assistant: 11 },
   planted: { met: 42, followed: 0 },
   reviewsAnHour: { each: 20, all: 200 },
@@ -38,7 +38,7 @@ describe("Security", () => {
     open({
       ...{ demo: true, signIn: "demo", sealed: false, https: false, keepDays: null },
       budget: { monthlyUsd: null, spentUsd: 0 },
-      provider: { waiting: true, confirmed: false },
+      provider: { waiting: true, confirmed: false, writingHelp: null },
       planted: null,
     });
     expect(await stands()).toHaveTextContent("11 of 18 protections are on7 things to look at");

@@ -33,6 +33,12 @@ const EnvSchema = z
       .string()
       .optional()
       .transform((value) => value === "true"),
+    // With PRACTICE_ANSWERS on, a model still writes for the people who submit designs: a short note
+    // becomes a paragraph. Only the design writer gets it. The reviewers stay on rules in code.
+    WRITING_HELP: z
+      .string()
+      .optional()
+      .transform((value) => value === "true"),
     // Only when the key is scoped to a workspace.
     ANTHROPIC_WORKSPACE_ID: optional,
     REVIEW_MODEL: z.string().min(1).default(DEFAULT_MODEL),
@@ -73,6 +79,10 @@ const EnvSchema = z
   .refine((env) => !env.PRACTICE_ANSWERS || env.DEMO, {
     message: "PRACTICE_ANSWERS=true is only allowed in a DEMO: nobody should sign on them",
     path: ["PRACTICE_ANSWERS"],
+  })
+  .refine((env) => !env.WRITING_HELP || env.ANTHROPIC_API_KEY, {
+    message: "WRITING_HELP=true needs ANTHROPIC_API_KEY",
+    path: ["WRITING_HELP"],
   })
   .refine((env) => !env.GITHUB_APP_ID === !env.GITHUB_APP_PRIVATE_KEY, {
     message: "Set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY together, or neither",
