@@ -73,8 +73,10 @@ export async function startDemo(
   if (!config.SEED_DEMO) return;
   await seedDemo(db, config.DEMO_COMPANY);
   if (await loadDemoWork(db, files)) log("demo-loaded");
+  const again = await loadDemoAml(db, files);
+  if (again) log("demo-aml-loaded");
   // By itself, so a demo that was loaded before there were threat models gets it too.
-  if (await loadDemoThreats(db)) log("demo-threats-loaded");
+  if (await loadDemoThreats(db, again)) log("demo-threats-loaded");
   if (await loadDemoGoLive(db, files)) log("demo-go-live-loaded");
   if (await loadDemoPortfolio(db)) log("demo-portfolio-loaded");
   if (await startWithArchitecture(db)) log("demo-architecture-only");
@@ -103,16 +105,17 @@ export async function startWithArchitecture(db: Db): Promise<boolean> {
 /**
  * Puts a finished threat model on the demo's AML alert agents, once. The design has to be the
  * demo's own, word for word, with the review made up here. One a person sent in is never touched,
- * and neither is one that already has a threat model. Answers whether it was added.
+ * and neither is one that already has a threat model. `again` is for a design that was only just
+ * loaded. Answers whether it was added.
  */
-export async function loadDemoThreats(db: Db): Promise<boolean> {
+export async function loadDemoThreats(db: Db, again = false): Promise<boolean> {
   return db.transaction(async (tx) => {
     await tx.query("SELECT 1 FROM organisations WHERE id = $1 FOR UPDATE", [ORG]);
     const before = await tx.query(
       "SELECT 1 FROM audit_log WHERE org_id = $1 AND action = 'demo.load-threats'",
       [ORG],
     );
-    if (before.rows.length) return false;
+    if (before.rows.length && !again) return false;
     const { name, text, threats } = made.AML_AGENTS;
     const { text: words } = intake([readDesignFile("Design.md", new TextEncoder().encode(text))]);
     const { rows } = await tx.query<{
@@ -185,6 +188,32 @@ export async function loadDemoWork(db: Db, files: FileStore): Promise<boolean> {
     await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.load-bank')", [ORG]);
     const name = (id: string) => known.find((each) => each.id === id)?.name ?? id;
     await load(tx, files, inUse, name);
+    return true;
+  });
+}
+
+/**
+ * Gives a demo loaded before the AML alert agents had a second version the whole story, once, as a
+ * new design. The one it has already stays as it is.
+ */
+export async function loadDemoAml(db: Db, files: FileStore): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx.query("SELECT 1 FROM organisations WHERE id = $1 FOR UPDATE", [ORG]);
+    const { text } = made.AML_AGENTS.first;
+    const { text: words } = intake([readDesignFile("Design.md", new TextEncoder().encode(text))]);
+    const { rows } = await tx.query<{ loaded: boolean; has: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM audit_log
+                       WHERE org_id = $1 AND action = 'demo.load-bank')
+                AND EXISTS (SELECT 1 FROM project_teams WHERE org_id = $1 AND id = $3) AS loaded,
+              EXISTS (SELECT 1 FROM audit_log WHERE org_id = $1 AND action = 'demo.load-aml')
+                OR EXISTS (SELECT 1 FROM designs d JOIN design_versions v ON v.design_id = d.id
+                            WHERE d.org_id = $1 AND v.sha256 = $2) AS has`,
+      [ORG, sha256(words), TEAM],
+    );
+    const inUse = rows[0]?.loaded && !rows[0].has ? await rulesInUse(tx) : null;
+    if (!inUse) return false;
+    await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.load-aml')", [ORG]);
+    await loadAml(tx, files, inUse);
     return true;
   });
 }
@@ -424,7 +453,12 @@ async function load(
     }),
   });
 
-  // Finished, and waiting for a named architect to sign.
+  await loadAml(tx, files, inUse);
+}
+
+/** The lead example: sent back once, then finished, and waiting for a named architect to sign. */
+async function loadAml(tx: Db, files: FileStore, inUse: InUse): Promise<void> {
+  const { store, submission, draft } = demoDesigns(tx, files, inUse);
   const { first: sent } = made.AML_AGENTS;
   const { id: amlId } = await store.submit(
     ORG,
