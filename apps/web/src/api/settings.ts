@@ -10,7 +10,6 @@ export const TeamSchema = z.object({
   note: z.string().nullable(),
   agents: z.array(z.object({ name: z.string(), does: z.string() })),
   /** Architecture Team can't be switched off. */
-  always: z.boolean(),
   on: z.boolean(),
 });
 export type Team = z.infer<typeof TeamSchema>;
@@ -117,6 +116,8 @@ export interface Access {
   teams: string[];
 }
 
+const CopyPromptSchema = z.object({ copyPrompt: z.boolean() });
+
 export function createSettings(call: Call) {
   const teams = z.array(TeamSchema);
   return {
@@ -141,6 +142,13 @@ export function createSettings(call: Call) {
     teams: async () => teams.parse(await call("/settings/teams")),
     switchTeam: async (id: string, on: boolean) =>
       teams.parse(await call(at("/settings/teams", id), { method: "PUT", json: { on } })),
+
+    /** Whether people can copy a template's prompt into another AI tool. */
+    copyPrompt: async () => CopyPromptSchema.parse(await call("/settings/templates")),
+    letCopyPrompt: async (copyPrompt: boolean) =>
+      CopyPromptSchema.parse(
+        await call("/settings/templates", { method: "PUT", json: { copyPrompt } }),
+      ),
 
     people: async () => PeopleSchema.parse(await call("/settings/people")),
     addPerson: async (person: Access & { name: string; email: string }) =>

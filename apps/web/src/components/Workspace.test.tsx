@@ -2,64 +2,59 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { CAN, type Role, ROLES } from "../../../api/src/roles";
+import { adminPlace, adminSections } from "../admin";
 import { MENU } from "../menu";
 import { fakeDecisions } from "../test-utils/decisions";
 import { at, go, openApp, someone } from "../test-utils/open";
 import { fakePasskeys } from "../test-utils/passkeys";
 
+const loading = () => new Promise<never>(() => undefined);
 const menu = () =>
   within(screen.getByRole("navigation", { name: "Main" }))
     .getAllByRole("link")
     .map((link) => link.textContent);
-const sections = () =>
-  within(screen.getByRole("navigation", { name: "Settings" }))
-    .getAllByRole("link")
-    .map((link) => link.textContent);
 
-// docs/experience.md 2 and 2.5. What each role's portal, menu and settings are, in full, and the
-// pages it can open that its menu leaves out.
+// docs/experience.md 2 and 2.5. What each role's portal and menu are, in full, and every page it can
+// open.
 interface Sees {
   portal: string;
   menu: string[];
   first: string;
-  offMenu: string[];
-  settings: string[];
+  opens: string[];
 }
 const SEES: Record<Role, Sees> = {
   project_team: {
     portal: "Requester portal",
     menu: ["Home", "Designs"],
     first: "requester",
-    offMenu: ["standards"],
-    settings: [],
+    opens: ["requester", "requests", "standards"],
   },
   named_architect: {
     portal: "Architect portal",
     menu: ["Today", "Designs", "Go-live"],
     first: "home",
-    offMenu: ["standards", "decisions"],
-    settings: [],
+    opens: ["home", "designs", "go-live", "standards", "decisions"],
   },
   rules_owner: {
     portal: "Admin portal",
-    menu: ["Standards"],
+    menu: ["Platform", "Governance"],
     first: "standards",
-    offMenu: [],
-    settings: [],
+    opens: ["standards", "connections"],
   },
   risk_audit: {
     portal: "Admin portal",
-    menu: ["Audit"],
+    menu: ["Governance"],
     first: "audit",
-    offMenu: ["decisions"],
-    settings: [],
+    opens: ["audit", "decisions"],
   },
   administrator: {
     portal: "Admin portal",
-    menu: ["Overview", "Agents", "Standards", "Security", "Audit"],
+    menu: ["Overview", "Platform", "AI operations", "Governance"],
     first: "overview",
-    offMenu: ["decisions"],
-    settings: ["Workspace", "Teams and agents", "People and roles", "AI model"],
+    opens: [
+      ...["overview", "agents", "standards", "templates", "connections", "security"],
+      ...["audit", "decisions"],
+    ],
   },
 };
 /** Someone with every role, as the demo's Casey is. */
@@ -72,7 +67,7 @@ const casey = () =>
   });
 
 describe("who sees what", () => {
-  it.each(ROLES)("gives %s only its own portal, menu and settings", async (role) => {
+  it.each(ROLES)("gives %s only its own portal and menu", (role) => {
     const sees = SEES[role];
     at(sees.first);
     openApp(someone(role));
@@ -85,26 +80,41 @@ describe("who sees what", () => {
       "href",
       `#/${sees.first}`,
     );
-    const gear = screen.queryByRole("link", { name: "Settings" });
-    if (!sees.settings.length) {
-      expect(gear).toBeNull();
-      go("settings");
-      expect(screen.getByRole("heading", { name: "There's no page here" })).toHaveFocus();
-      return;
-    }
-    expect(gear).toHaveAttribute("href", "#/settings");
+    if (role === "administrator") return;
     go("settings");
-    expect(sections()).toEqual(sees.settings);
-    expect(
-      await screen.findByRole("heading", { level: 2, name: sections()[0] ?? "" }),
-    ).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "There's no page here" })).toHaveFocus();
+  });
+
+  it("lists every page of the Admin portal's sections, and marks the one that's open", () => {
+    at("overview");
+    openApp(someone("administrator"), {
+      settings: { teams: loading, copyPrompt: loading },
+    });
+    const pages = (section: string) => {
+      const main = screen.getByRole("navigation", { name: "Main" });
+      go(within(main).getByRole("link", { name: section }).getAttribute("href")?.slice(2) ?? "");
+      const links = within(
+        screen.getByRole("navigation", { name: `${section} pages` }),
+      ).getAllByRole("link");
+      expect(links[0]).toHaveAttribute("aria-current", "page");
+      return links.map((link) => link.textContent);
+    };
+    expect(pages("Platform")).toEqual([
+      ...["Products", "People and roles", "Connections", "Workspace"],
+    ]);
+    expect(pages("AI operations")).toEqual([
+      ...["Agents", "AI model", "Accuracy", "Security", "Versions", "Cost"],
+    ]);
+    expect(pages("Governance")).toEqual([
+      ...["Standards", "Templates", "Decision log", "Audit log"],
+    ]);
   });
 
   it("adds up the roles of someone with more than one", () => {
     at("audit");
     const both = someone("rules_owner", { roles: ["rules_owner", "risk_audit"] });
     openApp({ ...both, can: [...both.can, ...someone("risk_audit").can] });
-    expect(menu()).toEqual(["Standards", "Audit"]);
+    expect(menu()).toEqual(["Platform", "Governance"]);
   });
 
   it("hides Go-live while Assurance Team is off", () => {
@@ -114,26 +124,18 @@ describe("who sees what", () => {
     expect(screen.getByRole("heading", { name: "There's no page here" })).toBeVisible();
   });
 
-  it("opens by its address only what the menu shows, and the few pages links reach", () => {
+  it("opens by its address only the pages a role has", () => {
     for (const role of ROLES) {
-      const { menu: shown, offMenu } = SEES[role];
-      const me = someone(role);
-      const opens = MENU.filter((page) => page.shows(me));
-      const labels = opens.filter((page) => !offMenu.includes(page.id)).map((page) => page.label);
-      expect(labels, role).toEqual(shown);
-      expect(
-        opens
-          .filter((page) => offMenu.includes(page.id))
-          .map((page) => page.id)
-          .sort(),
-      ).toEqual([...offMenu].sort());
+      const opens = MENU.filter((page) => page.shows(someone(role))).map((page) => page.id);
+      expect(opens.sort(), role).toEqual([...SEES[role].opens].sort());
     }
   });
 
   it("only asks about actions the server knows", async () => {
     const { sectionsFor } = await import("../pages/settings/sections");
     expect(sectionsFor(casey())).toHaveLength(4);
-    const everyTeam = { ...casey(), features: ["assurance-team", "portfolio-team"] };
+    const features = ["architecture-team", "assurance-team", "portfolio-team"];
+    const everyTeam = { ...casey(), features };
     expect(MENU.every((page) => page.shows(everyTeam))).toBe(true);
   });
 });
@@ -185,10 +187,10 @@ describe("the way in", () => {
 
 describe("what used to be in Settings", () => {
   it.each([
-    ["rules_owner", "settings/rules", "Standards"],
-    ["administrator", "settings/rules", "Standards"],
-    ["risk_audit", "settings/audit", "Audit"],
-    ["administrator", "settings/audit", "Audit"],
+    ["rules_owner", "settings/rules", "Connections"],
+    ["administrator", "settings/rules", "Connections"],
+    ["risk_audit", "settings/audit", "Audit log"],
+    ["administrator", "settings/audit", "Audit log"],
   ] as const)("opens for %s from the old address, %s", (role, old, title) => {
     at(old);
     openApp(someone(role));
@@ -242,20 +244,26 @@ describe("each page", () => {
       (page) => [page.id, role, page.label] as const,
     ),
   );
-  it.each(PAGES)(
-    "%s, for %s, has one title, and says where it is in the tab",
-    (id, role, label) => {
-      at(id);
-      openApp(someone(role), { decisions: fakeDecisions() });
-      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-      expect(document.title).toBe(`${label} · ${SEES[role].portal}`);
-      const link = within(screen.getByRole("navigation", { name: "Main" })).queryByRole("link", {
-        name: label,
-      });
-      if (SEES[role].menu.includes(label)) expect(link).toHaveAttribute("aria-current", "page");
-      else expect(link).toBeNull();
-    },
-  );
+  it.each(PAGES)("%s, for %s, has one title, and says where it is in the tab", (id, role, page) => {
+    const me = someone(role);
+    const place = adminPlace(adminSections(me), { page: id, path: [] });
+    const admin = SEES[role].portal === "Admin portal";
+    const label = (admin && place?.page.label) || page;
+    const top = admin ? (place?.section.label ?? "") : label;
+    at(id);
+    openApp(me, {
+      decisions: fakeDecisions(),
+      templates: { list: loading },
+      settings: { copyPrompt: loading },
+    });
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(document.title).toBe(`${label} · ${SEES[role].portal}`);
+    const link = within(screen.getByRole("navigation", { name: "Main" })).queryByRole("link", {
+      name: top,
+    });
+    if (SEES[role].menu.includes(top)) expect(link).toHaveAttribute("aria-current", "page");
+    else expect(link).toBeNull();
+  });
 });
 
 describe("the menu under your name", () => {

@@ -141,9 +141,9 @@ describe("Overview", () => {
       "Time upNot yetneeds a day of running",
       "People1with access",
     ]);
-    expect(within(stands()).getByRole("link", { name: "Open Standards" })).toHaveAttribute(
+    expect(within(stands()).getByRole("link", { name: "Open Connections" })).toHaveAttribute(
       "href",
-      "#/standards/connection",
+      "#/connections",
     );
     await more("2 more things to look at");
     const look = await rows("Needs a look");

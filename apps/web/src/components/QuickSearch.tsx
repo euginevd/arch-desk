@@ -52,7 +52,12 @@ export function hitsFor(
   return [
     ...pages
       .filter((page) => matches(page.label))
-      .map((page) => ({ id: page.id, label: page.label, hint: "Page", to: href(page.id) })),
+      .map((page) => ({
+        id: page.id,
+        label: page.label,
+        hint: "Page",
+        to: href(...page.id.split("/")),
+      })),
     ...named.map((design) => ({
       id: design.id,
       label: design.name,

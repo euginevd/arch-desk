@@ -23,7 +23,7 @@ export function someone(role: Role, over: Partial<Me> = {}): Me {
     logo: null,
     roles: [role],
     teams: role === "project_team" ? [{ id: "claims", name: "Claims" }] : [],
-    features: ["assurance-team"],
+    features: ["architecture-team", "assurance-team"],
     can: allowed([role]),
     workLogin: false,
     ...over,

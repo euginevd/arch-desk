@@ -43,7 +43,7 @@ function needsALook(
   ): Work => ({
     ...{
       key: `${id} ${title}`,
-      href: section === "rules" ? href("standards", "connection") : href("settings", section),
+      href: section === "rules" ? href("connections") : href("settings", section),
       id,
       title,
       sub,
@@ -233,8 +233,8 @@ function Standing({ next, facts }: { next: Work | undefined; facts: Facts }) {
           <ButtonLink variant={fine ? "secondary" : "primary"} href={next.href}>
             {next.badge.says === "Test"
               ? "Test a model"
-              : next.href.startsWith("#/standards")
-                ? "Open Standards"
+              : next.href.startsWith("#/connections")
+                ? "Open Connections"
                 : "Open AI model"}
             <ArrowRight size={16} strokeWidth={1.9} aria-hidden="true" />
           </ButtonLink>

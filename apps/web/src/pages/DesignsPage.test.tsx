@@ -52,7 +52,7 @@ describe("the board", () => {
   });
 
   it("has no testing column when that team is off", async () => {
-    open({ ...ALEX, features: [] }, [aDesign({ column: "testing" }), signed]);
+    open({ ...ALEX, features: ["architecture-team"] }, [aDesign({ column: "testing" }), signed]);
     await column("Signed 1");
     expect(screen.queryByRole("region", { name: /Testing/ })).toBeNull();
   });

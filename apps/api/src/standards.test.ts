@@ -187,8 +187,8 @@ describe("a rules repo connected from nothing", () => {
       removed: [{ id: "STD-951" }],
     });
     expect(await send()).toBe(1);
-    // An administrator can sync, and only a rules owner publishes.
-    expect((await call("p-jordan", "POST", "/rules/versions/2/publish")).status).toBe(403);
+    // A project team can't publish. A rules owner and an administrator can.
+    expect((await call("p-tom", "POST", "/rules/versions/2/publish")).status).toBe(403);
     expect((await call("p-mei", "POST", "/rules/versions/2/publish")).status).toBe(200);
     expect(await send()).toBe(2);
     const { rows } = await db.query<{ rules_version: number }>(

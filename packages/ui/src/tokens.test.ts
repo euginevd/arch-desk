@@ -84,7 +84,9 @@ describe("the design's own files", () => {
   });
 
   it("names only tokens that exist", () => {
-    const known = new Set([...css.matchAll(/--([\w-]+):/g)].map(([, name]) => name));
+    // The bars' heights are set beside the parts that use them.
+    const all = css + read("../styles/parts.css");
+    const known = new Set([...all.matchAll(/--([\w-]+):/g)].map(([, name]) => name));
     for (const file of [
       "../styles/tokens.css",
       "../styles/parts.css",

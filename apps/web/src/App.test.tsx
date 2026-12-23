@@ -123,7 +123,7 @@ describe("signing in", () => {
   it.each([
     ["requester", "Requester portal", /Try as Sam.*Solution architect/, "Designs"],
     ["home", "Architect portal", /Try as Alex.*Lead architect/, "Today"],
-    ["overview", "Admin portal", /Try as Jordan.*Platform administrator/, "Security"],
+    ["overview", "Admin portal", /Try as Jordan.*Platform administrator/, "AI operations"],
   ])("signs in with one click at #/%s, the %s", async (page, portal, button, item) => {
     const user = userEvent.setup();
     window.history.replaceState(null, "", `/#/${page}`);
@@ -223,7 +223,7 @@ describe("signing in", () => {
     render(<App />);
     await screen.findByRole("heading", { name: /Jordan$/ });
     session = null;
-    await userEvent.setup().click(screen.getByRole("link", { name: "Settings" }));
+    await userEvent.setup().click(screen.getByRole("link", { name: "Platform" }));
     window.location.hash = "#/settings/people";
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
   });

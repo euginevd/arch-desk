@@ -29,6 +29,8 @@ const EnvSchema = z
     // The whole install is a demo: anyone can sign in as a role, and everything in it is made up.
     // It turns on the two below. The server won't start if there's a real organisation too (demo.ts).
     DEMO: flag,
+    // The worker answers with simple rules in code instead of a model. Here it's only shown.
+    PRACTICE_ANSWERS: flag,
     // Adds the demo's organisation, people and designs if they aren't there. Alone, it's local only.
     SEED_DEMO: flag,
     // The company the demo is for: the name beside each person's.

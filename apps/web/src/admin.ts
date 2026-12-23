@@ -1,0 +1,80 @@
+import { Bot, Building2, LayoutDashboard, type LucideIcon, Scale } from "lucide-react";
+import type { Me } from "./api";
+import type { Route } from "./route";
+
+// The Admin portal's menu: Overview, then a section for each kind of admin, and the section's pages in
+// a bar under it. One Admin role opens all three for now.
+
+export interface AdminPage {
+  label: string;
+  /** Its address: the page, then what's after it. */
+  at: readonly [page: string, ...path: string[]];
+  /** The action that shows it. The server checks each request too. */
+  needs: string;
+}
+export interface AdminSection {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  pages: readonly AdminPage[];
+}
+
+const SECTIONS: readonly AdminSection[] = [
+  {
+    id: "overview",
+    label: "Overview",
+    icon: LayoutDashboard,
+    pages: [{ label: "Overview", at: ["overview"], needs: "workspace.manage" }],
+  },
+  {
+    id: "platform",
+    label: "Platform",
+    icon: Building2,
+    pages: [
+      { label: "Products", at: ["settings", "teams"], needs: "teams.manage" },
+      { label: "People and roles", at: ["settings", "people"], needs: "people.manage" },
+      { label: "Connections", at: ["connections"], needs: "rules.versions" },
+      { label: "Workspace", at: ["settings", "workspace"], needs: "workspace.manage" },
+    ],
+  },
+  {
+    id: "ai",
+    label: "AI operations",
+    icon: Bot,
+    pages: [
+      { label: "Agents", at: ["agents"], needs: "agents.read" },
+      { label: "AI model", at: ["settings", "model"], needs: "models.manage" },
+      { label: "Accuracy", at: ["agents", "scores"], needs: "agents.read" },
+      { label: "Security", at: ["security"], needs: "workspace.manage" },
+      { label: "Versions", at: ["agents", "versions"], needs: "agents.read" },
+      { label: "Cost", at: ["agents", "cost"], needs: "models.budget" },
+    ],
+  },
+  {
+    id: "governance",
+    label: "Governance",
+    icon: Scale,
+    pages: [
+      { label: "Standards", at: ["standards"], needs: "rules.versions" },
+      { label: "Templates", at: ["templates"], needs: "workspace.manage" },
+      { label: "Decision log", at: ["decisions"], needs: "decisions.read" },
+      { label: "Audit log", at: ["audit"], needs: "audit.read" },
+    ],
+  },
+];
+
+/** What this person can open, and only the sections with something in them. */
+export const adminSections = (me: Me): AdminSection[] =>
+  SECTIONS.map((section) => ({
+    ...section,
+    pages: section.pages.filter((page) => me.can.includes(page.needs)),
+  })).filter((section) => section.pages.length > 0);
+
+/** The section and page an address belongs to: the longest address that starts it. */
+export function adminPlace(sections: readonly AdminSection[], { page, path }: Route) {
+  const parts = [page, ...path];
+  return sections
+    .flatMap((section) => section.pages.map((each) => ({ section, page: each })))
+    .filter((each) => each.page.at.every((part, i) => parts[i] === part))
+    .sort((a, b) => b.page.at.length - a.page.at.length)[0];
+}

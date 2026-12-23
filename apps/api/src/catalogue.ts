@@ -1,10 +1,10 @@
 import type { Db } from "./db.ts";
 
-// The three teams, what each agent does, and the switches for the two add-ons. The wording is the
+// The three teams, what each agent does, and each one's switch. The wording is the
 // mock-up's.
 
 /** What an organisation can switch on. A row in org_features means it's on. */
-export const FEATURES = ["assurance-team", "portfolio-team"] as const;
+export const FEATURES = ["architecture-team", "assurance-team", "portfolio-team"] as const;
 export type Feature = (typeof FEATURES)[number];
 
 export const isFeature = (value: string): value is Feature =>
@@ -14,8 +14,8 @@ export interface Team {
   id: string;
   name: string;
   does: string;
-  /** Its switch. Architecture Team has none, because it's always on. */
-  feature: Feature | null;
+  /** Its switch. At least one of the three stays on. */
+  feature: Feature;
   /** What to know before switching it on. */
   note: string | null;
   agents: readonly { name: string; does: string }[];
@@ -25,8 +25,8 @@ export const TEAMS: readonly Team[] = [
   {
     id: "architecture-team",
     name: "Architecture Team",
-    does: "The core. Reviews every design.",
-    feature: null,
+    does: "Reviews every design before it's built.",
+    feature: "architecture-team",
     note: null,
     agents: [
       { name: "Chief architect", does: "Joins the four answers into one draft decision." },

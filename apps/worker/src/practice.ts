@@ -1,5 +1,6 @@
 import { isThereOnce, type SectionId } from "@arch-desk/checks";
 import { DESIGN_WRITER, FINDING_FIXER } from "@arch-desk/api/draft-writer";
+import { DESIGN_REWRITER, DESIGN_SORTER } from "@arch-desk/api/rewrite";
 import { AML_AGENTS } from "@arch-desk/api/demo-data";
 import type { Agent, LanguageModel } from "@arch-desk/engine";
 import {
@@ -55,7 +56,7 @@ const SIGNS: readonly Sign[] = [
     by: "security-architect",
     bad: /\b(as (they were )?typed|free text|as written by)\b/i,
     answered: /\b(treated|marked|handled) as data\b/i,
-    rule: /input is data|instruction/i,
+    rule: /input is data|instruction|prompt injection/i,
     finding: {
       title: "Words from outside could steer the agents",
       where: "Data",
@@ -91,7 +92,7 @@ const SIGNS: readonly Sign[] = [
   {
     by: "security-architect",
     bad: /\b(shared|one) (login|password|account)\b/i,
-    rule: /own login|own identity|one sign-in/i,
+    rule: /own login|own identity|sign-in|single sign/i,
     finding: {
       title: "People share one login",
       where: "Security",
@@ -179,7 +180,7 @@ const chief = (given: Given) =>
         const n = join.groups.length;
         const found =
           n === 0
-            ? "It found none of the few problems it looks for."
+            ? "It found none of the few problems it looks for, which isn't the same as finding nothing wrong."
             : `It found ${n === 1 ? "one problem" : `${String(n)} problems`}: ${join.groups
                 .map((each) => each.title.charAt(0).toLowerCase() + each.title.slice(1))
                 .join("; ")}.`;
@@ -199,6 +200,33 @@ function written(given: Given) {
     sections: now && first ? [{ id: first.id, text: now, from: now }] : [],
     ask: next ? `${next.heading}: ${next.guide}`.slice(0, 300) : null,
   };
+}
+
+/** Which section a piece goes in, by the words in its heading, or else in the piece itself. */
+const BELONGS: readonly [RegExp, SectionId][] = [
+  [/\bdiagram|architecture\b/i, "diagram"],
+  [/\b(data|records?|privacy|retention)\b/i, "data"],
+  [/\b(systems?|interfaces?|integrations?|services?)\b/i, "systems"],
+];
+
+function sorted(given: Given) {
+  const pieces = json(given, "pieces") as { piece: number; under: string | null; text: string }[];
+  const fits = (words: string) => BELONGS.find(([word]) => word.test(words))?.[1];
+  return {
+    places: pieces.map(({ piece, under, text }) => ({
+      ...{ first: piece, last: piece, why: null },
+      to: [fits(under ?? "") ?? (under ? undefined : fits(text)) ?? "summary"],
+    })),
+    details: { businessOwner: null, technicalOwner: null, goLive: null },
+  };
+}
+
+/** Puts a section's pieces together in the person's own words. */
+function rewritten(given: Given) {
+  const pieces = json(given, "pieces") as { text: string }[];
+  const sofar = given.part("sofar");
+  const texts = pieces.map((each) => each.text);
+  return { text: [...(sofar === "Nothing yet." ? [] : [sofar]), ...texts].join("\n\n"), left: [] };
 }
 
 /** Writes in what the person said: in place of words that are the problem, or after words that only
@@ -289,6 +317,10 @@ export function practiceModel(agent: Agent): LanguageModel {
       return playing(desk, PRACTICE, FREE);
     case DESIGN_WRITER:
       return answer(written);
+    case DESIGN_SORTER:
+      return answer(sorted);
+    case DESIGN_REWRITER:
+      return answer(rewritten);
     case FINDING_FIXER:
       return answer(fixed);
     case "chief-architect":
