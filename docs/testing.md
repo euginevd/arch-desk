@@ -13,7 +13,7 @@ What's called built is in the repo now. The rest is *proposed*, apart from what'
 | Code tests | Each part works and its limits hold | Every pull request | Built |
 | Full run | A review gets from start to signature, in the browser too | Every pull request | Built for go-live reviews |
 | Security tests | Planted instructions and the wrong role are both refused | Every pull request | Partly built |
-| Accuracy scores | Each agent finds the problems we know are there | Every major or minor agent version, and every new model | The set-up is built, with no scores recorded yet |
+| Accuracy scores | Each agent finds the problems we know are there | Every major or minor agent version, and every new model | Built. The first scores are recorded |
 | Human check | Architects agree with the draft on real work | Every major version | New |
 
 ## 2. Test designs
