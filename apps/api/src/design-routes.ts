@@ -337,8 +337,10 @@ export function designRoutes(on: On, deps: WorkDeps) {
         ...{ design: id, name: page.name, version: number },
         status: !signed
           ? decision?.status === "sent-back"
-            ? "Sent back, not approved"
-            : "In review, not approved"
+            ? "Changes requested, not approved"
+            : decision?.status === "rejected"
+              ? "Rejected, not approved"
+              : "In review, not approved"
           : `Approved${decision.says?.conditions.length ? " with conditions" : ""}${decision.status === "superseded" ? ", since replaced" : ""}`,
         approvedBy:
           signed && decision.decided

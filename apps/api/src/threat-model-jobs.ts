@@ -36,7 +36,7 @@ import { secret } from "./vault.ts";
 
 const COULD_NOT = "The security reviewer couldn't finish it. Ask again.";
 const STEP = "threat-model";
-const REVIEWED = ["drafted", "sent-back", "signed"];
+const REVIEWED = ["drafted", "sent-back", "signed", "rejected"];
 
 type Refused = { reason: DesignRefused["reason"]; message: string };
 

@@ -32,7 +32,21 @@ export interface ConditionView extends Condition {
   state: "late" | "soon" | "later" | "done";
   /** Below zero once it's late. */
   daysLeft: number;
+  /** Who answers for it being met. The record's own `owner` can be a role, such as "Project lead". */
+  accountable: { id: string; name: string } | null;
+  /** What's been said about it since, oldest first: evidence, or an architect asking for more. */
+  evidence: ConditionSaid[];
+  /** Who confirmed it, and what they saw. */
   done: { by: string; at: string; proof: string } | null;
+}
+
+export interface ConditionSaid {
+  kind: "evidence" | "more";
+  by: string;
+  at: string;
+  note: string;
+  /** Where the evidence is kept. */
+  reference: string | null;
 }
 
 /** Another design where the same rule was broken, and what was decided. */
@@ -82,8 +96,8 @@ export function differing(before: string, after: string): { before: string; afte
 export function followUp(db: Db) {
   const store = designs(db);
 
-  /** Late first, then by date. The ones that are done come last. */
-  async function conditions(orgId: string): Promise<ConditionView[]> {
+  /** Late first, then by date. The ones that are done come last. Every design's, or only one's. */
+  async function conditions(orgId: string, designId?: string): Promise<ConditionView[]> {
     const { rows } = await db.query<{
       id: string;
       issued: string;
@@ -97,8 +111,9 @@ export function followUp(db: Db) {
          JOIN designs d ON d.id = r.design_id
          JOIN project_teams t ON t.id = d.team_id
          JOIN people p ON p.id = r.decided_by
-        WHERE r.org_id = $1 AND r.kind = 'design' AND r.status = 'signed'`,
-      [orgId],
+        WHERE r.org_id = $1 AND r.kind = 'design' AND r.status = 'signed'
+          AND ($2::text IS NULL OR d.id = $2)`,
+      [orgId, designId ?? null],
     );
     const { rows: done } = await db.query<{
       decision_id: string;
@@ -111,13 +126,36 @@ export function followUp(db: Db) {
          FROM conditions_done c JOIN people p ON p.id = c.done_by WHERE c.org_id = $1`,
       [orgId],
     );
+    const { rows: owners } = await db.query<{
+      decision_id: string;
+      n: number;
+      id: string;
+      name: string;
+    }>(
+      `SELECT DISTINCT ON (o.decision_id, o.n) o.decision_id, o.n, p.id, p.name
+         FROM accountable_owners o JOIN people p ON p.id = o.person_id
+        WHERE o.org_id = $1 AND o.decision_id IS NOT NULL
+        ORDER BY o.decision_id, o.n, o.id DESC`,
+      [orgId],
+    );
+    const { rows: said } = await db.query<
+      Omit<ConditionSaid, "at"> & { decision_id: string; n: number; at: Date }
+    >(
+      `SELECT e.decision_id, e.n, e.kind, e.note, e.reference, e.at, p.name AS by
+         FROM condition_evidence e JOIN people p ON p.id = e.by_id
+        WHERE e.org_id = $1 ORDER BY e.id`,
+      [orgId],
+    );
     const now = Date.parse(today());
     const ORDER = { late: 0, soon: 1, later: 2, done: 3 };
     return rows
       .flatMap((row) =>
         (JSON.parse(row.issued) as { conditions: Condition[] }).conditions.map(
           ({ text, owner, dueOn }, i): ConditionView => {
-            const met = done.find((each) => each.decision_id === row.id && each.n === i + 1);
+            const here = (each: { decision_id: string; n: number }) =>
+              each.decision_id === row.id && each.n === i + 1;
+            const met = done.find(here);
+            const owns = owners.find(here);
             const daysLeft = Math.round((Date.parse(dueOn) - now) / DAY_MS);
             return {
               ...{ text, owner, dueOn, daysLeft, n: i + 1, decisionId: row.id },
@@ -130,6 +168,11 @@ export function followUp(db: Db) {
                   : daysLeft <= SOON_DAYS
                     ? "soon"
                     : "later",
+              accountable: owns ? { id: owns.id, name: owns.name } : null,
+              evidence: said.filter(here).map(({ kind, by, at, note, reference }) => ({
+                ...{ kind, by, note, reference },
+                at: new Date(at).toISOString(),
+              })),
               done: met
                 ? { by: met.by, at: new Date(met.done_at).toISOString(), proof: met.proof }
                 : null,
@@ -140,13 +183,28 @@ export function followUp(db: Db) {
       .sort((a, b) => ORDER[a.state] - ORDER[b.state] || a.dueOn.localeCompare(b.dueOn));
   }
 
-  /** Says a condition has been met, and what showed it. It's said once, and stays. */
+  /**
+   * Confirms a condition has been met, and says what showed it. It takes a named owner and evidence
+   * nobody has questioned. It's said once, and stays.
+   */
   async function meet(orgId: string, decision: string, n: number, proof: string, byId: string) {
     const found = (await conditions(orgId)).find(
       (each) => each.decisionId === decision && each.n === n,
     );
     if (!found) throw new DesignRefused("missing", "No such condition.");
+    if (!found.done) {
+      if (!found.accountable) {
+        throw new DesignRefused("wrong", "Name who's accountable for it before you confirm it.");
+      }
+      if (found.evidence.at(-1)?.kind !== "evidence") {
+        throw new DesignRefused(
+          "not-ready",
+          `${found.team} hasn't given any ${found.evidence.length ? "more " : ""}evidence yet.`,
+        );
+      }
+    }
     await db.transaction(async (tx) => {
+      await tx.query("SELECT 1 FROM decision_records WHERE id = $1 FOR UPDATE", [decision]);
       const { rows } = await tx.query(
         `INSERT INTO conditions_done (decision_id, n, org_id, proof, done_by)
          VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING n`,

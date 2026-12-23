@@ -1,8 +1,9 @@
-import { DESIGN_RESULT_LABEL, type DesignResult, type RecordStatus } from "@arch-desk/schemas";
+import type { DecisionRecord, DesignResult, RecordStatus } from "@arch-desk/schemas";
 import { partLabels } from "./design-pack.ts";
 import type { Db } from "./db.ts";
 import { type Origin, ORIGIN_OF_RECORD, type OriginRow, toOrigin } from "./origin.ts";
-import { type Decision, type DecisionFilter, designs } from "./designs.ts";
+import { type Decision, type DecisionFilter, designs, type ExceptionView } from "./designs.ts";
+import type { ConditionView } from "./follow-up.ts";
 import { threatModels } from "./threat-models.ts";
 
 // The register of decisions: what to filter it by, the trail behind one record, and the signed
@@ -24,11 +25,19 @@ export interface RegisterRow {
   origin: Origin | null;
 }
 
+/** Where a record is in its life. What was decided is its outcome, which is a column of its own. */
 const STATUS_LABEL: Record<RecordStatus, string> = {
-  draft: "Draft",
-  "sent-back": "Sent back",
+  draft: "Awaiting signature",
+  "sent-back": "Closed",
   signed: "Signed",
   superseded: "Superseded",
+  rejected: "Signed",
+};
+const OUTCOME: Record<DesignResult, string> = {
+  approve: "Approved",
+  "approve-with-conditions": "Approved with conditions",
+  "send-back": "Changes requested",
+  reject: "Rejected",
 };
 
 /**
@@ -45,36 +54,107 @@ const day = (at: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(new Date(at));
 
 const COLUMNS = [
-  "system",
-  "decision",
-  "result",
-  "signed by",
+  "record",
+  "design",
+  "design id",
+  "design version",
+  "business domain",
+  "outcome",
+  "record status",
+  "signatory",
   "signed on",
-  "team",
-  "rules version",
+  "rationale",
+  "conditions",
+  "exceptions",
+  "superseded by",
+  "standards version",
+  "AI team",
   "agents",
-  "status",
   "reviewed in",
   "note",
+  "record SHA-256",
+  "evidence pack SHA-256",
 ];
 
+/** What's been added beside the signed records since. */
+export interface Beside {
+  conditions: readonly ConditionView[];
+  exceptions: readonly ExceptionView[];
+  /** Each evidence pack's fingerprint, by the decision's id. */
+  packs: ReadonlyMap<string, string>;
+}
+
+/** One condition as it reads in a cell: what, who, by when, and what shows it was met. */
+function conditionLine(
+  { text, owner, dueOn }: DecisionRecord["conditions"][number],
+  i: number,
+  since: ConditionView | undefined,
+): string {
+  const who = since?.accountable ? `${since.accountable.name} (${owner})` : owner;
+  const evidence = (since?.evidence ?? []).flatMap((each) =>
+    each.kind === "evidence" ? [each.reference ?? each.note] : [],
+  );
+  return [
+    `${String(i + 1)}. ${text}`,
+    `Owner: ${who}. Due: ${dueOn}.`,
+    ...(evidence.length ? [`Evidence: ${evidence.join("; ")}.`] : []),
+    ...(since?.done
+      ? [`Met, confirmed by ${since.done.by} on ${day(since.done.at)}: ${since.done.proof}`]
+      : since
+        ? ["Outstanding."]
+        : []),
+  ].join(" ");
+}
+
+const exceptionLine = (each: ExceptionView): string =>
+  [
+    `${each.id} on ${each.rule}: ${each.reason}`,
+    `Approved by: ${each.acceptedBy.name}. Risk owner: ${each.riskOwner?.name ?? "not named"}. Until: ${each.endsOn}.`,
+    ...(each.closed
+      ? [`Closed by ${each.closed.by} on ${day(each.closed.at)}: ${each.closed.reason}`]
+      : []),
+  ].join(" ");
+
 /** The signed decisions as CSV. Anything without a signature is left out, whatever was asked. */
-export function decisionsCsv(decisions: readonly Decision[]): string {
-  const rows = decisions.flatMap(({ record, origin }) =>
+export function decisionsCsv(
+  decisions: readonly Decision[],
+  { conditions, exceptions, packs }: Beside,
+): string {
+  const rows = decisions.flatMap(({ record, origin, team, sha256 }) =>
     record.signature
       ? [
           [
+            record.id,
             record.designName,
-            "Design",
-            DESIGN_RESULT_LABEL[record.result],
+            record.designId,
+            String(record.versions.design),
+            team,
+            OUTCOME[record.result],
+            STATUS_LABEL[record.status],
             record.signature.by.name,
             day(record.signature.at),
-            REVIEWED_BY,
+            record.signature.reasons,
+            record.conditions
+              .map((each, i) =>
+                conditionLine(
+                  each,
+                  i,
+                  conditions.find((one) => one.decisionId === record.id && one.n === i + 1),
+                ),
+              )
+              .join("\n"),
+            exceptions
+              .filter((each) => each.decisionId === record.id)
+              .map(exceptionLine)
+              .join("\n"),
+            record.replacedBy ?? "",
             String(record.versions.rules.version ?? ""),
+            REVIEWED_BY,
             record.versions.agents.join(" "),
-            STATUS_LABEL[record.status],
             origin ? "A coding agent" : "arch-desk",
             origin?.rulesNote ?? "",
+            sha256 ?? "",
+            packs.get(record.id) ?? "",
           ],
         ]
       : [],
@@ -119,6 +199,7 @@ export function register(db: Db) {
           "sent-back": n("sent-back"),
           signed: n("signed"),
           superseded: n("superseded"),
+          rejected: n("rejected"),
         },
         systems: distinct(rows.map((row) => ({ id: row.design_id, name: row.design }))),
         teams: rows.length ? [{ id: "architecture", name: REVIEWED_BY }] : [],
@@ -181,7 +262,7 @@ export function register(db: Db) {
         store.decisions(orgId, {
           system: designId,
           // A version that was sent back is part of the trail. Someone else's open draft isn't.
-          statuses: statuses && ["sent-back", "signed", "superseded"],
+          statuses: statuses && ["sent-back", "signed", "superseded", "rejected"],
         }),
         store.auditOf(orgId, designId),
         store.pack(orgId, id),

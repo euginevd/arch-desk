@@ -87,7 +87,7 @@ export function deskTools({ db, seen, who, onStep }: DeskToolsOptions): Record<s
     const base = { decision: record.id, design, revision };
     const { result, conditions } = record;
     return [
-      ...(blocks.length === 0 && result !== "send-back"
+      ...(blocks.length === 0 && result !== "send-back" && result !== "reject"
         ? [seen.action({ ...base, kind: "sign", result, conditions })]
         : []),
       seen.action({ ...base, kind: "send-back" }),

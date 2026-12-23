@@ -134,6 +134,8 @@ function at(facts: PlaceFacts): Omit<Place, "days" | "answerIn" | "dueOn"> {
       };
     case "signed":
       return { column: "signed", who: turn("nobody", "Signed."), since, stuck: null };
+    case "rejected":
+      return { column: "signed", who: turn("nobody", "Rejected."), since, stuck: null };
     case "drafted":
       return { ...inReview, who: turn("named-architect", `With ${architect} for sign-off.`) };
     case "stopped":

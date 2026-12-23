@@ -19684,7 +19684,7 @@ var SignatureSchema = external_exports.strictObject({
   at: TimeSchema,
   reasons: Paragraph
 });
-var RECORD_STATUSES = ["draft", "sent-back", "signed", "superseded"];
+var RECORD_STATUSES = ["draft", "sent-back", "signed", "superseded", "rejected"];
 var RecordStatusSchema = external_exports.enum(RECORD_STATUSES);
 var RulesVersionSchema = external_exports.strictObject({
   source: Line,
@@ -19818,7 +19818,7 @@ var record2 = {
   replacedBy: external_exports.string().nullable()
 };
 function signedRules(r, c) {
-  const signed = r.status === "signed" || r.status === "superseded";
+  const signed = ["signed", "superseded", "rejected"].includes(r.status);
   const say = (path, message) => {
     c.addIssue({ code: "custom", path: [path], message });
   };
@@ -19828,14 +19828,20 @@ function signedRules(r, c) {
     say("replacedBy", "Name the record that replaced it");
   if (signed && r.openPoints.some((p) => p.kind === "gap"))
     say("openPoints", "A review with a gap can't be signed");
-  if (signed && r.result !== "no-go" && r.findings.some((f) => f.level === "high" && f.status === "open"))
+  if (signed && r.result !== "no-go" && r.result !== "reject" && r.findings.some((f) => f.level === "high" && f.status === "open"))
     say("findings", "A high finding is still open");
 }
-var DESIGN_RESULTS = ["approve", "approve-with-conditions", "send-back"];
+var DESIGN_RESULTS = [
+  "approve",
+  "approve-with-conditions",
+  "send-back",
+  "reject"
+];
 var DESIGN_RESULT_LABEL = {
   approve: "Approve",
   "approve-with-conditions": "Approve with conditions",
-  "send-back": "Send back"
+  "send-back": "Send back",
+  reject: "Reject"
 };
 var DecisionRecordSchema = external_exports.strictObject({
   ...record2,
@@ -19874,6 +19880,12 @@ var DecisionRecordSchema = external_exports.strictObject({
       code: "custom",
       path: ["result"],
       message: "A design that's sent back isn't signed"
+    });
+  if (r.status === "rejected" !== (r.result === "reject"))
+    c.addIssue({
+      code: "custom",
+      path: ["result"],
+      message: "Only a person rejects a design, and a rejected one says so"
     });
 });
 var GO_LIVE_RESULTS = ["go", "go-with-conditions", "no-go"];
@@ -20148,7 +20160,9 @@ var REVIEW_STATUSES = [
   /** The draft is with the named architect. */
   "drafted",
   "sent-back",
-  "signed"
+  "signed",
+  /** Signed as not to go ahead. */
+  "rejected"
 ];
 var ReviewRecordSchema = external_exports.strictObject({
   id: external_exports.string().min(1),

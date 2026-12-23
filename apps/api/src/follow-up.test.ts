@@ -1,4 +1,5 @@
 // What follows a decision: its conditions, how a gap was decided before, and what a version changed.
+import type { Candidate } from "./accountable.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "./db.ts";
 import { loadConfig } from "./config.ts";
@@ -29,23 +30,66 @@ afterEach(() => db.close());
 const conditions = async () => (await call<ConditionView[]>("p-alex", "GET", "/conditions")).body;
 
 describe("conditions", () => {
-  it("are followed until someone says what showed they were met, once", async () => {
+  it("close on the team's evidence and an architect's word, with a named owner", async () => {
     const [first, ...rest] = await conditions();
-    expect(first).toMatchObject({ design: { name: "Branch roster" }, state: "soon", daysLeft: 9 });
+    expect(first).toMatchObject({
+      ...{ design: { name: "Branch roster" }, state: "soon", accountable: null, evidence: [] },
+    });
     expect(rest.map((each) => each.state)).toEqual(["later", "later"]);
-    const at = `/decisions/${first?.decisionId ?? ""}/conditions/1/done`;
-    expect((await call("p-alex", "POST", at, { proof: " " })).status).toBe(400);
-    expect((await call("p-tom", "POST", at, { proof: "Done." })).status).toBe(403);
-    const proof = "The restore ran on Monday.";
-    expect((await call("p-alex", "POST", at, { proof })).status).toBe(204);
-    expect((await call("p-priya", "POST", at, { proof })).status).toBe(409);
+    // The nearest one is another team's, so Sam's own is the one to follow.
+    const theirs = rest.find((each) => each.design.name === "Card order tracker");
+    const [decision, n] = [theirs?.decisionId ?? "", theirs?.n ?? 0];
+    const at = `/decisions/${decision}/conditions/${String(n)}`;
+    const proof = "The order lookup refused another customer's number.";
+    const done = (body: object = { proof }) => call("p-alex", "POST", `${at}/done`, body);
+
+    expect((await done({ proof: " " })).status).toBe(400);
+    expect((await call("p-tom", "POST", `${at}/done`, { proof })).status).toBe(403);
+    // No owner, then no evidence.
+    expect((await done()).status).toBe(409);
+    const owners = (await call<Candidate[]>("p-alex", "GET", "/owners")).body;
+    expect(owners.find((each) => each.id === "p-tom")).toMatchObject({ name: "Sam Rivera" });
+    expect((await call("p-alex", "PUT", `${at}/owner`, { person: "p-nobody" })).status).toBe(404);
+    expect((await call("p-alex", "PUT", `${at}/owner`, { person: "p-tom" })).status).toBe(204);
+    expect((await done()).status).toBe(409);
+
+    const give = (person: string, note: string, path = at) =>
+      call(person, "POST", `${path}/evidence`, { note, reference: "CHG-1204" });
+    const other = `/decisions/${first?.decisionId ?? ""}/conditions/1`;
+    expect((await give("p-tom", "Done.", other)).status).toBe(404);
+    expect((await give("p-alex", "Done.")).status).toBe(403);
+    expect((await give("p-tom", "It's been tested.")).status).toBe(204);
+    const more = () => call("p-alex", "POST", `${at}/ask-more`, { note: "Which test?" });
+    expect((await more()).status).toBe(204);
+    expect((await more()).status).toBe(409);
+    expect((await done()).status).toBe(409);
+    expect((await give("p-tom", "The report is attached to the change.")).status).toBe(204);
+
+    const own = (
+      await call<ConditionView[]>("p-tom", "GET", `/designs/${theirs?.design.id ?? ""}/conditions`)
+    ).body;
+    expect(own.map((each) => each.evidence.map(({ kind, by }) => [kind, by]))).toEqual([
+      [
+        ["evidence", "Sam Rivera"],
+        ["more", "Alex Reid"],
+        ["evidence", "Sam Rivera"],
+      ],
+    ]);
+    expect((await done()).status).toBe(204);
+    expect((await done()).status).toBe(409);
+    expect((await give("p-tom", "Again.")).status).toBe(409);
     expect((await conditions()).at(-1)).toMatchObject({
-      design: { name: "Branch roster" },
-      state: "done",
+      ...{ state: "done", accountable: { name: "Sam Rivera" } },
       done: { by: "Alex Reid", proof },
     });
-    await expect(db.query("DELETE FROM conditions_done")).rejects.toThrow(/only ever added/);
-    const missing = at.replace("/1/", "/7/");
+    const csv = (await call("p-alex", "GET", "/decisions/export")).text;
+    expect(csv).toContain("Owner: Sam Rivera (Project lead).");
+    expect(csv).toContain("Evidence: CHG-1204; CHG-1204.");
+    expect(csv).toContain("confirmed by Alex Reid");
+    for (const table of ["conditions_done", "condition_evidence", "accountable_owners"]) {
+      await expect(db.query(`DELETE FROM ${table}`)).rejects.toThrow(/only ever added/);
+    }
+    const missing = `/decisions/${decision}/conditions/7/done`;
     expect((await call("p-alex", "POST", missing, { proof })).status).toBe(404);
   });
 });

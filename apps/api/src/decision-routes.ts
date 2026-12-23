@@ -10,10 +10,21 @@ import {
 import type { RecordStatus } from "@arch-desk/schemas";
 import { z } from "zod";
 import { type DecisionFilter, designs } from "./designs.ts";
+import { accountable } from "./accountable.ts";
 import { followUp } from "./follow-up.ts";
 import { inputGate } from "./gate.ts";
 import { decisionsCsv, register } from "./register.ts";
-import { check, decisionsSeen, fresh, json, param, SIGNED, stale, Words } from "./work.ts";
+import {
+  check,
+  decisionsSeen,
+  fresh,
+  json,
+  opensDesign,
+  param,
+  SIGNED,
+  stale,
+  Words,
+} from "./work.ts";
 import type { WorkDeps } from "./work-routes.ts";
 import type { On, WorkContext } from "./work.ts";
 
@@ -25,6 +36,7 @@ const AcceptSchema = z.strictObject({ reason: Words(4000), endsOn: z.iso.date() 
 const ExtendSchema = z.strictObject({ reason: Words(4000) });
 const DecideSchema = z.discriminatedUnion("result", [
   z.strictObject({ result: z.literal("send-back"), reasons: Words(4000), revision: Revision }),
+  z.strictObject({ result: z.literal("reject"), reasons: Words(4000), revision: Revision }),
   z.strictObject({
     result: z.enum(["approve", "approve-with-conditions"]),
     reasons: Words(4000),
@@ -39,6 +51,14 @@ const RecommendSchema = z.strictObject({
   revision: Revision,
 });
 const ProofSchema = z.strictObject({ proof: Words(1000) });
+const OwnerSchema = z.strictObject({ person: z.string().min(1).max(100) });
+const EvidenceSchema = z.strictObject({
+  note: Words(2000),
+  /** A link, or a ticket's number. */
+  reference: Words(500).optional(),
+});
+const MoreSchema = z.strictObject({ note: Words(1000) });
+const CloseSchema = z.strictObject({ reason: Words(2000) });
 const AskFixSchema = z.strictObject({ note: Words(1000).optional() });
 const EditSchema = z.strictObject({
   revision: z.number().int().positive(),
@@ -78,6 +98,7 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
   const store = designs(deps.db);
   const book = register(deps.db);
   const after = followUp(deps.db);
+  const owed = accountable(deps.db);
   const gate = inputGate(deps.db);
   const noDecision = (c: WorkContext) => c.json({ error: "No such decision." }, 404);
 
@@ -131,7 +152,15 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
     );
     c.header("Content-Type", "text/csv; charset=utf-8");
     c.header("Content-Disposition", 'attachment; filename="signed-decisions.csv"');
-    return c.body(decisionsCsv(found));
+    const [conditions, exceptions] = await Promise.all([
+      after.conditions(orgId),
+      store.exceptions(orgId),
+    ]);
+    const packs = await store.packPrints(
+      orgId,
+      found.map(({ record }) => record.id),
+    );
+    return c.body(decisionsCsv(found, { conditions, exceptions, packs }));
   });
 
   on("GET", "/decisions/:id", "decisions.read", async (c) => {
@@ -201,7 +230,11 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
       return c.json(await store.decision(orgId, id));
     }
     if (!fresh(c)) return stale(c);
-    return c.json(await store.sign(orgId, id, { ...body, byId, byName }));
+    const { result, reasons, revision } = body;
+    const conditions = body.result === "reject" ? [] : body.conditions;
+    return c.json(
+      await store.sign(orgId, id, { result, reasons, revision, conditions, byId, byName }),
+    );
   });
 
   on("GET", "/conditions", "conditions.read", async (c) =>
@@ -214,6 +247,47 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
     await after.meet(orgId, param(c, "id"), Number(param(c, "n")), proof, byId);
     return c.body(null, 204);
   });
+
+  // The project team sees its own design's conditions, and gives the evidence for them.
+  on("GET", "/designs/:id/conditions", "designs.read", async (c) => {
+    const worker = c.get("worker");
+    const id = param(c, "id");
+    if (!(await opensDesign(store, worker, id))) return c.json({ error: "No such design." }, 404);
+    return c.json(await after.conditions(worker.orgId, id));
+  });
+
+  on("POST", "/decisions/:id/conditions/:n/evidence", "conditions.evidence", async (c) => {
+    const worker = c.get("worker");
+    const id = param(c, "id");
+    const { note, reference = null } = check(EvidenceSchema, await json(c));
+    const decision = await store.decision(worker.orgId, id);
+    if (!decision || !(await opensDesign(store, worker, decision.record.designId))) {
+      return noDecision(c);
+    }
+    await gate.words(worker, "note", [note, reference ?? ""].join("\n"));
+    const n = Number(param(c, "n"));
+    await owed.addEvidence(worker.orgId, id, n, { note, reference, byId: worker.id });
+    return c.body(null, 204);
+  });
+
+  on("POST", "/decisions/:id/conditions/:n/ask-more", "conditions.close", async (c) => {
+    const { orgId, id: byId } = c.get("worker");
+    const { note } = check(MoreSchema, await json(c));
+    await owed.askForMore(orgId, param(c, "id"), Number(param(c, "n")), note, byId);
+    return c.body(null, 204);
+  });
+
+  on("PUT", "/decisions/:id/conditions/:n/owner", "conditions.close", async (c) => {
+    const { orgId, id: byId } = c.get("worker");
+    const { person } = check(OwnerSchema, await json(c));
+    await owed.ownCondition(orgId, param(c, "id"), Number(param(c, "n")), person, byId);
+    return c.body(null, 204);
+  });
+
+  // Who can be named as an owner: names and teams only, for whoever names them.
+  on("GET", "/owners", "conditions.close", async (c) =>
+    c.json(await owed.candidates(c.get("worker").orgId)),
+  );
 
   // What the review page shows beside a design: what changed, and how the same gaps were decided.
   on("GET", "/designs/:id/versions/:version/brief", "briefs.read", async (c) => {
@@ -230,6 +304,21 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
     const { orgId, id: byId } = c.get("worker");
     const { note } = check(AskFixSchema, (await json(c)) ?? {});
     await store.askForFix(orgId, param(c, "id"), { note: note ?? null, byId });
+    return c.body(null, 204);
+  });
+
+  on("PUT", "/exceptions/:id/owner", "exceptions.close", async (c) => {
+    const { orgId, id: byId } = c.get("worker");
+    const { person } = check(OwnerSchema, await json(c));
+    await owed.ownException(orgId, param(c, "id"), person, byId);
+    return c.body(null, 204);
+  });
+
+  on("POST", "/exceptions/:id/close", "exceptions.close", async (c) => {
+    const { orgId, id: byId } = c.get("worker");
+    if (!fresh(c)) return stale(c);
+    const { reason } = check(CloseSchema, await json(c));
+    await store.closeException(orgId, param(c, "id"), { reason, byId });
     return c.body(null, 204);
   });
 

@@ -238,7 +238,7 @@ export function feedback(db: Db) {
       const review = await store.review(orgId, reviewId);
       const at = review && (await store.version(orgId, review.designId, review.version));
       if (!review || !at) throw new DesignRefused("missing", "No such review.");
-      if (!["drafted", "sent-back", "signed"].includes(review.status)) {
+      if (!["drafted", "sent-back", "signed", "rejected"].includes(review.status)) {
         throw new DesignRefused("not-ready", "Wait for the draft, in case a reviewer finds it.");
       }
       if (miss.rule) {
