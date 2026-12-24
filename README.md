@@ -410,7 +410,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | [`packages/ui/`](packages/ui/) | Screen parts the apps share |
 | [`skills/`](skills/) | The same review, packaged for three coding agents |
 | [`evals/`](evals/) | What the agents are tested on: made-up designs with known problems, and the made-up rules they're judged against |
-| [`examples/`](examples/) | Designs from Reef's own solutions, and how their reviews went |
+| [`examples/`](examples/) | A logo and a design to try the demo with, and how Reef's own designs were reviewed |
 | [`deploy/container/`](deploy/container/) | Runs everything on one machine with Docker, in three containers: web, app and db |
 | [`scripts/`](scripts/) | Reviews from the command line, the full runs and the README counts |
 | [Docs map](docs/README.md) | Every page by type |

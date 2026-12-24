@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Reef Financial Group">
+  <rect width="512" height="512" rx="116" fill="#1F6FD6"/>
+  <g fill="none" stroke="#fff" stroke-width="32" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 356V250L206 178V112"/>
+    <path d="M256 250L306 178V112"/>
+    <path d="M256 340L150 262L104 190"/>
+    <path d="M150 262V146"/>
+    <path d="M256 340L362 262L408 190"/>
+    <path d="M362 262V146"/>
+  </g>
+  <path d="M88 408Q130 368 172 408T256 408T340 408T424 408" fill="none" stroke="#9CC8FF" stroke-width="32" stroke-linecap="round"/>
+</svg>
