@@ -57,8 +57,8 @@ export const RulesSetUpSchema = z.object({
     .string()
     .nullable()
     .transform((url) => (url?.startsWith("https://github.com/") ? url : null)),
-  /** A demo's own repo of standards, to fill in the first time. */
-  suggested: z.string().nullish(),
+  /** A public repo of standards to start with. Null when this server offers none. */
+  sample: z.string().nullish(),
 });
 export type RulesSetUp = z.infer<typeof RulesSetUpSchema>;
 

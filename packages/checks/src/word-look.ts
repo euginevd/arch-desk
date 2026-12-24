@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
-// How our Word files look: the app's colours, logo and fonts (packages/ui/styles/tokens.css). The
+// How our Word files look: the app's colours and fonts, with the
+// company's own logo (packages/ui/styles/tokens.css). The
 // fonts go inside each file, because few computers have them. A Word that won't load them uses
 // Georgia and Calibri.
 
@@ -29,9 +30,6 @@ export const ROW = 440;
 export const PLACE = 4200;
 
 const file = (name: string) => readFileSync(new URL(`../word/${name}`, import.meta.url));
-/** Read when a Word file is made and not before, because the skills use this package without them. */
-export const logo = (): Uint8Array => file("logo.png");
-
 /** The same fonts as they are, for a PDF. */
 export const plainFonts = () => ({
   headings: file("Newsreader-Regular.ttf"),
@@ -166,8 +164,19 @@ const field = (code: string, now: string) =>
   `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${code} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>${words(now)}<w:r><w:fldChar w:fldCharType="end"/></w:r>`;
 const RIGHT = `<w:pPr><w:pStyle w:val="PageEdge"/><w:tabs><w:tab w:val="right" w:pos="${String(WIDTH)}"/></w:tabs><w:textAlignment w:val="center"/></w:pPr>`;
 
-/** The logo, 24 points across. */
-const SIZE = 24 * 12700;
+/** Whose document it is. */
+export interface Brand {
+  name: string;
+  logo: { png: Uint8Array; width: number; height: number } | null;
+}
+
+/** How big a logo is at the top of a page, in points: 24 high, or less when it's a wide one. */
+export function logoSize({ width, height }: { width: number; height: number }) {
+  const by = Math.min(24 / height, 110 / width);
+  return { width: width * by, height: height * by };
+}
+/** The file's own units in a point. */
+const POINT = 12700;
 /** A picture in a line. `link` is its relationship, and its size is in the file's own units. */
 /** How a diagram we drew is named, so it isn't taken for one of theirs when the file comes back. */
 export const DRAWN_FROM_TEXT = "drawn from the text under it";
@@ -182,16 +191,31 @@ export function drawing(
   const [id, cx, cy] = [at, Math.round(wide), Math.round(high)].map(String);
   return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="${name}" descr="${name}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="${name}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${link}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
 }
-const LOGO_XML = drawing("rId1", "arch-desk", 1, SIZE, SIZE);
 export const DRAWING =
   'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
 
 /**
- * The top of a page: the logo, then the document's name and version. Both follow the document, so
+ * The top of a page: the company's logo and name, then the document's name and version. Both follow the document, so
  * changing them there changes them here.
  */
-export const header = ({ version, name = "" }: { version: string; name?: string }) =>
-  `${HEAD}<w:hdr ${W} ${R} ${DRAWING}><w:p>${RIGHT}${LOGO_XML}${words("  arch-desk", `<w:b/><w:color w:val="${INK}"/><w:sz w:val="20"/>`)}<w:r><w:tab/></w:r>${name && field('STYLEREF "Document name"', name)}${name && version && words("   |   ")}${version && words("Version ") + field('STYLEREF "Document version"', version)}</w:p></w:hdr>`;
+export const header = ({
+  version,
+  name = "",
+  company,
+  logo,
+}: {
+  version: string;
+  name?: string;
+  /** Escaped already, like the other two. */
+  company: string;
+  logo: Brand["logo"];
+}) => {
+  const size = logo && logoSize(logo);
+  const picture = size
+    ? drawing("rId1", "Company logo", 1, size.width * POINT, size.height * POINT)
+    : "";
+  return `${HEAD}<w:hdr ${W} ${R} ${DRAWING}><w:p>${RIGHT}${picture}${company && words(`${picture && "  "}${company}`, `<w:b/><w:color w:val="${INK}"/><w:sz w:val="20"/>`)}<w:r><w:tab/></w:r>${name && field('STYLEREF "Document name"', name)}${name && version && words("   |   ")}${version && words("Version ") + field('STYLEREF "Document version"', version)}</w:p></w:hdr>`;
+};
 
 export const footer = (template: string) =>
   `${HEAD}<w:ftr ${W}><w:p>${RIGHT}${template && words(template)}<w:r><w:tab/></w:r>${words("Page ")}${field("PAGE", "1")}${words(" of ")}${field("NUMPAGES", "1")}</w:p></w:ftr>`;

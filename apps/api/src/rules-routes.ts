@@ -59,7 +59,7 @@ export function rulesRoutes(
         versions: await store.versions(org(c)),
         inUse: (await store.inUse(org(c)))?.version.version ?? null,
         installUrl: deps.github?.installUrl ?? null,
-        suggested: deps.suggested ?? null,
+        sample: deps.sample ?? null,
       }),
     ),
   );

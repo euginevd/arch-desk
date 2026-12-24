@@ -514,6 +514,7 @@ function OneVersion(props: OneVersionProps) {
           key={message}
           api={api}
           page={page}
+          brand={{ name: me.workspace, logo: me.logo }}
           name={me.name}
           start={message === "send-back" ? "send-back" : undefined}
           onAccept={(each) => {

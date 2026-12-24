@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./picture": "./src/picture.ts"
+    "./picture": "./src/picture.ts",
+    "./picture-size": "./src/picture-size.ts"
   },
   "dependencies": {
     "@resvg/resvg-wasm": "2.6.2"

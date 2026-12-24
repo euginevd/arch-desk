@@ -48,7 +48,7 @@ export function workDeps(
       github,
       publicGitHub: publicGitHub({ apiUrl: config.GITHUB_API_URL }),
       webUrl: gitHubWeb(config.GITHUB_API_URL),
-      suggested: config.DEMO ? config.DEMO_RULES_REPO : undefined,
+      sample: config.SAMPLE_RULES_REPO,
     },
     goLive: {
       db,

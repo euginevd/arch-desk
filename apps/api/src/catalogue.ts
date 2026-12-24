@@ -40,17 +40,17 @@ export const TEAMS: readonly Team[] = [
   {
     id: "assurance-team",
     name: "Assurance Team",
-    does: "Assesses implementation evidence and readiness for go-live.",
+    does: "Checks what was built is ready to go live.",
     feature: "assurance-team",
     note: "The risk analyst is planned. Until it's built, every go-live decision says nobody checked the suppliers.",
     agents: [
       {
         name: "Lead analyst",
-        does: "Compares the build with the design, and drafts the go-live decision.",
+        does: "Compares the build with the design.",
       },
       {
         name: "Test analyst",
-        does: "Tests against the design's threats, and again after each fix.",
+        does: "Tests for the threats in the design.",
       },
       { name: "Remediation analyst", does: "Works out a fix for each confirmed finding." },
       { name: "Compliance analyst", does: "Matches each finding to the controls it affects." },

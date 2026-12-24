@@ -147,19 +147,11 @@ export function GovernancePage({ api, me }: PageProps) {
       {nothing ? (
         <div className="gov-verdict">
           <Badge>Nothing signed yet</Badge>
-          <p>
-            {me.setUp === false
-              ? "Conditions and exceptions show here once a decision is signed. First, publish your standards."
-              : "Conditions and exceptions show here once a named architect signs a decision."}
-          </p>
-          {me.setUp === false && me.can.includes("workspace.manage") ? (
-            <ButtonLink href={href("overview")}>Finish setup</ButtonLink>
-          ) : (
-            me.can.includes("people.manage") && (
-              <ButtonLink variant="secondary" href={href("settings", "people")}>
-                Check who can sign
-              </ButtonLink>
-            )
+          <p>Conditions and exceptions show here once a named architect signs a decision.</p>
+          {me.can.includes("people.manage") && (
+            <ButtonLink variant="secondary" href={href("settings", "people")}>
+              Check who can sign
+            </ButtonLink>
           )}
         </div>
       ) : (

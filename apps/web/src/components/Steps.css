@@ -1,15 +1,10 @@
-/* The first day: what to do before anyone can send a design in. */
-.set-up {
-  margin-bottom: 24px;
-}
-
-.set-up ol {
+.to-do {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.set-up ol > li {
+.to-do > li {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr);
   gap: 4px 14px;
@@ -17,11 +12,11 @@
   border-top: 1px solid var(--line-2);
 }
 
-.set-up ol > li:first-child {
+.to-do > li:first-child {
   border-top: 0;
 }
 
-.set-up-mark {
+.step-mark {
   display: grid;
   place-items: center;
   width: 28px;
@@ -32,44 +27,46 @@
   font-size: var(--text-small);
 }
 
-.set-up .done .set-up-mark {
+.to-do > .done > .step-mark {
   border-color: transparent;
   background: var(--acc-d);
   color: var(--bg);
 }
 
-.set-up .now .set-up-mark {
+.to-do > .now > .step-mark {
   border-color: var(--acc-d);
   color: var(--acc-d);
   font-weight: 600;
 }
 
-.set-up h3 {
+.to-do h2 {
   margin: 0;
   font-size: 1rem;
 }
 
-.set-up ol > li p {
+.to-do > li > div > p {
   margin: 2px 0 0;
   color: var(--ink-2);
 }
 
-.set-up li.later h3 {
+.to-do > .later h2 {
   color: var(--ink-2);
 }
 
-.set-up-do {
-  max-width: 560px;
+.step-do {
   margin-top: 14px;
 }
 
-/* Neither holds up the steps, so they sit under them. */
-.set-up-also {
-  display: grid;
-  gap: 8px;
-  margin: 4px 0 0;
-  padding: 18px 0 0;
-  border-top: 1px solid var(--line-2);
-  color: var(--ink-2);
-  list-style: none;
+/* On the overview the steps sit side by side, so the figures under them stay in view. */
+@media (min-width: 900px) {
+  .next-steps .to-do {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 32px;
+  }
+
+  .next-steps .to-do > li {
+    padding: 6px 0;
+    border-top: 0;
+  }
 }

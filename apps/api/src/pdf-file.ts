@@ -1,4 +1,4 @@
-import { type Drawn, logo, plainFonts } from "@arch-desk/checks";
+import { type Brand, type Drawn, logoSize, plainFonts } from "@arch-desk/checks";
 import type { Content, Run, TableCell } from "pdfmake";
 
 // Writes a design as a PDF that looks like its Word file. It draws only what's in the Markdown:
@@ -143,7 +143,12 @@ function content(markdown: string, drawn: Drawn): Content[] {
 /** Markdown as the bytes of a PDF. `edge` goes at the foot of every page, beside its number. */
 export async function pdfFile(
   markdown: string,
-  { title, edge, drawn = new Map() }: { title: string; edge: string; drawn?: Drawn },
+  {
+    title,
+    edge,
+    drawn = new Map(),
+    brand = { name: "", logo: null },
+  }: { title: string; edge: string; drawn?: Drawn; brand?: Brand },
 ): Promise<Uint8Array<ArrayBuffer>> {
   // Loaded when someone asks for a PDF, because it's large.
   const { default: pdfmake } = await import("pdfmake");
@@ -162,11 +167,15 @@ export async function pdfFile(
       header: {
         margin: [56, 30, 56, 0],
         columns: [
-          {
-            image: `data:image/png;base64,${Buffer.from(logo()).toString("base64")}`,
-            width: 22,
-          },
-          { text: "arch-desk", bold: true, margin: [8, 4, 0, 0], width: "auto" },
+          ...(brand.logo
+            ? [
+                {
+                  image: `data:image/png;base64,${Buffer.from(brand.logo.png).toString("base64")}`,
+                  width: logoSize(brand.logo).width,
+                },
+              ]
+            : []),
+          { text: brand.name, bold: true, margin: [brand.logo ? 8 : 0, 4, 0, 0], width: "auto" },
           { text: title, alignment: "right", color: INK_2, fontSize: 8.5, margin: [0, 5, 0, 0] },
         ],
       },

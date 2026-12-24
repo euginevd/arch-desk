@@ -6,8 +6,6 @@ import { useChange } from "../../use-loaded";
 interface ConnectFormProps {
   /** The repo connected now, or null the first time. */
   now: Connection | null;
-  /** What to fill in the first time, if there's a repo to suggest. */
-  suggested?: string | null | undefined;
   /** Where to install the GitHub App. Null when this server has none. */
   installUrl: string | null;
   onConnect: (repo: string, branch: string) => Promise<void>;
@@ -22,9 +20,9 @@ const Install = ({ url, children }: { url: string; children: string }) => (
 );
 
 /** Names the repo and its branch. The server checks it can read them before it saves. */
-export function ConnectForm({ now, suggested, installUrl, onConnect, onCancel }: ConnectFormProps) {
+export function ConnectForm({ now, installUrl, onConnect, onCancel }: ConnectFormProps) {
   const { busy, error, run } = useChange();
-  const [repo, setRepo] = useState(now?.repo ?? suggested ?? "");
+  const [repo, setRepo] = useState(now?.repo ?? "");
   const [branch, setBranch] = useState(now?.branch ?? "main");
   // Nearly every repo uses main, so the first time asks for a branch only when someone wants to.
   const [naming, setNaming] = useState(now !== null);
@@ -56,21 +54,14 @@ export function ConnectForm({ now, suggested, installUrl, onConnect, onCancel }:
         void connect();
       }}
     >
-      <Field
-        label="GitHub repo"
-        hint={
-          suggested && repo === suggested
-            ? "This demo's sample standards. You can use your own repo instead."
-            : "Its owner and name, or its address."
-        }
-      >
+      <Field label="GitHub repo" hint="Its owner and name, or its address.">
         <Input
           mono
           required
           autoCapitalize="none"
           autoComplete="off"
           spellCheck={false}
-          placeholder="your-company/architecture-rules"
+          placeholder="your-company/architecture-standards"
           value={repo}
           onChange={(event) => {
             setRepo(event.target.value);

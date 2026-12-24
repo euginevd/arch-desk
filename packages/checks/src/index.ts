@@ -15,7 +15,7 @@ export { checkFile } from "./file-safety.ts";
 export * from "./gate-score.ts";
 export * from "./place.ts";
 export * from "./copies.ts";
-export { logo, plainFonts } from "./word-look.ts";
+export { type Brand, logoSize, plainFonts } from "./word-look.ts";
 export * from "./changes.ts";
 export * from "./facts.ts";
 export * from "./search.ts";

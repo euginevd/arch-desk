@@ -310,13 +310,14 @@ const jobOf = (id: string, roles: readonly Role[], config: Config) =>
 
 /** What the web app knows about the person. `can` decides what it shows, and never what's allowed. */
 const me = (
-  { id, name, email, orgName, roles, teams, features, logo, workLogin }: Worker,
+  { id, name, email, orgName, roles, teams, features, logo, named, workLogin }: Worker,
   config: Config,
 ) => ({
   name,
   email,
   workspace: orgName,
   job: jobOf(id, roles, config),
+  named,
   logo: logo && `${WORK.prefix}/workspace/logo?v=${logo.slice(0, 12)}`,
   roles,
   teams,

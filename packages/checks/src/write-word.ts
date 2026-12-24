@@ -291,12 +291,21 @@ function about(markdown: string) {
 
 const mediaOf = (i: number) => `media/diagram${String(i + 1)}.png`;
 
-/** Markdown as the bytes of a .docx. The same words always give the same bytes. */
-export function wordFile(markdown: string, drawn: Drawn = new Map()): Uint8Array<ArrayBuffer> {
+/**
+ * Markdown as the bytes of a .docx, with the company's logo and name at the top of each page. The
+ * same words always give the same bytes.
+ */
+export function wordFile(
+  markdown: string,
+  drawn: Drawn = new Map(),
+  brand: look.Brand = { name: "", logo: null },
+): Uint8Array<ArrayBuffer> {
   const { heading, name, version, template } = about(markdown);
   const { xml, numbered, pictures } = body(markdown, drawn);
   const page = `<w:sectPr><w:headerReference w:type="first" r:id="rId5"/><w:headerReference w:type="default" r:id="rId6"/><w:footerReference w:type="first" r:id="rId7"/><w:footerReference w:type="default" r:id="rId7"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1700" w:right="${String(look.MARGIN)}" w:bottom="1300" w:left="${String(look.MARGIN)}" w:header="620" w:footer="560" w:gutter="0"/><w:titlePg/></w:sectPr>`;
-  const logo = relationships([office("image"), "media/logo.png"]);
+  const company = escape(brand.name);
+  const { logo } = brand;
+  const logoLink = logo ? relationships([office("image"), "media/logo.png"]) : relationships();
   return zip([
     ["[Content_Types].xml", TYPES],
     [
@@ -308,7 +317,7 @@ export function wordFile(markdown: string, drawn: Drawn = new Map()): Uint8Array
     ],
     [
       "docProps/core.xml",
-      `${HEAD}<cp:coreProperties xmlns:cp="${PACKAGE}/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${escape(heading)}</dc:title><dc:creator>arch-desk</dc:creator><dc:language>en-AU</dc:language></cp:coreProperties>`,
+      `${HEAD}<cp:coreProperties xmlns:cp="${PACKAGE}/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${escape(heading)}</dc:title><dc:creator>${company}</dc:creator><dc:language>en-AU</dc:language></cp:coreProperties>`,
     ],
     [
       "word/_rels/document.xml.rels",
@@ -335,12 +344,12 @@ export function wordFile(markdown: string, drawn: Drawn = new Map()): Uint8Array
       "word/_rels/fontTable.xml.rels",
       relationships(...look.FONTS.map(({ path }): [string, string] => [office("font"), path])),
     ],
-    ["word/header1.xml", look.header({ version })],
-    ["word/_rels/header1.xml.rels", logo],
-    ["word/header2.xml", look.header({ version, name })],
-    ["word/_rels/header2.xml.rels", logo],
+    ["word/header1.xml", look.header({ version, company, logo })],
+    ["word/_rels/header1.xml.rels", logoLink],
+    ["word/header2.xml", look.header({ version, name, company, logo })],
+    ["word/_rels/header2.xml.rels", logoLink],
     ["word/footer1.xml", look.footer(template)],
-    ["word/media/logo.png", look.logo()],
+    ...(logo ? [["word/media/logo.png", logo.png] as const] : []),
     ...pictures.map((png, i): [string, Uint8Array] => [`word/${mediaOf(i)}`, png]),
     ...look.FONTS.map((font): [string, Uint8Array] => [`word/${font.path}`, look.fontBytes(font)]),
   ]);

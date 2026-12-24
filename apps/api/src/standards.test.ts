@@ -111,7 +111,7 @@ describe("a rules repo connected from nothing", () => {
       versions: [],
       inUse: null,
       installUrl: "https://github.com/apps/arch-desk/installations/new",
-      suggested: null,
+      sample: null,
     });
     const empty = {
       ...{ repo: null, branch: null, repoLink: null, inUse: null, waiting: null },

@@ -15,6 +15,8 @@ export const MeSchema = z.object({
   workspace: z.string(),
   /** What they do here, in words. */
   job: z.string(),
+  /** An administrator has said what it's called. Until then the app shows its own name. */
+  named: z.boolean().optional(),
   /** Where its logo is, if it has one. */
   logo: z.string().nullable(),
   roles: z.array(z.string()),

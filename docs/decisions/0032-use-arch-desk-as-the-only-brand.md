@@ -1,6 +1,6 @@
 # 0032. Use arch-desk as the only brand
 
-**Status:** agreed, 23 December 2026
+**Status:** superseded by [0056](0056-put-the-companys-brand-first.md), 24 December 2026
 
 ## Decision
 

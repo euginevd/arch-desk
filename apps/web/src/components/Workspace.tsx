@@ -4,6 +4,7 @@ import { adminPlace, adminSections } from "../admin";
 import type { Api, Me } from "../api";
 import { barFor, firstPage, MENU, pageFor, PASSKEYS } from "../menu";
 import { NotReady } from "../pages/home/NotReady";
+import { SetUpPage } from "../pages/SetUpPage";
 import { href, type Route } from "../route";
 import { PORTAL_IDS, type PortalId, PORTALS, portalsOf } from "../portals";
 import { useNeeding } from "../use-needing";
@@ -44,9 +45,12 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   const [picked, setPicked] = useState<PortalId>(portals[0] ?? "architect");
   const portal = !page || page.portals.includes(picked) ? picked : (page.portals[0] ?? picked);
   if (portal !== picked) setPicked(portal);
-  // Nothing can be reviewed before the standards are published, so only the Admin portal opens. The
-  // server refuses new designs too. Their own passkeys stay in reach.
-  const closed = me.setUp === false && portal !== "admin";
+  // Nothing can be reviewed before the standards are published, so until then there's only setup, for
+  // whoever can do it. The server refuses new designs too. Their own passkeys stay in reach, and so
+  // do the standards for a rules owner, who can publish them.
+  const early = me.setUp === false;
+  const settingUp = early && portal === "admin" && me.can.includes("workspace.manage");
+  const closed = early && (portal !== "admin" || settingUp || !me.can.includes("rules.publish"));
   const waits = closed && page?.id !== PASSKEYS.id;
   const sections = portal === "admin" ? adminSections(me) : [];
   const place = page && portal === "admin" ? adminPlace(sections, route) : undefined;
@@ -84,7 +88,11 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   const { unread, look } = useUnread(api.messages.list, inbox);
   const needing = useNeeding(api.home.get, inbox, unread, [route.page, ...route.path].join("/"));
 
-  const title = waits ? "Being set up" : (place?.page.label ?? page?.label ?? "No page here");
+  const title = waits
+    ? settingUp
+      ? "Set up"
+      : "Being set up"
+    : (place?.page.label ?? page?.label ?? "No page here");
   useEffect(() => {
     document.title = `${title} · ${PORTALS[portal].name}`;
   }, [title, portal]);
@@ -93,6 +101,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
     <>
       <AppShell
         home={href(firstPage(portal, me))}
+        brand={early && !me.named ? undefined : { name: me.workspace, logo: me.logo }}
         flat={portal === "admin"}
         portal={
           portals.length > 1 ? (
@@ -114,7 +123,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
           )
         }
         nav={
-          portal === "admin"
+          portal === "admin" && !closed
             ? sections.map(({ id, label, icon, pages: [first] }) => ({
                 ...{ id, label, icon },
                 href: href(...(first?.at ?? [])),
@@ -130,14 +139,16 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
         }
         current={place?.section.id ?? route.page}
         pages={
-          place && {
-            label: place.section.label,
-            items: place.section.pages.map(({ label, at }) => ({
-              ...{ id: at.join("/"), label },
-              href: href(...at),
-            })),
-            current: place.page.at.join("/"),
-          }
+          place && !closed
+            ? {
+                label: place.section.label,
+                items: place.section.pages.map(({ label, at }) => ({
+                  ...{ id: at.join("/"), label },
+                  href: href(...at),
+                })),
+                current: place.page.at.join("/"),
+              }
+            : undefined
         }
         // Both of these have the chat on the page, and so does a draft, so a second way in isn't needed.
         assistant={
@@ -145,7 +156,9 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
         }
         user={<PersonMenu api={api.session} me={me} onSignedOut={onSignedOut} />}
       >
-        {waits ? (
+        {waits && settingUp ? (
+          <SetUpPage api={api} me={me} refresh={refresh} />
+        ) : waits ? (
           <NotReady api={api} me={me} portal={portal} refresh={refresh} onMe={onMe} />
         ) : page ? (
           // Someone else signing in starts every page afresh.

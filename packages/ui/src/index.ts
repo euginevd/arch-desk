@@ -10,7 +10,7 @@ export { Drawer } from "./Drawer";
 export { EmptyState } from "./EmptyState";
 export { ErrorBoundary } from "./ErrorBoundary";
 export { Field, Input, Select, Textarea } from "./Field";
-export { Logo, LogoTile } from "./Logo";
+export { type Brand, Logo, LogoTile } from "./Logo";
 export { Meter } from "./Meter";
 export { Footer } from "./Footer";
 export { ErrorNotice, Loading, Notice } from "./Notice";

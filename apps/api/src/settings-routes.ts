@@ -88,8 +88,11 @@ export function settingsRoutes(on: On, db: Db) {
         "SELECT name FROM organisations WHERE id = $1 FOR UPDATE",
         [org(c)],
       );
+      await tx.query(
+        "UPDATE organisations SET name = $2, named_at = coalesce(named_at, now()) WHERE id = $1",
+        [org(c), name],
+      );
       if (rows[0]?.name === name) return;
-      await tx.query("UPDATE organisations SET name = $2 WHERE id = $1", [org(c), name]);
       await audit(tx, c, "workspace.name", { from: rows[0]?.name, to: name });
     });
     return c.json({ name });

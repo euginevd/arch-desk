@@ -15,6 +15,8 @@ import type {
 // check the copy they hold is the one that was signed. It prints to PDF from any browser.
 
 export interface PackInput {
+  /** Whose decision it is. */
+  company: string;
   review: Review;
   /** The decision exactly as signed, and the design it rests on. */
   record: GoLiveDecision;
@@ -340,7 +342,7 @@ ${PACK_STYLE}</style>
 </head>
 <body>
 <main>
-<p class="eyebrow">arch-desk · Go-live evidence pack</p>
+<p class="eyebrow">${esc(input.company)} · Go-live evidence pack</p>
 <h1>${esc(system)}</h1>
 <p class="small">Record ${esc(record.id)}, review ${esc(review.id)}, signed ${esc(day(signoff.signedAt))}.</p>
 ${decision}

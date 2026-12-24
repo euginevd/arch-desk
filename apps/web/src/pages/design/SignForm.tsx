@@ -1,4 +1,5 @@
 import {
+  type Brand,
   Button,
   Dialog,
   ErrorNotice,
@@ -220,6 +221,8 @@ interface SignFormProps {
   start?: DesignResult | undefined;
   api: ReviewApi;
   page: ReviewedDesign;
+  /** Whose decision it is, at the top of the record. */
+  brand: Brand;
   /** The person's name, as it will be on the record. */
   name: string;
   /** Opens a finding, ready to accept it. */
@@ -241,6 +244,7 @@ export function SignForm(props: SignFormProps) {
 function Form({
   api,
   page,
+  brand,
   name,
   start: picked,
   onAccept,
@@ -560,7 +564,7 @@ function Form({
         </div>
         <aside className="sign-side">
           <Paper
-            {...{ page, name, result }}
+            {...{ page, brand, name, result }}
             id={decision.id}
             reasons={reasons.trim()}
             conditions={result === "approve-with-conditions" ? filled(words.conditions) : []}

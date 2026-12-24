@@ -82,7 +82,7 @@ describe("who sees what", () => {
     // One portal, so there's nothing to change to.
     expect(screen.queryByRole("button", { name: sees.portal })).toBeNull();
     expect(menu()).toEqual(sees.menu);
-    expect(screen.getByRole("link", { name: "arch-desk home" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Financial Group home" })).toHaveAttribute(
       "href",
       `#/${sees.first}`,
     );

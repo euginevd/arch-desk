@@ -6,12 +6,13 @@ import {
   templateText,
   wordFile,
 } from "@arch-desk/checks";
+import { brandOf } from "./brand.ts";
 import type { Db } from "./db.ts";
 import { param } from "./work.ts";
 import type { On, WorkContext } from "./work.ts";
 
-// The templates people start a document from, to download as Markdown or Word. Everyone in every
-// organisation gets the same ones, and none of them holds a rule.
+// The templates people start a document from, to download as Markdown or Word. Every organisation
+// gets the same words with its own name and logo on them, and none of them holds a rule.
 
 export const WORD_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
@@ -49,8 +50,10 @@ export function templateRoutes(on: On, db: Db) {
     const template = templateById(param(c, "id"));
     return template ? send(c, template, "md", templateText(template)) : missing(c);
   });
-  on("GET", "/templates/:id/word", "templates.read", (c) => {
+  on("GET", "/templates/:id/word", "templates.read", async (c) => {
     const template = templateById(param(c, "id"));
-    return template ? send(c, template, "docx", wordFile(templateText(template))) : missing(c);
+    if (!template) return missing(c);
+    const brand = await brandOf(db, c.get("worker").orgId);
+    return send(c, template, "docx", wordFile(templateText(template), undefined, brand));
   });
 }
