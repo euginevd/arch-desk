@@ -55,7 +55,7 @@ if (config.PAGES_DIR) {
     port: config.PAGES_PORT,
     hostname: "0.0.0.0",
   });
-  // Where the project page used to be, on a port of its own. It sends people to this one.
+  // Where the All portals page used to be, on a port of its own. It sends people to this one.
   const here = `${config.WEB_ORIGINS[0] ?? ""}/`;
   serve({ fetch: () => Response.redirect(here, 302), port: OLD_PAGE_PORT, hostname: "0.0.0.0" });
 }

@@ -3,11 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>arch-desk project</title>
+    <title>All portals · arch-desk</title>
     <meta name="description" content="AI reviews the design. You make the call." />
     <meta name="theme-color" content="#ffffff" />
     <!-- Where the portals are. The links below use it too, and apps/home/Dockerfile can change them all. -->
     <meta name="portals" content="/app/" />
+    <!-- The demo video. Once there is one, put its file beside this page, add it to both Dockerfiles and
+         name it here, such as "demo.mp4". Then the picture below is its thumbnail, with a play button.
+         Until then, the picture plays by itself. -->
+    <meta name="demo-video" content="" />
     <script src="old-links.js" integrity="sha384-/0EYPXHj64+u/eudS/70u5LicAJK00hFR4pvRYupzynx6DdDI6liUkim6oQ9iqB6"></script>
     <!-- ui/ is packages/ui: the logo, fonts, colours and parts the web app uses too. -->
     <link rel="icon" href="ui/logo.svg" type="image/svg+xml" />
@@ -18,8 +22,8 @@
     <link rel="stylesheet" href="ui/styles/tokens.css" />
     <link rel="stylesheet" href="ui/styles/base.css" />
     <link rel="stylesheet" href="ui/styles/parts.css" />
-    <link rel="stylesheet" href="styles.css" integrity="sha384-pkJuhBTVLwxEdJPfqFlWIBV7F+BjMrKgqhc7wd8mFKfVQq4/UHWWd4lT0FWr8Mmu" />
-    <script src="app.js" integrity="sha384-uOlRZmQzzEXu9oTLEcIKgPm/cmV4nhetlNkILo+2ZOmXY9dZt6IHSoP3dj2NSecL" defer></script>
+    <link rel="stylesheet" href="styles.css" integrity="sha384-RThmYExhE/OoADqfQgIMkuSTo/W1gKIvxGhaNrmWDLSGEBCS3cRVRCEmkChIheh/" />
+    <script src="app.js" integrity="sha384-ZvlV0qdSdWKOYDeFR8IVxOOqc9bA28vBFvhRTCDpp5jG1/siief3PgHUuIwMdvrN" defer></script>
   </head>
   <body>
     <svg width="0" height="0" class="sprite" aria-hidden="true">
@@ -44,7 +48,7 @@
       <header class="top wrap">
         <span class="home-brand">
           <img src="ui/logo.svg" alt="" width="38" height="38" />
-          <b>arch-desk</b>
+          <span><b>arch-desk</b><small>All portals</small></span>
         </span>
       </header>
 
@@ -124,6 +128,11 @@
               <text class="under" x="948" y="388">Lead architect decides</text>
             </svg>
           </div>
+
+          <button type="button" class="watch" id="watch" hidden>
+            <span class="watch-play"><svg aria-hidden="true"><use href="#i-play" /></svg></span>
+            <span>Watch the demo <small>3 minutes</small></span>
+          </button>
 
           <div class="player" id="player" hidden>
             <div class="pill">

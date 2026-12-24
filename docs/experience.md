@@ -23,11 +23,12 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 
 ## 1. Sign-in
 
-- **Three doors:** each portal has its own sign-in page, and the project page links to all three. A portal's sign-in page never opens another portal: someone who works elsewhere gets a link to their own. **All portals**, on each sign-in page and in the menu under a name, goes back to the project page.
+- **Three doors:** each portal has its own sign-in page, and the All portals page links to all three. A portal's sign-in page never opens another portal: someone who works elsewhere gets a link to their own. **All portals**, on each sign-in page and in the menu under a name, goes back to the All portals page.
 - **Real use:** people log in with a passkey or their work login. [Architecture 7](architecture.md#7-deployment) says how each deployment option signs them in.
 - **Same layout, own story:** the three pages share one layout, card and set of sizes. Each has its own moving picture: Sam's design on its way to a decision, Alex making one, and Jordan acting on a low score. A picture never shows a step as done before it is. With reduced motion set on the device, it stays on the last moment.
 - **AI and people:** in the pictures an AI reviewer is a dark tile called a reviewer, and a person is a light circle with their role. Only people are called architects.
-- **One-click sign-in:** with `DEMO` on, each sign-in page lets anyone in as one of the people it starts with, without a password. The button says the person's job and company, and it only opens the people the install starts with, in their own organisation. Admin, Security says when it's on. To be someone else, sign out, or open another portal from the project page.
+- **The demo video:** the middle of the All portals page has a place for one. Put the video's file name in the `demo-video` setting at the top of `apps/home/index.html`, and a picture and a play button take over from the animation. Until then the animation stays.
+- **One-click sign-in:** with `DEMO` on, each sign-in page lets anyone in as one of the people it starts with, without a password. The button says the person's job and company, and it only opens the people the install starts with, in their own organisation. Admin, Security says when it's on. To be someone else, sign out, or open another portal from the All portals page.
 
 | Portal | Its address | Who signs in |
 | --- | --- | --- |
@@ -50,7 +51,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 - **Off the menu:** Decisions for risk and audit. Links, search and the assistant open them. A reviewer and a requester have no Rules page: a link to a rule opens it in the Architecture library.
 - **Search:** finds a page or a design, and words inside a design, from every page of the Reviewer and Admin portals. A requester has a filter on Designs instead. Anyone can ask the assistant a question across the designs they may see, such as which ones hold data overseas.
 - **Admin's sections** each have a second bar with their pages ([2.5](#25-admin-sections)).
-- **The menu under a person's name** is the same in every portal: who they are, their job and company, then Architecture library and All portals, then Manage passkeys and Sign out. The arrow keys move through it and Escape closes it. **All portals** only goes to the project page. Opening another portal there still needs a sign-in as someone who works in it.
+- **The menu under a person's name** is the same in every portal: who they are, their job and company, then Architecture library and All portals, then Manage passkeys and Sign out. Signing out goes back to that portal's own sign-in page. The arrow keys move through it and Escape closes it. **All portals** only goes to the All portals page. Opening another portal there still needs a sign-in as someone who works in it.
 - **Architecture library** is in the menu under a person's name, and at the bottom of a standard's page. It lists every published principle, standard, pattern and template, in that order, each group folded, with a search. Nobody changes anything there.
 - **Portfolio** is on the reviewer's menu only while Portfolio Team is switched on ([2.11](#211-portfolio)).
 - **Reviews and Decisions** are on the menu only while Architecture Team is switched on. Links to a design or a past decision still open it. Home is shared by the three teams and shows only what belongs to the ones that are on.
@@ -241,7 +242,7 @@ The mock-up is the reference for building the web app. It's one HTML file, [mock
 
 The Doorway is a door as it's drawn on a floor plan: a white square room, with a teal door swinging open, on a dark ink tile. A design gets through only once someone signs.
 
-This is the exact drawing, for the menu bar, the browser tab and the project page:
+This is the exact drawing, for the menu bar, the browser tab and the All portals page:
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="arch-desk">

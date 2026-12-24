@@ -152,6 +152,13 @@ describe("a Word file we write", () => {
     expect(read.text).toContain("The bank's queue");
   });
 
+  it("still says a diagram is one, so it can be drawn", async () => {
+    const chart = "```mermaid\nflowchart LR\n  a[Claims] --> b[Store]\n```";
+    const text = withSections(DESIGN, { diagram: chart });
+    const read = await readAnyFile("SD.docx", wordFile(text));
+    expect(read.text).toMatch(/```mermaid\nflowchart LR\n/);
+  });
+
   it("has nothing filled in when it's a blank template, as Word or Markdown", async () => {
     const [solution] = TEMPLATES;
     const blank = templateText(solution);

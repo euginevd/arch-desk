@@ -92,6 +92,31 @@ function begin() {
   stop();
   show(LAST);
 }
-moves.addEventListener("change", begin);
-document.getElementById("player").hidden = false;
-begin();
+
+/** The demo video in place of the film. The signed decision, the film's last step, is its thumbnail. */
+function offer(video) {
+  const watch = document.getElementById("watch");
+  const film = document.querySelector(".film");
+  show(LAST);
+  story.classList.add("thumbnail");
+  watch.hidden = false;
+  const open = () => {
+    const player = document.createElement("video");
+    Object.assign(player, { src: video, controls: true, autoplay: true, playsInline: true });
+    player.setAttribute("aria-label", "The arch-desk demo");
+    film.replaceChildren(player);
+    film.removeEventListener("click", open);
+    watch.hidden = true;
+    player.focus();
+  };
+  watch.addEventListener("click", open);
+  film.addEventListener("click", open);
+}
+
+const video = document.querySelector('meta[name="demo-video"]').content;
+if (video) offer(video);
+else {
+  moves.addEventListener("change", begin);
+  document.getElementById("player").hidden = false;
+  begin();
+}

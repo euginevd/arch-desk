@@ -23,7 +23,7 @@ cp .env.example .env
 docker compose up --detach --wait
 ```
 
-The last line is the one that starts it. It downloads the images, makes the keys it needs, sets up the database and waits until everything is healthy. Then open the project page on <http://localhost:5173> and pick a portal, or go straight to one. No one needs a password:
+The last line is the one that starts it. It downloads the images, makes the keys it needs, sets up the database and waits until everything is healthy. Then open the All portals page on <http://localhost:5173> and pick a portal, or go straight to one. No one needs a password:
 
 | Portal | Open | Then press |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ Run these from the arch-desk folder.
 
 **`docker compose down --volumes` deletes everything:** the designs, the signed records, the keys, and the backups too unless you [moved them](backups.md#2-where-they-go).
 
-If port 5173 or 5172 is taken, change `WEB_PORT` or `HOME_PORT` in `.env`. Port 5172 is only the project page's old address, and it sends people to 5173.
+If port 5173 or 5172 is taken, change `WEB_PORT` or `HOME_PORT` in `.env`. Port 5172 is only the All portals page's old address, and it sends people to 5173.
 
 ## 5. Build it yourself
 
@@ -93,7 +93,7 @@ It's the same app, built from the source in front of you, and its logs stay in t
 
 | Container | What it does | Can reach |
 | --- | --- | --- |
-| web | The project page, the three portals and the server behind them, on port 5173 | The database, and GitHub |
+| web | The All portals page, the three portals and the server behind them, on port 5173 | The database, and GitHub |
 | app | The review engine | The database, the AI model, GitHub and approved test endpoints |
 | db | The database, and a backup every day, tested | Nothing |
 

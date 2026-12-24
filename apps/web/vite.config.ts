@@ -21,7 +21,7 @@ const sharedFiles: Plugin = {
 };
 
 export default defineConfig({
-  // The project page is at the top of the site (apps/home), and the portals are behind it.
+  // The All portals page is at the top of the site (apps/home), and the portals are behind it.
   base: "/app/",
   plugins: [react(), sharedFiles],
   // Served as source, so an edit to it reloads like the app's own code.

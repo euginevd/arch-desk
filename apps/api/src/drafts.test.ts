@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "./db.ts";
 import type { DesignPage } from "./design-view.ts";
 import { designs, sha256 } from "./designs.ts";
-import type { Asked, DraftView } from "./drafts.ts";
+import { type Asked, type DraftView, titleIn } from "./drafts.ts";
 import { fixSchema } from "./draft-writer.ts";
 import { engineStatus } from "./jobs.ts";
 import type { Rewrite } from "./rewrite.ts";
@@ -67,6 +67,16 @@ async function written(id: string): Promise<DraftView> {
   }
   throw new Error("Desk is still writing");
 }
+describe("titleIn", () => {
+  it("names a design from its own title, but not from what kind of document it is", () => {
+    expect(titleIn("# Travel claims agents\n\nWords.")).toBe("Travel claims agents");
+    expect(titleIn("# Solution design: Branch roster\n")).toBe("Branch roster");
+    for (const none of ["# Solution design\n", "# Summary\n", "# [Name]\n", "No title."]) {
+      expect(titleIn(none)).toBe("");
+    }
+  });
+});
+
 const state = (draft: DraftView, id: string) =>
   draft.sections.find((each) => each.id === id)?.state;
 

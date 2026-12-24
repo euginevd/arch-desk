@@ -252,7 +252,6 @@ function Notes({
         maxLength={4000}
         placeholder={says}
         value={text}
-        readOnly={shut}
         onChange={(event) => {
           setText(event.target.value);
         }}

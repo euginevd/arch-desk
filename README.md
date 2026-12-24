@@ -301,7 +301,7 @@ cp .env.example .env
 npm start
 ```
 
-Open the project page on http://localhost:5173 and pick a portal, or go straight to one. There's no password:
+Open the All portals page on http://localhost:5173 and pick a portal, or go straight to one. There's no password:
 
 - **Requester:** http://localhost:5173/app/#/requester, then **Continue as Sam**
 - **Architect:** http://localhost:5173/app/#/home, then **Continue as Alex**
@@ -402,7 +402,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | [`apps/api/`](apps/api/) | The server, and the pages it serves: sign-in, reviews and records, with the numbered database changes |
 | [`apps/worker/`](apps/worker/) | The review engine's own container. It takes reviews from the queue and runs them side by side |
 | [`apps/web/`](apps/web/) | The web app |
-| [`apps/home/`](apps/home/) | The project page |
+| [`apps/home/`](apps/home/) | The All portals page |
 | [`packages/engine/`](packages/engine/) | The core every team shares |
 | [`packages/schemas/`](packages/schemas/) and [`packages/checks/`](packages/checks/) | The format of every record, and the plain code checks |
 | [`teams/architecture/`](teams/architecture/) | The five AI reviewers, their skills, the review they run and their scores |

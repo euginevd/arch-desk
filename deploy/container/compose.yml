@@ -112,7 +112,7 @@ services:
     # Time to write everything down before it stops.
     stop_grace_period: 60s
 
-  # What people open: the project page, the three portals at /app/, and the server behind them. It
+  # What people open: the All portals page, the three portals at /app/, and the server behind them. It
   # brings the database up to date as it starts. When DEMO is on, a new one gets three people.
   web:
     <<: *locked
@@ -173,7 +173,7 @@ services:
     networks: [web, data]
     ports:
       - "127.0.0.1:${WEB_PORT:-5173}:8080"
-      # Where the project page used to be. It sends people to the one above.
+      # Where the All portals page used to be. It sends people to the one above.
       - "127.0.0.1:${HOME_PORT:-5172}:8081"
     depends_on:
       db: { condition: service_healthy }

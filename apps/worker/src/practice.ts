@@ -304,8 +304,28 @@ const lineOf = (row: Row) =>
     .filter((each): each is string => typeof each === "string")
     .join(": ");
 
-function deskSays(result: ToolResult): unknown {
-  const output = result.output as Row & { source?: string; rows?: Row[]; rules?: Row[] };
+/** Words that say nothing about what's asked. */
+const PLAIN =
+  /^(what|which|where|when|does|that|this|have|with|from|about|cover|apply|standard|rule|principle|pattern|design|here|need)s?$/;
+/** The ones named by a word in the question, best first. */
+function named(rows: readonly Row[], question: string): Row[] {
+  const words = (question.toLowerCase().match(/[a-z]{4,}/g) ?? [])
+    .filter((word) => !PLAIN.test(word))
+    .map((word) => word.replace(/s$/, ""));
+  return rows
+    .map((row) => {
+      const name = lineOf(row).toLowerCase();
+      return { row, fits: words.filter((word) => name.includes(word)).length };
+    })
+    .filter(({ fits }) => fits > 0)
+    .sort((a, b) => b.fits - a.fits)
+    .map(({ row }) => row);
+}
+
+function deskSays(result: ToolResult, question: string): unknown {
+  // The engine puts what a tool read beside a note that it's data.
+  const { data } = result.output as { data?: unknown };
+  const output = (data ?? {}) as Row & { source?: string; rows?: Row[]; rules?: Row[] };
   const none = { found: false, headline: "Nothing found", points: [], next: "", action: null };
   const { source } = output;
   if (!source) return none;
@@ -315,7 +335,29 @@ function deskSays(result: ToolResult): unknown {
       ? Object.values(each as Row).flatMap((list) => (Array.isArray(list) ? (list as Row[]) : []))
       : [],
   );
-  const rows = output.rows ?? output.rules ?? review?.findings?.rows ?? waiting;
+  const listed = output.rows ?? review?.findings?.rows ?? waiting;
+  // Asked about one finding, it says what the review said about that one.
+  const asked = /\bF-\d+\b/i.exec(question)?.[0].toUpperCase();
+  const finding = review?.findings?.rows.find((row) => row.id === asked);
+  if (finding) {
+    const own = typeof finding.source === "string" ? finding.source : source;
+    return {
+      ...{ found: true, next: "", action: null },
+      headline: "Built-in answer, with no AI model. Here's what the review says.",
+      points: [
+        `${String(finding.title)}.`,
+        `Why: ${String(finding.why)}`,
+        `What to do: ${String(finding.fix)}`,
+        `The standard: ${String(finding.ruleName ?? finding.rule)}.`,
+      ].map((text) => ({ text: text.slice(0, 500), source: own })),
+    };
+  }
+  // There are too many standards to show, so only the ones the question names.
+  const rows = output.rules
+    ? named(output.rules, question)
+    : /\blatest\b/i.test(question)
+      ? listed.slice(0, 1)
+      : listed;
   const lines = [...(typeof output.now === "string" ? [output] : []), ...rows]
     .map((row) => ({
       text: lineOf(row).slice(0, 500),
@@ -335,7 +377,7 @@ const submit = (answer: unknown): ToolCall[] => [{ tool: "submit", input: { answ
 const desk: Play = (given, results) => {
   const last = results.at(-1);
   if (!last) return [lookUp(given.part("question"))];
-  return submit(deskSays(last));
+  return submit(deskSays(last, given.part("question")));
 };
 
 const FREE = { input: 0, output: 0 };

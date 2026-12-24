@@ -6,7 +6,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { WORK } from "./audiences.ts";
 
-// What people reach: the project page at the top, the portals at /app/, and the routes behind them.
+// What people reach: the All portals page at the top, the portals at /app/, and the routes behind them.
 // It has a port of its own. The server's health and its metrics are on another, which only the
 // organisation's own machines can reach.
 
@@ -63,7 +63,7 @@ export function pages(
   app.get("*", async (c, next) => {
     const asked = c.req.path.endsWith("/") ? `${c.req.path}index.html` : c.req.path;
     // Every portal page's address is after the #, so there's one file to serve. Outside the portals,
-    // any other address goes to the project page.
+    // any other address goes to the All portals page.
     const file = tags.has(asked)
       ? asked
       : c.req.path.startsWith("/app/")

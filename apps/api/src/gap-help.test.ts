@@ -38,6 +38,10 @@ describe("suggesting an answer with no model", () => {
   it("says nothing when the documents don't", () => {
     expect(suggested("cost", DESIGN, [])).toBeNull();
     expect(suggested("summary", DESIGN, [])).toBeNull();
+    // An amount is only a cost when the sentence says it's one.
+    const said = (text: string) => suggested("cost", `# Claims\n\n## Summary\n\n${text}\n`, []);
+    expect(said("The approval limit for each claim is A$1,000.")).toBeNull();
+    expect(said("It takes about $90,000 a year to run.")).not.toBeNull();
   });
 });
 

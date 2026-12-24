@@ -1,4 +1,4 @@
-# web: the project page, the portals and the server behind them. Reviews run in the app container.
+# web: the All portals page, the portals and the server behind them. Reviews run in the app container.
 # Build from the repo root:
 #   docker build -f deploy/container/web/Dockerfile .
 # Node runs the TypeScript source as it is, so there's no build step.
@@ -35,7 +35,7 @@ RUN npm ci --include-workspace-root -w apps/web -w packages/diagrams -w packages
 COPY packages/diagrams packages/diagrams
 COPY packages/ui packages/ui
 COPY apps/web apps/web
-# The project page's address, when it's hosted by itself. Empty: it's in here, at the top.
+# The All portals page's address, when it's hosted by itself. Empty: it's in here, at the top.
 ARG VITE_PROJECT_URL=
 ENV VITE_PROJECT_URL=$VITE_PROJECT_URL
 RUN npm run build -w apps/web
@@ -54,7 +54,7 @@ COPY teams/architecture teams/architecture
 COPY teams/assurance teams/assurance
 COPY teams/portfolio teams/portfolio
 COPY apps/api apps/api
-# The project page, and the logo, fonts and styles it shares with the portals.
+# The All portals page, and the logo, fonts and styles it shares with the portals.
 COPY apps/home/index.html apps/home/styles.css apps/home/app.js apps/home/old-links.js /pages/
 COPY packages/ui/logo.svg /pages/ui/
 COPY packages/ui/fonts /pages/ui/fonts

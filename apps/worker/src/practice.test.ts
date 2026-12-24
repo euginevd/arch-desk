@@ -130,6 +130,11 @@ it("takes the AML design from the team to a signature and back", async () => {
     question: "Which designs are here?",
   });
   expect(asked.status).toBeLessThan(300);
+  // It answers from what it looked up.
+  await vi.waitFor(async () => {
+    const { text } = await call("p-alex", "GET", `/desk/conversations/${asked.body.id}`);
+    expect(text).toContain("AML alerts, second try: ");
+  }, 15_000);
   await vi.waitFor(async () => {
     const { rows } = await db.query<{ kind: string; status: string; error: string | null }>(
       "SELECT kind, status, error FROM jobs WHERE status <> 'stopped' ORDER BY kind",

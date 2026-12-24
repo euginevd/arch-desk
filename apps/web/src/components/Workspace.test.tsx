@@ -154,7 +154,7 @@ describe("who sees what", () => {
 });
 
 describe("the way in", () => {
-  // Anyone may open the project page's link to another portal, or an old bookmark of Home.
+  // Anyone may open the All portals page's link to another portal, or an old bookmark of Home.
   it.each(
     ROLES.flatMap((role) =>
       ["home", "requester", "overview"]
@@ -365,6 +365,8 @@ describe("the menu under your name", () => {
     await user.click(within(box).getByRole("button", { name: "Sign out" }));
     expect(signOut).toHaveBeenCalled();
     expect(onSignedOut).toHaveBeenCalled();
+    // The sign-in page is the one for the portal they were in.
+    expect(window.location.hash).toBe("#/requester");
   });
 
   it("opens your passkeys, adds one, and never removes the last", async () => {

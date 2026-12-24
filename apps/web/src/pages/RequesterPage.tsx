@@ -119,8 +119,8 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
         />
         <Ideas
           ideas={[
-            "Do I need a privacy impact assessment?",
-            latest ? "Where's my latest design up to?" : "What happens after I submit?",
+            "Which standards cover customer data?",
+            latest ? "Where's my latest design up to?" : "Which standards apply to AI agents?",
             "What's our standard for cloud hosting?",
           ]}
           onAsk={onAsk}

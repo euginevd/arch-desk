@@ -1,4 +1,4 @@
-/* The project page: what it is, one design's way through as a film, and
+/* The All portals page: what it is, one design's way through as a film, and
    the three ways in. White papers on the
    app's own background, with teal as an accent only. Colours are packages/ui's tokens, never raw
    values. index.html pins this file by its hash. */
@@ -50,7 +50,18 @@ svg use {
   gap: 11px;
 }
 
+.home-brand span {
+  display: grid;
+}
+
+.home-brand small {
+  line-height: 1.2;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
 .home-brand b {
+  line-height: 1.2;
   font-size: 21px;
   letter-spacing: -0.6px;
 }
@@ -507,6 +518,61 @@ h1 em {
   from {
     transform: scaleX(0);
   }
+}
+
+/* The demo video's thumbnail: the finished picture, and one button to play it. */
+.thumbnail .film {
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.film video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1120 / 440;
+  background: var(--ink);
+}
+
+.watch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px auto 0;
+  padding: 6px 22px 6px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.watch[hidden] {
+  display: none;
+}
+
+.watch small {
+  margin-left: 6px;
+  color: var(--acc-light);
+  font-size: 14px;
+}
+
+.watch-play {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--acc-d);
+}
+
+.watch:hover .watch-play {
+  background: var(--acc);
+}
+
+.watch svg {
+  width: 20px;
+  height: 20px;
 }
 
 /* The ways in: one quiet row. */

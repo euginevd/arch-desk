@@ -564,6 +564,25 @@ it("keeps what they're typing when a teammate changes the same section", async (
   });
 });
 
+it("goes on when they skip straight after answering, and still saves the answer", async () => {
+  const cost = { ...hosting(), id: "cost", heading: "Cost" };
+  const start = aDraft({ files: ["SD triage.md"], sections: [hosting(), cost] });
+  const write = vi.fn<DraftsApi["write"]>(() =>
+    Promise.resolve({
+      ...start,
+      sections: [{ ...hosting(), text: "- **Where it runs:** Our cloud", state: "to-check" }, cost],
+    }),
+  );
+  const user = open(start, { write });
+  await user.click(await screen.findByRole("button", { name: "Our cloud" }));
+  await user.click(screen.getByRole("button", { name: "Skip to the next one" }));
+  await waitFor(() => {
+    expect(write).toHaveBeenCalledOnce();
+  });
+  await new Promise((done) => setTimeout(done, 50));
+  expect(screen.getByRole("heading", { level: 2, name: /^Cost/ })).toBeInTheDocument();
+});
+
 it("doesn't save an answer again after Next, which would ask to check it", async () => {
   // A slow save, so the timer for saving as they go would run out while it's on its way.
   const write = vi.fn<DraftsApi["write"]>(() => new Promise(() => undefined));

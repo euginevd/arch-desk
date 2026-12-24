@@ -156,7 +156,17 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
         assistant={
           !closed && !["requester", "home"].includes(route.page) && <AskDeskButton desk={desk} />
         }
-        user={<PersonMenu api={api.session} me={me} onSignedOut={onSignedOut} />}
+        user={
+          <PersonMenu
+            api={api.session}
+            me={me}
+            onSignedOut={() => {
+              // Back to this portal's own sign-in page, whatever page they were on.
+              window.location.replace(href(PORTALS[portal].page));
+              onSignedOut();
+            }}
+          />
+        }
       >
         {waits && settingUp ? (
           <SetUpPage api={api} me={me} refresh={refresh} />
