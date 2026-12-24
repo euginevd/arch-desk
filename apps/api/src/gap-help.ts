@@ -168,18 +168,21 @@ const MOST = 3;
 
 /** The sentences a person would read, with no code, tables or headings. */
 function sentences(text: string): string[] {
-  return text
-    .replace(/```[\s\S]*?(```|$)/g, "")
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .split(/\r?\n/)
-    .filter((line) => !/^\s*(\||#|>|!\[)/.test(line))
-    .flatMap((line) =>
-      line
-        .replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "")
-        .trim()
-        .split(/(?<=[.!?])\s+(?=[A-Z])/),
-    )
-    .filter((each) => each.length <= 400 && each.split(/\s+/).length >= 5);
+  return (
+    text
+      .replace(/```[\s\S]*?(```|$)/g, "")
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .split(/\r?\n/)
+      .filter((line) => !/^\s*(\||#|>|!\[)/.test(line))
+      .flatMap((line) =>
+        line
+          .replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "")
+          .trim()
+          .split(/(?<=[.!?])\s+(?=[A-Z])/),
+      )
+      // A line that ends in a colon is a label whose answer is somewhere else.
+      .filter((each) => each.length <= 400 && each.split(/\s+/).length >= 5 && !each.endsWith(":"))
+  );
 }
 
 /** What the documents already say about a section, or null when that's nothing. */

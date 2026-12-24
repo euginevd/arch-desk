@@ -139,6 +139,8 @@ const asBlock = (piece: Piece) => ({
 const joinedText = (all: readonly Piece[]) =>
   all.map((piece) => [...piece.under, piece.text].join("\n")).join("\n\n");
 
+const plain = (text: string) => text.replace(/\s+/g, " ").trim();
+
 /** Joins what's known about every piece into the document and its list of changes. */
 function together(
   original: string,
@@ -355,10 +357,11 @@ export async function rewriteDesign(
         await finished();
       }
       // Diagrams go in as they came.
+      const words = own.filter((piece) => !piece.diagram);
       const drawn = own.filter((piece) => piece.diagram).map((piece) => piece.text);
       written.set(section.id, {
         text: [...drawn, text].filter(Boolean).join("\n\n"),
-        reworded: true,
+        reworded: plain(text) !== plain(words.map((piece) => piece.text).join("\n")),
       });
     });
     return {

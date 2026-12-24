@@ -419,6 +419,22 @@ it("doesn't call a section checked when nobody knows it yet", async () => {
   expect(screen.getByText("1 not known yet")).toBeVisible();
 });
 
+it("asks about a file that doesn't look like a design, before anything is done with it", async () => {
+  const rewrite = answers(aDraft({}));
+  const user = open(aDraft({ doubt: true, canRewrite: true, files: ["handbook.pdf"] }), {
+    rewrite,
+  });
+  expect(
+    await screen.findByRole("heading", { name: "This doesn't look like a solution design" }),
+  ).toBeVisible();
+  expect(screen.getByText("handbook.pdf")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Choose another file" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Submit for review" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "It is a design, carry on" }));
+  expect(rewrite).toHaveBeenCalledOnce();
+  expect(await screen.findByRole("button", { name: "Submit for review" })).toBeVisible();
+});
+
 it("says how far through a long document it is, and can be asked again when it fails", async () => {
   const turn = { id: "t", section: null, finding: null, said: null, wrote: [], ask: null };
   const base = { ...turn, rewrites: true };

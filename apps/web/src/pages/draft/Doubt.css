@@ -1,0 +1,46 @@
+.doubt {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 32px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.doubt-card {
+  max-width: 520px;
+  text-align: center;
+}
+
+.doubt-card > svg {
+  color: var(--acc-d);
+}
+
+.doubt-card h2 {
+  margin: 14px 0 6px;
+  font: 500 1.6rem / 1.25 var(--font-display);
+}
+
+.doubt-card p {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+}
+
+.doubt-card .doubt-file {
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.doubt-do {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 22px 0 14px;
+}
+
+.doubt-card small {
+  color: var(--ink-2);
+}

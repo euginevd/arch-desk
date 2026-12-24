@@ -8,6 +8,7 @@ import type { PageProps } from "../menu";
 import { href } from "../route";
 import { useChange, useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
+import { Doubt } from "./draft/Doubt";
 import { FoundCard } from "./draft/FoundCard";
 import { More } from "./draft/More";
 import { NextUp } from "./draft/NextUp";
@@ -148,6 +149,13 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
       }
       return now;
     });
+  /** Starts again from another file, in place of this one. */
+  const onReplace = (files: readonly File[], name: string) =>
+    void change.run(async () => {
+      const next = await drafts.start({ name, team: draft.team.id, files });
+      await drafts.remove(id).catch(() => undefined);
+      window.location.replace(href("requester", "draft", next.id));
+    });
   const started = sections.some((each) => each.state !== "empty" && each.state !== "to-check");
   const needs = stillNeeded(draft);
   return (
@@ -185,7 +193,9 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
         </div>
         <div className="draft-actions">
           <p className="draft-why" id="draft-left">
-            {mine && needs.length > 0 && !writing && <>Still needed: {list(needs)}</>}
+            {mine && needs.length > 0 && !writing && !draft.doubt && (
+              <>Still needed: {list(needs)}</>
+            )}
             {saving && (
               <span role="status">
                 {
@@ -259,7 +269,7 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
               </li>
             )}
           </More>
-          {mine && (
+          {mine && !draft.doubt && (
             <Button
               disabled={!draft.ready || change.busy || writing}
               aria-describedby="draft-left"
@@ -272,159 +282,163 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
           )}
         </div>
       </header>
-      <div className="draft-both">
-        <Talk
-          draft={draft}
+      {draft.doubt ? (
+        <Doubt
+          file={draft.files[0] ?? null}
+          mine={mine}
           busy={change.busy}
           error={change.error}
-          blank={blank}
-          // With no AI to sort them, the notes are the summary, in their own words.
-          onSay={(said) =>
-            run(() =>
-              draft.writingHelp
-                ? drafts.ask(id, said)
-                : drafts.write(id, "summary", {
-                    ...{ text: said, checked: false as const },
-                    ...(shared && { was: null }),
-                  }),
-            )
-          }
-          onFiles={(files) =>
-            void change.run(async () => {
-              const next = await drafts.start({
-                name: draft.name || nameFrom(files[0]),
-                team: draft.team.id,
-                files,
-              });
-              // This one was empty, and the file has one of its own.
-              await drafts.remove(id).catch(() => undefined);
-              window.location.replace(href("requester", "draft", next.id));
-            })
-          }
-          onSupport={(files) => void run(() => drafts.support(id, files))}
-          onRewrite={() => void run(() => drafts.rewrite(id))}
-          onName={(name) => void run(() => save({ name }))}
-          onShow={show}
-        >
-          {current && (
-            <NextUp
-              key={current.id}
-              draft={draft}
-              section={current}
-              place={{
-                ...{ at: order.indexOf(current.id) + 1, of: order.length },
-                ...{ back: open[here - 1] ?? null, next: after },
-              }}
-              busy={change.busy || writing}
-              error={change.error}
-              onGo={setAsked}
-              onWrite={onWrite}
-              onType={onType}
-              onHelp={(section, note) => drafts.help(id, section, note)}
-              onPicture={(file) =>
-                run(async () => {
-                  if (/\.mmd$/i.test(file.name)) {
-                    const code = (await file.text()).trim();
-                    const text = `\`\`\`mermaid\n${code}\n\`\`\``;
-                    return drafts.write(id, "diagram", { text, checked: false });
-                  }
-                  await api.pictures.add(id, file);
-                  setPictured((n) => n + 1);
-                  return drafts.write(id, "diagram", { picture: true });
-                })
-              }
-              onRest={gaps.some((each) => each.needed) || gaps.length < 2 ? null : onRest}
-            />
-          )}
-        </Talk>
-        <section className="draft-page" aria-label="Your solution design">
-          {draft.ready && holds > 0 && (
-            <p className="draft-holds">
-              You can submit it now, but {count(holds, "high finding")} still{" "}
-              {holds === 1 ? "stands" : "stand"}. {draft.team.architect ?? "The reviewer"} can't
-              sign until {holds === 1 ? "it's" : "they're"} fixed or accepted.
-            </p>
-          )}
-          <Progress draft={draft} />
-          <div className="draft-paper">
-            {draft.found.length > 0 && (
-              <FoundCard
+          onFile={(file) => {
+            onReplace([file], nameFrom(file));
+          }}
+          onAnyway={() => void run(() => drafts.rewrite(id))}
+        />
+      ) : (
+        <div className="draft-both">
+          <Talk
+            draft={draft}
+            busy={change.busy}
+            error={change.error}
+            blank={blank}
+            // With no AI to sort them, the notes are the summary, in their own words.
+            onSay={(said) =>
+              run(() =>
+                draft.writingHelp
+                  ? drafts.ask(id, said)
+                  : drafts.write(id, "summary", {
+                      ...{ text: said, checked: false as const },
+                      ...(shared && { was: null }),
+                    }),
+              )
+            }
+            onFiles={(files) => {
+              onReplace(files, draft.name || nameFrom(files[0]));
+            }}
+            onSupport={(files) => void run(() => drafts.support(id, files))}
+            onRewrite={() => void run(() => drafts.rewrite(id))}
+            onName={(name) => void run(() => save({ name }))}
+            onShow={show}
+          >
+            {current && (
+              <NextUp
+                key={current.id}
                 draft={draft}
-                busy={change.busy}
-                onSettle={(ids, how) => void run(() => drafts.settle(id, ids, how))}
-              />
-            )}
-            {draft.returned && (
-              <WhatYouChanged
-                returned={draft.returned}
+                section={current}
+                place={{
+                  ...{ at: order.indexOf(current.id) + 1, of: order.length },
+                  ...{ back: open[here - 1] ?? null, next: after },
+                }}
                 busy={change.busy || writing}
-                onPick={(heading, use) => void run(() => drafts.choose(id, heading, use))}
+                error={change.error}
+                onGo={setAsked}
+                onWrite={onWrite}
+                onType={onType}
+                onHelp={(section, note) => drafts.help(id, section, note)}
+                onPicture={(file) =>
+                  run(async () => {
+                    if (/\.mmd$/i.test(file.name)) {
+                      const code = (await file.text()).trim();
+                      const text = `\`\`\`mermaid\n${code}\n\`\`\``;
+                      return drafts.write(id, "diagram", { text, checked: false });
+                    }
+                    await api.pictures.add(id, file);
+                    setPictured((n) => n + 1);
+                    return drafts.write(id, "diagram", { picture: true });
+                  })
+                }
+                onRest={gaps.some((each) => each.needed) || gaps.length < 2 ? null : onRest}
               />
             )}
-            {draft.check && draft.found.length === 0 && (
-              <PrivateCheck
-                check={draft.check}
-                busy={change.busy || writing}
-                onAgain={() => void run(() => drafts.check(id))}
-              />
-            )}
-            {draft.resolve.length > 0 && draft.found.length === 0 && (
-              <ResolveList
-                draft={draft}
-                drafts={drafts}
-                busy={change.busy || writing}
-                run={run}
-                onAsk={onAsk}
-              />
-            )}
-            {blank && (
-              <StartFrom
-                list={api.designs.list}
-                busy={change.busy}
-                onPick={(design) => void run(() => drafts.reuse(id, design))}
-              />
-            )}
-            {draft.reused && (
-              <p className="draft-also">
-                <CopyCheck size={16} strokeWidth={1.75} aria-hidden="true" />
-                <span>
-                  Started from{" "}
-                  <a href={href("requests", draft.reused.id, String(draft.reused.version))}>
-                    {draft.reused.name}
-                  </a>
-                  , signed version {draft.reused.version}. Change what's different here, then say
-                  each section is right.
-                </span>
+          </Talk>
+          <section className="draft-page" aria-label="Your solution design">
+            {draft.ready && holds > 0 && (
+              <p className="draft-holds">
+                You can submit it now, but {count(holds, "high finding")} still{" "}
+                {holds === 1 ? "stands" : "stand"}. {draft.team.architect ?? "The reviewer"} can't
+                sign until {holds === 1 ? "it's" : "they're"} fixed or accepted.
               </p>
             )}
-            {draft.rewrite && (
-              <WhatChanged
+            <Progress draft={draft} />
+            <div className="draft-paper">
+              {draft.found.length > 0 && (
+                <FoundCard
+                  draft={draft}
+                  busy={change.busy}
+                  onSettle={(ids, how) => void run(() => drafts.settle(id, ids, how))}
+                />
+              )}
+              {draft.returned && (
+                <WhatYouChanged
+                  returned={draft.returned}
+                  busy={change.busy || writing}
+                  onPick={(heading, use) => void run(() => drafts.choose(id, heading, use))}
+                />
+              )}
+              {draft.check && draft.found.length === 0 && (
+                <PrivateCheck
+                  check={draft.check}
+                  busy={change.busy || writing}
+                  onAgain={() => void run(() => drafts.check(id))}
+                />
+              )}
+              {draft.resolve.length > 0 && draft.found.length === 0 && (
+                <ResolveList
+                  draft={draft}
+                  drafts={drafts}
+                  busy={change.busy || writing}
+                  run={run}
+                  onAsk={onAsk}
+                />
+              )}
+              {blank && (
+                <StartFrom
+                  list={api.designs.list}
+                  busy={change.busy}
+                  onPick={(design) => void run(() => drafts.reuse(id, design))}
+                />
+              )}
+              {draft.reused && (
+                <p className="draft-also">
+                  <CopyCheck size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <span>
+                    Started from{" "}
+                    <a href={href("requests", draft.reused.id, String(draft.reused.version))}>
+                      {draft.reused.name}
+                    </a>
+                    , signed version {draft.reused.version}. Change what's different here, then say
+                    each section is right.
+                  </span>
+                </p>
+              )}
+              {draft.rewrite && (
+                <WhatChanged
+                  draft={draft}
+                  drafts={drafts}
+                  busy={change.busy || writing}
+                  onPutBack={(left, section) => run(() => drafts.putBack(id, left, section))}
+                />
+              )}
+              <Pictures
+                key={pictured}
                 draft={draft}
+                pictures={api.pictures}
                 drafts={drafts}
-                busy={change.busy || writing}
-                onPutBack={(left, section) => run(() => drafts.putBack(id, left, section))}
+                onDraft={set}
+                onUsed={() => void run(() => drafts.open(id))}
               />
-            )}
-            <Pictures
-              key={pictured}
-              draft={draft}
-              pictures={api.pictures}
-              drafts={drafts}
-              onDraft={set}
-              onUsed={() => void run(() => drafts.open(id))}
-            />
-            <Paper
-              draft={draft}
-              current={blank ? null : (current?.id ?? null)}
-              busy={change.busy || writing}
-              original={(section) => drafts.original(id, { section })}
-              onWrite={onWrite}
-              onType={onType}
-              onAsk={setAsked}
-            />
-          </div>
-        </section>
-      </div>
+              <Paper
+                draft={draft}
+                current={blank ? null : (current?.id ?? null)}
+                busy={change.busy || writing}
+                original={(section) => drafts.original(id, { section })}
+                onWrite={onWrite}
+                onType={onType}
+                onAsk={setAsked}
+              />
+            </div>
+          </section>
+        </div>
+      )}
       {leaving && (
         <Dialog
           title="Delete this draft?"

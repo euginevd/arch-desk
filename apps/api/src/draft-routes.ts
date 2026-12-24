@@ -130,6 +130,8 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
     // Once they've put a finding right in it, it stays as they have it.
     const started = now.resolve.some((each) => each.is === "done");
     if (now.found.length || now.rewrite || now.returned || started || !words.trim()) return now;
+    // It asks before it cuts up something that may be the wrong file.
+    if (now.doubt) return now;
     const kept = rewrittenByCode(words);
     if (kept) return store.keep(worker, id, kept);
     if (!now.asking.open) return now;
