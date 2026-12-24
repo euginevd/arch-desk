@@ -62,7 +62,7 @@ const Was = z.string().max(DESIGN_LIMITS.text).nullable().optional();
 const WriteSchema = z.union([
   z.strictObject({
     text: Words(60_000),
-    /** The note or the quotes it was written from. "desk" is when Claude wrote it. */
+    /** The note or the quotes it was written from. "desk" is when the desk wrote it. */
     from: Words(4000).optional(),
     by: z.literal("desk").optional(),
     /** Saved as they type, so they haven't said it's right yet. */

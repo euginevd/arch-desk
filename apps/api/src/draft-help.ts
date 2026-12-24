@@ -27,10 +27,10 @@ import type { WorkDeps } from "./work-routes.ts";
 /** The job that writes one. Its ref is the row's id. */
 export const DRAFT_HELP = "draft-help";
 export const HELP_OFF = "Writing help isn't on here, so write this one yourself.";
-export const HELP_COULD_NOT = "Claude couldn't write that. Try again, or write it yourself.";
+export const HELP_COULD_NOT = "The desk couldn't write that. Try again, or write it yourself.";
 export const HELP_LIMIT =
-  "Claude has reached its usage limit, so writing help has stopped for now. You can keep typing it yourself.";
-const HELP_SLOW = "Claude is taking too long. Try again, or write it yourself.";
+  "The desk has reached its usage limit, so writing help has stopped for now. You can keep typing it yourself.";
+const HELP_SLOW = "The desk is taking too long. Try again, or write it yourself.";
 /** The longest a person waits. */
 const WAIT_MS = 45_000;
 const LOOK_MS = 100;

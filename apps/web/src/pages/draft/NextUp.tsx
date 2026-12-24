@@ -31,7 +31,7 @@ interface NextUpProps {
   onGo: (section: string) => void;
   onWrite: Say;
   onType: Say;
-  /** Claude writes it up from a note, or looks in the design when there's none. Saves nothing. */
+  /** The desk writes it up from a note, or looks in the design when there's none. Saves nothing. */
   onHelp: (section: string, note?: string) => Promise<Help>;
   /** A picture of the diagram. Answers whether it went in. */
   onPicture: (file: File) => Promise<boolean>;
@@ -72,7 +72,7 @@ export function NextUp(props: NextUpProps) {
   const [before] = useState(() => pickedIn(section.text ?? "", help?.choices ?? []));
   const [note, setNote] = useState(before.note);
   const [picks, setPicks] = useState<Record<string, readonly string[]>>(before.picks);
-  /** What Claude wrote, until they say it's right. */
+  /** What the desk wrote, until they say it's right. */
   const [wrote, setWrote] = useState<{ help: Help; text: string; note: string } | null>(null);
   const [asking, setAsking] = useState<readonly string[]>([]);
   const [writing, setWriting] = useState(false);
@@ -83,7 +83,7 @@ export function NextUp(props: NextUpProps) {
     picks[ask]?.length ? [`- **${label}:** ${picks[ask].join(", ")}`] : [],
   );
   const words = [note.trim(), lines.join("\n")].filter(Boolean).join("\n\n");
-  /** The same for Claude, with no Markdown in it. */
+  /** The same for the desk, with no Markdown in it. */
   const plain = words.replaceAll("- **", "").replaceAll(":**", ":");
   const saved = useSaved(id, section.text, words, onType, !offering && !wrote && !writing);
   const shut = busy || writing;
@@ -210,7 +210,7 @@ export function NextUp(props: NextUpProps) {
           <div className="next-offer">
             <p>
               <AssistantMark size={16} />
-              Claude wrote this. Change anything that's not right.
+              The desk wrote this. Change anything that's not right.
             </p>
             <Textarea
               aria-label={heading}
@@ -306,7 +306,7 @@ export function NextUp(props: NextUpProps) {
           )}
           {writing ? (
             <p className="draft-working" role="status">
-              <AssistantMark size={18} working /> Claude is{" "}
+              <AssistantMark size={18} working /> The desk is{" "}
               {words ? "writing it up" : "looking in your design"}…
             </p>
           ) : (
@@ -351,7 +351,7 @@ export function NextUp(props: NextUpProps) {
 const Asks = ({ all }: { all: readonly string[] }) =>
   all.length > 0 && (
     <div className="next-asks">
-      <p>Claude still needs to know:</p>
+      <p>The desk still needs to know:</p>
       <ul>
         {all.map((each) => (
           <li key={each}>{each}</li>

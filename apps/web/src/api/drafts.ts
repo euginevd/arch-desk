@@ -10,7 +10,7 @@ const HelpSchema = z.object({
   from: FromSchema,
   ask: z.array(z.string()),
 });
-/** What Claude wrote for one section, to read before it goes in. */
+/** What the desk wrote for one section, to read before it goes in. */
 export type Help = z.infer<typeof HelpSchema>;
 
 const DraftSectionSchema = z.object({
