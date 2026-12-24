@@ -590,6 +590,25 @@ it("says who may know, under a question that has a hint", async () => {
   expect(await screen.findByText(hint)).toBeVisible();
 });
 
+it("says what's worth adding once it's ready, and takes it there", async () => {
+  const why =
+    "It handles people's details, so a reviewer is likely to ask for a privacy assessment.";
+  const ready = aDraft({
+    ...{ files: ["SD.md"], ready: true, also: [{ template: "privacy-assessment", why }] },
+    sections: [aSection({ state: "done", text: "It sorts alerts." })],
+  });
+  const support = vi.fn<DraftsApi["support"]>(() => Promise.resolve({ ...ready, also: [] }));
+  const user = open(ready, { support });
+  const card = within(await screen.findByRole("region", { name: "Worth adding first" }));
+  expect(card.getByRole("link", { name: /privacy assessment template/ })).toBeVisible();
+  const file = new File(["Done"], "Privacy.md");
+  await user.upload(card.getByLabelText("Add a finished one"), file);
+  expect(support).toHaveBeenCalledWith("a", [file]);
+  await waitFor(() => {
+    expect(screen.queryByRole("region", { name: "Worth adding first" })).toBeNull();
+  });
+});
+
 it("goes on when they skip straight after answering, and still saves the answer", async () => {
   const cost = { ...hosting(), id: "cost", heading: "Cost" };
   const start = aDraft({ files: ["SD triage.md"], sections: [hosting(), cost] });

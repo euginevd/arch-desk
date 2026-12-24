@@ -1,9 +1,14 @@
 import { AssistantMark, Button, ErrorNotice, LinkButton, Notice } from "@arch-desk/ui";
-import { ArrowUp, FileUp } from "lucide-react";
+import { ArrowUp, FileText, FileUp, Paperclip } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import type { Draft } from "../../api";
+import { type Draft, templateUrl } from "../../api";
 import { count } from "../../design-words";
 import { gapsOf, list } from "./words";
+
+const TEMPLATE: Record<string, string> = {
+  "privacy-assessment": "privacy assessment",
+  "exception-request": "architecture exception request",
+};
 
 interface TalkProps {
   draft: Draft;
@@ -13,6 +18,8 @@ interface TalkProps {
   blank: boolean;
   onSay: (said: string) => Promise<boolean>;
   onFiles: (files: readonly File[]) => void;
+  /** Adds a document that goes with the design. */
+  onSupport: (files: readonly File[]) => void;
   onRewrite: () => void;
   /** Shows a section on the right. */
   onShow: (section: string) => void;
@@ -22,7 +29,8 @@ interface TalkProps {
 
 /** The conversation: what Desk asks, what they say, and which sections came of it. */
 export function Talk(props: TalkProps) {
-  const { draft, busy, error, blank, onSay, onFiles, onRewrite, onShow, children } = props;
+  const { draft, busy, error, blank, onSay, onFiles, onSupport, onRewrite, onShow, children } =
+    props;
   const [saying, setSaying] = useState<string | null>(null);
   /** They'd rather answer questions than start with notes. */
   const [asked, setAsked] = useState(false);
@@ -162,6 +170,9 @@ export function Talk(props: TalkProps) {
                   ? `Then submit it, and ${draft.team.architect ?? "your reviewer"} gets it next.`
                   : `${draft.sharing.by.name} submits it.`}
               </p>
+              {draft.also.length > 0 && (
+                <WorthAdding also={draft.also} shut={shut} onSupport={onSupport} />
+              )}
             </div>
           )
         )}
@@ -384,3 +395,51 @@ const Bubble = ({ children }: { children: ReactNode }) => (
     <div>{children}</div>
   </div>
 );
+
+/** Documents a reviewer is likely to ask for. It never stops the design going in without them. */
+function WorthAdding({
+  also,
+  shut,
+  onSupport,
+}: {
+  also: Draft["also"];
+  shut: boolean;
+  onSupport: TalkProps["onSupport"];
+}) {
+  const title = useId();
+  return (
+    <section className="next-also" aria-labelledby={title}>
+      <h3 id={title}>Worth adding first</h3>
+      <ul>
+        {also.map(({ template, why }) => (
+          <li key={template}>
+            <FileText size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span>
+              {why}{" "}
+              <a href={templateUrl(template, "word")} download>
+                Get the {TEMPLATE[template]} template
+              </a>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <label className="pictures-add">
+        <Paperclip size={16} strokeWidth={1.75} aria-hidden="true" />
+        Add a finished one
+        <input
+          type="file"
+          multiple
+          className="visually-hidden"
+          accept=".pdf,.docx,.md,.txt"
+          disabled={shut}
+          onChange={(event) => {
+            const files = [...(event.target.files ?? [])];
+            if (files.length) onSupport(files);
+            event.target.value = "";
+          }}
+        />
+      </label>
+      <p>You can submit without them.</p>
+    </section>
+  );
+}

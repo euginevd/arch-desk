@@ -350,7 +350,9 @@ const foundIn = (draft: DraftRow) =>
 function alsoNeeded(draft: DraftRow): DraftView["also"] {
   const has = covered([{ name: "design.md", text: wholeText(draft) }]);
   const named = (words: RegExp) =>
-    draft.files.some((file) => words.test(file.name.replace(/[-_]/g, " ")));
+    [...draft.files, ...draft.supporting].some((file) =>
+      words.test(file.name.replace(/[-_]/g, " ")),
+    );
   const also: DraftView["also"] = [];
   if (
     /\b(personal|customers?|patients?|members?|staff|employees?|health|biometric|date of birth|addresses|identity)\b/i.test(
@@ -363,7 +365,9 @@ function alsoNeeded(draft: DraftRow): DraftView["also"] {
       why: "It handles people's details, so a reviewer is likely to ask for a privacy assessment.",
     });
   }
-  const gone = has.exceptions?.trim() ?? "";
+  const said = has.exceptions?.trim() ?? "";
+  // A tapped answer comes after its label, so it's the answer that says whether there are any.
+  const gone = /\*\*Standards it can't meet:\*\*\s*(.+)/.exec(said)?.[1] ?? said;
   if (
     gone &&
     gone !== NOT_KNOWN &&

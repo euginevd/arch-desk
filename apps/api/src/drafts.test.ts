@@ -106,6 +106,22 @@ describe("supporting documents", () => {
     return call("POST", `/drafts/${id}/files`, form, who);
   };
 
+  it("are suggested only when they're needed, and not once they're added", async () => {
+    const asks = async (exceptions: string) => {
+      const draft = await upload(`${WHOLE}\n## Exceptions\n\n${exceptions}\n`, { name: "Alerts" });
+      return { id: draft.id, also: draft.also.map((each) => each.template) };
+    };
+    const LABEL = "- **Standards it can't meet:**";
+    const { id, also } = await asks(`${LABEL} None that we know of`);
+    expect(also).toEqual(["privacy-assessment"]);
+    expect((await asks(`${LABEL} At least one, and we'll ask for an exception`)).also).toEqual([
+      "privacy-assessment",
+      "exception-request",
+    ]);
+    const { body } = await add(id, "Privacy assessment.md", "# Privacy\n\nNames are kept.");
+    expect(body.also).toEqual([]);
+  });
+
   it("go with the design without changing its own sections", async () => {
     const draft = await upload(WHOLE, { name: "Alert triage" });
     const before = draft.sections;
