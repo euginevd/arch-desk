@@ -21175,6 +21175,7 @@ function wordTable(xml) {
   const divider = line(Array.from({ length: wide }, () => "---"));
   return [{ words: [line(head), divider, ...rest.map(line)].join("\n"), kind: "words" }];
 }
+var DIAGRAM = /^\s*(?:(?:flowchart|graph)\s+(?:LR|RL|TD|TB|BT)|sequenceDiagram|erDiagram|stateDiagram\S*|C4[A-Z]\w+)\s*(?:\n|$)/;
 function wordBlocks(xml) {
   const blocks = [];
   let depth = 0;
@@ -21200,7 +21201,8 @@ function wordBlocks(xml) {
 ${last ? "\n" : ""}`;
     if (kind === "list") return `${words2}
 ${last ? "\n" : ""}`;
-    return `${first ? "```\n" : ""}${words2}
+    const open5 = DIAGRAM.test(words2) ? "```mermaid\n" : "```\n";
+    return `${first ? open5 : ""}${words2}
 ${last ? "```\n\n" : ""}`;
   }).join("").trim();
 }
@@ -22693,7 +22695,7 @@ function draftFrom(given) {
     if (each.level === "medium" && !conditions.some((c) => c.text.startsWith(`${each.id}:`))) {
       conditions.push({
         text: `${each.id}: ${each.fix}`,
-        owner: "Project team",
+        owner: "Requester",
         dueOn: after(at, 30)
       });
     }
