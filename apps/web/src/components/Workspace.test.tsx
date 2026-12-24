@@ -50,8 +50,8 @@ const SEES: Record<Role, Sees> = {
   risk_audit: {
     portal: "Admin portal",
     menu: ["Governance"],
-    first: "audit",
-    opens: ["audit", "decisions"],
+    first: "governance",
+    opens: ["governance", "audit", "decisions"],
   },
   administrator: {
     portal: "Admin portal",
@@ -59,7 +59,7 @@ const SEES: Record<Role, Sees> = {
     first: "overview",
     opens: [
       ...["overview", "agents", "standards", "templates", "connections", "security"],
-      ...["audit", "decisions"],
+      ...["governance", "audit", "decisions"],
     ],
   },
 };
@@ -112,7 +112,7 @@ describe("who sees what", () => {
       ...["Agents", "AI model", "Evaluations", "Security", "Versions", "Cost"],
     ]);
     expect(pages("Governance")).toEqual([
-      ...["Standards", "Templates", "Decision log", "Audit log"],
+      ...["At a glance", "Standards", "Templates", "Decision log", "Audit log"],
     ]);
   });
 

@@ -10,6 +10,7 @@ import {
 import type { RecordStatus } from "@arch-desk/schemas";
 import { z } from "zod";
 import { type DecisionFilter, designs } from "./designs.ts";
+import { auditorPack, MOST_DECISIONS } from "./auditor-pack.ts";
 import { accountable } from "./accountable.ts";
 import { followUp } from "./follow-up.ts";
 import { inputGate } from "./gate.ts";
@@ -93,6 +94,9 @@ const FilterSchema = z.object({
   /** An agent that worked on it, at one version. */
   agent: AgentRefSchema.optional(),
 });
+const PeriodSchema = z
+  .object({ from: z.iso.date(), to: z.iso.date() })
+  .refine(({ from, to }) => from <= to, "The first day has to come before the last.");
 
 export function decisionRoutes(on: On, deps: WorkDeps) {
   const store = designs(deps.db);
@@ -161,6 +165,38 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
       found.map(({ record }) => record.id),
     );
     return c.body(decisionsCsv(found, { conditions, exceptions, packs }));
+  });
+
+  // Everything an auditor asks for on a period, in one file. A decision that was superseded since
+  // was still signed then, so it's in.
+  on("GET", "/decisions/auditor-pack", "decisions.read", async (c) => {
+    const { orgId, orgName, id, name } = c.get("worker");
+    const period = check(PeriodSchema, c.req.query());
+    const found = await store.decisions(orgId, { ...period, statuses: SIGNED });
+    if (!found.length) return c.json({ error: "No decision was signed in that period." }, 404);
+    if (found.length > MOST_DECISIONS) {
+      return c.json({ error: "That's too many for one file. Pick a shorter period." }, 413);
+    }
+    const [conditions, exceptions, packs] = await Promise.all([
+      after.conditions(orgId),
+      store.exceptions(orgId),
+      store.packs(
+        orgId,
+        found.map(({ record }) => record.id),
+      ),
+    ]);
+    const asked = { ...period, company: orgName, madeBy: name, madeAt: new Date().toISOString() };
+    const file = auditorPack(asked, found, packs, { conditions, exceptions });
+    await deps.db.query(
+      "INSERT INTO audit_log (actor_id, org_id, action, detail) VALUES ($1, $2, 'decision.auditor-pack', $3::jsonb)",
+      [id, orgId, JSON.stringify({ ...period, count: found.length })],
+    );
+    c.header("Content-Type", "application/zip");
+    c.header(
+      "Content-Disposition",
+      `attachment; filename="auditor-pack-${period.from}-to-${period.to}.zip"`,
+    );
+    return c.body(file);
   });
 
   on("GET", "/decisions/:id", "decisions.read", async (c) => {

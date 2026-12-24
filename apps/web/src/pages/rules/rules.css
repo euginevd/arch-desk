@@ -162,6 +162,15 @@
   width: 23%;
 }
 
+/* With a fifth column, for exceptions, the rule's own name still gets the most room. */
+.rules-table thead tr:has(> :nth-child(5)) > :nth-child(2) {
+  width: 14%;
+}
+
+.rules-table thead tr:has(> :nth-child(5)) > :nth-child(n + 3) {
+  width: 19%;
+}
+
 .rules-table .badge {
   margin-top: 4px;
 }
@@ -240,4 +249,12 @@
 
 .rule-publish {
   margin-bottom: 10px;
+}
+
+.rule-except {
+  display: block;
+}
+
+.rule-except + .rule-except {
+  margin-top: 6px;
 }

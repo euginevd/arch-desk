@@ -76,6 +76,41 @@ describe("Audit", () => {
     expect(screen.queryByRole("link", { name: "Decision log" })).toBeNull();
   });
 
+  it("links an entry to its record, or to the page it changed", async () => {
+    const entries = [
+      {
+        ...entry(9, "Signed DR-0002", "Alex Reid"),
+        record: { kind: "decision" as const, id: "DR-0002" },
+      },
+      {
+        ...entry(8, "Closed E-0001", "Alex Reid"),
+        record: { kind: "exception" as const, id: "E-0001" },
+      },
+      { ...entry(7, "Added Sam", "Jordan Lee"), action: "person.add", record: null },
+      { ...entry(6, "Signed in", "Jordan Lee"), action: "auth.sign_in", record: null },
+    ];
+    const audit = () => Promise.resolve({ entries, next: null });
+    const { unmount } = open({ audit });
+    const to = async (what: string) => {
+      const row = (await screen.findByText(what)).closest("li") as HTMLElement;
+      return within(row).queryByRole("link")?.getAttribute("href");
+    };
+    expect(await to("Signed DR-0002")).toBe("#/decisions/DR-0002");
+    expect(await to("Closed E-0001")).toBe("#/decisions/E-0001");
+    expect(await to("Added Sam")).toBe("#/settings/people");
+    expect(await to("Signed in")).toBeUndefined();
+    unmount();
+    // Risk and audit can't open People and roles.
+    open({ audit }, someone("risk_audit"));
+    expect(await to("Added Sam")).toBeUndefined();
+  });
+
+  it("shows everything again when a filter finds nothing", async () => {
+    const { user } = open({ audit: none }, someone("administrator"), "audit/rules");
+    await user.click(await screen.findByRole("button", { name: "Show everything" }));
+    expect(window.location.hash).toBe("#/audit");
+  });
+
   it("says when it won't load", async () => {
     open({ audit: () => Promise.reject(new Error("x")) });
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong.");

@@ -240,6 +240,8 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "decision.edit": (d) => `Edited the draft ${text(d.decision)} for design ${text(d.design)}`,
   "decision.pack": (d) => `Made the evidence pack for ${text(d.decision)}`,
   "decision.export": (d) => `Exported ${count(d.count, "signed decision")}`,
+  "decision.auditor-pack": (d) =>
+    `Exported the auditor pack for ${day(d.from)} to ${day(d.to)}, with ${count(d.count, "signed decision")}`,
   "exception.extend": (d) => `Extended exception ${text(d.extends)} until ${day(d.endsOn)}`,
   "decision.send-back": (d) => `Sent design ${text(d.design)} back`,
   "decision.reject": (d) =>

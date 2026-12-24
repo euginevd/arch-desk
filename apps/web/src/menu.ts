@@ -8,6 +8,7 @@ import {
   Map as MapIcon,
   type LucideIcon,
   Plug,
+  Scale,
   ScrollText,
   ShieldCheck,
   UsersRound,
@@ -20,6 +21,7 @@ import { ConnectionsPage } from "./pages/ConnectionsPage";
 import { DecisionsPage } from "./pages/DecisionsPage";
 import { DesignsPage } from "./pages/DesignsPage";
 import { GoLivePage } from "./pages/GoLivePage";
+import { GovernancePage } from "./pages/GovernancePage";
 import { HomePage } from "./pages/HomePage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { OverviewPage } from "./pages/OverviewPage";
@@ -156,6 +158,15 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     icon: UsersRound,
     shows: opens("admin", "agents.read"),
     Page: AgentsPage,
+  },
+  {
+    id: "governance",
+    label: "At a glance",
+    portals: ["admin"],
+    bar: ["admin"],
+    icon: Scale,
+    shows: opens("admin", "conditions.read"),
+    Page: GovernancePage,
   },
   {
     id: "standards",

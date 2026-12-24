@@ -58,6 +58,7 @@ const SECTIONS: readonly AdminSection[] = [
     label: "Governance",
     icon: Scale,
     pages: [
+      { label: "At a glance", at: ["governance"], needs: "conditions.read" },
       { label: "Standards", at: ["standards"], needs: "rules.versions" },
       { label: "Templates", at: ["templates"], needs: "workspace.manage" },
       { label: "Decision log", at: ["decisions"], needs: "decisions.read" },

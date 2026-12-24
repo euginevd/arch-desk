@@ -10,6 +10,42 @@ import { TopStrip, Waiting } from "./rules/TopStrip";
 import "./facts.css";
 import "./rules/rules.css";
 
+interface NoRulesProps {
+  repo: string | null;
+  /** A version is loaded, and the strip above has the button for it. */
+  waiting: boolean;
+  connects: boolean;
+  loads: boolean;
+}
+
+/** Nothing is published yet: what has to happen, and the button for whoever can do it. */
+function NoRules({ repo, waiting, connects, loads }: NoRulesProps) {
+  if (!repo) {
+    return (
+      <EmptyState
+        title="No rules yet."
+        action={connects && <ButtonLink href={href("connections")}>Connect the repo</ButtonLink>}
+      >
+        {connects
+          ? "They come from your GitHub repo. arch-desk only reads it."
+          : "They come from your GitHub repo, once an administrator connects it."}
+      </EmptyState>
+    );
+  }
+  return (
+    <EmptyState
+      title="No rules in use yet."
+      action={
+        loads && !waiting && <ButtonLink href={href("connections")}>Load the standards</ButtonLink>
+      }
+    >
+      {waiting
+        ? "No review can start until the version above is checked and published."
+        : `${repo} is connected, and nothing has been loaded from it yet.`}
+    </EmptyState>
+  );
+}
+
 /** The rules in use, and any new version waiting. */
 function InUse({ api, me, path }: PageProps) {
   const { data, error, reload } = useLoaded(api.rules.standards);
@@ -34,11 +70,12 @@ function InUse({ api, me, path }: PageProps) {
         (data.inUse ? (
           <RuleList key={data.inUse.number} rules={data.rules} />
         ) : (
-          <EmptyState title={data.repo ? "No rules in use yet." : "No rules yet."}>
-            {data.repo
-              ? "No review can start until a rules owner publishes the first version."
-              : "They come from your Git repo, once an administrator connects it under Connections."}
-          </EmptyState>
+          <NoRules
+            repo={data.repo}
+            waiting={data.waiting !== null}
+            connects={me.can.includes("rules.connect")}
+            loads={me.can.includes("rules.sync")}
+          />
         ))}
       {rule && (
         <RuleDrawer

@@ -67,6 +67,10 @@ export const AuditPageSchema = z.object({
       by: z.string().nullable(),
       action: z.string(),
       what: z.string(),
+      /** What it's about, when this person can open it. */
+      record: z
+        .object({ kind: z.enum(["decision", "exception", "design"]), id: z.string() })
+        .nullish(),
     }),
   ),
   /** Ask for the page before this one. */

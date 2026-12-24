@@ -2,6 +2,7 @@ import { Badge, Input, Select } from "@arch-desk/ui";
 import { useState } from "react";
 import type { Rule, RuleRow } from "../../api";
 import { href } from "../../route";
+import { day } from "../../when";
 import { assessed, count, OUTCOMES, outcomes, RECURS, topicOf, TOPICS, TYPE } from "./words";
 import "../../review-words.css";
 
@@ -13,7 +14,28 @@ const FILTERS: readonly { id: Filter; label: string }[] = [
   { id: "pattern", label: TYPE.pattern.many },
 ];
 
-function Row({ rule }: { rule: RuleRow }) {
+/** How many a row names before it counts the rest. The rule's own page has them all. */
+const NAMED = 2;
+
+function Excepted({ exceptions }: { exceptions: NonNullable<RuleRow["exceptions"]> }) {
+  if (!exceptions.length) return <span className="muted">None</span>;
+  const more = exceptions.length - NAMED;
+  return (
+    <>
+      {exceptions.slice(0, NAMED).map(({ id, designName, endsOn, daysLeft }) => (
+        <span key={id} className="rule-except">
+          <a href={href("decisions", id)}>{designName}</a>
+          <small>
+            {daysLeft < 0 ? "Expired" : "Until"} {day(endsOn)}
+          </small>
+        </span>
+      ))}
+      {more > 0 && <small>and {more} more</small>}
+    </>
+  );
+}
+
+function Row({ rule, excepts }: { rule: RuleRow; excepts: boolean }) {
   const { coverage } = rule;
   const { supplied, findings, findingsThisMonth, designs } = coverage;
   return (
@@ -51,6 +73,11 @@ function Row({ rule }: { rule: RuleRow }) {
           <span className="muted">0</span>
         )}
       </td>
+      {excepts && (
+        <td>
+          <Excepted exceptions={rule.exceptions ?? []} />
+        </td>
+      )}
     </tr>
   );
 }
@@ -89,6 +116,8 @@ export function RuleList({ rules }: { rules: readonly RuleRow[] }) {
   const [owner, setOwner] = useState("");
   const [outcome, setOutcome] = useState("");
   const words = search.trim().toLowerCase();
+  // With none at all, a column of "None" would only take up room.
+  const excepts = rules.some((rule) => rule.exceptions?.length);
   const domains = TOPICS.filter((topic) => rules.some((rule) => topicOf(rule) === topic));
   const owners = [...new Set(rules.map((rule) => rule.owner))].sort((a, b) => a.localeCompare(b));
   const has = OUTCOMES.find((each) => each.id === outcome)?.has;
@@ -161,11 +190,12 @@ export function RuleList({ rules }: { rules: readonly RuleRow[] }) {
                 <th scope="col">Owner</th>
                 <th scope="col">Review coverage</th>
                 <th scope="col">Findings</th>
+                {excepts && <th scope="col">Exceptions</th>}
               </tr>
             </thead>
             <tbody>
               {shown.map((rule) => (
-                <Row key={rule.id} rule={rule} />
+                <Row key={rule.id} rule={rule} excepts={excepts} />
               ))}
             </tbody>
           </table>

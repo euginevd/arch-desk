@@ -73,7 +73,7 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
         />
       )}
       {exceptions.error && <ErrorNotice>Exceptions: {exceptions.error}</ErrorNotice>}
-      {exceptions.data && <Exceptions list={exceptions.data} />}
+      {exceptions.data && <Exceptions list={exceptions.data} opensRules={can("rules.read")} />}
 
       <Register api={api} filter={filter} onFilter={setFilter} me={me} version={version} />
 
@@ -83,6 +83,7 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
           api={api}
           id={recordId}
           opensDesigns={can("designs.read")}
+          opensRules={can("rules.read")}
           onClose={() => {
             go("decisions");
           }}
@@ -96,6 +97,7 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
             ask: can("exceptions.ask-fix"),
             extend: can("findings.accept"),
             close: can("exceptions.close"),
+            readRules: can("rules.read"),
           }}
           onClose={() => {
             go("decisions");

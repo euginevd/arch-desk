@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
+import { auditRecords } from "./audit-records.ts";
 import { auditAll, type AuditFilter, auditFilters, auditKinds, auditPage } from "./audit-words.ts";
 import { FEATURES, setFeature } from "./catalogue.ts";
 import type { Db } from "./db.ts";
@@ -252,7 +253,16 @@ export function settingsRoutes(on: On, db: Db) {
   on("GET", "/audit", "audit.read", async (c) => {
     const before = Number(c.req.query("before"));
     const from = Number.isInteger(before) && before > 0 ? before : null;
-    return c.json(await auditPage(db, org(c), from, [], filterOf(c)));
+    const { entries, next } = await auditPage(db, org(c), from, [], filterOf(c));
+    const records = await auditRecords(
+      db,
+      c.get("worker"),
+      entries.map((each) => each.id),
+    );
+    return c.json({
+      entries: entries.map((each) => ({ ...each, record: records.get(each.id) ?? null })),
+      next,
+    });
   });
   on("GET", "/audit/filters", "audit.read", async (c) => c.json(await auditFilters(db, org(c))));
 

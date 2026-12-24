@@ -71,6 +71,7 @@ export function openApp(me: Me, fakes: Fakes = {}) {
     portfolio: { get: loading, plan: loading },
     decisions: {
       list: loading,
+      signed: loading,
       filters: loading,
       exceptions: loading,
       conditions: loading,

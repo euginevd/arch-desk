@@ -154,6 +154,12 @@ export const fakeDecisions = (over: Partial<DecisionsApi> = {}) => ({
       aRow("DR-0001", "Policy search", "superseded"),
     ]),
   ),
+  signed: vi.fn<DecisionsApi["signed"]>(() =>
+    Promise.resolve([
+      aRow("DR-0002", "Policy search", "signed"),
+      aRow("DR-0001", "Policy search", "superseded"),
+    ]),
+  ),
   filters: vi.fn<DecisionsApi["filters"]>(() =>
     Promise.resolve({
       counts: { all: 4, draft: 1, "sent-back": 1, signed: 1, superseded: 1, rejected: 0 },

@@ -20,7 +20,8 @@ const open = (me: Me = ALEX, over: Partial<DecisionsApi> = {}) => {
 };
 
 /** The link in the first exception. */
-const exception = async () => within(await rowOf(/E-0001/)).getByRole("link");
+const exception = async () =>
+  within(await rowOf(/E-0001/)).getByRole("link", { name: /Customer names/ });
 /** A row of the register. A condition names its record too, so that alone isn't enough. */
 const record = async (name: RegExp) =>
   within(await screen.findByRole("table", { name: "Decision register" })).findByRole("row", {
@@ -152,6 +153,20 @@ describe("the register", () => {
     expect(
       within(drawer).queryByRole("button", { name: /Ask|Renew|Close it|Assign/ }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("the rule behind a finding", () => {
+  it.each([
+    ["administrator", "#/standards/STD-901"],
+    ["risk_audit", undefined],
+  ] as const)("opens only for someone who can read the standards (%s)", async (role, to) => {
+    at("decisions/DR-0002");
+    open(someone(role));
+    const drawer = within(await screen.findByRole("dialog", { name: "Decision record" }));
+    await drawer.findByRole("heading", { name: "Findings" });
+    const [link] = drawer.queryAllByRole("link", { name: "STD-901" });
+    expect(link?.getAttribute("href")).toBe(to);
   });
 });
 

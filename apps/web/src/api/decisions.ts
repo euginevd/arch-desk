@@ -44,7 +44,7 @@ const FiltersSchema = z.object({
 });
 export type RegisterFilters = z.infer<typeof FiltersSchema>;
 
-const ExceptionSchema = z.object({
+export const ExceptionSchema = z.object({
   id: z.string(),
   designId: z.string(),
   designName: z.string(),
@@ -222,6 +222,9 @@ export const exportUrl = (filter: RegisterFilter) => `/api/work/decisions/export
 /** A signed decision's evidence pack, as a file. */
 export const decisionThreatModelUrl = (id: string) =>
   `/api/work${at("/decisions", id, "threat-model")}`;
+/** The evidence for every decision signed in a period, as one zip. */
+export const auditorPackUrl = ({ from, to }: { from: string; to: string }) =>
+  `/api/work/decisions/auditor-pack?${new URLSearchParams({ from, to }).toString()}`;
 export const decisionPackUrl = (id: string) => `/api/work${at("/decisions", id, "pack")}`;
 
 export function createDecisions(call: Call) {
@@ -237,6 +240,9 @@ export function createDecisions(call: Call) {
     filters: async () => FiltersSchema.parse(await call("/decisions/filters")),
     trail: async (id: string) => TrailSchema.parse(await call(at("/decisions", id, "trail"))),
 
+    /** Every signed decision, the ones superseded since included. */
+    signed: async () =>
+      z.array(DecisionSchema).parse(await call("/decisions?status=signed,superseded,rejected")),
     conditions: async () => z.array(ConditionSchema).parse(await call("/conditions")),
     /** The conditions of one design's decision, for its own page. */
     conditionsOf: async (design: string) =>
