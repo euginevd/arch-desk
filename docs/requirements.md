@@ -25,7 +25,7 @@ These are short designs. A longer one takes longer, and so does a slower model.
 ## Location
 
 - **Designs and records: met.** They stay in the database, the files and the backups on the machine arch-desk runs on. Nothing else keeps a copy, so choosing the machine chooses the country.
-- **AI model: not met for every country.** arch-desk calls Claude on Anthropic's own API. That can be held to the United States, or left to run anywhere, and offers [no other country](https://platform.claude.com/docs/en/manage-claude/data-residency). An organisation that needs its model in Australia needs a second provider, such as its own cloud's model service. That's [parked](https://github.com/euginevd/arch-desk/issues/121).
+- **AI model: not met for every country.** arch-desk calls Claude on Anthropic's own API. That can be held to the United States, or left to run anywhere, and offers [no other country](https://platform.claude.com/docs/en/manage-claude/data-residency). An organisation that needs its model in Australia needs a second provider, such as its own cloud's model service. That's [retired for now](https://github.com/euginevd/arch-desk/issues/121).
 
 ## Retention
 

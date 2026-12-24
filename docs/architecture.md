@@ -157,6 +157,7 @@ Fails: customer notes go to an AI model in another country.
 - **Why:** one short line on what the rule is for, so an architect can judge an exception.
 - **ID:** it never changes, and is never used twice.
 - **Folders:** principles/, standards/ and patterns/, at the top of the rules repo. Those three are all it needs to start.
+- **To read, not to check against:** Markdown files in blueprints/, and docs/roadmap.md, load with the same version and show in the Architecture library. No AI reviewer is given them. One that can't be read is left out, and never holds up the rules. A version loaded before arch-desk read them has none until the next sync or upload.
 - **Check:** code reads every file when a new version loads. If a part is missing, that version can't be published.
 
 ### 5.2 Rules connection
@@ -215,7 +216,7 @@ Today Docker starts the whole app with one command.
 
 ### 7.1 Self-hosted
 
-The organisation picks its own cloud, and arch-desk doesn't recommend one. The repo has a reference setup for three:
+The organisation picks its own cloud, and arch-desk doesn't recommend one. There's no reference setup in the repo, and none is planned for now. These are the services that would fit on three clouds:
 
 | Cloud | App | Database | Files |
 | --- | --- | --- | --- |
@@ -223,7 +224,7 @@ The organisation picks its own cloud, and arch-desk doesn't recommend one. The r
 | Amazon Web Services (AWS) | Elastic Container Service (ECS) on Fargate | RDS for PostgreSQL | S3 |
 | Google Cloud | Cloud Run | Cloud SQL for PostgreSQL | Cloud Storage |
 
-- **Anywhere else:** Kubernetes or another container service works too, without a reference setup.
+- **Anywhere else:** Kubernetes or another container service works too.
 - **What stays on:** the database and the engine, because reviews run in the background and the engine keeps watching the queue. The website and the server behind it can switch off when nobody's using them, where the cloud allows it.
 - **The engine:** it has its own container today, and runs up to 10 reviews side by side. Two engines can share the queue, because each review is held by one engine at a time. Only the engine has the AI model's key. The server starts a review only while an engine with a key is running.
 - **Functions:** AWS Lambda and the like don't suit it, because they don't stay on.

@@ -1,9 +1,13 @@
+import { Badge } from "@arch-desk/ui";
 import { useCallback } from "react";
 import type { ReviewApi, ReviewedDesign } from "../../api";
 import { Differences } from "../../components/Differences";
 import { count } from "../../design-words";
 import { useLoaded } from "../../use-loaded";
 import "../draft/WhatChanged.css";
+
+const IS = { added: "Added", removed: "Taken out", changed: "Changed" } as const;
+const TONE = { added: "good", removed: "bad", changed: "info" } as const;
 
 /** What's new in this version, for someone who has read the last one that was signed. */
 export function ChangedSince({
@@ -19,7 +23,7 @@ export function ChangedSince({
   );
   const { data } = useLoaded(load);
   if (!data?.since) return null;
-  const { since, changes } = data;
+  const { since, changes, diagram } = data;
   const was = `Version ${String(since.version)}`;
   return (
     <section className="changed changed-since" aria-labelledby="changed-since">
@@ -43,6 +47,22 @@ export function ChangedSince({
         labels={[was, `Version ${String(shown)}`]}
         open={() => changes.length === 1}
       />
+      {diagram && diagram.length > 0 && (
+        <>
+          <h3 className="changed-diagram">In the diagram</h3>
+          <ul className="changed-list">
+            {diagram.map((each) => (
+              <li key={`${each.is} ${each.what}`}>
+                <Badge tone={TONE[each.is]}>{IS[each.is]}</Badge>
+                <span>
+                  {each.what}
+                  {each.before && <small> It was {each.before}</small>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }

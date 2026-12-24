@@ -77,6 +77,19 @@ export interface Upload {
   file: File;
 }
 
+/** A blueprint or the roadmap, to read in the library. */
+export const LibraryPageSchema = z.object({
+  id: z.string(),
+  kind: z.enum(["blueprint", "roadmap"]),
+  name: z.string(),
+  about: z.string(),
+  text: z.string(),
+  path: z.string(),
+  /** The file in Git. Null when it was uploaded. */
+  link: z.url({ protocol: /^https?$/ }).nullable(),
+});
+export type LibraryPage = z.infer<typeof LibraryPageSchema>;
+
 const LoadedSchema = z.object({ isNew: z.boolean(), version: VersionSchema });
 
 export type RulesSetUp = z.infer<typeof RulesSetUpSchema>;
@@ -204,6 +217,8 @@ export type OneRule = z.infer<typeof OneRuleSchema>;
 export function createRules(call: Call) {
   return {
     standards: async () => StandardsSchema.parse(await call("/standards")),
+    /** The blueprints and the roadmap that came with the rules in use. */
+    pages: async () => z.array(LibraryPageSchema).parse(await call("/library")),
     rule: async (id: string) => OneRuleSchema.parse(await call(at("/standards", id))),
 
     setUp: async () => RulesSetUpSchema.parse(await call("/rules")),

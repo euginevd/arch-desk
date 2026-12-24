@@ -498,6 +498,16 @@ export function createReview(call: Call) {
         .object({
           since: z.object({ version: z.number(), signed: z.boolean() }).nullable(),
           changes: z.array(SectionChangeSchema),
+          /** What changed in the design's own diagram. Null when one of them has none to compare. */
+          diagram: z
+            .array(
+              z.object({
+                is: z.enum(["added", "removed", "changed"]),
+                what: z.string(),
+                before: z.string().optional(),
+              }),
+            )
+            .nullish(),
         })
         .parse(await call(at("/designs", id, "versions", String(version), "changes"))),
     brief: async (id: string, version: number) =>

@@ -10,11 +10,11 @@ This page says what's built today, what's still planned and the order of work.
 | --- | --- | --- |
 | What it reviews | Any design, up to a person's signature. An AI system, before go-live. Every system at once, as one plan | |
 | Agents | Architecture Team's five, four of Assurance Team's and Portfolio Team's five, each in its own versioned folder | The risk analyst |
-| Rules | The organisation's own, read from its Git repo, connected and published in the web app | Rules from other places |
+| Rules | The organisation's own, read from its GitHub repo or uploaded as files, and published in the web app | Rules from Confluence or SharePoint |
 | Decision | A drafted decision record for each design. Go, go with conditions or no-go for an AI system. A plan for the whole organisation. Signed records are locked | |
 | Sign-in | Passkeys, five roles checked by the server, and a demo with one-click sign-in. Single sign-on with Microsoft Entra ID, as code | A try on a real tenant |
 | Web app | One app with a portal for project teams, one for architects and one for administrators, with Ask the desk, a Portfolio page and a demo | |
-| Coding agents | The same design review as skills, tested in Claude Code | Testing in Codex and Grok Build |
+| Coding agents | The same design review as skills, tested in Claude Code | |
 | Engine | Its own container, with 10 reviews side by side | More kinds of review |
 | Where it runs | One machine, with Docker, daily tested backups and a version to go back to | The organisation's own cloud too |
 
@@ -58,7 +58,7 @@ There are no dates. A stage starts once the one before it works.
 
 1. **First:** design review by Architecture Team, as skills and as a container.
 2. **Next:** Assurance Team, which tests what was built, and threat modelling.
-3. **Later:** reference setups for three clouds, and Portfolio Team.
+3. **Later:** Portfolio Team, which is built and not scored yet.
 
 These have no steps yet: traceability, impact assessment, health check, reporting, third-party risk, pull request reviews, tool links and rule imports.
 
@@ -92,7 +92,7 @@ One GitHub issue for each step holds what to build and its "Done when". Steps ru
 | Step | What it does |
 | --- | --- |
 | [ARC-13](https://github.com/euginevd/arch-desk/issues/83) | Load agents from their own folders (done) |
-| [ARC-14](https://github.com/euginevd/arch-desk/issues/84) | Choose a model (done), with a second provider ([parked](https://github.com/euginevd/arch-desk/issues/121)) |
+| [ARC-14](https://github.com/euginevd/arch-desk/issues/84) | Choose a model (done), with a second provider ([retired](https://github.com/euginevd/arch-desk/issues/121)) |
 | [ARC-15](https://github.com/euginevd/arch-desk/issues/85) | Write the test designs (done) |
 | [ARC-16](https://github.com/euginevd/arch-desk/issues/86) | Build the Security reviewer (done) |
 | [ARC-17](https://github.com/euginevd/arch-desk/issues/87) | Build the Domain reviewer (done) |
@@ -130,9 +130,9 @@ One GitHub issue for each step holds what to build and its "Done when". Steps ru
 | [ARC-34](https://github.com/euginevd/arch-desk/issues/104) | Close the security gaps (done) |
 | [ARC-35](https://github.com/euginevd/arch-desk/issues/105) | Add monitoring, budgets and the administrator's Home (done) |
 | [ARC-36](https://github.com/euginevd/arch-desk/issues/106) | Add backups, releases that go back and incident guides (done) |
-| [ARC-37](https://github.com/euginevd/arch-desk/issues/107) | Publish the containers (ready, not published yet) |
+| [ARC-37](https://github.com/euginevd/arch-desk/issues/107) | Publish the containers (written, retired before publishing) |
 | [ARC-38](https://github.com/euginevd/arch-desk/issues/108) | Check the requirements (done) |
-| [ARC-39](https://github.com/euginevd/arch-desk/issues/109) | Review the three Reef designs |
+| [ARC-39](https://github.com/euginevd/arch-desk/issues/109) | Review the three Reef designs (retired) |
 
 ### Assurance
 
@@ -149,7 +149,7 @@ One GitHub issue for each step holds what to build and its "Done when". Steps ru
 
 | Step | What it does |
 | --- | --- |
-| [ARC-46](https://github.com/euginevd/arch-desk/issues/116) | Reference setups for Azure, AWS and Google Cloud |
+| [ARC-46](https://github.com/euginevd/arch-desk/issues/116) | Reference setups for Azure, AWS and Google Cloud (retired) |
 
 ### Portfolio
 

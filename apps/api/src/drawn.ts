@@ -21,3 +21,7 @@ export async function drawnIn(text: string): Promise<Drawn> {
   }
   return drawn;
 }
+
+/** The code of the first Mermaid diagram in a document, or nothing when it has none. */
+export const diagramIn = (text: string): string =>
+  /^ {0,3}```+[ \t]*mermaid[^\n]*\n([\s\S]*?)^ {0,3}```/im.exec(text)?.[1] ?? "";

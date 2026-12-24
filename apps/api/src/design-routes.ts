@@ -13,6 +13,7 @@ import {
   whyNot,
   WHAT_TO_ADD,
 } from "@arch-desk/checks";
+import { compareDiagrams } from "@arch-desk/diagrams";
 import { readDesignRepo, type RepoReader } from "@arch-desk/engine";
 import {
   LevelSchema,
@@ -27,7 +28,7 @@ import { waitingFor } from "./budget.ts";
 import { designSearch, type SearchAnswer } from "./design-search.ts";
 import { designView } from "./design-view.ts";
 import { DESIGN_REVIEW, DesignRefused, designs, type Submission, sha256 } from "./designs.ts";
-import { drawnIn } from "./drawn.ts";
+import { diagramIn, drawnIn } from "./drawn.ts";
 import { inTodaysWords } from "./old-words.ts";
 import { brandOf } from "./brand.ts";
 import { pdfFile } from "./pdf-file.ts";
@@ -346,6 +347,8 @@ export function designRoutes(on: On, deps: WorkDeps) {
     return c.json({
       since: { version: was.version, signed: signed !== undefined },
       changes: changesBetween(was.text, is.text),
+      // In words, box by box. Null when either has no diagram that can be read.
+      diagram: compareDiagrams(diagramIn(was.text), diagramIn(is.text)),
     });
   });
 

@@ -19987,6 +19987,19 @@ var ExceptionSchema = external_exports.strictObject({
   message: "An exception ends after the day it's accepted"
 });
 
+// packages/schemas/src/library.ts
+var LibraryPageSchema = external_exports.strictObject({
+  /** From its file's name, such as blueprint-web-app. */
+  id: external_exports.string().min(1).max(300),
+  kind: external_exports.enum(["blueprint", "roadmap"]),
+  name: external_exports.string().min(1).max(120),
+  /** The first thing it says. */
+  about: external_exports.string().max(300),
+  /** The rest of it, in Markdown. */
+  text: external_exports.string(),
+  path: external_exports.string().min(1)
+});
+
 // packages/schemas/src/system.ts
 var LIFECYCLES = [
   "blueprint",
@@ -22339,6 +22352,10 @@ async function folderReader(path) {
 async function loadRulesFolder(path) {
   return loadRulesFrom(await folderReader(path));
 }
+
+// packages/engine/src/rules/pages.ts
+var ROADMAP = { folder: "docs", file: "roadmap.md" };
+var ROADMAP_PATH = `${ROADMAP.folder}/${ROADMAP.file}`;
 
 // packages/engine/src/rules/systems.ts
 var HINT2 = {

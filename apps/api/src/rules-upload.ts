@@ -1,6 +1,13 @@
 import { createHash } from "node:crypto";
 import { partsOf } from "@arch-desk/checks";
-import { RULES_LIMITS, type RulesEntry, type RulesReader, SYSTEMS_FOLDER } from "@arch-desk/engine";
+import {
+  BLUEPRINTS_FOLDER,
+  ROADMAP,
+  RULES_LIMITS,
+  type RulesEntry,
+  type RulesReader,
+  SYSTEMS_FOLDER,
+} from "@arch-desk/engine";
 import { RULE_FOLDERS, RULE_TYPES } from "@arch-desk/schemas";
 
 // Standards someone uploads: files, folders and zips, in any mix. This only works out which files
@@ -24,6 +31,7 @@ const MOST_OPENED = 20 * 1024 * 1024;
 const FOLDERS: readonly string[] = [
   ...RULE_TYPES.map((type) => RULE_FOLDERS[type]),
   SYSTEMS_FOLDER,
+  BLUEPRINTS_FOLDER,
 ];
 /** Markdown that's about the files beside it. */
 const ABOUT = /^(readme|licen[cs]e|changelog|contributing|security|code_of_conduct)\.md$/i;
@@ -120,6 +128,13 @@ export function standardsIn(sent: readonly Sent[]): Map<string, { text: string; 
     if (depths.length) {
       // It's laid out like a repo. The folders nearest the top are the ones that count.
       const top = Math.min(...depths);
+      for (const file of shown) {
+        // The roadmap is one file, beside pages that aren't for the library.
+        const [folder, name] = file.parts.slice(top);
+        if (folder === ROADMAP.folder && name === ROADMAP.file && file.parts.length === top + 2) {
+          add(folder, name, file.size, read(file));
+        }
+      }
       for (const file of shown) {
         if (at(file) !== top) continue;
         const folder = file.parts[top] ?? "";

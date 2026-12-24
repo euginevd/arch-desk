@@ -48,6 +48,12 @@
   margin: 10px 0 2px;
 }
 
+.changed-diagram {
+  margin: 14px 0 2px;
+  font-size: var(--text-control);
+  font-weight: 500;
+}
+
 .changed-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

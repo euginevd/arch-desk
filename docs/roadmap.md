@@ -48,6 +48,6 @@ Links to the rest of the business and the Self-hosted option. Portfolio Team is 
 | Third-party risk | Checks material service providers against Cross-industry Prudential Standard (CPS) 230 | A bank has to show it manages the suppliers it relies on |
 | Pull request reviews | Reviews a change to a design in Git on its own pull request, and leaves the findings there | A problem gets caught before the change goes in |
 | Tool links | Connects to Jira, Confluence and Wiz | Teams keep working where they already are |
-| Rule imports | Loads rules from a zip file or Confluence, beside Git | Some organisations don't keep their rules in Git |
-| Self-hosted | Runs the containers in an organisation's own cloud, with a reference setup for Azure, Amazon Web Services and Google Cloud | Designs and records stay in an account the organisation controls |
+| Rule imports | Loads rules from Confluence or SharePoint. GitHub and file upload, zips included, are built | Some organisations don't keep their rules in Git |
+| Self-hosted | Runs the containers in an organisation's own cloud. The reference setups for Azure, Amazon Web Services and Google Cloud are retired | Designs and records stay in an account the organisation controls |
 | Application portfolio | Portfolio Team lists every application with its owner, cost and technical debt, then plans the order of change ([built](planners.md), not scored yet) | Leaders can see what to keep, improve, replace or retire |

@@ -10,7 +10,7 @@ How arch-desk is run once it's live. What's called today's is in the repo now. T
 | --- | --- | --- |
 | Skills | The person using them | Publishes new versions |
 | Container | The organisation | Publishes new versions and fixes |
-| Self-hosted | The organisation's cloud team | The same, plus the three reference setups |
+| Self-hosted | The organisation's cloud team | The same |
 
 The rest of this page is what the software does in Container and Self-hosted.
 
