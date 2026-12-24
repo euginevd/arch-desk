@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Reef Financial Group">
+  <defs>
+    <linearGradient id="deep" x1="0" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#1B5FC4"/>
+      <stop offset=".55" stop-color="#0E3E8F"/>
+      <stop offset="1" stop-color="#071F52"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".28" cy="0" r=".9">
+      <stop offset="0" stop-color="#7CC4FF" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#7CC4FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="letter" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="1" stop-color="#CBE8FF"/>
+    </linearGradient>
+    <linearGradient id="coral" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFB199"/>
+      <stop offset="1" stop-color="#FF6F61"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#deep)"/>
+  <rect width="512" height="512" rx="116" fill="url(#light)"/>
+  <g transform="translate(256 256) scale(1.08) translate(-264 -256.5)" fill="none" stroke-width="50">
+    <path d="M165 398V140H277A70 70 0 0 1 277 280H224" stroke="url(#letter)" stroke-linejoin="round"/>
+    <path d="M224 280H236C318 280 296 373 388 373" stroke="url(#coral)"/>
+  </g>
+</svg>

@@ -1,5 +1,18 @@
 # Examples
 
+## Files for a demo
+
+The demo starts empty. Set it up as Reef Financial Group with these:
+
+| File | Where it goes |
+| --- | --- |
+| [Reef logo](reef/reef-logo.png), also as [SVG](reef/reef-logo.svg) | The company step of the first-time setup |
+| [AML alert triage agents](aml-agents/AML%20alert%20triage%20agents.docx), in Word | **Upload solution design** in the Requester portal |
+
+The Word file has the same words as [design.md](aml-agents/design.md), with the diagram drawn. If you change one, change the other.
+
+## Reef's designs and their reviews
+
 Three designs from Reef Financial Group, a fictional Australian financial services group, reviewed as if they weren't built yet. The rules came from [reef-architecture](https://github.com/euginevd/reef-architecture), connected the way any organisation connects its own. None of them is copied here.
 
 The reviews ran on 23 December 2026 with Claude Haiku 5.5. An agent's draft isn't a decision: each one waits for a named architect.
