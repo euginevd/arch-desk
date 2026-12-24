@@ -87,7 +87,7 @@ cp .env.example .env
 npm start
 ```
 
-It's the same app, built from the source in front of you, and it stays in the terminal. The other commands in these guides use the published images. For one you built, put the file's name in each: `docker compose --env-file .env -f deploy/container/compose.yml` and then the rest.
+It's the same app, built from the source in front of you, and its logs stay in the terminal until you press Ctrl+C, which stops it. `npm start -- --detach` gives the terminal back and leaves it running. The other commands in these guides use the published images. For one you built, put the file's name in each: `docker compose --env-file .env -f deploy/container/compose.yml` and then the rest.
 
 ## 6. What's running
 
@@ -97,6 +97,6 @@ It's the same app, built from the source in front of you, and it stays in the te
 | app | The review engine | The database, the AI model, GitHub and approved test endpoints |
 | db | The database, and a backup every day, tested | Nothing |
 
-Another, `setup`, makes the keys at each start, then stops.
+Another, `setup`, makes any missing keys at each start, then stops. `npm start` removes it once it has finished. With the published images it stays in the list as exited, and `docker compose rm --force setup` removes it.
 
 Every one runs as an ordinary user, can't change its own files, has none of root's powers and has a memory limit. Only web opens a port, and only to this computer. The app can't read a backup, or the key that opens one.

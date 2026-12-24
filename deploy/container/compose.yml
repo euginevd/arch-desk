@@ -67,7 +67,7 @@ x-keys:
     volume: { subpath: backup/key }
 
 services:
-  # Runs once, then stops. Makes any key that .env doesn't give, and keeps it in the keys volume.
+  # Runs once, then stops, and npm start removes it. Makes any key that .env doesn't give, and keeps it in the keys volume.
   setup:
     <<: *db
     command: [setup]

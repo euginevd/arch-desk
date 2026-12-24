@@ -15,7 +15,7 @@
     "evals"
   ],
   "scripts": {
-    "start": "docker compose --env-file .env -f deploy/container/compose.yml up --build",
+    "start": "node scripts/start.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
