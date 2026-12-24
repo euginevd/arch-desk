@@ -52,7 +52,7 @@ const after = before
     (whole, open: string, key: string, close: string) =>
       key in counts ? `${open}${counts[key]}${close}` : whole,
   )
-  .replace(/badge\/tests-\d+%20passing/g, `badge/tests-${counts.total}%20passing`);
+  .replace(/badge\/tests-\d+/g, `badge/tests-${counts.total}`);
 
 if (after === before) {
   console.log(`README counts are up to date (${counts.total} tests).`);
