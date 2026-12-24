@@ -13,6 +13,7 @@ import type { Api, Me, Rule, RulesApi, RulesSetUp, Version } from "../api";
 import { peekGitHub } from "../github-return";
 import { LogoPicker } from "../components/LogoPicker";
 import { Step, Steps } from "../components/Steps";
+import { PROJECT_URL } from "../local";
 import { href } from "../route";
 import { useChange, useLoaded } from "../use-loaded";
 import { connectAndLoad } from "./rules/connect";
@@ -45,7 +46,12 @@ export function SetUpPage({ api, me, refresh }: SetUpPageProps) {
     <div className="set-up">
       <PageHeader
         title={`Welcome, ${me.name.split(" ")[0] ?? me.name}`}
-        line="Three short steps, and then everyone can start."
+        line="Three short steps. Leave any time, and your place is kept."
+        actions={
+          <a className="button secondary small" href={PROJECT_URL}>
+            Finish later
+          </a>
+        }
       />
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>

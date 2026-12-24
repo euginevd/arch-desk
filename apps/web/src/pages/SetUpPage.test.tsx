@@ -41,6 +41,10 @@ describe("a new install", () => {
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
     // It's theirs once they've said who they are.
     expect(screen.getByRole("link", { name: "arch-desk home" })).toBeVisible();
+    // Both ways out go to where they came in, and not back to setup.
+    for (const name of ["arch-desk home", "Finish later"]) {
+      expect(screen.getByRole("link", { name })).toHaveAttribute("href", "/");
+    }
     expect(document.title).toBe("Set up · Admin portal");
   });
 

@@ -58,3 +58,15 @@
   padding-left: 18px;
   overflow-y: auto;
 }
+
+/* On a phone, the way out sits beside the title and not on a row of its own. */
+@media (max-width: 640px) {
+  .set-up .page-head {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+
+  .set-up .page-head .actions {
+    flex: none;
+  }
+}
