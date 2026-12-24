@@ -92,7 +92,7 @@ function Models({ agents, facts }: { agents: AgentDetails[]; facts: Facts }) {
   );
 }
 
-const SystemIcon = () => (
+export const SystemIcon = () => (
   <span className="ov-system">
     <Server size={15} strokeWidth={1.75} aria-hidden="true" />
   </span>

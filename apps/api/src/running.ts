@@ -10,7 +10,7 @@ import { type AuditEntry, auditPage } from "./audit-words.ts";
 import type { Db } from "./db.ts";
 import { engineStatus } from "./jobs.ts";
 import { modelChoice } from "./model-choice.ts";
-import { people } from "./people.ts";
+import { AWAY_DAYS, people } from "./people.ts";
 import { rules } from "./rules.ts";
 import { countFailedSignIns } from "./sign-in-failures.ts";
 import { uptime, type Uptime, UPTIME_DAYS } from "./uptime.ts";
@@ -24,6 +24,7 @@ const ENOUGH = 3;
 /** A draft is due this long after a complete design comes in (docs/architecture.md 8, NFR-01). */
 const DRAFT_MINUTES = 30;
 const CHANGES = 4;
+const PLATFORM_CHANGES = 6;
 const WEEK_DAYS = 7;
 /** How many of the agents' latest steps show. */
 const ACTIVITY = 12;
@@ -36,6 +37,8 @@ const NOT_CHANGES = ["auth.sign_in", "auth.sign_in.refused", "desk.ask"];
 export interface AdministratorHome {
   /** People with access. */
   people: number;
+  /** How many of them haven't been active for that many days. */
+  away: { count: number; days: number };
   speed: {
     /** How many it takes before there's an average, and the days they're from. */
     needs: number;
@@ -77,6 +80,8 @@ export interface AdministratorHome {
   /** The newest daily backup that restored cleanly, or null before the first. */
   backups: { checkedAt: string | null; late: boolean };
   changes: AuditEntry[];
+  /** The latest changes to the platform itself: people, settings, connections and rules. */
+  platform: AuditEntry[];
   week: { days: number; sentIn: number; signed: number; spentUsd: number };
   /** Work of every kind. */
   queue: { waiting: number; running: number };
@@ -269,13 +274,16 @@ export async function administratorHome(
       rules(db).connection(orgId),
       rules(db).versions(orgId),
     ]);
-  const [failedToday, log, checkedAt, { ran, ...work }, budget] = await Promise.all([
-    countFailedSignIns(db, orgId, new Date(Date.now() - DAY_MS)),
-    auditPage(db, orgId, null, NOT_CHANGES),
-    lastBackup(db),
-    workOf(db, orgId),
-    budgetOf(db, orgId),
-  ]);
+  const [failedToday, log, settings, ruled, checkedAt, { ran, ...work }, budget] =
+    await Promise.all([
+      countFailedSignIns(db, orgId, new Date(Date.now() - DAY_MS)),
+      auditPage(db, orgId, null, NOT_CHANGES),
+      auditPage(db, orgId, null, NOT_CHANGES, { kind: "settings" }),
+      auditPage(db, orgId, null, NOT_CHANGES, { kind: "rules" }),
+      lastBackup(db),
+      workOf(db, orgId),
+      budgetOf(db, orgId),
+    ]);
   const agents = theFive();
   const scored = agents.flatMap(
     (agent) => agentScore(agent, modelIdFor(agent, choice), scores) ?? [],
@@ -285,6 +293,7 @@ export async function administratorHome(
   const inUse = versions.find((each) => each.status === "published");
   return {
     people: everyone.length,
+    away: { count: everyone.filter((each) => each.away).length, days: AWAY_DAYS },
     speed,
     accuracy: {
       above: scored.filter((score) => score.passes).length,
@@ -315,6 +324,9 @@ export async function administratorHome(
       late: !checkedAt || Date.now() - checkedAt.getTime() > BACKUP_LATE_MS,
     },
     changes: log.entries.slice(0, CHANGES),
+    platform: [...settings.entries, ...ruled.entries]
+      .sort((a, b) => b.id - a.id)
+      .slice(0, PLATFORM_CHANGES),
     ...work,
     budget: {
       spentUsd: budget.spentUsd,

@@ -2,6 +2,7 @@ import { Badge, Button, ErrorNotice, LinkButton, Loading, Panel } from "@arch-de
 import { useState } from "react";
 import type { Link, Person } from "../../api";
 import type { PageProps } from "../../menu";
+import { day } from "../../when";
 import { useLoaded } from "../../use-loaded";
 import { PersonDialog } from "./PersonDialog";
 import { SignInLink } from "./SignInLink";
@@ -57,6 +58,7 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
                     person.email,
                     ...person.teams.map((id) => `${teamName(id)} team`),
                     ...(person.joined ? [] : ["no passkey yet"]),
+                    person.lastActive ? `last active ${day(person.lastActive)}` : "not active yet",
                     ...(person.workLogin ? ["roles from their work login"] : []),
                     ...(person.roles.includes("project_team") && !person.teams.length
                       ? ["on no project team yet"]
@@ -65,6 +67,7 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
                 </small>
               </span>
               <span className="row-end">
+                {person.away && <Badge tone="warn">Not active for 90 days</Badge>}
                 {person.roles.map((role) => (
                   <Badge key={role}>{roleName(role)}</Badge>
                 ))}

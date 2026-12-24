@@ -17,7 +17,14 @@ export interface PersonRow {
   joined: boolean;
   /** Their roles come from their work login. Else, an administrator set them here. */
   workLogin: boolean;
+  /** Their newest entry in the audit log, a sign-in included. Null: they have none. */
+  lastActive: string | null;
+  /** Not active for AWAY_DAYS, counted from when they were added if they never were. */
+  away: boolean;
 }
+
+/** After this long without a sign-in or anything else, someone may not need their access. */
+export const AWAY_DAYS = 90;
 
 /** What the provider said about someone who just signed in there. */
 export interface WorkArrival {
@@ -82,12 +89,16 @@ export function people(db: Db) {
                 WHERE m.person_id = p.id AND t.org_id = $1) AS teams,
               (w.person_id IS NOT NULL
                 OR EXISTS (SELECT 1 FROM passkeys k WHERE k.person_id = p.id)) AS joined,
-              w.person_id IS NOT NULL AS "workLogin"
+              w.person_id IS NOT NULL AS "workLogin",
+              to_char(seen.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "lastActive",
+              GREATEST(seen.at, p.created_at) < now() - $3 * interval '1 day' AS away
          FROM people p JOIN person_roles r ON r.person_id = p.id AND r.org_id = $1
          LEFT JOIN work_logins w ON w.person_id = p.id
+         LEFT JOIN LATERAL (SELECT max(l.at) AS at FROM audit_log l
+                             WHERE l.actor_id = p.id AND l.org_id = $1) seen ON true
         WHERE $2::text IS NULL OR p.id = $2
-        GROUP BY p.id, w.person_id ORDER BY p.name, p.id`,
-      [orgId, id ?? null],
+        GROUP BY p.id, w.person_id, seen.at ORDER BY p.name, p.id`,
+      [orgId, id ?? null, AWAY_DAYS],
     );
     return rows;
   }

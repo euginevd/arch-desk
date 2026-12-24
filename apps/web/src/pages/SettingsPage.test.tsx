@@ -30,6 +30,7 @@ beforeEach(() => {
         roles: ["administrator"],
         teams: [],
         joined: true,
+        ...{ lastActive: null, away: false },
         workLogin: false,
       },
       {
@@ -39,6 +40,7 @@ beforeEach(() => {
         roles: ["project_team"],
         teams: ["claims"],
         joined: false,
+        ...{ lastActive: null, away: false },
         workLogin: false,
       },
     ],
@@ -195,7 +197,10 @@ describe("People and roles", () => {
     const addPerson = vi.fn((person: Parameters<SettingsApi["addPerson"]>[0]) =>
       Promise.resolve({
         ...LINK,
-        person: { id: "p-new", joined: false, workLogin: false, ...person },
+        person: {
+          ...{ id: "p-new", joined: false, workLogin: false, lastActive: null, away: false },
+          ...person,
+        },
       }),
     );
     const { user } = open("people", { people: list, addPerson, addProjectTeam });

@@ -5,6 +5,7 @@ import type { PageProps } from "../menu";
 import { useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
 import { builtTeams } from "./agents/words";
+import { PlatformAdmin } from "./home/PlatformAdmin";
 import { Running } from "./home/Running";
 import { TeamAtWork } from "./home/TeamAtWork";
 
@@ -14,13 +15,14 @@ const CHECKED_MS = 15_000;
 /** For an admin, who can't open the agents. */
 const noTeams = () => Promise.resolve(null);
 
-/** The Admin portal's first page: the agents, and how arch-desk is running. It shows no designs. */
+/** The Admin portal's first page: how arch-desk is running, with the agents for whoever runs them. It shows no designs. */
 export function OverviewPage({ api, me }: PageProps) {
   const { data: home, error, reload } = useLoaded(api.home.get);
   const { data: teams } = useLoaded(me.can.includes("agents.read") ? api.agents.teams : noTeams);
   /** An admin and an operator share this page, and each can open only their own from it. */
   const open = (to: string) => reach(me, to);
   const facts = home?.administrator;
+  const handled = (alert: string) => api.home.handled(alert).then(reload);
   usePoll(reload, Boolean(facts), CHECKED_MS);
   return (
     <>
@@ -28,19 +30,17 @@ export function OverviewPage({ api, me }: PageProps) {
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>
       ) : facts ? (
-        <>
-          <Running
-            facts={facts}
-            reach={open}
-            onHandled={(alert) => api.home.handled(alert).then(reload)}
-          >
+        me.can.includes("agents.read") ? (
+          <Running facts={facts} reach={open} onHandled={handled}>
             <TeamAtWork
               agents={teams && builtTeams(teams).flatMap((team) => team.agents)}
               facts={facts}
               reach={open}
             />
           </Running>
-        </>
+        ) : (
+          <PlatformAdmin facts={facts} reach={open} onHandled={handled} />
+        )
       ) : (
         <>
           <Loading>Checking how it's running…</Loading>

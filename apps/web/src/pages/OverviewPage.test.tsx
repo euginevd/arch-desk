@@ -57,6 +57,8 @@ describe("Overview", () => {
       },
     ],
     budget: { spentUsd: 4, monthlyUsd: 50, state: "ok" },
+    away: { count: 0, days: 90 },
+    platform: [{ id: 3, at: daysAgo(1), by: "Mei Tanaka", what: "Added Tom Baker" }],
     changes: [
       { id: 2, at: daysAgo(1), by: "Mei Tanaka", what: "Published version 2" },
       { id: 1, at: daysAgo(1), by: null, what: "Started" },
@@ -135,6 +137,7 @@ describe("Overview", () => {
     const { unmount } = openAs("administrator");
     expect((await rows("How arch-desk is running")).map(({ to }) => to)).toEqual([
       "#/settings/people",
+      "#/settings/people",
     ]);
     expect(screen.queryByRole("list", { name: "AI agent team" })).toBeNull();
     expect(links().filter((to) => /agents|security|audit|decisions|model/.test(to))).toEqual([]);
@@ -148,6 +151,58 @@ describe("Overview", () => {
     expect(links().filter((to) => /settings\/people|connections|audit|decisions/.test(to))).toEqual(
       [],
     );
+  });
+
+  describe("for an admin", () => {
+    const openAdmin = (over: Partial<typeof well> = {}) => {
+      at("overview");
+      openApp(someone("administrator"), {
+        home: { get: () => Promise.resolve(aHome({ administrator: { ...well, ...over } })) },
+      });
+    };
+    const needs = async () =>
+      within(await screen.findByRole("list", { name: "Needs you" }))
+        .getAllByRole("listitem")
+        .map((each) => each.textContent);
+
+    it("leads with what to do, and shows platform changes in place of reviews", async () => {
+      openAdmin({
+        away: { count: 2, days: 90 },
+        backups: { checkedAt: daysAgo(3), late: true },
+        rules: { repo: "acme/rules", branch: "main", lastSyncedAt: daysAgo(1), syncFailed: true },
+        // A model is the operator's to evaluate, so it isn't asked of an admin.
+        model: { ...well.model, untested: ["Sonnet"] },
+      });
+      expect(await needs()).toEqual([
+        expect.stringContaining("The last sync of your standards failed"),
+        expect.stringContaining("The daily backup is late"),
+        expect.stringContaining("2 people not active for 90 days"),
+      ]);
+      expect(screen.getByRole("list", { name: "Recent platform changes" })).toHaveTextContent(
+        "Added Tom Baker",
+      );
+      expect(screen.queryByText("Drafting D-0006")).toBeNull();
+      expect(screen.queryByText("Designs submitted")).toBeNull();
+      expect(await figures()).toEqual([
+        "Users with access7Now",
+        "Not active lately2For 90 days or more",
+        "Failed sign-ins0Last 24 hours",
+        "Uptime99.9%Last 30 days",
+      ]);
+    });
+
+    it("says when there's nothing to do", async () => {
+      openAdmin();
+      expect(await screen.findByText("Nothing right now.")).toBeVisible();
+    });
+
+    it("leads with what stops every review", async () => {
+      openAdmin({ rules: null, inUse: null });
+      expect((await needs())[0]).toContain("No standards source is connected");
+      expect(
+        screen.getByRole("link", { name: "No standards source is connected" }),
+      ).toHaveAttribute("href", "#/connections");
+    });
   });
 
   it("says what it's waiting for on a new install, and what stops reviews", async () => {

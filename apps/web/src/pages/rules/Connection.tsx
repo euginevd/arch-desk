@@ -14,6 +14,7 @@ import "./connection.css";
 
 /** What else a company will connect. Shown so they know it's planned, with nothing behind it yet. */
 const LATER = [
+  { title: "Sources", names: ["Confluence", "SharePoint"] },
   { title: "Authentication", names: ["Okta", "Entra ID", "Other SAML or OIDC"] },
   { title: "Ticketing", names: ["Jira", "ServiceNow"] },
   { title: "Notifications", names: ["Slack", "Teams", "Email"] },
@@ -124,20 +125,16 @@ export function RulesConnection({ api, me }: PageProps) {
           ? form
           : (panel ?? <p className="muted">An admin connects your standards here.</p>)}
       </Panel>
-      <div className="connect-later">
-        {LATER.map(({ title, names }) => (
-          <Panel key={title} title={title}>
-            <ul className="rows">
-              {names.map((name) => (
-                <li key={name}>
-                  <span>{name}</span>
-                  <small className="muted">Coming soon</small>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        ))}
-      </div>
+      <Panel title="Planned" note="Not available yet">
+        <dl className="connect-later">
+          {LATER.map(({ title, names }) => (
+            <div key={title}>
+              <dt>{title}</dt>
+              <dd>{names.join(", ")}</dd>
+            </div>
+          ))}
+        </dl>
+      </Panel>
       <Toast
         message={done}
         onClose={() => {

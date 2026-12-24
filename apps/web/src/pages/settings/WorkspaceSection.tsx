@@ -5,6 +5,7 @@ import type { PageProps } from "../../menu";
 import { useChange } from "../../use-loaded";
 import { CopyPrompt } from "./CopyPrompt";
 import { KeepDesigns } from "./KeepDesigns";
+import { ThisInstall } from "./ThisInstall";
 
 export function WorkspaceSection({ api, me, refresh }: PageProps) {
   const [name, setName] = useState(me.workspace);
@@ -54,6 +55,7 @@ export function WorkspaceSection({ api, me, refresh }: PageProps) {
           </div>
         </form>
       </Panel>
+      {me.can.includes("overview.read") && <ThisInstall api={api.home} me={me} />}
       <KeepDesigns api={api.settings} />
       <CopyPrompt api={api.settings} />
     </>

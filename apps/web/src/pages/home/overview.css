@@ -99,9 +99,9 @@
   grid-row: span 2;
 }
 
-/* An admin has no agent team above it, so it sits level with the health checks. */
-.ov-feed-panel:first-child {
-  grid-row: auto;
+/* An admin's: what needs doing and what changed, one above the other, beside the health checks. */
+.ov-platform > .ov-health {
+  grid-row: span 2;
 }
 
 .ov-agents {
@@ -347,7 +347,8 @@
     grid-template: none / minmax(0, 1fr);
   }
 
-  .ov-feed-panel {
+  .ov-feed-panel,
+  .ov-platform > .ov-health {
     grid-row: auto;
   }
 
