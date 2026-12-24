@@ -1,5 +1,5 @@
 import { Button, Connection, useEscape } from "@arch-desk/ui";
-import { ChevronDown, Download, FileText, Share2 } from "lucide-react";
+import { ChevronDown, Download, Share2 } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { copyUrl, type ReviewedDesign } from "../api";
 import "./Publish.css";
@@ -7,9 +7,9 @@ import "./Publish.css";
 /** Where an approved design can be published. None of them is built yet, so none is connected. */
 const PLACES = ["Confluence", "SharePoint", "Notion"];
 const COPIES = [
-  { type: "pdf", name: "PDF" },
-  { type: "word", name: "Word" },
-  { type: "markdown", name: "Markdown" },
+  { type: "pdf", name: "PDF", mark: "PDF" },
+  { type: "word", name: "Word", mark: "W" },
+  { type: "markdown", name: "Markdown", mark: "M↓" },
 ] as const;
 
 /**
@@ -77,7 +77,7 @@ export function Publish({ page }: { page: ReviewedDesign }) {
             </ul>
           )}
           <ul aria-label="Download">
-            {COPIES.map(({ type, name }) => (
+            {COPIES.map(({ type, name, mark }) => (
               <li key={type}>
                 <a
                   href={copyUrl(page.id, page.shown, type)}
@@ -86,7 +86,9 @@ export function Publish({ page }: { page: ReviewedDesign }) {
                     setOpen(false);
                   }}
                 >
-                  <FileText size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span className={`publish-mark ${type}`} aria-hidden="true">
+                    {mark}
+                  </span>
                   Download {name}
                 </a>
               </li>
