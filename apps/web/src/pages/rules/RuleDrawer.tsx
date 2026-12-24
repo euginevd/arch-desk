@@ -5,7 +5,7 @@ import { href } from "../../route";
 import { useLoaded } from "../../use-loaded";
 import { day } from "../../when";
 import { RuleLine, RuleWords } from "./RuleWords";
-import { STATUS } from "../decisions/words";
+import { DaysLeft, STATUS } from "../decisions/words";
 import { assessed, count, outcomes, TYPE } from "./words";
 
 function OpenReviews({ reviews }: { reviews: NonNullable<OneRule["openReviews"]> }) {
@@ -56,6 +56,25 @@ function Findings({ rule: { coverage, findings } }: { rule: OneRule }) {
   );
 }
 
+/** Who doesn't have to meet it for now, and until when. */
+function Exceptions({ list }: { list: NonNullable<OneRule["exceptions"]> }) {
+  if (!list.length) return "None";
+  return (
+    <ul className="rule-findings">
+      {list.map((each) => (
+        <li key={each.id}>
+          <a href={href("decisions", each.id)}>{each.designName}</a> <DaysLeft exception={each} />
+          <small>
+            {each.id}, {each.team.name}. {each.daysLeft < 0 ? "Expired" : "Until"}{" "}
+            {day(each.endsOn)}.{" "}
+            {each.riskOwner ? `Risk owner: ${each.riskOwner.name}` : "No risk owner named"}.
+          </small>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Details({ rule }: { rule: OneRule }) {
   const { supplied } = rule.coverage;
   const facts = [
@@ -75,6 +94,9 @@ function Details({ rule }: { rule: OneRule }) {
             says: `${String(assessed(rule.coverage))} of ${String(supplied)}: ${outcomes(rule.coverage)}`,
           },
         ]
+      : []),
+    ...(rule.exceptions
+      ? [{ label: "Exceptions", says: <Exceptions list={rule.exceptions} /> }]
       : []),
     { label: "Findings", says: <Findings rule={rule} /> },
     {

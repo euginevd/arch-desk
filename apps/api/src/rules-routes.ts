@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { Db } from "./db.ts";
 import { gitHubWeb, REPO_REF } from "./github.ts";
 import { connectRules, type RulesDeps, RulesRefused, syncRules } from "./rules.ts";
-import { can, reviews } from "./roles.ts";
+import { designs } from "./designs.ts";
+import { can, reviews, type Worker } from "./roles.ts";
 import { RepoNameSchema } from "./system-routes.ts";
 import { ruleUse } from "./rule-use.ts";
 import { decisionsSeen, type On, type WorkContext } from "./work.ts";
@@ -155,14 +156,32 @@ export function standardsRoutes(on: On, db: Db, deps: RulesDeps) {
   const store = deps.rules;
   const use = ruleUse(db);
   const web = (path: string) => `${deps.webUrl ?? gitHubWeb()}/${path}`;
+  const work = designs(db);
+  /**
+   * By rule, who has an exception to it and until when, the first to end first. Null for someone
+   * who can't read exceptions. One that was closed isn't an exception any more.
+   */
+  const exceptionsFor = async ({ orgId, roles }: Worker) => {
+    if (!can(roles, "exceptions.read")) return () => null;
+    const live = (await work.exceptions(orgId))
+      .filter((each) => each.state !== "closed")
+      .sort((a, b) => a.endsOn.localeCompare(b.endsOn));
+    return (rule: string) =>
+      live
+        .filter((each) => each.rule === rule)
+        .map(({ id, designName, team, riskOwner, endsOn, state, daysLeft }) => ({
+          ...{ id, designName, team, riskOwner, endsOn, state, daysLeft },
+        }));
+  };
 
   on("GET", "/standards", "rules.read", async (c) => {
     const { orgId } = c.get("worker");
-    const [connection, inUse, latest, coverage] = await Promise.all([
+    const [connection, inUse, latest, coverage, exceptions] = await Promise.all([
       store.connection(orgId),
       store.inUse(orgId),
       store.latest(orgId),
       use.coverage(orgId),
+      exceptionsFor(c.get("worker")),
     ]);
     const published = inUse?.version.version
       ? await store.summary(orgId, inUse.version.version)
@@ -198,6 +217,7 @@ export function standardsRoutes(on: On, db: Db, deps: RulesDeps) {
       rules: (inUse?.rules ?? []).map(({ id, name, owner, type, strength, text }) => ({
         ...{ id, name, owner, type, strength, text },
         coverage: coverage(id),
+        exceptions: exceptions(id),
       })),
     });
   });
@@ -219,6 +239,7 @@ export function standardsRoutes(on: On, db: Db, deps: RulesDeps) {
       // The file as it was when this version loaded.
       link: web(`${inUse.version.source}/blob/${inUse.version.commit ?? ""}/${file}`),
       coverage: (await use.coverage(orgId))(rule.id),
+      exceptions: (await exceptionsFor(worker))(rule.id),
       // The records it was found in, for someone who can read the decision log.
       findings: can(roles, "decisions.read")
         ? await use.findings(orgId, rule.id, decisionsSeen(worker))

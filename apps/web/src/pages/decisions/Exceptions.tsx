@@ -3,10 +3,17 @@ import { useState } from "react";
 import type { Exception } from "../../api";
 import { href } from "../../route";
 import { day } from "../../when";
+import { RuleLink } from "./RuleLink";
 import { DaysLeft } from "./words";
 
 /** The gaps an architect accepted for a while, the ones that run out first at the top. */
-export function Exceptions({ list }: { list: readonly Exception[] }) {
+export function Exceptions({
+  list,
+  opensRules,
+}: {
+  list: readonly Exception[];
+  opensRules: boolean;
+}) {
   const [all, setAll] = useState(false);
   const live = list.filter((each) => each.state !== "closed");
   // The server puts the ones about to end first, then the ones that have.
@@ -55,7 +62,9 @@ export function Exceptions({ list }: { list: readonly Exception[] }) {
                       {each.id} · {each.designName} · {each.team.name}
                     </small>
                   </th>
-                  <td>{each.rule}</td>
+                  <td>
+                    <RuleLink rule={each.rule} opens={opensRules} />
+                  </td>
                   <td>{each.acceptedBy.name}</td>
                   <td>{each.riskOwner?.name ?? <span className="muted">Not assigned</span>}</td>
                   <td>{day(each.endsOn)}</td>

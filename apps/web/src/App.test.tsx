@@ -139,7 +139,7 @@ describe("signing in", () => {
     ["project_team", SAM, "#/requester"],
     ["named_architect", ALEX, "#/home"],
     ["rules_owner", MEI, "#/standards"],
-    ["risk_audit", NIA, "#/audit"],
+    ["risk_audit", NIA, "#/governance"],
     ["administrator", JORDAN, "#/overview"],
   ])(
     "takes %s to their own first page, and never through another portal's door",

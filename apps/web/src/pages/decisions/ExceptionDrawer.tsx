@@ -5,13 +5,14 @@ import { href } from "../../route";
 import { useChange } from "../../use-loaded";
 import { day } from "../../when";
 import { OwnerPicker } from "./OwnerPicker";
+import { RuleLink } from "./RuleLink";
 import { DaysLeft } from "./words";
 
 interface ExceptionDrawerProps {
   api: DecisionsApi;
   exception: Exception;
   /** What this person can do here. Risk and audit only reads. */
-  can: { ask: boolean; extend: boolean; close: boolean };
+  can: { ask: boolean; extend: boolean; close: boolean; readRules: boolean };
   onClose: () => void;
   /** It worked, in words. The list is out of date now. `stay` keeps this open. */
   onChanged: (says: string, stay?: boolean) => void;
@@ -100,7 +101,7 @@ export function ExceptionDrawer({ api, exception, can, onClose, onChanged }: Exc
           <dd>{team.name}</dd>
           <dt>Standard</dt>
           <dd>
-            <code>{rule}</code>, finding {exception.findingId}
+            <RuleLink rule={rule} opens={can.readRules} />, finding {exception.findingId}
           </dd>
           <dt>Why</dt>
           <dd>{reason}</dd>

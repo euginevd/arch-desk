@@ -29,6 +29,7 @@ export const aCoverage = (over: Partial<Coverage> = {}): Coverage => ({
 export const openedRule = (id: string, over: Partial<OneRule> = {}): OneRule => ({
   ...aRule(id),
   ...{ version: 1, link: `https://git.example/${id}`, coverage: aCoverage(), findings: [] },
+  exceptions: [],
   openReviews: [],
   ...over,
 });

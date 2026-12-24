@@ -14,6 +14,7 @@ import { aCoverage, aRule, openedRule } from "../test-utils/rules-and-models";
 
 const row = (id: string, coverage: Partial<Coverage> = {}, over: Partial<Rule> = {}) => ({
   ...aRule(id, over),
+  exceptions: [] as Standards["rules"][number]["exceptions"],
   coverage: aCoverage(coverage),
 });
 const IN_USE = {
@@ -326,6 +327,42 @@ describe("a new version", () => {
   });
 });
 
+describe("exceptions to a rule", () => {
+  const exception = (id: string, designName: string, daysLeft = 12) => ({
+    ...{ id, designName, team: { id: "claims", name: "Claims" }, riskOwner: null, daysLeft },
+    ...{ endsOn: "2027-01-04", state: "ending" as const },
+  });
+
+  it("name who has one and when it ends, on the list and the rule", async () => {
+    const list = ["Policy search", "Card orders", "Rooms"].map((name, i) =>
+      exception(`E-000${String(i + 1)}`, name),
+    );
+    const { user } = open(
+      {
+        ...load({ rules: [{ ...row("STD-950"), exceptions: list }] }),
+        rule: () => Promise.resolve(openedRule("STD-950", { exceptions: list })),
+      },
+      someone("administrator"),
+    );
+    const cell = (await screen.findByRole("link", { name: "Policy search" })).closest("td");
+    expect(cell).toHaveTextContent("Until 4 Jan 2027");
+    expect(cell).toHaveTextContent("and 1 more");
+    await user.click(screen.getByRole("link", { name: "Rule STD-950" }));
+    const drawer = within(await screen.findByRole("dialog"));
+    expect(await drawer.findByRole("link", { name: "Rooms" })).toHaveAttribute(
+      "href",
+      "#/decisions/E-0003",
+    );
+    expect(drawer.getAllByText(/Claims. Until 4 Jan 2027. No risk owner named/)).toHaveLength(3);
+  });
+
+  it("leave no column for someone who can't read them", async () => {
+    open(load({ rules: [{ ...row("STD-950"), exceptions: null }] }));
+    await screen.findByRole("table", { name: "Rules in use" });
+    expect(screen.queryByRole("columnheader", { name: "Exceptions" })).toBeNull();
+  });
+});
+
 describe("with nothing in use", () => {
   it("says what has to happen first", async () => {
     const none = { inUse: null, rules: [], lastSyncedAt: null, lastTriedAt: null };
@@ -340,6 +377,23 @@ describe("with nothing in use", () => {
     expect(screen.getByText("None yet")).toBeVisible();
     expect(screen.getByText("Not yet")).toBeVisible();
     expect(screen.getByText("Not synced yet")).toBeVisible();
+  });
+
+  it("gives an administrator the button for the next step, and nobody else", async () => {
+    const none = { inUse: null, rules: [], lastSyncedAt: null, lastTriedAt: null };
+    const jordan = someone("administrator");
+    const first = open(load({ ...none, repo: null, branch: null }), jordan);
+    expect(await screen.findByRole("link", { name: "Connect the repo" })).toHaveAttribute(
+      "href",
+      "#/connections",
+    );
+    first.unmount();
+    const next = open(load(none), jordan);
+    expect(await screen.findByRole("link", { name: "Load the standards" })).toBeVisible();
+    next.unmount();
+    open(load({ ...none, repo: null, branch: null }));
+    await screen.findByRole("region", { name: "No rules yet." });
+    expect(screen.queryByRole("link", { name: "Connect the repo" })).toBeNull();
   });
 
   it("says when the rules won't load", async () => {

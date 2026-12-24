@@ -1,7 +1,7 @@
 /* The rules: where they come from, each version, and the ones in use. */
 import { z } from "zod";
 import { at, type Call } from "./client";
-import { Status } from "./decisions";
+import { ExceptionSchema, Status } from "./decisions";
 
 export const RuleSchema = z.object({
   id: z.string(),
@@ -87,6 +87,21 @@ const CoverageSchema = z.object({
 });
 export type Coverage = z.infer<typeof CoverageSchema>;
 
+/** Who has an exception to a rule, the first to end first. Null for someone who can't read them. */
+const RuleExceptions = z
+  .array(
+    ExceptionSchema.pick({
+      id: true,
+      designName: true,
+      team: true,
+      riskOwner: true,
+      endsOn: true,
+      state: true,
+      daysLeft: true,
+    }),
+  )
+  .nullable();
+
 const web = z.url({ protocol: /^https?$/ });
 
 const RuleRowSchema = RuleSchema.pick({
@@ -96,7 +111,7 @@ const RuleRowSchema = RuleSchema.pick({
   type: true,
   strength: true,
   text: true,
-}).extend({ coverage: CoverageSchema });
+}).extend({ coverage: CoverageSchema, exceptions: RuleExceptions });
 export type RuleRow = z.infer<typeof RuleRowSchema>;
 
 export const StandardsSchema = z.object({
@@ -138,6 +153,7 @@ export const OneRuleSchema = RuleSchema.extend({
   /** The file in Git, as it was when this version loaded. */
   link: web,
   coverage: CoverageSchema,
+  exceptions: RuleExceptions,
   /** The records it was found in, newest first. Null for someone who can't read decisions. */
   findings: z
     .array(

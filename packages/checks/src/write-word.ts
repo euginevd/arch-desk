@@ -349,7 +349,8 @@ export function wordFile(markdown: string, drawn: Drawn = new Map()): Uint8Array
 /** 1 January 1980, the first day a zip can hold. */
 const ZIP_DAY = 0x0021;
 
-function zip(
+/** These files as one zip. The same files always make the same bytes, so it has no dates. */
+export function zip(
   files: readonly (readonly [name: string, content: string | Uint8Array])[],
 ): Uint8Array<ArrayBuffer> {
   const parts: Buffer[] = [];

@@ -43,7 +43,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | --- | --- | --- |
 | Requester | Home, Designs | A project team |
 | Architect | Home, Reviews, Decisions, Go-live, Portfolio | A named architect. A reviewer sees Home, Reviews and Decisions |
-| Admin | Overview, Platform, AI operations, Governance | An administrator. A rules owner sees Connections and Standards, and risk and audit sees the Decision log and Audit log |
+| Admin | Overview, Platform, AI operations, Governance | An administrator. A rules owner sees Connections and Standards, and risk and audit sees At a glance, the Decision log and the Audit log |
 
 - **More than one role:** someone whose roles open two or three portals changes between them under the name at the top left.
 - **Another portal's address:** opens the person's own first page. A design's address opens it in whichever portal they have.
@@ -87,13 +87,13 @@ An architect has it on the menu. An administrator, and risk and audit, see only 
 - **Register:** every decision, for the Architect and the Admin portals alike. The outcome (approved, approved with conditions, changes requested or rejected) and the record's status (awaiting signature, signed, superseded, or closed) are two columns. Filters cover both, and the design, business domain, signatory and agent version.
 - **Trail:** one record shows the design, the rules version, the findings, who drafted it and who signed. An old record and the one that superseded it link to each other.
 - **Exceptions:** the ones that expire within a month come next, each with its standard, who approved it and who owns the risk. The risk owner is a named person, and never the one who approved it. The named architect asks for the fix, closes it with what shows the gap is gone, or renews it by 30 days, which makes a new record and needs a risk owner.
-- **Export:** the signed decisions as a comma-separated values (CSV) file, for risk and audit. Each has its outcome, reasons and signatory, its conditions with their owners and evidence, its exceptions with their approvers and risk owners, and the fingerprints of the record and its evidence pack. Drafts are left out, and each export is in the audit log.
+- **Export:** the signed decisions as a comma-separated values (CSV) file, for risk and audit. Each has its outcome, reasons and signatory, its conditions with their owners and evidence, its exceptions with their approvers and risk owners, and the fingerprints of the record and its evidence pack. Drafts are left out, and each export is in the audit log. The evidence itself, for a whole period, is the auditor pack ([2.5](#25-admin-sections)).
 
 ### 2.4 Standards
 
 - **Standards source:** the Git repo, the version in use with its exact commit, who published it, the last sync that worked, and how the last one went. "Synced" is only said of a sync that worked. The repo and the commit open in Git.
 - **Find:** a search box, and filters for the type, domain, owner and assessment outcome. A rule's file doesn't name a domain, so code works it out from the rule's words, as the library does.
-- **Each rule:** its owner, its review coverage and its findings. Coverage keeps apart the reviews that were given the rule and the ones where a reviewer answered on it: compliant, non-compliant, unclear from the design, or not assessed. Findings are the different ones that aren't fixed, this month and in all. In two designs or more, the rule says "Recurring".
+- **Each rule:** its owner, its review coverage and its findings. Coverage keeps apart the reviews that were given the rule and the ones where a reviewer answered on it: compliant, non-compliant, unclear from the design, or not assessed. Findings are the different ones that aren't fixed, this month and in all. In two designs or more, the rule says "Recurring". Someone who can read exceptions also sees which designs have one and when each ends, and each opens its record. Closed and replaced ones aren't shown.
 - **Open one:** a side panel shows the rule in plain words, why it's there, whether it's a must or a should, and an example that passes and one that fails. It also shows the exact file in Git, the open reviews that use it and, for anyone who can read decisions, each finding with its record and the version of the standards that review used. Changes are made in Git, not here.
 - **New version:** arch-desk loads it from Git and shows what was added, changed or removed. A rules owner checks it, then publishes it.
 
@@ -109,13 +109,16 @@ One Admin role opens all three sections for now.
 | --- | --- |
 | Platform | Products, People and roles, Connections, Workspace, and Demo in a demo |
 | AI operations | Agents, AI model, Evaluations, Security, Versions, Cost |
-| Governance | Standards, Templates, Decision log, Audit log |
+| Governance | At a glance, Standards, Templates, Decision log, Audit log |
 
 - **Products:** Architecture Team, Assurance Team and Portfolio Team each show whether they're enabled, and apart from that how ready they are: built or partly built, evaluated or not. An agent that isn't built says "Planned". Before a switch, it says what happens to work under way, new work, scheduled jobs, permissions and records. One always stays on, the server refuses new work for one that's off, and the audit log keeps who switched it.
 - **People and roles:** add a person, change someone's roles, and see what each role can do.
 - **First day:** until the first design comes in, Overview opens with three steps: connect the standards, publish them, and send in a design. The first two are done on the page, and what loads opens by itself to check. A demo has its sample repo filled in, and a branch is asked for only when someone wants another than `main`. What answers reviews, and who has access, sit under the steps. Until the standards are published, the Requester and Architect portals show "arch-desk is still being set up" in place of their pages, and the server takes no new designs. Someone who can finish the setup gets a button to it, and a demo offers to continue as Jordan. The portals open by themselves once it's done.
 - **Connections:** the GitHub repo the standards come from. It's the only kind of source there is.
 - **Demo:** resets a demo to its first day, once someone types "reset". It waits while agents are working. A real install has no such page, and its server has no such route.
+- **At a glance:** Governance opens on one line that says whether anything needs attention, then the overdue conditions, the exceptions that have expired or will within a month, and the rules with the most open findings. Each item opens its record. Risk and audit lands here too, without the rules, because it can't open a standard. When nothing is signed yet, the page says what comes first.
+- **Auditor pack:** one zip for a quarter, or any dates, with every decision signed in it: the list as a CSV, each evidence pack exactly as it was at signing, and a fingerprint for every file. It covers superseded decisions too, and the days are Sydney days. Drafts and go-live decisions aren't in it. Each download is in the audit log.
+- **Audit log:** an entry opens the decision, exception or design it's about, or the page it changed, when the person may open it. Nobody is told about a record they can't see.
 - **Decision log:** the same register as the Architect portal's Decisions, as an "Oversight view". It counts the outstanding conditions and expiring exceptions first, and says how many are overdue or expired. An administrator reads and exports signed records, and each export goes in the audit log. Only a named architect decides, and the server refuses anyone else.
 - **Workspace:** the company's name and logo. The arch-desk name and logo stay the same.
 - **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Evaluated". Only an evaluated one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.

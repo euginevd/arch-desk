@@ -28,7 +28,9 @@ export const count = (n: number, noun: string) => `${String(n)} ${noun}${n === 1
 /** Less than this many days left is worth a warning colour. */
 const SOON = 15;
 
-export function daysLeft({ state, daysLeft: left }: Exception): { tone: Tone; says: string } {
+type Lasts = Pick<Exception, "state" | "daysLeft">;
+
+export function daysLeft({ state, daysLeft: left }: Lasts): { tone: Tone; says: string } {
   if (state === "closed") return { tone: "neutral", says: "Closed" };
   if (left < 0) return { tone: "bad", says: `Expired ${count(-left, "day")} ago` };
   return {
@@ -37,7 +39,7 @@ export function daysLeft({ state, daysLeft: left }: Exception): { tone: Tone; sa
   };
 }
 
-export function DaysLeft({ exception }: { exception: Exception }) {
+export function DaysLeft({ exception }: { exception: Lasts }) {
   const { tone, says } = daysLeft(exception);
   return <Badge tone={tone}>{says}</Badge>;
 }

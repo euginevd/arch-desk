@@ -1,6 +1,7 @@
 import {
   Badge,
   Button,
+  ButtonLink,
   EmptyState,
   ErrorNotice,
   Input,
@@ -277,7 +278,24 @@ export function Register({ api, me, filter, onFilter, version = 0 }: RegisterPro
           }
         />
       ) : (
-        <EmptyState title="No decisions yet.">
+        <EmptyState
+          title="No decisions yet."
+          action={
+            signs ? (
+              <ButtonLink variant="secondary" href={href("designs")}>
+                Open Reviews
+              </ButtonLink>
+            ) : me.setUp === false && me.can.includes("workspace.manage") ? (
+              <ButtonLink href={href("overview")}>Finish setup</ButtonLink>
+            ) : (
+              me.can.includes("people.manage") && (
+                <ButtonLink variant="secondary" href={href("settings", "people")}>
+                  Check who can sign
+                </ButtonLink>
+              )
+            )
+          }
+        >
           {signs
             ? "Each decision shows here once the AI review has drafted it."
             : "Each decision shows here once a named architect has signed it."}

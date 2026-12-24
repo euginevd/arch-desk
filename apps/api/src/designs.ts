@@ -201,6 +201,9 @@ export interface DecisionFilter {
   words?: string;
   /** An agent that worked on it, at one version, such as security-architect@1.1.0. */
   agent?: string;
+  /** The first and last day it was decided, where records are signed. */
+  from?: string;
+  to?: string;
 }
 
 /** What was decided, or null while it's a draft. The draft's own result is only a suggestion. */
@@ -1208,6 +1211,8 @@ export function designs(db: Db) {
             AND ($5::text IS NULL OR (r.decided_by = $5 AND r.issued IS NOT NULL))
             AND ($6::text IS NULL OR strpos(lower(d.name || ' ' || d.id || ' ' || r.id), lower($6)) > 0)
             AND ($7::text IS NULL OR ${workedOnBy("$7")})
+            AND ($8::date IS NULL OR (r.decided_at AT TIME ZONE 'Australia/Sydney')::date >= $8::date)
+            AND ($9::date IS NULL OR (r.decided_at AT TIME ZONE 'Australia/Sydney')::date <= $9::date)
           ORDER BY r.created_at DESC, r.id DESC`,
         [
           orgId,
@@ -1217,6 +1222,8 @@ export function designs(db: Db) {
           filter.signedBy ?? null,
           filter.words ?? null,
           filter.agent ?? null,
+          filter.from ?? null,
+          filter.to ?? null,
         ],
       );
       const found = await Promise.all(rows.map((row) => compose(db, row)));
@@ -1429,6 +1436,17 @@ export function designs(db: Db) {
         [orgId, id],
       );
       return rows[0] ?? null;
+    },
+
+    /** The evidence packs of these decisions, by the decision's id. */
+    async packs(orgId: string, ids: readonly string[]) {
+      const { rows } = await db.query<{ id: string; html: string; sha256: string }>(
+        `SELECT p.decision_id AS id, p.html, p.sha256
+           FROM decision_packs p JOIN decision_records r ON r.id = p.decision_id
+          WHERE r.org_id = $1 AND r.id = ANY($2::text[])`,
+        [orgId, ids],
+      );
+      return new Map(rows.map(({ id, ...pack }) => [id, pack]));
     },
 
     /** The fingerprint of each decision's evidence pack, by the decision's id. */

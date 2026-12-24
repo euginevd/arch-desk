@@ -1,0 +1,56 @@
+/* Governance's first page: the answer in one line, then four cards. */
+
+.gov-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 18px;
+}
+
+.gov-verdict p {
+  font-size: 1.05rem;
+}
+
+.gov-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.gov-list .rows li {
+  flex-wrap: nowrap;
+}
+
+.gov-list .row-end {
+  flex: none;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.gov-list > p + p {
+  margin-top: 8px;
+}
+
+.gov-list > .rows + p {
+  margin-top: 10px;
+}
+
+.gov-pack {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 14px;
+}
+
+.gov-period {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 960px) {
+  .gov-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

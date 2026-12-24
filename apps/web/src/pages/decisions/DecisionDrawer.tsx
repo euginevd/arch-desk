@@ -15,6 +15,7 @@ import { href } from "../../route";
 import { useLoaded } from "../../use-loaded";
 import { day, when } from "../../when";
 import { agentLabel, agentWords } from "../design/words";
+import { RuleLink } from "./RuleLink";
 import { count, DaysLeft, ResultBadge, STATUS } from "./words";
 
 const by = (ref: string) => `By the ${agentWords(ref)}`;
@@ -60,7 +61,9 @@ function steps(trail: Trail) {
   ];
 }
 
-function Record({ trail, opensDesigns }: { trail: Trail; opensDesigns: boolean }) {
+type Opens = Pick<DecisionDrawerProps, "opensDesigns" | "opensRules">;
+
+function Record({ trail, opensDesigns, opensRules }: Opens & { trail: Trail }) {
   const { design, rules, origin, signed, sentBack, replaces, replacedBy } = trail;
   const reasons = signed?.reasons ?? sentBack?.reasons;
   const others = trail.versions.filter(
@@ -114,7 +117,7 @@ function Record({ trail, opensDesigns }: { trail: Trail; opensDesigns: boolean }
                 <span>
                   {each.title}
                   <small>
-                    {each.id}, standard {each.rule}
+                    {each.id}, standard <RuleLink rule={each.rule} opens={opensRules} />
                   </small>
                 </span>
                 <span className="row-end">
@@ -135,7 +138,8 @@ function Record({ trail, opensDesigns }: { trail: Trail; opensDesigns: boolean }
                 <span>
                   {each.reason}
                   <small>
-                    {each.id}, on {each.findingId}, standard {each.rule}. Approved by{" "}
+                    {each.id}, on {each.findingId}, standard{" "}
+                    <RuleLink rule={each.rule} opens={opensRules} />. Approved by{" "}
                     {each.acceptedBy.name} until {day(each.endsOn)}.{" "}
                     {each.riskOwner ? `Risk owner: ${each.riskOwner.name}` : "No risk owner named"}
                     {each.closed && `. Closed by ${each.closed.by}: ${each.closed.reason}`}
@@ -222,18 +226,19 @@ interface DecisionDrawerProps {
   api: DecisionsApi;
   id: string;
   opensDesigns: boolean;
+  opensRules: boolean;
   onClose: () => void;
 }
 
 /** One decision record's trail: the design, the rules, the findings, who drafted and who signed. */
-export function DecisionDrawer({ api, id, opensDesigns, onClose }: DecisionDrawerProps) {
+export function DecisionDrawer({ api, id, onClose, ...opens }: DecisionDrawerProps) {
   const { data: trail, error } = useLoaded(useCallback(() => api.trail(id), [api, id]));
   return (
     <Drawer title="Decision record" onClose={onClose}>
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>
       ) : trail ? (
-        <Record trail={trail} opensDesigns={opensDesigns} />
+        <Record trail={trail} {...opens} />
       ) : (
         <Loading>Loading the record…</Loading>
       )}
