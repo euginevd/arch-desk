@@ -2,7 +2,6 @@ import { Panel } from "@arch-desk/ui";
 import { Server } from "lucide-react";
 import type { AgentDetails, Home } from "../../api";
 import { AgentFace } from "../../components/AgentFace";
-import { PersonIcon } from "../../components/PersonIcon";
 import { href } from "../../route";
 import { ago, day } from "../../when";
 import { BUILT_IN } from "./Running";
@@ -92,101 +91,70 @@ function Models({ agents, facts }: { agents: AgentDetails[]; facts: Facts }) {
   );
 }
 
-const SystemIcon = () => (
+export const SystemIcon = () => (
   <span className="ov-system">
     <Server size={15} strokeWidth={1.75} aria-hidden="true" />
   </span>
 );
 
-/** How many fit beside the team. The audit log has the rest. */
-const SHOWN = 9;
-
-/** What the agents did, with what people did, newest first. What's running now is on top. */
-function feedOf({ activity, changes }: Facts) {
-  const agents = activity.map((each) => ({
-    key: `${each.agent} ${each.says} ${each.at}`,
-    who: each.label,
-    face: <AgentFace agent={each.agent} working={each.working} />,
-    says: each.says,
-    at: each.at,
-    working: each.working,
-  }));
-  const people = changes.map(({ id, by, what, at }) => ({
-    key: String(id),
-    who: by ?? "arch-desk",
-    face: by ? <PersonIcon /> : <SystemIcon />,
-    says: what,
-    at,
-    working: false,
-  }));
-  return [...agents, ...people].sort(
-    (a, b) => Number(b.working) - Number(a.working) || Date.parse(b.at) - Date.parse(a.at),
-  );
-}
+/** How many fit beside the team. */
+const SHOWN = 6;
 
 interface TeamAtWorkProps {
   agents: AgentDetails[] | null;
   facts: Facts;
-  /** An address when this person can open it. */
-  reach: (to: string) => string | undefined;
 }
 
-/** The agents, for whoever runs them, and what happened lately beside them. */
-export function TeamAtWork({ agents, facts, reach }: TeamAtWorkProps) {
-  const feed = feedOf(facts).slice(0, SHOWN);
-  const { working } = facts;
+/** The agents, for whoever runs them. */
+export function AgentTeam({ agents, facts }: TeamAtWorkProps) {
+  const { working, reviews } = facts;
+  const waiting = reviews.waiting
+    ? `, ${String(reviews.waiting)} review${reviews.waiting === 1 ? "" : "s"} waiting`
+    : "";
   return (
-    <>
-      {reach(href("agents")) && (
-        <Panel
-          title="AI agent team"
-          className="ov-agents-panel"
-          note={
-            agents &&
-            `${String(agents.length)} agents, ${working.length ? `${String(working.length)} working now` : "all idle"}`
-          }
-          actions={
-            <a className="small" href={href("agents")}>
-              How they work together
-            </a>
-          }
-        >
-          <ul className="ov-agents" aria-label="AI agent team">
-            {agents?.map((agent) => (
-              <AgentCard key={agent.name} agent={agent} working={working.includes(agent.name)} />
-            ))}
-          </ul>
-          {agents && <Models agents={agents} facts={facts} />}
-        </Panel>
+    <Panel
+      title="AI agent team"
+      className="ov-agents-panel"
+      note={
+        agents &&
+        `${String(agents.length)} agents, ${working.length ? `${String(working.length)} working now` : "all idle"}${waiting}`
+      }
+      actions={
+        <a className="small" href={href("agents")}>
+          How they work together
+        </a>
+      }
+    >
+      <ul className="ov-agents" aria-label="AI agent team">
+        {agents?.map((agent) => (
+          <AgentCard key={agent.name} agent={agent} working={working.includes(agent.name)} />
+        ))}
+      </ul>
+      {agents && <Models agents={agents} facts={facts} />}
+    </Panel>
+  );
+}
+
+/** What the agents did, newest first, by the design's id. What's running now is on top. */
+export function AgentWork({ facts: { activity } }: { facts: Facts }) {
+  return (
+    <Panel title="Latest agent work" className="ov-feed-panel">
+      {activity.length ? (
+        <ul className="ov-feed" aria-label="Latest agent work">
+          {activity.slice(0, SHOWN).map(({ agent, label, says, at, working }) => (
+            <li key={`${agent} ${says} ${at}`} className={working ? "now" : undefined}>
+              <AgentFace agent={agent} working={working} />
+              <span>
+                <b>{label}</b>
+                <small>{says}</small>
+              </span>
+              <time dateTime={at}>{working ? "Now" : ago(at)}</time>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted small">Nothing yet. It fills up once a design is submitted.</p>
       )}
-      <Panel
-        title="Recent activity"
-        className="ov-feed-panel"
-        actions={
-          reach(href("audit")) && (
-            <a className="small" href={href("audit")}>
-              Audit log
-            </a>
-          )
-        }
-      >
-        {feed.length ? (
-          <ul className="ov-feed" aria-label="Recent activity">
-            {feed.map(({ key, who, face, says, at, working: now }) => (
-              <li key={key} className={now ? "now" : undefined}>
-                {face}
-                <span>
-                  <b>{who}</b>
-                  <small>{says}</small>
-                </span>
-                <time dateTime={at}>{now ? "Now" : ago(at)}</time>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted small">Nothing yet. It fills up once a design is submitted.</p>
-        )}
-      </Panel>
-    </>
+    </Panel>
   );
 }

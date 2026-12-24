@@ -16,8 +16,17 @@
 /* What isn't built yet: three short lists side by side. */
 .connect-later {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 14px 24px;
+}
+
+.connect-later dt {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.connect-later dd {
+  font-size: var(--text-control);
 }
 
 .rules-connection .rules-new {

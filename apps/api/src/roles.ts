@@ -23,6 +23,8 @@ export const CAN = {
   "conversation.read": ["project_team", "reviewer", "named_architect"],
   "conversation.write": ["project_team", "reviewer", "named_architect"],
   "designs.read": ["project_team", "reviewer", "named_architect"],
+  // Where each undecided design is, who has it and why it went back. Never the design or its draft.
+  "designs.progress": ["chief_architect"],
   "designs.submit": ["project_team"],
   // The blank documents people start from. They hold no rules and no work.
   "templates.read": ROLES,
@@ -43,7 +45,7 @@ export const CAN = {
   "decisions.recommend": ["reviewer", "named_architect"],
   "decisions.edit": ["named_architect"],
   "decisions.decide": ["named_architect"],
-  // The chief architect and risk and audit read only what's signed.
+  // The chief architect and risk and audit open only what's signed.
   "decisions.read": ["reviewer", "named_architect", "risk_audit", "chief_architect"],
   "conditions.read": ["reviewer", "named_architect", "risk_audit", "chief_architect"],
   // The team that built it shows a condition is met. A named architect confirms it, so no one does both.

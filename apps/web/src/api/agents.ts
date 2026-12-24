@@ -44,6 +44,8 @@ export const AgentSchema = z.object({
   model: z.object({ id: z.string(), name: z.string() }),
   /** Null: not scored yet. */
   score: ScoreSchema.nullable(),
+  /** What reviewers said about its findings in real reviews. Null: it raises none in a design. */
+  marks: z.object({ right: z.number(), wrong: z.number() }).nullable(),
   /** What it's made of. Null for an agent that isn't kept in files. */
   made: z
     .object({

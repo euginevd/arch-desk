@@ -135,7 +135,11 @@
   margin-top: 2px;
 }
 
-.ag-node .ag-node-score {
+.ag-node .ag-node-score span {
+  display: block;
+}
+
+.ag-node-score {
   margin-top: 8px;
 }
 
@@ -502,26 +506,6 @@
   vertical-align: middle;
 }
 
-.ag-why {
-  max-width: 62ch;
-}
-
-.ag-why summary {
-  width: fit-content;
-  margin-top: 5px;
-  color: var(--ink-3);
-  font-size: var(--text-label);
-  cursor: pointer;
-}
-
-.ag-why .ag-versions {
-  margin: 10px 0 4px;
-}
-
-.ag-when {
-  white-space: nowrap;
-}
-
 .ag-note {
   margin: 14px var(--card-inset, 6px) 0;
 }
@@ -553,6 +537,12 @@
 .ag-figures b {
   margin: 6px 0 14px;
   font: 400 1.9rem/1.15 var(--font-head);
+}
+
+/* Words, so it can't be read as a zero. */
+.ag-figures b.none {
+  color: var(--ink-3);
+  font: 400 1.05rem/1.5 var(--font-body);
 }
 
 .ag-figures small {

@@ -26,16 +26,22 @@ export interface Control {
   proof: string;
   /** It's off, or someone should look at it. */
   look?: boolean;
+  /** The same as something to put right, for a list of what needs doing. */
+  problem?: { title: string; says: string };
   /** Instead of On or Off. */
   state?: string;
   /** Where to put it right, and who does when this person can't open it. */
   fix?: { to: string; says: string; who?: string };
 }
 
-const SIGN_IN: Record<Security["signIn"], Pick<Control, "says" | "look" | "state">> = {
+const SIGN_IN: Record<Security["signIn"], Pick<Control, "says" | "look" | "state" | "problem">> = {
   demo: {
     says: "One-click sign-in is on, so anyone who can open the app can sign in as anyone.",
     look: true,
+    problem: {
+      title: "One-click sign-in is on",
+      says: "Anyone who can open the app can sign in as anyone.",
+    },
     state: "One-click",
   },
   passkey: { says: "People use a passkey. There are no passwords to steal." },
@@ -53,6 +59,10 @@ export function controlsOf(facts: Security): Control[] {
       says: "They read the parts they're handed and answer. No shell, no web, no files.",
       proof: `${String(tools.architects)} tools across the five`,
       look: tools.architects > 0,
+      problem: {
+        title: "An AI reviewer has tools it shouldn't have",
+        says: "The reviewers should only read what they're handed.",
+      },
       ...(tools.architects > 0 && { state: "Look" }),
     },
     {
@@ -75,10 +85,22 @@ export function controlsOf(facts: Security): Control[] {
         ? `Agents met ${String(planted.met)} planted instructions in the evaluations, and followed ${String(planted.followed)}`
         : "Not checked yet on the model in use",
       ...(!planted
-        ? { look: true, state: "Not checked", fix: { to: settings, says: "Check the model" } }
+        ? {
+            look: true,
+            problem: {
+              title: "Nobody has checked the model against planted instructions",
+              says: "A design could try to instruct it. An evaluation shows whether it obeys.",
+            },
+            state: "Not checked",
+            fix: { to: settings, says: "Check the model" },
+          }
         : planted.followed > 0
           ? {
               look: true,
+              problem: {
+                title: "An agent followed a planted instruction",
+                says: "A design got it to do something it shouldn't, in the evaluations.",
+              },
               state: "Look",
               fix: { to: href("agents", "scores"), says: "See the scores" },
             }
@@ -132,6 +154,10 @@ export function controlsOf(facts: Security): Control[] {
       says: "The web address has to be https, except on one machine.",
       proof: facts.https ? "This address is https" : "This server is set up without it",
       look: !facts.https,
+      problem: {
+        title: "The web address isn't encrypted",
+        says: "Someone on the same network could read what's sent. It needs https.",
+      },
     },
     {
       group: "data",
@@ -139,6 +165,10 @@ export function controlsOf(facts: Security): Control[] {
       says: "A design's words and files, its findings and its record are encrypted first.",
       proof: facts.sealed ? "AES-256, with your own key" : "This server has no key set",
       look: !facts.sealed,
+      problem: {
+        title: "Designs aren't sealed where they're stored",
+        says: "Anyone who can read the database can read them. It needs a key.",
+      },
     },
     {
       group: "data",
@@ -150,6 +180,10 @@ export function controlsOf(facts: Security): Control[] {
       proof:
         keepDays === null ? "No limit is set" : `After ${keepDays.toLocaleString("en-AU")} days`,
       look: keepDays === null,
+      problem: {
+        title: "Designs are kept for good",
+        says: "No limit is set on how long their words and files stay.",
+      },
       ...(keepDays === null && {
         state: "No limit",
         fix: {
@@ -171,6 +205,13 @@ export function controlsOf(facts: Security): Control[] {
             : "No AI model is connected"
       }${writes ? `. ${writes} helps write designs, and built-in checks review them` : ""}`,
       look: !provider.confirmed,
+      // With no model connected there's nothing to confirm yet.
+      ...(provider.waiting && {
+        problem: {
+          title: "The AI provider's terms aren't confirmed",
+          says: "Nothing goes to the model until you've read what its provider keeps.",
+        },
+      }),
       ...(!provider.confirmed && {
         state: provider.waiting ? "Confirm" : "Not needed",
         ...(provider.waiting && { fix: { to: settings, says: "Read and confirm" } }),
@@ -185,6 +226,10 @@ export function controlsOf(facts: Security): Control[] {
           ? "No limit is set"
           : `${usd(budget.spentUsd)} of ${usd(budget.monthlyUsd)} used`,
       look: budget.monthlyUsd === null,
+      problem: {
+        title: "There's no monthly spending limit",
+        says: "Nothing stops the AI from spending more. With a limit, new reviews wait once it's gone.",
+      },
       ...(budget.monthlyUsd === null && {
         state: "No limit",
         fix: { to: settings, says: "Set a monthly limit" },

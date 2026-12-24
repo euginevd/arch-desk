@@ -5,6 +5,12 @@ import { ConditionSchema, Result } from "./decisions";
 import { DesignSummarySchema } from "./designs";
 import { GoLiveRowSchema } from "./testing";
 
+const ChangeSchema = z.object({
+  id: z.number(),
+  at: z.string(),
+  by: z.string().nullable(),
+  what: z.string(),
+});
 const DesignSchema = z.object({ id: z.string(), name: z.string() });
 
 export const TeamTaskSchema = z.object({
@@ -178,6 +184,14 @@ export const HomeSchema = z.object({
         }),
       }),
       accuracy: z.object({ above: z.number(), scored: z.number(), agents: z.number() }),
+      /** What reviewers said about the agents' findings. builtIn: marks on the built-in checks'. */
+      marks: z.object({
+        right: z.number(),
+        wrong: z.number(),
+        builtIn: z.number(),
+        days: z.number(),
+        needs: z.number(),
+      }),
       uptime: UptimeSchema.extend({ days: z.number() }),
       alerts: z.array(AlertSchema),
       engine: z.object({ running: z.boolean(), hasModel: z.boolean(), uptime: UptimeSchema }),
@@ -203,14 +217,11 @@ export const HomeSchema = z.object({
       inUse: z.object({ number: z.number(), publishedAt: z.string().nullable() }).nullable(),
       signIn: z.object({ failedToday: z.number() }),
       backups: z.object({ checkedAt: z.string().nullable(), late: z.boolean() }),
-      changes: z.array(
-        z.object({
-          id: z.number(),
-          at: z.string(),
-          by: z.string().nullable(),
-          what: z.string(),
-        }),
-      ),
+      changes: z.array(ChangeSchema),
+      /** The latest changes to people, settings, connections and rules. */
+      platform: z.array(ChangeSchema),
+      /** How many people haven't been active for that many days. */
+      away: z.object({ count: z.number(), days: z.number() }),
       week: z.object({
         days: z.number(),
         sentIn: z.number(),

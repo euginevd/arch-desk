@@ -11,7 +11,8 @@ import { spoken } from "./words";
 const calls = (n: number) => `${n.toLocaleString("en-AU")} call${n === 1 ? "" : "s"}`;
 
 function Spend({ agents, budget }: { agents: AgentDetails[]; budget: Budget }) {
-  const { spentUsd, monthlyUsd, spentOn, spentBy, unpricedTokens, waiting, until } = budget;
+  const { spentUsd, monthlyUsd, spentOn, spentBy, unpricedTokens, waiting, until, reviews } =
+    budget;
   const most = Math.max(...spentBy.map((each) => each.usd), 0);
   const kinds = Object.entries(spentOn).sort(([, a], [, b]) => b - a);
   // Everyone is listed, with nothing beside the ones who haven't run this month.
@@ -44,6 +45,19 @@ function Spend({ agents, budget }: { agents: AgentDetails[]; budget: Budget }) {
             />
           )}
           <small>{`Starts again on ${day(until.slice(0, 10))}`}</small>
+        </div>
+        <div>
+          <span>Cost per review</span>
+          {reviews.averageUsd === null ? (
+            <b className="none">None yet</b>
+          ) : (
+            <b>{usd(reviews.averageUsd)}</b>
+          )}
+          <small>
+            {reviews.averageUsd === null || reviews.mostUsd === null
+              ? "No review has finished on an AI model this month"
+              : `Average of ${String(reviews.count)} this month. The dearest was ${usd(reviews.mostUsd)}`}
+          </small>
         </div>
         <div>
           <span>Monthly limit</span>

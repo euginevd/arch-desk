@@ -47,7 +47,7 @@ it("offers demo people the server has, who can open that portal's first page", (
       expect(TEST_ACCOUNTS.map((account) => account.key)).toContain(key);
       const me = someone(people[key]);
       expect(portalsOf(me)).toEqual([id]);
-      // An architect's first page there is At a glance.
+      // An architect's first page there is Governance's Overview.
       const first = key === "chief-architect" ? "governance" : page;
       expect(pageFor(first, me)?.portals).toEqual([id]);
     }

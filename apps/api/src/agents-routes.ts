@@ -7,6 +7,7 @@ import { agentScore, allScores, doesOf, modelName, type ScoreView, titleOf } fro
 import type { Db } from "./db.ts";
 import { deskAssistant } from "./desk-agent.ts";
 import { modelChoice } from "./model-choice.ts";
+import { type Marks, realMarks } from "./real-marks.ts";
 import { can } from "./roles.ts";
 import type { On } from "./work.ts";
 
@@ -24,6 +25,8 @@ export interface AgentView {
   model: { id: string; name: string };
   /** For the version and model in use. Null: not scored yet. */
   score: ScoreView | null;
+  /** What reviewers said about its findings in real reviews that a model answered. */
+  marks: Marks | null;
   /** What it's made of, from its own files. Null for an agent that isn't kept in files. */
   made: {
     /** What it's told. Null for anyone but an administrator. */
@@ -112,10 +115,11 @@ const partsOf = (
 export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
   on("GET", "/agents", "agents.read", async (c) => {
     const { orgId, features, roles } = c.get("worker");
-    const [choice, scores, ran] = await Promise.all([
+    const [choice, scores, ran, { byAgent }] = await Promise.all([
       modelChoice(deps.db, orgId),
       allScores(deps.db, orgId),
       lastRuns(deps.db, orgId),
+      realMarks(deps.db, orgId),
     ]);
     const madeOf = (agent: Agent) => partsOf(agent, can(roles, "agents.instructions"));
     const desk = deskAssistant();
@@ -128,6 +132,7 @@ export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
       model: { id: desk.model, name: modelName(desk.model) },
       // The accuracy tests are for the five who review designs.
       score: null,
+      marks: null,
       made: madeOf(desk),
       ran: null,
     };
@@ -149,6 +154,7 @@ export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
             ...released(agent.changelog),
             model: { id: model, name: modelName(model) },
             score: agentScore(agent, model, scores),
+            marks: byAgent.get(agent.name) ?? { right: 0, wrong: 0 },
             made: madeOf(agent),
             ran: ran.get(agent.name) ?? null,
           };
@@ -169,6 +175,7 @@ export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
               ...released(agent.changelog),
               model: { id: deps.goLiveModel, name: modelName(deps.goLiveModel) },
               score: null,
+              marks: null,
               made: madeOf(agent),
               ran: null,
             }))
@@ -189,6 +196,7 @@ export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
               ...released(agent.changelog),
               model: { id: agent.model, name: modelName(agent.model) },
               score: agentScore(agent, agent.model, scores),
+              marks: null,
               made: madeOf(agent),
               ran: null,
             }))

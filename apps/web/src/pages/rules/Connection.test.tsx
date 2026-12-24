@@ -280,13 +280,13 @@ describe("an admin", () => {
     expect(await inGroup("Sources")).toEqual([
       "GitHubSynced from your repo",
       "File uploadFiles, folders, zips",
-      "ConfluenceComing soon",
-      "SharePointComing soon",
     ]);
-    const soon = (...names: string[]) => names.map((name) => `${name}Coming soon`);
-    expect(await inGroup("Authentication")).toEqual(soon("Okta", "Entra ID", "Other SAML or OIDC"));
-    expect(await inGroup("Ticketing")).toEqual(soon("Jira", "ServiceNow"));
-    expect(await inGroup("Notifications")).toEqual(soon("Slack", "Teams", "Email"));
+    // The rest is named once, with nothing to press.
+    const planned = screen.getByRole("heading", { name: "Planned" }).closest(".panel");
+    expect(planned).toHaveTextContent("SourcesConfluence, SharePoint");
+    expect(planned).toHaveTextContent("AuthenticationOkta, Entra ID, Other SAML or OIDC");
+    expect(planned).toHaveTextContent("TicketingJira, ServiceNow");
+    expect(planned).toHaveTextContent("NotificationsSlack, Teams, Email");
   });
 
   it("says that uploading takes the place of the repo", async () => {

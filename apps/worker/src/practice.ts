@@ -318,8 +318,9 @@ function sorted(given: Given) {
   const all = json(given, "pieces") as { piece: number; under: string | null }[];
   return {
     places: all.map(({ piece, under }) => {
+      // Only its own heading: in a PDF, the whole document can come out under its contents page.
       const admin = /contents|version history|change history|sign.?off|distribution/i.test(
-        under ?? "",
+        under?.split(" > ").at(-1) ?? "",
       );
       const to = MEANS.find(([, words]) => words.test(under ?? ""))?.[0] ?? "summary";
       return {

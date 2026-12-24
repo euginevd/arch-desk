@@ -1,23 +1,16 @@
-import { Badge, ButtonLink, Button, Meter, Panel, type Tone } from "@arch-desk/ui";
+import { Button, ButtonLink, Meter, type Tone } from "@arch-desk/ui";
 import { ArrowRight, CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
-import { type ReactNode, useState } from "react";
 import type { Alert, Home } from "../../api";
-import { type Work, WorkRows } from "../../components/WorkRows";
+import type { Work } from "../../components/WorkRows";
 import { href } from "../../route";
 import { ago, day, when } from "../../when";
-import { AlertDialog } from "./AlertDialog";
 import { usd } from "../settings/money";
 import "./overview.css";
 
-type Facts = NonNullable<Home["administrator"]>;
+export type Facts = NonNullable<Home["administrator"]>;
 
-const count = (n: number, noun: string) => `${String(n)} ${noun}${n === 1 ? "" : "s"}`;
-
-/** "Under an hour", "14 hours" or "4 days". */
-function long(hours: number): string {
-  if (hours < 1) return "Under an hour";
-  return hours < 48 ? count(Math.round(hours), "hour") : count(Math.round(hours / 24), "day");
-}
+export const count = (n: number, noun: string, several = `${noun}s`) =>
+  `${String(n)} ${n === 1 ? noun : several}`;
 
 const LABEL: Record<Alert["kind"], string> = {
   queue: "Queue",
@@ -31,12 +24,12 @@ const LABEL: Record<Alert["kind"], string> = {
 export const BUILT_IN = "Built-in rule checks";
 
 /** Something to do. `blocks`: no review can run until it's done. */
-interface ToDo extends Work {
+export interface ToDo extends Work {
   blocks?: boolean;
 }
 
 /** What stops reviews first, then the alerts, then what can wait. */
-function toDo(
+export function toDo(
   { engine, rules, inUse, alerts, model }: Facts,
   open: (alert: Alert) => void,
 ): ToDo[] {
@@ -113,7 +106,7 @@ function toDo(
   ];
 }
 
-interface Check {
+export interface Check {
   name: string;
   detail: string;
   tone: Tone;
@@ -123,7 +116,16 @@ interface Check {
 }
 
 /** Each part of the platform, from what it last said about itself. What needs work comes first. */
-function healthOf({ engine, model, rules, inUse, speed, signIn, backups, alerts }: Facts): Check[] {
+export function healthOf({
+  engine,
+  model,
+  rules,
+  inUse,
+  speed,
+  signIn,
+  backups,
+  alerts,
+}: Facts): Check[] {
   const { drafts, needs, days } = speed;
   const up = engine.uptime.percent === null ? "" : `. Up ${String(engine.uptime.percent)}%`;
   const names = model.names.join(", ");
@@ -216,13 +218,14 @@ function healthOf({ engine, model, rules, inUse, speed, signIn, backups, alerts 
 }
 
 /** Where the platform stands, worked out from the health checks and what's waiting to be done. */
-function Standing({
+export function Standing({
   next,
   facts,
   checks,
   reach,
 }: {
-  reach: RunningProps["reach"];
+  /** An address when this person can open it. */
+  reach: (to: string) => string | undefined;
   next: ToDo | undefined;
   facts: Facts;
   checks: Check[];
@@ -286,10 +289,12 @@ function Standing({
 }
 const lower = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
 
-interface Measure {
+export interface Measure {
   label: string;
   /** Null: there isn't enough to work it out. That's never shown as a zero. */
   n: string | null;
+  /** What to say when there's no number yet. */
+  none?: string;
   /** When it's for, or what it still needs. */
   says: string;
   to?: string;
@@ -297,43 +302,10 @@ interface Measure {
   meter?: { value: number; max: number };
 }
 
-/** The four figures at the top. Three are for the same week, and the other is for now. */
-function weekOf({ week, reviews, alerts }: Facts): Measure[] {
-  const days = `Last ${String(week.days)} days`;
-  return [
-    { label: "Designs submitted", n: String(week.sentIn), says: days },
-    { label: "Signed decisions", n: String(week.signed), says: days, to: href("decisions") },
-    {
-      label: "Active AI reviews",
-      n: String(reviews.running),
-      says: `Now, with ${String(reviews.waiting)} waiting`,
-      hot: alerts.some((alert) => alert.kind === "queue"),
-    },
-    {
-      label: "Recorded AI spend",
-      n: usd(week.spentUsd),
-      says: days,
-      to: href("agents", "cost"),
-    },
-  ];
-}
-
-/** Five more, each with its own period. One with too little to go on says what it needs. */
-function measuresOf({ speed, uptime, people, signIn, budget, alerts }: Facts): Measure[] {
-  const { signed, needs, days } = speed;
+/** How arch-desk is running, each with its own period. One with too little to go on says what it needs. */
+export function measuresOf({ uptime, people, signIn, budget, alerts }: Facts): Measure[] {
   const cap = budget.monthlyUsd;
   return [
-    signed.averageHours === null
-      ? {
-          label: "Time to decision",
-          n: null,
-          says: `${String(signed.count)} signed in ${String(days)} days. It needs ${String(needs)}`,
-        }
-      : {
-          label: "Time to decision",
-          n: long(signed.averageHours),
-          says: `Average, last ${String(days)} days`,
-        },
     uptime.percent === null
       ? { label: "Uptime", n: null, says: "It needs a day of running" }
       : {
@@ -352,9 +324,9 @@ function measuresOf({ speed, uptime, people, signIn, budget, alerts }: Facts): M
       hot: alerts.some((alert) => alert.kind === "sign-ins"),
     },
     {
-      label: "AI budget used",
+      label: "Spend this month",
       n: usd(budget.spentUsd),
-      says: cap === null ? "This month, no limit set" : `This month, of ${usd(cap)}`,
+      says: cap === null ? "No limit is set" : `Of ${usd(cap)}`,
       to: href("agents", "cost"),
       hot: budget.state === "near" || budget.state === "reached",
       ...(cap === null ? {} : { meter: { value: budget.spentUsd, max: cap } }),
@@ -368,14 +340,14 @@ function measuresOf({ speed, uptime, people, signIn, budget, alerts }: Facts): M
   ];
 }
 
-function Figures({ label, of, small }: { label: string; of: Measure[]; small?: boolean }) {
+export function Figures({ label, of }: { label: string; of: Measure[] }) {
   return (
-    <ul className={small ? "ov-measures small" : "ov-measures"} aria-label={label}>
-      {of.map(({ label: name, n, says, to, hot, meter }) => {
+    <ul className="ov-measures" aria-label={label}>
+      {of.map(({ label: name, n, none, says, to, hot, meter }) => {
         const inside = (
           <>
             <span>{name}</span>
-            {n === null ? <b className="none">Not available</b> : <b>{n}</b>}
+            {n === null ? <b className="none">{none ?? "Not available"}</b> : <b>{n}</b>}
             {meter && <Meter label={`${name}, of the limit`} {...meter} />}
             <small>{says}</small>
           </>
@@ -387,71 +359,5 @@ function Figures({ label, of, small }: { label: string; of: Measure[]; small?: b
         );
       })}
     </ul>
-  );
-}
-
-interface RunningProps {
-  facts: Facts;
-  /** An address when this person can open it. An admin and an operator have different pages. */
-  reach: (to: string) => string | undefined;
-  /** Marks an alert as handled, and brings the page up to date. */
-  onHandled: (id: string) => Promise<unknown>;
-  /** The agent team and what happened lately, beside the health checks. */
-  children?: ReactNode;
-}
-
-/** How arch-desk is running, from its own records. It shows no designs. */
-export function Running({ facts, reach, onHandled, children }: RunningProps) {
-  const [alert, setAlert] = useState<Alert | null>(null);
-  const mine = <T extends { to?: string }>({ to, ...each }: T) => ({
-    ...each,
-    to: to && reach(to),
-  });
-  const [next, ...others] = toDo(facts, setAlert).map((each) => ({
-    ...each,
-    href: each.href && reach(each.href),
-  }));
-  const checks = healthOf(facts).map(mine);
-  // What the line at the top already says isn't said again.
-  const rest =
-    next && !next.blocks && !(next.onOpen && !facts.model.practice) ? [next, ...others] : others;
-  return (
-    <>
-      <Standing next={next} facts={facts} checks={checks} reach={reach} />
-      {rest.length > 0 && (
-        <details className="ov-more" open={rest.some((each) => each.onOpen)}>
-          <summary>{count(rest.length, "more thing")} to look at</summary>
-          <WorkRows label="Needs a look" rows={rest} />
-        </details>
-      )}
-      <Figures label="Activity" of={weekOf(facts).map(mine)} />
-      <div className="ov-team">
-        {children}
-        <Panel title="Platform health" className="ov-health">
-          <ul aria-label="Platform health">
-            {checks.map(({ name, detail, tone, says, to }) => (
-              <li key={name}>
-                <span>
-                  {to ? <a href={to}>{name}</a> : name}
-                  <small>{detail}</small>
-                </span>
-                <Badge tone={tone}>{says}</Badge>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      </div>
-      <Figures label="How arch-desk is running" of={measuresOf(facts).map(mine)} small />
-      {alert && (
-        <AlertDialog
-          alert={alert}
-          reach={reach}
-          onHandled={() => onHandled(alert.id)}
-          onClose={() => {
-            setAlert(null);
-          }}
-        />
-      )}
-    </>
   );
 }

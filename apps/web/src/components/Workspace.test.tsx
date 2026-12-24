@@ -118,9 +118,9 @@ describe("who sees what", () => {
       ...["Products", "People and roles", "Connections", "Workspace"],
     ]);
     expect(pages("AI operations")).toEqual([
-      ...["Agents", "AI model", "Evaluations", "Security", "Versions", "Cost"],
+      ...["Agents", "AI model", "Evaluations", "Security", "Cost"],
     ]);
-    expect(pages("Governance")).toEqual([...["At a glance", "Rules", "Decision log", "Audit log"]]);
+    expect(pages("Governance")).toEqual([...["Overview", "Rules", "Decision log", "Audit log"]]);
   });
 
   it("adds up the roles of someone with more than one", () => {

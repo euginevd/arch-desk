@@ -81,7 +81,15 @@ function serve(path: string, init?: RequestInit): Response {
       removed.push(id);
       return new Response(null, { status: 204 });
     }
-    const person = { ...SAM, id: "p-tom", teams: [], joined: true, workLogin: session.workLogin };
+    const person = {
+      ...SAM,
+      id: "p-tom",
+      teams: [],
+      joined: true,
+      workLogin: session.workLogin,
+      lastActive: null,
+      away: false,
+    };
     return json({ people: removed.length ? [] : [person], teams: [], roles: [] });
   }
   return json({ error: "Not found." }, 404);

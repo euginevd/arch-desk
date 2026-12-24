@@ -95,13 +95,9 @@
   min-width: 0;
 }
 
-.ov-feed-panel {
+/* An admin's: what needs doing and what changed, one above the other, beside the health checks. */
+.ov-platform > .ov-health {
   grid-row: span 2;
-}
-
-/* An admin has no agent team above it, so it sits level with the health checks. */
-.ov-feed-panel:first-child {
-  grid-row: auto;
 }
 
 .ov-agents {
@@ -278,17 +274,13 @@
   font-weight: 500;
 }
 
-/* ---------- Figures: four large ones on top, five smaller ones below ---------- */
+/* ---------- Figures: four in a row ---------- */
 
 .ov-measures {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
   margin-top: 18px;
-}
-
-.ov-measures.small {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .ov-measures li > * {
@@ -318,11 +310,6 @@
   font: 400 1.62rem/1.15 var(--font-head);
 }
 
-.ov-measures.small b {
-  margin: 7px 0 4px;
-  font-size: 1.3rem;
-}
-
 /* Words, so it can't be read as a zero. */
 .ov-measures b.none {
   color: var(--ink-3);
@@ -347,16 +334,12 @@
     grid-template: none / minmax(0, 1fr);
   }
 
-  .ov-feed-panel {
+  .ov-platform > .ov-health {
     grid-row: auto;
   }
 
   .ov-agents {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-  }
-
-  .ov-measures.small {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -373,8 +356,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .ov-measures,
-  .ov-measures.small {
+  .ov-measures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

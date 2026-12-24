@@ -29,7 +29,7 @@ interface SourcesProps {
   connected?: ReactNode;
   /** In Connections: the connected source's form is open, to upload or connect it again. */
   changing?: boolean;
-  /** In Connections, which leads with the sources that work. */
+  /** In Connections, which lists only the sources that work. */
   liveFirst?: boolean;
 }
 
@@ -50,10 +50,8 @@ export function Sources({
     peekGitHub() ? "github" : now && (now.access === "upload" ? "files" : "github"),
   );
   const using: Source | null = now && (now.access === "upload" ? "files" : "github");
-  // Connections leads with the ones that work.
-  const listed = liveFirst
-    ? [...SOURCES].sort((a, b) => Number(b.says !== null) - Number(a.says !== null))
-    : SOURCES;
+  // Connections names the planned ones further down.
+  const listed = liveFirst ? SOURCES.filter(({ says }) => says !== null) : SOURCES;
   const form = !connected || changing || source !== using;
   return (
     <>

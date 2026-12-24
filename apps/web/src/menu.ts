@@ -160,7 +160,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   },
   {
     id: "governance",
-    label: "At a glance",
+    label: "Governance overview",
     portals: ["admin"],
     bar: ["admin"],
     icon: Scale,

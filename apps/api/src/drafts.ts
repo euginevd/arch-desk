@@ -6,6 +6,7 @@ import {
   documentIn,
   isThereOnce,
   LEFT_OUT,
+  looksLikeDesign,
   pieces,
   NEEDED,
   DESIGN_LIMITS,
@@ -203,6 +204,8 @@ export interface DraftView {
   returned: Returned | null;
   /** Desk could write it into the template: it's still in the layout it came in. */
   canRewrite: boolean;
+  /** What was uploaded doesn't read like a design, and nobody has said that it is one yet. */
+  doubt: boolean;
   /** What has to be sorted out before anything goes to the AI. */
   found: Stop[];
   /** The last thing Desk was asked, and what it said. */
@@ -437,10 +440,12 @@ export async function keepRewrite(
   texts: Rewritten["texts"],
   rewrite: Rewrite,
 ): Promise<void> {
+  // Sorted from something that didn't read like a design, each one is theirs to check first.
+  const ok = looksLikeDesign(rewrite.original);
   const sections: DraftRow["sections"] = Object.fromEntries(
     Object.entries(texts).map(([key, text]) => [
       key,
-      { text, from: null, by: "desk" as const, ok: true },
+      { text, from: null, by: "desk" as const, ok },
     ]),
   );
   await tx.query(
@@ -626,6 +631,20 @@ export function drafts(
     });
     const empty = sections.find((each) => each.state === "empty");
     const team = who.teams.find((each) => each.id === draft.team_id);
+    const canRewrite =
+      open.open &&
+      !draft.returned &&
+      !found.length &&
+      !!draft.body.trim() &&
+      // One in an older version of the template can be written into this one.
+      templateIn(draft.body) !== templateById("solution-design")?.version &&
+      !items.some((each) => each.is === "done") &&
+      turns.rows.at(-1)?.status !== "waiting";
+    const doubt =
+      canRewrite &&
+      !draft.design_id &&
+      !turns.rows.some((row) => row.rewrites) &&
+      !looksLikeDesign(draft.body);
     return {
       id: draft.id,
       name: draft.name,
@@ -668,15 +687,8 @@ export function drafts(
           }
         : null,
       returned: draft.returned,
-      canRewrite:
-        open.open &&
-        !draft.returned &&
-        !found.length &&
-        !!draft.body.trim() &&
-        // One in an older version of the template can be written into this one.
-        templateIn(draft.body) !== templateById("solution-design")?.version &&
-        !items.some((each) => each.is === "done") &&
-        turns.rows.at(-1)?.status !== "waiting",
+      canRewrite,
+      doubt,
       found,
       turns: turns.rows.map((row) => ({
         id: row.id,
@@ -702,6 +714,7 @@ export function drafts(
       writingHelp: writes && open.open,
       ready:
         !found.length &&
+        !doubt &&
         !!draft.name.trim() &&
         !draft.returned?.changes.some((each) => each.clash && !each.use) &&
         sections.every(

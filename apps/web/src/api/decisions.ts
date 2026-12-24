@@ -24,7 +24,8 @@ const DecisionSchema = z.object({
     designName: z.string(),
     result: Result,
     versions: z.object({ design: z.number() }),
-    signature: z.object({ by: Named, at: z.string() }).nullable(),
+    submittedAt: z.string(),
+    signature: z.object({ by: Named, at: z.string(), reasons: z.string() }).nullable(),
   }),
   /** The project team's name. */
   team: z.string(),
@@ -32,6 +33,25 @@ const DecisionSchema = z.object({
   origin: OriginSchema,
 });
 export type DecisionRow = z.infer<typeof DecisionSchema>;
+
+/** A design without a decision yet, for someone who oversees them all and can't open it. */
+const ProgressSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  team: z.string(),
+  version: z.number(),
+  status: z.object({ key: z.string(), says: z.string() }),
+  /** Who has it now, in words. */
+  who: z.string(),
+  since: z.string(),
+  days: z.number(),
+  stuck: z.object({ kind: z.enum(["intake", "stopped", "slow"]), reason: z.string() }).nullable(),
+  /** Working days left to decide it. Below zero once that's late. */
+  answerIn: z.number().nullable(),
+  dueOn: z.string().nullable(),
+  sentBack: DecidedSchema,
+});
+export type DesignProgress = z.infer<typeof ProgressSchema>;
 
 const FiltersSchema = z.object({
   counts: z.record(z.enum(["all", ...Status.options]), z.number()),
@@ -243,6 +263,8 @@ export function createDecisions(call: Call) {
     /** Every signed decision, the ones superseded since included. */
     signed: async () =>
       z.array(DecisionSchema).parse(await call("/decisions?status=signed,superseded,rejected")),
+    /** Every design still waiting for a decision, the longest wait first. */
+    progress: async () => z.array(ProgressSchema).parse(await call("/designs/progress")),
     conditions: async () => z.array(ConditionSchema).parse(await call("/conditions")),
     /** The conditions of one design's decision, for its own page. */
     conditionsOf: async (design: string) =>

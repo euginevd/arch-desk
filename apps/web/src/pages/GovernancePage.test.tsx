@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type DecisionsApi, type Me, type RulesApi } from "../api";
-import { aCondition, anException, aRow, fakeDecisions } from "../test-utils/decisions";
+import { aCondition, anException, aProgress, aRow, fakeDecisions } from "../test-utils/decisions";
 import { at, holding, openApp, someone } from "../test-utils/open";
 import { aCoverage, aRule } from "../test-utils/rules-and-models";
 import { quarters } from "./governance/periods";
@@ -69,15 +69,14 @@ describe("Governance", () => {
       "1 condition is overdue, 1 exception has expired, 1 exception expires within a month.",
     );
     expect(says.closest(".gov-verdict")).toHaveTextContent("Needs attention");
-    expect(await links("Overdue conditions")).toEqual(["#/decisions/DR-0007"]);
-    expect(screen.getByText("1 more to meet, the next by 10 Jan 2027.")).toBeVisible();
-    // The one that has already ended leads.
-    expect(await links("Expiring exceptions")).toEqual([
+    // What's late, then what has ended, then what's coming.
+    expect((await links("Needs you")).slice(0, 2)).toEqual([
+      "#/decisions/DR-0007",
       "#/decisions/E-0002",
-      "#/decisions/E-0001",
     ]);
-    expect(screen.getByText("1 more expire later.")).toBeVisible();
-    expect(await links("Most-broken rules")).toEqual([
+    expect(await links("Needs you")).toContain("#/decisions/E-0001");
+    expect(screen.getByText(/1 more exception to expire later\./)).toBeVisible();
+    expect(await links("Rules designs miss most")).toEqual([
       "#/standards/STD-951",
       "#/standards/STD-950",
     ]);
@@ -87,18 +86,17 @@ describe("Governance", () => {
     const late = Array.from({ length: 7 }, (_, n) =>
       aCondition({ state: "late", daysLeft: -3, n: n + 1 }),
     );
-    const user = open({ conditions: () => Promise.resolve(late) });
-    expect(await links("Overdue conditions")).toHaveLength(5);
+    const user = open({ conditions: () => Promise.resolve(late), exceptions: none });
+    expect(await links("Needs you")).toHaveLength(3);
     await user.click(screen.getByRole("button", { name: "Show all 7" }));
-    expect(await links("Overdue conditions")).toHaveLength(7);
+    expect(await links("Needs you")).toHaveLength(7);
     expect(screen.queryByRole("button", { name: "Show all 7" })).toBeNull();
   });
 
   it("says it's in control when nothing is late or about to end", async () => {
     open({ conditions: none, exceptions: none }, GRACE, [row("STD-950", 0)]);
     expect(await screen.findByText("In control")).toBeVisible();
-    expect(screen.getByText("None are overdue.")).toBeVisible();
-    expect(screen.getByText("None expire within a month.")).toBeVisible();
+    expect(await screen.findByText("Nothing right now.")).toBeVisible();
     expect(await screen.findByText(/No design has an open finding/)).toBeVisible();
   });
 
@@ -119,8 +117,8 @@ describe("Governance", () => {
 
   it("shows risk and audit no rules, because they can't open one", async () => {
     open({}, someone("risk_audit"));
-    expect(await screen.findByRole("list", { name: "Expiring exceptions" })).toBeVisible();
-    expect(screen.queryByRole("region", { name: "Most-broken rules" })).toBeNull();
+    expect(await screen.findByRole("list", { name: "To follow up" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: /^Rules designs/ })).toBeNull();
     expect(screen.queryByRole("link", { name: "Check who can sign" })).toBeNull();
   });
 
@@ -128,7 +126,106 @@ describe("Governance", () => {
     open({ conditions: () => Promise.reject(new ApiError(500, "No answer.")) });
     expect(await screen.findByRole("alert")).toHaveTextContent("No answer.");
     expect(screen.queryByText("In control")).toBeNull();
-    expect(screen.queryByText("None are overdue.")).toBeNull();
+    expect(screen.queryByText("Nothing right now.")).toBeNull();
+  });
+});
+
+describe("for a chief architect", () => {
+  it("shows designs that are stuck, then sent back, then moving", async () => {
+    open({
+      conditions: none,
+      exceptions: none,
+      progress: () =>
+        Promise.resolve([
+          aProgress({
+            ...{ id: "D-0011", name: "Fraud scoring", answerIn: null, dueOn: null },
+            status: { key: "changes", says: "Changes requested" },
+            sentBack: { by: "Alex Reid", at: "2026-12-23T01:00:00Z", reasons: "Name an owner." },
+          }),
+          aProgress(),
+          aProgress({
+            ...{ id: "D-0010", name: "Travel claims", days: 9, answerIn: -2 },
+            stuck: { kind: "slow", reason: "It's been here for 9 days." },
+          }),
+        ]),
+    });
+    const list = await screen.findByRole("list", { name: "Designs in progress" });
+    const [first, second, third] = within(list).getAllByRole("listitem");
+    expect(first).toHaveTextContent("Travel claims");
+    expect(first).toHaveTextContent("9 days here");
+    expect(first).toHaveTextContent("Decision late");
+    expect(second).toHaveTextContent("Alex Reid: Name an owner.");
+    expect(second).toHaveTextContent("Sent back");
+    expect(third).toHaveTextContent("Awaiting decision");
+    // They can't open one, so there's no link that would fail.
+    expect(within(list).queryByRole("link")).toBeNull();
+    expect(screen.getByText("1 design is stuck.")).toBeVisible();
+    expect(screen.getByText("Needs attention")).toBeVisible();
+  });
+
+  it("doesn't ask for them on behalf of risk and audit", async () => {
+    const progress = vi.fn<DecisionsApi["progress"]>(none);
+    open({ progress }, someone("risk_audit"));
+    expect(await screen.findByRole("list", { name: "Recent decisions" })).toBeVisible();
+    expect(screen.queryByText("Designs in progress")).toBeNull();
+    expect(progress).not.toHaveBeenCalled();
+  });
+
+  const inUse = {
+    ...{ number: 1, commit: "a".repeat(40), commitLink: null, publishedBy: null },
+    publishedAt: null,
+  };
+  const waiting = {
+    ...{ number: 2, status: "loaded", loadedBy: "Jordan Lee", loadedAt: "2026-12-23T01:00:00Z" },
+    ...{ problems: 0, added: 3, changed: 1, removed: 0 },
+  };
+  const withRules = (rules: ReturnType<typeof row>[], over: object = {}) => {
+    at("governance");
+    openApp(GRACE, {
+      decisions: fakeDecisions({ conditions: none, exceptions: none }),
+      rules: {
+        standards: async () => ({ ...(await standards(rules)()), inUse, ...over }),
+      },
+    });
+    return userEvent.setup();
+  };
+
+  it("puts new rules to publish first", async () => {
+    withRules([], { waiting });
+    const list = await screen.findByRole("list", { name: "Needs you" });
+    expect(list).toHaveTextContent("Version 2 of the rules");
+    expect(list).toHaveTextContent("3 new, 1 changed");
+    expect(list).toHaveTextContent("Ready to publish");
+  });
+
+  it("shows each decision's reasons, how each team is going, and copies a summary", async () => {
+    const user = withRules([row("STD-950", 2)]);
+    const recent = await screen.findByRole("list", { name: "Recent decisions" });
+    expect(within(recent).getAllByText("It meets every rule.")).toHaveLength(2);
+    expect(screen.getByRole("list", { name: "How teams are going" })).toHaveTextContent(
+      "2 signed · 2 approved first time",
+    );
+    const figures = screen.getByRole("list", { name: "This quarter" });
+    expect(figures).toHaveTextContent("Time to decide2 days");
+    await user.click(await screen.findByRole("button", { name: "Copy a summary" }));
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeVisible();
+    const copied = await navigator.clipboard.readText();
+    expect(copied).toContain("Signed this quarter: 2 (2 approved, 0 rejected)");
+    expect(copied).toContain("Rule STD-950: 2 findings");
+  });
+
+  it("says which rules designs never mention only when a review could tell", async () => {
+    const seen = (id: string, over: object) => ({ ...row(id, 0), coverage: aCoverage(over) });
+    withRules([
+      seen("STD-951", { supplied: 2, unclear: 2 }),
+      seen("STD-952", { supplied: 2, compliant: 2 }),
+    ]);
+    expect(await links("Rules designs never mention")).toEqual(["#/standards/STD-951"]);
+  });
+
+  it("doesn't blame every rule when only the built-in checks ran", async () => {
+    withRules([{ ...row("STD-951", 0), coverage: aCoverage({ supplied: 2, unclear: 2 }) }]);
+    expect(await screen.findByText(/the built-in checks can't tell/)).toBeVisible();
   });
 });
 

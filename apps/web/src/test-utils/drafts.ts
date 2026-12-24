@@ -33,6 +33,7 @@ export const aDraft = (over: Partial<Draft> = {}): Draft => ({
   check: null,
   returned: null,
   canRewrite: false,
+  doubt: false,
   found: [],
   turns: [],
   next: "What does it do?",

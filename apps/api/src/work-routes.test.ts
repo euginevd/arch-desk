@@ -151,6 +151,7 @@ describe("the roles", () => {
     "PUT /designs/:id/comments/:comment/resolved": ["project_team", "reviewer", "named_architect"],
     "POST /alerts/:id/handled": ["administrator", "operator"],
     "GET /designs": ["project_team", "reviewer", "named_architect"],
+    "GET /designs/progress": ["chief_architect"],
     "POST /designs": ["project_team"],
     "POST /designs/search": ["project_team", "reviewer", "named_architect"],
     "GET /designs/:id": ["project_team", "reviewer", "named_architect"],
@@ -429,6 +430,35 @@ describe("the roles", () => {
         else expect(status, `${route}, ${role}`).toBe(403);
       }
     }
+  });
+
+  it("shows a chief architect where a design is, and never what's in it", async () => {
+    const t = setUp();
+    await sampleRules(db, ORG);
+    const { design, decision } = await draft("p-tom");
+    const seen = async () => {
+      const { body } = await t.call("p-grace", "GET", "/designs/progress");
+      return (body as unknown as Record<string, unknown>[]).find((each) => each.id === design);
+    };
+    expect(await seen()).toMatchObject({ name: "Case summaries", sentBack: null });
+    expect(Object.keys((await seen()) ?? {}).sort()).toEqual(
+      [
+        ...["answerIn", "days", "dueOn", "id", "name", "sentBack", "since", "status", "stuck"],
+        ...["team", "version", "who"],
+      ].sort(),
+    );
+    // Still not the design itself, nor its draft.
+    expect((await t.call("p-grace", "GET", `/designs/${design}`)).status).toBe(403);
+    expect((await t.call("p-grace", "GET", `/decisions/${decision}`)).status).toBe(404);
+
+    const reasons = "Say who owns the data.";
+    const back = { result: "send-back", reasons };
+    const path = `/decisions/${decision}/decide`;
+    expect((await t.call("p-alex", "POST", path, back)).status).toBe(200);
+    expect(await seen()).toMatchObject({
+      status: { key: "changes" },
+      sentBack: { by: "Alex Reid", reasons },
+    });
   });
 
   it("reads the roles again on every request", async () => {

@@ -29,6 +29,10 @@ export const PersonSchema = z.object({
   joined: z.boolean(),
   /** Their roles come from their work login. Else, an administrator set them here. */
   workLogin: z.boolean(),
+  /** The last time they signed in or did anything, or null. */
+  lastActive: z.string().nullable(),
+  /** Not active for 90 days. */
+  away: z.boolean(),
 });
 export type Person = z.infer<typeof PersonSchema>;
 

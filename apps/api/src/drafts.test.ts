@@ -399,6 +399,23 @@ The team met on Tuesday and had cake.
     );
   };
 
+  it("asks before it sorts something that isn't a design, and leaves each section to check", async () => {
+    desk();
+    await ready();
+    const handbook = `# Handbook\n\n${[
+      "Ask who decides, and write it down",
+      "Know what you keep and why",
+    ]
+      .map((each) => `## ${each}\n\n${"Start small and learn. ".repeat(30)}`)
+      .join("\n\n")}`;
+    const draft = await upload(handbook, { name: "Handbook" });
+    expect(draft).toMatchObject({ doubt: true, ready: false, rewrite: null, turns: [] });
+    expect((await call("POST", `/drafts/${draft.id}/rewrite`)).status).toBe(202);
+    const sorted = await written(draft.id);
+    expect(sorted.doubt).toBe(false);
+    expect(sorted.sections.filter((each) => each.state === "done")).toEqual([]);
+  });
+
   it("puts their own layout into the template, and says what moved and what was left out", async () => {
     desk();
     await ready();
@@ -408,7 +425,8 @@ The team met on Tuesday and had cake.
     const data = draft.sections.find((each) => each.id === "data");
     expect(data).toMatchObject({
       state: "done",
-      was: { under: ["2 Information"], moved: true, reworded: true },
+      // Moved, and still in their own words.
+      was: { under: ["2 Information"], moved: true, reworded: false },
     });
     // A diagram is carried over as it is.
     expect(draft.sections.find((each) => each.id === "diagram")?.text).toContain(

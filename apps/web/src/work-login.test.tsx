@@ -192,6 +192,7 @@ describe("someone with a work login", () => {
           roles: ["project_team"],
           teams: [],
           joined: true,
+          ...{ lastActive: null, away: false },
           workLogin: true,
         },
       ],

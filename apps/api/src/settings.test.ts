@@ -250,6 +250,24 @@ describe("people and roles", () => {
     expect(again).toMatchObject({ status: 409, body: { reason: "taken" } });
   });
 
+  it("says when each person was last active, and who hasn't been for 90 days", async () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    await db.query("UPDATE people SET created_at = $1", [ago(200)]);
+    await db.query(
+      "INSERT INTO audit_log (actor_id, org_id, action, at) SELECT v.id, org_id, 'auth.sign_in', v.at::timestamptz FROM person_roles r JOIN (VALUES ('p-tom', $1), ('p-mei', $2)) v (id, at) ON v.id = r.person_id GROUP BY v.id, org_id, v.at",
+      [ago(100), ago(2)],
+    );
+    const { people: all } = (await call("GET", "/settings/people")).body as {
+      people: { id: string; lastActive: string | null; away: boolean }[];
+    };
+    const one = (id: string) => all.find((each) => each.id === id);
+    expect(one("p-tom")).toMatchObject({ away: true });
+    expect(one("p-tom")?.lastActive).toBe(ago(100).replace(/\.\d+Z$/, "Z"));
+    expect(one("p-mei")).toMatchObject({ away: false });
+    // Added long ago and never seen counts too.
+    expect(one("p-alex")).toMatchObject({ lastActive: null, away: true });
+  });
+
   it("changes roles and teams at once, and says what changed", async () => {
     const team = await call("POST", "/settings/project-teams", { name: "Pricing" });
     expect(team.status).toBe(201);

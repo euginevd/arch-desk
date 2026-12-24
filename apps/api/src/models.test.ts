@@ -103,6 +103,7 @@ describe("the Agents page", () => {
       earlier,
       model: { id: HAIKU, name: "Claude Haiku 5.5" },
       score: null,
+      marks: { right: 0, wrong: 0 },
       ran: null,
       // What it can use and where it stops. It has no tools.
       made: {
@@ -276,6 +277,19 @@ describe("the monthly budget", () => {
     for (const wrong of [0, -5, 1.005, 2_000_000, "10", undefined]) {
       expect((await setBudget(wrong)).status, String(wrong)).toBe(400);
     }
+  });
+
+  it("says what a finished review costs from start to end, and leaves out what it can't price", async () => {
+    expect((await budget()).reviews).toEqual({ count: 0, averageUsd: null, mostUsd: null });
+    const use = { orgId: ORG, kind: DESIGN_REVIEW, agent: null, model: SONNET, output: 0 };
+    await saveUsage(db, { ...use, ref: "one", input: 500_000 });
+    await db.query("UPDATE model_usage SET at = at - interval '32 days'");
+    await saveUsage(db, { ...use, ref: "one", input: 500_000 });
+    await saveUsage(db, { ...use, ref: "two", input: 2_000_000 });
+    await saveUsage(db, { ...use, ref: "three", input: 500_000 });
+    await saveUsage(db, { ...use, ref: "three", model: "another", input: 9 });
+    await saveUsage(db, { ...use, kind: "desk-question", ref: "four", input: 500_000 });
+    expect((await budget()).reviews).toEqual({ count: 2, averageUsd: 3, mostUsd: 4 });
   });
 
   it("says when some of what was used has no price", async () => {

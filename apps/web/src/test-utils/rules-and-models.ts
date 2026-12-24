@@ -81,6 +81,7 @@ export const aTest = (over: Partial<ModelTest> = {}): ModelTest => ({
 
 export const aBudget = (over: Partial<Budget> = {}): Budget => ({
   ...{ monthlyUsd: null, spentUsd: 0, spentOn: {}, spentBy: [], unpricedTokens: 0, state: "none" },
+  reviews: { count: 0, averageUsd: null, mostUsd: null },
   ...{ message: null, waiting: 0, setBy: null, setAt: null },
   ...{ from: "2026-12-01T00:00:00.000Z", until: "2027-01-01T00:00:00.000Z" },
   ...over,

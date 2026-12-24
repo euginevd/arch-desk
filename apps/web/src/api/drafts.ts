@@ -185,6 +185,8 @@ const DraftSchema = z.object({
     })
     .nullable(),
   canRewrite: z.boolean(),
+  /** What was uploaded doesn't read like a design, and nobody has said that it is one yet. */
+  doubt: z.boolean(),
   found: z.array(FoundSchema),
   turns: z.array(
     z.object({
