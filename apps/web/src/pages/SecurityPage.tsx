@@ -1,7 +1,8 @@
 import { Badge, ButtonLink, ErrorNotice, Loading, PageHeader, Panel } from "@arch-desk/ui";
 import { ArrowRight, ShieldAlert, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Security } from "../api";
+import { reach } from "../admin";
+import type { Me, Security } from "../api";
 import type { PageProps } from "../menu";
 import { href } from "../route";
 import { useLoaded } from "../use-loaded";
@@ -11,7 +12,7 @@ import { controlsOf, GROUPS } from "./security/controls";
 import { usd } from "./settings/money";
 import "./security/security.css";
 
-function Figures({ facts }: { facts: Security }) {
+function Figures({ facts, me }: { facts: Security; me: Me }) {
   const { planted, tools, failed, budget } = facts;
   const items = [
     {
@@ -52,20 +53,23 @@ function Figures({ facts }: { facts: Security }) {
           <span>{label}</span>
           <b>{n}</b>
           <small>{says}</small>
-          <a className="small" href={to}>
-            {link}
-          </a>
+          {reach(me, to) && (
+            <a className="small" href={to}>
+              {link}
+            </a>
+          )}
         </li>
       ))}
     </ul>
   );
 }
 
-function Posture({ facts, gate }: { facts: Security; gate: ReactNode }) {
+function Posture({ facts, me, gate }: { facts: Security; me: Me; gate: ReactNode }) {
   const controls = controlsOf(facts);
   const look = controls.filter((each) => each.look);
   const on = controls.length - look.length;
-  const fix = look.find((each) => each.fix)?.fix;
+  // Only a page this person can open.
+  const fix = look.find((each) => each.fix && reach(me, each.fix.to))?.fix;
   const Icon = look.length ? ShieldAlert : ShieldCheck;
   return (
     <>
@@ -89,7 +93,7 @@ function Posture({ facts, gate }: { facts: Security; gate: ReactNode }) {
         )}
       </section>
       {gate}
-      <Figures facts={facts} />
+      <Figures facts={facts} me={me} />
       <div className="sec-groups">
         {GROUPS.map(({ id, title, Icon: Mark }) => (
           <Panel
@@ -105,12 +109,15 @@ function Posture({ facts, gate }: { facts: Security; gate: ReactNode }) {
             <ul>
               {controls
                 .filter((each) => each.group === id)
-                .map(({ name, says, proof, look: wrong, state }) => (
+                .map(({ name, says, proof, look: wrong, state, fix: put }) => (
                   <li key={name}>
                     <span>
                       <b>{name}</b>
                       <span>{says}</span>
-                      <small>{proof}</small>
+                      <small>
+                        {proof}
+                        {put?.who && !reach(me, put.to) && `. ${put.who}`}
+                      </small>
                     </span>
                     <Badge tone={wrong ? "warn" : "good"}>{state ?? (wrong ? "Off" : "On")}</Badge>
                   </li>
@@ -124,14 +131,14 @@ function Posture({ facts, gate }: { facts: Security; gate: ReactNode }) {
 }
 
 /** What protects the designs and the decisions, and what shows that it does. */
-export function SecurityPage({ api }: PageProps) {
+export function SecurityPage({ api, me }: PageProps) {
   const { data, error } = useLoaded(api.settings.security);
   return (
     <>
       <PageHeader title="Security" line="What an agent can reach, and what stops it." />
       {error && <ErrorNotice>{error}</ErrorNotice>}
       {!data && !error && <Loading>Checking what&apos;s on…</Loading>}
-      {data && <Posture facts={data} gate={<InputGate api={api.gate} />} />}
+      {data && <Posture facts={data} me={me} gate={<InputGate api={api.gate} />} />}
     </>
   );
 }

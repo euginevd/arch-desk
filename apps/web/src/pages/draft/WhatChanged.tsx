@@ -74,7 +74,8 @@ export function WhatChanged({
         {tab === "reworded" && (
           <>
             <p className="changed-says">
-              Desk made these fit the template. "See your words" on each one puts yours beside it.
+              The desk made these fit the template. "See your words" on each one puts yours beside
+              it.
             </p>
             <List of={sections.filter((each) => each.was?.reworded)} />
           </>

@@ -60,7 +60,7 @@ const agent = (name: string, over: Partial<ReviewAgent> = {}): ReviewAgent => ({
   ...over,
 });
 export const agents = (): ReviewAgent[] => [
-  agent("chief-architect", { says: "Draft joined", checked: null }),
+  agent("chief-architect", { says: "Drafted the decision", checked: null }),
   agent("enterprise-architect"),
   agent("domain-architect", { says: "2 findings", findings: ["F-01", "F-02"] }),
   agent("solution-architect"),

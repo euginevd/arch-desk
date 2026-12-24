@@ -38,16 +38,16 @@ export function Steps({ label, steps, current }: StepsProps) {
 
 interface TimelineProps {
   label: string;
-  /** Oldest first. */
-  items: readonly { title: ReactNode; detail?: ReactNode }[];
+  /** Oldest first. `next` is one that hasn't happened yet. */
+  items: readonly { title: ReactNode; detail?: ReactNode; next?: boolean }[];
 }
 
 /** What happened, in order. */
 export function Timeline({ label, items }: TimelineProps) {
   return (
     <ol className="timeline" aria-label={label}>
-      {items.map(({ title, detail }, at) => (
-        <li key={at}>
+      {items.map(({ title, detail, next }, at) => (
+        <li key={at} className={next ? "next" : undefined}>
           {title}
           {detail && <small>{detail}</small>}
         </li>

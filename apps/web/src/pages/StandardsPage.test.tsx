@@ -67,6 +67,8 @@ const open = (rules: Partial<RulesApi>, me = MEI, path = "standards") => {
 };
 const load = (over: Partial<Standards> = {}) => ({
   standards: () => Promise.resolve(standards(over)),
+  // The library reads its other pages too.
+  pages: () => Promise.resolve([]),
 });
 const names = () =>
   within(screen.getByRole("table", { name: "Rules in use" }))

@@ -16,6 +16,12 @@ const EvidenceSchema = z.discriminatedUnion("kind", [
 ]);
 export type Evidence = z.infer<typeof EvidenceSchema>;
 
+const RuleNamedSchema = z.object({
+  ...{ id: z.string(), name: z.string() },
+  type: z.enum(["principle", "standard", "pattern"]),
+});
+export type RuleNamed = z.infer<typeof RuleNamedSchema>;
+
 const AgentSchema = z.object({
   /** Such as "security-architect". */
   name: z.string(),
@@ -25,6 +31,9 @@ const AgentSchema = z.object({
   status: z.enum(["waiting", "running", "done", "failed"]),
   says: z.string(),
   checked: z.string().nullable(),
+  /** The rules it says the design meets, and the ones the design is silent on. */
+  rules: z.object({ met: z.array(RuleNamedSchema), silent: z.array(RuleNamedSchema) }).nullish(),
+  finishedAt: z.string().nullish(),
   /** The ids of its findings. */
   findings: z.array(z.string()),
 });

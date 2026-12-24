@@ -1,7 +1,7 @@
 import { Button, Dialog, ErrorNotice, Loading, Notice, Select } from "@arch-desk/ui";
-import { CopyCheck, Download, Eye, FileText, Trash2, UserPlus } from "lucide-react";
+import { CopyCheck, Download, Eye, Trash2, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
-import { type Draft, draftUrl, problem, type Received, templateUrl } from "../api";
+import { type Draft, draftUrl, problem, type Received } from "../api";
 import { nameFrom } from "../components/UploadDesign";
 import { Sent } from "../components/Sent";
 import type { PageProps } from "../menu";
@@ -29,11 +29,6 @@ import "./DraftPage.css";
 const POLL_MS = 1000;
 /** And while someone else could be working on it too. */
 const SHARED_MS = 3000;
-const TEMPLATE: Record<string, string> = {
-  "privacy-assessment": "privacy assessment",
-  "exception-request": "architecture exception request",
-};
-
 const ICON = { size: 17, strokeWidth: 1.75, "aria-hidden": true } as const;
 
 /** #/requester/draft starts one, and #/requester/draft/<id> is one that's on the go. */
@@ -306,7 +301,9 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
               window.location.replace(href("requester", "draft", next.id));
             })
           }
+          onSupport={(files) => void run(() => drafts.support(id, files))}
           onRewrite={() => void run(() => drafts.rewrite(id))}
+          onName={(name) => void run(() => save({ name }))}
           onShow={show}
         >
           {current && (
@@ -425,17 +422,6 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
               onType={onType}
               onAsk={setAsked}
             />
-            {draft.also.map((each) => (
-              <p key={each.template} className="draft-also">
-                <FileText size={16} strokeWidth={1.75} aria-hidden="true" />
-                <span>
-                  {each.why}{" "}
-                  <a href={templateUrl(each.template, "word")} download>
-                    Get the {TEMPLATE[each.template]} template
-                  </a>
-                </span>
-              </p>
-            ))}
           </div>
         </section>
       </div>
@@ -602,7 +588,9 @@ function Confirm({
           />
           <span>
             This solution uses AI
-            <small>Change this if it's wrong. The AI reviewers see it with your design.</small>
+            <small>
+              Change this if it's wrong. A system that uses AI can also be tested before go-live.
+            </small>
           </span>
         </label>
       )}

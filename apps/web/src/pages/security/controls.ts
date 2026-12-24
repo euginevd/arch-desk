@@ -28,8 +28,8 @@ export interface Control {
   look?: boolean;
   /** Instead of On or Off. */
   state?: string;
-  /** Where to put it right, when a person can. */
-  fix?: { to: string; says: string };
+  /** Where to put it right, and who does when this person can't open it. */
+  fix?: { to: string; says: string; who?: string };
 }
 
 const SIGN_IN: Record<Security["signIn"], Pick<Control, "says" | "look" | "state">> = {
@@ -152,7 +152,11 @@ export function controlsOf(facts: Security): Control[] {
       look: keepDays === null,
       ...(keepDays === null && {
         state: "No limit",
-        fix: { to: href("settings", "workspace"), says: "Set how long to keep designs" },
+        fix: {
+          to: href("settings", "workspace"),
+          says: "Set how long to keep designs",
+          who: "An admin sets one in Workspace",
+        },
       }),
     },
     {

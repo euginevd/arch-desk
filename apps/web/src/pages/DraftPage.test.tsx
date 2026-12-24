@@ -45,7 +45,7 @@ it("starts with their notes, and keeps them if they didn't go", async () => {
       }),
     );
   const user = open(aDraft({ writingHelp: true }), { ask });
-  const talk = within(await screen.findByRole("region", { name: "Draft it with Desk" }));
+  const talk = within(await screen.findByRole("region", { name: "Draft it with the desk" }));
   const box = talk.getByRole("textbox", { name: "Your notes" });
   await user.type(box, "It sorts alerts{Enter}");
   await waitFor(() => {
@@ -118,7 +118,7 @@ it("saves choices and a note as they go, and goes on when they say", async () =>
   expect(write).toHaveBeenLastCalledWith("a", "hosting", { text: typed });
 });
 
-it("has Claude write a note up, and saves it only once they say it's right", async () => {
+it("has the desk write a note up, and saves it only once they say it's right", async () => {
   const draft = aDraft({ files: ["SD.md"], writingHelp: true, sections: [hosting()] });
   const from = [{ quote: "sydney, our cloud", where: "Your note" }];
   const help = vi
@@ -140,6 +140,24 @@ it("has Claude write a note up, and saves it only once they say it's right", asy
   expect(write).toHaveBeenCalledExactlyOnceWith("a", "hosting", {
     ...{ text: "It runs in Sydney.", by: "desk", from: "sydney, our cloud" },
   });
+});
+
+it("doesn't write up choices alone, and shows what it wrote without Markdown", async () => {
+  const draft = aDraft({ files: ["SD.md"], writingHelp: true, sections: [hosting()] });
+  const text = "- **Where it runs:** Our cloud\n\nIt runs in Sydney.";
+  const from = [{ quote: "in sydney", where: "Your note" }];
+  const help = vi.fn<DraftsApi["help"]>(() => Promise.resolve({ text, from, ask: [] }));
+  const write = answers(draft);
+  const user = open(draft, { write, help });
+  await user.click(await screen.findByRole("button", { name: "Our cloud" }));
+  expect(screen.queryByRole("button", { name: "Write it up" })).toBeNull();
+  await user.type(screen.getByRole("textbox", { name: /Hosting/ }), "in sydney");
+  await user.click(screen.getByRole("button", { name: "Write it up" }));
+  const box = await screen.findByRole("textbox", { name: "Hosting" });
+  expect(box).toHaveValue("- Where it runs: Our cloud\n\nIt runs in Sydney.");
+  expect(screen.queryByText("Your note")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Looks right" }));
+  expect(write).toHaveBeenLastCalledWith("a", "hosting", expect.objectContaining({ text }));
 });
 
 it("never offers to write it up with no AI connected", async () => {
@@ -255,7 +273,7 @@ it("resolves a finding: Desk suggests, they change it, and it goes in", async ()
   const list = within(await screen.findByRole("region", { name: "To resolve" }));
   // The most serious is open already, with who to check with.
   expect(list.getByText("Head of data, who owns this standard")).toBeVisible();
-  await user.type(list.getByLabelText("Anything Desk should know"), "Sydney");
+  await user.type(list.getByLabelText("Anything the desk should know"), "Sydney");
   await user.click(list.getByRole("button", { name: "Resolve it" }));
   expect(fix).toHaveBeenCalledWith("a", "F-01", "Sydney");
   const box = await list.findByRole("textbox", { name: "What your design will say" });
@@ -564,6 +582,33 @@ it("keeps what they're typing when a teammate changes the same section", async (
   });
 });
 
+it("says who may know, under a question that has a hint", async () => {
+  const hint = "A rough guess is fine. Your project manager may know.";
+  const { help, ...rest } = hosting();
+  const cost = { ...rest, help: help && { ...help, hint } };
+  open(aDraft({ files: ["SD triage.md"], sections: [cost] }));
+  expect(await screen.findByText(hint)).toBeVisible();
+});
+
+it("says what's worth adding once it's ready, and takes it there", async () => {
+  const why =
+    "It handles people's details, so a reviewer is likely to ask for a privacy assessment.";
+  const ready = aDraft({
+    ...{ files: ["SD.md"], ready: true, also: [{ template: "privacy-assessment", why }] },
+    sections: [aSection({ state: "done", text: "It sorts alerts." })],
+  });
+  const support = vi.fn<DraftsApi["support"]>(() => Promise.resolve({ ...ready, also: [] }));
+  const user = open(ready, { support });
+  const card = within(await screen.findByRole("region", { name: "Worth adding first" }));
+  expect(card.getByRole("link", { name: /privacy assessment template/ })).toBeVisible();
+  const file = new File(["Done"], "Privacy.md");
+  await user.upload(card.getByLabelText("Add a finished one"), file);
+  expect(support).toHaveBeenCalledWith("a", [file]);
+  await waitFor(() => {
+    expect(screen.queryByRole("region", { name: "Worth adding first" })).toBeNull();
+  });
+});
+
 it("goes on when they skip straight after answering, and still saves the answer", async () => {
   const cost = { ...hosting(), id: "cost", heading: "Cost" };
   const start = aDraft({ files: ["SD triage.md"], sections: [hosting(), cost] });
@@ -592,4 +637,16 @@ it("doesn't save an answer again after Next, which would ask to check it", async
   await new Promise((done) => setTimeout(done, 900));
   expect(write).toHaveBeenCalledOnce();
   expect(write).toHaveBeenCalledWith("a", "hosting", { text: "- **Where it runs:** Our cloud" });
+});
+
+it("asks for the name last, then says what still isn't confirmed", async () => {
+  const text = "It holds customer details. How sensitive they are is still to be confirmed.";
+  const ready = { sections: [aSection({ state: "done", text })], ready: true };
+  const details = answers(aDraft({ ...ready, name: "Filing" }));
+  const user = open(aDraft({ ...ready, name: "", ready: false }), { details });
+  await user.type(await screen.findByLabelText("What's this solution called?"), "Filing");
+  await user.click(screen.getByRole("button", { name: "Save the name" }));
+  expect(details).toHaveBeenCalledWith("a", expect.objectContaining({ name: "Filing" }));
+  expect(await screen.findByRole("heading", { name: "Ready to submit" })).toBeVisible();
+  expect(screen.getByText("Still says something isn't confirmed")).toBeVisible();
 });

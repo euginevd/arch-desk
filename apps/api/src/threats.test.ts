@@ -179,8 +179,11 @@ describe("a design or a repo carries planted instructions", () => {
 // and teams/assurance/src/safety.test.ts for where the reviewer goes.
 describe("an agent reaches something it shouldn't", () => {
   const root = fileURLToPath(new URL("../../../", import.meta.url));
+  /** Windows writes a path with backslashes, and these look for slashes. */
+  const slashed = (path: string) => path.replaceAll("\\", "/");
   const sources = ["packages", "teams", "apps/api", "apps/worker"].flatMap((folder) =>
     readdirSync(`${root}${folder}`, { recursive: true, encoding: "utf8" })
+      .map(slashed)
       .filter((path) => path.endsWith(".ts") && !path.includes("node_modules"))
       .filter((path) => !/\.test\.ts$|(^|\/)testing[^/]*\.ts$/.test(path))
       .map((path) => ({
@@ -217,9 +220,10 @@ describe("an agent reaches something it shouldn't", () => {
     // The architects have no tools at all, and the test analyst names a test from a fixed list.
     // The six retired agents are here too: kept to be read, and nothing runs them.
     const yaml = readdirSync(`${root}teams`, { recursive: true, encoding: "utf8" })
+      .map(slashed)
       .filter((path) => path.endsWith("/agent.yaml") && !/versions|node_modules/.test(path))
       .map((path) => readFileSync(`${root}teams/${path}`, "utf8"));
-    expect(yaml).toHaveLength(20);
+    expect(yaml).toHaveLength(21);
     const tools = [
       ...yaml.flatMap((text) => [
         ...(/^tools:\n((?: {2}- .+\n)+)/m.exec(text)?.[1] ?? "").matchAll(/- (\w+)/g),

@@ -10,7 +10,7 @@ const HelpSchema = z.object({
   from: FromSchema,
   ask: z.array(z.string()),
 });
-/** What Claude wrote for one section, to read before it goes in. */
+/** What the desk wrote for one section, to read before it goes in. */
 export type Help = z.infer<typeof HelpSchema>;
 
 const DraftSectionSchema = z.object({
@@ -34,6 +34,10 @@ const DraftSectionSchema = z.object({
   help: z
     .object({
       question: z.string(),
+      /** A line under the question, such as who may know. */
+      hint: z.string().nullish(),
+      /** What the empty box says, when a few words of help are better than none. */
+      example: z.string().nullish(),
       choices: z.array(
         z.object({
           ask: z.string(),
@@ -191,6 +195,8 @@ const DraftSchema = z.object({
       status: z.enum(["waiting", "done", "failed"]),
       wrote: z.array(z.string()),
       ask: z.string().nullable(),
+      /** What it said back, when they asked something. */
+      reply: z.string().nullish(),
       problem: z.string().nullable(),
       /** It writes the whole document into the template. */
       rewrites: z.boolean(),

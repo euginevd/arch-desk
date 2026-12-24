@@ -286,7 +286,7 @@ function Mine({
         <ol className="hello-first">
           <li>
             <b>Submit your design</b>
-            <small>Upload what you have, or let Desk draft it with you.</small>
+            <small>Upload what you have, or draft it with the desk.</small>
           </li>
           <li>
             <b>AI review</b>
@@ -351,7 +351,11 @@ function Row({ design, task }: { design: DesignSummary; task: TeamTask | undefin
               : "hello-where"
         }
       >
-        {task ? needs(task, design) : design.status.says}
+        {task
+          ? needs(task, design)
+          : design.column === "signed"
+            ? design.status.says
+            : design.who.says}
       </span>
       <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
     </a>

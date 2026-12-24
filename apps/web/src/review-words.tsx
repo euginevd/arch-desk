@@ -86,12 +86,17 @@ export function whyFirst(first: DesignSummary, others: readonly DesignSummary[])
     : serious.medium
       ? count(serious.medium, "medium-severity finding")
       : null;
+  const level = others.filter(
+    (each) => overdue(each) === overdue(first) && rank(each) === rank(first),
+  );
+  // Due the same day, the one that came in first goes first.
+  const settles = level.some((each) => each.dueOn === first.dueOn)
+    ? "the longest wait"
+    : "the earliest due date";
   const reasons = [
     ...(late ? [`${count(-(answerIn ?? 0), "working day")} overdue`] : []),
     ...(risk ? [risk] : []),
-    ...(others.some((each) => overdue(each) === overdue(first) && rank(each) === rank(first))
-      ? [risk ? "the earliest due date at that level" : "the earliest due date"]
-      : []),
+    ...(level.length ? [risk ? `${settles} at that level` : settles] : []),
   ];
   return reasons.length ? new Intl.ListFormat("en-AU").format(reasons) : null;
 }
@@ -101,7 +106,9 @@ export function ledeOf(text: string, most = 260): string | null {
   const [first] = text.trim().split(/\n\s*\n/);
   if (!first || /^[#|>\-*`]/.test(first)) return null;
   let says = "";
-  for (const each of first.replace(/[*_`]/g, "").split(/(?<=[.!?])\s+/)) {
+  // A link reads as its own words, with no address in the middle of the sentence.
+  const plain = first.replace(/\[([^\]]+)\]\([^)\s]*\)/g, "$1").replace(/[*_`]/g, "");
+  for (const each of plain.split(/(?<=[.!?])\s+/)) {
     if (says && says.length + each.length > most) break;
     says = says ? `${says} ${each}` : each;
   }

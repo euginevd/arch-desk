@@ -44,6 +44,12 @@
   font: 600 var(--text-label) var(--font-body);
 }
 
+.next-up .next-hint {
+  margin-top: -8px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
 /* What there already is to say, and where it's from. */
 .next-offer {
   display: grid;
@@ -170,6 +176,45 @@
 .next-check {
   margin: 4px 0 0;
   padding-left: 20px;
+}
+
+.next-also {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding-top: 14px;
+  border-top: 1px solid var(--acc-edge);
+}
+
+.next-also > * {
+  margin: 0;
+}
+
+.next-also h3 {
+  font: 600 var(--text-control) var(--font-body);
+}
+
+.next-also ul {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.next-also li {
+  display: flex;
+  gap: 10px;
+  font-size: var(--text-control);
+}
+
+.next-also li svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.next-also > p {
+  color: var(--ink-2);
+  font-size: var(--text-label);
 }
 
 .next-moved,

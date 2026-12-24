@@ -106,16 +106,16 @@ export function GoLiveReview({ api, me, design, review, base }: GoLiveReviewProp
       setPicked(null);
       await done(words);
     });
-  const label = (name: string, n: number) => (n ? `${name} ${String(n)}` : name);
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "findings", label: label("Findings", findings.length) },
+  const tabs: { id: Tab; label: string; count?: number }[] = [
+    { id: "findings", label: "Findings", count: findings.length },
     ...(working
       ? ([
           { id: "tests", label: "Tests" },
-          { id: "controls", label: label("Controls", working.controls.length) },
+          { id: "controls", label: "Controls", count: working.controls.length },
           {
             id: "suppliers",
-            label: label("Suppliers", working.suppliers?.suppliers.length ?? 0),
+            label: "Suppliers",
+            count: working.suppliers?.suppliers.length ?? 0,
           },
           { id: "agents", label: "Agents' work" },
         ] as const)

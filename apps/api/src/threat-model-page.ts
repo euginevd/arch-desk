@@ -1,4 +1,5 @@
 import type { ModelledThreat, ThreatModel } from "@arch-desk/architecture";
+import type { Brand } from "@arch-desk/checks";
 import {
   MAESTRO_CHECKED,
   MAESTRO_LAYERS,
@@ -7,7 +8,7 @@ import {
   OWASP_AGENTIC_CHECKED,
   OWASP_AGENTIC_SOURCE,
 } from "@arch-desk/engine";
-import { count, day, esc, PACK_STYLE, table } from "./pack.ts";
+import { count, day, esc, letterhead, PACK_STYLE, table } from "./pack.ts";
 import type { KeptThreatModel } from "./threat-models.ts";
 
 // A threat model as a page: one file to download, and the same words inside a signed decision's
@@ -116,7 +117,7 @@ export function buildThreatModelPage(
   design: { name: string; sha256: string },
   /** The decision it came after, or null while there isn't one. */
   after: string | null,
-  company: string,
+  brand: Brand,
 ): string {
   return `<!DOCTYPE html>
 <html lang="en-AU">
@@ -129,7 +130,7 @@ ${PACK_STYLE}</style>
 </head>
 <body>
 <main>
-<p class="eyebrow">${esc(company)} · Threat model</p>
+${letterhead(brand, "Threat model")}
 <h1>${esc(design.name)}</h1>
 <p class="small">${esc(kept.designId)}, version ${String(kept.version)}. Design SHA-256: <code>${esc(design.sha256)}</code></p>
 ${after ? `<p><b>Written after decision ${esc(after)}.</b> It's a record of its own, and isn't part of what was decided.</p>` : ""}

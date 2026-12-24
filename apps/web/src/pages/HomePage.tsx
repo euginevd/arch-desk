@@ -167,6 +167,8 @@ function Priority({
   const { id, draft, team, name, version, openFindings } = design;
   const message = messages.find((each) => each.design.id === id);
   const why = whyFirst(design, others);
+  // With nothing serious open, what the review covered goes under the date instead.
+  const calm = !draft?.open.some((each) => each.level !== "low");
   const context = draft && (ledeOf(draft.context, 200) ?? draft.summary);
   return (
     <section className="priority" aria-label="Priority review">
@@ -188,7 +190,7 @@ function Priority({
                 <b>{RECOMMENDATION[draft.result]}</b>
               </p>
             </div>
-            <div className="priority-parts">
+            <div className={calm ? "priority-parts two" : "priority-parts"}>
               <div>
                 <h3>Design context</h3>
                 <p>{context}</p>
@@ -197,10 +199,12 @@ function Priority({
                 <h3>Key findings</h3>
                 <KeyFindings draft={draft} />
               </div>
-              <div>
-                <h3>Review coverage</h3>
-                <Coverage draft={draft} />
-              </div>
+              {!calm && (
+                <div>
+                  <h3>Review coverage</h3>
+                  <Coverage draft={draft} />
+                </div>
+              )}
             </div>
             {draft.recommended.map(({ by, result }) => (
               <p key={by} className="priority-said">
@@ -218,10 +222,12 @@ function Priority({
             <User size={17} strokeWidth={1.75} aria-hidden="true" />
             Awaiting your {signs ? "decision" : "review"}
           </span>
-          <span>
-            <TriangleAlert size={17} strokeWidth={1.75} aria-hidden="true" />
-            {openFindings ? `${count(openFindings, "finding")} to assess` : "No open findings"}
-          </span>
+          {openFindings > 0 && (
+            <span>
+              <TriangleAlert size={17} strokeWidth={1.75} aria-hidden="true" />
+              {count(openFindings, "finding")} to assess
+            </span>
+          )}
           {message && (
             <a href={messageTo(message)}>
               <MessageSquare size={17} strokeWidth={1.75} aria-hidden="true" />
@@ -240,7 +246,15 @@ function Priority({
             <Due design={design} />
           </p>
         </div>
-        {draft && <Serious id={id} open={draft.open} />}
+        {draft &&
+          (calm ? (
+            <div className="priority-covered">
+              <h3>Review coverage</h3>
+              <Coverage draft={draft} />
+            </div>
+          ) : (
+            <Serious id={id} open={draft.open} />
+          ))}
       </div>
     </section>
   );
@@ -293,9 +307,6 @@ function Coverage({ draft: { coverage } }: { draft: Draft }) {
 function Serious({ id, open }: { id: string; open: Draft["open"] }) {
   const high = open.filter((each) => each.level === "high");
   const list = high.length ? high : open.filter((each) => each.level === "medium");
-  if (!list.length) {
-    return <p className="priority-none">No high or medium-severity findings are open.</p>;
-  }
   return (
     <>
       <h3>

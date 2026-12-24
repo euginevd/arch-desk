@@ -24,7 +24,7 @@ const SECTIONS: readonly Section[] = [
   {
     id: "teams",
     label: "Products",
-    line: "What's switched on, and how ready each one is. The two are separate.",
+    line: "What's switched on, and how ready each one is.",
     needs: "teams.manage",
     Section: TeamsSection,
   },
@@ -38,7 +38,7 @@ const SECTIONS: readonly Section[] = [
   {
     id: "workspace",
     label: "Workspace",
-    line: "Your company's name and logo, as people here see them. The arch-desk name and logo stay the same.",
+    line: "Your company's name and logo, as people here see them.",
     needs: "workspace.manage",
     Section: WorkspaceSection,
   },

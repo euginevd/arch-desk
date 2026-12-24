@@ -15,7 +15,7 @@ const PLACES: Record<string, string> = {
   upload: "in an upload",
   design: "in a design",
   draft: "in a draft",
-  desk: "in a question to Desk",
+  desk: "in a question to the desk",
   question: "in a question about a finding",
   note: "in a note",
 };

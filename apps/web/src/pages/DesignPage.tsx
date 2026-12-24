@@ -236,17 +236,15 @@ function OneVersion(props: OneVersionProps) {
   const messages = saidOn(page);
   const threats = hasThreats(page);
   const modelled = page.threatModel?.kept?.threats.length ?? 0;
-  const tabs: { id: Tab; label: string }[] = [
+  const tabs: { id: Tab; label: string; count?: number }[] = [
     architect
       ? { id: "brief", label: "Brief" }
-      : { id: "findings", label: found ? `Findings ${String(found)}` : "Findings" },
-    ...(threats
-      ? [{ id: "threats" as const, label: modelled ? `Threats ${String(modelled)}` : "Threats" }]
-      : []),
+      : { id: "findings", label: "Findings", count: found },
+    ...(threats ? [{ id: "threats" as const, label: "Threats", count: modelled }] : []),
     { id: "design", label: architect ? "Full design" : "Design" },
     // An architect sees the agents at work in the brief, and what each one did in the history.
     ...(architect ? [] : [{ id: "agents" as const, label: "Agents' work" }]),
-    { id: "messages", label: messages ? `Messages ${String(messages)}` : "Messages" },
+    { id: "messages", label: "Messages", count: messages },
     { id: "history", label: "History" },
   ];
 
@@ -382,6 +380,14 @@ function OneVersion(props: OneVersionProps) {
                 const opened = await drafts.start({ design: id, fromDesign: true });
                 window.location.assign(href("requester", "draft", opened.id));
               })
+          : undefined
+      }
+      onReply={
+        may.write
+          ? () => {
+              setWriting((was) => ({ ...was, reply: Date.now() }));
+              setPicked("messages");
+            }
           : undefined
       }
       onAsk={

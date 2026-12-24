@@ -1,6 +1,7 @@
+import { TEMPLATES } from "@arch-desk/checks";
 import { flowchart } from "@arch-desk/diagrams";
 import { describe, expect, it } from "vitest";
-import { CHOICES, drawnFrom, suggested } from "./gap-help.ts";
+import { CHOICES, drawnFrom, HINTS, suggested } from "./gap-help.ts";
 
 const DESIGN = `# Alert triage
 
@@ -45,6 +46,16 @@ describe("suggesting an answer with no model", () => {
   });
 });
 
+describe("asking what it costs", () => {
+  it("asks who's paying in the template's own words, and says a guess is fine", () => {
+    const labels = CHOICES.cost?.map((each) => each.label) ?? [];
+    expect(labels).toEqual(["To build", "To run, each year", "Who's paying"]);
+    const template = TEMPLATES.map((each) => JSON.stringify(each)).join("");
+    for (const label of labels) expect(template).toContain(label);
+    expect(HINTS.cost).toMatch(/rough guess is fine/);
+  });
+});
+
 describe("drawing the systems", () => {
   const code = (text: string | undefined) => (text ?? "").replace(/```(mermaid)?/g, "").trim();
 
@@ -64,5 +75,7 @@ describe("drawing the systems", () => {
     const drawn = drawnFrom('A "][ name', '- Case "] system');
     expect(flowchart(code(drawn?.text))).not.toBeNull();
     expect(drawnFrom("Alert triage", "It doesn't touch anything else.")).toBeNull();
+    const sentences = "- This design is for a filing system.\n- The system holds customer details.";
+    expect(drawnFrom("Alert triage", sentences)).toBeNull();
   });
 });

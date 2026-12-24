@@ -54,6 +54,13 @@ describe("Security", () => {
     expect(control("The AI provider's terms")).toHaveTextContent("Confirm");
   });
 
+  it("sends an operator only to pages they can open", async () => {
+    open({ keepDays: null });
+    expect(within(await stands()).queryByRole("link")).toBeNull();
+    expect(control("Deleted on time")).toHaveTextContent("An admin sets one in Workspace");
+    expect(screen.queryByRole("link", { name: "Who and when" })).toBeNull();
+  });
+
   it("asks for a look when an agent followed a planted instruction", async () => {
     open({ planted: { met: 42, followed: 1 } });
     expect(await stands()).toHaveTextContent("17 of 18");

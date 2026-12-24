@@ -173,6 +173,9 @@ function AllDesigns({ api, me }: PageProps) {
   );
 }
 
+/** This many can be seen at once, so there's nothing to filter or sort. */
+const FEW = 3;
+
 interface ReviewsProps {
   designs: readonly DesignSummary[];
   me: Me;
@@ -230,37 +233,39 @@ function Reviews({ designs, me, busy, onRetry }: ReviewsProps) {
           </button>
         ))}
       </div>
-      <div className="review-picks">
-        <Pick label="Business domain" any="All business domains" value={team} onChange={setTeam}>
-          {teams}
-        </Pick>
-        <Pick label="AI reviewer" any="All AI reviewers" value={reviewer} onChange={setReviewer}>
-          {REVIEWERS.map((each) => [each, agentLabel(each)])}
-        </Pick>
-        <Pick
-          label="Assigned reviewer"
-          any="All reviewers"
-          value={architect}
-          onChange={setArchitect}
-        >
-          {architects.map((each) => [each, each])}
-        </Pick>
-        <label className="review-sort">
-          Sort by
-          <Select
-            value={sort}
-            onChange={(event) => {
-              setSort(event.target.value as Sort);
-            }}
+      {designs.length > FEW && (
+        <div className="review-picks">
+          <Pick label="Business domain" any="All business domains" value={team} onChange={setTeam}>
+            {teams}
+          </Pick>
+          <Pick label="AI reviewer" any="All AI reviewers" value={reviewer} onChange={setReviewer}>
+            {REVIEWERS.map((each) => [each, agentLabel(each)])}
+          </Pick>
+          <Pick
+            label="Assigned reviewer"
+            any="All reviewers"
+            value={architect}
+            onChange={setArchitect}
           >
-            {Object.entries(SORTS).map(([id, says]) => (
-              <option key={id} value={id}>
-                {says}
-              </option>
-            ))}
-          </Select>
-        </label>
-      </div>
+            {architects.map((each) => [each, each])}
+          </Pick>
+          <label className="review-sort">
+            Sort by
+            <Select
+              value={sort}
+              onChange={(event) => {
+                setSort(event.target.value as Sort);
+              }}
+            >
+              {Object.entries(SORTS).map(([id, says]) => (
+                <option key={id} value={id}>
+                  {says}
+                </option>
+              ))}
+            </Select>
+          </label>
+        </div>
+      )}
       {rows.length ? (
         <div className="review-rows">
           <table className="rows-table reviews" aria-label="Reviews">

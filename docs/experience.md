@@ -17,7 +17,7 @@ The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the 
 | Rules connection and Audit log in Settings | Connections, under Platform, and Audit log, under Governance, in the Admin portal |
 | Go-live testing on the menu | Go-live, in the Reviewer portal, while Assurance Team is switched on |
 | No page for what the agents wrote to a project team | Messages, inside each design. Home says what's waiting |
-| A form to send in a design | Upload one, or draft one with Desk, and see only what's missing |
+| A form to send in a design | Upload one, or draft one with the desk, and see only what's missing |
 
 The [mock-up](mock-up/index.html) shows the first plan. Use it for the review page and the wording, not for the menus ([4.1](#41-mock-up)).
 
@@ -123,7 +123,7 @@ Each section belongs to one role: Platform to the admin, AI operations to the op
 - **Auditor pack:** one zip for a quarter, or any dates, with every decision signed in it: the list as a CSV, each evidence pack exactly as it was at signing, and a fingerprint for every file. It covers superseded decisions too, and the days are Sydney days. Drafts and go-live decisions aren't in it. Each download is in the audit log.
 - **Audit log:** an entry opens the decision, exception or design it's about, or the page it changed, when the person may open it. Nobody is told about a record they can't see.
 - **Decision log:** the same register as the Reviewer portal's Decisions, as an "Oversight view": what was signed and by whom, with the export. What's overdue or expiring is only on At a glance. An architect reads and exports signed records, and each export goes in the audit log. Only a reviewer decides, and the server refuses anyone else.
-- **Workspace:** the company's name and logo. They're at the top of every page, on the four templates and on each design someone downloads as Word or PDF, and the name is on each evidence pack. The sign-in page keeps arch-desk's own, because nobody has signed in yet. The switch that lets people copy the solution design prompt is here too. The templates themselves are in the Architecture library.
+- **Workspace:** the company's name and logo. They're at the top of every page, on the four templates and on each design someone downloads as Word or PDF, and on each evidence pack. The sign-in page keeps arch-desk's own, because nobody has signed in yet. The switch that lets people copy the solution design prompt is here too. The templates themselves are in the Architecture library.
 - **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Evaluated". Only an evaluated one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.
 - **Agents:** who does what in a review, with the human architect's decision in its own box. Each agent shows what its evaluation measured, on what, when and for which version, then its permissions, its limits and what its last step in a review really used. Only an operator can read an agent's instructions.
 - **Evaluations:** the same measures for every agent, side by side. "Not evaluated" means no run is recorded.

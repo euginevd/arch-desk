@@ -52,9 +52,14 @@
     padding-bottom: var(--tab-bar);
   }
 
-  /* No menu, as in setup: there's nothing at the bottom to keep clear of. */
-  .shell:not(:has(.topnav)) {
+  /* No menu, as in setup, or one with a single place to go: nothing at the bottom to keep clear of. */
+  .shell:not(:has(.topnav)),
+  .shell:has(.topnav li:only-child) {
     --tab-bar: 0px;
+  }
+
+  .topbar-in .topnav:has(li:only-child) {
+    display: none;
   }
 
   /* The bar at the top is one row, and stays. */
@@ -78,6 +83,17 @@
   .topbar .brand .logo-words {
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
+  }
+
+  /* Two lines rather than a name cut short. */
+  .topbar .logo-name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 1rem;
+    line-height: 1.1;
+    white-space: normal;
   }
 
   .topbar .brand-logo {
@@ -287,10 +303,6 @@
 
   .conn-list > li > :nth-child(n + 3) {
     grid-column: 2;
-  }
-
-  .ag-spend {
-    padding-inline: 0;
   }
 
   /* A message can be about something with a long name. */

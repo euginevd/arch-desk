@@ -35,6 +35,8 @@ import { DesignRefused, sha256, type Submission } from "./designs.ts";
 import {
   type Choice,
   CHOICES,
+  EXAMPLES,
+  HINTS,
   drawnFrom,
   QUESTIONS,
   suggested,
@@ -146,7 +148,13 @@ export interface DraftSection {
   /** Who else on the draft had the last word on it, or null when it was this person. */
   changedBy: string | null;
   /** Until it's accepted: what to ask, choices to tap, and what the documents say already. */
-  help: { question: string; choices: readonly Choice[]; suggested: Suggestion | null } | null;
+  help: {
+    question: string;
+    hint: string | null;
+    example: string | null;
+    choices: readonly Choice[];
+    suggested: Suggestion | null;
+  } | null;
 }
 
 export interface DraftView {
@@ -207,6 +215,8 @@ export interface DraftView {
     status: "waiting" | "done" | "failed";
     wrote: SectionId[];
     ask: string | null;
+    /** What it said back, when they asked something. */
+    reply: string | null;
     problem: string | null;
     /** It writes the whole document into the template. How far it's got, while it's working. */
     rewrites: boolean;
@@ -229,7 +239,7 @@ export interface DraftView {
 const GLIMPSE = 600;
 /** These need a look: nobody decided to leave them out. */
 const LOOK = ["unplaced", "shortened", "hidden"];
-const NO_MODEL = "Desk can't write for you right now, so fill these in yourself.";
+const NO_MODEL = "The desk can't write for you right now, so fill these in yourself.";
 const PICTURE = "The diagram is a picture in the attached file.";
 
 const asFile = (draft: Pick<DraftRow, "body">): DesignFile => ({
@@ -342,7 +352,9 @@ const foundIn = (draft: DraftRow) =>
 function alsoNeeded(draft: DraftRow): DraftView["also"] {
   const has = covered([{ name: "design.md", text: wholeText(draft) }]);
   const named = (words: RegExp) =>
-    draft.files.some((file) => words.test(file.name.replace(/[-_]/g, " ")));
+    [...draft.files, ...draft.supporting].some((file) =>
+      words.test(file.name.replace(/[-_]/g, " ")),
+    );
   const also: DraftView["also"] = [];
   if (
     /\b(personal|customers?|patients?|members?|staff|employees?|health|biometric|date of birth|addresses|identity)\b/i.test(
@@ -355,7 +367,9 @@ function alsoNeeded(draft: DraftRow): DraftView["also"] {
       why: "It handles people's details, so a reviewer is likely to ask for a privacy assessment.",
     });
   }
-  const gone = has.exceptions?.trim() ?? "";
+  const said = has.exceptions?.trim() ?? "";
+  // A tapped answer comes after its label, so it's the answer that says whether there are any.
+  const gone = /\*\*Standards it can't meet:\*\*\s*(.+)/.exec(said)?.[1] ?? said;
   if (
     gone &&
     gone !== NOT_KNOWN &&
@@ -521,6 +535,7 @@ export function drafts(
         answer: {
           wrote?: SectionId[];
           ask?: string | null;
+          reply?: string | null;
           done?: number;
           of?: number | string;
           points?: Checked["points"];
@@ -567,6 +582,8 @@ export function drafts(
       Object.fromEntries(Object.entries(draft.sections).filter(([each]) => each !== section));
     const helpWith = (section: SectionId): DraftSection["help"] => ({
       question: QUESTIONS[section],
+      hint: HINTS[section] ?? null,
+      example: EXAMPLES[section] ?? null,
       choices: CHOICES[section] ?? [],
       suggested:
         section === "diagram"
@@ -669,6 +686,7 @@ export function drafts(
         status: row.status,
         wrote: row.answer?.wrote ?? [],
         ask: row.answer?.ask ?? null,
+        reply: row.answer?.reply ?? null,
         problem: row.problem,
         rewrites: row.rewrites,
         progress:
@@ -731,7 +749,7 @@ export function drafts(
     );
     if (rows[0]?.waiting) throw new DesignRefused("not-ready", "Desk is still writing.");
     if ((rows[0]?.all ?? 0) >= MAX_TURNS) {
-      throw new DesignRefused("too-many", "That's as much as Desk can write for one design.");
+      throw new DesignRefused("too-many", "That's as much as the desk can write for one design.");
     }
   }
 
@@ -1532,7 +1550,7 @@ export function drafts(
       if (draft.returned && draft.returned.latest !== next - 1) {
         throw new DesignRefused(
           "changed",
-          `Version ${String(next - 1)} went in while you were on this. Upload your copy again and Desk will line the two up.`,
+          `Version ${String(next - 1)} went in while you were on this. Upload your copy again and the desk will line the two up.`,
         );
       }
       const items = await resolve.list(who, draft);

@@ -21,7 +21,7 @@ import { secretJson } from "./vault.ts";
 // hands back text that code checks can be drawn. Nothing it draws is used until the person says so.
 
 export const DIAGRAM_READER = "diagram-reader";
-const COULD_NOT = "Desk couldn't redraw that. Try again, or keep it as a picture.";
+const COULD_NOT = "The desk couldn't redraw that. Try again, or keep it as a picture.";
 const NOT_ONE = "That doesn't look like a diagram of boxes and arrows, so it's best kept as it is.";
 /** The most a model takes in one picture, with room to spare. */
 const MOST_BYTES = 3_500_000;

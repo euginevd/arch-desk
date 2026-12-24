@@ -144,7 +144,10 @@ export function PersonMenu({ api, me, onSignedOut }: PersonMenuProps) {
               Sign out
             </button>
           </div>
-          {me.version && <small className="person-menu-version">arch-desk {me.version}</small>}
+          {/* Only for whoever looks after the app, to say which release it is. */}
+          {me.version && me.roles.includes("administrator") && (
+            <small className="person-menu-version">arch-desk {me.version}</small>
+          )}
         </section>
       )}
     </div>

@@ -6,6 +6,7 @@ import type { DesignBrief, DesignFinding, ReviewedDesign } from "../../api";
 import { AgentIcon } from "../../components/AgentIcon";
 import { ledeOf } from "../../review-words";
 import { day } from "../../when";
+import { Together } from "./AgentLanes";
 import { EvidenceWords, FoundBy, RuleLink } from "./FindingList";
 import type { Doing } from "./FindingPanel";
 import { Flowchart, type Pin } from "./Flowchart";
@@ -98,6 +99,7 @@ export function Brief(props: BriefProps) {
               : "Every reviewer checked its part against the standards."}
           </EmptyState>
         )}
+        {!findings.length && <Together page={page} />}
         {low.length > 0 && (
           <p className="brief-low">
             {plural(low.length, "low finding")}, advice only:{" "}

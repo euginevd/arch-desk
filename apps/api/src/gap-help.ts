@@ -14,8 +14,21 @@ export const QUESTIONS: Record<SectionId, string> = {
   security: "How do people sign in, and how is the data protected?",
   availability: "What happens if it goes down, and how fast does it need to be back?",
   cost: "What do you expect it to cost to build and run?",
-  decisions: "What did you decide between, and why did you pick this way?",
-  exceptions: "Does anything in it go against one of your standards?",
+  decisions: "Why did you design it this way?",
+  exceptions: "Is there a standard it can't meet yet?",
+};
+
+/** A line under the question, where people may not have the answer themselves. */
+export const HINTS: Partial<Record<SectionId, string>> = {
+  cost: "A rough guess is fine. Your project manager may know.",
+  decisions: "Think of the choice that would be hardest to undo. One line is enough.",
+  exceptions: "Only the ones you know about. The review checks it against every standard.",
+};
+
+/** What the box says while it's empty, where the choices can't give the whole answer. */
+export const EXAMPLES: Partial<Record<SectionId, string>> = {
+  decisions: "Such as: the steps run in a fixed order, so an auditor can follow them.",
+  exceptions: "If there is one: which standard, and why it can't be met yet.",
 };
 
 export interface Choice {
@@ -103,8 +116,19 @@ export const CHOICES: Partial<Record<SectionId, readonly Choice[]>> = {
       "To run, each year",
       ...["Under $20,000", "$20,000 to $100,000", "$100,000 to $500,000", "Over $500,000"],
     ),
+    one(
+      "Who's paying?",
+      "Who's paying",
+      ...["The project budget", "The team that will use it", "A shared technology budget"],
+    ),
   ],
   decisions: [
+    many(
+      "What mattered most?",
+      "Why this one",
+      ...["Lower cost", "Faster to deliver", "Less risk", "Easier to look after"],
+      "Fits what we already have",
+    ),
     many(
       "What else did you look at?",
       "What else you looked at",
@@ -114,7 +138,7 @@ export const CHOICES: Partial<Record<SectionId, readonly Choice[]>> = {
   ],
   exceptions: [
     one(
-      "Does it meet every standard?",
+      QUESTIONS.exceptions,
       "Standards it can't meet",
       ...["None that we know of", "At least one, and we'll ask for an exception"],
     ),
@@ -125,7 +149,7 @@ export const CHOICES: Partial<Record<SectionId, readonly Choice[]>> = {
 const ABOUT: Partial<Record<SectionId, RegExp>> = {
   data: /\b(personal|customer (?:details|data|names?)|account numbers?|date of birth|retention|kept for|deleted after|sensitive|confidential|restricted)\b/gi,
   systems:
-    /\b(\w+ systems?|apis?|integrat\w+|interfaces?|suppliers?|connects? to|sends? \w+ to|reads? from|writes? to)\b/gi,
+    /\b((?:from|to|into|in|with|by|through) (?:the |our |a )?[\w-]+(?: [\w-]+)? systems?|apis?|integrat\w+|interfaces?|connects? to|sends? \w+ to|reads? from|writes? to)\b/gi,
   hosting:
     /\b(hosted|hosting|cloud accounts?|landing zone|data cent(?:re|er)s?|regions?|private network|availability zones?|on[- ]premises|sydney|rolled back)\b/gi,
   security:
@@ -218,7 +242,14 @@ function systemsIn(text: string): string[] {
         : [];
   return [
     ...new Set(names.map((each) => sentence(each.replace(/[*_`"<>[\]{}]/g, "").trim()))),
-  ].filter((each) => each && each.length <= 60 && each.split(/\s+/).length <= 7);
+  ].filter(
+    (each) =>
+      each &&
+      each.length <= 60 &&
+      each.split(/\s+/).length <= 7 &&
+      // The start of a sentence about the solution, not the name of a system.
+      !/^(this|these|it|they|we|there|the (system|solution|design|app))\b/i.test(each),
+  );
 }
 
 /** A first drawing: the solution, and each system it names around it. Null when it names none. */

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { ARCHITECTS, CHIEF } from "@arch-desk/architecture";
+import { ARCHITECTS, CHIEF, verdictsIn } from "@arch-desk/architecture";
 import {
   designSections,
   keyFacts,
@@ -35,6 +35,8 @@ import { THREAT_MODEL, threatModels } from "./threat-models.ts";
 
 // Everything the review page shows for one version of a design, for the person who asked.
 
+type RuleNamed = Pick<Rule, "id" | "name" | "type">;
+
 /** One of the five agents, as its card shows it. */
 export interface AgentView {
   /** Such as "security-architect". */
@@ -48,6 +50,8 @@ export interface AgentView {
   says: string;
   /** What it says it checked, once it's done. */
   checked: string | null;
+  /** The rules it says the design meets, and the ones the design is silent on, by name. */
+  rules: { met: RuleNamed[]; silent: RuleNamed[] } | null;
   /** The ids of its findings, as they're shown now. */
   findings: string[];
   startedAt: string | null;
@@ -81,7 +85,13 @@ export interface FindingView extends Omit<Finding, "id"> {
 const count = (n: number) =>
   n === 0 ? "No problems found" : `${String(n)} finding${n === 1 ? "" : "s"}`;
 
-function agentViews(review: DesignReview, findings: readonly FindingView[]): AgentView[] {
+function agentViews(
+  review: DesignReview,
+  findings: readonly FindingView[],
+  used: readonly Rule[],
+): AgentView[] {
+  const named = (ids: readonly string[]) =>
+    used.filter((rule) => ids.includes(rule.id)).map(({ id, name, type }) => ({ id, name, type }));
   const { status, tasks, answers } = review;
   const task = (step: string) => tasks.find((each) => each.step === step);
   /** The status now: nothing is running once a review stops, and a retry starts clean. */
@@ -94,6 +104,7 @@ function agentViews(review: DesignReview, findings: readonly FindingView[]): Age
     const ran = own.flatMap((each) => each ?? []);
     const answer = answers.find((each) => each.architect === name);
     const last = ran.filter((each) => each.startedAt).at(-1);
+    const verdicts = answer && verdictsIn(answer.checked);
     return {
       name,
       label: agentLabel(name),
@@ -102,6 +113,7 @@ function agentViews(review: DesignReview, findings: readonly FindingView[]): Age
       status: now,
       says,
       checked: answer?.checked ?? null,
+      rules: verdicts ? { met: named(verdicts.met), silent: named(verdicts.unclear) } : null,
       findings: findings
         .filter((each) => each.raisedBy.some((ref) => agentName(ref) === name))
         .map((each) => each.id),
@@ -126,7 +138,7 @@ function agentViews(review: DesignReview, findings: readonly FindingView[]): Age
             : joining === "running"
               ? ["running", "Joining the four answers"]
               : joining === "done"
-                ? ["done", "Draft joined"]
+                ? ["done", "Drafted the decision"]
                 : ["waiting", "Waiting for all four"];
   return [
     view(CHIEF, [plan, join], chief[1], chief[0]),
@@ -430,6 +442,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
             architect,
           })
         : [];
+      const used = review && (await rules(db).version(orgId, review.rules.version ?? 0));
       const misses: Miss[] = review && architect ? await said.misses(orgId, review.id) : [];
       return {
         ...(summary satisfies DesignSummary),
@@ -481,7 +494,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
           briefs: review.briefs,
           /** What's missing from a stopped review, one plain sentence each. */
           gaps: review.gaps,
-          agents: agentViews(review, findings),
+          agents: agentViews(review, findings, used?.rules ?? []),
           findings,
           misses,
         },

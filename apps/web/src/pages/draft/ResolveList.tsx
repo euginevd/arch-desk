@@ -268,13 +268,13 @@ function Item({ item, draft, drafts, busy, run, onAsk }: ResolveListProps & { it
           {way === "none" && (
             <>
               <Textarea
-                aria-label={item.ask ? "Your answer" : "Anything Desk should know"}
+                aria-label={item.ask ? "Your answer" : "Anything the desk should know"}
                 rows={2}
                 maxLength={4000}
                 placeholder={
                   item.ask
                     ? "Type your answer"
-                    : "Add the details, or leave it empty and Desk will try"
+                    : "Add the details, or leave it empty and the desk will try"
                 }
                 value={details}
                 onChange={(event) => {

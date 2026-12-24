@@ -212,6 +212,10 @@ it("goes from a first version, sent back, to a signed second one", async () => {
     "example-org/rules, version 3",
     "Sent the design back",
     "Signed the decision",
+    // What was decided before, and why, and the design drawn as a document.
+    "Earlier decisions on this design",
+    "Rules checked",
+    "<h4>",
   ]) {
     expect(pack.text).toContain(words);
   }

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { type ControlResult, DECISION_LABEL, type SystemMap } from "@arch-desk/assurance";
+import type { Brand } from "@arch-desk/checks";
 import type { GoLiveDecision } from "@arch-desk/schemas";
 import type {
   FixMade,
@@ -16,7 +17,7 @@ import type {
 
 export interface PackInput {
   /** Whose decision it is. */
-  company: string;
+  brand: Brand;
   review: Review;
   /** The decision exactly as signed, and the design it rests on. */
   record: GoLiveDecision;
@@ -123,6 +124,14 @@ function evidenceOf(f: ReviewFinding): string {
   return parts.join("");
 }
 
+/** The company's logo and name, and what kind of document it is, at the top of each one. */
+export const letterhead = ({ name, logo }: Brand, kind: string) =>
+  `<header class="letterhead">${
+    logo
+      ? `<img alt="" src="data:image/png;base64,${Buffer.from(logo.png).toString("base64")}">`
+      : ""
+  }<b>${esc(name)}</b><span class="eyebrow">${esc(kind)}</span></header>`;
+
 /** Every pack looks the same, whoever drafted the decision. */
 export const PACK_STYLE = `:root{--teal:#0b6b74;--ink:#111716;--ink3:#5e6866;--line:#dfe3e1;--paper:#f6f7f5}
 *{box-sizing:border-box}
@@ -132,9 +141,13 @@ h1{font:400 34px/1.2 Newsreader,Georgia,serif;margin:4px 0 6px}
 h2{font:400 24px/1.25 Newsreader,Georgia,serif;margin:36px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
 h3{font-size:16px;margin:18px 0 6px}
 .eyebrow{font:500 12px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+.letterhead{display:flex;align-items:center;gap:12px;margin-bottom:36px;padding-bottom:16px;border-bottom:1px solid var(--line);font-size:17px}
+.letterhead img{display:block;width:auto;max-width:180px;height:40px;object-fit:contain}
+.letterhead .eyebrow{margin-left:auto}
 .result{display:inline-block;margin:0;padding:4px 14px;border-radius:99px;font-weight:600;background:#e3f0f0;color:var(--teal)}
 .result-no-go{background:#f8e3e1;color:#a32b22}
-.result-go-with-conditions{background:#fbf1dc;color:#7a4f00}
+.result-reject{background:#f8e3e1;color:#a32b22}
+.result-approve-with-conditions,.result-go-with-conditions{background:#fbf1dc;color:#7a4f00}
 table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}
 th{text-align:left;font:500 11.5px/1.4 "Geist Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);border-bottom:1px solid var(--line);padding:6px 8px 6px 0}
 td{vertical-align:top;border-bottom:1px solid var(--line);padding:6px 8px 6px 0}
@@ -148,7 +161,22 @@ pre{white-space:pre-wrap;background:var(--paper);border:1px solid var(--line);bo
 .sev{font-size:12px;font-weight:600;text-transform:capitalize;color:#a32b22;margin-left:6px}
 .status{font-size:12px;font-weight:600;color:var(--teal);margin-left:6px}
 .signature{break-inside:avoid}
-@media print{body{background:#fff}main{padding:0;max-width:none}a{color:inherit}}
+.glance{margin:20px 0 0;padding:20px 22px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.glance dl{grid-template-columns:repeat(3,1fr);gap:16px 24px;margin:16px 0 0}
+.glance dt{font-size:13px}.glance dd{font-weight:500}
+.contents{display:flex;flex-wrap:wrap;gap:6px 18px;margin:18px 0 0;font-size:13.5px}
+.contents a{color:var(--teal)}
+.words{margin:8px 0;padding:10px 16px;border-left:3px solid var(--teal);background:var(--paper);white-space:pre-line}
+.warn{margin:16px 0 0;padding:10px 16px;border-radius:10px;background:#fbf1dc;color:#7a4f00}
+.rules{columns:2;column-gap:32px;margin:6px 0 12px;padding-left:18px;font-size:13.5px}
+.as-sent{padding:4px 22px 16px;border:1px solid var(--line);border-radius:14px}
+.as-sent h3{font:400 24px/1.25 Newsreader,Georgia,serif}.as-sent h4{font-size:16px;margin:22px 0 6px}
+.diagram{display:block;max-width:100%;max-height:640px;margin:12px 0}
+code{overflow-wrap:anywhere}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--teal)}
+@media (max-width:640px){main{padding:24px 16px 40px}h1{font-size:28px}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}.glance dl{grid-template-columns:1fr 1fr}.rules{columns:1}table{display:block;overflow-x:auto}}
+@media print{@page{margin:16mm}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:#fff}main{padding:0;max-width:none}a{color:inherit}.contents{display:none}h2,h3,h4{break-after:avoid}tr,.diagram,.glance{break-inside:avoid}}
 `;
 
 /** The pack as HTML. The same input always gives the same bytes. */
@@ -360,7 +388,7 @@ ${PACK_STYLE}</style>
 </head>
 <body>
 <main>
-<p class="eyebrow">${esc(input.company)} · Go-live evidence pack</p>
+${letterhead(input.brand, "Go-live evidence pack")}
 <h1>${esc(system)}</h1>
 <p class="small">Record ${esc(record.id)}, review ${esc(review.id)}, signed ${esc(day(signoff.signedAt))}.</p>
 ${decision}

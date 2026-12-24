@@ -79,7 +79,7 @@ it("starts a draft from its button, or when that's what they typed", async () =>
   const said = "Draft a solution design for AML agents that sort alerts";
   await user.type(screen.getByRole("textbox"), `${said}{Enter}`);
   expect(start).toHaveBeenCalledWith({ said });
-  expect(await screen.findByRole("region", { name: "Draft it with Desk" })).toBeVisible();
+  expect(await screen.findByRole("region", { name: "Draft it with the desk" })).toBeVisible();
 });
 
 it("answers a teammate's question on Home", async () => {

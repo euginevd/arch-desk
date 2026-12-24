@@ -762,7 +762,7 @@ describe("the decision", () => {
 
   it("tells a project team only that there's a draft", async () => {
     await openPage(sam, design({ decision: decision({ says: null }) }));
-    expect(screen.getByText("The draft is with a human reviewer.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /decides next\.$/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /draft|^sign|send/i })).not.toBeInTheDocument();
   });
 });
@@ -869,6 +869,14 @@ describe("versions", () => {
     expect(start).toHaveBeenCalledWith({ design: "D-1", fromDesign: true });
   });
 
+  it("lets the team reply to who asked for changes, as it may only be a question", async () => {
+    await openPage(sam, back());
+    expect(screen.getByRole("heading", { name: "Your turn." })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ask the agents why" })).not.toBeInTheDocument();
+    press("Reply to Alex");
+    expect(await screen.findByRole("textbox", { name: /Reply to Alex Reid/ })).toHaveFocus();
+  });
+
   it("takes the next one as files too", async () => {
     await openPage(sam, back());
     press("Upload revised design");
@@ -889,6 +897,37 @@ describe("versions", () => {
     expect(
       within(panel).queryByRole("button", { name: /Accept|Ask|Right/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("says what the reviewers checked by name, and counts each rule once", async () => {
+    const rule = (id: string, name: string) => ({ id, name, type: "standard" as const });
+    const [backups, owners] = [rule("STD-901", "Backups"), rule("STD-902", "Data owners")];
+    const checked = agents().map((each) =>
+      each.name === "chief-architect"
+        ? each
+        : {
+            ...{ ...each, says: "No problems found", findings: [] },
+            finishedAt: "2026-12-20T02:00:00.000Z",
+            rules:
+              each.name === "domain-architect"
+                ? { met: [backups], silent: [owners] }
+                : { met: [], silent: [backups, owners] },
+          },
+    );
+    const page = design({ review: review({ agents: checked, findings: [] }) });
+    await openPage(sam, page, {}, "requests/D-1");
+    tab("Agents' work");
+    const all = within(screen.getByRole("region", { name: "What they checked" }));
+    expect(all.getByRole("heading", { name: /against 2 rules/ })).toBeVisible();
+    // One reviewer found it met, so it isn't listed as not mentioned.
+    expect(all.getByText("See the 1 not mentioned").parentElement).toHaveTextContent(
+      "Data owners STD-902",
+    );
+    expect(screen.queryByText("What it checked")).toBeNull();
+    tab("History");
+    const list = screen.getByRole("list", { name: "What happened" });
+    expect(list).toHaveTextContent("They raised no findings");
+    expect(list.lastElementChild).toHaveTextContent(/^Next: A reviewer decides/);
   });
 
   it("lists them under History, for the portal that's open", async () => {
@@ -1056,13 +1095,13 @@ describe("writing to each other", () => {
     });
     await openPage(alex, design(), { messages: () => Promise.resolve([...list]), write });
     press("Write to the team", await openFinding());
-    const box = await screen.findByLabelText("Write to Claims");
+    const box = await screen.findByLabelText("Write to Sam Rivera and the team");
     expect(box).toHaveFocus();
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
-    type("Write to Claims", "Who owns it?");
+    type("Write to Sam Rivera and the team", "Who owns it?");
     tab("History");
     tab("Messages");
-    expect(screen.getByLabelText("Write to Claims")).toHaveValue("Who owns it?");
+    expect(screen.getByLabelText("Write to Sam Rivera and the team")).toHaveValue("Who owns it?");
     press("Send");
     await waitFor(() => {
       expect(said()).toHaveLength(1);
@@ -1071,7 +1110,7 @@ describe("writing to each other", () => {
       words: "Who owns it?",
       about: { review: "r-1", finding: "F-01" },
     });
-    expect(screen.getByLabelText("Write to Claims")).toHaveValue("");
+    expect(screen.getByLabelText("Write to Sam Rivera and the team")).toHaveValue("");
     expect(screen.queryByRole("button", { name: "Not about F-01" })).toBeNull();
   });
 

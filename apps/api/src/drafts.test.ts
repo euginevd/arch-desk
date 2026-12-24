@@ -106,6 +106,22 @@ describe("supporting documents", () => {
     return call("POST", `/drafts/${id}/files`, form, who);
   };
 
+  it("are suggested only when they're needed, and not once they're added", async () => {
+    const asks = async (exceptions: string) => {
+      const draft = await upload(`${WHOLE}\n## Exceptions\n\n${exceptions}\n`, { name: "Alerts" });
+      return { id: draft.id, also: draft.also.map((each) => each.template) };
+    };
+    const LABEL = "- **Standards it can't meet:**";
+    const { id, also } = await asks(`${LABEL} None that we know of`);
+    expect(also).toEqual(["privacy-assessment"]);
+    expect((await asks(`${LABEL} At least one, and we'll ask for an exception`)).also).toEqual([
+      "privacy-assessment",
+      "exception-request",
+    ]);
+    const { body } = await add(id, "Privacy assessment.md", "# Privacy\n\nNames are kept.");
+    expect(body.also).toEqual([]);
+  });
+
   it("go with the design without changing its own sections", async () => {
     const draft = await upload(WHOLE, { name: "Alert triage" });
     const before = draft.sections;
@@ -185,6 +201,32 @@ describe("a new draft", () => {
     expect(draft.ready).toBe(false);
     const right = await call("PUT", `/drafts/${draft.id}/sections/summary`, { right: true });
     expect(state(right.body, "summary")).toBe("done");
+  });
+
+  it("answers a question, and adds to what they've accepted without changing it", async () => {
+    const said = "An agent sorts money laundering alerts.";
+    const summary = { id: "summary", text: "An agent sorts alerts.", from: said };
+    let answer: unknown = { sections: [summary], ask: null };
+    plays(() => answer);
+    const { id } = await start({ said });
+    await written(id);
+    await call("PUT", `/drafts/${id}/sections/summary`, { right: true });
+
+    const reply = "The sections are fixed. Tell me what it's about.";
+    answer = { sections: [], ask: null, reply };
+    await call("POST", `/drafts/${id}/ask`, { said: "Can we add more sections?" });
+    const answered = await written(id);
+    expect(answered.turns.at(-1)).toMatchObject({ wrote: [], reply });
+    expect(state(answered, "summary")).toBe("done");
+
+    const more = "Priya Shah manages the team that uses it.";
+    answer = { sections: [{ id: "summary", text: more, from: more }], ask: null };
+    await call("POST", `/drafts/${id}/ask`, { said: more });
+    const added = await written(id);
+    expect(added.turns.at(-1)).toMatchObject({ status: "done", problem: null, wrote: ["summary"] });
+    expect(added.sections.find((each) => each.id === "summary")).toMatchObject({
+      ...{ state: "to-check", text: `${summary.text}\n\n${more}` },
+    });
   });
 
   it("fails a turn whose words nobody said, and keeps the draft", async () => {

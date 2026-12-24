@@ -69,12 +69,20 @@ function Row({ decision, signs }: { decision: DecisionRow; signs: boolean }) {
           <span className="muted">Not decided</span>
         )}
       </td>
-      <td>{decided?.by ?? <span className="muted">No one yet</span>}</td>
-      <td>{decided ? day(decided.at) : <span className="muted">Not yet</span>}</td>
+      <td>{decided?.by ?? <NotYet />}</td>
+      <td>{decided ? day(decided.at) : <NotYet />}</td>
       <td>{STATUS[status]}</td>
     </tr>
   );
 }
+
+/** Nothing to show until someone decides. The outcome beside it says so in words. */
+const NotYet = () => (
+  <span className="muted">
+    <span aria-hidden="true">–</span>
+    <span className="visually-hidden">Not yet</span>
+  </span>
+);
 
 interface PickProps {
   /** Names the box for a screen reader. */
@@ -166,9 +174,9 @@ export function Register({ api, me, filter, onFilter, version = 0 }: RegisterPro
   const empty = facts?.counts.all === 0 && !narrowed;
   return (
     <section aria-labelledby="register">
-      <div className="dec-head">
-        <h2 id="register">Decision register</h2>
-      </div>
+      <h2 id="register" className="visually-hidden">
+        Decision register
+      </h2>
       {!empty && (
         <div className="register-filters">
           <div className="register-tabs" role="group" aria-label="Record status">

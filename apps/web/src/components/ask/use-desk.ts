@@ -49,6 +49,17 @@ export function useDesk(api: DeskApi, page: string, onChanged: () => void) {
     );
   }, [api]);
 
+  // On a phone the panel covers the page, so going to another page shows that page.
+  useEffect(() => {
+    const moved = () => {
+      if (window.innerWidth <= 560) setOpen(false);
+    };
+    window.addEventListener("hashchange", moved);
+    return () => {
+      window.removeEventListener("hashchange", moved);
+    };
+  }, []);
+
   // Ask after the answer while it's coming. Not while the panel is shut or the tab is hidden.
   const conversation = current?.id;
   const polling = open && waiting !== null && !busy;

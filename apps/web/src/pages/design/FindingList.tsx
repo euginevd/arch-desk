@@ -2,6 +2,7 @@ import { Avatar, Badge, EmptyState, LevelBadge, LinkButton, StatusBadge } from "
 import type { DesignFinding, Evidence, ReviewedDesign } from "../../api";
 import { AgentIcon } from "../../components/AgentIcon";
 import { href } from "../../route";
+import { Together } from "./AgentLanes";
 import { agentLabel, byUrgency } from "./words";
 
 /** Quoted from the design, or worked out by whoever raised it. The label is always there. */
@@ -121,17 +122,20 @@ export function FindingList({ page, rules, onOpen, onMissed }: FindingListProps)
           ))}
         </ul>
       ) : (
-        <EmptyState title={page.review && !working ? "No problems found." : "Nothing yet."}>
-          {!page.review
-            ? "Findings show here once the review starts."
-            : working
-              ? "Findings show here as the agents raise them."
-              : page.review.status === "stopped"
-                ? "The review stopped part way, so this isn't the whole answer."
-                : page.decision?.builtIn
-                  ? "Built-in checks only, with no AI model. They look for a few known problems, not every standard."
-                  : "Every agent checked its part."}
-        </EmptyState>
+        <>
+          <EmptyState title={page.review && !working ? "No problems found." : "Nothing yet."}>
+            {!page.review
+              ? "Findings show here once the review starts."
+              : working
+                ? "Findings show here as the agents raise them."
+                : page.review.status === "stopped"
+                  ? "The review stopped part way, so this isn't the whole answer."
+                  : page.decision?.builtIn
+                    ? "Built-in checks only, with no AI model. They look for a few known problems, not every standard."
+                    : "Every agent checked its part."}
+          </EmptyState>
+          {!working && <Together page={page} />}
+        </>
       )}
       {onMissed && (
         <p className="fcards-foot">

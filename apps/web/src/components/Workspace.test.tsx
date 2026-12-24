@@ -304,8 +304,8 @@ describe("the menu under your name", () => {
     const who = screen.getByRole("button", { name: /Jordan Lee/ });
     expect(who).toHaveTextContent("Platform admin");
     expect(who).not.toHaveTextContent("Financial Group");
-    // The company's name comes first, and a small label says which app it is.
-    expect(screen.getByText("arch-desk", { selector: ".topbar *" })).toBeVisible();
+    // The company's name and the portal's are enough here.
+    expect(screen.queryByText("arch-desk", { selector: ".topbar *" })).toBeNull();
     const { user, box } = await openMenu();
     for (const words of ["Jordan Lee", "Platform admin", "Financial Group"]) {
       expect(within(box).getByText(words)).toBeVisible();
@@ -354,6 +354,13 @@ describe("the menu under your name", () => {
     const { box } = await openMenu();
     expect(within(box).getAllByRole("button")).toHaveLength(1);
     expect(within(box).getByRole("link", { name: "All portals" })).toHaveAttribute("href", "/");
+    expect(box).not.toHaveTextContent("1.2.3");
+  });
+
+  it("says which release it is to an administrator only", async () => {
+    at("home");
+    openApp({ ...someone("administrator"), version: "1.2.3" });
+    const { box } = await openMenu();
     expect(box).toHaveTextContent("arch-desk 1.2.3");
   });
 

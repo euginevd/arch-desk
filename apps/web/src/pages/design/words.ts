@@ -1,6 +1,6 @@
 import type { DesignFinding, DesignPart, Me, ReviewedDesign } from "../../api";
 import { inWords } from "../../review-words";
-import { when } from "../../when";
+import { day, when } from "../../when";
 
 // What the review page says and lets this person do, worked out from what the server sent. The
 // server checks every one of these again.
@@ -144,7 +144,11 @@ export function headline(page: ReviewedDesign, may: May): Headline {
     case "sent-back":
       return {
         by: "Reviewer",
-        title: may.own ? "Changes requested." : "Sent back to the requester for changes.",
+        title: may.newVersion
+          ? "Your turn."
+          : may.own
+            ? "Changes requested."
+            : "Sent back to the requester for changes.",
         reason: decision?.decided?.reasons ?? "A new version starts again at intake.",
       };
     case "rejected":
@@ -174,8 +178,8 @@ export function headline(page: ReviewedDesign, may: May): Headline {
       if (!says) {
         return {
           by: chief,
-          title: "The draft is with a human reviewer.",
-          reason: `The agents have finished, with ${open ? plural(open, "open finding") : "no open findings"}. You'll see the decision here once a human reviewer has decided.`,
+          title: `${page.team.architect ?? "A human reviewer"} decides next.`,
+          reason: `The AI reviewers have finished, with ${open ? plural(open, "open finding") : "no open findings"}.${page.dueOn ? ` The decision is due by ${day(page.dueOn)}.` : ""}`,
         };
       }
       const conditions = says.conditions.length;

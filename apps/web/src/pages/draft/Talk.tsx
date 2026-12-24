@@ -1,9 +1,14 @@
-import { AssistantMark, Button, ErrorNotice, LinkButton, Notice } from "@arch-desk/ui";
-import { ArrowUp, FileUp } from "lucide-react";
+import { AssistantMark, Button, ErrorNotice, Input, LinkButton, Notice } from "@arch-desk/ui";
+import { ArrowUp, FileText, FileUp, Paperclip } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import type { Draft } from "../../api";
+import { type Draft, templateUrl } from "../../api";
 import { count } from "../../design-words";
-import { gapsOf, list } from "./words";
+import { gapsOf, leavesOpen, list } from "./words";
+
+const TEMPLATE: Record<string, string> = {
+  "privacy-assessment": "privacy assessment",
+  "exception-request": "architecture exception request",
+};
 
 interface TalkProps {
   draft: Draft;
@@ -13,7 +18,10 @@ interface TalkProps {
   blank: boolean;
   onSay: (said: string) => Promise<boolean>;
   onFiles: (files: readonly File[]) => void;
+  /** Adds a document that goes with the design. */
+  onSupport: (files: readonly File[]) => void;
   onRewrite: () => void;
+  onName: (name: string) => void;
   /** Shows a section on the right. */
   onShow: (section: string) => void;
   /** The question they're on, or null when nothing's left to ask. */
@@ -22,7 +30,19 @@ interface TalkProps {
 
 /** The conversation: what Desk asks, what they say, and which sections came of it. */
 export function Talk(props: TalkProps) {
-  const { draft, busy, error, blank, onSay, onFiles, onRewrite, onShow, children } = props;
+  const {
+    draft,
+    busy,
+    error,
+    blank,
+    onSay,
+    onFiles,
+    onSupport,
+    onRewrite,
+    onName,
+    onShow,
+    children,
+  } = props;
   const [saying, setSaying] = useState<string | null>(null);
   /** They'd rather answer questions than start with notes. */
   const [asked, setAsked] = useState(false);
@@ -57,8 +77,9 @@ export function Talk(props: TalkProps) {
     !!draft.returned?.changes.some((each) => each.clash && !each.use);
   const check = sections.filter((each) => each.state === "to-check");
   const gaps = gapsOf(draft).length;
+  const unsure = sections.filter((each) => leavesOpen(each));
   return (
-    <section className="draft-talk" aria-label="Draft it with Desk">
+    <section className="draft-talk" aria-label="Draft it with the desk">
       <div className="draft-said" aria-live="polite">
         {!start && (
           <Bubble>
@@ -73,16 +94,19 @@ export function Talk(props: TalkProps) {
               {turn.said && <p className="draft-mine">{turn.said}</p>}
               {turn.status === "done" && (
                 <Bubble>
-                  <p>
-                    {turn.wrote.length ? (
-                      <>
-                        I've written <b>{list(turn.wrote.map(heading))}</b>. Check{" "}
-                        {turn.wrote.length === 1 ? "it" : "them"} on the right.
-                      </>
-                    ) : (
-                      "I didn't find anything to add from that."
-                    )}
-                  </p>
+                  {turn.reply && <p>{turn.reply}</p>}
+                  {(turn.wrote.length > 0 || !(turn.reply ?? turn.ask)) && (
+                    <p>
+                      {turn.wrote.length ? (
+                        <>
+                          I've written <b>{list(turn.wrote.map(heading))}</b>. Check{" "}
+                          {turn.wrote.length === 1 ? "it" : "them"} on the right.
+                        </>
+                      ) : (
+                        "I couldn't turn that into words for the design. Tell me a bit more, or choose Edit beside a section on the right."
+                      )}
+                    </p>
+                  )}
                   {turn === last && turn.ask && !gaps && <p className="draft-ask">{turn.ask}</p>}
                 </Bubble>
               )}
@@ -112,7 +136,7 @@ export function Talk(props: TalkProps) {
             <h2>Start with what you've got</h2>
             <p>
               {draft.writingHelp
-                ? "Desk fills in every section it can, then asks about what's missing, one question at a time."
+                ? "The desk fills in every section it can, then asks about what's missing, one question at a time."
                 : "Your words go in the summary. Then it's one short question at a time, with answers to tap."}
             </p>
             <Notes
@@ -152,6 +176,8 @@ export function Talk(props: TalkProps) {
               ))}
             </ul>
           </div>
+        ) : !draft.name && draft.sharing.mine ? (
+          <LastName busy={busy} onName={onName} />
         ) : (
           draft.ready && (
             <div className="next-up ready">
@@ -162,6 +188,28 @@ export function Talk(props: TalkProps) {
                   ? `Then submit it, and ${draft.team.architect ?? "your reviewer"} gets it next.`
                   : `${draft.sharing.by.name} submits it.`}
               </p>
+              {unsure.length > 0 && (
+                <div className="next-also">
+                  <h3>Still says something isn't confirmed</h3>
+                  <p>You can submit it, but your reviewer is likely to ask.</p>
+                  <ul>
+                    {unsure.map((each) => (
+                      <li key={each.id}>
+                        <LinkButton
+                          onClick={() => {
+                            onShow(each.id);
+                          }}
+                        >
+                          {each.heading}
+                        </LinkButton>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {draft.also.length > 0 && (
+                <WorthAdding also={draft.also} shut={shut} onSupport={onSupport} />
+              )}
             </div>
           )
         )}
@@ -172,7 +220,7 @@ export function Talk(props: TalkProps) {
       {draft.writingHelp && !start && !first && (
         <>
           {adding || !gaps ? (
-            <Notes shut={shut} onSay={say} says="Tell Desk what to add, or paste more notes" />
+            <Notes shut={shut} onSay={say} says="Tell the desk what to add, or paste more notes" />
           ) : (
             <LinkButton
               className="draft-more-notes"
@@ -188,7 +236,7 @@ export function Talk(props: TalkProps) {
       )}
       <p className="draft-foot">
         {draft.writingHelp
-          ? "Desk only writes what you tell it. You check every section."
+          ? "The desk only writes what you tell it. You check every section."
           : asking.says && !/model/i.test(asking.says)
             ? asking.says
             : "AI writing isn't connected here. What you type is what goes in."}
@@ -356,7 +404,7 @@ function Opening({ draft }: { draft: Draft }) {
           {found.length > 0
             ? "I found something to sort out first, on the right. Nothing goes to the AI until you do."
             : gaps
-              ? `${count(gaps, "section")} had nothing in your document. I'll ask about ${gaps === 1 ? "it" : "them one at a time"}.`
+              ? `${count(gaps, "section")} still ${gaps === 1 ? "needs" : "need"} an answer. I'll ask about ${gaps === 1 ? "it" : "them one at a time"}.`
               : "It has every section."}
         </p>
       </>
@@ -384,3 +432,86 @@ const Bubble = ({ children }: { children: ReactNode }) => (
     <div>{children}</div>
   </div>
 );
+
+/** The one thing left when every section is done: what it's called. */
+function LastName({ busy, onName }: { busy: boolean; onName: (name: string) => void }) {
+  const [name, setName] = useState("");
+  const id = useId();
+  return (
+    <form
+      className="next-up"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (name.trim()) onName(name.trim());
+      }}
+    >
+      <h2>
+        <small>Last thing</small>
+        <label htmlFor={id}>What's this solution called?</label>
+      </h2>
+      <p className="next-hint">A short name people will know it by.</p>
+      <Input
+        id={id}
+        maxLength={300}
+        placeholder="Such as: Claims photo store"
+        value={name}
+        onChange={(event) => {
+          setName(event.target.value);
+        }}
+      />
+      <div className="draft-choices">
+        <Button small type="submit" disabled={busy || !name.trim()}>
+          Save the name
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Documents a reviewer is likely to ask for. It never stops the design going in without them. */
+function WorthAdding({
+  also,
+  shut,
+  onSupport,
+}: {
+  also: Draft["also"];
+  shut: boolean;
+  onSupport: TalkProps["onSupport"];
+}) {
+  const title = useId();
+  return (
+    <section className="next-also" aria-labelledby={title}>
+      <h3 id={title}>Worth adding first</h3>
+      <ul>
+        {also.map(({ template, why }) => (
+          <li key={template}>
+            <FileText size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span>
+              {why}{" "}
+              <a href={templateUrl(template, "word")} download>
+                Get the {TEMPLATE[template]} template
+              </a>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <label className="pictures-add">
+        <Paperclip size={16} strokeWidth={1.75} aria-hidden="true" />
+        Add a finished one
+        <input
+          type="file"
+          multiple
+          className="visually-hidden"
+          accept=".pdf,.docx,.md,.txt"
+          disabled={shut}
+          onChange={(event) => {
+            const files = [...(event.target.files ?? [])];
+            if (files.length) onSupport(files);
+            event.target.value = "";
+          }}
+        />
+      </label>
+      <p>You can submit without them.</p>
+    </section>
+  );
+}

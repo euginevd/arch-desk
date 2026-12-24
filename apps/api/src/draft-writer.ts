@@ -1,6 +1,7 @@
 import {
   isThereOnce,
   madeUp,
+  NOT_KNOWN,
   numbersIn,
   OUTLINE,
   quoteIsIn,
@@ -47,8 +48,8 @@ export const FINDING_FIXER = "finding-fixer";
 export const DESIGN_CHECKER = "design-checker";
 export const CHECK_COULD_NOT = "The check didn't finish. Try again, or send it without one.";
 export const REWRITE_COULD_NOT =
-  "Desk couldn't write your document into the template. Try again, or send it as it is.";
-export const DRAFT_COULD_NOT = "Desk couldn't write that. Try again, or write it yourself.";
+  "The desk couldn't write your document into the template. Try again, or send it as it is.";
+export const DRAFT_COULD_NOT = "The desk couldn't write that. Try again, or write it yourself.";
 
 let agents: Team | null = null;
 const own = (name: string): Agent =>
@@ -105,6 +106,8 @@ export const writtenSchema = (given: {
       .refine((all) => new Set(all.map((each) => each.id)).size === all.length, "One of each"),
     /** One question, when something that matters is still missing. */
     ask: z.string().trim().min(1).max(300).nullable(),
+    /** What it says back, when they asked something or there was nothing to write. */
+    reply: z.string().trim().min(1).max(400).nullable().default(null),
   });
 };
 
@@ -168,7 +171,7 @@ export interface TurnRow {
   checks: boolean;
   said: string | null;
   status: "waiting" | "done" | "failed";
-  answer: { wrote: SectionId[]; ask: string | null } | null;
+  answer: { wrote: SectionId[]; ask: string | null; reply?: string | null } | null;
   problem: string | null;
   asked_at: Date;
 }
@@ -415,7 +418,15 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
         said: each.said,
         thenAsked: each.answer?.ask ?? null,
       }));
-      const wanted = turn.section ? [turn.section] : gapsIn(draft);
+      const gaps = gapsIn(draft);
+      // Words they've accepted can be added to from what they say next, and are never replaced.
+      const accepted =
+        turn.section || !turn.said
+          ? []
+          : OUTLINE.map(({ id }) => id).filter(
+              (id) => draft.sections[id]?.ok && !gaps.includes(id),
+            );
+      const wanted = turn.section ? [turn.section] : [...gaps, ...accepted];
       // Quotes have to come from the person's own words, so Desk's unchecked ones are kept apart.
       const document = wholeText(draft, "ok");
       const guesses = OUTLINE.flatMap(({ id }) => {
@@ -435,7 +446,10 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
           signal: context.signal,
           input: {
             wanted: OUTLINE.filter((each) => wanted.includes(each.id)).map(
-              ({ id, heading, guide }) => ({ id, heading, guide }),
+              ({ id, heading, guide }) => ({
+                ...{ id, heading, guide },
+                ...(accepted.includes(id) && { accepted: true }),
+              }),
             ),
             document: document || "Nothing yet.",
             said: turn.said ?? "Nothing. Use the document.",
@@ -467,9 +481,20 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
         );
         if (!now[0]) return;
         const sections: Partial<Record<SectionId, Written>> = { ...now[0].sections };
+        const wrote: SectionId[] = [];
         for (const each of answer.sections) {
-          // What the person has said is right since stays theirs, unless they asked for this one.
-          if (sections[each.id]?.ok && !turn.section) continue;
+          const now = sections[each.id];
+          // What the person has said is right stays, word for word. More can go after it, to check.
+          if (now?.ok && !turn.section) {
+            if (!accepted.includes(each.id) || now.text.includes(each.text)) continue;
+            // A drawing is changed as a drawing, so words never go after one.
+            if (each.id === "diagram") continue;
+            const text = now.text.startsWith(NOT_KNOWN) ? each.text : `${now.text}\n\n${each.text}`;
+            sections[each.id] = { text, from: each.from, by: "desk", ok: false };
+            wrote.push(each.id);
+            continue;
+          }
+          wrote.push(each.id);
           sections[each.id] = { text: each.text, from: each.from, by: "desk", ok: false };
         }
         await tx.query(
@@ -481,7 +506,7 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
                   tokens = $5, ended_at = now() WHERE id = $1`,
           [
             turn.id,
-            secretJson({ wrote: answer.sections.map((each) => each.id), ask: answer.ask }),
+            secretJson({ wrote, ask: answer.ask, reply: answer.reply }),
             by,
             model,
             tokens.total,
