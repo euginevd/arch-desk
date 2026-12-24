@@ -79,8 +79,8 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
         {!me.teams.length && (
           // As when someone's first sign-in is with their work login.
           <Notice>
-            You're not on a project team yet, so there are no designs here to see. Ask an
-            administrator to add you to one.
+            You're not on a project team yet, so there are no designs here to see. Ask an admin to
+            add you to one.
           </Notice>
         )}
         {items > 0 && (

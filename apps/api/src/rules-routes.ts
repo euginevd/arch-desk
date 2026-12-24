@@ -220,10 +220,14 @@ export function rulesRoutes(
   on(
     "POST",
     "/rules/versions/:number/publish",
-    "rules.publish",
+    "rules.versions",
     answer(async (c) => {
       const number = numberOf(c.req.param("number"));
       if (!number) return noVersion(c);
+      // An admin turns on the first one, so setup needs nobody else. After that it's the architect's.
+      if (!can(c.get("worker").roles, "rules.publish") && (await store.inUse(org(c)))) {
+        return c.json({ error: "Only an architect can publish a new version." }, 403);
+      }
       await store.publish(org(c), number, actor(c));
       await onPublished(org(c));
       return c.json(await store.version(org(c), number));

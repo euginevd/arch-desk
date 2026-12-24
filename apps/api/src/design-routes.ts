@@ -226,7 +226,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
     if (!(await deps.rules.rules.published(orgId))) {
       throw new DesignRefused(
         "not-ready",
-        "arch-desk is still being set up. You can send this in once an administrator publishes your standards.",
+        "arch-desk is still being set up. You can send this in once an admin publishes your standards.",
       );
     }
     if (!missing.length && !(await ready(orgId)).waiting) await spend(deps.db, "reviews", id);

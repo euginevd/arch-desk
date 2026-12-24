@@ -10,9 +10,9 @@ const PAGES: readonly (readonly [
   at: readonly string[],
   says: string,
 ])[] = [
-  ["rules.connect", "rules.versions", ["connections"], "Connections"],
-  ["rules.disconnect", "rules.versions", ["connections"], "Connections"],
-  ["rules.", "rules.versions", ["standards"], "Rules"],
+  ["rules.connect", "connections.read", ["connections"], "Connections"],
+  ["rules.disconnect", "connections.read", ["connections"], "Connections"],
+  ["rules.", "rules.publish", ["standards"], "Rules"],
   ["person.", "people.manage", ["settings", "people"], "People and roles"],
   ["team.", "people.manage", ["settings", "people"], "People and roles"],
   ["module.", "teams.manage", ["settings", "teams"], "Products"],

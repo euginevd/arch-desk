@@ -39,7 +39,7 @@ function NoRules({ repo, waiting, connects, loads }: NoRulesProps) {
       >
         {connects
           ? "They come from your GitHub repo, or from files you upload."
-          : "They come from GitHub or from files, once an administrator connects them."}
+          : "They come from GitHub or from files, once an admin connects them."}
       </EmptyState>
     );
   }
@@ -139,9 +139,11 @@ export function StandardsPage(props: PageProps) {
             <Button variant="secondary" onClick={openVersions}>
               Versions
             </Button>
-            <ButtonLink variant="secondary" href={href("connections")}>
-              Standards source
-            </ButtonLink>
+            {props.me.can.includes("connections.read") && (
+              <ButtonLink variant="secondary" href={href("connections")}>
+                Standards source
+              </ButtonLink>
+            )}
           </>
         }
       />

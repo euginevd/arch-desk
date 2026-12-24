@@ -58,9 +58,7 @@ export function Share({
           </ul>
         </>
       ) : (
-        <p>
-          Nobody else in {team} works on designs yet. An administrator can add people to the team.
-        </p>
+        <p>Nobody else in {team} works on designs yet. An admin can add people to the team.</p>
       )}
       {error && <ErrorNotice>{error}</ErrorNotice>}
     </Dialog>

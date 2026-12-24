@@ -12,7 +12,7 @@ The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the 
 | --- | --- |
 | One menu for everyone, with items hidden by role | Three portals in the one app: Requester, Architect and Admin. Each has a short menu of its own |
 | Home changed with the person's role | Each portal has its own first page |
-| One seeded user, Casey, with every role | One seeded person on each portal's sign-in page: Sam, Alex and Jordan |
+| One seeded user, Casey, with every role | One seeded person for each role: Sam, Alex, Grace, Jordan and Omar |
 | Decisions and Standards on the architect's menu | Decisions is on it. Standards is Rules now, in the Admin portal, and an architect reads the rules in the Architecture library |
 | Rules connection and Audit log in Settings | Connections, under Platform, and Audit log, under Governance, in the Admin portal |
 | Go-live testing on the menu | Go-live, in the Architect portal, while Assurance Team is switched on |
@@ -33,7 +33,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | --- | --- | --- |
 | Requester portal | `#/requester` | Sam Rivera, solution architect |
 | Architect portal | `#/home` | Alex Reid, lead architect |
-| Admin portal | `#/overview` | Jordan Lee, platform administrator |
+| Admin portal | `#/overview` | Grace Lim, chief architect. Jordan Lee, platform admin. Omar Haddad, AI and security engineer |
 
 - **Roles decide:** a portal only sets what the menu shows. The server checks every request against the person's roles ([Security 2](security.md#2-access)).
 
@@ -43,7 +43,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | --- | --- | --- |
 | Requester | Home, Designs | A requester |
 | Architect | Home, Reviews, Decisions, Go-live, Portfolio | A reviewer. A reviewing architect sees Home, Reviews and Decisions |
-| Admin | Overview, Platform, AI operations, Governance | An administrator. A rules owner sees Connections and Rules, and risk and audit sees At a glance, the Decision log and the Audit log |
+| Admin | Overview, Platform, AI operations, Governance | An architect sees Governance, an admin Overview and Platform, and an operator Overview and AI operations. A rules owner sees Connections and Rules, and risk and audit sees At a glance, the Decision log and the Audit log |
 
 - **More than one role:** someone whose roles open two or three portals changes between them under the name at the top left.
 - **Another portal's address:** opens the person's own first page. A design's address opens it in whichever portal they have.
@@ -63,9 +63,9 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | Home, for an architect | The priority review: why it comes first, what the Chief reviewer recommends, the design's own context, the key findings, what the AI review covered (or that only the built-in checks ran) and when the decision is due. Then the review queue, which holds only the other designs that need this person. Beside it, approval conditions and exceptions by date, and a standard that several designs have missed lately, linked to each finding. A card with nothing to show isn't there |
 | Home, for a reviewing architect | The same page, asking for a review instead of a decision. A design leaves the list once they've recommended something |
 | Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one and one to draft one. The first finding or task that needs them and the latest message from a person, with a link to all of them, their latest three designs, and the templates |
-| Overview, for an administrator | Whether everything is running, the agents and what they're doing now, and the last seven days. No designs |
+| Overview, for an admin and an operator | Whether everything is running, what happened lately, and the last seven days. An operator sees the agents and what they're doing now too. Each links only to pages that person can open. No designs |
 
-A rules owner opens on Rules, and risk and audit opens on Audit.
+An architect opens on At a glance, a rules owner on Rules, and risk and audit opens on Audit.
 
 ### 2.2 Designs
 
@@ -81,7 +81,7 @@ A rules owner opens on Rules, and risk and audit opens on Audit.
 
 ### 2.3 Decisions
 
-An architect has it on the menu. An administrator, and risk and audit, see only what's signed.
+An architect has it on the menu. A chief architect, and risk and audit, see only what's signed.
 
 - **Conditions:** what each design was signed on the promise of, the nearest date first. Each has an accountable owner, a named person, beside the role the record gives. The project team adds the evidence on the design's own page. A reviewer reads it, then confirms the condition is met or asks for more, so nobody closes one on their own word. All of it is kept beside the signed record, which stays as it was. They're followed up here because no ticket system is connected.
 - **Register:** every decision, for the Architect and the Admin portals alike. The outcome (approved, approved with conditions, changes requested or rejected) and the record's status (awaiting signature, signed, superseded, or closed) are two columns. Filters cover both, and the design, business domain, signatory and agent version.
@@ -99,13 +99,13 @@ Rules is under Governance, in the Admin portal. Everyone else reads the same rul
 - **Open one:** a side panel shows the rule in plain words, why it's there, whether it's a must or a should, and an example that passes and one that fails. It also shows the exact file in Git, the open reviews that use it and, for anyone who can read decisions, each finding with its record and the version of the standards that review used. Changes are made in Git, not here.
 - **New version:** arch-desk loads it from Git and shows what was added, changed or removed. A rules owner checks it, then publishes it.
 
-- **Versions:** a button lists every version loaded, who loaded and published it, and what's wrong with one that can't be used. An administrator and a rules owner see it. The repo itself is under Connections ([Architecture 5.2](architecture.md#52-rules-connection)).
+- **Versions:** a button lists every version loaded, who loaded and published it, and what's wrong with one that can't be used. An architect and a rules owner see it. The repo itself is under Connections ([Architecture 5.2](architecture.md#52-rules-connection)).
 
 Until it's published, reviews keep using the old version. A signed decision always keeps the version it used.
 
 ### 2.5 Admin sections
 
-One Admin role opens all three sections for now.
+Each section belongs to one role: Platform to the admin, AI operations to the operator and Governance to the architect. Someone with more than one role sees each of theirs.
 
 | Section | Its pages |
 | --- | --- |
@@ -114,17 +114,17 @@ One Admin role opens all three sections for now.
 | Governance | At a glance, Rules, Decision log, Audit log |
 
 - **Products:** Architecture Team, Assurance Team and Portfolio Team each show whether they're enabled, and apart from that how ready they are: built or partly built, evaluated or not. An agent that isn't built says "Planned". Before a switch, it says what happens to work under way, new work, scheduled jobs, permissions and records. One always stays on, the server refuses new work for one that's off, and the audit log keeps who switched it.
-- **People and roles:** add a person, change someone's roles, and see what each role can do. It offers three for now: Requester, Reviewer and Administrator. The other three show only on someone who already has one.
-- **Setup:** a new install shows an administrator only this, in three steps. **Your company** takes the name and logo. Any picture the browser can open will do, and it's trimmed, resized and saved as a PNG. **Your standards** asks where they're kept: Confluence, SharePoint, GitHub or a file upload. GitHub and file upload work today, and the other two say "Coming soon". **Check them** says what was found, such as "30 standards", and turns it on. Everyone else sees "arch-desk is still being set up", and the server takes no new designs. A rules owner can also publish the standards from their own pages. Then every portal opens. They can leave setup at any step, by the logo or **Finish later**, and it opens where they left it.
+- **People and roles:** add a person, change someone's roles, and see what each role can do. It offers five: Requester, Reviewer, Architect, Admin and Operator. One person can hold more than one. Three older ones show only on someone who already has one.
+- **Setup:** a new install shows an admin only this, in three steps. **Your company** takes the name and logo. Any picture the browser can open will do, and it's trimmed, resized and saved as a PNG. **Your standards** asks where they're kept: Confluence, SharePoint, GitHub or a file upload. GitHub and file upload work today, and the other two say "Coming soon". **Check them** says what was found, such as "30 standards", and turns it on. Everyone else sees "arch-desk is still being set up", and the server takes no new designs. An architect can also publish the standards, in Rules. After setup, only an architect or a rules owner can. Then every portal opens. They can leave setup at any step, by the logo or **Finish later**, and it opens where they left it.
 - **Connections:** what arch-desk is hooked up to, in four groups. **Sources** has GitHub and File upload, which work, then Confluence and SharePoint. **Authentication**, **Ticketing** and **Notifications** are there to show what's planned: everything in them says "Coming soon" and does nothing. A connected repo has two buttons, **Sync now** and **Remove connection**. A new version is checked and published in Rules.
 - **Demo:** resets a demo to its first day, once someone types "reset". It waits while agents are working. A real install has no such page, and its server has no such route.
 - **At a glance:** Governance opens on one line that says whether anything needs attention, then the overdue conditions, the exceptions that have expired or will within a month, and the rules with the most open findings. Each item opens its record, and a long list opens up here, because the Decision log doesn't repeat it. Risk and audit lands here too, without the rules, because it can't open a standard. When nothing is signed yet, the page says what comes first.
 - **Auditor pack:** one zip for a quarter, or any dates, with every decision signed in it: the list as a CSV, each evidence pack exactly as it was at signing, and a fingerprint for every file. It covers superseded decisions too, and the days are Sydney days. Drafts and go-live decisions aren't in it. Each download is in the audit log.
 - **Audit log:** an entry opens the decision, exception or design it's about, or the page it changed, when the person may open it. Nobody is told about a record they can't see.
-- **Decision log:** the same register as the Architect portal's Decisions, as an "Oversight view": what was signed and by whom, with the export. What's overdue or expiring is only on At a glance. An administrator reads and exports signed records, and each export goes in the audit log. Only a reviewer decides, and the server refuses anyone else.
+- **Decision log:** the same register as the Architect portal's Decisions, as an "Oversight view": what was signed and by whom, with the export. What's overdue or expiring is only on At a glance. An architect reads and exports signed records, and each export goes in the audit log. Only a reviewer decides, and the server refuses anyone else.
 - **Workspace:** the company's name and logo. They're at the top of every page, on the four templates and on each design someone downloads as Word or PDF, and the name is on each evidence pack. The sign-in page keeps arch-desk's own, because nobody has signed in yet. The switch that lets people copy the solution design prompt is here too. The templates themselves are in the Architecture library.
 - **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Evaluated". Only an evaluated one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.
-- **Agents:** who does what in a review, with the human architect's decision in its own box. Each agent shows what its evaluation measured, on what, when and for which version, then its permissions, its limits and what its last step in a review really used. Only an administrator can read an agent's instructions.
+- **Agents:** who does what in a review, with the human architect's decision in its own box. Each agent shows what its evaluation measured, on what, when and for which version, then its permissions, its limits and what its last step in a review really used. Only an operator can read an agent's instructions.
 - **Evaluations:** the same measures for every agent, side by side. "Not evaluated" means no run is recorded.
 
 Links to the old addresses still work.
@@ -179,7 +179,7 @@ One document is required, the solution design. Anything that supports it is opti
 - **To resolve:** after a review, one list of findings with the most serious first. Each says what the standard wants, what good looks like and who to check with. Desk writes the change into the design, and never makes up a fact: if one is missing, it asks. A finding can also go to a teammate, or be left as not known yet.
 - **Share a draft:** the person who started it can add others from the same team who work on designs. They read and change all of it. Only the person who started it can share it, submit it, delete it or see its private check. If two people change the same section, the second one is shown the first one's words before anything is saved. It isn't live typing: a change shows on the other's page within a few seconds of being saved.
 - **Next version:** while the decision is still a draft, the team can take the design back and send a new version. The architect's page says so.
-- **Templates:** four blank documents, as Markdown or Word. A prompt can be copied for the AI tool the organisation approves, and an administrator can turn that off.
+- **Templates:** four blank documents, as Markdown or Word. A prompt can be copied for the AI tool the organisation approves, and an admin can turn that off.
 - **For the architect:** a notice says when a document seems to be talking to the AI, when something isn't known yet, and when the architects read only the words of a PDF and not its pages.
 
 ### 2.9 Agents

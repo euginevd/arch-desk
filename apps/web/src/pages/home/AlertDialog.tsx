@@ -5,24 +5,26 @@ import { useChange } from "../../use-loaded";
 import { when } from "../../when";
 import "../facts.css";
 
-/** Where to go about each kind. A review has nowhere: an administrator can't open designs. */
+/** Where to go about each kind. A review has nowhere: an admin can't open designs. */
 const GO: Record<Alert["kind"], { to: string; says: string } | null> = {
   queue: { to: href("settings", "model"), says: "Open AI model" },
   review: null,
   findings: { to: href("agents"), says: "Open Agents" },
-  "sign-ins": { to: href("audit"), says: "Open the audit log" },
+  "sign-ins": { to: href("security"), says: "Open Security" },
   budget: { to: href("settings", "model"), says: "Open the budget" },
 };
 
 interface AlertDialogProps {
   alert: Alert;
+  /** An address when this person can open it. */
+  reach: (to: string) => string | undefined;
   /** Marks it as handled. */
   onHandled: () => Promise<unknown>;
   onClose: () => void;
 }
 
 /** One alert: what happened, what to do, and a way to say it's dealt with. */
-export function AlertDialog({ alert, onHandled, onClose }: AlertDialogProps) {
+export function AlertDialog({ alert, reach, onHandled, onClose }: AlertDialogProps) {
   const { busy, error, run } = useChange();
   const go = GO[alert.kind];
   return (
@@ -42,7 +44,7 @@ export function AlertDialog({ alert, onHandled, onClose }: AlertDialogProps) {
           >
             Mark as handled
           </Button>
-          {go && (
+          {go && reach(go.to) && (
             <ButtonLink variant="secondary" href={go.to}>
               {go.says}
             </ButtonLink>

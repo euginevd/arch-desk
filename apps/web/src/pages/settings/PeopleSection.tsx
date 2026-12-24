@@ -10,7 +10,10 @@ import { SignInLink } from "./SignInLink";
 type Editing = Person | "new" | null;
 
 /** The roles offered for now. The server still has the rest, for anyone who holds one. */
-const OFFERED = ["project_team", "named_architect", "administrator"];
+const OFFERED = [
+  ...["project_team", "named_architect"],
+  ...["chief_architect", "administrator", "operator"],
+];
 
 export function PeopleSection({ api, me, refresh }: PageProps) {
   const { data, error, reload } = useLoaded(api.settings.people);

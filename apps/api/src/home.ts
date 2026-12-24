@@ -438,7 +438,7 @@ export function home(db: Db, practice = false, writing: string | null = null) {
         reviewing ? architectHome(worker, all, live) : null,
         has("rules_owner") ? rules(db).versions(orgId) : null,
         has("risk_audit") ? register(db).signed(orgId, NEWLY_SIGNED) : null,
-        has("administrator") ? administratorHome(db, orgId, practice, writing) : null,
+        can(roles, "overview.read") ? administratorHome(db, orgId, practice, writing) : null,
         sees ? justFinished(orgId, teamsSeen(worker)) : [],
       ]);
     const inUse = versions?.find((each) => each.status === "published")?.number ?? 0;

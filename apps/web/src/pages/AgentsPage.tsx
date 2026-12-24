@@ -22,7 +22,7 @@ const VIEWS = [
 /** The agents, and a page each for their evaluations, versions and cost. #/agents/<name> opens one. */
 export function AgentsPage({ api, me, path }: PageProps) {
   const { data: teams, error } = useLoaded(api.agents.teams);
-  // What it costs is the administrator's to see.
+  // What it costs is the operator's to see.
   const views = VIEWS.filter(({ id }) => id !== "cost" || me.can.includes("models.budget"));
   const view = views.find(({ id }) => id === path[0]) ?? VIEWS[0];
   const agents = teams && builtTeams(teams).flatMap((team) => team.agents);

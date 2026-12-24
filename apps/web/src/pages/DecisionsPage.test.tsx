@@ -157,7 +157,7 @@ describe("the register", () => {
 
 describe("the rule behind a finding", () => {
   it.each([
-    ["administrator", "#/standards/STD-901"],
+    ["chief_architect", "#/standards/STD-901"],
     ["risk_audit", undefined],
   ] as const)("opens only for someone who can read the standards (%s)", async (role, to) => {
     at("decisions/DR-0002");
@@ -171,7 +171,7 @@ describe("the rule behind a finding", () => {
 
 describe("the oversight view", () => {
   it("has just the log: what's overdue or expiring is on At a glance", async () => {
-    open(someone("administrator"));
+    open(someone("chief_architect"));
     expect(await screen.findByRole("heading", { name: "Decision log" })).toBeVisible();
     expect(screen.getByText("Oversight view")).toBeVisible();
     await screen.findByRole("table", { name: "Decision register" });

@@ -235,7 +235,7 @@ export function AgentAside({ agent, picked }: { agent: AgentDetails; picked: boo
           </Fold>
           <Fold title="System instructions">
             {made.persona === null ? (
-              <p className="muted small">Only an administrator can read these.</p>
+              <p className="muted small">Only an operator can read these.</p>
             ) : (
               <div className="ag-persona">
                 <Markdown text={made.persona} />

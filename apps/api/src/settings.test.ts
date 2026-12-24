@@ -46,8 +46,13 @@ const raw = async (
     },
     body,
   });
-/** As the administrator, unless it says who. */
-const call = async (method: string, path: string, body?: unknown, person = "p-jordan") => {
+/** As the admin, unless it says who. The audit log is the chief architect's to read. */
+const call = async (
+  method: string,
+  path: string,
+  body?: unknown,
+  person = path.startsWith("/audit") ? "p-grace" : "p-jordan",
+) => {
   const response = await raw(
     person,
     method,
@@ -344,7 +349,7 @@ describe("people and roles", () => {
 
     await db.query("INSERT INTO organisations (id, name) VALUES ('other-org', 'Other')");
     await db.query("INSERT INTO people (id, name, email) VALUES ('p-o', 'O', 'o@other.example')");
-    await db.query("INSERT INTO person_roles VALUES ('p-o', 'other-org', 'administrator')");
+    await db.query("INSERT INTO person_roles VALUES ('p-o', 'other-org', 'chief_architect')");
     await db.query(
       "INSERT INTO project_teams (id, org_id, name) VALUES ('theirs', 'other-org', 'T')",
     );
@@ -418,7 +423,7 @@ describe("the audit log", () => {
 
     it("exports what the filter finds, and no cell can run as a formula", async () => {
       await db.query("UPDATE people SET name = '=HYPERLINK(1)' WHERE id = 'p-mei'");
-      const response = await raw("p-jordan", "GET", "/audit/export?kind=rules");
+      const response = await raw("p-grace", "GET", "/audit/export?kind=rules");
       expect(response.headers.get("content-type")).toContain("text/csv");
       expect(response.headers.get("content-disposition")).toContain("attachment");
       const text = await response.text();
@@ -484,7 +489,9 @@ describe("moving to one app", () => {
     expect(rows).toEqual([
       { who: "admin", org: "b-org", role: "project_team" },
       { who: "boss", org: "b-org", role: "administrator" },
+      { who: "boss", org: "b-org", role: "chief_architect" },
       { who: "boss", org: "b-org", role: "named_architect" },
+      { who: "boss", org: "b-org", role: "operator" },
       { who: "known", org: "a-org", role: "risk_audit" },
     ]);
     expect((await old.query("SELECT DISTINCT feature FROM org_features ORDER BY 1")).rows).toEqual([

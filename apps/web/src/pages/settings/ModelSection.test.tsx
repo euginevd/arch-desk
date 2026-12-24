@@ -28,7 +28,7 @@ function open(list: Models, fakes: Partial<ModelsApi> = {}, budget: Budget = aBu
   };
   return {
     ...{ user: userEvent.setup(), api },
-    ...openApp(someone("administrator"), { models: { ...api, ...fakes } }),
+    ...openApp(someone("operator"), { models: { ...api, ...fakes } }),
   };
 }
 const rowOf = async (name: string) => {

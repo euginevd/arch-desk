@@ -8,7 +8,7 @@ export const PORTALS = {
     /** Where it opens. */
     page: "requester",
     line: "Submit your design and follow its review through to a decision.",
-    /** Who signs in with one click in a demo, one person each (apps/api/src/accounts.ts). */
+    /** Who signs in with one click in a demo, one for each role (apps/api/src/accounts.ts). */
     demo: ["project-team"],
   },
   architect: {
@@ -21,7 +21,7 @@ export const PORTALS = {
     name: "Admin portal",
     page: "overview",
     line: "See how each reviewer performs, what it costs and how it is governed.",
-    demo: ["administrator"],
+    demo: ["chief-architect", "administrator", "operator"],
   },
 } as const;
 export type PortalId = keyof typeof PORTALS;
@@ -31,7 +31,7 @@ export const PORTAL_IDS = Object.keys(PORTALS) as PortalId[];
 const ROLES: Record<PortalId, readonly string[]> = {
   requester: ["project_team"],
   architect: ["named_architect", "reviewer"],
-  admin: ["administrator", "rules_owner", "risk_audit"],
+  admin: ["chief_architect", "administrator", "operator", "rules_owner", "risk_audit"],
 };
 
 /** The portals someone's roles open. Most people have one. */

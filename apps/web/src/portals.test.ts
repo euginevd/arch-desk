@@ -19,9 +19,11 @@ it("gives every role one portal", () => {
     ["project_team", ["requester"]],
     ["reviewer", ["architect"]],
     ["named_architect", ["architect"]],
+    ["chief_architect", ["admin"]],
+    ["administrator", ["admin"]],
+    ["operator", ["admin"]],
     ["rules_owner", ["admin"]],
     ["risk_audit", ["admin"]],
-    ["administrator", ["admin"]],
   ]);
 });
 
@@ -34,16 +36,20 @@ it("offers demo people the server has, who can open that portal's first page", (
     "project-team": "project_team",
     "named-architect": "named_architect",
     reviewer: "reviewer",
+    "chief-architect": "chief_architect",
     administrator: "administrator",
+    operator: "operator",
   } as const;
   for (const id of PORTAL_IDS) {
     const { demo, page } = PORTALS[id];
-    expect(demo).toHaveLength(1);
+    expect(demo).toHaveLength(id === "admin" ? 3 : 1);
     for (const key of demo) {
       expect(TEST_ACCOUNTS.map((account) => account.key)).toContain(key);
       const me = someone(people[key]);
       expect(portalsOf(me)).toEqual([id]);
-      expect(pageFor(page, me)?.portals).toEqual([id]);
+      // An architect's first page there is At a glance.
+      const first = key === "chief-architect" ? "governance" : page;
+      expect(pageFor(first, me)?.portals).toEqual([id]);
     }
   }
 });

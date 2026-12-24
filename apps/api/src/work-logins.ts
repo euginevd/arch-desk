@@ -80,7 +80,7 @@ async function begin(
   } catch (error) {
     if (!(error instanceof ProviderProblem)) throw error;
     log("sign-in-provider-problem", { level: "error", says: error.message });
-    const setUp = "Single sign-on isn't set up right. Tell your administrator, or use a passkey.";
+    const setUp = "Single sign-on isn't set up right. Tell your admin, or use a passkey.";
     return c.json({ error: error.why === "setup" ? setUp : DOWN }, 503);
   }
   // Two tabs share the cookie, so one doesn't break the other.

@@ -29,13 +29,13 @@ The last line is the one that starts it. It downloads the images, makes the keys
 | --- | --- | --- |
 | Requester, to send designs in | <http://localhost:5173/app/#/requester> | **Continue as Sam** |
 | Architect, to decide and sign | <http://localhost:5173/app/#/home> | **Continue as Alex** |
-| Admin, to run arch-desk | <http://localhost:5173/app/#/overview> | **Continue as Jordan** |
+| Admin, to run arch-desk | <http://localhost:5173/app/#/overview> | **Continue as Jordan** to run the platform, **Grace** for governance or **Omar** for the AI |
 
 To change to someone else, open the menu under your name at the top right, choose **All portals**, then open another portal and sign in there.
 
 **Set it up first.** Nothing is reviewed until there are rules to review against, so the Requester and Architect portals stay closed until they're published. Sign in as Jordan, or press **Continue as Jordan to set it up** in either portal, and follow the three steps: your company's name and logo, your standards, then turn them on. With no standards of your own yet, download [reef-architecture](https://github.com/euginevd/reef-architecture) as a zip and use **File upload**.
 
-Everything after that comes from people using it. Sam uploads a design, the reviewers read it, Alex decides, and Jordan sees the record.
+Everything after that comes from people using it. Sam uploads a design, the reviewers read it, Alex decides, and Grace sees the record.
 
 **Start again** when you want a clean slate: as Jordan, open Platform, Demo, and choose **Reset the demo**. Everything in it goes, the audit log and the rules connection included, and setup starts again. Only your GitHub app stays, so you connect the repo again without setting it up. Only a demo has this page.
 
@@ -45,7 +45,7 @@ There's nothing else to fill in. The keys are made on your computer the first ti
 
 1. In `.env`, change `DEMO=true` to `DEMO=`. Do this before the first start. The demo and a real organisation can't share a database.
 2. Start it: `docker compose up --detach --wait`
-3. Make yourself the first administrator. This prints a link to add your passkey. It works once, for 24 hours.
+3. Make yourself the first admin. This prints a link to add your passkey. It works once, for 24 hours.
 
 ```sh
 docker compose exec web node src/enrol.ts --email you@example.com --name "Your Name" --company "Your Company"
@@ -103,7 +103,7 @@ Every one runs as an ordinary user, can't change its own files, has none of root
 
 ## 7. Connect your standards
 
-An administrator does this in the app: in step 2 of setup, or later under **Platform**, **Connections**. Each standard is a Markdown file in [the format arch-desk reads](architecture.md#51-rule-files). Word and PDF policies aren't read.
+An admin does this in the app: in step 2 of setup, or later under **Platform**, **Connections**. Each standard is a Markdown file in [the format arch-desk reads](architecture.md#51-rule-files). Word and PDF policies aren't read.
 
 **From GitHub.** It works the same for a private repo and a public one. Nothing goes in `.env`.
 

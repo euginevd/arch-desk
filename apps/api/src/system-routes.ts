@@ -64,7 +64,7 @@ export async function connectRepo(c: Context, system: System, byId: string, deps
   const github = await deps.github(system.orgId);
   if (!github) {
     return c.json(
-      { error: "Repositories can't be connected yet. An administrator connects GitHub first." },
+      { error: "Repositories can't be connected yet. An admin connects GitHub first." },
       503,
     );
   }

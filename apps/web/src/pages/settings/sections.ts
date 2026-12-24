@@ -13,7 +13,7 @@ export interface Section {
   label: string;
   /** What the section is for, under its title. */
   line: string;
-  /** The action that shows it. An administrator has all four. */
+  /** The action that shows it.  */
   needs: string;
   Section: ComponentType<PageProps>;
   /** Only in a demo that can be reset. */

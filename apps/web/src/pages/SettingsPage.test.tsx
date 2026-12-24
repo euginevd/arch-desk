@@ -45,7 +45,9 @@ beforeEach(() => {
     teams: [{ id: "claims", name: "Claims" }],
     roles: [
       { id: "project_team", name: "Requester", does: "Submits designs" },
-      { id: "administrator", name: "Administrator", does: "Manages people" },
+      { id: "chief_architect", name: "Architect", does: "Owns the rules" },
+      { id: "administrator", name: "Admin", does: "Manages people" },
+      { id: "operator", name: "Operator", does: "Runs the AI" },
     ],
   };
   teams = [
@@ -230,10 +232,10 @@ describe("People and roles", () => {
     const { user, onMe } = open("people", { people: list, changePerson });
     await user.click(await screen.findByRole("button", { name: "Change Jordan Lee" }));
     const dialog = screen.getByRole("dialog", { name: "Change Jordan Lee" });
-    await user.click(within(dialog).getByRole("checkbox", { name: /Administrator/ }));
+    await user.click(within(dialog).getByRole("checkbox", { name: /^Admin/ }));
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(within(dialog).getByRole("alert")).toHaveTextContent("Pick at least one role.");
-    await user.click(within(dialog).getByRole("checkbox", { name: /Administrator/ }));
+    await user.click(within(dialog).getByRole("checkbox", { name: /^Admin/ }));
     await user.click(within(dialog).getByRole("checkbox", { name: /Requester/ }));
     await user.click(within(dialog).getByRole("checkbox", { name: "Claims" }));
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -248,7 +250,7 @@ describe("People and roles", () => {
 
   it("asks before removing someone, and shows why when it can't", async () => {
     const removePerson = vi.fn(() =>
-      Promise.reject(new ApiError(409, "Someone has to be an administrator.")),
+      Promise.reject(new ApiError(409, "Someone has to be an admin.")),
     );
     const { user } = open("people", { people: list, removePerson });
     await user.click(await screen.findByRole("button", { name: "Change Jordan Lee" }));
@@ -256,9 +258,7 @@ describe("People and roles", () => {
     expect(removePerson).not.toHaveBeenCalled();
     const dialog = screen.getByRole("dialog", { name: "Remove Jordan Lee?" });
     await user.click(within(dialog).getByRole("button", { name: "Remove Jordan Lee" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "has to be an administrator",
-    );
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("has to be an admin");
     await user.click(within(dialog).getByRole("button", { name: "Keep them" }));
     expect(screen.getByRole("dialog", { name: "Change Jordan Lee" })).toBeVisible();
   });

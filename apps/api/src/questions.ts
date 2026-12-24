@@ -31,7 +31,7 @@ export const FINDING_QUESTION = "finding-question";
 /** Questions each finding can have, so nobody runs up the bill on one. */
 export const MAX_QUESTIONS = 10;
 export const NO_ENGINE =
-  "No engine with a model is running, so no agent can answer. Ask an administrator to start one.";
+  "No engine with a model is running, so no agent can answer. Ask an operator to start one.";
 const COULD_NOT = "The agent couldn't answer this one. Try again, or ask it another way.";
 
 export interface Question {

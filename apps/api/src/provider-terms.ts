@@ -2,7 +2,7 @@ import { MODELS, PROVIDERS } from "@arch-desk/engine";
 import type { Db } from "./db.ts";
 
 // A provider agreeing not to keep designs, or train on them, is a contract. Code can't check it. So
-// an administrator reads what the provider keeps and says it suits, and until then nothing is sent.
+// an operator reads what the provider keeps and says it suits, and until then nothing is sent.
 // The demo's designs are made up, so it doesn't ask.
 
 export interface ProviderView {
@@ -18,7 +18,7 @@ export interface ProviderView {
 }
 
 export const NOT_CONFIRMED =
-  "Nothing is sent to the AI model yet. An administrator first has to confirm what its provider keeps, in Settings, AI model.";
+  "Nothing is sent to the AI model yet. An operator first has to confirm what its provider keeps, in AI operations, AI model.";
 
 export interface ProviderTerms {
   list(orgId: string): Promise<ProviderView[]>;

@@ -1,9 +1,10 @@
 import { Bot, Building2, LayoutDashboard, type LucideIcon, Scale } from "lucide-react";
 import type { Me } from "./api";
-import type { Route } from "./route";
+import { parseRoute, type Route } from "./route";
 
 // The Admin portal's menu: Overview, then a section for each kind of admin, and the section's pages in
-// a bar under it. One Admin role opens all three for now.
+// a bar under it. Platform is the admin's, AI operations
+// the operator's and Governance the architect's. Whoever holds more than one role sees each.
 
 export interface AdminPage {
   label: string;
@@ -26,7 +27,7 @@ const SECTIONS: readonly AdminSection[] = [
     id: "overview",
     label: "Overview",
     icon: LayoutDashboard,
-    pages: [{ label: "Overview", at: ["overview"], needs: "workspace.manage" }],
+    pages: [{ label: "Overview", at: ["overview"], needs: "overview.read" }],
   },
   {
     id: "platform",
@@ -35,7 +36,7 @@ const SECTIONS: readonly AdminSection[] = [
     pages: [
       { label: "Products", at: ["settings", "teams"], needs: "teams.manage" },
       { label: "People and roles", at: ["settings", "people"], needs: "people.manage" },
-      { label: "Connections", at: ["connections"], needs: "rules.versions" },
+      { label: "Connections", at: ["connections"], needs: "connections.read" },
       { label: "Workspace", at: ["settings", "workspace"], needs: "workspace.manage" },
       { label: "Demo", at: ["settings", "demo"], needs: "workspace.manage", demo: true },
     ],
@@ -48,7 +49,7 @@ const SECTIONS: readonly AdminSection[] = [
       { label: "Agents", at: ["agents"], needs: "agents.read" },
       { label: "AI model", at: ["settings", "model"], needs: "models.manage" },
       { label: "Evaluations", at: ["agents", "scores"], needs: "agents.read" },
-      { label: "Security", at: ["security"], needs: "workspace.manage" },
+      { label: "Security", at: ["security"], needs: "guardrails.manage" },
       { label: "Versions", at: ["agents", "versions"], needs: "agents.read" },
       { label: "Cost", at: ["agents", "cost"], needs: "models.budget" },
     ],
@@ -59,7 +60,7 @@ const SECTIONS: readonly AdminSection[] = [
     icon: Scale,
     pages: [
       { label: "At a glance", at: ["governance"], needs: "conditions.read" },
-      { label: "Rules", at: ["standards"], needs: "rules.versions" },
+      { label: "Rules", at: ["standards"], needs: "rules.publish" },
       { label: "Decision log", at: ["decisions"], needs: "decisions.read" },
       { label: "Audit log", at: ["audit"], needs: "audit.read" },
     ],
@@ -72,6 +73,10 @@ export const adminSections = (me: Me): AdminSection[] =>
     ...section,
     pages: section.pages.filter((page) => me.can.includes(page.needs) && (!page.demo || me.resets)),
   })).filter((section) => section.pages.length > 0);
+
+/** An address in the Admin portal, or undefined when this person can't open it. */
+export const reach = (me: Me, to: string): string | undefined =>
+  adminPlace(adminSections(me), parseRoute(to)) ? to : undefined;
 
 /** The section and page an address belongs to: the longest address that starts it. */
 export function adminPlace(sections: readonly AdminSection[], { page, path }: Route) {

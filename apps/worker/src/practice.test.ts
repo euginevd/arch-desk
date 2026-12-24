@@ -1,5 +1,5 @@
 // The demo's whole path on practice answers: a design goes in, the agents' stand-ins review it, the
-// architect signs, and the team and the administrator see it. No model, no key, nothing spent.
+// architect signs, and the team and the chief architect see it. No model, no key, nothing spent.
 import { createLoop, type Loop } from "@arch-desk/api/loop";
 import { startDemo } from "@arch-desk/api/demo";
 import { AML_AGENTS } from "@arch-desk/api/demo-data";
@@ -170,12 +170,12 @@ it("takes the AML design from the team to a signature and back", async () => {
   });
   expect(signed.status).toBe(200);
 
-  // The team sees it, and so does the administrator, who still can't open the design.
+  // The team sees it, and so does the chief architect, who still can't open the design.
   expect((await call("p-tom", "GET", `/designs/${id}`)).text).toContain("signed");
-  const record = await call("p-jordan", "GET", `/decisions/${decision}`);
+  const record = await call("p-grace", "GET", `/decisions/${decision}`);
   expect(record.text).toContain(SAYS);
   expect(record.text).toContain(PRACTICE);
-  expect((await call("p-jordan", "GET", `/designs/${id}`)).status).toBe(403);
+  expect((await call("p-grace", "GET", `/designs/${id}`)).status).toBe(403);
   const { rows } = await db.query("SELECT 1 FROM model_usage");
   expect(rows).toEqual([]);
 });

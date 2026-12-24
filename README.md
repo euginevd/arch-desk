@@ -71,7 +71,7 @@ If testing shows the design was wrong, the system doesn't go live and the design
 
 | Part | What it does | Today |
 | --- | --- | --- |
-| Web app | Everything people see in a browser: a portal each for requesters, architects and administrators | Built, with a demo anyone can open in one click |
+| Web app | Everything people see in a browser: a portal each for requesters, architects and the people who run it | Built, with a demo anyone can open in one click |
 | Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is there as code |
 | Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, for designs and AI systems |
 | Checks | Plain code checks, starting at intake | Built |
@@ -120,13 +120,13 @@ Anything a project team, a repository or a test target sends is untrusted, and s
 
 ## See it work
 
-There's one web app with three portals. In the demo, one made-up person works in each, and signs in with one click:
+There's one web app with three portals. In the demo, a made-up person has each role, and signs in with one click:
 
 | Portal | Its menu | Demo person |
 | --- | --- | --- |
 | **Requester:** send a design in and see where it's up to | Home, Designs | Sam Rivera, solution architect |
 | **Architect:** read what the agents found, then sign or send back | Home, Reviews, Decisions | Alex Reid, lead architect |
-| **Admin:** see how the agents do, what they cost and who did what | Overview, Agents, Standards, Security, Audit | Jordan Lee, platform administrator |
+| **Admin:** see how the agents do, what they cost and who did what | Overview, Platform, AI operations, Governance | Grace Lim, chief architect. Jordan Lee, platform admin. Omar Haddad, AI and security engineer |
 
 It starts with no designs, so every one you see has been through the whole path. This is one a reviewer has signed: the decision on the right, and what the agents found on the left, each with the words it quotes and the rule it rests on.
 
@@ -145,7 +145,7 @@ It starts with no designs, so every one you see has been through the whole path.
 | --- | --- |
 | <img src="docs/screens/design-review/designs-1680.png" alt="Reviews, with the designs that need the architect first."> | <img src="docs/screens/design-review/decisions-1680.png" alt="Decisions, with the outstanding approval conditions at the top."> |
 
-| Home, for a requester | Overview, for an administrator |
+| Home, for a requester | Overview, for an admin |
 | --- | --- |
 | <img src="docs/screens/design-review/requester-1680.png" alt="A requester's home, with one box to ask a question or send in a design."> | <img src="docs/screens/design-review/overview-1680.png" alt="How arch-desk is running: the agents, what they did last and the health checks."> |
 
@@ -206,7 +206,7 @@ The last column says which controls are tested in code today, and which are plan
 | Runtime containment | Step, token and time limits, and a stop button | Tested |
 | Record integrity | A signed review can't be changed. Its evidence pack has a SHA-256 fingerprint | Tested |
 | Auditability | An audit log that can be added to, never changed or deleted | Tested |
-| Six roles, checked on every request | Requester, reviewing architect, reviewer, rules owner, risk and audit, administrator | Tested |
+| Five roles, checked on every request | Requester, reviewer, architect, admin and operator. One person can hold more than one | Tested |
 | Quoted evidence | Code checks that a quote is really in the part of the design the agent was given | Tested |
 | Published rules | A new version of the rules is checked and published before a review uses it | Tested |
 | Levels and results | Code sets them: breaking a must rule is high, and an open high finding means send back | Tested |
@@ -305,7 +305,7 @@ Open the project page on http://localhost:5173 and pick a portal, or go straight
 
 - **Requester:** http://localhost:5173/app/#/requester, then **Continue as Sam**
 - **Architect:** http://localhost:5173/app/#/home, then **Continue as Alex**
-- **Admin:** http://localhost:5173/app/#/overview, then **Continue as Jordan**
+- **Admin:** http://localhost:5173/app/#/overview, then **Continue as Jordan**, **Grace** or **Omar**
 
 The menu under your name changes to someone else, or to Casey, who has every role. There's nothing to fill in: arch-desk makes its own keys on the first start.
 
@@ -313,7 +313,7 @@ The menu under your name changes to someone else, or to Casey, who has every rol
 
 To try the whole path with no key and no cost, set `PRACTICE_ANSWERS=true`. Simple rules in code answer instead of a model: they look for five common problems, and every record says that no AI model was used. It only works in the demo.
 
-For a real install, set `DEMO` to nothing and make the first passkey, as below. To use a full set of rules, sign in as the administrator and [connect your standards](docs/start.md#7-connect-your-standards).
+For a real install, set `DEMO` to nothing and make the first passkey, as below. To use a full set of rules, sign in as the admin and [connect your standards](docs/start.md#7-connect-your-standards).
 
 To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as an architect and open http://localhost:5173/app/#/testing, which isn't on the menu yet. Then connect the system's sources under Systems:
 

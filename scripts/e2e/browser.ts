@@ -175,23 +175,20 @@ export async function clickThrough(
       "a replaced decision stays as it was signed, and names the new one",
     );
 
-    // An administrator runs the workspace, and sees no designs or tests.
+    // An admin runs the workspace, and sees no designs or tests.
     const admin = await (await browser.newContext()).newPage();
     await signIn(admin, "administrator");
-    check(
-      await menuIs(admin, "Overview,Agents,Standards,Security,Audit"),
-      "an administrator's menu is their own",
-    );
-    await admin.getByRole("link", { name: "Settings", exact: true }).click();
+    check(await menuIs(admin, "Overview,Platform"), "an admin's menu is their own");
+    await admin.goto(`${web}/app/#/settings/workspace`);
     await admin.getByRole("textbox", { name: "Company name" }).fill("Harbour Health");
     await admin.getByRole("button", { name: "Save" }).first().click();
     await admin.locator(".logo-name", { hasText: "Harbour Health" }).waitFor();
     check(true, "a new company name shows at the top left");
-    await admin
-      .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "Audit" })
-      .click();
-    await admin
+    // The audit log is the chief architect's.
+    const chief = await (await browser.newContext()).newPage();
+    await signIn(chief, "chief-architect");
+    await chief.goto(`${web}/app/#/audit`);
+    await chief
       .getByText(/Harbour Health/)
       .nth(1)
       .waitFor();

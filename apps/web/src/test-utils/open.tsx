@@ -9,6 +9,8 @@ const NAMES: Record<Role, string> = {
   project_team: "Sam Rivera",
   reviewer: "Noah Williams",
   named_architect: "Alex Reid",
+  chief_architect: "Grace Lim",
+  operator: "Omar Haddad",
   rules_owner: "Mei Tanaka",
   risk_audit: "Nia Okafor",
   administrator: "Jordan Lee",
@@ -31,6 +33,10 @@ export function someone(role: Role, over: Partial<Me> = {}): Me {
     ...over,
   };
 }
+
+/** Someone with the first role's name, and all of these roles. */
+export const holding = (first: Role, ...rest: Role[]): Me =>
+  someone(first, { roles: [first, ...rest], can: allowed([first, ...rest]) });
 
 /** Sets the address before the app opens. */
 export function at(path: string): void {

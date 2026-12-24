@@ -114,11 +114,11 @@ function realApp(database: Db, env: Record<string, string> = {}) {
     form.append("files", new File([text], "design.md"));
     return as(person, "POST", "/designs", form);
   };
-  /** An administrator reads what the provider keeps, and says it suits. */
+  /** An operator reads what the provider keeps, and says it suits. */
   const confirmProvider = async () => {
-    const { body } = await as("p-jordan", "GET", "/models");
+    const { body } = await as("p-omar", "GET", "/models");
     const [provider] = body.providers as { id: string; checkedOn: string }[];
-    return as("p-jordan", "POST", `/models/providers/${provider?.id ?? ""}/confirm`, {
+    return as("p-omar", "POST", `/models/providers/${provider?.id ?? ""}/confirm`, {
       checkedOn: provider?.checkedOn,
       agrees: true,
     });
@@ -437,7 +437,7 @@ describe("the demo's test login is left on in a real install", () => {
 
 // The agreement itself is a contract, which code can't check. This is the step before it's relied on.
 describe("a design leaks through the AI model", () => {
-  it("isn't sent until an administrator confirms what the provider keeps", async () => {
+  it("isn't sent until an operator confirms what the provider keeps", async () => {
     const first = await app.submit("p-tom");
     expect(first.status).toBe(201);
     expect(first.body.review).toBeNull();
@@ -451,12 +451,12 @@ describe("a design leaks through the AI model", () => {
       app.as(person, "POST", "/models/providers/anthropic/confirm", { checkedOn, agrees: true });
     expect((await confirm("p-alex", "2026-12-23")).status).toBe(403);
     // What they read has since changed, so they read it again.
-    expect((await confirm("p-jordan", "2020-01-01")).status).toBe(409);
+    expect((await confirm("p-omar", "2020-01-01")).status).toBe(409);
     const { body } = await app.confirmProvider();
     expect(body.providers).toMatchObject([
-      { id: "anthropic", needed: false, confirmed: { by: "Jordan Lee" } },
+      { id: "anthropic", needed: false, confirmed: { by: "Omar Haddad" } },
     ]);
-    expect(await audited("models.provider.confirm")).toMatchObject([{ actor_id: "p-jordan" }]);
+    expect(await audited("models.provider.confirm")).toMatchObject([{ actor_id: "p-omar" }]);
     expect((await app.submit("p-tom")).body.review).not.toBeNull();
   });
 });

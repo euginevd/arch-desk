@@ -181,7 +181,7 @@ How that works:
 
 **In the web app,** once for the whole organisation, from a GitHub repo or from uploaded files. It's built:
 
-1. An administrator presses Connect GitHub, on Overview the first time and under Connections after that.
+1. An admin presses Connect GitHub, on Overview the first time and under Connections after that.
 2. On GitHub, they give arch-desk read-only access to the one repo with the standards. Nobody types its name: arch-desk asks GitHub which one it was. On GitHub that's an app that can only read files, and a private repo works the same way. A public repo needs it too. The app's key is a secret ([Security 1](security.md#1-assets)).
 3. arch-desk reads the repo and checks every rule file. After that, Sync now reads it again.
    Or they upload files, folders or zips, which load the same way. There's nothing to sync, so a change is another upload.

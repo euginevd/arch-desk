@@ -6,7 +6,7 @@ People can sign in to arch-desk with their work login, beside passkeys. It's bui
 
 ## Before you start
 
-- **Set up the workspace.** Someone runs the enrol command on the server, and adds a passkey as the first administrator. Keep that passkey: it's the way in when Entra isn't working.
+- **Set up the workspace.** Someone runs the enrol command on the server, and adds a passkey as the first admin. Keep that passkey: it's the way in when Entra isn't working.
 - **Turn the demo off.** The server won't start with `DEMO` and single sign-on both on.
 - **Know the web app's address.** It has to start with `https://`, or be `http://localhost` on your own machine. arch-desk uses the first address in `WEB_ORIGINS`.
 
@@ -23,7 +23,7 @@ In the [Microsoft Entra admin center](https://entra.microsoft.com), as at least 
 
    With Docker on your own machine, it's `http://localhost:5173/api/work/sso/callback`. Leave both implicit grant boxes empty.
 3. **Add a secret or a certificate**, under Certificates & secrets. A certificate is safer. For a secret, copy its **Value**, not its ID.
-4. **Add the six app roles**, under App roles. The allowed member type is **Users/Groups**. The value has to match exactly:
+4. **Add the app roles**, under App roles. The allowed member type is **Users/Groups**. The value has to match exactly:
 
    | Display name | Value |
    | --- | --- |
@@ -32,7 +32,11 @@ In the [Microsoft Entra admin center](https://entra.microsoft.com), as at least 
    | Reviewer | `named_architect` |
    | Rules owner | `rules_owner` |
    | Risk and audit | `risk_audit` |
-   | Administrator | `administrator` |
+   | Architect | `chief_architect` |
+   | Admin | `administrator` |
+   | Operator | `operator` |
+
+   `administrator` used to cover Governance and AI operations too. Someone who should keep those needs `chief_architect` and `operator` as well, or they lose them the next time they sign in.
 
 5. **Add the optional claims**, under Token configuration. The token type is **ID**:
 
@@ -68,9 +72,9 @@ The server won't start with only some of them. It never logs the secret or the k
 - **Roles come from Entra.** Someone with a work login gets exactly the roles in their token. A change counts from their next sign-in, and a session lasts 8 hours at most. To cut someone off now, take their role away in Entra, then remove them in Settings.
 - **No role, no access.** They're told to ask for one, and nobody is added.
 - **People shows it.** Each person's line says when their roles come from their work login. Those roles can't be changed there.
-- **Project teams are set in arch-desk.** Someone new with the project team role starts on no team, and sees no designs. An administrator adds them to one.
+- **Project teams are set in arch-desk.** Someone new with the project team role starts on no team, and sees no designs. An admin adds them to one.
 - **One way in each.** Someone with a work login has no passkey, because a passkey would keep working after their account is turned off.
-- **One administrator always keeps a passkey.** arch-desk refuses to move or remove the last one.
+- **One admin always keeps a passkey.** arch-desk refuses to move or remove the last one.
 - **Signing asks again.** It needs a sign-in from the last 10 minutes. Entra asks for it in a new window, and arch-desk checks the time in the new token. Without `auth_time`, nobody with a work login can sign.
 
 ### Someone who's already in arch-desk
@@ -79,7 +83,7 @@ arch-desk matches people by their tenant and object ID, never by email. An email
 
 To move someone from a passkey:
 
-1. They open **Manage passkeys**, then **Move to your work login**. Or an administrator sends them a one-time link from People.
+1. They open **Manage passkeys**, then **Move to your work login**. Or an admin sends them a one-time link from People.
 2. They sign in with their work login from that link.
 
 They keep their history and project teams, and their roles then come from Entra. To move them back, remove them in People and add them again with the same email.

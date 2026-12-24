@@ -20,7 +20,7 @@ import { workCaller } from "./testing-work.ts";
 vi.mock("@arch-desk/architecture", async (real) => ({ ...(await real<object>()), SCORES: [] }));
 
 const ORG = "health-assist";
-const ADMIN = "p-jordan";
+const ADMIN = "p-omar";
 const HAIKU = "claude-haiku-5-5";
 const SONNET = "claude-sonnet-5-6";
 const WHOLE = "# Rooms\n\n## Summary\nA.\n\n## Diagram\nB.\n\n## Data\nC.\n\n## Systems\nD.\n";
@@ -116,7 +116,7 @@ describe("the Agents page", () => {
         limits: architect("security-architect").limits,
       },
     });
-    // Only an administrator reads what an agent is told.
+    // Only an operator reads what an agent is told.
     expect((await teams(ADMIN))[0]?.agents[3]).toMatchObject({
       made: { persona: expect.stringMatching(/\S/) as string },
     });
@@ -207,7 +207,7 @@ describe("the AI model", () => {
     expect((await choose(SONNET)).status).toBe(200);
     expect((await choose("made-up")).status).toBe(404);
     expect((await choose(7)).status).toBe(400);
-    const log = (await call(ADMIN, "GET", "/audit")).body as { entries: object[] };
+    const log = (await call("p-grace", "GET", "/audit")).body as { entries: object[] };
     expect(log.entries[0]).toMatchObject({ what: `Chose ${SONNET} as the AI model` });
   });
 
@@ -257,7 +257,7 @@ describe("the AI model", () => {
 describe("the monthly budget", () => {
   it("warns at 80%, and counts only this month's spending", async () => {
     expect(await budget()).toMatchObject({ monthlyUsd: null, state: "none", message: null });
-    expect((await setBudget(100)).body).toMatchObject({ state: "ok", setBy: "Jordan Lee" });
+    expect((await setBudget(100)).body).toMatchObject({ state: "ok", setBy: "Omar Haddad" });
     await spend(79);
     expect(await budget()).toMatchObject({ state: "ok", spentUsd: 79 });
     await spend(1);

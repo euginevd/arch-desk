@@ -6,7 +6,7 @@ import { anAgent, theTeams } from "../test-utils/agents";
 import { at, openApp, someone } from "../test-utils/open";
 import { aBudget } from "../test-utils/rules-and-models";
 
-const JORDAN = someone("administrator");
+const JORDAN = someone("operator");
 const open = (path = "agents", list = theTeams(), budget = aBudget()) => {
   at(path);
   return {
@@ -82,7 +82,7 @@ describe("Agents", () => {
     expect(before).toHaveTextContent("v1.0.01 Dec 2026The first version.");
   });
 
-  it("keeps an agent's instructions from anyone but an administrator, and shows its last run", async () => {
+  it("keeps an agent's instructions from anyone but an operator, and shows its last run", async () => {
     const [team, ...rest] = theTeams();
     const chief = anAgent("chief-architect", "Chief reviewer", null);
     const agents = [
@@ -97,7 +97,7 @@ describe("Agents", () => {
     ];
     open("agents/chief-architect", team ? [{ ...team, agents }, ...rest] : []);
     const panel = await aside("Chief reviewer");
-    expect(panel).toHaveTextContent("Only an administrator can read these.");
+    expect(panel).toHaveTextContent("Only an operator can read these.");
     expect(panel).toHaveTextContent("Answered byBuilt-in rule checksReviewD-0006 version 2");
     expect(panel).toHaveTextContent("EvaluationNone for what answered");
   });

@@ -84,12 +84,22 @@ const PEOPLE: Person[] = [
     },
   },
   {
-    name: "administrator",
+    name: "chief architect",
+    account: "chief-architect",
+    pages: ["governance", "standards", "decisions", "audit"],
+  },
+  {
+    name: "admin",
     door: { page: "overview", button: /^Continue as Jordan/ },
     pages: [
-      ...["overview", "agents", "standards", "standards/connection", "security", "audit"],
-      ...SETTINGS.map((each) => `settings/${each}`),
+      ...["overview", "standards/connection"],
+      ...SETTINGS.filter((each) => each !== "model").map((each) => `settings/${each}`),
     ],
+  },
+  {
+    name: "operator",
+    account: "operator",
+    pages: ["overview", "agents", "security", "settings/model"],
   },
   { name: "rules owner", account: "rules-owner", pages: ["standards", "standards/connection"] },
   {

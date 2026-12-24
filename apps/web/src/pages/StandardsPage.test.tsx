@@ -9,7 +9,7 @@ import {
   type RulesApi,
   type Standards,
 } from "../api";
-import { at, openApp, someone } from "../test-utils/open";
+import { at, holding, openApp, someone } from "../test-utils/open";
 import { aCoverage, aRule, aVersion, openedRule } from "../test-utils/rules-and-models";
 
 const row = (id: string, coverage: Partial<Coverage> = {}, over: Partial<Rule> = {}) => ({
@@ -229,7 +229,7 @@ describe("Standards", () => {
           ],
         }),
       );
-    open({ ...load(), rule }, someone("administrator"), "standards/STD-951");
+    open({ ...load(), rule }, someone("chief_architect"), "standards/STD-951");
     const panel = await screen.findByRole("dialog", { name: "Standard" });
     expect(panel).toHaveTextContent("2 of 2: 1 compliant, 1 non-compliant");
     expect(panel).toHaveTextContent("1 non-conformance finding in 1 design, 0 this month");
@@ -379,7 +379,7 @@ describe("exceptions to a rule", () => {
         ...load({ rules: [{ ...row("STD-950"), exceptions: list }] }),
         rule: () => Promise.resolve(openedRule("STD-950", { exceptions: list })),
       },
-      someone("administrator"),
+      someone("chief_architect"),
     );
     const cell = (await screen.findByRole("link", { name: "Policy search" })).closest("td");
     expect(cell).toHaveTextContent("Until 4 Jan 2027");
@@ -405,7 +405,7 @@ describe("with nothing in use", () => {
     const none = { inUse: null, rules: [], lastSyncedAt: null, lastTriedAt: null };
     const { unmount } = open(load({ ...none, repo: null, branch: null }));
     expect(await screen.findByRole("region", { name: "No rules yet." })).toHaveTextContent(
-      "once an administrator connects them",
+      "once an admin connects them",
     );
     expect(screen.queryByRole("region", { name: "Standards source" })).toBeNull();
     unmount();
@@ -416,9 +416,9 @@ describe("with nothing in use", () => {
     expect(screen.getByText("Not synced yet")).toBeVisible();
   });
 
-  it("gives an administrator the button for the next step, and nobody else", async () => {
+  it("gives an admin the button for the next step, and nobody else", async () => {
     const none = { inUse: null, rules: [], lastSyncedAt: null, lastTriedAt: null };
-    const jordan = someone("administrator");
+    const jordan = holding("administrator", "chief_architect");
     const first = open(load({ ...none, repo: null, branch: null }), jordan);
     expect(await screen.findByRole("link", { name: "Connect your standards" })).toHaveAttribute(
       "href",

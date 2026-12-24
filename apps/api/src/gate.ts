@@ -93,7 +93,7 @@ export function inputGate(db: Db) {
     if (!marking) return null;
     const highest = (await limits(orgId, tx))[await routeInUse()];
     return above(marking, highest)
-      ? `It's marked ${MARKING_WORDS[marking]}, and only documents up to ${MARKING_WORDS[highest]} can go to the AI here. Ask an administrator if that's wrong for this one.`
+      ? `It's marked ${MARKING_WORDS[marking]}, and only documents up to ${MARKING_WORDS[highest]} can go to the AI here. Ask an operator if that's wrong for this one.`
       : null;
   }
 
@@ -183,17 +183,17 @@ const LimitSchema = z.strictObject({ route: z.enum(ROUTES), highest: z.enum(MARK
 
 export function gateRoutes(on: On, db: Db) {
   const store = inputGate(db);
-  on("GET", "/gate", "workspace.manage", async (c) =>
+  on("GET", "/gate", "guardrails.manage", async (c) =>
     c.json(await store.view(c.get("worker").orgId)),
   );
   const markings = async (orgId: string) => ({
     inUse: await routeInUse(),
     limits: await store.limits(orgId),
   });
-  on("GET", "/settings/markings", "workspace.manage", async (c) =>
+  on("GET", "/settings/markings", "guardrails.manage", async (c) =>
     c.json(await markings(c.get("worker").orgId)),
   );
-  on("PUT", "/settings/markings", "workspace.manage", async (c) => {
+  on("PUT", "/settings/markings", "guardrails.manage", async (c) => {
     const { route, highest } = check(LimitSchema, await json(c));
     await store.setLimit(c.get("worker"), route, highest);
     return c.json(await markings(c.get("worker").orgId));

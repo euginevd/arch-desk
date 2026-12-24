@@ -14,7 +14,7 @@ const safe: Security = {
 };
 const open = (over: Partial<Security> = {}) => {
   at("security");
-  openApp(someone("administrator"), {
+  openApp(someone("operator"), {
     settings: { security: () => Promise.resolve({ ...safe, ...over }) },
   });
 };

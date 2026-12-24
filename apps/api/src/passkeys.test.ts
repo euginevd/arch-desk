@@ -177,7 +177,7 @@ describe("passkey sign-in", () => {
 describe("the enrol command", () => {
   const email = "sam@example.org";
 
-  it("sets up a new workspace with its first administrator, then makes a new link for them", async () => {
+  it("sets up a new workspace with its first admin, who runs all of it, then makes a new link for them", async () => {
     const db = pglite();
     await migrate(db);
     expect(await enrol(db, { email, name: "Sam Lee" })).toMatchObject({
@@ -188,12 +188,12 @@ describe("the enrol command", () => {
     const { rows } = await db.query<{ id: string }>("SELECT id FROM people");
     expect(await findWorker(db, rows[0]?.id ?? "")).toMatchObject({
       orgName: "Example",
-      roles: ["administrator"],
+      roles: ["administrator", "chief_architect", "operator"],
     });
     expect(await enrol(db, { email })).toMatchObject({ name: "Sam Lee" });
-    // From then on people are added in Settings.
+    // From then on people are added in People and roles.
     expect(await enrol(db, { email: "new@example.org", name: "New" })).toMatchObject({
-      problem: expect.stringContaining("in Settings") as string,
+      problem: expect.stringContaining("in People and roles") as string,
     });
   });
 });

@@ -6,9 +6,12 @@ export const ROLES = [
   "project_team",
   "reviewer",
   "named_architect",
+  "chief_architect",
+  "administrator",
+  "operator",
+  // Not offered any more (PeopleSection.tsx). Whoever has one keeps it.
   "rules_owner",
   "risk_audit",
-  "administrator",
 ] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -40,29 +43,39 @@ export const CAN = {
   "decisions.recommend": ["reviewer", "named_architect"],
   "decisions.edit": ["named_architect"],
   "decisions.decide": ["named_architect"],
-  // An administrator and risk and audit read only what's signed.
-  "decisions.read": ["reviewer", "named_architect", "risk_audit", "administrator"],
-  "conditions.read": ["reviewer", "named_architect", "risk_audit", "administrator"],
+  // The chief architect and risk and audit read only what's signed.
+  "decisions.read": ["reviewer", "named_architect", "risk_audit", "chief_architect"],
+  "conditions.read": ["reviewer", "named_architect", "risk_audit", "chief_architect"],
   // The team that built it shows a condition is met. A named architect confirms it, so no one does both.
   "conditions.evidence": ["project_team"],
   "conditions.close": ["named_architect"],
-  "exceptions.read": ["reviewer", "named_architect", "risk_audit", "administrator"],
+  "exceptions.read": ["reviewer", "named_architect", "risk_audit", "chief_architect"],
   "exceptions.ask-fix": ["named_architect"],
   "exceptions.close": ["named_architect"],
-  "rules.read": ["project_team", "reviewer", "named_architect", "rules_owner", "administrator"],
-  "rules.versions": ["rules_owner", "administrator"],
+  "rules.read": [
+    ...(["project_team", "reviewer", "named_architect", "rules_owner"] as const),
+    ...(["chief_architect", "administrator", "operator"] as const),
+  ],
+  "rules.versions": ["rules_owner", "chief_architect", "administrator"],
   "rules.sync": ["rules_owner", "administrator"],
-  "rules.publish": ["rules_owner", "administrator"],
+  // An admin can publish only the first version, to finish setup (rules-routes.ts).
+  "rules.publish": ["rules_owner", "chief_architect"],
+  // Where the rules come from, and what else arch-desk is hooked up to.
+  "connections.read": ["rules_owner", "administrator"],
   "rules.connect": ["administrator"],
-  "agents.read": ["reviewer", "named_architect", "administrator"],
+  "agents.read": ["reviewer", "named_architect", "operator"],
   // The words each agent is given. They'd help someone word a design to get past it.
-  "agents.instructions": ["administrator"],
-  "models.read": ["administrator"],
-  "models.choose": ["administrator"],
-  "models.test": ["administrator"],
-  "models.budget": ["administrator"],
-  "alerts.handle": ["administrator"],
-  "audit.read": ["risk_audit", "administrator"],
+  "agents.instructions": ["operator"],
+  "models.read": ["operator"],
+  "models.choose": ["operator"],
+  "models.test": ["operator"],
+  "models.budget": ["operator"],
+  // How arch-desk is running: its health, its alerts and what it cost lately.
+  "overview.read": ["administrator", "operator"],
+  "alerts.handle": ["administrator", "operator"],
+  // The Security page, the first gate, and how sensitive a document may be.
+  "guardrails.manage": ["operator"],
+  "audit.read": ["risk_audit", "chief_architect"],
   // Go-live testing. Its routes answer only while Assurance Team is on.
   "testing.read": ["project_team", "named_architect"],
   "testing.connect": ["project_team", "named_architect"],
@@ -77,7 +90,7 @@ export const CAN = {
   "workspace.manage": ["administrator"],
   "teams.manage": ["administrator"],
   "people.manage": ["administrator"],
-  "models.manage": ["administrator"],
+  "models.manage": ["operator"],
   // What everyone can do, whatever their role. The assistant reads only what their roles let them.
   "desk.ask": ROLES,
   "own.workspace": ROLES,
@@ -114,9 +127,17 @@ export const ROLE_WORDS: Record<Role, { name: string; does: string }> = {
   named_architect: { name: "Reviewer", does: "Reviews, sends back and signs" },
   rules_owner: { name: "Rules owner", does: "Changes the rules, then checks and publishes them" },
   risk_audit: { name: "Risk and audit", does: "Reads signed records and the audit log" },
+  chief_architect: {
+    name: "Architect",
+    does: "Owns governance: publishes the rules, and oversees decisions, exceptions and the audit log",
+  },
   administrator: {
-    name: "Administrator",
-    does: "Runs the platform, the AI and the rules. Reads signed decisions, and can't open designs",
+    name: "Admin",
+    does: "Runs the platform: connections, sign-in and people. Can't open designs",
+  },
+  operator: {
+    name: "Operator",
+    does: "Runs the AI: models, costs, evaluations and guardrails. Can't open designs",
   },
 };
 
@@ -135,6 +156,6 @@ export interface Worker {
   workLogin: boolean;
   /** The fingerprint of the organisation's logo, or null when it has none. */
   logo: string | null;
-  /** An administrator has said what the company is called. */
+  /** An admin has said what the company is called. */
   named: boolean;
 }

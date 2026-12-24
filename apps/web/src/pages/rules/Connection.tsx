@@ -108,7 +108,7 @@ export function RulesConnection({ api, me }: PageProps) {
                 ? `has ${count(waiting.problems.length, "problem")}`
                 : can("rules.publish")
                   ? "is ready to check"
-                  : "is waiting for a rules owner"}
+                  : "is waiting for an architect"}
             </b>
             <small>
               {inUse === null
@@ -116,13 +116,13 @@ export function RulesConnection({ api, me }: PageProps) {
                 : `Reviews keep using version ${String(inUse)} until then.`}
             </small>
           </span>
-          <ButtonLink href={href("standards")}>Open Rules</ButtonLink>
+          {can("rules.publish") && <ButtonLink href={href("standards")}>Open Rules</ButtonLink>}
         </section>
       )}
       <Panel title="Sources">
         {can("rules.connect")
           ? form
-          : (panel ?? <p className="muted">An administrator connects your standards here.</p>)}
+          : (panel ?? <p className="muted">An admin connects your standards here.</p>)}
       </Panel>
       <div className="connect-later">
         {LATER.map(({ title, names }) => (

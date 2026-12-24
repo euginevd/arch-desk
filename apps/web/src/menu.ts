@@ -120,7 +120,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     shows: can("decisions.read"),
     Page: DecisionsPage,
   },
-  // Each add-on team brings its own item while an administrator has it switched on.
+  // Each add-on team brings its own item while an admin has it switched on.
   {
     id: "go-live",
     label: "Go-live",
@@ -146,7 +146,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     portals: ["admin"],
     bar: ["admin"],
     icon: LayoutDashboard,
-    shows: opens("admin", "workspace.manage"),
+    shows: opens("admin", "overview.read"),
     Page: OverviewPage,
   },
   {
@@ -173,7 +173,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     portals: ["requester", "architect", "admin"],
     bar: ["admin"],
     icon: BookOpen,
-    shows: can("rules.versions"),
+    shows: can("rules.publish"),
     Page: StandardsPage,
   },
   {
@@ -182,7 +182,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     portals: ["admin"],
     bar: [],
     icon: Plug,
-    shows: opens("admin", "rules.versions"),
+    shows: opens("admin", "connections.read"),
     Page: ConnectionsPage,
   },
   {
@@ -191,7 +191,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     portals: ["admin"],
     bar: ["admin"],
     icon: ShieldCheck,
-    shows: opens("admin", "workspace.manage"),
+    shows: opens("admin", "guardrails.manage"),
     Page: SecurityPage,
   },
   {

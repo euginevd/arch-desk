@@ -57,7 +57,7 @@ export function preparer(deps: {
         throw new Refused("The repository was disconnected after the review was queued.");
       }
       const github = await deps.github(review.orgId);
-      if (!github) throw new Refused("GitHub isn't connected yet. An administrator connects it.");
+      if (!github) throw new Refused("GitHub isn't connected yet. An admin connects it.");
       try {
         repo = await github.scope(
           sources.repo.fullName,

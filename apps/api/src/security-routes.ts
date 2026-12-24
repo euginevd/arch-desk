@@ -59,7 +59,7 @@ export function securityRoutes(
   { db, provider, terms, writing }: SecurityDeps,
 ) {
   const kept = retention(db);
-  on("GET", "/security", "workspace.manage", async (c) => {
+  on("GET", "/security", "guardrails.manage", async (c) => {
     const { orgId } = c.get("worker");
     const failedIn = (days: number) =>
       countFailedSignIns(db, orgId, new Date(Date.now() - days * DAY_MS));

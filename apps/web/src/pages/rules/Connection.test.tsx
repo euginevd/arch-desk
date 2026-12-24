@@ -65,8 +65,8 @@ function open(start: Partial<RulesSetUp>, me = JORDAN, fakes: Partial<RulesApi> 
   return { user: userEvent.setup(), rules, ...openApp(me, { rules }) };
 }
 
-describe("an administrator", () => {
-  it("connects a repo for the first time and syncs it, and can publish what loads", async () => {
+describe("an admin", () => {
+  it("connects a repo for the first time and syncs it, and leaves publishing to an architect", async () => {
     const { user, rules } = open({});
     await user.click(await screen.findByRole("button", { name: /^GitHub/ }));
     // Nobody types a repo. GitHub says which one they picked, and what its main branch is.
@@ -78,13 +78,12 @@ describe("an administrator", () => {
     expect(card).toHaveTextContent("Read only, through your GitHub App");
     await user.click(within(card).getByRole("button", { name: "Sync now" }));
     expect(await screen.findByText("Loaded version 1.")).toBeVisible();
-    // It's checked and published in Rules, not here.
+    // An architect checks and publishes it in Rules, and an admin can't open that.
     const fresh = screen.getByRole("region", { name: "A new version" });
-    expect(fresh).toHaveTextContent("Version 1 is ready to checkNo review can start until");
-    expect(within(fresh).getByRole("link", { name: "Open Rules" })).toHaveAttribute(
-      "href",
-      "#/standards",
+    expect(fresh).toHaveTextContent(
+      "Version 1 is waiting for an architectNo review can start until",
     );
+    expect(within(fresh).queryByRole("link")).toBeNull();
   });
 
   it("goes to GitHub to make the app, then to pick the repo, then connects", async () => {
@@ -303,7 +302,7 @@ describe("an administrator", () => {
 describe("a rules owner", () => {
   it("waits for an administrator to connect the repo", async () => {
     open({}, MEI);
-    expect(await screen.findByText(/An administrator connects your standards/)).toBeVisible();
+    expect(await screen.findByText(/An admin connects your standards/)).toBeVisible();
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 

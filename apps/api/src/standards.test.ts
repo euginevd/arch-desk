@@ -247,7 +247,8 @@ describe("a rules repo connected from nothing", () => {
       removed: [{ id: "STD-951" }],
     });
     expect(await send()).toBe(1);
-    // A project team can't publish. A rules owner and an administrator can.
+    // A project team can't publish, and an admin only the first one, in setup. A rules owner can.
+    expect((await call("p-jordan", "POST", "/rules/versions/2/publish")).status).toBe(403);
     expect((await call("p-tom", "POST", "/rules/versions/2/publish")).status).toBe(403);
     expect((await call("p-mei", "POST", "/rules/versions/2/publish")).status).toBe(200);
     expect(await send()).toBe(2);
@@ -306,7 +307,7 @@ describe("one rule", () => {
     ]);
   });
 
-  it("shows an administrator the records its findings are on, but no unsigned one", async () => {
+  it("shows a chief architect the records its findings are on, but no unsigned one", async () => {
     await connected();
     const { review } = await reviewed("claims", "p-tom");
     const found = async (person: string) =>
@@ -318,7 +319,7 @@ describe("one rule", () => {
         design: { name: "A design of claims", version: 1 },
       },
     ]);
-    expect(await found("p-jordan")).toEqual([]);
+    expect(await found("p-grace")).toEqual([]);
     expect(await found("p-tom")).toBeNull();
     expect(review).toBeTruthy();
   });

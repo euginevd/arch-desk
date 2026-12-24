@@ -44,7 +44,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - People sign in with a passkey (`apps/api/src/passkeys.ts`). Signing off needs a sign-in from the last 10 minutes, or the API answers 403 with `sign-in-again`.
 - Nobody can sign a design they submitted, or a go-live decision for one, or for a system they made a fix in (`apps/api/src/go-live-sign.ts`). Whoever loads a saved review counts as its submitter (`apps/api/src/saved-reviews.ts`).
 - The demo lets anyone pick a role, so the server won't start with it on a database that holds a real organisation (`apps/api/src/demo.ts`).
-- **Open:** a demo visitor can act as the administrator. Run a public demo with no model key, or with a small budget.
+- **Open:** a demo visitor can act as the admin. Run a public demo with no model key, or with a small budget.
 
 ### A design steers the architects
 
@@ -65,14 +65,14 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### The reviewer reads or changes more code than it should
 
-- The desk reads code through a GitHub App that belongs to the organisation's own account. An administrator makes it from the app. What GitHub sends back is taken only from the person who asked, within an hour. Each review takes a short-lived token scoped to that repository with `contents: read` and `metadata: read` only, at one pinned commit (`apps/api/src/github.ts`).
+- The desk reads code through a GitHub App that belongs to the organisation's own account. An admin makes it from the app. What GitHub sends back is taken only from the person who asked, within an hour. Each review takes a short-lived token scoped to that repository with `contents: read` and `metadata: read` only, at one pinned commit (`apps/api/src/github.ts`).
 - Uploaded standards are never written to disk, and a zip opens no more than its limits allow, whatever size it says it is (`apps/api/src/rules-upload.ts`).
 - No personal access tokens. Repository names, refs and file paths are checked before they go into a URL, so none can climb out of the repository.
 - The remediation analyst only proposes a change. A reviewer approves it and the project team makes it. The analyst never opens a pull request or changes a repository.
 
 ### A design leaks through the model's provider
 
-- Settings, AI model says what the provider keeps, with the day that was checked and links to its own pages. Outside a demo, nothing is sent until an administrator confirms it. If the facts change, they're asked again (`packages/engine/src/providers.ts`, `apps/api/src/provider-terms.ts`).
+- Settings, AI model says what the provider keeps, with the day that was checked and links to its own pages. Outside a demo, nothing is sent until an operator confirms it. If the facts change, they're asked again (`packages/engine/src/providers.ts`, `apps/api/src/provider-terms.ts`).
 - **Needs a person:** the agreement itself. Code can't see what the organisation has agreed with its provider.
 
 ### Someone reads the designs from the disk, a backup or the network
@@ -84,14 +84,14 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### A design is kept for longer than it should be
 
-- An administrator can set how many days designs are kept. A daily job deletes the text and the files after that, and logs each one. It never touches a design that's being reviewed, and the database refuses to as well (`apps/api/src/retention.ts`, `apps/api/migrations/034_limits_and_deletion.sql`).
+- An admin can set how many days designs are kept. A daily job deletes the text and the files after that, and logs each one. It never touches a design that's being reviewed, and the database refuses to as well (`apps/api/src/retention.ts`, `apps/api/migrations/034_limits_and_deletion.sql`).
 - The record, the findings and the design's SHA-256 stay. With no limit set, everything is kept.
 - **Open:** a signed evidence pack never changes, so it still holds the design. Short quotes in findings and older backups do too. The page says so.
 
 ### A draft sends something private to the model
 
 - One gate checks everything typed or uploaded before a model can read it (`packages/checks/src/gate.ts`, `apps/api/src/gate.ts`). It looks for passwords, keys and personal details. Taking one out also drops the file it came in. A false alarm is logged under the person's name, without the words.
-- A document marked higher than the administrator allows is turned away before anything is saved (`packages/checks/src/markings.ts`).
+- A document marked higher than the operator allows is turned away before anything is saved (`packages/checks/src/markings.ts`).
 - **Open:** it finds common shapes, so something unusual can get past. A document with no marking goes through.
 
 ### An upload carries words for the AI, or something that runs
@@ -122,7 +122,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 ### The record is changed after the fact
 
 - The audit log is append only: database triggers refuse update, delete and truncate (`apps/api/migrations/001_initial.sql`).
-- One thing lifts that: resetting a demo (`apps/api/src/demo-reset.ts`). The route is only there with `DEMO` on, takes an administrator, and refuses when a real organisation is in the database. Anyone can sign in to a demo as its administrator, so anyone who can reach one can reset it.
+- One thing lifts that: resetting a demo (`apps/api/src/demo-reset.ts`). The route is only there with `DEMO` on, takes an admin, and refuses when a real organisation is in the database. Anyone can sign in to a demo as its administrator, so anyone who can reach one can reset it.
 - Every switch, approval, triage call and sign-off goes in the audit log with who and when, in the same transaction as the change.
 - A signed review is read only: the API refuses changes and a trigger refuses updates. The evidence pack is kept byte for byte, with its SHA-256 and the trace's SHA-256 in the audit log (`apps/api/migrations/011_sign_off.sql`).
 - Each review records its method version and each step its agent's version. Changing an agent without a new version fails a test (`packages/engine/src/agents/agents.test.ts`).

@@ -80,7 +80,7 @@ const REFUSED: Record<string, string> = {
   "email-taken": "someone here already has its email",
   "already-linked": "it belongs to someone else here",
   "link-used": "the one-time link was used up",
-  "last-administrator": "it would leave no administrator with a passkey",
+  "last-administrator": "it would leave no admin with a passkey",
   "someone-else": "a different person came back",
   "not-recent": "nothing showed they had just signed in",
   "provider-down": "the sign-in service didn't answer",
@@ -180,6 +180,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "demo.load-aml": () => "Added the AML design, with its second version",
   "demo.load-threats": () => "Added the first threat model",
   "demo.load-plan": () => "Added the list of systems and its plans",
+  "demo.five-roles": () => "Gave each of the five roles its own person",
   "demo.architecture-only": () => "Started with only Architecture switched on",
   "demo.load-go-live": () => "Added the go-live reviews",
 

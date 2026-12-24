@@ -55,7 +55,9 @@ describe("demo sign-in", () => {
       ["Lead architect", "Alex Reid"],
       ["Rules owner", "Mei Tanaka"],
       ["Risk and audit", "Nia Okafor"],
-      ["Platform administrator", "Jordan Lee"],
+      ["Chief architect", "Grace Lim"],
+      ["Platform admin", "Jordan Lee"],
+      ["AI and security engineer", "Omar Haddad"],
     ]);
   });
 

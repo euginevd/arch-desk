@@ -35,6 +35,8 @@ export const DEMO_PEOPLE = [
   { id: "p-jordan", name: "Jordan Lee", email: "jordan@financialgroup.example" },
   { id: "p-noah", name: "Noah Williams", email: "noah@financialgroup.example" },
   { id: "p-alex", name: "Alex Reid", email: "alex@financialgroup.example" },
+  { id: "p-grace", name: "Grace Lim", email: "grace@financialgroup.example" },
+  { id: "p-omar", name: "Omar Haddad", email: "omar@financialgroup.example" },
 ] as const;
 
 /** Older demos had other names for them. The second one needs the address the first gives up. */
@@ -50,7 +52,9 @@ const DEMO_ROLES = [
   { personId: "p-priya", role: "named_architect" },
   { personId: "p-mei", role: "rules_owner" },
   { personId: "p-sam", role: "risk_audit" },
+  { personId: "p-grace", role: "chief_architect" },
   { personId: "p-jordan", role: "administrator" },
+  { personId: "p-omar", role: "operator" },
 ] as const;
 
 const DEMO_SYSTEMS = [
@@ -63,11 +67,11 @@ const DEMO_SYSTEMS = [
   },
 ] as const;
 
-/** Who a new install starts with: one person for each portal. */
-const FIRST_PEOPLE = ["p-tom", "p-alex", "p-jordan"];
+/** Who a new install starts with: one person for each role on offer. */
+const FIRST_PEOPLE = ["p-tom", "p-alex", "p-grace", "p-jordan", "p-omar"];
 
 /**
- * A new install's organisation, its three people and their team. No designs, reviews or rules: all
+ * A new install's organisation, its five people and their team. No designs, reviews or rules: all
  * of those come from people using the app. An organisation that's already there is left alone.
  */
 export async function startEmpty(db: Db, company: string = DEMO_ORG.name): Promise<boolean> {
@@ -105,6 +109,41 @@ export async function startEmpty(db: Db, company: string = DEMO_ORG.name): Promi
     await tx.query(
       "INSERT INTO project_team_members (team_id, person_id) VALUES ('claims', 'p-tom')",
     );
+    return true;
+  });
+}
+
+/**
+ * A demo that started before there were five roles gets its architect and its operator, once, and
+ * its admin is only that. What anyone changes after that stays.
+ */
+export async function giveFiveRoles(db: Db): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx.query("SELECT 1 FROM organisations WHERE id = $1 FOR UPDATE", [DEMO_ORG.id]);
+    let gave = false;
+    for (const id of ["p-grace", "p-omar"]) {
+      const person = DEMO_PEOPLE.find((each) => each.id === id);
+      const added = await tx.query(
+        "INSERT INTO people (id, name, email) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id",
+        [id, person?.name, person?.email],
+      );
+      if (!added.rows.length) continue;
+      gave = true;
+      await tx.query("INSERT INTO person_roles (person_id, org_id, role) VALUES ($1, $2, $3)", [
+        ...[id, DEMO_ORG.id],
+        DEMO_ROLES.find((each) => each.personId === id)?.role,
+      ]);
+    }
+    // Someone removed since still has their row in people, so this happens only once.
+    if (!gave) return false;
+    await tx.query(
+      `DELETE FROM person_roles WHERE org_id = $1 AND person_id = 'p-jordan'
+          AND role IN ('chief_architect', 'operator')`,
+      [DEMO_ORG.id],
+    );
+    await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.five-roles')", [
+      DEMO_ORG.id,
+    ]);
     return true;
   });
 }

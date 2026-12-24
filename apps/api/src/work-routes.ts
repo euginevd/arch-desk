@@ -293,7 +293,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
       const worker = c.get("worker") as Worker | undefined;
       const installUrl = worker && (await deps.rules.github(worker.orgId))?.installUrl;
       const message =
-        "arch-desk can't open that repo. Check its name, or ask an administrator to connect it.";
+        "arch-desk can't open that repo. Check its name, or ask an admin to connect it.";
       return c.json({ error: message, installUrl }, 409);
     }
     if (error instanceof NoSuchRef) return c.json({ error: "That repo has no such branch." }, 409);
@@ -331,7 +331,7 @@ const me = (
   workLogin,
   /** Anyone can sign in as anyone here, so every page says it's a demo. */
   demo: config.LOCAL_SIGN_IN,
-  /** An administrator can take this demo back to its first day. */
+  /** An admin can take this demo back to its first day. */
   resets: config.DEMO,
   /** The release this server runs. */
   version: VERSION,
