@@ -64,6 +64,7 @@ export async function filesIn(
   folder: string,
   kind: string,
   problems: string[],
+  skip?: RegExp,
 ): Promise<string[]> {
   const entries = await reader.list(folder);
   if (entries === "missing") return [];
@@ -74,7 +75,7 @@ export async function filesIn(
   const paths: string[] = [];
   for (const entry of [...entries].sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const path = `${folder}/${entry.name}`;
-    if (NOT_RULES.has(entry.name)) continue;
+    if (NOT_RULES.has(entry.name) || skip?.test(entry.name)) continue;
     if (entry.type === "folder") {
       problems.push(`${path}: This is a folder. Keep each ${kind} file directly in ${folder}/.`);
     } else if (entry.type !== "file") {

@@ -107,6 +107,14 @@ describe("the list", () => {
     expect(loaded.problems.join("\n")).toContain("already used by systems/a.md");
   });
 
+  it("skips the folder's README, which isn't a system", async () => {
+    const loaded = await loadSystemsFrom(
+      repo({ "systems/README.md": "# Systems", "systems/a.md": TIDE }),
+    );
+    expect(loaded.systems.map((each) => each.code)).toEqual(["TID"]);
+    expect(loaded.problems).toEqual([]);
+  });
+
   it("never touches the rules: a bad system doesn't show up as a bad rule", async () => {
     const reader = repo({ "systems/d.md": "nothing", "standards/std-1.md": "nothing" });
     const { problems } = await loadRulesFrom(reader);
