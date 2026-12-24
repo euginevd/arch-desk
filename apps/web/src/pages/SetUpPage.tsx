@@ -125,8 +125,8 @@ export function SetUpPage({ api, me, refresh }: SetUpPageProps) {
               title="Check them"
               says={
                 check
-                  ? "This is what we found. Nothing is checked against it until you turn it on."
-                  : "See what we found, then turn it on."
+                  ? "This is what we found. Nothing is checked against them until you turn them on."
+                  : "See what we found, then turn them on."
               }
             >
               {check && loaded && (

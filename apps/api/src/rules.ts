@@ -537,7 +537,7 @@ export async function reading<T>(source: { repo: string; branch: string }, work:
     if (error instanceof NotInstalled) {
       throw new RulesRefused(
         "no-access",
-        `arch-desk can't open ${repo}. Press Connect with GitHub, and pick that repo there.`,
+        `arch-desk can't open ${repo}. Press Connect GitHub, and pick that repo there.`,
       );
     }
     if (error instanceof NoSuchRef) {

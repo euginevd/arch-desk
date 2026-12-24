@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Db } from "./db.ts";
 import { gitHubWeb, REPO_REF } from "./github.ts";
-import { GitHubRefused } from "./github-app.ts";
+import { GITHUB_ACCOUNT, GitHubRefused } from "./github-app.ts";
 import {
   connectRules,
   reading,
@@ -23,6 +23,10 @@ import { check, decisionsSeen, json, type On, type WorkContext } from "./work.ts
 const ConnectSchema = z.strictObject({
   repo: RepoNameSchema,
   branch: z.string().trim().default("main").pipe(z.string().regex(REPO_REF, "Give a branch.")),
+});
+
+const AccountSchema = z.strictObject({
+  account: z.string().trim().regex(GITHUB_ACCOUNT, "Give the name of a GitHub account.").optional(),
 });
 
 const MadeSchema = z.strictObject({
@@ -93,19 +97,19 @@ export function rulesRoutes(
     }),
   );
 
-  // What's left to do on GitHub before the repo can be connected, and the way back from there.
+  // What's left to do on GitHub before a repo can be connected, and the way back from there.
   on(
     "POST",
     "/rules/github",
     "rules.connect",
     answer(async (c) => {
-      const body = check(ConnectSchema, await json(c));
-      if (body.repo === deps.sample || !deps.connectGitHub) return c.json({ step: "ready" });
+      const { account } = check(AccountSchema, await json(c));
       const { connectGitHub } = deps;
+      if (!connectGitHub) return c.json({ error: "Not found." }, 404);
       // Every change comes from one of the server's own addresses (app.ts), so GitHub returns there.
       const origin = c.req.header("Origin") ?? new URL(c.req.url).origin;
-      const asked = { orgId: org(c), byId: actor(c), repo: body.repo, origin };
-      return c.json(await reading(body, () => connectGitHub.next(asked)));
+      const asked = { orgId: org(c), byId: actor(c), account, origin };
+      return c.json(await reading({ repo: "GitHub", branch: "" }, () => connectGitHub.next(asked)));
     }),
   );
 

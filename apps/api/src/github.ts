@@ -45,6 +45,14 @@ export interface GitHub {
 export interface GitHubApp extends GitHub {
   /** What it's called on GitHub now, or null when it's been deleted there. */
   about(): Promise<{ slug: string } | null>;
+  /** The repos it was given on GitHub, by name. */
+  repos(): Promise<AppRepo[]>;
+}
+
+export interface AppRepo {
+  name: string;
+  /** Its main branch, whatever that's called. */
+  branch: string;
 }
 
 /** Reads a public repository's rules with no app and no token. Only the sample is read like this. */
@@ -64,6 +72,13 @@ const README_MAX = 64_000;
 /** The most of one file the mapper is given; the engine clips it further. */
 const FILE_MAX = 200_000;
 const About = z.object({ slug: z.string().regex(/^[a-z0-9-]+$/) });
+/** Someone can give the app every repo they have. This many is plenty to pick from. */
+const MOST_REPOS = 300;
+const PAGE = 100;
+const Installations = z.array(z.object({ id: z.number().int().positive() }));
+const Repositories = z.object({
+  repositories: z.array(z.object({ full_name: z.string(), default_branch: z.string() })),
+});
 const Installation = z.object({ id: z.number().int().positive() });
 const AccessToken = z.object({ token: z.string().min(1) });
 const Commit = z.object({ sha: z.string().regex(/^[0-9a-f]{40}$/) });
@@ -257,6 +272,21 @@ export function githubApp(settings: GitHubAppSettings): GitHubApp {
     return AccessToken.parse(await response.json()).token;
   }
 
+  /** A token that only sees what repos there are, not what's in them. */
+  async function listToken(installationId: number): Promise<string> {
+    const response = await call(
+      `/app/installations/${String(installationId)}/access_tokens`,
+      await appJwt(),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ permissions: { metadata: "read" } }),
+      },
+    );
+    if (!response.ok) throw fail("the list of repositories", response);
+    return AccessToken.parse(await response.json()).token;
+  }
+
   async function commitWith(token: string, fullName: string, ref: string): Promise<string> {
     if (!REPO_REF.test(ref)) throw new NoSuchRef(`Not a branch, tag or commit: ${ref}`);
     const response = await call(`${repoUrl(fullName)}/commits/${encodeURIComponent(ref)}`, token);
@@ -275,6 +305,28 @@ export function githubApp(settings: GitHubAppSettings): GitHubApp {
       if (response.status === 401 || response.status === 404) return null;
       if (!response.ok) throw fail("the app", response);
       return About.parse(await response.json());
+    },
+
+    async repos() {
+      const installed = await call("/app/installations", await appJwt());
+      if (!installed.ok) throw fail("where the app is installed", installed);
+      const found: AppRepo[] = [];
+      for (const { id } of Installations.parse(await installed.json())) {
+        const token = await listToken(id);
+        for (let page = 1; found.length < MOST_REPOS; page++) {
+          const response = await call(
+            `/installation/repositories?per_page=${String(PAGE)}&page=${String(page)}`,
+            token,
+          );
+          if (!response.ok) throw fail("the list of repositories", response);
+          const { repositories } = Repositories.parse(await response.json());
+          found.push(
+            ...repositories.map((each) => ({ name: each.full_name, branch: each.default_branch })),
+          );
+          if (repositories.length < PAGE) break;
+        }
+      }
+      return found.slice(0, MOST_REPOS).sort((a, b) => a.name.localeCompare(b.name));
     },
 
     async installation(fullName) {

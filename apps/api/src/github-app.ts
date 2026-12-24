@@ -3,9 +3,9 @@ import { jwtVerify, SignJWT } from "jose";
 import { z } from "zod";
 import type { Sealer } from "./crypto.ts";
 import type { Db } from "./db.ts";
-import { type GitHub, type GitHubApp, githubApp, gitHubWeb, NotInstalled } from "./github.ts";
+import { type AppRepo, type GitHub, type GitHubApp, githubApp, gitHubWeb } from "./github.ts";
 
-// Connect with GitHub: an administrator makes the organisation's own GitHub App from here. arch-desk
+// Connect GitHub: an administrator makes the organisation's own GitHub App from here. arch-desk
 // fills in GitHub's form, the person presses Create there, and GitHub gives this server the key for a
 // code that works once. Nobody copies a key, and the browser never sees one.
 // https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest
@@ -15,9 +15,9 @@ export type GitHubFor = (orgId: string) => Promise<GitHub | null>;
 
 /** What the person does next. */
 export type NextStep =
-  /** Nothing: arch-desk can read the repo already. */
-  | { step: "ready" }
-  /** Pick the repo, on the app's own page at GitHub. */
+  /** Say which repo, of those it was given on GitHub. `url` is where to give it others. */
+  | { step: "choose"; repos: AppRepo[]; url: string }
+  /** Install the app and pick the repo, on its own page at GitHub. */
   | { step: "install"; url: string }
   /** Make the app. The browser posts `manifest` to `url`, because GitHub takes nothing else. */
   | { step: "create"; url: string; manifest: string };
@@ -36,6 +36,8 @@ const Made = z.object({
   pem: z.string().min(1),
   owner: z.object({ login: z.string().min(1) }),
 });
+/** An account on GitHub: a person or an organisation. */
+export const GITHUB_ACCOUNT = /^[A-Za-z0-9-]{1,39}$/;
 const Account = z.object({ login: z.string(), type: z.string() });
 
 interface AppRow {
@@ -123,37 +125,41 @@ export function connectGitHub(
       signal: AbortSignal.timeout(15_000),
     });
 
+  /** The account by this name, and whether it's a person's or an organisation's. */
+  async function accountOf(name: string) {
+    const response = await call(`/users/${encodeURIComponent(name)}`);
+    if (response.status === 404) {
+      throw new GitHubRefused(`GitHub has no account called ${name}. Check the name.`);
+    }
+    if (!response.ok) throw new GitHubRefused("GitHub isn't answering for now. Try later.");
+    return Account.parse(await response.json());
+  }
+
   return {
-    /** What's left to do before arch-desk can read this repo. `origin` is where they're using it. */
+    /**
+     * What's left to do before arch-desk can read a repo. `account` is the company account that
+     * owns it. With none, it's the person's own, or the one that's connected already. `origin` is
+     * where they're using arch-desk.
+     */
     async next({
       orgId,
       byId,
-      repo,
+      account,
       origin,
-    }: Asked & { repo: string; origin: string }): Promise<NextStep> {
+    }: Asked & { account?: string | undefined; origin: string }): Promise<NextStep> {
       if (!settings.sealer) {
         throw new GitHubRefused("This server has no ENDPOINT_KEY, so it can't keep GitHub's key.");
       }
-      const [owner = ""] = repo.split("/");
       const mine = await apps.mine(orgId);
-      // One that was deleted on GitHub, or belongs to another account, can't read this repo.
-      const about =
-        mine?.owner.toLowerCase() === owner.toLowerCase() ? await mine.app.about() : null;
+      const same = !account || mine?.owner.toLowerCase() === account.toLowerCase();
+      // One that was deleted on GitHub, or belongs to another account, can't be used.
+      const about = mine && same ? await mine.app.about() : null;
       if (mine && about) {
-        try {
-          await mine.app.installation(repo);
-          return { step: "ready" };
-        } catch (error) {
-          if (!(error instanceof NotInstalled)) throw error;
-          return { step: "install", url: `${web}/apps/${about.slug}/installations/new` };
-        }
+        const url = `${web}/apps/${about.slug}/installations/new`;
+        const repos = await mine.app.repos();
+        return repos.length ? { step: "choose", repos, url } : { step: "install", url };
       }
-      const response = await call(`/users/${encodeURIComponent(owner)}`);
-      if (response.status === 404) {
-        throw new GitHubRefused(`GitHub has no account called ${owner}. Check the repo's name.`);
-      }
-      if (!response.ok) throw new GitHubRefused("GitHub isn't answering for now. Try later.");
-      const account = Account.parse(await response.json());
+      const owner = account ? await accountOf(account) : null;
       const state = await new SignJWT({ org: orgId })
         .setProtectedHeader({ alg: "HS256" })
         .setAudience(AUDIENCE)
@@ -162,10 +168,13 @@ export function connectGitHub(
         .setExpirationTime(TTL)
         .sign(key);
       const unique = randomBytes(2).toString("hex");
-      const name = `arch-desk-${account.login}`.slice(0, NAME_MAX - unique.length - 1);
+      const name = `arch-desk${owner ? `-${owner.login}` : ""}`.slice(
+        0,
+        NAME_MAX - unique.length - 1,
+      );
       const at =
-        account.type === "Organization"
-          ? `/organizations/${encodeURIComponent(account.login)}/settings/apps/new`
+        owner?.type === "Organization"
+          ? `/organizations/${encodeURIComponent(owner.login)}/settings/apps/new`
           : "/settings/apps/new";
       return {
         step: "create",
@@ -190,12 +199,12 @@ export function connectGitHub(
       const asked = await jwtVerify(state, key, { audience: AUDIENCE }).catch(() => null);
       if (asked?.payload.sub !== byId || asked.payload["org"] !== orgId) {
         throw new GitHubRefused(
-          "That took too long, or someone else began it. Press Connect with GitHub again.",
+          "That took too long, or someone else began it. Press Connect GitHub again.",
         );
       }
       const response = await call(`/app-manifests/${encodeURIComponent(code)}/conversions`, "POST");
       if (!response.ok) {
-        throw new GitHubRefused("GitHub didn't accept that. Press Connect with GitHub again.");
+        throw new GitHubRefused("GitHub didn't accept that. Press Connect GitHub again.");
       }
       const made = Made.parse(await response.json());
       await apps.keep(orgId, made, byId);

@@ -52,6 +52,11 @@
     padding-bottom: var(--tab-bar);
   }
 
+  /* No menu, as in setup: there's nothing at the bottom to keep clear of. */
+  .shell:not(:has(.topnav)) {
+    --tab-bar: 0px;
+  }
+
   /* The bar at the top is one row, and stays. */
   .topbar {
     position: sticky;

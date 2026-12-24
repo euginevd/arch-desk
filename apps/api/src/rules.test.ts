@@ -396,7 +396,7 @@ describe("the connection", () => {
       status: 409,
       body: {
         reason: "no-access",
-        error: expect.stringContaining("Press Connect with GitHub") as string,
+        error: expect.stringContaining("Press Connect GitHub") as string,
       },
     });
     expect(await t.connect(REPO, "nope")).toMatchObject({

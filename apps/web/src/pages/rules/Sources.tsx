@@ -7,10 +7,10 @@ import "./sources.css";
 
 /** Where a company may keep its standards. */
 const SOURCES = [
-  { id: "github", name: "GitHub", says: "Read from your repo, and synced" },
-  { id: "files", name: "File upload", says: "Files, folders or a zip" },
   { id: "confluence", name: "Confluence", says: null },
   { id: "sharepoint", name: "SharePoint", says: null },
+  { id: "github", name: "GitHub", says: "Synced from your repo" },
+  { id: "files", name: "File upload", says: "Files, folders, zips" },
 ] as const;
 type Source = "github" | "files";
 

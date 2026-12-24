@@ -127,7 +127,10 @@ export function UploadForm({ onUpload, onCancel }: UploadFormProps) {
         onDrop={drop}
       >
         <CloudUpload size={26} strokeWidth={1.5} aria-hidden="true" />
-        <b>Drop files, folders or zips here</b>
+        <b>
+          <span className="by-drop">Drop files, folders or zips here</span>
+          <span className="by-touch">Add files, folders or zips</span>
+        </b>
         <small id={helpId}>
           Each standard is a Markdown file (.md). Mix as many files and folders as you like, up to
           10 MB.

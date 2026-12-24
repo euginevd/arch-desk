@@ -9,6 +9,13 @@ import { aRule, aVersion } from "../../test-utils/rules-and-models";
 
 vi.mock(import("../../work-login"), async (actual) => ({ ...(await actual()), leave: vi.fn() }));
 
+const INSTALL = "https://github.com/apps/an-app/installations/new";
+/** What GitHub says once someone has picked these repos there. */
+const gave = (...names: string[]) => ({
+  step: "choose" as const,
+  repos: names.map((name) => ({ name, branch: "trunk" })),
+  url: INSTALL,
+});
 const MAKE = "https://github.com/settings/apps/new";
 const connection: Connection = {
   ...{ repo: "example-org/rules", branch: "main", access: "app", connectedBy: "Jordan Lee" },
@@ -28,7 +35,7 @@ function open(start: Partial<RulesSetUp>, me = JORDAN, fakes: Partial<RulesApi> 
   const state = { ...NOTHING, ...start };
   const rules = {
     setUp: () => Promise.resolve({ ...state }),
-    gitHub: vi.fn<RulesApi["gitHub"]>(() => Promise.resolve({ step: "ready" })),
+    gitHub: vi.fn<RulesApi["gitHub"]>(() => Promise.resolve(gave("example-org/rules"))),
     connect: vi.fn((repo: string, branch: string) => {
       state.connection = { ...connection, repo, branch };
       return Promise.resolve(state.connection);
@@ -58,20 +65,11 @@ describe("an administrator", () => {
   it("connects a repo for the first time and syncs it, and can publish what loads", async () => {
     const { user, rules } = open({});
     await user.click(await screen.findByRole("button", { name: /^GitHub/ }));
-    const repo = await screen.findByRole("textbox", { name: "GitHub repo" });
-    expect(repo).toHaveValue("");
-    expect(screen.queryByRole("textbox", { name: "Branch" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Use another branch" }));
-    expect(screen.getByRole("textbox", { name: "Branch" })).toHaveValue("main");
-    expect(screen.getByRole("textbox", { name: "Branch" })).toHaveFocus();
-    // And back again, without what was typed.
-    await user.type(screen.getByRole("textbox", { name: "Branch" }), "-next");
-    await user.click(screen.getByRole("button", { name: "Use the main branch" }));
-    expect(screen.queryByRole("textbox", { name: "Branch" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Connect with GitHub" })).toBeDisabled();
-    await user.type(repo, " example-org/rules ");
-    await user.click(screen.getByRole("button", { name: "Connect with GitHub" }));
-    expect(rules.connect).toHaveBeenCalledWith("example-org/rules", "main");
+    // Nobody types a repo. GitHub says which one they picked, and what its main branch is.
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Connect GitHub" }));
+    expect(rules.gitHub).toHaveBeenCalledWith(undefined);
+    expect(rules.connect).toHaveBeenCalledWith("example-org/rules", "trunk");
 
     const card = await screen.findByRole("region", { name: "Git repo" });
     expect(card).toHaveTextContent("Read only, through your GitHub App");
@@ -96,8 +94,12 @@ describe("an administrator", () => {
       .mockResolvedValue({ step: "create", url: `${MAKE}?state=s`, manifest: "{}" });
     const first = open({}, JORDAN, { gitHub });
     await first.user.click(await screen.findByRole("button", { name: /^GitHub/ }));
-    await first.user.type(screen.getByRole("textbox", { name: "GitHub repo" }), "acme/rules");
-    await first.user.click(screen.getByRole("button", { name: "Connect with GitHub" }));
+    await first.user.click(screen.getByRole("button", { name: "Name the company account" }));
+    expect(screen.getByRole("textbox", { name: /Company account/ })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Connect GitHub" })).toBeDisabled();
+    await first.user.type(screen.getByRole("textbox", { name: /Company account/ }), "acme");
+    await first.user.click(screen.getByRole("button", { name: "Connect GitHub" }));
+    expect(gitHub).toHaveBeenCalledWith("acme");
     expect(await screen.findByRole("button", { name: "Opening GitHub…" })).toBeDisabled();
     const form = submit.mock.contexts[0] as HTMLFormElement;
     expect([form.method, form.action]).toEqual(["post", `${MAKE}?state=s`]);
@@ -105,15 +107,14 @@ describe("an administrator", () => {
     cleanup();
 
     // Back with a code. It's handed over, and doesn't stay in the address.
-    const url = "https://github.com/apps/an-app/installations/new";
-    const gitHubMade = vi.fn(() => Promise.resolve({ url }));
+    const gitHubMade = vi.fn(() => Promise.resolve({ url: INSTALL }));
     window.history.replaceState(null, "", "/?github=created&code=c1&state=s");
     returnFromGitHub();
     expect(window.location.search).toBe("");
     vi.mocked(leave).mockClear();
     open({}, JORDAN, { gitHubMade });
     await waitFor(() => {
-      expect(leave).toHaveBeenCalledWith(url);
+      expect(leave).toHaveBeenCalledWith(INSTALL);
     });
     expect(gitHubMade).toHaveBeenCalledWith("c1", "s");
     expect(gitHubMade).toHaveBeenCalledTimes(1);
@@ -124,17 +125,44 @@ describe("an administrator", () => {
     returnFromGitHub();
     const { rules } = open({});
     expect(await screen.findByRole("region", { name: "Git repo" })).toBeVisible();
-    expect(rules.connect).toHaveBeenCalledWith("acme/rules", "main");
+    expect(rules.connect).toHaveBeenCalledWith("example-org/rules", "trunk");
     submit.mockRestore();
   });
 
-  it("hears when the repo can't be opened", async () => {
-    const no = new ApiError(409, "arch-desk can't open example-org/private.");
+  it("hears when the repo can't be opened, or none was picked", async () => {
+    const no = new ApiError(409, "arch-desk can't open example-org/rules.");
     const { user } = open({}, JORDAN, { connect: () => Promise.reject(no) });
     await user.click(await screen.findByRole("button", { name: /^GitHub/ }));
-    await user.type(screen.getByRole("textbox", { name: "GitHub repo" }), "example-org/private");
-    await user.click(screen.getByRole("button", { name: "Connect with GitHub" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("can't open example-org/private");
+    await user.click(screen.getByRole("button", { name: "Connect GitHub" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("can't open example-org/rules");
+    cleanup();
+
+    window.history.replaceState(null, "", "/?github=installed");
+    returnFromGitHub();
+    vi.mocked(leave).mockClear();
+    open({}, JORDAN, { gitHub: () => Promise.resolve({ step: "install", url: INSTALL }) });
+    expect(await screen.findByRole("alert")).toHaveTextContent("No repo was picked on GitHub");
+    expect(leave).not.toHaveBeenCalled();
+  });
+
+  it("asks which repo when GitHub gave more than one, and can go back for others", async () => {
+    const gitHub = () => Promise.resolve(gave("acme/rules", "acme/shop"));
+    const { user, rules } = open({}, JORDAN, { gitHub });
+    await user.click(await screen.findByRole("button", { name: /^GitHub/ }));
+    await user.click(screen.getByRole("button", { name: "Connect GitHub" }));
+    await user.selectOptions(await screen.findByRole("combobox"), "acme/shop");
+    vi.mocked(leave).mockClear();
+    await user.click(screen.getByRole("button", { name: "Connect this repo" }));
+    expect(rules.connect).toHaveBeenCalledWith("acme/shop", "trunk");
+    cleanup();
+
+    const again = open({}, JORDAN, { gitHub });
+    await again.user.click(await screen.findByRole("button", { name: /^GitHub/ }));
+    await again.user.click(screen.getByRole("button", { name: "Connect GitHub" }));
+    await again.user.click(
+      await screen.findByRole("button", { name: "Pick other repos on GitHub" }),
+    );
+    expect(leave).toHaveBeenCalledWith(INSTALL);
   });
 
   it("uploads files and a zip instead, and leaves out what isn't a standard", async () => {
@@ -186,10 +214,13 @@ describe("an administrator", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("textbox")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Change where they come from" }));
-    const branch = screen.getByRole("textbox", { name: "Branch" });
+    await user.click(screen.getByRole("button", { name: "Connect GitHub" }));
+    // It's the repo that's connected already, so they're here for another branch or repo.
+    const branch = await screen.findByRole("textbox", { name: "Branch" });
+    expect(branch).toHaveValue("main");
     await user.clear(branch);
     await user.type(branch, "next");
-    await user.click(screen.getByRole("button", { name: "Connect with GitHub" }));
+    await user.click(screen.getByRole("button", { name: "Connect this repo" }));
     expect(rules.connect).toHaveBeenCalledWith("example-org/rules", "next");
     await waitFor(() => {
       expect(screen.queryByRole("textbox")).toBeNull();

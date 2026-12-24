@@ -108,10 +108,12 @@ An administrator does this in the app: in step 2 of setup, or later under **Plat
 **From GitHub.** It works the same for a private repo and a public one. Nothing goes in `.env`.
 
 1. Sign in to GitHub in the same browser, as someone who can make apps for the account that owns the repo.
-2. In arch-desk, choose **GitHub**, type the repo's name and press **Connect with GitHub**.
-3. GitHub opens with an app filled in. Press **Create GitHub App**. It belongs to your account, and it can only read files.
+2. In arch-desk, choose **GitHub** and press **Connect GitHub**. If the repo is in a company account and not your own, choose **Name the company account** first.
+3. GitHub opens with an app filled in. Press **Create GitHub App**. It belongs to that account, and it can only read files.
 4. GitHub then asks where to install it. Pick **Only select repositories**, choose the one repo and press **Install**.
-5. You come back to arch-desk, which connects the repo and loads it. **Sync now** reads it again after that.
+5. You come back to arch-desk, which connects that repo's main branch and loads it. If you gave it more than one repo, it asks which one. **Sync now** reads it again after that.
+
+To use another branch or repo later, choose **Change where they come from** and **Connect GitHub** again.
 
 You do steps 3 and 4 once. GitHub sends the app's key straight to your server, which seals it with `ENDPOINT_KEY`, so you never see it or copy it. For each read, the server asks GitHub for a token that lasts an hour at most, covers that one repo and can only read its files. Each organisation has one app, for one GitHub account. Connecting a repo in another account makes a new app in place of the old one. GitHub Enterprise Server isn't supported.
 

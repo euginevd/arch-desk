@@ -59,8 +59,14 @@ export const RulesSetUpSchema = z.object({
 /** Only GitHub's own pages. This is where the browser goes next. */
 const gitHubPage = z.string().startsWith("https://github.com/");
 /** What's left to do on GitHub before a repo can be connected. */
+export type NextStep = z.infer<typeof NextStepSchema>;
 export const NextStepSchema = z.discriminatedUnion("step", [
-  z.object({ step: z.literal("ready") }),
+  /** Which repo, of those the app was given. `url` is where to give it others. */
+  z.object({
+    step: z.literal("choose"),
+    repos: z.array(z.object({ name: z.string(), branch: z.string() })),
+    url: gitHubPage,
+  }),
   z.object({ step: z.literal("install"), url: gitHubPage }),
   z.object({ step: z.literal("create"), url: gitHubPage, manifest: z.string() }),
 ]);
@@ -207,9 +213,9 @@ export function createRules(call: Call) {
       ),
     /** Loads the newest commit. `isNew` is false when it was loaded already. */
     sync: async () => LoadedSchema.parse(await call("/rules/sync", { method: "POST" })),
-    /** What's left to do on GitHub before this repo can be connected. */
-    gitHub: async (repo: string, branch: string) =>
-      NextStepSchema.parse(await call("/rules/github", { method: "POST", json: { repo, branch } })),
+    /** What's left to do on GitHub. `account` is a company's, when it isn't their own. */
+    gitHub: async (account?: string) =>
+      NextStepSchema.parse(await call("/rules/github", { method: "POST", json: { account } })),
     /** Hands over what GitHub sent back once the app was made. Answers where to pick the repo. */
     gitHubMade: async (code: string, state: string) =>
       z

@@ -1,4 +1,4 @@
-// Connect with GitHub: making the organisation's own app, picking the repo, then reading it.
+// Connect GitHub: making the organisation's own app, picking the repo, then reading it.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "./db.ts";
 import type { NextStep } from "./github-app.ts";
@@ -30,7 +30,7 @@ afterAll(() => gh.close());
 let db: Db;
 let call: ReturnType<typeof workApp>["call"];
 beforeEach(async () => {
-  const blank = { refs: { main: "a".repeat(40) }, files: [], readme: null };
+  const blank = { refs: { trunk: "a".repeat(40) }, files: [], readme: null };
   repos[REPO] = { ...blank, installation: null, contents: { "standards/std-950.md": RULE } };
   repos["someone/rules"] = { ...blank, installation: null };
   db = await testDb();
@@ -38,19 +38,21 @@ beforeEach(async () => {
 });
 afterEach(() => db.close());
 
-const next = async (repo = REPO) =>
-  (await call<NextStep>("p-jordan", "POST", "/rules/github", { repo })).body;
-async function create() {
-  const step = await next();
+const next = async (account?: string) =>
+  (await call<NextStep>("p-jordan", "POST", "/rules/github", { account })).body;
+async function create(account?: string) {
+  const step = await next(account);
   if (step.step !== "create") throw new Error("It didn't ask for an app");
   return { ...step, state: new URL(step.url).searchParams.get("state") ?? "" };
 }
 const made = (state: string, code = gh.create(), who = "p-jordan") =>
   call(who, "POST", "/rules/github/app", { code, state });
 
-describe("Connect with GitHub", () => {
+describe("Connect GitHub", () => {
   it("makes the app, picks the repo, then reads it", async () => {
-    const step = await create();
+    // Nobody types a repo. It's their own account, unless they name a company's.
+    expect(new URL((await create()).url).pathname).toBe("/settings/apps/new");
+    const step = await create("Example-Org");
     expect(new URL(step.url).pathname).toBe("/organizations/example-org/settings/apps/new");
     const manifest = JSON.parse(step.manifest) as Record<string, unknown>;
     expect(manifest).toMatchObject({
@@ -72,10 +74,15 @@ describe("Connect with GitHub", () => {
 
     expect(await next()).toMatchObject({ step: "install" });
     Object.assign(repos[REPO] ?? {}, { installation: 88 });
-    expect(await next()).toEqual({ step: "ready" });
-    expect((await call("p-jordan", "PUT", "/rules/connection", { repo: REPO })).body).toMatchObject(
-      { access: "app" },
-    );
+    // It says which repo they picked, and what its main branch is called.
+    expect(await next()).toMatchObject({
+      step: "choose",
+      repos: [{ name: REPO, branch: "trunk" }],
+    });
+    expect(gh.tokenRequests.at(-1)).toEqual({ permissions: { metadata: "read" } });
+    expect(
+      (await call("p-jordan", "PUT", "/rules/connection", { repo: REPO, branch: "trunk" })).body,
+    ).toMatchObject({ access: "app" });
     expect((await call("p-jordan", "POST", "/rules/sync")).status).toBe(201);
     expect(gh.tokenRequests.at(-1)).toEqual({
       repositories: ["rules"],
@@ -83,9 +90,9 @@ describe("Connect with GitHub", () => {
     });
   });
 
-  it("starts again when the app was deleted, or the repo is someone else's", async () => {
+  it("starts again when the app was deleted, or for another account", async () => {
     await made((await create()).state);
-    const other = await next("someone/rules");
+    const other = await next("someone");
     expect(other).toMatchObject({ step: "create" });
     expect("url" in other && new URL(other.url).pathname).toBe("/settings/apps/new");
     gh.remove();
@@ -111,7 +118,7 @@ describe("Connect with GitHub", () => {
   });
 
   it("says when GitHub has no such account", async () => {
-    const answer = await call("p-jordan", "POST", "/rules/github", { repo: "nobody-here/rules" });
+    const answer = await call("p-jordan", "POST", "/rules/github", { account: "nobody-here" });
     expect(answer).toMatchObject({ status: 409 });
     expect(answer.body["error"]).toMatch(/no account called nobody-here/);
   });

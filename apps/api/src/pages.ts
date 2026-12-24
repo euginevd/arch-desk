@@ -13,7 +13,7 @@ import { WORK } from "./audiences.ts";
 /** On every page and file. */
 export const PAGE_HEADERS: Readonly<Record<string, string>> = {
   // The pages load only their own scripts, styles and fonts, and never run inside a frame. The one
-  // form that leaves is Connect with GitHub (github-app.ts).
+  // form that leaves is Connect GitHub (github-app.ts).
   "Content-Security-Policy":
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://github.com; frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff",

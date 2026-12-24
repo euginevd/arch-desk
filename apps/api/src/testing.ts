@@ -168,11 +168,37 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
             ? send(200, { id: repo.installation })
             : send(404, { message: "Not Found" });
         }
+        if (url.pathname === "/app/installations") {
+          if (!(await asApp())) return send(401, { message: "Bad credentials" });
+          const ids = Object.values(repos).flatMap((repo) => repo.installation ?? []);
+          return send(
+            200,
+            [...new Set(ids)].map((id) => ({ id })),
+          );
+        }
+        if (url.pathname === "/installation/repositories") {
+          const id = /^list:(\d+)$/.exec(tokens.get(auth) ?? "")?.[1];
+          if (!id) return send(401, { message: "Bad credentials" });
+          const names = Object.keys(repos).filter(
+            (name) => String(repos[name]?.installation) === id,
+          );
+          const at = (Number(url.searchParams.get("page")) - 1) * 100;
+          return send(200, {
+            repositories: names.slice(at, at + 100).map((full_name) => ({
+              ...{ full_name, default_branch: Object.keys(repos[full_name]?.refs ?? {})[0] },
+            })),
+          });
+        }
         const access = /^\/app\/installations\/(\d+)\/access_tokens$/.exec(url.pathname);
         if (access?.[1] && req.method === "POST") {
           if (!(await asApp())) return send(401, { message: "Bad credentials" });
           const asked = JSON.parse(body || "{}") as { repositories?: string[] };
           tokenRequests.push(asked);
+          if (!asked.repositories) {
+            const token = `ghs_${Math.random().toString(36).slice(2)}`;
+            tokens.set(token, `list:${access[1]}`);
+            return send(201, { token });
+          }
           const entry = Object.entries(repos).find(
             ([name, repo]) =>
               String(repo.installation) === access[1] &&

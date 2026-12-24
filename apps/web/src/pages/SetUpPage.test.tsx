@@ -83,10 +83,10 @@ describe("a new install", () => {
     expect(await step()).toBe("Your standards");
     const sources = within(screen.getByRole("list", { name: "Where your standards are kept" }));
     expect(sources.getAllByRole("button").map((each) => each.textContent)).toEqual([
-      "GitHubRead from your repo, and synced",
-      "File uploadFiles, folders or a zip",
       "ConfluenceComing soon",
       "SharePointComing soon",
+      "GitHubSynced from your repo",
+      "File uploadFiles, folders, zips",
     ]);
     expect(sources.getByRole("button", { name: /Confluence/ })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Start with a sample" }));
@@ -103,7 +103,12 @@ describe("a new install", () => {
   it("asks for a GitHub repo, and shows what to fix when its files have problems", async () => {
     const broken = read("acme/rules", { status: "broken", problems: ["std-1.md has no owner"] });
     const setUp = vi.fn(() => Promise.resolve(nothing));
-    const gitHub = () => Promise.resolve({ step: "ready" as const });
+    const gitHub = () =>
+      Promise.resolve({
+        step: "choose" as const,
+        repos: [{ name: "acme/rules", branch: "main" }],
+        url: "https://github.com/apps/an-app/installations/new",
+      });
     const connect = vi.fn(() => {
       setUp.mockResolvedValue(broken);
       return Promise.resolve(connection("acme/rules"));
@@ -114,8 +119,7 @@ describe("a new install", () => {
     const user = userEvent.setup();
     expect(await screen.findByRole("link", { name: "Financial Group home" })).toBeVisible();
     await user.click(await screen.findByRole("button", { name: /^GitHub/ }));
-    await user.type(screen.getByLabelText("GitHub repo"), "acme/rules");
-    await user.click(screen.getByRole("button", { name: "Connect with GitHub" }));
+    await user.click(screen.getByRole("button", { name: "Connect GitHub" }));
     expect(await screen.findByText("std-1.md has no owner")).toBeVisible();
     expect(screen.getByText("1 file needs fixing first.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Turn them on" })).toBeNull();

@@ -32,9 +32,20 @@
   background: var(--acc-tint);
 }
 
+/* Not here yet, so it sits back from the ones that work. */
 .sources button:disabled {
-  color: var(--ink-2);
+  border-color: var(--line-2);
+  background: var(--bg-work);
+  color: var(--ink-3);
   cursor: default;
+}
+
+.sources button:disabled b {
+  font-weight: 400;
+}
+
+.sources button:disabled small {
+  color: inherit;
 }
 
 .sources small {
@@ -76,8 +87,32 @@
   overflow-y: auto;
 }
 
+.source-form p {
+  text-wrap: pretty;
+}
+
+/* A finger can't drop a file. */
+.by-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .by-touch {
+    display: inline;
+  }
+
+  .by-drop {
+    display: none;
+  }
+}
+
+/* Still two by two on a phone, so what opens under them is on the screen. */
 @media (max-width: 600px) {
   .sources {
-    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .sources button {
+    padding: 10px 12px;
   }
 }
