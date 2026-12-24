@@ -194,6 +194,7 @@ describe("Home for the other roles", () => {
       riskAudit: null,
       administrator: {
         people: expect.any(Number) as number,
+        away: { count: 0, days: 90 },
         // Nothing has run here yet, so there's nothing to measure, and it says so.
         speed: {
           needs: 3,
@@ -226,6 +227,7 @@ describe("Home for the other roles", () => {
         activity: expect.any(Array) as unknown[],
         budget: { spentUsd: expect.any(Number) as number, monthlyUsd: null, state: "none" },
         // Counts and ids, never a design's words.
+        platform: expect.any(Array) as unknown,
         changes: expect.any(Array) as unknown[],
       },
       justFinished: [],
