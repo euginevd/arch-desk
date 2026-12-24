@@ -149,7 +149,7 @@ export const CHOICES: Partial<Record<SectionId, readonly Choice[]>> = {
 const ABOUT: Partial<Record<SectionId, RegExp>> = {
   data: /\b(personal|customer (?:details|data|names?)|account numbers?|date of birth|retention|kept for|deleted after|sensitive|confidential|restricted)\b/gi,
   systems:
-    /\b(\w+ systems?|apis?|integrat\w+|interfaces?|suppliers?|connects? to|sends? \w+ to|reads? from|writes? to)\b/gi,
+    /\b((?:from|to|into|in|with|by|through) (?:the |our |a )?[\w-]+(?: [\w-]+)? systems?|apis?|integrat\w+|interfaces?|connects? to|sends? \w+ to|reads? from|writes? to)\b/gi,
   hosting:
     /\b(hosted|hosting|cloud accounts?|landing zone|data cent(?:re|er)s?|regions?|private network|availability zones?|on[- ]premises|sydney|rolled back)\b/gi,
   security:
@@ -242,7 +242,14 @@ function systemsIn(text: string): string[] {
         : [];
   return [
     ...new Set(names.map((each) => sentence(each.replace(/[*_`"<>[\]{}]/g, "").trim()))),
-  ].filter((each) => each && each.length <= 60 && each.split(/\s+/).length <= 7);
+  ].filter(
+    (each) =>
+      each &&
+      each.length <= 60 &&
+      each.split(/\s+/).length <= 7 &&
+      // The start of a sentence about the solution, not the name of a system.
+      !/^(this|these|it|they|we|there|the (system|solution|design|app))\b/i.test(each),
+  );
 }
 
 /** A first drawing: the solution, and each system it names around it. Null when it names none. */

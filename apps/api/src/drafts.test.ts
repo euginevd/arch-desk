@@ -203,6 +203,32 @@ describe("a new draft", () => {
     expect(state(right.body, "summary")).toBe("done");
   });
 
+  it("answers a question, and adds to what they've accepted without changing it", async () => {
+    const said = "An agent sorts money laundering alerts.";
+    const summary = { id: "summary", text: "An agent sorts alerts.", from: said };
+    let answer: unknown = { sections: [summary], ask: null };
+    plays(() => answer);
+    const { id } = await start({ said });
+    await written(id);
+    await call("PUT", `/drafts/${id}/sections/summary`, { right: true });
+
+    const reply = "The sections are fixed. Tell me what it's about.";
+    answer = { sections: [], ask: null, reply };
+    await call("POST", `/drafts/${id}/ask`, { said: "Can we add more sections?" });
+    const answered = await written(id);
+    expect(answered.turns.at(-1)).toMatchObject({ wrote: [], reply });
+    expect(state(answered, "summary")).toBe("done");
+
+    const more = "Priya Shah manages the team that uses it.";
+    answer = { sections: [{ id: "summary", text: more, from: more }], ask: null };
+    await call("POST", `/drafts/${id}/ask`, { said: more });
+    const added = await written(id);
+    expect(added.turns.at(-1)).toMatchObject({ status: "done", problem: null, wrote: ["summary"] });
+    expect(added.sections.find((each) => each.id === "summary")).toMatchObject({
+      ...{ state: "to-check", text: `${summary.text}\n\n${more}` },
+    });
+  });
+
   it("fails a turn whose words nobody said, and keeps the draft", async () => {
     plays(() => ({
       sections: [{ id: "summary", text: "It runs in Perth.", from: "It runs in Perth." }],

@@ -7,6 +7,12 @@ export type Say = (section: string, what: Parameters<DraftsApi["write"]>[2]) => 
 export const isUnknown = (section: DraftSection) =>
   section.text?.startsWith("Not known yet.") ?? false;
 
+/** Its own words say something in it isn't settled, though the section has been accepted. */
+export const leavesOpen = (section: DraftSection) =>
+  /\b(to be (confirmed|decided|agreed)|tb[cd]|not (yet )?(known|confirmed|decided|agreed|written down))\b/i.test(
+    section.text ?? "",
+  );
+
 export const list = (names: readonly string[]) => new Intl.ListFormat("en-AU").format(names);
 
 /** Whether a review needs it, or it can wait. The next version only owes what a review needs. */

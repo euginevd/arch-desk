@@ -257,7 +257,14 @@ const json = (given: Given, part: string): unknown => JSON.parse(given.part(part
 
 /** Puts what the person said in the section they were asked about, then asks for the next one. */
 function written(given: Given) {
-  const wanted = json(given, "wanted") as { id: SectionId; heading: string; guide: string }[];
+  const asked = json(given, "wanted") as {
+    id: SectionId;
+    heading: string;
+    guide: string;
+    accepted?: boolean;
+  }[];
+  // It can't tell a question from an answer, so it leaves the words they've accepted alone.
+  const wanted = asked.filter((each) => !each.accepted);
   const said = given.part("said");
   const now = said.startsWith("Nothing. Use the document") || said.length < 12 ? null : said;
   const [first, ...rest] = wanted;
@@ -265,6 +272,9 @@ function written(given: Given) {
   return {
     sections: now && first ? [{ id: first.id, text: now, from: now }] : [],
     ask: next ? `${next.heading}: ${next.guide}`.slice(0, 300) : null,
+    reply: wanted.length
+      ? null
+      : "No AI model is on, so I can't add that. Choose Edit beside the section it belongs in.",
   };
 }
 

@@ -215,6 +215,8 @@ export interface DraftView {
     status: "waiting" | "done" | "failed";
     wrote: SectionId[];
     ask: string | null;
+    /** What it said back, when they asked something. */
+    reply: string | null;
     problem: string | null;
     /** It writes the whole document into the template. How far it's got, while it's working. */
     rewrites: boolean;
@@ -533,6 +535,7 @@ export function drafts(
         answer: {
           wrote?: SectionId[];
           ask?: string | null;
+          reply?: string | null;
           done?: number;
           of?: number | string;
           points?: Checked["points"];
@@ -683,6 +686,7 @@ export function drafts(
         status: row.status,
         wrote: row.answer?.wrote ?? [],
         ask: row.answer?.ask ?? null,
+        reply: row.answer?.reply ?? null,
         problem: row.problem,
         rewrites: row.rewrites,
         progress:

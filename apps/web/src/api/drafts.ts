@@ -195,6 +195,8 @@ const DraftSchema = z.object({
       status: z.enum(["waiting", "done", "failed"]),
       wrote: z.array(z.string()),
       ask: z.string().nullable(),
+      /** What it said back, when they asked something. */
+      reply: z.string().nullish(),
       problem: z.string().nullable(),
       /** It writes the whole document into the template. */
       rewrites: z.boolean(),

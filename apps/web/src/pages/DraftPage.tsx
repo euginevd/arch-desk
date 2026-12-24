@@ -303,6 +303,7 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
           }
           onSupport={(files) => void run(() => drafts.support(id, files))}
           onRewrite={() => void run(() => drafts.rewrite(id))}
+          onName={(name) => void run(() => save({ name }))}
           onShow={show}
         >
           {current && (

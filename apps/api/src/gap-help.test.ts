@@ -75,5 +75,7 @@ describe("drawing the systems", () => {
     const drawn = drawnFrom('A "][ name', '- Case "] system');
     expect(flowchart(code(drawn?.text))).not.toBeNull();
     expect(drawnFrom("Alert triage", "It doesn't touch anything else.")).toBeNull();
+    const sentences = "- This design is for a filing system.\n- The system holds customer details.";
+    expect(drawnFrom("Alert triage", sentences)).toBeNull();
   });
 });

@@ -359,11 +359,6 @@
   align-items: center;
 }
 
-.app-name::before {
-  margin: 0 5px;
-  content: "·" / "";
-}
-
 .logo-words small {
   color: var(--ink-3);
   font-size: 12px;

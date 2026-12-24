@@ -86,11 +86,7 @@ export function AppShell({
               </a>
               <span className="logo-words">
                 <span className="logo-name">{name}</span>
-                <span className="portal-line">
-                  {portal}
-                  {/* The company's name is above, so this says which of its tools it is. */}
-                  {brand && <small className="app-name">arch-desk</small>}
-                </span>
+                <span className="portal-line">{portal}</span>
               </span>
             </div>
           ) : (

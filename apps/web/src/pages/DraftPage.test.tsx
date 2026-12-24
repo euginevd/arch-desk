@@ -638,3 +638,15 @@ it("doesn't save an answer again after Next, which would ask to check it", async
   expect(write).toHaveBeenCalledOnce();
   expect(write).toHaveBeenCalledWith("a", "hosting", { text: "- **Where it runs:** Our cloud" });
 });
+
+it("asks for the name last, then says what still isn't confirmed", async () => {
+  const text = "It holds customer details. How sensitive they are is still to be confirmed.";
+  const ready = { sections: [aSection({ state: "done", text })], ready: true };
+  const details = answers(aDraft({ ...ready, name: "Filing" }));
+  const user = open(aDraft({ ...ready, name: "", ready: false }), { details });
+  await user.type(await screen.findByLabelText("What's this solution called?"), "Filing");
+  await user.click(screen.getByRole("button", { name: "Save the name" }));
+  expect(details).toHaveBeenCalledWith("a", expect.objectContaining({ name: "Filing" }));
+  expect(await screen.findByRole("heading", { name: "Ready to submit" })).toBeVisible();
+  expect(screen.getByText("Still says something isn't confirmed")).toBeVisible();
+});
