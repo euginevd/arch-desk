@@ -127,11 +127,37 @@ describe("Agents", () => {
     expect(await row(/^Desk assistant/)).toHaveTextContent("for the five who review designs");
   });
 
-  it("lists each version in use, with the ones before it folded", async () => {
+  it("opens the agents, with their versions, at the old address for versions", async () => {
     open("agents/versions");
-    const chief = await row(/^Chief reviewer/);
-    expect(chief).toHaveTextContent("v1.1.0Fewer false alarms.1 earlier version");
-    expect(within(chief).getByText("The first version.")).not.toBeVisible();
+    expect(await screen.findByRole("link", { name: /^Chief reviewer/ })).toHaveTextContent(
+      "Version 1.1.0",
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows what reviewers marked wrong, with a share only once there's enough", async () => {
+    const [team, ...rest] = theTeams();
+    const agents = [
+      { ...anAgent("chief-architect", "Chief reviewer", null), marks: { right: 9, wrong: 3 } },
+      {
+        ...anAgent("security-architect", "Security reviewer", null),
+        marks: { right: 1, wrong: 1 },
+      },
+    ];
+    open("agents/scores", team ? [{ ...team, agents }, ...rest] : []);
+    expect(await row(/^Chief reviewer/)).toHaveTextContent("25%3 of 12 marked");
+    expect(await row(/^Security reviewer/)).toHaveTextContent("Not enough yet1 of 2 marked");
+  });
+
+  it("shows what a review costs, or that none has finished", async () => {
+    const { unmount } = open("agents/cost");
+    expect(await screen.findByText("Cost per review")).toBeVisible();
+    expect(screen.getByText("No review has finished on an AI model this month")).toBeVisible();
+    unmount();
+    const reviews = { count: 14, averageUsd: 0.21, mostUsd: 0.44 };
+    open("agents/cost", theTeams(), aBudget({ reviews }));
+    expect(await screen.findByText("US$0.21")).toBeVisible();
+    expect(screen.getByText("Average of 14 this month. The dearest was US$0.44")).toBeVisible();
   });
 
   it("shows what each agent has spent this month", async () => {

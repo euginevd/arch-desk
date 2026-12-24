@@ -84,6 +84,11 @@ export interface Budget {
   spentOn: Record<string, number>;
   /** The same, by agent, dearest first. Null is a call that wasn't one agent's. */
   spentBy: { agent: string | null; usd: number; calls: number; tokens: number }[];
+  /**
+   * Design reviews that spent this month and have finished: how many, and what one cost from start
+   * to end. One with a call that has no price is left out, or it would look cheaper than it was.
+   */
+  reviews: { count: number; averageUsd: number | null; mostUsd: number | null };
   /** Tokens on a model with no price here. They aren't in spentUsd. */
   unpricedTokens: number;
   /** none: there's no limit. near: 80% or more is gone. reached: new reviews wait. */
@@ -123,6 +128,16 @@ export async function budgetOf(db: Db, orgId: string): Promise<Budget> {
         GROUP BY agent ORDER BY usd DESC, agent`,
     [orgId],
   );
+  const { rows: reviews } = await db.query<Budget["reviews"]>(
+    `SELECT count(*)::int AS count, avg(usd)::float8 AS "averageUsd", max(usd)::float8 AS "mostUsd"
+         FROM (SELECT sum(u.cost_usd) AS usd FROM model_usage u
+                WHERE u.org_id = $1 AND u.kind = 'design-review'
+                  AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.kind = u.kind AND j.ref = u.ref
+                                     AND j.status IN ('queued', 'running'))
+                GROUP BY u.ref
+               HAVING max(u.at) >= ${MONTH_START} AND count(*) = count(u.cost_usd)) AS each`,
+    [orgId],
+  );
   const { rows: months } = await db.query<{ from: Date; until: Date; waiting: number }>(
     `SELECT ${MONTH_START} AS from,
               date_trunc('month', ${MONTH_START} + interval '32 days', 'UTC') AS until,
@@ -160,6 +175,7 @@ export async function budgetOf(db: Db, orgId: string): Promise<Budget> {
     spentUsd,
     spentOn: Object.fromEntries(kinds.map((each) => [each.kind, each.usd])),
     spentBy: agents,
+    reviews: reviews[0] ?? { count: 0, averageUsd: null, mostUsd: null },
     unpricedTokens: kinds.reduce((sum, each) => sum + each.unpriced, 0),
     state,
     message,

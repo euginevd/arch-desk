@@ -37,7 +37,10 @@ function Node({ agent, open }: { agent: AgentDetails; open: boolean }) {
       <span>
         <b>{agent.title}</b>
         <small>{agent.does}</small>
-        <small className="ag-node-score">{scoreWords(agent)}</small>
+        <small className="ag-node-score">
+          {scoreWords(agent)}
+          <span>Version {agent.version}</span>
+        </small>
       </span>
     </a>
   );

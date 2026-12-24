@@ -6,7 +6,9 @@ import type { Finding } from "@arch-desk/schemas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { recordsBy } from "./agent-records.ts";
 import { placeOf } from "./board.ts";
+import { BUILT_IN } from "./built-in.ts";
 import type { Db } from "./db.ts";
+import { realMarks } from "./real-marks.ts";
 import type { DesignPage } from "./design-view.ts";
 import { type Decision, designs, type DesignSummary, type ExceptionView } from "./designs.ts";
 import type { Home } from "./home.ts";
@@ -195,6 +197,7 @@ describe("Home for the other roles", () => {
       administrator: {
         people: expect.any(Number) as number,
         away: { count: 0, days: 90 },
+        marks: { right: 0, wrong: 0, builtIn: 0, days: 180, needs: 10 },
         // Nothing has run here yet, so there's nothing to measure, and it says so.
         speed: {
           needs: 3,
@@ -692,6 +695,29 @@ describe("feedback on the agents", () => {
     expect((await page("p-tom"))?.mark).toBeNull();
     expect((await mark({ right: true })).status).toBe(204);
     expect((await page("p-alex"))?.mark).toMatchObject({ right: true, note: null });
+  });
+
+  it("counts marks on what a model found, and keeps the built-in checks' apart", async () => {
+    const { review } = await drafted([medium]);
+    const note = "The owner is in section 3.";
+    await app.call("p-alex", "PUT", `/reviews/${review}/findings/F-02/mark`, {
+      right: false,
+      note,
+    });
+    // Its record doesn't say what answered, so it counts for neither.
+    expect((await realMarks(db, ORG)).all).toMatchObject({ right: 0, wrong: 0, builtIn: 0 });
+    const answeredBy = (model: string) =>
+      db.query("UPDATE design_reviews SET tasks = $1", [
+        JSON.stringify(medium.raisedBy.map((agent) => ({ agent, model, status: "done" }))),
+      ]);
+    await answeredBy("claude-haiku-5-5");
+    const { all, byAgent } = await realMarks(db, ORG);
+    expect(all).toMatchObject({ right: 0, wrong: 1, builtIn: 0 });
+    expect([...byAgent.values()]).toEqual(medium.raisedBy.map(() => ({ right: 0, wrong: 1 })));
+    await answeredBy(BUILT_IN);
+    const checks = await realMarks(db, ORG);
+    expect(checks.all).toMatchObject({ right: 0, wrong: 0, builtIn: 1 });
+    expect(checks.byAgent.size).toBe(0);
   });
 
   it("takes a missed problem only with a real quote, rule and architect", async () => {

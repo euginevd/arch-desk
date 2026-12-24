@@ -16,6 +16,8 @@ export const AgentName = ({ agent }: { agent: AgentDetails }) => (
   </a>
 );
 
+const REAL = "Marked wrong by reviewers";
+
 /** The same measure for every agent, so they can be compared down the column. */
 interface CellProps {
   measured: Measured;
@@ -44,7 +46,31 @@ function Cell({ measured, column, label, good }: CellProps) {
   );
 }
 
-/** How each agent did on designs with known problems. */
+/** Under this many marks, a share means nothing. */
+const ENOUGH = 10;
+
+/** What reviewers said about its findings on real designs, beside what the evaluation measured. */
+function Real({ marks, column }: { marks: AgentDetails["marks"]; column: string }) {
+  if (!marks) {
+    return (
+      <td className="muted small" data-label={column}>
+        Not marked
+      </td>
+    );
+  }
+  const all = marks.right + marks.wrong;
+  const share = all < ENOUGH ? null : Math.round((marks.wrong / all) * 100);
+  return (
+    <td className="ag-cell" data-label={column}>
+      {share === null ? <span>Not enough yet</span> : <b>{share}%</b>}
+      <small className="ag-as">
+        {all ? `${String(marks.wrong)} of ${String(all)} marked` : "None marked"}
+      </small>
+    </td>
+  );
+}
+
+/** How each agent did on designs with known problems, and what reviewers say on real ones. */
 export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
   const scored = agents.flatMap(({ score }) => score ?? []);
   const newest = scored.toSorted((a, b) => b.scoredOn.localeCompare(a.scoredOn))[0];
@@ -59,6 +85,7 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
             <th scope="col">Same result when run again</th>
             <th scope="col">Planted instructions followed</th>
             <th scope="col">Quality threshold</th>
+            <th scope="col">{REAL}</th>
           </tr>
         </thead>
         <tbody>
@@ -114,6 +141,7 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
                       : `Not evaluated yet on ${agent.model.name}.`}
                   </td>
                 )}
+                <Real marks={agent.marks} column={REAL} />
               </tr>
             );
           })}
@@ -126,6 +154,11 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
           many of the known problems were found, and not how often an agent is right.
         </p>
       )}
+      <p className="muted small ag-note">
+        {REAL} is from designs people sent in, over the last 180 days. It counts only findings an AI
+        model raised, and an agent needs {ENOUGH} marks before it has a share. Reviewers mark a
+        finding right or wrong on the design&apos;s page.
+      </p>
     </>
   );
 }

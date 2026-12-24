@@ -104,6 +104,12 @@ export const BudgetSchema = z.object({
       tokens: z.number(),
     }),
   ),
+  /** Finished design reviews that spent this month, and what one cost. Null: there were none. */
+  reviews: z.object({
+    count: z.number(),
+    averageUsd: z.number().nullable(),
+    mostUsd: z.number().nullable(),
+  }),
   unpricedTokens: z.number(),
   state: z.enum(["none", "ok", "near", "reached"]),
   message: z.string().nullable(),

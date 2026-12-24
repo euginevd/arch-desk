@@ -11,6 +11,7 @@ import type { Db } from "./db.ts";
 import { engineStatus } from "./jobs.ts";
 import { modelChoice } from "./model-choice.ts";
 import { AWAY_DAYS, people } from "./people.ts";
+import { type RealMarks, realMarks } from "./real-marks.ts";
 import { rules } from "./rules.ts";
 import { countFailedSignIns } from "./sign-in-failures.ts";
 import { uptime, type Uptime, UPTIME_DAYS } from "./uptime.ts";
@@ -50,6 +51,8 @@ export interface AdministratorHome {
   };
   /** Architecture Team's agents on the models they use now. Not scored counts as not above. */
   accuracy: { above: number; scored: number; agents: number };
+  /** What reviewers said about the agents' findings lately. */
+  marks: RealMarks;
   uptime: Uptime & { days: number };
   /** Open and not handled. */
   alerts: Alert[];
@@ -274,7 +277,7 @@ export async function administratorHome(
       rules(db).connection(orgId),
       rules(db).versions(orgId),
     ]);
-  const [failedToday, log, settings, ruled, checkedAt, { ran, ...work }, budget] =
+  const [failedToday, log, settings, ruled, checkedAt, { ran, ...work }, budget, marks] =
     await Promise.all([
       countFailedSignIns(db, orgId, new Date(Date.now() - DAY_MS)),
       auditPage(db, orgId, null, NOT_CHANGES),
@@ -283,6 +286,7 @@ export async function administratorHome(
       lastBackup(db),
       workOf(db, orgId),
       budgetOf(db, orgId),
+      realMarks(db, orgId),
     ]);
   const agents = theFive();
   const scored = agents.flatMap(
@@ -300,6 +304,7 @@ export async function administratorHome(
       scored: scored.length,
       agents: agents.length,
     },
+    marks: marks.all,
     uptime: { ...up, days: UPTIME_DAYS },
     alerts,
     engine: { ...engine, uptime: engineUp },

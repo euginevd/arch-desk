@@ -118,7 +118,7 @@ describe("who sees what", () => {
       ...["Products", "People and roles", "Connections", "Workspace"],
     ]);
     expect(pages("AI operations")).toEqual([
-      ...["Agents", "AI model", "Evaluations", "Security", "Versions", "Cost"],
+      ...["Agents", "AI model", "Evaluations", "Security", "Cost"],
     ]);
     expect(pages("Governance")).toEqual([...["Overview", "Rules", "Decision log", "Audit log"]]);
   });

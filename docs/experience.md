@@ -65,7 +65,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | Home, for a reviewing architect | The same page, asking for a review instead of a decision. A design leaves the list once they've recommended something |
 | Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one and one to draft one. The first finding or task that needs them and the latest message from a person, with a link to all of them, their latest three designs, and the templates |
 | Overview, for an admin | Whether anything is broken and what to do about it: what needs them, platform health, who hasn't been active for 90 days, and the latest changes to people, settings, connections and rules. No designs |
-| Overview, for an operator | Whether everything is running, the agents and what they're doing now, what happened lately, and the last seven days. It links only to pages an operator can open. No designs |
+| Overview, for an operator | Whether the AI is safe, can be trusted and what it costs. **Needs you** lists each protection that's off, weak results against new attacks, an agent below its quality threshold and a model nobody has evaluated, with who can put it right. Four figures: protections on, new attacks stopped, findings reviewers marked wrong, and spend this month. Then the agents and their latest work, by the design's id. No designs. Someone who is an admin too sees an admin's parts as well |
 
 An architect opens on Governance's Overview, a rules owner on Rules, and risk and audit opens on Audit.
 
@@ -112,7 +112,7 @@ Each section belongs to one role: Platform to the admin, AI operations to the op
 | Section | Its pages |
 | --- | --- |
 | Platform | Products, People and roles, Connections, Workspace, and Demo in a demo |
-| AI operations | Agents, AI model, Evaluations, Security, Versions, Cost |
+| AI operations | Agents, AI model, Evaluations, Security, Cost |
 | Governance | Overview, Rules, Decision log, Audit log |
 
 - **Products:** Architecture Team, Assurance Team and Portfolio Team each show whether they're enabled, and apart from that how ready they are: built or partly built, evaluated or not. An agent that isn't built says "Planned". Before a switch, it says what happens to work under way, new work, scheduled jobs, permissions and records. One always stays on, the server refuses new work for one that's off, and the audit log keeps who switched it.
@@ -126,8 +126,9 @@ Each section belongs to one role: Platform to the admin, AI operations to the op
 - **Decision log:** the same register as the Reviewer portal's Decisions, as an "Oversight view": what was signed and by whom, with the export. What's overdue or expiring is only on Governance's Overview. An architect reads and exports signed records, and each export goes in the audit log. Only a reviewer decides, and the server refuses anyone else.
 - **Workspace:** the company's name and logo, and **This install**: the version, the last backup that restored cleanly, the uptime and the standards in use. They're at the top of every page, on the four templates and on each design someone downloads as Word or PDF, and on each evidence pack. The sign-in page keeps arch-desk's own, because nobody has signed in yet. The switch that lets people copy the solution design prompt is here too. The templates themselves are in the Architecture library.
 - **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Evaluated". Only an evaluated one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.
-- **Agents:** who does what in a review, with the human architect's decision in its own box. Each agent shows what its evaluation measured, on what, when and for which version, then its permissions, its limits and what its last step in a review really used. Only an operator can read an agent's instructions.
-- **Evaluations:** the same measures for every agent, side by side. "Not evaluated" means no run is recorded.
+- **Agents:** who does what in a review, with the human architect's decision in its own box. Each agent shows what its evaluation measured, on what, when and for which version, then its permissions, its limits, what its last step in a review really used, and what changed in each version. Only an operator can read an agent's instructions.
+- **Evaluations:** the same measures for every agent, side by side. "Not evaluated" means no run is recorded. Beside them is how many of its findings reviewers marked wrong on real designs in the last 180 days. It counts only findings an AI model raised, never the built-in checks', and shows a share only once an agent has 10 marks.
+- **Cost:** what was spent this month, by agent and by kind of work, and what a finished review cost on average.
 
 Links to the old addresses still work.
 

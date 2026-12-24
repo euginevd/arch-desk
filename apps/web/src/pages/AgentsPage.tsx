@@ -4,22 +4,26 @@ import { useLoaded } from "../use-loaded";
 import { CostTab } from "./agents/CostTab";
 import { ScoresTab } from "./agents/ScoresTab";
 import { TeamMap } from "./agents/TeamMap";
-import { VersionsTab } from "./agents/VersionsTab";
 import { builtTeams } from "./agents/words";
 import "./agents/agents.css";
 
 const VIEWS = [
-  { id: "team", label: "Agents", line: "Who does what in a review, and what each agent can use." },
+  {
+    id: "team",
+    label: "Agents",
+    line: "Who does what in a review, what each agent can use, and what changed in each version.",
+  },
   {
     id: "scores",
     label: "Evaluations",
-    line: "How each agent did on designs with known problems.",
+    line: "How each agent did on designs with known problems, and what reviewers say on real ones.",
   },
-  { id: "versions", label: "Versions", line: "What each agent is on now, and what changed." },
   { id: "cost", label: "Cost", line: "What each agent spent on the AI model." },
 ] as const;
+/** Both open the picture of the team. The versions had a page of their own once. */
+const MAP = ["team", "versions"];
 
-/** The agents, and a page each for their evaluations, versions and cost. #/agents/<name> opens one. */
+/** The agents with their versions, and a page each for their evaluations and cost. #/agents/<name> opens one. */
 export function AgentsPage({ api, me, path }: PageProps) {
   const { data: teams, error } = useLoaded(api.agents.teams);
   // What it costs is the operator's to see.
@@ -27,7 +31,7 @@ export function AgentsPage({ api, me, path }: PageProps) {
   const view = views.find(({ id }) => id === path[0]) ?? VIEWS[0];
   const agents = teams && builtTeams(teams).flatMap((team) => team.agents);
   // The first one is open until someone picks another.
-  const wanted = view.id === "team" ? path.find((part) => part !== "team") : undefined;
+  const wanted = view.id === "team" ? path.find((part) => !MAP.includes(part)) : undefined;
   const open = wanted ? agents?.find((agent) => agent.name === wanted) : agents?.[0];
 
   return (
@@ -42,7 +46,6 @@ export function AgentsPage({ api, me, path }: PageProps) {
           )}
           {view.id === "team" && <TeamMap agents={agents} open={open} picked={Boolean(wanted)} />}
           {view.id === "scores" && <ScoresTab agents={agents} />}
-          {view.id === "versions" && <VersionsTab agents={agents} />}
           {view.id === "cost" && <CostTab agents={agents} load={api.models.budget} />}
         </>
       )}

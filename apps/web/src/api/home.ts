@@ -184,6 +184,14 @@ export const HomeSchema = z.object({
         }),
       }),
       accuracy: z.object({ above: z.number(), scored: z.number(), agents: z.number() }),
+      /** What reviewers said about the agents' findings. builtIn: marks on the built-in checks'. */
+      marks: z.object({
+        right: z.number(),
+        wrong: z.number(),
+        builtIn: z.number(),
+        days: z.number(),
+        needs: z.number(),
+      }),
       uptime: UptimeSchema.extend({ days: z.number() }),
       alerts: z.array(AlertSchema),
       engine: z.object({ running: z.boolean(), hasModel: z.boolean(), uptime: UptimeSchema }),
