@@ -317,7 +317,7 @@ For a real install, set `DEMO` to nothing and make the first passkey, as below. 
 
 To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as an architect and open http://localhost:5173/app/#/testing, which isn't on the menu yet. Then connect the system's sources under Systems:
 
-- **A GitHub repository**, read through a GitHub App installed on that one repository. Set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY`.
+- **A GitHub repository**, read through a GitHub App installed on that one repository. Set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY`. [How to make the app](docs/start.md#7-connect-a-private-repo).
 - **A test endpoint**, optional. It's sealed with `ENDPOINT_KEY`, and the architect approves it before it can be tested. Without one, the review is a design review of the AI system and Test shows "Not tested".
 
 <details>

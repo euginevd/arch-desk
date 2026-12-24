@@ -28,7 +28,7 @@ export function ConnectForm({ now, installUrl, onConnect, onCancel }: ConnectFor
   const [naming, setNaming] = useState(now !== null);
   const branchBox = useRef<HTMLInputElement>(null);
   const asked = naming && now === null;
-  // The button they pressed has gone, so the box it opened takes its place.
+  // They pressed the button to type a name, so the box it opened is ready for one.
   useEffect(() => {
     if (asked) branchBox.current?.focus();
   }, [asked]);
@@ -94,16 +94,16 @@ export function ConnectForm({ now, installUrl, onConnect, onCancel }: ConnectFor
         ) : (
           "This server has no GitHub App, so it can only read a public repo."
         )}
-        {!naming && (
+        {now === null && (
           <>
-            {" "}
-            It reads the main branch.{" "}
+            {naming ? " " : " It reads the main branch. "}
             <LinkButton
               onClick={() => {
-                setNaming(true);
+                setBranch("main");
+                setNaming(!naming);
               }}
             >
-              Use another branch
+              {naming ? "Use the main branch" : "Use another branch"}
             </LinkButton>
           </>
         )}

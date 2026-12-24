@@ -100,3 +100,29 @@ It's the same app, built from the source in front of you, and its logs stay in t
 Another, `setup`, makes any missing keys at each start, then stops. `npm start` removes it once it has finished. With the published images it stays in the list as exited, and `docker compose rm --force setup` removes it.
 
 Every one runs as an ordinary user, can't change its own files, has none of root's powers and has a memory limit. Only web opens a port, and only to this computer. The app can't read a backup, or the key that opens one.
+
+## 7. Connect a private repo
+
+A public repo needs nothing more. A private one is read through a GitHub App that you make and own. No one's password or personal token is used. For each read, the server asks GitHub for a token that lasts an hour at most, covers that one repo and can only read its files.
+
+1. On GitHub, make the app. For a company, open the organisation's **Settings**, then **Developer settings**, **GitHub Apps**, **New GitHub App**. For your own account, start from your own **Settings**.
+   - **Name:** anything that's free, such as `your-company-arch-desk`. **Homepage URL:** any address of yours.
+   - **Webhook:** turn **Active** off. arch-desk doesn't use one.
+   - **Repository permissions:** set **Contents** to **Read-only**. GitHub adds Metadata by itself. Leave the rest at no access.
+   - **Where can this app be installed:** only on this account.
+2. On the app's page, note the **App ID**, then choose **Generate a private key**. A `.pem` file downloads. Treat it like a password.
+3. Fill in `.env`. The slug is the end of the app's address, `github.com/apps/your-company-arch-desk`. The key goes on one line, with `\n` where each line ended:
+
+```sh
+GITHUB_APP_ID=123456
+GITHUB_APP_PRIVATE_KEY=-----BEGIN RSA PRIVATE KEY-----\nMII...\n-----END RSA PRIVATE KEY-----
+GITHUB_APP_SLUG=your-company-arch-desk
+```
+
+4. Restart it, so it reads the changed `.env`: `docker compose up --detach --wait`
+5. As an administrator, go to where you connect your standards and choose **install the GitHub App**. On GitHub, pick **Only select repositories** and the one repo.
+6. Come back, type the repo's name and choose **Connect**. Its access then says "Read only, through the GitHub App".
+
+Delete the `.pem` once `.env` has it, or keep it in a password manager. To cut arch-desk off, uninstall the app on GitHub.
+
+**Don't connect a private repo to a demo that other people can open.** A demo has no passwords, so anyone who reaches it can read the standards.

@@ -58,6 +58,10 @@ describe("an administrator", () => {
     await user.click(screen.getByRole("button", { name: "Use another branch" }));
     expect(screen.getByRole("textbox", { name: "Branch" })).toHaveValue("main");
     expect(screen.getByRole("textbox", { name: "Branch" })).toHaveFocus();
+    // And back again, without what was typed.
+    await user.type(screen.getByRole("textbox", { name: "Branch" }), "-next");
+    await user.click(screen.getByRole("button", { name: "Use the main branch" }));
+    expect(screen.queryByRole("textbox", { name: "Branch" })).toBeNull();
     expect(screen.getByRole("link", { name: "install the GitHub App" })).toHaveAttribute(
       "href",
       INSTALL,
