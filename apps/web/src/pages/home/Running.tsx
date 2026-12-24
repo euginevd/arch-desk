@@ -54,7 +54,7 @@ function toDo(
         ...{ id: "Standards", href: toRules, by: "Connections", says: "Connect", blocks: true },
         title: "No standards source is connected",
         sub: "Reviews check designs against its rules",
-        why: "Connect the repo",
+        why: "Connect your standards",
       }),
     );
   } else if (!inUse) {
@@ -167,7 +167,7 @@ function healthOf({ engine, model, rules, inUse, speed, signIn, backups, alerts 
             inUse ? `Version ${String(inUse.number)} in use` : "None published",
             rules.lastSyncedAt ? `synced ${when(rules.lastSyncedAt)}` : "not synced yet",
           ].join(", ")
-        : "No repo yet",
+        : "Nothing connected yet",
       ...(rules
         ? inUse
           ? rules.syncFailed
@@ -220,7 +220,9 @@ function Standing({
   next,
   facts,
   checks,
+  reach,
 }: {
+  reach: RunningProps["reach"];
   next: ToDo | undefined;
   facts: Facts;
   checks: Check[];
@@ -260,11 +262,13 @@ function Standing({
         </p>
       </div>
       {next?.blocks ? (
-        <ButtonLink href={next.href ?? ""}>
-          {next.href?.startsWith("#/connections") ? "Open Connections" : "Open AI model"}
-          <ArrowRight size={16} strokeWidth={1.9} aria-hidden="true" />
-        </ButtonLink>
-      ) : model.practice ? (
+        next.href && (
+          <ButtonLink href={next.href}>
+            {next.href.startsWith("#/connections") ? "Open Connections" : "Open AI model"}
+            <ArrowRight size={16} strokeWidth={1.9} aria-hidden="true" />
+          </ButtonLink>
+        )
+      ) : model.practice && reach(href("settings", "model")) ? (
         <ButtonLink variant="secondary" href={href("settings", "model")}>
           Open AI model
           <ArrowRight size={16} strokeWidth={1.9} aria-hidden="true" />
@@ -388,6 +392,8 @@ function Figures({ label, of, small }: { label: string; of: Measure[]; small?: b
 
 interface RunningProps {
   facts: Facts;
+  /** An address when this person can open it. An admin and an operator have different pages. */
+  reach: (to: string) => string | undefined;
   /** Marks an alert as handled, and brings the page up to date. */
   onHandled: (id: string) => Promise<unknown>;
   /** The agent team and what happened lately, beside the health checks. */
@@ -395,23 +401,30 @@ interface RunningProps {
 }
 
 /** How arch-desk is running, from its own records. It shows no designs. */
-export function Running({ facts, onHandled, children }: RunningProps) {
+export function Running({ facts, reach, onHandled, children }: RunningProps) {
   const [alert, setAlert] = useState<Alert | null>(null);
-  const [next, ...others] = toDo(facts, setAlert);
-  const checks = healthOf(facts);
+  const mine = <T extends { to?: string }>({ to, ...each }: T) => ({
+    ...each,
+    to: to && reach(to),
+  });
+  const [next, ...others] = toDo(facts, setAlert).map((each) => ({
+    ...each,
+    href: each.href && reach(each.href),
+  }));
+  const checks = healthOf(facts).map(mine);
   // What the line at the top already says isn't said again.
   const rest =
     next && !next.blocks && !(next.onOpen && !facts.model.practice) ? [next, ...others] : others;
   return (
     <>
-      <Standing next={next} facts={facts} checks={checks} />
+      <Standing next={next} facts={facts} checks={checks} reach={reach} />
       {rest.length > 0 && (
         <details className="ov-more" open={rest.some((each) => each.onOpen)}>
           <summary>{count(rest.length, "more thing")} to look at</summary>
           <WorkRows label="Needs a look" rows={rest} />
         </details>
       )}
-      <Figures label="Activity" of={weekOf(facts)} />
+      <Figures label="Activity" of={weekOf(facts).map(mine)} />
       <div className="ov-team">
         {children}
         <Panel title="Platform health" className="ov-health">
@@ -428,10 +441,11 @@ export function Running({ facts, onHandled, children }: RunningProps) {
           </ul>
         </Panel>
       </div>
-      <Figures label="How arch-desk is running" of={measuresOf(facts)} small />
+      <Figures label="How arch-desk is running" of={measuresOf(facts).map(mine)} small />
       {alert && (
         <AlertDialog
           alert={alert}
+          reach={reach}
           onHandled={() => onHandled(alert.id)}
           onClose={() => {
             setAlert(null);

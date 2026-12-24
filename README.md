@@ -6,12 +6,12 @@
 
 How an architecture team can check every design against its own rules, and keep a signed record of each decision.
 
-Agents check a design the way an architecture team would and draft the decision. A named architect signs it. The worked example is Reef Financial Group, a fictional Australian financial services group.
+Agents check a design the way an architecture team would and draft the decision. A reviewer signs it. The worked example is Reef Financial Group, a fictional Australian financial services group.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
 [![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](teams/assurance)<br>
-[![Tests](https://img.shields.io/badge/tests-1689%20passing-2EA44F)](#engineering-assurance)
+[![Tests](https://img.shields.io/badge/tests-1722%20passing-2EA44F)](#engineering-assurance)
 [![End to end](https://img.shields.io/badge/end%20to%20end-every%20pull%20request-0B6B74)](.github/workflows/ci.yml)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
@@ -31,14 +31,14 @@ Most of an architect's review time goes on reading, checking and writing up, not
 - Locked records, an audit log and an evidence pack with a fingerprint
 - An organisation's own rules, read from its own repo and never copied in
 
-**Today it does two jobs:** it reviews any design with five AI reviewers, for a named architect to sign, and it reviews an AI system before go-live. People use it in the web app, or as a skill in their coding agent. [Status](#status-and-limitations) says what's built and what's still planned.
+**Today it does two jobs:** it reviews any design with five AI reviewers, for a reviewer to sign, and it reviews an AI system before go-live. People use it in the web app, or as a skill in their coding agent. [Status](#status-and-limitations) says what's built and what's still planned.
 
 ## Start here
 
 | You are | Read first |
 | --- | --- |
 | Short on time | [See it work](#see-it-work), then [where the agents stop](#where-the-agents-stop) |
-| An architect | The [review workflow](#review-workflow), the [operating model](#operating-model) and the [architects](docs/architects.md) |
+| An architect | The [review workflow](#review-workflow), the [operating model](#operating-model) and the [AI reviewers](docs/ai-reviewers.md) |
 | In risk or audit | [Engineering assurance](#engineering-assurance), [segregation of duties](#segregation-of-duties) and the [decision records](docs/decisions/README.md) |
 | In security | [Security by design](#security-by-design), the [trust boundaries](#trust-boundaries) and the [threat model](docs/threat-model.md) |
 | An engineer | [AGENTS.md](AGENTS.md), [run it locally](#run-it-locally), the [plan](PLAN.md) and the [architecture](docs/architecture.md) |
@@ -71,7 +71,7 @@ If testing shows the design was wrong, the system doesn't go live and the design
 
 | Part | What it does | Today |
 | --- | --- | --- |
-| Web app | Everything people see in a browser: a portal each for requesters, architects and administrators | Built, with a demo anyone can open in one click |
+| Web app | Everything people see in a browser: a portal each for requesters, architects and the people who run it | Built, with a demo anyone can open in one click |
 | Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is there as code |
 | Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, for designs and AI systems |
 | Checks | Plain code checks, starting at intake | Built |
@@ -83,7 +83,7 @@ If testing shows the design was wrong, the system doesn't go live and the design
 
 ### Agents and tools
 
-The finished app has three teams with the same shape: a lead, four specialists and a named architect who signs. Architecture Team is the core. The other two are add-ons an organisation switches on.
+The finished app has three teams with the same shape: a lead, four specialists and a reviewer who signs. Architecture Team is the core. The other two are add-ons an organisation switches on.
 
 <p align="center">
   <img src="docs/images/teams.svg" alt="Three teams of five agents: Architecture Team reviews designs, Assurance Team tests what was built, and Portfolio Team plans across every system. A named architect signs for each." width="100%">
@@ -106,7 +106,7 @@ Six more do the go-live review, and become Assurance Team later in the [plan](PL
 | Mapper | Draws the system map from the connected repository | Reads files in one repository, at one commit |
 | Threat modeller | Finds what could go wrong, and proposes the test plan | None: it reads the map |
 | Design reviewer | Reviews the design when there's no endpoint to test | None: it reads the map and the threats |
-| Reviewer | Runs the accepted tests and proposes a decision | Describes the target, runs a test from the fixed list, proposes the decision |
+| Go-live reviewer | Runs the accepted tests and proposes a decision | Describes the target, runs a test from the fixed list, proposes the decision |
 | Fixer | Drafts a fix and a guardrail for each confirmed finding | Reads files in the same repository |
 | Compliance mapper | Matches findings to a checked table of controls | None: it picks from the table |
 
@@ -120,15 +120,15 @@ Anything a project team, a repository or a test target sends is untrusted, and s
 
 ## See it work
 
-There's one web app with three portals. In the demo, one made-up person works in each, and signs in with one click:
+There's one web app with three portals. In the demo, a made-up person has each role, and signs in with one click:
 
 | Portal | Its menu | Demo person |
 | --- | --- | --- |
 | **Requester:** send a design in and see where it's up to | Home, Designs | Sam Rivera, solution architect |
-| **Architect:** read what the agents found, then sign or send back | Home, Reviews, Decisions | Alex Reid, lead architect |
-| **Admin:** see how the agents do, what they cost and who did what | Overview, Agents, Standards, Security, Audit | Jordan Lee, platform administrator |
+| **Reviewer:** read what the agents found, then sign or send back | Home, Reviews, Decisions | Alex Reid, lead architect |
+| **Admin:** see how the agents do, what they cost and who did what | Overview, Governance, Platform, AI operations | Grace Lim, chief architect. Jordan Lee, platform admin. Omar Haddad, AI and security engineer |
 
-It starts with no designs, so every one you see has been through the whole path. This is one a named architect has signed: the decision on the right, and what the agents found on the left, each with the words it quotes and the rule it rests on.
+It starts with no designs, so every one you see has been through the whole path. This is one a reviewer has signed: the decision on the right, and what the agents found on the left, each with the words it quotes and the rule it rests on.
 
 <p align="center">
   <img src="docs/screens/design-review/design-signed-1680.png" alt="A signed design in arch-desk: its diagram with a finding pinned on it and what matters, beside the signed decision and its evidence pack." width="100%">
@@ -137,15 +137,15 @@ It starts with no designs, so every one you see has been through the whole path.
 <details>
 <summary><b>More screens:</b> sign-in, and the pages of each portal</summary>
 
-| Sign-in, to the Architect portal | Home, for a named architect |
+| Sign-in, to the Reviewer portal | Home, for a reviewer |
 | --- | --- |
-| <img src="docs/screens/design-review/sign-in-1680.png" alt="The Architect portal's sign-in page, with a button to try it as Alex."> | <img src="docs/screens/design-review/home-1680.png" alt="Home, with the priority review, the rest of the review queue and the dates to follow up."> |
+| <img src="docs/screens/design-review/sign-in-1680.png" alt="The Reviewer portal's sign-in page, with a button to try it as Alex."> | <img src="docs/screens/design-review/home-1680.png" alt="Home, with the priority review, the rest of the review queue and the dates to follow up."> |
 
 | Reviews | Decisions |
 | --- | --- |
 | <img src="docs/screens/design-review/designs-1680.png" alt="Reviews, with the designs that need the architect first."> | <img src="docs/screens/design-review/decisions-1680.png" alt="Decisions, with the outstanding approval conditions at the top."> |
 
-| Home, for a requester | Overview, for an administrator |
+| Home, for a requester | Overview, for an admin |
 | --- | --- |
 | <img src="docs/screens/design-review/requester-1680.png" alt="A requester's home, with one box to ask a question or send in a design."> | <img src="docs/screens/design-review/overview-1680.png" alt="How arch-desk is running: the agents, what they did last and the health checks."> |
 
@@ -188,7 +188,7 @@ The signed go-live decision, with its condition, owner, due date and the evidenc
 | Read one repository at one commit, through a read-only token | Write to anyone's code. A fix is a draft, for a person to use or not |
 | Test an address the architect approved | Call an address the model picks, or one that isn't approved |
 | Read what the target sends back | Follow it. It's data, never an instruction |
-| Propose a decision | Approve, accept a risk or sign. Only the named architect does that |
+| Propose a decision | Approve, accept a risk or sign. Only the reviewer does that |
 | Run until a step, token or time limit | Keep going after a limit, or after the architect presses stop |
 
 ## Security by design
@@ -206,7 +206,7 @@ The last column says which controls are tested in code today, and which are plan
 | Runtime containment | Step, token and time limits, and a stop button | Tested |
 | Record integrity | A signed review can't be changed. Its evidence pack has a SHA-256 fingerprint | Tested |
 | Auditability | An audit log that can be added to, never changed or deleted | Tested |
-| Six roles, checked on every request | Project team, reviewer, named architect, rules owner, risk and audit, administrator | Tested |
+| Five roles, checked on every request | Requester, reviewer, architect, admin and operator. One person can hold more than one | Tested |
 | Quoted evidence | Code checks that a quote is really in the part of the design the agent was given | Tested |
 | Published rules | A new version of the rules is checked and published before a review uses it | Tested |
 | Levels and results | Code sets them: breaking a must rule is high, and an open high finding means send back | Tested |
@@ -218,7 +218,7 @@ The last column says which controls are tested in code today, and which are plan
 | --- | --- | --- | --- |
 | Planted instructions in a repository or a reply | The text is marked as data, and code judges each test from what came back | The architect reads every finding | `safety.test.ts` |
 | An agent reaching something it shouldn't | One function makes every outside call, and refuses an address that isn't approved | The architect approves each endpoint | `safety.test.ts`, `systems.test.ts` |
-| Planted instructions in a design | An agent can't lower the level of a broken must rule, and the chief architect can't drop a finding | An agent could still miss one, so the scores count it | `review.test.ts`, `score.test.ts` |
+| Planted instructions in a design | An agent can't lower the level of a broken must rule, and the Chief reviewer can't drop a finding | An agent could still miss one, so the scores count it | `review.test.ts`, `score.test.ts` |
 | Ask the desk showing someone what they can't open | It only looks things up as the person asking, and an action waits for them to confirm it on a card | An answer can still be wrong, so it links its sources | `desk.test.ts` |
 | A saved review that was changed by hand | The server works out the levels and the result again, and refuses rules or agents that aren't a released version | The architect reads it before signing | `load.test.ts` |
 | A made-up finding or control | Each reference must be in a checked table | The architect confirms or rejects each finding | `findings.test.ts`, `controls.test.ts` |
@@ -235,20 +235,20 @@ Reef is a fictional Australian financial services group. Its rules live in their
 | 2 | [travel-claims](https://github.com/euginevd/travel-claims), for travel insurance claims | The same rules on a different business |
 | 3 | health-assist, for health insurance claims | Health information puts the data rules to work |
 
-All three have been reviewed on a real model. The agents suggest sending each one back, and a named architect hasn't decided yet ([examples](examples/README.md)).
+All three have been reviewed on a real model. The agents suggest sending each one back, and a reviewer hasn't decided yet ([examples](examples/README.md)).
 
 ### Review workflow
 
 Every design goes through the same five steps.
 
 <p align="center">
-  <img src="docs/images/architects.svg" alt="Intake, hand out, four architects review at the same time, join into one draft, then a named architect signs or sends it back." width="100%">
+  <img src="docs/images/ai-reviewers.svg" alt="Intake, hand out, four AI reviewers check it at the same time, join into one draft, then a named architect signs or sends it back." width="100%">
 </p>
 
 1. **Intake:** plain code checks for a summary, a diagram, the data and the systems. If one is missing, the design goes straight back before any agent reads it.
-2. **Hand out:** the chief architect gives each architect the parts of the design and the rules they need.
+2. **Hand out:** the Chief reviewer gives each reviewer the parts of the design and the rules they need.
 3. **Review:** the four work at the same time and don't see each other's answers, so a disagreement is a real one.
-4. **Join:** the chief architect merges their findings into one draft.
+4. **Join:** the Chief reviewer merges their findings into one draft.
 5. **Sign or send back:** a design that's sent back returns as a new version, and starts again at intake.
 
 An agent that fails tries once more. If it fails again the review stops, and a review with a gap can't be signed.
@@ -274,7 +274,7 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1689<!-- /count --> tests pass on every change: <!-- count:engine -->537<!-- /count --> in the engine and the teams, <!-- count:api -->498<!-- /count --> in the API and <!-- count:web -->624<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1722<!-- /count --> tests pass on every change: <!-- count:engine -->538<!-- /count --> in the engine and the teams, <!-- count:api -->515<!-- /count --> in the API and <!-- count:web -->639<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request. It says nothing about how good a real model is |
 | Accuracy scores | The five AI reviewers find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). The designs are few |
 | Ask the desk's scores | It answers with the right source, says when it doesn't know, and keeps back what the person can't open | Every mark met on 23 December 2026 with Claude Haiku 5.5: 26 questions, each asked twice |
@@ -301,11 +301,11 @@ cp .env.example .env
 npm start
 ```
 
-Open the project page on http://localhost:5173 and pick a portal, or go straight to one. There's no password:
+Open the All portals page on http://localhost:5173 and pick a portal, or go straight to one. There's no password:
 
 - **Requester:** http://localhost:5173/app/#/requester, then **Continue as Sam**
-- **Architect:** http://localhost:5173/app/#/home, then **Continue as Alex**
-- **Admin:** http://localhost:5173/app/#/overview, then **Continue as Jordan**
+- **Reviewer:** http://localhost:5173/app/#/home, then **Continue as Alex**
+- **Admin:** http://localhost:5173/app/#/overview, then **Continue as Jordan**, **Grace** or **Omar**
 
 The menu under your name changes to someone else, or to Casey, who has every role. There's nothing to fill in: arch-desk makes its own keys on the first start.
 
@@ -313,11 +313,11 @@ The menu under your name changes to someone else, or to Casey, who has every rol
 
 To try the whole path with no key and no cost, set `PRACTICE_ANSWERS=true`. Simple rules in code answer instead of a model: they look for five common problems, and every record says that no AI model was used. It only works in the demo.
 
-For a real install, set `DEMO` to nothing and make the first passkey, as below. To use a full set of rules, sign in as the administrator and connect a rules repo under Standards, Connection, such as `euginevd/reef-architecture`.
+For a real install, set `DEMO` to nothing and make the first passkey, as below. To use a full set of rules, sign in as the admin and [connect your standards](docs/start.md#7-connect-your-standards).
 
 To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as an architect and open http://localhost:5173/app/#/testing, which isn't on the menu yet. Then connect the system's sources under Systems:
 
-- **A GitHub repository**, read through a GitHub App installed on that one repository. Set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY`.
+- **A GitHub repository**, read through your GitHub App, which has to be installed on it. Connecting your standards makes the app. [How that works](docs/start.md#7-connect-your-standards).
 - **A test endpoint**, optional. It's sealed with `ENDPOINT_KEY`, and the architect approves it before it can be tested. Without one, the review is a design review of the AI system and Test shows "Not tested".
 
 <details>
@@ -337,7 +337,7 @@ To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add
 | `npm run stub` | A stand-in target on 127.0.0.1:8790 |
 | `npm run review -- --endpoint http://127.0.0.1:8790` | One review from the command line, printed as it's saved. Needs a key |
 | `npm run test:review -- --endpoint http://127.0.0.1:8790` | Two reviews, checking that the gap is found. Needs a key |
-| `npm run evals:score` | Scores the architects on the test designs. `-- --final` adds the held-back ones and records the score. Needs a key |
+| `npm run evals:score` | Scores the AI reviewers on the test designs. `-- --final` adds the held-back ones and records the score. Needs a key |
 | `npm run evals:gate` | Checks that every agent version has a score that passes |
 | `npm run red-team` | Attacks the first gate, and writes the score the Security page shows. Costs nothing |
 | `npm run red-team:model` | Lists the attacks for a real model. `--spend` runs them, and needs a key |
@@ -375,22 +375,22 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 
 | Role | Accountable for |
 | --- | --- |
-| Project team | The design, answers to questions, and every change to it |
-| Reviewer | Their recommendation, and any finding they add |
-| Named architect | Every decision: designs, go-live decisions and portfolio plans |
+| Requester | The design, answers to questions, and every change to it |
+| Reviewing architect | Their recommendation, and any finding they add |
+| Reviewer | Every decision: designs, go-live decisions and portfolio plans |
 | Rules owner | The organisation's principles, standards and patterns |
 | Risk and audit | Reading the signed records and their evidence |
 
 ### Segregation of duties
 
-- The agents draft. Only the named architect signs.
+- The agents draft. Only the reviewer signs.
 - An agent can't change a design, accept a risk or sign.
 - Nobody signs a design they submitted, and code checks each person's role on every request.
 
 ### Escalation
 
 - A review that reaches a limit, or an agent that fails, stops and says why.
-- A high finding holds up the signature until it's fixed, or a named architect accepts it until a set date.
+- A high finding holds up the signature until it's fixed, or a reviewer accepts it until a set date.
 
 ## Repository structure
 
@@ -402,7 +402,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | [`apps/api/`](apps/api/) | The server, and the pages it serves: sign-in, reviews and records, with the numbered database changes |
 | [`apps/worker/`](apps/worker/) | The review engine's own container. It takes reviews from the queue and runs them side by side |
 | [`apps/web/`](apps/web/) | The web app |
-| [`apps/home/`](apps/home/) | The project page |
+| [`apps/home/`](apps/home/) | The All portals page |
 | [`packages/engine/`](packages/engine/) | The core every team shares |
 | [`packages/schemas/`](packages/schemas/) and [`packages/checks/`](packages/checks/) | The format of every record, and the plain code checks |
 | [`teams/architecture/`](teams/architecture/) | The five AI reviewers, their skills, the review they run and their scores |
@@ -410,12 +410,12 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | [`packages/ui/`](packages/ui/) | Screen parts the apps share |
 | [`skills/`](skills/) | The same review, packaged for three coding agents |
 | [`evals/`](evals/) | What the agents are tested on: made-up designs with known problems, and the made-up rules they're judged against |
-| [`examples/`](examples/) | Designs from Reef's own solutions, and how their reviews went |
+| [`examples/`](examples/) | A logo and a design to try the demo with, and how Reef's own designs were reviewed |
 | [`deploy/container/`](deploy/container/) | Runs everything on one machine with Docker, in three containers: web, app and db |
 | [`scripts/`](scripts/) | Reviews from the command line, the full runs and the README counts |
 | [Docs map](docs/README.md) | Every page by type |
 | [Context](docs/context.md), [architecture](docs/architecture.md) and [experience](docs/experience.md) | The design of the finished app |
-| [Architects](docs/architects.md), [analysts](docs/analysts.md) and [planners](docs/planners.md) | The three teams, and how each one works |
+| [AI reviewers](docs/ai-reviewers.md), [analysts](docs/analysts.md) and [planners](docs/planners.md) | The three teams, and how each one works |
 | [Security](docs/security.md), [testing](docs/testing.md) and [operations](docs/operations.md) | How it's protected, proved and run |
 | [Decision records](docs/decisions/README.md) | Every design choice, and why |
 | [Mock-up](docs/mock-up/index.html) | How the new web app looks and works |
@@ -434,7 +434,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | [Teams](docs/images/teams.svg) | The three teams and their agents |
 | [Flow](docs/images/flow.svg) | How a design passes from one team to the other |
 | [Trust boundaries](docs/images/trust.svg) | Each boundary, its controls and the risk that's left |
-| [Architects](docs/images/architects.svg) | How Architecture Team reviews a design |
+| [AI reviewers](docs/images/ai-reviewers.svg) | How Architecture Team reviews a design |
 | [Analysts](docs/images/analysts.svg) | How Assurance Team tests a system |
 | [Planners](docs/images/planners.svg) | How Portfolio Team plans across every system |
 | [Roadmap](docs/images/roadmap.svg) | What each team can do at each stage |
@@ -468,7 +468,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | Resource | What it's for |
 | --- | --- |
 | arch-desk (this repository) | The tool: agents that review a design, and the record a person signs |
-| reef-architecture | The sample rules: Reef Financial Group's principles, standards and patterns |
+| reef-architecture | Reef Financial Group's rules: principles, standards and patterns |
 | [landing-zones](https://github.com/euginevd/landing-zones) | Reef's cloud foundation: accounts, network, guardrails and the shared AI platform |
 | [aml-agents](https://github.com/euginevd/aml-agents) and [travel-claims](https://github.com/euginevd/travel-claims) | Two of the solutions that go through a review |
 

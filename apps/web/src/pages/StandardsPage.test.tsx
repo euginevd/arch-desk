@@ -9,8 +9,8 @@ import {
   type RulesApi,
   type Standards,
 } from "../api";
-import { at, openApp, someone } from "../test-utils/open";
-import { aCoverage, aRule, openedRule } from "../test-utils/rules-and-models";
+import { at, holding, openApp, someone } from "../test-utils/open";
+import { aCoverage, aRule, aVersion, openedRule } from "../test-utils/rules-and-models";
 
 const row = (id: string, coverage: Partial<Coverage> = {}, over: Partial<Rule> = {}) => ({
   ...aRule(id, over),
@@ -75,7 +75,7 @@ const names = () =>
 
 describe("Standards", () => {
   it("shows the source, its commit and sync, and how designs measure up to each rule", async () => {
-    open(load());
+    const { user } = open(load());
     const strip = await screen.findByRole("region", { name: "Standards source" });
     expect(within(strip).getByRole("link", { name: "example-org/rules" })).toHaveAttribute(
       "href",
@@ -96,16 +96,25 @@ describe("Standards", () => {
       "Findings",
     ]);
     // The most findings lead, then what's been reviewed most.
-    expect(names()).toEqual(["Windows are shut", "Approved lock", "Rule STD-950"]);
-    const [, most, once, never] = screen.getAllByRole("row");
+    // Principles, standards, patterns, always in that order. This version has no principles.
+    expect(screen.getAllByRole("tab").map((each) => each.textContent)).toEqual([
+      ...["Principles0", "Standards2", "Patterns1"],
+    ]);
+    expect(names()).toEqual(["Windows are shut", "Rule STD-950"]);
+    const [, most, never] = screen.getAllByRole("row");
     expect(most).toHaveTextContent(
       "Assessed in 3 of 4 reviews1 compliant, 2 non-compliant, 1 not assessed",
     );
     expect(most).toHaveTextContent(
       "2 non-conformance findings this month3 in all, in 2 designsRecurring",
     );
-    expect(once).toHaveTextContent("Assessed in 1 of 1 review1 unclear from the design0");
     expect(never).toHaveTextContent("Not reviewed yet0");
+    await user.click(screen.getByRole("tab", { name: /^Patterns/ }));
+    expect(screen.getAllByRole("row")[1]).toHaveTextContent(
+      "Assessed in 1 of 1 review1 unclear from the design0",
+    );
+    await user.click(screen.getByRole("tab", { name: /^Principles/ }));
+    expect(screen.getByText("This version has no principles.")).toBeVisible();
   });
 
   it("only says it's synced when the last sync worked", async () => {
@@ -118,9 +127,9 @@ describe("Standards", () => {
 
   it("finds a rule by its type, domain, owner, outcome or words", async () => {
     const { user } = open(load());
-    await user.click(await screen.findByRole("button", { name: "Patterns 1" }));
+    await user.click(await screen.findByRole("tab", { name: /^Patterns/ }));
     expect(names()).toEqual(["Approved lock"]);
-    await user.click(screen.getByRole("button", { name: "All rules 3" }));
+    await user.click(screen.getByRole("tab", { name: /^Standards/ }));
 
     const owner = screen.getByRole("combobox", { name: "Owner" });
     await user.selectOptions(owner, "Night staff");
@@ -135,13 +144,13 @@ describe("Standards", () => {
     await user.selectOptions(outcome, "");
 
     await user.selectOptions(screen.getByRole("combobox", { name: "Domain" }), "Everything else");
-    expect(names()).toHaveLength(3);
+    expect(names()).toHaveLength(2);
 
     const search = screen.getByRole("searchbox", { name: "Search the rules" });
     await user.type(search, "night STAFF");
     expect(names()).toEqual(["Windows are shut"]);
     await user.type(search, "zzz");
-    expect(screen.getByText("No rule matches that.")).toBeVisible();
+    expect(screen.getByText("No standard matches that.")).toBeVisible();
   });
 
   it("opens one rule in a side panel, in plain words", async () => {
@@ -220,7 +229,7 @@ describe("Standards", () => {
           ],
         }),
       );
-    open({ ...load(), rule }, someone("administrator"), "standards/STD-951");
+    open({ ...load(), rule }, someone("chief_architect"), "standards/STD-951");
     const panel = await screen.findByRole("dialog", { name: "Standard" });
     expect(panel).toHaveTextContent("2 of 2: 1 compliant, 1 non-compliant");
     expect(panel).toHaveTextContent("1 non-conformance finding in 1 design, 0 this month");
@@ -297,15 +306,12 @@ describe("a new version", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("only tells an architect that it's waiting", async () => {
-    open(
-      load({ waiting: { ...waiting, added: 0, changed: 0, removed: 0 } }),
-      someone("named_architect"),
-    );
-    const strip = await screen.findByRole("region", { name: "Version 2 is waiting" });
-    expect(strip).toHaveTextContent("waiting for a rules ownerNo rule is different.");
-    expect(within(strip).queryByRole("button")).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Connection" })).toBeNull();
+  it("isn't an architect's to see: a link to a rule opens it in the library", async () => {
+    open(load({ waiting }), someone("named_architect"));
+    expect(await screen.findByRole("heading", { name: "Architecture library" })).toBeVisible();
+    expect(await screen.findByText("Windows are shut")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /^Version 2/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Versions" })).toBeNull();
   });
 
   it("points a rules owner to the problems when it has some", async () => {
@@ -317,13 +323,44 @@ describe("a new version", () => {
       changed: null,
       removed: null,
     };
-    open(load({ waiting: broken }));
+    const versions = [
+      aVersion(2, {
+        status: "broken",
+        problems: [
+          "standards/std-950.md: The id STD-950 is already used by standards/a.md.",
+          "There are no rule files in principles/, standards/ or patterns/.",
+        ],
+      }),
+      aVersion(1),
+    ];
+    const setUp = () => Promise.resolve({ connection: null, versions, inUse: 1 });
+    const { user } = open({ ...load({ waiting: broken }), setUp });
     expect(await screen.findByText("Version 2 has 2 problems")).toBeVisible();
-    expect(screen.getByRole("link", { name: "See the problems" })).toHaveAttribute(
-      "href",
-      "#/connections",
-    );
     expect(screen.queryByRole("button", { name: "See what changed" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "See the problems" }));
+    const panel = await screen.findByRole("dialog", { name: "Versions" });
+    const card = await within(panel).findByRole("region", { name: "Version 2 has 2 problems" });
+    const [first, second] = within(card).getAllByRole("listitem");
+    expect(within(first as HTMLElement).getByText("standards/std-950.md")).toBeVisible();
+    expect(first).toHaveTextContent("The id STD-950 is already used");
+    expect(second).toHaveTextContent(/^There are no rule files/);
+  });
+
+  it("lists every version loaded, and who published it", async () => {
+    const versions = [
+      aVersion(2, { publishedBy: "Mei Tanaka", publishedAt: "2026-12-05T02:00:00.000Z" }),
+      aVersion(1, { status: "superseded" }),
+    ];
+    const setUp = () => Promise.resolve({ connection: null, versions, inUse: 2 });
+    const { user } = open({ ...load(), setUp });
+    await user.click(await screen.findByRole("button", { name: "Versions" }));
+    const list = await screen.findByRole("list", { name: "Every version" });
+    await waitFor(() => {
+      expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    });
+    const [now, before] = within(list).getAllByRole("listitem");
+    expect(now).toHaveTextContent(/^Version 2.*Published by Mei Tanaka.*In use$/);
+    expect(before).toHaveTextContent(/^Version 1.*Replaced$/);
   });
 });
 
@@ -342,7 +379,7 @@ describe("exceptions to a rule", () => {
         ...load({ rules: [{ ...row("STD-950"), exceptions: list }] }),
         rule: () => Promise.resolve(openedRule("STD-950", { exceptions: list })),
       },
-      someone("administrator"),
+      someone("chief_architect"),
     );
     const cell = (await screen.findByRole("link", { name: "Policy search" })).closest("td");
     expect(cell).toHaveTextContent("Until 4 Jan 2027");
@@ -368,7 +405,7 @@ describe("with nothing in use", () => {
     const none = { inUse: null, rules: [], lastSyncedAt: null, lastTriedAt: null };
     const { unmount } = open(load({ ...none, repo: null, branch: null }));
     expect(await screen.findByRole("region", { name: "No rules yet." })).toHaveTextContent(
-      "once an administrator connects it",
+      "once an admin connects them",
     );
     expect(screen.queryByRole("region", { name: "Standards source" })).toBeNull();
     unmount();
@@ -379,11 +416,11 @@ describe("with nothing in use", () => {
     expect(screen.getByText("Not synced yet")).toBeVisible();
   });
 
-  it("gives an administrator the button for the next step, and nobody else", async () => {
+  it("gives an admin the button for the next step, and nobody else", async () => {
     const none = { inUse: null, rules: [], lastSyncedAt: null, lastTriedAt: null };
-    const jordan = someone("administrator");
+    const jordan = holding("administrator", "chief_architect");
     const first = open(load({ ...none, repo: null, branch: null }), jordan);
-    expect(await screen.findByRole("link", { name: "Connect the repo" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Connect your standards" })).toHaveAttribute(
       "href",
       "#/connections",
     );
@@ -393,7 +430,7 @@ describe("with nothing in use", () => {
     next.unmount();
     open(load({ ...none, repo: null, branch: null }));
     await screen.findByRole("region", { name: "No rules yet." });
-    expect(screen.queryByRole("link", { name: "Connect the repo" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Connect your standards" })).toBeNull();
   });
 
   it("says when the rules won't load", async () => {

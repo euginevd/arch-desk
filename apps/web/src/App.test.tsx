@@ -121,8 +121,8 @@ describe("signing in", () => {
 
   it.each([
     ["requester", "Requester portal", /Continue as Sam.*Solution architect/, "Designs"],
-    ["home", "Architect portal", /Continue as Alex.*Lead architect/, "Reviews"],
-    ["overview", "Admin portal", /Continue as Jordan.*Platform administrator/, "AI operations"],
+    ["home", "Reviewer portal", /Continue as Alex.*Lead architect/, "Reviews"],
+    ["overview", "Admin portal", /Continue as Jordan.*Platform admin/, "Platform"],
   ])("signs in with one click at #/%s, the %s", async (page, portal, button, item) => {
     const user = userEvent.setup();
     window.history.replaceState(null, "", `/#/${page}`);

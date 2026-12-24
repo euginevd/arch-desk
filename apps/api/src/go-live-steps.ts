@@ -294,7 +294,7 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
       call: `${status === "approved" ? "approve" : "reject"}("${proposal.id}")`,
       result:
         reason === null
-          ? `Approved by ${by}. The project team makes the change.`
+          ? `Approved by ${by}. The requester makes the change.`
           : `Rejected by ${by}: ${reason}`,
       ...{ outcome: "info", tags: finding?.asi ? [`OWASP ${finding.asi}`] : [], ms: 0 },
     });
@@ -375,7 +375,7 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
     const done = [];
     for (const each of approved) {
       const name = each.kind === "fix" ? gap.fix : gap.guardrail;
-      const closed = await closeGap(target, name, "The project team made the approved change.");
+      const closed = await closeGap(target, name, "The requester made the approved change.");
       done.push({ proposal: each.id, applied: { gap: name, ...closed } });
     }
     return done;

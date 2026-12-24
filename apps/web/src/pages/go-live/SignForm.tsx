@@ -72,7 +72,7 @@ export function SignForm({ working, draft, name, onSign }: SignFormProps) {
         )}
       </fieldset>
       {result === "go-with-conditions" && (
-        <Conditions rows={conditions} needed onChange={setConditions} />
+        <Conditions rows={conditions} needed owner="" onChange={setConditions} />
       )}
       {result === "no-go" && (
         <div className="gl-wrong">

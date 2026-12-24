@@ -2,7 +2,6 @@ import { DEFAULT_MODEL, HOSTS_ENV } from "@arch-desk/engine";
 import { z } from "zod";
 import { DATA_KEY_ENV, dataKeyProblem } from "./data-key-env.ts";
 import { TLS_ENV, tlsProblem } from "./db-tls.ts";
-import { REPO_NAME } from "./github.ts";
 
 // Everything the API reads from its environment, checked once at start. A bad value stops the
 // API before it serves anything, rather than failing on the first request.
@@ -44,8 +43,6 @@ const EnvSchema = z
     SEED_DEMO: flag,
     // The company the demo is for: the name beside each person's.
     DEMO_COMPANY: z.string().trim().min(1).max(80).default("Financial Group"),
-    // A public repo of standards that setup can start with, as owner/name.
-    SAMPLE_RULES_REPO: z.string().trim().regex(REPO_NAME, "Give it as owner/name.").optional(),
     // The demo's sign-in. Alone, it's local only: the API refuses to start with it anywhere else.
     LOCAL_SIGN_IN: flag,
     // Signs every session.
@@ -93,15 +90,7 @@ const EnvSchema = z
         .min(32, "ENDPOINT_KEY must be at least 32 characters. Make one with: openssl rand -hex 32")
         .optional(),
     ),
-    // The ArcVault desk GitHub App, which reads a connected repository. Without it, repositories
-    // can't be connected. The private key is the PEM GitHub gives, on one line with \n breaks.
-    GITHUB_APP_ID: optional.pipe(z.string().regex(/^\d+$/, "GITHUB_APP_ID is a number").optional()),
-    GITHUB_APP_PRIVATE_KEY: optional,
-    GITHUB_APP_SLUG: z
-      .string()
-      .regex(/^[a-z0-9-]+$/)
-      .default("arcvault-desk"),
-    // Only for tests, or GitHub Enterprise.
+    // Only for tests: a stand-in for GitHub.
     GITHUB_API_URL: optional.pipe(z.url().optional()),
     // Lets the organisation's own monitoring read /metrics, as a bearer token. Without it there are
     // no metrics to read.
@@ -130,10 +119,6 @@ const EnvSchema = z
   .refine((env) => !env.SEED_DEMO || (!env.DEMO && env.ENVIRONMENT === "local"), {
     message: "SEED_DEMO=true is only for automated checks: ENVIRONMENT=local, with DEMO off",
     path: ["SEED_DEMO"],
-  })
-  .refine((env) => !env.GITHUB_APP_ID === !env.GITHUB_APP_PRIVATE_KEY, {
-    message: "Set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY together, or neither",
-    path: ["GITHUB_APP_PRIVATE_KEY"],
   })
   .superRefine((env, wrong) => {
     const problem = singleSignOnProblem(env);

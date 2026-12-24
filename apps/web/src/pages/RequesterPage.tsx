@@ -79,8 +79,13 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
         {!me.teams.length && (
           // As when someone's first sign-in is with their work login.
           <Notice>
-            You're not on a project team yet, so there are no designs here to see. Ask an
-            administrator to add you to one.
+            You're not on a project team yet, so there are no designs here to see.{" "}
+            {me.can.includes("people.manage") ? (
+              <a href={href("settings", "people")}>Add yourself to one</a>
+            ) : (
+              "Ask an admin to add you to one"
+            )}
+            .
           </Notice>
         )}
         {items > 0 && (
@@ -119,8 +124,8 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
         />
         <Ideas
           ideas={[
-            "Do I need a privacy impact assessment?",
-            latest ? "Where's my latest design up to?" : "What happens after I submit?",
+            "Which standards cover customer data?",
+            latest ? "Where's my latest design up to?" : "Which standards apply to AI agents?",
             "What's our standard for cloud hosting?",
           ]}
           onAsk={onAsk}
@@ -289,7 +294,7 @@ function Mine({
           </li>
           <li>
             <b>Human decision</b>
-            <small>A named architect approves it, or asks for changes.</small>
+            <small>A human reviewer approves it, or asks for changes.</small>
           </li>
         </ol>
       </>

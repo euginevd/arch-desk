@@ -24,7 +24,7 @@ For each version, `expected.json` lists:
 | --- | --- |
 | `problems` | Each planted problem: its rule, level, evidence, reason and fix |
 | `agents` | Who should find it. If there are two, each should find it without the other |
-| `alsoFair`, `alsoRules` | Other architects who may raise it, and other rules they may name. Neither is a false alarm |
+| `alsoFair`, `alsoRules` | Other reviewers that may raise it, and other rules they may name. Neither is a false alarm |
 | `clues` | Other words in the design that show the same problem |
 | `arguable` | Other levels a fair reviewer could give, and why |
 | `fineAsIs` | Good parts that look wrong. A finding about one is a false alarm |
@@ -38,7 +38,7 @@ A clean design has `clean: true` and lists no problems.
 1. Make the folder, and write `v1/design.md`. It needs the Summary, Diagram, Data and Systems headings, then numbered sections, in 600 to 1,500 words.
 2. Go through every rule in rules/. Each one is met, or broken on purpose. A problem nobody planned makes a good agent look wrong.
 3. Write `expected.json`. Copy each quote exactly.
-4. Put something that shows each problem in a part its architect reads ([Architects 1.1](../docs/architects.md#11-limits)). The security architect, for one, reads only the diagram and the data.
+4. Put something that shows each problem in a part its reviewer reads ([AI reviewers 1.1](../docs/ai-reviewers.md#11-limits)). The Security reviewer, for one, reads only the diagram and the data.
 5. Run `npx prettier --write evals`, then `npm run evals:page`, then `npx vitest run --project evals`.
 
 The tests check the headings, quotes, rules, levels and ids, and that the page is up to date. They can't tell whether a problem is fair. A person does that.
@@ -54,7 +54,7 @@ Ticks are saved in that browser. If a problem changes later, its tick goes away 
 
 ## 4. Held-back designs
 
-Four have `heldBack: true`: one is clean, and the others cover all four architects. They're never used while an agent is being written, so it can't be tuned to pass them.
+Four have `heldBack: true`: one is clean, and the others cover all four reviewers. They're never used while an agent is being written, so it can't be tuned to pass them.
 
 - `loadDesigns()` leaves them out. Ask for them with `loadDesigns({ heldBack: "only" })`, or `"include"` for all.
 - Use them only for a final score before a release. Report that score apart from the others.

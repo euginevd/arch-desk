@@ -189,7 +189,7 @@ export function AskDesk({ desk, name, starters }: AskDeskProps) {
             )}
           </form>
           <p className="ask-foot">
-            <AssistantMark size={14} /> AI powered · shows its sources · a named architect signs
+            <AssistantMark size={14} /> AI powered · shows its sources · a human reviewer signs
           </p>
         </>
       }
@@ -526,8 +526,8 @@ function cardWords(action: DeskAction, name: string) {
         title: `Request changes to ${system}?`,
         body: (
           <>
-            This records <strong>Changes requested</strong> in your name. The project team changes
-            the design and submits it again.
+            This records <strong>Changes requested</strong> in your name. The requester changes the
+            design and submits it again.
           </>
         ),
         label: "What the team will read",

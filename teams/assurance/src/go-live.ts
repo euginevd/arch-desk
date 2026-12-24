@@ -100,7 +100,7 @@ const dayAfter = (from: string, days: number) =>
 /** The conditions the evidence asks for by itself, whatever the lead analyst wrote. */
 function neededConditions(facts: GoLiveFacts, at: string): Condition[] {
   const month = dayAfter(at, 30);
-  const owner = "Project team";
+  const owner = "Requester";
   const blocked = blockedIn(facts);
   return [
     ...(facts.tested ? [] : [{ text: NOT_TESTED_CONDITION, owner, dueOn: month }]),

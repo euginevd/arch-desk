@@ -13,26 +13,31 @@
   margin: 0;
 }
 
-.rule-problems {
-  margin-top: 10px;
+/* What isn't built yet: three short lists side by side. */
+.connect-later {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 20px;
 }
 
-.rule-problems li {
-  padding: 9px 0;
-  border-top: 1px solid var(--line-2);
-  font-size: var(--text-control);
-  overflow-wrap: anywhere;
+.rules-connection .rules-new {
+  margin: 0;
 }
 
-.rule-problems .mono {
-  display: block;
-  color: var(--ink-2);
-  font-size: var(--text-label);
-}
-
-/* One panel under another, in the Connection tab. */
+/* One panel under another, in Connections. */
 .rules-connection {
   display: grid;
-  gap: 28px;
-  padding: 6px;
+  gap: 20px;
+  padding: 6px 0;
+}
+
+/* One row where there's room, so the page fits a laptop's screen. */
+@media (min-width: 900px) {
+  .rules-connection .sources {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .rules-connection {
+    gap: 14px;
+  }
 }

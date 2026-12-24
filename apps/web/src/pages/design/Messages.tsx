@@ -175,7 +175,7 @@ export function Messages(props: MessagesProps) {
     mine: each.mine,
     who: each.mine ? "You" : each.by,
     face: each.by,
-    does: each.side === "team" ? `for ${page.team.name}` : "as named architect",
+    does: each.side === "team" ? `for ${page.team.name}` : "as the reviewer",
     words: <p>{each.words}</p>,
     about: each.finding && (
       <WroteAbout finding={each.finding} page={page} base={base} onOpen={onOpen} />
@@ -229,7 +229,7 @@ export function Messages(props: MessagesProps) {
       {!ready && !problem && <Loading>Loading the messages…</Loading>}
       {ready && !all.length && (
         <EmptyState title="No messages yet.">
-          What {may.own ? "you and the architect" : "you and the team"} write shows here, with
+          What {may.own ? "you and the reviewer" : "you and the team"} write shows here, with
           questions to the agents and their answers.
         </EmptyState>
       )}
@@ -266,7 +266,7 @@ export function Messages(props: MessagesProps) {
         <Composer
           api={api}
           page={page}
-          to={may.own ? "the architect" : page.team.name}
+          to={may.own ? "the reviewer" : page.team.name}
           writing={writing}
           onWriting={onWriting}
           onSent={async () => {

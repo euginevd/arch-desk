@@ -50,7 +50,7 @@ export async function enrol(
           AND NOT EXISTS (SELECT 1 FROM work_logins w WHERE w.person_id = r.person_id) LIMIT 1`,
     );
     if (admins.rows.length) {
-      return { problem: `${email} has no access. An administrator can add them in Settings.` };
+      return { problem: `${email} has no access. An admin can add them in People and roles.` };
     }
     if (!name) return { problem: `No one has the email ${email} yet. Add --name "Their Name".` };
 
@@ -67,8 +67,14 @@ export async function enrol(
        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name`,
       [id, name, email],
     );
-    await tx.query("INSERT INTO person_roles VALUES ($1, $2, 'administrator')", [id, orgId]);
-    const detail = { person: id, roles: ["administrator"], via: "enrol command" };
+    // The first person runs all of it. They can hand the other two roles on in People and roles.
+    const roles = ["chief_architect", "administrator", "operator"];
+    await tx.query(
+      `INSERT INTO person_roles (person_id, org_id, role)
+       SELECT $1, $2, unnest($3::text[]) ON CONFLICT DO NOTHING`,
+      [id, orgId, roles],
+    );
+    const detail = { person: id, roles, via: "enrol command" };
     await passkeys.audit({ orgId, actorId: null }, "person.add", detail);
     return { name, token: (await passkeys.enrol({ id, orgId }, null)).token };
   });

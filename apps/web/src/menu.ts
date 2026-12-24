@@ -32,7 +32,6 @@ import { RequestsPage } from "./pages/RequestsPage";
 import { SecurityPage } from "./pages/SecurityPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StandardsPage } from "./pages/StandardsPage";
-import { TemplatesPage } from "./pages/TemplatesPage";
 import { sectionsFor } from "./pages/settings/sections";
 import { type PortalId, PORTALS, portalsOf } from "./portals";
 
@@ -121,7 +120,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     shows: can("decisions.read"),
     Page: DecisionsPage,
   },
-  // Each add-on team brings its own item while an administrator has it switched on.
+  // Each add-on team brings its own item while an admin has it switched on.
   {
     id: "go-live",
     label: "Go-live",
@@ -147,7 +146,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     portals: ["admin"],
     bar: ["admin"],
     icon: LayoutDashboard,
-    shows: opens("admin", "workspace.manage"),
+    shows: opens("admin", "overview.read"),
     Page: OverviewPage,
   },
   {
@@ -170,21 +169,12 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   },
   {
     id: "standards",
-    label: "Standards",
+    label: "Rules",
     portals: ["requester", "architect", "admin"],
     bar: ["admin"],
     icon: BookOpen,
-    shows: can("rules.read"),
+    shows: can("rules.publish"),
     Page: StandardsPage,
-  },
-  {
-    id: "templates",
-    label: "Templates",
-    portals: ["admin"],
-    bar: ["admin"],
-    icon: FileText,
-    shows: opens("admin", "workspace.manage"),
-    Page: TemplatesPage,
   },
   {
     id: "connections",
@@ -192,7 +182,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     portals: ["admin"],
     bar: [],
     icon: Plug,
-    shows: opens("admin", "rules.versions"),
+    shows: opens("admin", "connections.read"),
     Page: ConnectionsPage,
   },
   {
@@ -201,7 +191,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     portals: ["admin"],
     bar: ["admin"],
     icon: ShieldCheck,
-    shows: opens("admin", "workspace.manage"),
+    shows: opens("admin", "guardrails.manage"),
     Page: SecurityPage,
   },
   {
@@ -258,5 +248,10 @@ export const LIBRARY: Page = {
 };
 
 /** The page at an address, if this person can open it. */
-export const pageFor = (id: string, me: Me): Page | undefined =>
-  [...MENU, SETTINGS, PASSKEYS, LIBRARY].find((page) => page.id === id && page.shows(me));
+export function pageFor(id: string, me: Me): Page | undefined {
+  const page = [...MENU, SETTINGS, PASSKEYS, LIBRARY].find(
+    (each) => each.id === id && each.shows(me),
+  );
+  // A link to a rule opens it in the library for whoever doesn't look after the rules.
+  return page ?? (id === "standards" && LIBRARY.shows(me) ? LIBRARY : undefined);
+}

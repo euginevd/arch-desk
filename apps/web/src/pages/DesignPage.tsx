@@ -274,7 +274,12 @@ function OneVersion(props: OneVersionProps) {
       )}
       {page.origin?.rulesNote && <Notice tone="warn">{page.origin.rulesNote}</Notice>}
       {page.origin && <Notice tone="info">{page.origin.says}</Notice>}
-      {page.notices && <Notices notices={page.notices} />}
+      {page.notices && (
+        <Notices
+          notices={page.notices}
+          decided={!!page.decision && page.decision.status !== "draft"}
+        />
+      )}
       {change.error && <ErrorNotice>{change.error}</ErrorNotice>}
     </>
   );

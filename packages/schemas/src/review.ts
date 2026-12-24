@@ -10,7 +10,7 @@ import {
 import { FindingSchema, NewFindingSchema } from "./finding.ts";
 import { PARTS } from "./design.ts";
 
-/** What the chief reviewer hands each of the four (docs/architects.md 2.2). */
+/** What the chief reviewer hands each of the four (docs/ai-reviewers.md 2.2). */
 export const BriefSchema = z.strictObject({
   agent: AgentRefSchema,
   design: z.strictObject({ id: z.string().min(1), version: z.number().int().positive() }),

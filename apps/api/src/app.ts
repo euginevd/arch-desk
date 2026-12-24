@@ -11,7 +11,8 @@ import { type FileStore, folderStore } from "./files.ts";
 import { failureOf, log } from "./log.ts";
 import { todaysWords } from "./old-words.ts";
 import { metrics } from "./metrics.ts";
-import { type GitHub, githubFrom, gitHubWeb, publicGitHub } from "./github.ts";
+import { type GitHub, gitHubWeb } from "./github.ts";
+import { connectGitHub, type GitHubFor, githubApps } from "./github-app.ts";
 import { engineStatus, noEngine } from "./jobs.ts";
 import { providerFrom } from "./oidc.ts";
 import { preparer } from "./prepare.ts";
@@ -30,10 +31,15 @@ export function workDeps(
   config: Config,
   db: Db,
   runner: Runner | null = null,
-  github: GitHub | null = githubFrom(config),
+  /** A test's own app. Else each organisation's, from the database. */
+  fixed: GitHub | null = null,
   files: FileStore = folderStore(config.FILES_DIR, vaultFrom(config)),
 ): WorkDeps {
   const sealer = sealerFrom(config);
+  const apiUrl = config.GITHUB_API_URL;
+  const github: GitHubFor = fixed
+    ? () => Promise.resolve(fixed)
+    : githubApps(db, { sealer, apiUrl }).app;
   const reach = reachFrom(config);
   // Anyone can sign in to a demo or a test, and every design in it is made up.
   const terms = providerTerms(db, { needed: !config.LOCAL_SIGN_IN });
@@ -46,9 +52,8 @@ export function workDeps(
     rules: {
       rules: rules(db),
       github,
-      publicGitHub: publicGitHub({ apiUrl: config.GITHUB_API_URL }),
-      webUrl: gitHubWeb(config.GITHUB_API_URL),
-      sample: config.SAMPLE_RULES_REPO,
+      connectGitHub: connectGitHub(db, { sealer, apiUrl, secret: config.SESSION_KEY }),
+      webUrl: gitHubWeb(apiUrl),
     },
     goLive: {
       db,

@@ -123,7 +123,8 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
   /** Saved while they type, so nothing on the page waits for it. */
   const onType: Say = async (section, { was, ...what }) => {
     setSaving("saving");
-    if (section === current?.id) setAsked(section);
+    // Only while they're still on it: a last save as they go to another mustn't bring them back.
+    if (section === current?.id) setAsked((now) => (now === asked ? section : now));
     try {
       set(await drafts.write(id, section, shared ? { ...what, was: was ?? null } : what));
       setSaving("saved");
@@ -343,8 +344,8 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
           {draft.ready && holds > 0 && (
             <p className="draft-holds">
               You can submit it now, but {count(holds, "high finding")} still{" "}
-              {holds === 1 ? "stands" : "stand"}. {draft.team.architect ?? "The named architect"}{" "}
-              can't sign until {holds === 1 ? "it's" : "they're"} fixed or accepted.
+              {holds === 1 ? "stands" : "stand"}. {draft.team.architect ?? "The reviewer"} can't
+              sign until {holds === 1 ? "it's" : "they're"} fixed or accepted.
             </p>
           )}
           <Progress draft={draft} />

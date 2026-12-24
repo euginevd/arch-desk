@@ -55,7 +55,9 @@ describe("demo sign-in", () => {
       ["Lead architect", "Alex Reid"],
       ["Rules owner", "Mei Tanaka"],
       ["Risk and audit", "Nia Okafor"],
-      ["Platform administrator", "Jordan Lee"],
+      ["Chief architect", "Grace Lim"],
+      ["Platform admin", "Jordan Lee"],
+      ["AI and security engineer", "Omar Haddad"],
     ]);
   });
 
@@ -67,6 +69,7 @@ describe("demo sign-in", () => {
       workspace: "Financial Group",
       job: "Solution architect",
       logo: null,
+      named: false,
       roles: ["project_team"],
       teams: [{ id: "claims", name: "Financial crime" }],
       features: ["architecture-team", "assurance-team"],
@@ -224,12 +227,9 @@ describe("settings", () => {
     expect(() => loadConfig(old)).toThrow(/SESSION_KEY/);
   });
 
-  it("won't start with half a GitHub App, or a short or reused endpoint key", () => {
-    expect(() => loadConfig({ ...BASE, GITHUB_APP_ID: "12345" })).toThrow(/together/);
+  it("won't start with a short or reused endpoint key", () => {
     expect(() => loadConfig({ ...BASE, ENDPOINT_KEY: "short" })).toThrow(/ENDPOINT_KEY/);
     expect(() => loadConfig({ ...BASE, ENDPOINT_KEY: BASE.SESSION_KEY })).toThrow(/ENDPOINT_KEY/);
-    expect(loadConfig({ ...BASE, ENDPOINT_KEY: "", GITHUB_APP_ID: "" }).ENDPOINT_KEY).toBe(
-      undefined,
-    );
+    expect(loadConfig({ ...BASE, ENDPOINT_KEY: "" }).ENDPOINT_KEY).toBe(undefined);
   });
 });

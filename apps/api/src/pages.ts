@@ -6,15 +6,16 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { WORK } from "./audiences.ts";
 
-// What people reach: the project page at the top, the portals at /app/, and the routes behind them.
+// What people reach: the All portals page at the top, the portals at /app/, and the routes behind them.
 // It has a port of its own. The server's health and its metrics are on another, which only the
 // organisation's own machines can reach.
 
 /** On every page and file. */
 export const PAGE_HEADERS: Readonly<Record<string, string>> = {
-  // The pages load only their own scripts, styles and fonts, and never run inside a frame.
+  // The pages load only their own scripts, styles and fonts, and never run inside a frame. The one
+  // form that leaves is Connect GitHub (github-app.ts).
   "Content-Security-Policy":
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://github.com; frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
   // Once a browser has come here over https, it never comes back over http. Browsers ignore this on
@@ -62,7 +63,7 @@ export function pages(
   app.get("*", async (c, next) => {
     const asked = c.req.path.endsWith("/") ? `${c.req.path}index.html` : c.req.path;
     // Every portal page's address is after the #, so there's one file to serve. Outside the portals,
-    // any other address goes to the project page.
+    // any other address goes to the All portals page.
     const file = tags.has(asked)
       ? asked
       : c.req.path.startsWith("/app/")

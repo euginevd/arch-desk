@@ -159,7 +159,7 @@ export function Talk(props: TalkProps) {
               <p>
                 Read it through once more on the right.{" "}
                 {draft.sharing.mine
-                  ? `Then submit it, and ${draft.team.architect ?? "your architect"} gets it next.`
+                  ? `Then submit it, and ${draft.team.architect ?? "your reviewer"} gets it next.`
                   : `${draft.sharing.by.name} submits it.`}
               </p>
             </div>
@@ -252,7 +252,6 @@ function Notes({
         maxLength={4000}
         placeholder={says}
         value={text}
-        readOnly={shut}
         onChange={(event) => {
           setText(event.target.value);
         }}

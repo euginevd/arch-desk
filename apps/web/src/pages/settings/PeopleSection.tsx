@@ -9,6 +9,12 @@ import { SignInLink } from "./SignInLink";
 /** Someone to change, or "new" for someone to add. */
 type Editing = Person | "new" | null;
 
+/** The roles offered for now. The server still has the rest, for anyone who holds one. */
+const OFFERED = [
+  ...["project_team", "named_architect"],
+  ...["chief_architect", "administrator", "operator"],
+];
+
 export function PeopleSection({ api, me, refresh }: PageProps) {
   const { data, error, reload } = useLoaded(api.settings.people);
   const [editing, setEditing] = useState<Editing>(null);
@@ -18,6 +24,8 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!data) return <Loading>Loading the people…</Loading>;
   const roleName = (id: string) => data.roles.find((role) => role.id === id)?.name ?? id;
+  const offered = data.roles.filter(({ id }) => OFFERED.includes(id));
+  const held = editing && editing !== "new" ? editing.roles : [];
   const teamName = (id: string) => data.teams.find((team) => team.id === id)?.name ?? id;
 
   return (
@@ -77,7 +85,7 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
 
       <Panel title="What each role can do">
         <ul className="rows">
-          {data.roles.map((role) => (
+          {offered.map((role) => (
             <li key={role.id}>
               <span>
                 {role.name}
@@ -93,7 +101,7 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
           api={api.settings}
           person={editing === "new" ? null : editing}
           teams={data.teams}
-          roles={data.roles}
+          roles={data.roles.filter((role) => offered.includes(role) || held.includes(role.id))}
           onClose={() => {
             setEditing(null);
           }}

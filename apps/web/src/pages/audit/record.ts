@@ -10,15 +10,16 @@ const PAGES: readonly (readonly [
   at: readonly string[],
   says: string,
 ])[] = [
-  ["rules.connect", "rules.versions", ["connections"], "Connections"],
-  ["rules.", "rules.versions", ["standards"], "Standards"],
+  ["rules.connect", "connections.read", ["connections"], "Connections"],
+  ["rules.disconnect", "connections.read", ["connections"], "Connections"],
+  ["rules.", "rules.publish", ["standards"], "Rules"],
   ["person.", "people.manage", ["settings", "people"], "People and roles"],
   ["team.", "people.manage", ["settings", "people"], "People and roles"],
   ["module.", "teams.manage", ["settings", "teams"], "Products"],
   ["models.budget", "models.budget", ["agents", "cost"], "Cost"],
   ["models.", "models.manage", ["settings", "model"], "AI model"],
   ["workspace.", "workspace.manage", ["settings", "workspace"], "Workspace"],
-  ["templates.", "workspace.manage", ["templates"], "Templates"],
+  ["templates.", "workspace.manage", ["settings", "workspace"], "Workspace"],
 ];
 
 const RECORD = { decision: "decisions", exception: "decisions", design: "designs" } as const;

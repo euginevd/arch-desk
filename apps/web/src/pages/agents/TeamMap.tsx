@@ -14,15 +14,15 @@ type From = readonly [who: string, does: string, passes: string];
 const CREWS: Partial<Record<keyof typeof TEAMS, { title: string; from: From }>> = {
   architecture: {
     title: "How a design is reviewed",
-    from: ["Project team", "Sends a design", "Submits"],
+    from: ["Requester", "Sends a design", "Submits"],
   },
   assurance: {
     title: "How a built system is tested",
-    from: ["Project team", "Connects it", "Connects"],
+    from: ["Requester", "Connects it", "Connects"],
   },
   portfolio: {
     title: "How every system is planned",
-    from: ["Named architect", "Asks for a plan", "Asks"],
+    from: ["Reviewer", "Asks for a plan", "Asks"],
   },
 };
 /** Agents a team is meant to have, with nothing built yet. */
@@ -75,7 +75,7 @@ const Asks = ({ name, does }: { name: string; does: string }) => (
 const Decides = () => (
   <div className="ag-person decides">
     <PersonIcon signs />
-    <b>Human architect</b>
+    <b>Human reviewer</b>
     <span className="ag-decides">Independent decision</span>
     <small>Reads the draft, then decides and signs</small>
   </div>
@@ -179,7 +179,7 @@ export function TeamMap({ agents, open, picked }: TeamMapProps) {
     const names: readonly string[] = TEAMS[id].agents.map(([name]) => name);
     const own = agents.filter((agent) => names.includes(agent.name));
     const lead = own.find((agent) => agent.name === TEAMS[id].lead);
-    const from: From = ["Project team", "Asks for it", "Asks"];
+    const from: From = ["Requester", "Asks for it", "Asks"];
     const picture = CREWS[id] ?? { title: TEAMS[id].name, from };
     return lead ? [{ id, ...picture, lead, others: own.filter((each) => each !== lead) }] : [];
   });

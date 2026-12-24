@@ -214,7 +214,7 @@ describe("a threat model of a reviewed design", () => {
 });
 
 describe("asking for one", () => {
-  it("is for a named architect, on a design that's there, once its review is done", async () => {
+  it("is for a reviewer, on a design that's there, once its review is done", async () => {
     const { id } = await app.send("p-tom", DESIGN);
     expect(await ask(id)).toMatchObject({ status: 409, body: { reason: "not-ready" } });
     expect((await ask(id, "p-tom")).status).toBe(403);

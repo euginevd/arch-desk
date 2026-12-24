@@ -233,6 +233,8 @@ function wordTable(xml: string): WordBlock[] {
   return [{ words: [line(head), divider, ...rest.map(line)].join("\n"), kind: "words" }];
 }
 
+const DIAGRAM =
+  /^\s*(?:(?:flowchart|graph)\s+(?:LR|RL|TD|TB|BT)|sequenceDiagram|erDiagram|stateDiagram\S*|C4[A-Z]\w+)\s*(?:\n|$)/;
 function wordBlocks(xml: string): string {
   const blocks: WordBlock[] = [];
   let depth = 0;
@@ -257,7 +259,9 @@ function wordBlocks(xml: string): string {
       if (kind === "words") return `${words}\n\n`;
       if (kind === "numbered") return `${String(number)}. ${words}\n${last ? "\n" : ""}`;
       if (kind === "list") return `${words}\n${last ? "\n" : ""}`;
-      return `${first ? "```\n" : ""}${words}\n${last ? "```\n\n" : ""}`;
+      // Word keeps a diagram's text, but not that it's a diagram.
+      const open = DIAGRAM.test(words) ? "```mermaid\n" : "```\n";
+      return `${first ? open : ""}${words}\n${last ? "```\n\n" : ""}`;
     })
     .join("")
     .trim();

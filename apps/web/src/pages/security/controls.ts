@@ -99,7 +99,7 @@ export function controlsOf(facts: Security): Control[] {
     {
       group: "decisions",
       name: "A person signs",
-      says: "No agent can sign. A decision needs a named architect.",
+      says: "No agent can sign. A decision needs a human reviewer.",
       proof: `And a sign-in from the last ${String(facts.signMinutes)} minutes`,
     },
     {
@@ -123,7 +123,7 @@ export function controlsOf(facts: Security): Control[] {
     {
       group: "people",
       name: "Roles on every request",
-      says: "Each person gets only what their role allows. An administrator can't open designs.",
+      says: "Each person gets only what their role allows. An admin can't open designs.",
       proof: `Checked by the server. A session ends after ${String(facts.sessionHours)} hours`,
     },
     {
@@ -158,7 +158,7 @@ export function controlsOf(facts: Security): Control[] {
     {
       group: "data",
       name: "The AI provider's terms",
-      says: "Nothing goes to the model until an administrator confirms what its provider keeps.",
+      says: "Nothing goes to the model until an operator confirms what its provider keeps.",
       proof: `${
         provider.confirmed
           ? "Confirmed"

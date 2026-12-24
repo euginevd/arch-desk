@@ -65,7 +65,7 @@ export function ConnectDialog({ api, design, system: was, onClose, onDone }: Con
     void run(async (id) => {
       if (name) setSystem(await api.connectRepo(id, name, ref || "main"));
       if (baseUrl) setSystem(await api.setEndpoint(id, { baseUrl, profile, token }));
-      return baseUrl ? "Connected. A named architect approves the address next" : "Connected";
+      return baseUrl ? "Connected. A reviewer approves the address next" : "Connected";
     });
   };
   const remove = (what: "endpoint" | "repo") => {

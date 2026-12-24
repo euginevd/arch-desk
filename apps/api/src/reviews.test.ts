@@ -89,7 +89,7 @@ function runnerOn(db: Db, { delayMs = 0, modelFor = standInAnalysts() } = {}) {
     prepare: preparer({
       systems: systems(db),
       sealer: sealerFrom(config),
-      github: github(),
+      github: () => Promise.resolve(github()),
       reach: reachFrom(config),
     }),
     budgets: {},
@@ -269,7 +269,7 @@ describe("the Assurance Team switch", () => {
 });
 
 describe("where the tests come from", () => {
-  it("takes every threat from the signed design, and waits for a named architect", async () => {
+  it("takes every threat from the signed design, and waits for a reviewer", async () => {
     const t = await planned();
     const { review, findings, ...body } = await t.show(t.id);
     expect(review).toMatchObject({
@@ -336,7 +336,7 @@ describe("where the tests come from", () => {
       await t.runner?.idle();
       // The threat someone dropped is in the decision as not tested, with the reason.
       expect(working(await t.show(t.id)).untested.map((each) => each.why)).toContain(
-        "A named architect left it out of the tests: Not in use.",
+        "A reviewer left it out of the tests: Not in use.",
       );
     },
     LONG,
@@ -410,7 +410,7 @@ describe("a review in the background", () => {
 
 describe("fix, make, retest", () => {
   it(
-    "changes nothing until the project team makes the fix, then the same tests hold",
+    "changes nothing until the requester makes the fix, then the same tests hold",
     async () => {
       const t = await tested();
       // Another person's own decision on each: confirm, false positive or accepted.
@@ -423,7 +423,7 @@ describe("fix, make, retest", () => {
       expect((await t.page()).stage).toMatchObject({ key: "triage", says: "Look at 4 findings" });
       // The project team isn't told what nobody has looked at.
       expect((await t.show(t.id, SAM)).findings).toEqual([]);
-      expect((await t.page(SAM)).stage.says).toBe("With a named architect");
+      expect((await t.page(SAM)).stage.says).toBe("With a reviewer");
       await confirm(t);
       expect((await t.page()).stage.key).toBe("ask-fixes");
 
@@ -595,7 +595,7 @@ describe("the decision", () => {
       expect(pack.headers.get("x-pack-sha256")).toBe(hash);
       for (const part of [
         ...["Go with conditions", t.design.decisionId, record.id, "The design&#39;s threats"],
-        ...["Made by the project team", "Checked in code.", "Retest", "Name who owns the keys."],
+        ...["Made by the requester", "Checked in code.", "Retest", "Name who owns the keys."],
         "Supplier risks",
       ]) {
         expect(
@@ -735,7 +735,7 @@ describe("a wrong design", () => {
 
 describe("who sees what", () => {
   it(
-    "shows a project team its own systems, and says another team's isn't there",
+    "shows a requester its own systems, and says another team's isn't there",
     async () => {
       const t = await tested();
       await t.db.query(

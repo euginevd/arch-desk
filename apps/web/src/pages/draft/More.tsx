@@ -16,18 +16,21 @@ export function More({ children }: { children: ReactNode }) {
   );
   useEffect(() => {
     if (!open) return;
-    const list = box.current?.querySelector("ul");
     const picked = (event: Event) => {
-      if (event.target instanceof Element && event.target.closest("a, button")) setOpen(false);
+      const what =
+        event.target instanceof Element && event.target.closest("#draft-more :is(a, button)");
+      if (what) setOpen(false);
     };
-    list?.addEventListener("click", picked);
+    // On the document, so what they picked happens first. Any lower, a browser takes the list away
+    // before React hears the click, and nothing happens.
+    document.addEventListener("click", picked);
     const elsewhere = (event: Event) => {
       if (!(event.target instanceof Node && box.current?.contains(event.target))) setOpen(false);
     };
     document.addEventListener("pointerdown", elsewhere);
     document.addEventListener("focusin", elsewhere);
     return () => {
-      list?.removeEventListener("click", picked);
+      document.removeEventListener("click", picked);
       document.removeEventListener("pointerdown", elsewhere);
       document.removeEventListener("focusin", elsewhere);
     };

@@ -63,7 +63,7 @@ function Under({
   onClose,
 }: Omit<SentProps, "name"> & { which: ReactNode }) {
   const { page } = useDesign(api, received.id, received.version);
-  const { says, step, decision } = progressOf(page, architect ?? "A named architect");
+  const { says, step, decision } = progressOf(page, architect ?? "A reviewer");
   const waiting = page ? page.waiting : received.waiting;
   return (
     <Dialog
@@ -82,7 +82,7 @@ function Under({
       <ol className="sent-steps">
         <Step icon={<Check size={16} strokeWidth={2.5} />} state="done" title="Submitted">
           {notKnown > 0 &&
-            `${count(notKnown, "section")} marked "Not known yet". The AI reviewers and your architect can see which.`}
+            `${count(notKnown, "section")} marked "Not known yet". The AI reviewers and your reviewer can see which.`}
         </Step>
         <Step
           icon={

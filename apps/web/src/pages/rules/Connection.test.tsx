@@ -1,11 +1,22 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, type Connection, type RulesApi, type RulesSetUp } from "../../api";
+import { returnFromGitHub } from "../../github-return";
+import { leave } from "../../work-login";
 import { at, openApp, someone } from "../../test-utils/open";
 import { aRule, aVersion } from "../../test-utils/rules-and-models";
 
+vi.mock(import("../../work-login"), async (actual) => ({ ...(await actual()), leave: vi.fn() }));
+
 const INSTALL = "https://github.com/apps/an-app/installations/new";
+/** What GitHub says once someone has picked these repos there. */
+const gave = (...names: string[]) => ({
+  step: "choose" as const,
+  repos: names.map((name) => ({ name, branch: "trunk" })),
+  url: INSTALL,
+});
+const MAKE = "https://github.com/settings/apps/new";
 const connection: Connection = {
   ...{ repo: "example-org/rules", branch: "main", access: "app", connectedBy: "Jordan Lee" },
   ...{
@@ -15,7 +26,7 @@ const connection: Connection = {
     lastProblem: null,
   },
 };
-const NOTHING: RulesSetUp = { connection: null, versions: [], inUse: null, installUrl: INSTALL };
+const NOTHING: RulesSetUp = { connection: null, versions: [], inUse: null };
 const JORDAN = someone("administrator");
 const MEI = someone("rules_owner");
 
@@ -24,9 +35,14 @@ function open(start: Partial<RulesSetUp>, me = JORDAN, fakes: Partial<RulesApi> 
   const state = { ...NOTHING, ...start };
   const rules = {
     setUp: () => Promise.resolve({ ...state }),
+    gitHub: vi.fn<RulesApi["gitHub"]>(() => Promise.resolve(gave("example-org/rules"))),
     connect: vi.fn((repo: string, branch: string) => {
       state.connection = { ...connection, repo, branch };
       return Promise.resolve(state.connection);
+    }),
+    disconnect: vi.fn(() => {
+      state.connection = null;
+      return Promise.resolve();
     }),
     sync: vi.fn(() => {
       const version = aVersion(1, { status: "draft" });
@@ -49,80 +65,198 @@ function open(start: Partial<RulesSetUp>, me = JORDAN, fakes: Partial<RulesApi> 
   return { user: userEvent.setup(), rules, ...openApp(me, { rules }) };
 }
 
-describe("an administrator", () => {
-  it("connects a repo for the first time and syncs it, and can publish what loads", async () => {
+describe("an admin", () => {
+  it("connects a repo for the first time and syncs it, and leaves publishing to an architect", async () => {
     const { user, rules } = open({});
-    const repo = await screen.findByRole("textbox", { name: "GitHub repo" });
-    expect(repo).toHaveValue("");
-    expect(screen.queryByRole("textbox", { name: "Branch" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Use another branch" }));
-    expect(screen.getByRole("textbox", { name: "Branch" })).toHaveValue("main");
-    expect(screen.getByRole("textbox", { name: "Branch" })).toHaveFocus();
-    expect(screen.getByRole("link", { name: "install the GitHub App" })).toHaveAttribute(
-      "href",
-      INSTALL,
-    );
-    expect(screen.getByRole("button", { name: "Connect" })).toBeDisabled();
-    await user.type(repo, " example-org/rules ");
-    await user.click(screen.getByRole("button", { name: "Connect" }));
-    expect(rules.connect).toHaveBeenCalledWith("example-org/rules", "main");
+    await user.click(await screen.findByRole("button", { name: /^GitHub/ }));
+    // Nobody types a repo. GitHub says which one they picked, and what its main branch is.
+    await user.click(screen.getByRole("button", { name: "Connect without an organisation" }));
+    expect(rules.gitHub).toHaveBeenCalledWith(undefined);
+    expect(rules.connect).toHaveBeenCalledWith("example-org/rules", "trunk");
 
     const card = await screen.findByRole("region", { name: "Git repo" });
-    expect(card).toHaveTextContent("Read only, through the GitHub App");
-    expect(card).toHaveTextContent("None in use yet");
+    expect(card).toHaveTextContent("Read only, through your GitHub App");
     await user.click(within(card).getByRole("button", { name: "Sync now" }));
     expect(await screen.findByText("Loaded version 1.")).toBeVisible();
-    const fresh = screen.getByRole("region", { name: "Version 1 is ready to check" });
-    expect(fresh).toHaveTextContent("No review can start until one is published.");
-    await user.click(within(fresh).getByRole("button", { name: "Check and publish" }));
-    const panel = await screen.findByRole("dialog", { name: "Version 1" });
-    expect(await within(panel).findByRole("button", { name: /Publish/ })).toBeVisible();
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    // An architect checks and publishes it in Rules, and an admin can't open that.
+    const fresh = screen.getByRole("region", { name: "A new version" });
+    expect(fresh).toHaveTextContent(
+      "Version 1 is waiting for an architectNo review can start until",
+    );
+    expect(within(fresh).queryByRole("link")).toBeNull();
   });
 
-  it("gets the way to install the GitHub App when the repo can't be opened", async () => {
-    const no = new ApiError(409, "arch-desk can't open example-org/private.", {
-      ...{ reason: "no-access", installUrl: INSTALL },
+  it("goes to GitHub to make the app, then to pick the repo, then connects", async () => {
+    const submit = vi
+      .spyOn(HTMLFormElement.prototype, "submit")
+      .mockImplementation(() => undefined);
+    const gitHub = vi
+      .fn<RulesApi["gitHub"]>()
+      .mockResolvedValue({ step: "create", url: `${MAKE}?state=s`, manifest: "{}" });
+    const first = open({}, JORDAN, { gitHub });
+    await first.user.click(await screen.findByRole("button", { name: /^GitHub/ }));
+    // The organisation comes first, and it can't go on without one.
+    await first.user.click(screen.getByRole("button", { name: "Connect GitHub" }));
+    expect(gitHub).not.toHaveBeenCalled();
+    const box = screen.getByRole("textbox", { name: /Your GitHub organisation/ });
+    await first.user.click(box);
+    await first.user.paste("https://github.com/acme/rules");
+    expect(box).toHaveValue("acme");
+    await first.user.click(screen.getByRole("button", { name: "Connect GitHub" }));
+    expect(gitHub).toHaveBeenCalledWith("acme");
+    expect(await screen.findByRole("button", { name: "Opening GitHub…" })).toBeDisabled();
+    const form = submit.mock.contexts[0] as HTMLFormElement;
+    expect([form.method, form.action]).toEqual(["post", `${MAKE}?state=s`]);
+    form.remove();
+    cleanup();
+
+    // Back with a code. It's handed over, and doesn't stay in the address.
+    const gitHubMade = vi.fn(() => Promise.resolve({ url: INSTALL }));
+    window.history.replaceState(null, "", "/?github=created&code=c1&state=s");
+    returnFromGitHub();
+    expect(window.location.search).toBe("");
+    vi.mocked(leave).mockClear();
+    open({}, JORDAN, { gitHubMade });
+    await waitFor(() => {
+      expect(leave).toHaveBeenCalledWith(INSTALL);
     });
+    expect(gitHubMade).toHaveBeenCalledWith("c1", "s");
+    expect(gitHubMade).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    // Back once the repo is picked. Nothing more to press.
+    window.history.replaceState(null, "", "/?github=installed&setup_action=install");
+    returnFromGitHub();
+    const { rules } = open({});
+    expect(await screen.findByRole("region", { name: "Git repo" })).toBeVisible();
+    expect(rules.connect).toHaveBeenCalledWith("example-org/rules", "trunk");
+    submit.mockRestore();
+  });
+
+  it("hears when the repo can't be opened, or none was picked", async () => {
+    const no = new ApiError(409, "arch-desk can't open example-org/rules.");
     const { user } = open({}, JORDAN, { connect: () => Promise.reject(no) });
-    await user.type(
-      await screen.findByRole("textbox", { name: "GitHub repo" }),
-      "example-org/private",
-    );
-    await user.click(screen.getByRole("button", { name: "Connect" }));
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("can't open example-org/private");
-    expect(within(alert).getByRole("link", { name: "Install the GitHub App" })).toHaveAttribute(
-      "href",
-      INSTALL,
-    );
+    await user.click(await screen.findByRole("button", { name: /^GitHub/ }));
+    await user.click(screen.getByRole("button", { name: "Connect without an organisation" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("can't open example-org/rules");
+    cleanup();
+
+    window.history.replaceState(null, "", "/?github=installed");
+    returnFromGitHub();
+    vi.mocked(leave).mockClear();
+    open({}, JORDAN, { gitHub: () => Promise.resolve({ step: "install", url: INSTALL }) });
+    expect(await screen.findByRole("alert")).toHaveTextContent("No repo was picked on GitHub");
+    expect(leave).not.toHaveBeenCalled();
   });
 
-  it("says when the server has no GitHub App", async () => {
-    open({ installUrl: null });
-    expect(await screen.findByText(/can only read a public repo/)).toBeVisible();
+  it("asks which repo when GitHub gave more than one, and can go back for others", async () => {
+    const gitHub = () => Promise.resolve(gave("acme/rules", "acme/shop"));
+    const { user, rules } = open({}, JORDAN, { gitHub });
+    await user.click(await screen.findByRole("button", { name: /^GitHub/ }));
+    await user.click(screen.getByRole("button", { name: "Connect without an organisation" }));
+    await user.selectOptions(await screen.findByRole("combobox"), "acme/shop");
+    vi.mocked(leave).mockClear();
+    await user.click(screen.getByRole("button", { name: "Connect this repo" }));
+    expect(rules.connect).toHaveBeenCalledWith("acme/shop", "trunk");
+    cleanup();
+
+    const again = open({}, JORDAN, { gitHub });
+    await again.user.click(await screen.findByRole("button", { name: /^GitHub/ }));
+    await again.user.click(screen.getByRole("button", { name: "Connect without an organisation" }));
+    await again.user.click(
+      await screen.findByRole("button", { name: "Pick other repos on GitHub" }),
+    );
+    expect(leave).toHaveBeenCalledWith(INSTALL);
   });
 
-  it("changes the repo later, or changes their mind", async () => {
-    const { user, rules } = open({
-      connection: { ...connection, access: "public", lastSyncedAt: "2026-12-05T01:00:00.000Z" },
-      ...{ versions: [aVersion(1)], inUse: 1 },
+  it("uploads files and a zip instead, and leaves out what isn't a standard", async () => {
+    const upload = vi.fn<RulesApi["upload"]>(() =>
+      Promise.resolve({ isNew: true, version: aVersion(1, { status: "draft" }) }),
+    );
+    const { user } = open({}, JORDAN, { upload });
+    await user.click(await screen.findByRole("button", { name: /^File upload/ }));
+    expect(screen.getByRole("button", { name: "Upload" })).toBeDisabled();
+    const files = ["std-1.md", "more.zip", "std-2.md"].map((name) => new File(["x"], name));
+    await user.upload(screen.getByLabelText("Choose files"), files);
+    const inFolder = ["ours/a.md", "ours/b.md", "ours/photo.png"].map((path) => {
+      const file = new File(["x"], path.slice(5));
+      Object.defineProperty(file, "webkitRelativePath", { value: path });
+      return file;
     });
-    expect(await screen.findByText("Read only, as a public repo")).toBeVisible();
-    expect(screen.getByText("1, in use now")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Change the repo" }));
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.upload(screen.getByLabelText("Choose a folder"), inFolder);
+    const list = screen.getByRole("list", { name: "What you picked" });
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((each) => each.textContent),
+    ).toEqual([...["std-1.md", "more.zip", "std-2.md", "ours 2 files"]]);
+    await user.click(screen.getByRole("button", { name: "Take out std-2.md" }));
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    expect(await screen.findByText("Loaded version 1.")).toBeVisible();
+    expect(upload.mock.calls[0]?.[0].map(({ path }) => path)).toEqual([
+      ...["std-1.md", "more.zip", "ours/a.md", "ours/b.md"],
+    ]);
+  });
+
+  it("offers another upload, and no sync, for uploaded standards", async () => {
+    const from = { ...connection, repo: "Uploaded files", branch: "", access: "upload" as const };
+    const { user } = open({ connection: from, versions: [aVersion(1)], inUse: 1 });
+    expect(await screen.findByRole("region", { name: "Uploaded files" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Upload again" }));
+    expect(screen.getByLabelText("Choose a folder")).toBeEnabled();
+  });
+
+  it("connects a repo again that was read without the GitHub App", async () => {
+    const { user, rules } = open({ connection: { ...connection, access: "none" } });
+    expect(await screen.findByText(/^None yet/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Connect GitHub" }));
+    await user.click(screen.getByRole("button", { name: "Connect without an organisation" }));
+    expect(rules.connect).toHaveBeenCalledWith("example-org/rules", "trunk");
+  });
+
+  it("removes the connection, and says the GitHub app is still there", async () => {
+    const start = { versions: [aVersion(1)], inUse: 1, gitHubAccount: "example-org" };
+    const { user, rules } = open({ connection, ...start });
+    await user.click(await screen.findByRole("button", { name: "Remove connection" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText(/The version in use stays in use/)).toBeVisible();
+    expect(rules.disconnect).not.toHaveBeenCalled();
+    await user.click(dialog.getByRole("button", { name: "Remove connection" }));
+    expect(rules.disconnect).toHaveBeenCalledOnce();
+    await user.click(await screen.findByRole("button", { name: /^GitHub/ }));
+    expect(screen.getByText(/still set up, in example-org's account/)).toBeVisible();
+    // It's in there already, so nobody types it again, unless it's for a different account.
     expect(screen.queryByRole("textbox")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Change the repo" }));
-    const branch = screen.getByRole("textbox", { name: "Branch" });
+    await user.click(screen.getByRole("button", { name: "Use a different GitHub account" }));
+    expect(screen.getByRole("textbox", { name: /Your GitHub organisation/ })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Keep using example-org" }));
+    await user.click(screen.getByRole("button", { name: "Connect GitHub" }));
+    expect(rules.gitHub).toHaveBeenCalledWith("example-org");
+  });
+
+  it("has two buttons, and picks another branch after removing it", async () => {
+    const start = { versions: [aVersion(1)], inUse: 1, gitHubAccount: "example-org" };
+    const { user, rules } = open({
+      connection: { ...connection, lastSyncedAt: "2026-12-05T01:00:00.000Z" },
+      ...start,
+    });
+    const panel = within(await screen.findByRole("region", { name: "Git repo" }));
+    expect(panel.getByText("Read only, through your GitHub App")).toBeVisible();
+    expect(panel.getAllByRole("button").map((each) => each.textContent)).toEqual([
+      "Sync now",
+      "Remove connection",
+    ]);
+    await user.click(panel.getByRole("button", { name: "Remove connection" }));
+    const dialog = within(screen.getByRole("dialog"));
+    await user.click(dialog.getByRole("button", { name: "Remove connection" }));
+    await user.click(await screen.findByRole("button", { name: /^GitHub/ }));
+    await user.click(screen.getByRole("button", { name: "Connect GitHub" }));
+    const branch = await screen.findByRole("textbox", { name: "Branch" });
     await user.clear(branch);
     await user.type(branch, "next");
-    await user.click(screen.getByRole("button", { name: "Connect" }));
+    await user.click(screen.getByRole("button", { name: "Connect this repo" }));
     expect(rules.connect).toHaveBeenCalledWith("example-org/rules", "next");
-    await waitFor(() => {
-      expect(screen.queryByRole("textbox")).toBeNull();
-    });
   });
 
   it("hears when a sync finds nothing new, or can't run", async () => {
@@ -137,50 +271,45 @@ describe("an administrator", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("isn't taking more calls");
   });
 
-  it("reads each problem in the rules, with its file", async () => {
-    open({
-      ...{ connection, inUse: 1 },
-      versions: [
-        aVersion(2, {
-          status: "broken",
-          problems: [
-            "standards/std-950.md: The id STD-950 is already used by standards/a.md.",
-            "There are no rule files in principles/, standards/ or patterns/.",
-          ],
-        }),
-        aVersion(1),
-      ],
-    });
-    const card = await screen.findByRole("region", { name: "Version 2 has 2 problems" });
-    expect(card).toHaveTextContent("Reviews keep using version 1 until then.");
-    const [first, second] = within(card).getAllByRole("listitem");
-    expect(within(first as HTMLElement).getByText("standards/std-950.md")).toBeVisible();
-    expect(first).toHaveTextContent("The id STD-950 is already used");
-    expect(second).toHaveTextContent(/^There are no rule files/);
-    expect(within(card).queryByRole("button")).toBeNull();
+  it("groups what it connects to, with only GitHub and file upload working", async () => {
+    open({});
+    const inGroup = async (name: string) =>
+      within(await screen.findByRole("region", { name }))
+        .getAllByRole("listitem")
+        .map((each) => each.textContent);
+    expect(await inGroup("Sources")).toEqual([
+      "GitHubSynced from your repo",
+      "File uploadFiles, folders, zips",
+      "ConfluenceComing soon",
+      "SharePointComing soon",
+    ]);
+    const soon = (...names: string[]) => names.map((name) => `${name}Coming soon`);
+    expect(await inGroup("Authentication")).toEqual(soon("Okta", "Entra ID", "Other SAML or OIDC"));
+    expect(await inGroup("Ticketing")).toEqual(soon("Jira", "ServiceNow"));
+    expect(await inGroup("Notifications")).toEqual(soon("Slack", "Teams", "Email"));
+  });
+
+  it("says that uploading takes the place of the repo", async () => {
+    const { user } = open({ connection });
+    await user.click(await screen.findByRole("button", { name: /^File upload/ }));
+    expect(screen.getByText(/takes the place of example-org\/rules/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /^GitHub/ }));
+    expect(screen.getByRole("button", { name: "Sync now" })).toBeVisible();
   });
 });
 
 describe("a rules owner", () => {
   it("waits for an administrator to connect the repo", async () => {
     open({}, MEI);
-    expect(await screen.findByRole("region", { name: "No rules repo yet." })).toBeVisible();
+    expect(await screen.findByText(/An admin connects your standards/)).toBeVisible();
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
-  it("checks a new version and publishes it, and can't change the repo", async () => {
-    const versions = [aVersion(1, { status: "draft" })];
-    const { user, rules } = open({ connection, versions }, MEI);
-    const fresh = await screen.findByRole("region", { name: "Version 1 is ready to check" });
-    expect(screen.queryByRole("button", { name: "Change the repo" })).toBeNull();
-    await user.click(within(fresh).getByRole("button", { name: "Check and publish" }));
-    expect(rules.publish).not.toHaveBeenCalled();
-    await user.click(await screen.findByRole("button", { name: "Publish version 1" }));
-    expect(rules.publish).toHaveBeenCalledWith(1);
-    expect(await screen.findByText("1, in use now")).toBeVisible();
-    expect(screen.getByRole("region", { name: "Versions" })).toHaveTextContent(
-      /Published by Mei Tanaka.*In use/,
-    );
+  it("can sync the repo, and can't remove it", async () => {
+    open({ connection }, MEI);
+    expect(await screen.findByRole("button", { name: "Sync now" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Remove connection" })).toBeNull();
   });
 
   it("hears when the connection won't load", async () => {

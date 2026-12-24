@@ -53,7 +53,7 @@ export function FollowedConditions(props: FollowedConditionsProps) {
             <li key={each.n}>
               <p>{each.text}</p>
               <small>
-                {each.accountable ? `${each.accountable.name}, ${each.owner}` : each.owner}. Due{" "}
+                {[...new Set([each.accountable?.name, each.owner].filter(Boolean))].join(", ")}. Due{" "}
                 {day(each.dueOn)}
               </small>
               {asked?.kind === "more" && (

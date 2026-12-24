@@ -18,7 +18,7 @@ import {
   Wrench,
 } from "lucide-react";
 
-/** One icon each, for all three teams. The project page's picture uses the same set. */
+/** One icon each, for all three teams. The All portals page's picture uses the same set. */
 const ICONS: Partial<Record<string, LucideIcon>> = {
   "chief-architect": Compass,
   "enterprise-architect": Building2,

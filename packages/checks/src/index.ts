@@ -20,3 +20,4 @@ export * from "./changes.ts";
 export * from "./facts.ts";
 export * from "./search.ts";
 export * from "./word-pictures.ts";
+export { partsOf } from "./zip.ts";

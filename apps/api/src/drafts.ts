@@ -312,6 +312,21 @@ const outlineFor = (draft: Pick<DraftRow, "body" | "template">) => {
   const template = version ? templateById("solution-design", version) : undefined;
   return template ? outlineOf(template) : OUTLINE;
 };
+/** What a document calls itself, or nothing when that's only what kind of document it is. */
+export function titleIn(text: string): string {
+  const title = /^\s{0,3}#\s+(\S.*)$/m.exec(text.replace(/```[\s\S]*?(```|$)/g, ""))?.[1] ?? "";
+  const words = title
+    .replace(/[*_`#]/g, "")
+    .replace(
+      /^(solution design|solution architecture|sd|sad)( document)?\s*(?:[:,-]\s*|(?:for|of)\s+|$)/i,
+      "",
+    )
+    .trim();
+  return /^(design|readme|summary|background|overview|introduction)?$|[<>[\]]/i.test(words)
+    ? ""
+    : words.slice(0, 300);
+}
+
 /** The title table's row with this name, given a new value. */
 const withRow = (text: string, name: string, value: string) =>
   text.replace(new RegExp(`^(\\|\\s*${name}\\s*\\|)[^|\\n]*\\|`, "m"), `$1 ${value} |`);
@@ -337,7 +352,7 @@ function alsoNeeded(draft: DraftRow): DraftView["also"] {
   ) {
     also.push({
       template: "privacy-assessment",
-      why: "It handles people's details, so an architect is likely to ask for a privacy assessment.",
+      why: "It handles people's details, so a reviewer is likely to ask for a privacy assessment.",
     });
   }
   const gone = has.exceptions?.trim() ?? "";
@@ -349,7 +364,7 @@ function alsoNeeded(draft: DraftRow): DraftView["also"] {
   ) {
     also.push({
       template: "exception-request",
-      why: "It asks for an exception, so an architect is likely to ask for an architecture exception request.",
+      why: "It asks for an exception, so a reviewer is likely to ask for an architecture exception request.",
     });
   }
   return also;
@@ -861,6 +876,7 @@ export function drafts(
             `You have ${String(MAX_DRAFTS)} drafts on the go. Send one or delete one first.`,
           );
         }
+        const stops = stopsIn(from.body, from.unseen, from.buried);
         const { rows } = await tx.query<{ id: string }>(
           `INSERT INTO solution_drafts
              (org_id, person_id, team_id, design_id, name, ai_system, body, files, pictures, unseen, buried,
@@ -872,7 +888,9 @@ export function drafts(
             who.id,
             input.teamId,
             input.designId,
-            input.name,
+            // A file such as design.md says nothing, so its own title names it. Not while something in
+            // it has to be sorted out first: that could be in the title.
+            input.name || (stops.length ? "" : titleIn(from.body)),
             input.aiSystem,
             secret(from.body),
             JSON.stringify(from.files),
@@ -886,13 +904,7 @@ export function drafts(
         const id = rows[0]?.id;
         if (!id) throw new Error("The draft wasn't saved");
         // The person sorts these out in the draft. Until they do, no model reads it.
-        await gate.record(
-          who,
-          "upload",
-          stopsIn(from.body, from.unseen, from.buried),
-          "stopped",
-          tx,
-        );
+        await gate.record(who, "upload", stops, "stopped", tx);
         return id;
       });
     },

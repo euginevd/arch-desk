@@ -16,7 +16,7 @@ import { z } from "zod";
 import { type Architect, ARCHITECTS } from "./team.ts";
 
 // The shape of each handoff, with the checks code makes before the next step sees it
-// (docs/architects.md 2.2). An agent that gets one wrong is told what's wrong and can fix it
+// (docs/ai-reviewers.md 2.2). An agent that gets one wrong is told what's wrong and can fix it
 // inside its own limits.
 
 /** A finding with a name for the draft to point at, such as security-architect/1. */

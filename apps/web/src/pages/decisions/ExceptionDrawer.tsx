@@ -20,7 +20,7 @@ interface ExceptionDrawerProps {
 
 const DOING = {
   ask: {
-    label: "A note for the project team",
+    label: "A note for the requester",
     hint: "You can leave this empty. They see the request on their Home.",
     button: "Ask for the fix",
     most: 1000,

@@ -1,4 +1,4 @@
-// Testing a model from the app (#97), from the administrator's request to the switch. The real
+// Testing a model from the app (#97), from the operator's request to the switch. The real
 // routes, queue and scoring, with stand-ins for the model.
 import type { Db } from "@arch-desk/api/db";
 import { checkIn } from "@arch-desk/api/jobs";
@@ -23,7 +23,7 @@ import { modelTest } from "./model-test.ts";
 vi.mock("@arch-desk/architecture", async (real) => ({ ...(await real<object>()), SCORES: [] }));
 
 const ORG = "health-assist";
-const ADMIN = "p-jordan";
+const ADMIN = "p-omar";
 const SONNET = "claude-sonnet-5-6";
 const { rules } = await loadEvalRules();
 const pick = (...slugs: string[]) => loadDesigns().filter((each) => slugs.includes(each.slug));

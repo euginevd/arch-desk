@@ -10,7 +10,7 @@ import { DRAFT_PICTURE } from "@arch-desk/api/draft-pictures";
 import { pictureReader } from "@arch-desk/api/picture-reader";
 import { DESIGN_REVIEW } from "@arch-desk/api/designs";
 import { folderStore } from "@arch-desk/api/files";
-import { githubFrom } from "@arch-desk/api/github";
+import { githubApps } from "@arch-desk/api/github-app";
 import type { JobHandlers } from "@arch-desk/api/loop";
 import { PORTFOLIO_PLAN } from "@arch-desk/api/portfolio";
 import { portfolioPlan } from "@arch-desk/api/portfolio-runner";
@@ -50,6 +50,7 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
   if (!config.ANTHROPIC_API_KEY) return {};
   const apiKey = config.ANTHROPIC_API_KEY;
   const anthropic = claude(config, apiKey);
+  const sealer = sealerFrom(config);
   const modelsFor = (choice: ModelChoice, scores: readonly Score[]) =>
     modelsFrom({
       connect: { anthropic },
@@ -94,8 +95,8 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
       modelId: config.REVIEW_MODEL,
       prepare: preparer({
         systems: systems(db),
-        sealer: sealerFrom(config),
-        github: githubFrom(config),
+        sealer,
+        github: githubApps(db, { sealer, apiUrl: config.GITHUB_API_URL }).app,
         reach: reachFrom(config),
       }),
       budgets: { maxTokens: config.REVIEW_MAX_TOKENS },

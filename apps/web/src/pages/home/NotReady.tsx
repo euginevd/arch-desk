@@ -10,14 +10,14 @@ import "./NotReady.css";
 
 /** Often enough that the portal opens soon after the standards are published. */
 const CHECKED_MS = 5_000;
-const [ADMINISTRATOR] = PORTALS.admin.demo;
+const ADMINISTRATOR = "administrator";
 
 /** Where this person finishes setting up, if their roles let them. */
 const setUpPage = ({ can }: Me) =>
   can.includes("workspace.manage")
     ? "overview"
     : can.includes("rules.publish")
-      ? "connections"
+      ? "standards"
       : null;
 
 interface NotReadyProps {
@@ -44,7 +44,7 @@ export function NotReady({ api, me, portal, refresh, onMe }: NotReadyProps) {
       <p>
         {page
           ? `The ${PORTALS[portal].name} opens once your standards are published. You can do that now.`
-          : `The ${PORTALS[portal].name} opens once an administrator publishes your standards. This page checks by itself, so you can leave it open.`}
+          : `The ${PORTALS[portal].name} opens once an admin turns on your standards. This page checks by itself, so you can leave it open.`}
       </p>
       {page ? (
         <ButtonLink href={href(page)}>
@@ -58,7 +58,7 @@ export function NotReady({ api, me, portal, refresh, onMe }: NotReadyProps) {
   );
 }
 
-/** A demo has nobody else to wait for, so this signs in as its administrator. */
+/** A demo has nobody else to wait for, so this signs in as its admin. */
 function AsAdministrator({ api, onMe }: Pick<NotReadyProps, "api" | "onMe">) {
   const { data } = useLoaded(useCallback(() => api.session.testAccounts(), [api]));
   const { busy, error, run } = useChange();

@@ -119,6 +119,8 @@ const DesignDecisionSchema = z.object({
   status: z.enum(["draft", "sent-back", "signed", "superseded", "rejected"]),
   /** Goes up with every change to a draft. */
   revision: z.number(),
+  /** Only the built-in checks read it, and no AI model did. */
+  builtIn: z.boolean().optional(),
   /** null for a project team until it's decided. */
   says: DraftSchema.nullable(),
   /** Who signed it or sent it back, when and why. */
@@ -240,7 +242,7 @@ export type DesignSection = z.infer<typeof SectionSchema>;
 export const DesignPageSchema = z.object({
   id: z.string(),
   name: z.string(),
-  team: PersonSchema,
+  team: PersonSchema.extend({ architect: z.string().nullable().optional() }),
   aiSystem: z.boolean(),
   /** The latest version. `shown` is the one on the page. */
   version: z.number(),

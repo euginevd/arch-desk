@@ -19,7 +19,7 @@ export const EvidenceSchema = z.discriminatedUnion("kind", [
 ]);
 export type Evidence = z.infer<typeof EvidenceSchema>;
 
-/** What an architect hands over for each problem (docs/architects.md 2.2). */
+/** What an architect hands over for each problem (docs/ai-reviewers.md 2.2). */
 export const NewFindingSchema = z.strictObject({
   title: Line,
   /** The rule it breaks. Code checks it's in the version of the rules this review uses. */

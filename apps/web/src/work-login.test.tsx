@@ -196,14 +196,14 @@ describe("someone with a work login", () => {
         },
       ],
       teams: [{ id: "claims", name: "Claims" }],
-      roles: [{ id: "project_team", name: "Project team", does: "Submits designs" }],
+      roles: [{ id: "project_team", name: "Requester", does: "Submits designs" }],
     };
     at("settings/people");
     openApp(someone("administrator"), { settings: { people: () => Promise.resolve(people) } });
     const row = (await screen.findByText("Lee Park")).closest("li") as HTMLElement;
     expect(row).toHaveTextContent("roles from their work login, on no project team yet");
     await userEvent.click(screen.getByRole("button", { name: "Change Lee Park" }));
-    expect(screen.getByRole("checkbox", { name: /Project team/ })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: /Requester/ })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "Claims" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: /Reset their sign-in/ })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Remove from arch-desk" }));

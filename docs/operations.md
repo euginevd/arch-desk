@@ -30,7 +30,7 @@ Today's server and engine each have a health check, and the app counts the token
 
 - **Each agent:** has a limit on its steps and its output. That's today's.
 - **Each review:** has a token limit and a time limit. When it reaches one it stops and says why. That's today's too, with limits to raise for a full team.
-- **The organisation:** has a monthly budget, set by its administrator.
+- **The organisation:** has a monthly budget, set by its operator.
 
 ## 4. Recovery
 

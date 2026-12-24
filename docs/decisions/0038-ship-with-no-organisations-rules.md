@@ -4,7 +4,7 @@
 
 ## Decision
 
-arch-desk ships with no organisation's rules. reef-architecture is the sample to connect ([Architecture 5.2](../architecture.md#52-rules-connection)).
+arch-desk ships with no organisation's rules. reef-architecture is there to try it with ([Architecture 5.2](../architecture.md#52-rules-connection)).
 
 ## Why
 

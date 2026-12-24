@@ -22,7 +22,7 @@ The core review, available as Skills and as a Container ([Context 1.2](context.m
 | Rule sets | Loads the organisation's own rules, with a version on every review | An old decision can be checked against the rules of its day |
 | Accuracy scores | Tests each agent on designs with known problems, and keeps the score for each version | An architect can see how far to trust a finding |
 | Assistant | Answers questions about designs, rules and decisions, and shows its sources | A project team gets an answer without opening a review |
-| Messages | Lets a project team and a named architect write to each other on a design | A question gets settled before the decision, beside the design it's about |
+| Messages | Lets a project team and a reviewer write to each other on a design | A question gets settled before the decision, beside the design it's about |
 | Exceptions | Records each one with an owner and an end date, and gives a reminder before it expires | A temporary exception doesn't quietly become permanent |
 
 ## 2. Next
@@ -32,7 +32,7 @@ Assurance Team tests what was built, and arch-desk keeps track of what was decid
 | Item | What it does | Why it matters |
 | --- | --- | --- |
 | AI assurance | Tests an AI system before go-live, once its design is approved | The design was sound, and now there's proof the build is too |
-| Threat modelling | Builds a full threat model from what the security architect finds | Weak spots are found before anything is built |
+| Threat modelling | Builds a full threat model from what the Security reviewer finds | Weak spots are found before anything is built |
 | Compliance mapping | Maps findings to the Australian Prudential Regulation Authority's (APRA) standards, the Information Security Manual (ISM) and ASD Essentials, from the Australian Signals Directorate (ASD) | One review answers several sets of rules |
 | Traceability | Links each requirement to the design, the control and the proof, in a requirements traceability matrix | An auditor can follow one line from start to finish |
 | Impact assessment | Shows which designs and decisions a change would touch | Fewer surprises after a change goes in |

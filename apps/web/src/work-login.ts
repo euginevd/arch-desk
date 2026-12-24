@@ -16,12 +16,12 @@ const PROBLEMS: Record<string, string> = {
   "no-role":
     "You don't have a role in arch-desk. Ask whoever looks after it to give you one in your organisation's directory, then sign in again.",
   "email-taken":
-    "Someone in arch-desk already has your email. If that's you, sign in with your passkey, or ask an administrator for a one-time link. Then move to your work login from there.",
+    "Someone in arch-desk already has your email. If that's you, sign in with your passkey, or ask an admin for a one-time link. Then move to your work login from there.",
   "link-used": "This link has expired or has been used. Ask for a new one.",
   "already-linked":
     "That work login already belongs to someone in arch-desk. Sign in with it here.",
   "last-administrator":
-    "You're the only administrator with a passkey, so keep it. Add another administrator with a passkey first.",
+    "You're the only admin with a passkey, so keep it. Add another admin with a passkey first.",
   "someone-else":
     "That was a different person's sign-in. Use the one you're signed in to arch-desk with.",
   "not-recent":

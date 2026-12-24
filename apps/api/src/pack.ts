@@ -281,7 +281,7 @@ export function buildPack(input: PackInput): string {
   }
   ${
     input.made.length
-      ? `<h3>Made by the project team</h3>${table(
+      ? `<h3>Made by the requester</h3>${table(
           ["Finding", "What they changed", "By", "When"],
           input.made.map((m) => [esc(m.finding), esc(m.note), esc(m.by.name), esc(day(m.at))]),
         )}`
@@ -323,7 +323,7 @@ export function buildPack(input: PackInput): string {
 <section id="signature" class="signature">
   <h2>Signature</h2>
   <dl>
-    <dt>Signed by</dt><dd>${esc(signoff.signedBy.name)}, named architect</dd>
+    <dt>Signed by</dt><dd>${esc(signoff.signedBy.name)}, reviewer</dd>
     <dt>Signed at</dt><dd>${esc(day(signoff.signedAt))}</dd>
     <dt>Decision</dt><dd>${esc(DECISION_LABEL[signoff.result])}</dd>
     <dt>Trace SHA-256</dt><dd><code>${esc(traceHash)}</code></dd>

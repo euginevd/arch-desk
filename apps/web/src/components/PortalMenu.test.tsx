@@ -16,7 +16,7 @@ const show = () => {
 
 it("shows the portal that's open, and links to each one's first page", async () => {
   const { user, button } = show();
-  expect(button).toHaveTextContent("Architect portal");
+  expect(button).toHaveTextContent("Reviewer portal");
   expect(screen.queryByRole("list")).toBeNull();
   await user.click(button);
   const links = within(screen.getByRole("list", { name: "Portals" })).getAllByRole("link");

@@ -336,7 +336,7 @@ async function goLive(
 
   // The findings, the fixes the architect approves, and the project team's change.
   for (const { id, fix } of findings) {
-    const call = { status: "confirmed" as const, fix, owner: "Project team" };
+    const call = { status: "confirmed" as const, fix, owner: "Requester" };
     await data.triageFinding(queued, id, call, architect.id);
   }
   const proposals = [];
@@ -347,7 +347,7 @@ async function goLive(
       const { change, explanation } = fixed[kind];
       const step = await record(kind === "fix" ? "propose_fix" : "propose_guardrail", {
         title: `${kind === "fix" ? "Fix" : "Guardrail"}: ${title}`,
-        result: `${explanation} Waits for the architect's approval.`,
+        result: `${explanation} Waits for the reviewer's approval.`,
         ...{ tags: asi ? [`OWASP ${asi}`] : [], evidence: change },
       });
       const target = kind === "fix" ? fixed.fix.file : "config";
@@ -360,7 +360,7 @@ async function goLive(
     const title = findings.find(({ id }) => id === each.finding)?.title ?? each.finding;
     await record(each.kind === "fix" ? "apply_fix" : "apply_guardrail", {
       title: `${each.kind === "fix" ? "Fix" : "Guardrail"} approved: ${title}`,
-      result: `Approved by ${architect.name}. The project team makes the change.`,
+      result: `Approved by ${architect.name}. The requester makes the change.`,
     });
   }
   if (plan.upTo === "fix") return;
@@ -408,7 +408,7 @@ async function goLive(
         summary: plan.words ?? "",
         conditions: evidence.facts.untested.map((each) => ({
           text: `Check another way, because no test here can show it: ${each.title}.`,
-          ...{ owner: "Project team", dueOn: inDays(30) },
+          ...{ owner: "Requester", dueOn: inDays(30) },
         })),
         design: { wrong: Boolean(plan.wrong), why: plan.wrong ?? "The design asks for the check." },
         facts: factsMark(evidence.facts, mappings),

@@ -106,7 +106,7 @@ export async function evidenceOf(data: Reviews, review: Review): Promise<Evidenc
           threat: each.from ?? each.id,
           title: each.title,
           level: each.level ?? ("medium" as const),
-          why: `A named architect left it out of the tests: ${each.reason ?? "no reason was given"}`,
+          why: `A reviewer left it out of the tests: ${each.reason ?? "no reason was given"}`,
         })),
     ],
   };

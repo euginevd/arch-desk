@@ -99,7 +99,7 @@ export function PersonMenu({ api, me, onSignedOut }: PersonMenuProps) {
         <Avatar name={me.name} />
         <span className="who-name">
           {me.name}
-          <span className="who-detail">{me.workspace}</span>
+          <span className="who-detail">{me.job}</span>
         </span>
       </button>
       {open && (

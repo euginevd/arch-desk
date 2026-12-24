@@ -124,39 +124,50 @@ function feedOf({ activity, changes }: Facts) {
   );
 }
 
-/** The agents, and what happened lately beside them. */
-export function TeamAtWork({ agents, facts }: { agents: AgentDetails[] | null; facts: Facts }) {
+interface TeamAtWorkProps {
+  agents: AgentDetails[] | null;
+  facts: Facts;
+  /** An address when this person can open it. */
+  reach: (to: string) => string | undefined;
+}
+
+/** The agents, for whoever runs them, and what happened lately beside them. */
+export function TeamAtWork({ agents, facts, reach }: TeamAtWorkProps) {
   const feed = feedOf(facts).slice(0, SHOWN);
   const { working } = facts;
   return (
     <>
-      <Panel
-        title="AI agent team"
-        className="ov-agents-panel"
-        note={
-          agents &&
-          `${String(agents.length)} agents, ${working.length ? `${String(working.length)} working now` : "all idle"}`
-        }
-        actions={
-          <a className="small" href={href("agents")}>
-            How they work together
-          </a>
-        }
-      >
-        <ul className="ov-agents" aria-label="AI agent team">
-          {agents?.map((agent) => (
-            <AgentCard key={agent.name} agent={agent} working={working.includes(agent.name)} />
-          ))}
-        </ul>
-        {agents && <Models agents={agents} facts={facts} />}
-      </Panel>
+      {reach(href("agents")) && (
+        <Panel
+          title="AI agent team"
+          className="ov-agents-panel"
+          note={
+            agents &&
+            `${String(agents.length)} agents, ${working.length ? `${String(working.length)} working now` : "all idle"}`
+          }
+          actions={
+            <a className="small" href={href("agents")}>
+              How they work together
+            </a>
+          }
+        >
+          <ul className="ov-agents" aria-label="AI agent team">
+            {agents?.map((agent) => (
+              <AgentCard key={agent.name} agent={agent} working={working.includes(agent.name)} />
+            ))}
+          </ul>
+          {agents && <Models agents={agents} facts={facts} />}
+        </Panel>
+      )}
       <Panel
         title="Recent activity"
         className="ov-feed-panel"
         actions={
-          <a className="small" href={href("audit")}>
-            Audit log
-          </a>
+          reach(href("audit")) && (
+            <a className="small" href={href("audit")}>
+              Audit log
+            </a>
+          )
         }
       >
         {feed.length ? (

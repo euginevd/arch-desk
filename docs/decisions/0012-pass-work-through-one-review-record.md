@@ -4,7 +4,7 @@
 
 ## Decision
 
-Handoffs go through one shared review record, in a set format ([Architects 2.2](../architects.md#22-handoffs)).
+Handoffs go through one shared review record, in a set format ([AI reviewers 2.2](../ai-reviewers.md#22-handoffs)).
 
 ## Why
 

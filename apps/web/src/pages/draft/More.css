@@ -19,6 +19,15 @@
   list-style: none;
 }
 
+/* On a phone the button is at the left, so the menu opens from there. */
+@media (width <= 900px) {
+  .more > ul {
+    right: auto;
+    left: 0;
+    width: min(290px, calc(100vw - 32px));
+  }
+}
+
 .more li > :is(a, button) {
   display: flex;
   align-items: center;

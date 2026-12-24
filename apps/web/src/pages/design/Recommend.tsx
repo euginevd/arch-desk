@@ -96,7 +96,7 @@ export function Recommend({ api, decision, onDone }: RecommendProps) {
           </label>
         ))}
       </fieldset>
-      <Field label="Why" hint="The approver sees this. The project team doesn't.">
+      <Field label="Why" hint="The approver sees this. The requester doesn't.">
         <Textarea
           rows={3}
           required

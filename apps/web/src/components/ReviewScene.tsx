@@ -17,7 +17,7 @@ import {
 } from "./scene";
 import { between, useSceneClock } from "./scene-clock";
 
-// The Architect portal's sign-in picture. Four specialist reviewers assess a design at once, each
+// The Reviewer portal's sign-in picture. Four specialist reviewers assess a design at once, each
 // sends what it found to the Chief, and the Chief puts the findings in one place. Then it's Alex's
 // turn: three choices, the same three as the signing page, and nothing is signed until Alex picks.
 

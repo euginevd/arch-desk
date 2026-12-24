@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  /** The project page's address, when it's hosted by itself. Unset: the top of this site. */
+  /** The All portals page's address, when it's hosted by itself. Unset: the top of this site. */
   readonly VITE_PROJECT_URL?: string;
   /** "true" in a demo's image, whose sign-in page offers the demo accounts. */
   readonly VITE_DEMO?: string;

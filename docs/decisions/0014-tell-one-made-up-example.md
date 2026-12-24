@@ -4,7 +4,7 @@
 
 ## Decision
 
-One made-up example shows every step: an early draft of aml-agents that sends customer data overseas ([Architects 6](../architects.md#6-example)).
+One made-up example shows every step: an early draft of aml-agents that sends customer data overseas ([AI reviewers 6](../ai-reviewers.md#6-example)).
 
 ## Why
 

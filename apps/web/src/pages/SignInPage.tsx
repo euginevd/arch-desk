@@ -256,7 +256,7 @@ export function SignInPage({ api, checking, problem, now, token, onSignedIn }: S
                   <p className="fine">
                     {workButton
                       ? "New here? Use your work login. It works once someone gives you a role in your organisation's directory."
-                      : "New here? An administrator adds you and sends you a link. For a new device, add its passkey from a device that's already signed in."}
+                      : "New here? An admin adds you and sends you a link. For a new device, add its passkey from a device that's already signed in."}
                   </p>
                 )}
               </>

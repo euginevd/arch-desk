@@ -30,6 +30,7 @@ import { reviews, type Worker } from "./roles.ts";
 import { rules } from "./rules.ts";
 import { threatModelJobs } from "./threat-model-jobs.ts";
 import { maestroName, owaspName } from "./threat-model-page.ts";
+import { onlyBuiltIn } from "./built-in.ts";
 import { THREAT_MODEL, threatModels } from "./threat-models.ts";
 
 // Everything the review page shows for one version of a design, for the person who asked.
@@ -322,6 +323,8 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       revision,
       draftedBy: record.draftedBy,
       draftedAt: record.draftedAt,
+      /** Only the built-in checks read it, and no AI model did. */
+      builtIn: onlyBuiltIn(record.versions.models),
       says: draft && !sees ? null : { result, summary, conditions, openPoints, tradeOffs },
       /** Who signed it or sent it back, when and why. */
       decided: signature

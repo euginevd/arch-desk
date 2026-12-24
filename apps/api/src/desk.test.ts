@@ -291,10 +291,12 @@ describe("what it can read", () => {
       ],
       rules_owner: ["p-mei", ["list_rules"]],
       risk_audit: ["p-sam", ["find_decisions", "list_exceptions", "read_audit_log"]],
-      administrator: [
-        "p-jordan",
+      chief_architect: [
+        "p-grace",
         ["find_decisions", "list_exceptions", "list_rules", "read_audit_log"],
       ],
+      administrator: ["p-jordan", ["list_rules"]],
+      operator: ["p-omar", ["list_rules"]],
     } satisfies Record<Role, [string, string[]]>;
     for (const [role, [person, can]] of Object.entries(roles)) {
       for (const tool of [
@@ -608,7 +610,7 @@ describe("whose it is, and how much", () => {
     ]);
     // A body can't say who's asking.
     expect((await put("p-tom", { person: "p-alex" })).status).toBe(400);
-    const log = await app.call("p-jordan", "GET", "/audit");
+    const log = await app.call("p-grace", "GET", "/audit");
     expect(log.text).toContain("Asked the desk a question");
     expect(log.text).not.toContain("door codes");
     const { rows } = await db.query("SELECT detail FROM audit_log WHERE action = 'desk.ask'");

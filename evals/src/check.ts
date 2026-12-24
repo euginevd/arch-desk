@@ -3,7 +3,7 @@ import { type Level, PARTS, type Rule } from "@arch-desk/schemas";
 import type { TestDesign, TestVersion } from "./load.ts";
 import type { PlantedProblem } from "./schema.ts";
 
-/** The level a rule's strength gives when a design breaks it (docs/architects.md 4.1). */
+/** The level a rule's strength gives when a design breaks it (docs/ai-reviewers.md 4.1). */
 export const levelFor = (rule: Rule): Level => (rule.strength === "must" ? "high" : "medium");
 
 /** The exact words in the design that show a problem. */

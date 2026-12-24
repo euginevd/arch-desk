@@ -21,6 +21,7 @@
     "./drafts": "./src/drafts.ts",
     "./files": "./src/files.ts",
     "./github": "./src/github.ts",
+    "./github-app": "./src/github-app.ts",
     "./jobs": "./src/jobs.ts",
     "./log": "./src/log.ts",
     "./loop": "./src/loop.ts",

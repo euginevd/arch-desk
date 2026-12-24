@@ -128,7 +128,9 @@ export function FindingList({ page, rules, onOpen, onMissed }: FindingListProps)
               ? "Findings show here as the agents raise them."
               : page.review.status === "stopped"
                 ? "The review stopped part way, so this isn't the whole answer."
-                : "Every agent checked its part."}
+                : page.decision?.builtIn
+                  ? "Built-in checks only, with no AI model. They look for a few known problems, not every standard."
+                  : "Every agent checked its part."}
         </EmptyState>
       )}
       {onMissed && (

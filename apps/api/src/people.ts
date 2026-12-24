@@ -106,7 +106,7 @@ export function people(db: Db) {
     });
 
   /**
-   * There's always an administrator who uses a passkey. One who uses a work login doesn't count:
+   * There's always an admin who uses a passkey. One who uses a work login doesn't count:
    * the provider can be down, or take the role away.
    */
   async function keepAdministrator(tx: Db, orgId: string, without: string) {
@@ -120,8 +120,8 @@ export function people(db: Db) {
     throw new PeopleRefused(
       "last-administrator",
       rows.length
-        ? "They're the only administrator with a passkey. Add another one first, so nobody is locked out."
-        : "They're the only administrator. Make someone else one first.",
+        ? "They're the only admin with a passkey. Add another one first, so nobody is locked out."
+        : "They're the only admin. Make someone else one first.",
     );
   }
 

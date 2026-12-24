@@ -100,11 +100,13 @@ function Details({ rule }: { rule: OneRule }) {
       : []),
     { label: "Findings", says: <Findings rule={rule} /> },
     {
-      label: "File in Git",
-      says: (
+      label: "File",
+      says: rule.link ? (
         <a className="mono" href={rule.link} target="_blank" rel="noreferrer">
           {rule.path}
         </a>
+      ) : (
+        <span className="mono">{rule.path}</span>
       ),
     },
     // Null for someone who can't open designs.
@@ -130,11 +132,11 @@ function Details({ rule }: { rule: OneRule }) {
         ))}
       </dl>
       <p className="muted small">
-        To change this rule, its owner edits the file in Git. Decisions already signed keep the
-        version they were reviewed with.
+        To change this rule, its owner edits the file, and it&apos;s loaded again. Decisions already
+        signed keep the version they were reviewed with.
       </p>
       <p className="small">
-        <a href={href("library")}>See all standards</a>
+        <a href={href("library")}>Open the Architecture library</a>
       </p>
     </>
   );
@@ -146,7 +148,7 @@ interface RuleDrawerProps {
   onClose: () => void;
 }
 
-/** One rule in plain words. There's nothing here to edit: rules change in Git. */
+/** One rule in plain words. There's nothing here to edit: rules change in their own files. */
 export function RuleDrawer({ api, id, onClose }: RuleDrawerProps) {
   const { data: rule, error } = useLoaded(useCallback(() => api.rule(id), [api, id]));
   return (

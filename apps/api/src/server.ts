@@ -5,7 +5,6 @@ import { migrate, postgres } from "./db.ts";
 import { databaseTls } from "./db-tls.ts";
 import { startDemo } from "./demo.ts";
 import { folderStore } from "./files.ts";
-import { githubFrom } from "./github.ts";
 import { startAgents } from "./agent-versions.ts";
 import { failureOf, log } from "./log.ts";
 import { everyDay } from "./retention.ts";
@@ -35,16 +34,14 @@ if (!vault) {
 // This stops the server when the demo is on and the data is real.
 await startDemo(config, db, files);
 
-const github = githubFrom(config);
-if (!github) {
-  log("server-no-github-app", { says: "Private repositories can't be connected until one is set" });
-}
 if (!config.ENDPOINT_KEY) {
-  log("server-no-endpoint-key", { says: "Test endpoints can't be added until one is set" });
+  log("server-no-endpoint-key", {
+    says: "GitHub and test endpoints can't be connected until one is set",
+  });
 }
 
 // Reviews run in the engine's own container (apps/worker). This only puts them in its queue.
-const app = createApp(config, db, null, github, files);
+const app = createApp(config, db, null, null, files);
 const server = serve({ fetch: app.fetch, port: config.PORT, hostname: "0.0.0.0" }, ({ port }) => {
   log("server-started", {
     port,
@@ -58,7 +55,7 @@ if (config.PAGES_DIR) {
     port: config.PAGES_PORT,
     hostname: "0.0.0.0",
   });
-  // Where the project page used to be, on a port of its own. It sends people to this one.
+  // Where the All portals page used to be, on a port of its own. It sends people to this one.
   const here = `${config.WEB_ORIGINS[0] ?? ""}/`;
   serve({ fetch: () => Response.redirect(here, 302), port: OLD_PAGE_PORT, hostname: "0.0.0.0" });
 }

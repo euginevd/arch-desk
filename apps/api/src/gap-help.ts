@@ -132,7 +132,8 @@ const ABOUT: Partial<Record<SectionId, RegExp>> = {
     /\b(signs? in|sign[- ]?(?:in|on)|passkeys?|encrypt\w*|permissions?|least privilege|audit log|own identity|access to)\b/gi,
   availability:
     /\b(availab\w+|outages?|downtime|is down|goes down|recover\w*|back ?ups?|restored?|fail ?over|resilien\w+)\b/gi,
-  cost: /\b(costs?|budget(?:ed)?|pricing|licen[cs]e fees?)\b|\$\s?\d/gi,
+  // An amount by itself can be anything, such as an approval limit.
+  cost: /\b(costs?|budgeted|pricing|licen[cs]e fees?)\b|\$\s?[\d,.]+\s?(?:k|m|thousand|million)?\s(?:(?:a|per|each)\s(?:year|month)|to (?:build|run))\b/gi,
   decisions:
     /\b(we chose|was chosen|decided|instead of|rather than|alternatives?|also looked at|considered|trade-?offs?)\b/gi,
   exceptions:

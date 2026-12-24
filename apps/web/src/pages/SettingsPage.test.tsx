@@ -14,9 +14,10 @@ const LINK = { token: "t".repeat(43), expiresAt: "2026-12-24T01:00:00.000Z" };
 let people: People;
 let teams: Team[];
 
+const copyPrompt = () => Promise.resolve({ copyPrompt: true });
 const open = (path: string, settings: Partial<SettingsApi>, me = JORDAN) => {
   at(`settings/${path}`);
-  return { user: userEvent.setup(), ...openApp(me, { settings }) };
+  return { user: userEvent.setup(), ...openApp(me, { settings: { copyPrompt, ...settings } }) };
 };
 
 beforeEach(() => {
@@ -43,8 +44,10 @@ beforeEach(() => {
     ],
     teams: [{ id: "claims", name: "Claims" }],
     roles: [
-      { id: "project_team", name: "Project team", does: "Submits designs" },
-      { id: "administrator", name: "Administrator", does: "Manages people" },
+      { id: "project_team", name: "Requester", does: "Submits designs" },
+      { id: "chief_architect", name: "Architect", does: "Owns the rules" },
+      { id: "administrator", name: "Admin", does: "Manages people" },
+      { id: "operator", name: "Operator", does: "Runs the AI" },
     ],
   };
   teams = [
@@ -112,6 +115,18 @@ describe("Workspace", () => {
     await user.click(screen.getByRole("button", { name: "Remove" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("It didn't work.");
   });
+
+  it("has the switch for copying the prompt", async () => {
+    const letCopyPrompt = vi.fn((on: boolean) => Promise.resolve({ copyPrompt: on }));
+    const { user } = open("workspace", { letCopyPrompt });
+    const flip = await screen.findByRole("switch", { name: /copy the solution design prompt/ });
+    expect(flip).toBeChecked();
+    await user.click(flip);
+    expect(letCopyPrompt).toHaveBeenCalledWith(false);
+    await waitFor(() => {
+      expect(flip).not.toBeChecked();
+    });
+  });
 });
 
 describe("Teams and agents", () => {
@@ -168,9 +183,11 @@ describe("People and roles", () => {
     open("people", { people: list });
     const sam = (await screen.findByText("Sam Rivera")).closest("li") as HTMLElement;
     expect(sam).toHaveTextContent("sam@financialgroup.example, Claims team, no passkey yet");
-    expect(within(sam).getByText("Project team")).toHaveClass("badge");
+    expect(within(sam).getByText("Requester")).toHaveClass("badge");
     const roles = screen.getByRole("region", { name: "What each role can do" });
     expect(within(roles).getByText("Submits designs")).toBeVisible();
+    // Three for now. The server still has the rest.
+    expect(within(roles).queryByText("Rules owner")).toBeNull();
   });
 
   it("adds someone to a new team, then shows their one-time link once", async () => {
@@ -215,12 +232,13 @@ describe("People and roles", () => {
     const { user, onMe } = open("people", { people: list, changePerson });
     await user.click(await screen.findByRole("button", { name: "Change Jordan Lee" }));
     const dialog = screen.getByRole("dialog", { name: "Change Jordan Lee" });
-    await user.click(within(dialog).getByRole("checkbox", { name: /Administrator/ }));
+    await user.click(within(dialog).getByRole("checkbox", { name: /^Admin/ }));
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(within(dialog).getByRole("alert")).toHaveTextContent("Pick at least one role.");
-    await user.click(within(dialog).getByRole("checkbox", { name: /Administrator/ }));
-    await user.click(within(dialog).getByRole("checkbox", { name: /Project team/ }));
-    await user.click(within(dialog).getByRole("checkbox", { name: "Claims" }));
+    await user.click(within(dialog).getByRole("checkbox", { name: /^Admin/ }));
+    await user.click(within(dialog).getByRole("checkbox", { name: /Requester/ }));
+    // It's the only team, so it's picked for them.
+    expect(within(dialog).getByRole("checkbox", { name: "Claims" })).toBeChecked();
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(changePerson).toHaveBeenCalledWith("p-jordan", {
       roles: ["administrator", "project_team"],
@@ -233,7 +251,7 @@ describe("People and roles", () => {
 
   it("asks before removing someone, and shows why when it can't", async () => {
     const removePerson = vi.fn(() =>
-      Promise.reject(new ApiError(409, "Someone has to be an administrator.")),
+      Promise.reject(new ApiError(409, "Someone has to be an admin.")),
     );
     const { user } = open("people", { people: list, removePerson });
     await user.click(await screen.findByRole("button", { name: "Change Jordan Lee" }));

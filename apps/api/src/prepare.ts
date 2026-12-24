@@ -1,7 +1,7 @@
 import { buildTarget, isProfileId, PROFILES, type Target } from "@arch-desk/assurance";
 import type { Reach, RepoScope } from "@arch-desk/engine";
 import type { Sealer } from "./crypto.ts";
-import type { GitHub } from "./github.ts";
+import type { GitHubFor } from "./github-app.ts";
 import type { Review } from "./reviews.ts";
 import type { Systems } from "./systems.ts";
 
@@ -21,7 +21,7 @@ export type Prepare = (review: Review) => Promise<Prepared>;
 export function preparer(deps: {
   systems: Systems;
   sealer: Sealer | null;
-  github: GitHub | null;
+  github: GitHubFor;
   reach: Reach;
 }): Prepare {
   return async (review) => {
@@ -34,7 +34,7 @@ export function preparer(deps: {
       // Approved endpoints are the allowlist. One changed since it was queued waits again.
       if (!endpoint?.approved || endpoint.baseUrl !== review.target) {
         throw new Refused(
-          "The test endpoint isn't approved. The reviewer only tests endpoints the architect approved.",
+          "The test endpoint isn't approved. The reviewer only tests endpoints a reviewer approved.",
         );
       }
       if (!isProfileId(endpoint.profile)) {
@@ -56,9 +56,10 @@ export function preparer(deps: {
       if (sources.repo?.fullName !== review.repoFullName) {
         throw new Refused("The repository was disconnected after the review was queued.");
       }
-      if (!deps.github) throw new Refused("The engine isn't set up for GitHub yet.");
+      const github = await deps.github(review.orgId);
+      if (!github) throw new Refused("GitHub isn't connected yet. An admin connects it.");
       try {
-        repo = await deps.github.scope(
+        repo = await github.scope(
           sources.repo.fullName,
           sources.repo.ref,
           sources.repo.installationId,

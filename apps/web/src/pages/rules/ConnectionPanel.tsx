@@ -1,4 +1,5 @@
-import { Badge, Button, ErrorNotice, LinkButton, Panel } from "@arch-desk/ui";
+import { Button, Dialog, ErrorNotice } from "@arch-desk/ui";
+import { useState } from "react";
 import type { Connection, Me } from "../../api";
 import { useChange } from "../../use-loaded";
 import { when } from "../../when";
@@ -8,27 +9,47 @@ interface ConnectionPanelProps {
   inUse: number | null;
   me: Me;
   onSync: () => Promise<void>;
-  /** Null for someone who can't connect a repo, or while the form is open. */
+  /** Uploads again, or connects a repo that lost its access. Null when they can't, or already are. */
   onChange: (() => void) | null;
+  /** Null for someone who can't connect a repo. */
+  onRemove: (() => Promise<void>) | null;
 }
 
 /** The repo that's connected, and Sync now. */
-export function ConnectionPanel({ connection, inUse, me, onSync, onChange }: ConnectionPanelProps) {
+export function ConnectionPanel({
+  connection,
+  inUse,
+  me,
+  onSync,
+  onChange,
+  onRemove,
+}: ConnectionPanelProps) {
   const { busy, error, run } = useChange();
+  const [removing, setRemoving] = useState(false);
   const { repo, branch, access, connectedBy, connectedAt, lastSyncedAt } = connection;
+  const uploaded = access === "upload";
   const facts = [
-    { label: "Repo", says: <span className="mono">{repo}</span> },
-    { label: "Branch", says: <span className="mono">{branch}</span> },
+    ...(uploaded
+      ? [{ label: "Source", says: repo }]
+      : [
+          { label: "Repo", says: <span className="mono">{repo}</span> },
+          { label: "Branch", says: <span className="mono">{branch}</span> },
+          {
+            label: "Access",
+            says:
+              access === "app"
+                ? "Read only, through your GitHub App"
+                : "None yet. Connect GitHub again to sync it",
+          },
+        ]),
     {
-      label: "Access",
-      says: access === "app" ? "Read only, through the GitHub App" : "Read only, as a public repo",
+      label: uploaded ? "Last uploaded" : "Last synced",
+      says: lastSyncedAt ? when(lastSyncedAt) : "Not yet",
     },
-    { label: "Version", says: inUse === null ? "None in use yet" : `${String(inUse)}, in use now` },
-    { label: "Last synced", says: lastSyncedAt ? when(lastSyncedAt) : "Not yet" },
     { label: "Connected", says: `${when(connectedAt)}, by ${connectedBy}` },
   ];
   return (
-    <Panel title="Git repo" actions={<Badge tone="good">Connected</Badge>}>
+    <section aria-label={uploaded ? "Uploaded files" : "Git repo"}>
       <dl className="facts">
         {facts.map(({ label, says }) => (
           <div key={label}>
@@ -37,9 +58,9 @@ export function ConnectionPanel({ connection, inUse, me, onSync, onChange }: Con
           </div>
         ))}
       </dl>
-      {error && <ErrorNotice>{error}</ErrorNotice>}
+      {error && !removing && <ErrorNotice>{error}</ErrorNotice>}
       <div className="actions">
-        {me.can.includes("rules.sync") && (
+        {me.can.includes("rules.sync") && access === "app" && (
           <Button
             // The first sync is the one thing to do next.
             variant={lastSyncedAt ? "secondary" : "primary"}
@@ -49,8 +70,50 @@ export function ConnectionPanel({ connection, inUse, me, onSync, onChange }: Con
             {busy ? "Reading the rules…" : "Sync now"}
           </Button>
         )}
-        {onChange && <LinkButton onClick={onChange}>Change the repo</LinkButton>}
+        {onChange && uploaded && <Button onClick={onChange}>Upload again</Button>}
+        {onChange && access === "none" && <Button onClick={onChange}>Connect GitHub</Button>}
+        {onRemove && !uploaded && (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setRemoving(true);
+            }}
+          >
+            Remove connection
+          </Button>
+        )}
       </div>
-    </Panel>
+      {removing && onRemove && (
+        <Dialog
+          title="Remove the connection?"
+          onClose={() => {
+            setRemoving(false);
+          }}
+          actions={
+            <>
+              <Button disabled={busy} onClick={() => void run(onRemove)}>
+                {busy ? "Removing…" : "Remove connection"}
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => {
+                  setRemoving(false);
+                }}
+              >
+                Cancel
+              </Button>
+            </>
+          }
+        >
+          <p>
+            arch-desk stops reading {repo}.{" "}
+            {inUse === null ? "Versions already loaded stay." : "The version in use stays in use."}{" "}
+            Your GitHub app stays too, so you can connect again without setting it up.
+          </p>
+          {error && <ErrorNotice>{error}</ErrorNotice>}
+        </Dialog>
+      )}
+    </section>
   );
 }

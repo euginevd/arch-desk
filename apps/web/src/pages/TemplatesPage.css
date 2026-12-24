@@ -1,9 +1,0 @@
-.templates-about {
-  display: block;
-  color: var(--ink-2);
-  font-weight: 400;
-}
-
-.templates-note {
-  margin: 12px var(--card-inset, 6px) 22px;
-}

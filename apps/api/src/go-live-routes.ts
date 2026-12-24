@@ -4,7 +4,7 @@ import { z } from "zod";
 import { waitingFor } from "./budget.ts";
 import type { Sealer } from "./crypto.ts";
 import type { Db } from "./db.ts";
-import type { GitHub } from "./github.ts";
+import type { GitHubFor } from "./github-app.ts";
 import { inForce } from "./go-live-design.ts";
 import { goLivePages, seesAll } from "./go-live-pages.ts";
 import { isCurrent } from "./go-live-stage.ts";
@@ -42,8 +42,8 @@ export interface GoLiveDeps {
   systems: Systems;
   /** null when the API has no ENDPOINT_KEY: endpoints can't be added. */
   sealer: Sealer | null;
-  /** null when the API has no GitHub App: repositories can't be connected. */
-  github: GitHub | null;
+  /** The organisation's GitHub App. Before there is one, repositories can't be connected. */
+  github: GitHubFor;
   /** An engine in this process, for tests. Null in production, where it has its own container. */
   runner: Runner | null;
   /**

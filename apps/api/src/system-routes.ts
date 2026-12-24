@@ -3,7 +3,8 @@ import { CantReach, checkReach, type Reach } from "@arch-desk/engine";
 import type { Context } from "hono";
 import { z } from "zod";
 import type { Sealer } from "./crypto.ts";
-import { type GitHub, NoSuchRef, NotInstalled, REPO_NAME, REPO_REF } from "./github.ts";
+import { NoSuchRef, NotInstalled, REPO_NAME, REPO_REF } from "./github.ts";
+import type { GitHubFor } from "./github-app.ts";
 import type { System, Systems } from "./systems.ts";
 
 // Connecting what a review reads: the system's repository and its test endpoint. The project team or
@@ -53,23 +54,24 @@ const firstIssue = (error: z.ZodError, fallback: string) => error.issues[0]?.mes
 export interface SourceDeps {
   systems: Systems;
   sealer: Sealer | null;
-  github: GitHub | null;
+  github: GitHubFor;
   reach: Reach;
 }
 
 export async function connectRepo(c: Context, system: System, byId: string, deps: SourceDeps) {
   const body = RepoSchema.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: firstIssue(body.error, "Give owner/name.") }, 400);
-  if (!deps.github) {
+  const github = await deps.github(system.orgId);
+  if (!github) {
     return c.json(
-      { error: "Repositories can't be connected yet: the API has no GitHub App." },
+      { error: "Repositories can't be connected yet. An admin connects GitHub first." },
       503,
     );
   }
   const { repo, ref } = body.data;
   try {
-    const installationId = await deps.github.installation(repo);
-    const commit = await deps.github.commit(repo, ref, installationId);
+    const installationId = await github.installation(repo);
+    const commit = await github.commit(repo, ref, installationId);
     await deps.systems.connectRepo(system, { fullName: repo, ref, installationId, commit }, byId);
     return c.json(await deps.systems.get(system.id));
   } catch (error) {
@@ -77,7 +79,7 @@ export async function connectRepo(c: Context, system: System, byId: string, deps
       return c.json(
         {
           error: `Install the GitHub App on ${repo} first, then connect it again.`,
-          installUrl: deps.github.installUrl,
+          installUrl: github.installUrl,
         },
         409,
       );

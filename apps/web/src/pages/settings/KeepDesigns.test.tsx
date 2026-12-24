@@ -16,7 +16,9 @@ function open(now: Retention, due = 0) {
   );
   const keepFor = vi.fn((days: number | null) => Promise.resolve({ ...now, days }));
   const user = userEvent.setup();
-  openApp(someone("administrator"), { settings: { retention, keepFor } });
+  openApp(someone("administrator"), {
+    settings: { retention, keepFor, copyPrompt: () => Promise.resolve({ copyPrompt: true }) },
+  });
   return { user, retention, keepFor };
 }
 const panel = () => screen.findByRole("region", { name: "How long designs are kept" });

@@ -75,12 +75,14 @@ export const howTo = (task: TeamTask, { toAnswer }: Pick<DesignSummary, "toAnswe
     : task.detail;
 
 /** What's left to do on a draft. */
-export const draftNeeds = ({ toResolve, left }: DraftRow): string =>
+export const draftNeeds = ({ toResolve, left, name }: DraftRow): string =>
   toResolve
     ? `${count(toResolve, "finding")} to address`
     : left
       ? `${count(left, "section")} remaining`
-      : "Ready to submit";
+      : name.trim()
+        ? "Ready to submit"
+        : "Needs a name";
 
 /** "D-0023 · Version 2" */
 export const refOf = ({ id, version }: Pick<DesignSummary, "id" | "version">) =>

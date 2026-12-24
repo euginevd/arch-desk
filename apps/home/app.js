@@ -92,6 +92,46 @@ function begin() {
   stop();
   show(LAST);
 }
-moves.addEventListener("change", begin);
-document.getElementById("player").hidden = false;
-begin();
+
+/** The demo video in place of the film. The signed decision, the film's last step, is its thumbnail. */
+function offer(video) {
+  const watch = document.getElementById("watch");
+  const film = document.querySelector(".film");
+  show(LAST);
+  story.classList.add("thumbnail");
+  watch.hidden = false;
+  const open = () => {
+    const player = document.createElement("video");
+    Object.assign(player, { src: video, controls: true, autoplay: true, playsInline: true });
+    player.setAttribute("aria-label", "The arch-desk demo");
+    film.replaceChildren(player);
+    film.removeEventListener("click", open);
+    watch.hidden = true;
+    player.focus();
+  };
+  watch.addEventListener("click", open);
+  film.addEventListener("click", open);
+}
+
+const video = document.querySelector('meta[name="demo-video"]').content;
+if (video) offer(video);
+else {
+  moves.addEventListener("change", begin);
+  document.getElementById("player").hidden = false;
+  begin();
+}
+
+/** In a demo, each portal says who you'd be. Anywhere else the server has no such list, so nothing shows. */
+async function sayWho() {
+  const answer = await fetch("/api/work/test-accounts");
+  if (!answer.ok) return;
+  const people = await answer.json();
+  for (const door of document.querySelectorAll("[data-try]")) {
+    const person = people.find((each) => each.key === door.dataset.try);
+    if (!person) continue;
+    const line = document.createElement("small");
+    line.textContent = `Try it as ${person.name.split(" ")[0]}`;
+    door.querySelector(".door-words").append(line);
+  }
+}
+sayWho().catch(() => {});

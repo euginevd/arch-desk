@@ -47,7 +47,7 @@ describe("the test designs", () => {
 describe("the set as a whole", () => {
   const designsFor = (keep: (d: TestDesign) => boolean) => all.filter(keep).map((d) => d.slug);
 
-  it("starts with both versions of the example in docs/architects.md 6", () => {
+  it("starts with both versions of the example in docs/ai-reviewers.md 6", () => {
     const example = all.find((d) => d.slug === "case-summary");
     const [one, two] = example?.versions ?? [];
     expect(one?.problems[0]).toMatchObject({

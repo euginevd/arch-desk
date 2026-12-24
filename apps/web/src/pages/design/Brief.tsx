@@ -93,7 +93,9 @@ export function Brief(props: BriefProps) {
         )}
         {!findings.length && (
           <EmptyState title="No problems found.">
-            Every reviewer checked its part against the standards.
+            {page.decision?.builtIn
+              ? "Built-in checks only, with no AI model. They look for a few known problems, not every standard."
+              : "Every reviewer checked its part against the standards."}
           </EmptyState>
         )}
         {low.length > 0 && (

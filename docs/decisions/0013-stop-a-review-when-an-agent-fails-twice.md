@@ -4,7 +4,7 @@
 
 ## Decision
 
-A failed agent retries once, then the review stops, and a review with a gap can't be signed ([Architects 2.3](../architects.md#23-failures)).
+A failed agent retries once, then the review stops, and a review with a gap can't be signed ([AI reviewers 2.3](../ai-reviewers.md#23-failures)).
 
 ## Why
 

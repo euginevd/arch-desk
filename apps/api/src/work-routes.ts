@@ -46,6 +46,7 @@ import {
 } from "./roles.ts";
 import { rulesRoutes, standardsRoutes } from "./rules-routes.ts";
 import type { RulesDeps } from "./rules.ts";
+import { UPLOAD_BYTES } from "./rules-upload.ts";
 import { endSession, hasEnded, readSessionClaims, signSession } from "./session.ts";
 import { securityRoutes } from "./security-routes.ts";
 import { settingsLimit, settingsRoutes } from "./settings-routes.ts";
@@ -92,11 +93,13 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     bodyLimit({ maxSize, onError: (c) => c.json({ error }, 413) });
   const designFiles = limit(DESIGN_LIMITS.bytes, "That's too big. Send 10 MB at most.");
   const saved = limit(SAVED_REVIEW_BYTES, "That's too big for a saved review. The most is 5 MB.");
+  const standards = limit(UPLOAD_BYTES, "That's too big. Send 10 MB at most.");
   const words = limit(1024 * 1024, "That's too long.");
   routes.use("/*", (c: Context<WorkEnv, string>, next) => {
     const path = c.req.path.slice(WORK.prefix.length);
     if (/^\/(designs|drafts)(\/|$)/.test(path)) return designFiles(c, next);
     if (/^\/saved-reviews(\/|$)/.test(path)) return saved(c, next);
+    if (path === "/rules/upload") return standards(c, next);
     return words(c, next);
   });
 
@@ -275,7 +278,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   agentsRoutes(on, { db: deps.db, goLiveModel: deps.goLive.model });
   modelsRoutes(on, { ...deps, practice, writing });
 
-  routes.onError((error, c) => {
+  routes.onError(async (error, c) => {
     if (error instanceof BadBody || error instanceof Unreadable) {
       return c.json({ error: error.message }, 400);
     }
@@ -287,9 +290,10 @@ export function workRoutes(config: Config, deps: WorkDeps) {
       return c.json({ error: error.message, reason: error.reason }, refusalStatus(error.reason));
     }
     if (error instanceof NotInstalled) {
-      const installUrl = deps.rules.github?.installUrl;
+      const worker = c.get("worker") as Worker | undefined;
+      const installUrl = worker && (await deps.rules.github(worker.orgId))?.installUrl;
       const message =
-        "arch-desk can't open that repo. If it's private, install the GitHub App on it.";
+        "arch-desk can't open that repo. Check its name, or ask an admin to connect it.";
       return c.json({ error: message, installUrl }, 409);
     }
     if (error instanceof NoSuchRef) return c.json({ error: "That repo has no such branch." }, 409);
@@ -327,7 +331,7 @@ const me = (
   workLogin,
   /** Anyone can sign in as anyone here, so every page says it's a demo. */
   demo: config.LOCAL_SIGN_IN,
-  /** An administrator can take this demo back to its first day. */
+  /** An admin can take this demo back to its first day. */
   resets: config.DEMO,
   /** The release this server runs. */
   version: VERSION,

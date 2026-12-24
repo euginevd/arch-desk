@@ -30,7 +30,7 @@ export const Paragraph = text(4000);
 /** A person who did something, by id and by the name they had when they did it. */
 export const PersonRefSchema = z.strictObject({ id: z.string().min(1), name: Line });
 
-/** High holds up a signature, medium needs a condition, low is advice (docs/architects.md 4.1). */
+/** High holds up a signature, medium needs a condition, low is advice (docs/ai-reviewers.md 4.1). */
 export const LEVELS = ["high", "medium", "low"] as const;
 export const LevelSchema = z.enum(LEVELS);
 export type Level = z.infer<typeof LevelSchema>;

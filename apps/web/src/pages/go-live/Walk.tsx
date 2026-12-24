@@ -14,7 +14,7 @@ const PLACES = [
   ["system", "The system"],
   ["remediation-analyst", "Remediation analyst"],
   ["compliance-analyst", "Compliance analyst"],
-  ["architect", "Named architect"],
+  ["architect", "Reviewer"],
 ] as const;
 type Place = (typeof PLACES)[number][0];
 

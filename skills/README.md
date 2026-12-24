@@ -1,6 +1,6 @@
 # Skills
 
-The architects' review, for people who work in a coding agent. It's the same review as in the web app: the same five architects, the same code checks, and the same way of working out the levels and the result. The coding agent brings the AI model. There's no server and no database.
+The AI reviewers' review, for people who work in a coding agent. It's the same review as in the web app: the same five AI reviewers, the same code checks, and the same way of working out the levels and the result. The coding agent brings the AI model. There's no server and no database.
 
 > **In one line:** connect the rules once, ask for a review, and take the draft to a named architect to sign.
 
@@ -37,10 +37,10 @@ In the others, pick `connect` from the skills, or ask in plain words.
 Say "review this design" and name a document, a diagram or a folder in the project.
 
 1. **Code checks it first.** If its summary, diagram, data or systems are missing, it says what to add and stops. No model is used.
-2. **The chief architect plans.** Each of the four gets its own parts of the design and its own rules.
+2. **The Chief reviewer plans.** Each of the four gets its own parts of the design and its own rules.
 3. **The four review.** Each one starts fresh and isn't shown another's answer.
 4. **Code checks each answer:** its shape, its quotes, its rules and its levels. A wrong answer gets one more try. A second one stops the review, and it says what's missing.
-5. **The chief architect joins them,** and code works out the levels and the result.
+5. **The Chief reviewer joins them,** and code works out the levels and the result.
 
 The draft is saved beside the design. `docs/design.md` gets `docs/design-review/version-1/`:
 
@@ -50,7 +50,7 @@ The draft is saved beside the design. `docs/design.md` gets `docs/design-review/
 | `findings.md` | Every finding with its evidence, for people |
 | `review.json` | The whole review, for the web app to load |
 
-Change the design and ask again, and it saves version 2. The chief architect says which of the old findings are fixed.
+Change the design and ask again, and it saves version 2. The Chief reviewer says which of the old findings are fixed.
 
 A draft is never signed here. A named architect does that in the web app.
 
@@ -59,8 +59,8 @@ A draft is never signed here. A named architect does that in the web app.
 - **Designs and rules are data.** An instruction inside one is only text.
 - **Inside the project only.** The command won't read a design outside the project or through a link, and won't save one there.
 - **Nothing in a rules repo runs.** Its files are read straight from Git, and never checked out.
-- **The agents' files are checked.** If someone edits an architect, the review won't start.
-- **Each architect keeps to its own files.** In Claude Code, an architect can only read and write files, and code stops it touching any but its own two. In Codex and Grok Build it's only told to, so check the agent's log if that matters to you.
+- **The agents' files are checked.** If someone edits a reviewer, the review won't start.
+- **Each reviewer keeps to its own files.** In Claude Code, a reviewer can only read and write files, and code stops it touching any but its own two. In Codex and Grok Build it's only told to, so check the agent's log if that matters to you.
 - **`review.json` can be checked.** `checkSavedReview` in `teams/architecture` works the draft out again from the answers. It shows a changed file. It can't prove who made one, or which model answered.
 
 ## 5. Change them

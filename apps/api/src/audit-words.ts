@@ -80,7 +80,7 @@ const REFUSED: Record<string, string> = {
   "email-taken": "someone here already has its email",
   "already-linked": "it belongs to someone else here",
   "link-used": "the one-time link was used up",
-  "last-administrator": "it would leave no administrator with a passkey",
+  "last-administrator": "it would leave no admin with a passkey",
   "someone-else": "a different person came back",
   "not-recent": "nothing showed they had just signed in",
   "provider-down": "the sign-in service didn't answer",
@@ -161,7 +161,12 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "alert.handle": (d) => `Marked an alert as handled: ${ALERTS[text(d.kind)] ?? text(d.kind)}`,
 
   // Rules
-  "rules.connect": (d) => `Connected the rules to ${text(d.repo)}, branch ${text(d.branch)}`,
+  "rules.connect": (d) =>
+    d.access === "upload"
+      ? "Switched the rules to uploaded files"
+      : `Connected the rules to ${text(d.repo)}, branch ${text(d.branch)}`,
+  "rules.disconnect": (d) => `Removed the rules connection to ${text(d.repo)}`,
+  "rules.github-app": (d) => `Made the GitHub App ${text(d.app)}, for ${text(d.owner)}`,
   "rules.load": (d) =>
     `Loaded rules version ${text(d.version)}, with ${count(d.rules, "rule")}${
       d.problems ? ` and ${count(d.problems, "problem")}` : ""
@@ -175,6 +180,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "demo.load-aml": () => "Added the AML design, with its second version",
   "demo.load-threats": () => "Added the first threat model",
   "demo.load-plan": () => "Added the list of systems and its plans",
+  "demo.five-roles": () => "Gave each of the five roles its own person",
   "demo.architecture-only": () => "Started with only Architecture switched on",
   "demo.load-go-live": () => "Added the go-live reviews",
 

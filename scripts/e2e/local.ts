@@ -99,7 +99,7 @@ for (let run = 1; run <= RUNS; run++) {
     prepare: preparer({
       systems: systems(db),
       sealer: sealerFrom(config),
-      github,
+      github: () => Promise.resolve(github),
       reach: reachFrom(config),
     }),
     budgets: {},

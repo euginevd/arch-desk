@@ -252,7 +252,7 @@ describe("an agent that's wrong more than usual", () => {
     expect(await firesOnce()).toMatchObject({
       kind: "findings",
       title: "The security reviewer is wrong more than usual",
-      detail: "Architects marked 12 findings of its in 30 days, and 5 were wrong. Usual is 20%.",
+      detail: "Reviewers marked 12 findings of its in 30 days, and 5 were wrong. Usual is 20%.",
     });
     await mark(0, true);
     await mark(1, true);

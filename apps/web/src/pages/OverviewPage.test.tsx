@@ -4,9 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError, type Home, type Me } from "../api";
 import { theTeams } from "../test-utils/agents";
 import { aHome } from "../test-utils/designs";
-import { at, openApp, someone } from "../test-utils/open";
+import { at, holding, openApp, someone } from "../test-utils/open";
 
-const JORDAN = someone("administrator");
+/** An admin who holds the other two roles too, so every link is there. */
+const JORDAN = holding("administrator", "chief_architect", "operator");
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
 function open(me: Me, home: Partial<Home>) {
@@ -68,6 +69,13 @@ describe("Overview", () => {
       .getAllByRole("listitem")
       .map((each) => each.textContent);
 
+  const openAs = (role: "administrator" | "operator") => {
+    at("overview");
+    return openApp(someone(role), {
+      home: { get: () => Promise.resolve(aHome({ administrator: well })) },
+      agents: { teams: () => Promise.resolve(theTeams()) },
+    });
+  };
   const stands = () => screen.getByRole("region", { name: "How things stand" });
   const more = (says: string) => userEvent.click(screen.getByText(says));
 
@@ -121,6 +129,27 @@ describe("Overview", () => {
     );
   });
 
+  it("links an admin and an operator only to their own pages", async () => {
+    const links = () =>
+      screen.getAllByRole("link").flatMap((each) => each.getAttribute("href") ?? []);
+    const { unmount } = openAs("administrator");
+    expect((await rows("How arch-desk is running")).map(({ to }) => to)).toEqual([
+      "#/settings/people",
+    ]);
+    expect(screen.queryByRole("list", { name: "AI agent team" })).toBeNull();
+    expect(links().filter((to) => /agents|security|audit|decisions|model/.test(to))).toEqual([]);
+    unmount();
+    openAs("operator");
+    expect((await rows("How arch-desk is running")).map(({ to }) => to)).toEqual([
+      "#/security",
+      "#/agents/cost",
+    ]);
+    expect(await screen.findByRole("list", { name: "AI agent team" })).toBeVisible();
+    expect(links().filter((to) => /settings\/people|connections|audit|decisions/.test(to))).toEqual(
+      [],
+    );
+  });
+
   it("says what it's waiting for on a new install, and what stops reviews", async () => {
     open(JORDAN, {
       administrator: {
@@ -166,31 +195,12 @@ describe("Overview", () => {
     expect(look[1]?.says).toContain("2 models not evaluated");
     expect(health()).toEqual([
       "Review engineIt hasn't checked inNot running",
-      "Standards sourceNo repo yetNot connected",
+      "Standards sourceNothing connected yetNot connected",
       "BackupsNone restored and checked yetNot verified",
       "AI modelConfigured for HaikuNot known",
       "Review turnaround0 reviews in 30 days, and it needs 3Not enough data",
       "Sign-inNone failed in the last 24 hoursWorking",
     ]);
-  });
-
-  it("says what to do next after setup, until the first design comes in", async () => {
-    const week = { ...well.week, sentIn: 0 };
-    const { unmount } = (() => {
-      at("overview");
-      const administrator = { ...well, people: 1, week };
-      return openApp(JORDAN, { home: { get: () => Promise.resolve(aHome({ administrator })) } });
-    })();
-    const next = within(await screen.findByRole("list", { name: "What to do next" }));
-    expect(next.getByRole("link", { name: "Open People and roles" })).toHaveAttribute(
-      "href",
-      "#/settings/people",
-    );
-    expect(next.getByRole("heading", { name: "Send in the first design" })).toBeVisible();
-    unmount();
-    open(JORDAN, { administrator: well });
-    await figures();
-    expect(screen.queryByRole("list", { name: "What to do next" })).toBeNull();
   });
 
   it("asks for the model key, for rules to be published and for a model to be tested", async () => {
@@ -298,7 +308,7 @@ describe("Overview", () => {
       const dialog = within(screen.getByRole("dialog", { name: failed.title }));
       expect(dialog.getByText("Ask an architect to read why, then carry on.")).toBeVisible();
       expect(dialog.getByText("abc123")).toBeVisible();
-      // An administrator can't open a design, so there's no link to one.
+      // Nobody here can open a design, so there's no link to one.
       expect(dialog.queryByRole("link")).toBeNull();
       get.mockResolvedValue(aHome({ administrator: well }));
       await user.click(dialog.getByRole("button", { name: "Mark as handled" }));
@@ -312,9 +322,9 @@ describe("Overview", () => {
       expect(await screen.findByText("12 failed in the last 24 hours")).toBeVisible();
       await more("1 more thing to look at");
       await user.click(screen.getByRole("button", { name: /sign-ins have jumped/ }));
-      expect(screen.getByRole("link", { name: "Open the audit log" })).toHaveAttribute(
+      expect(screen.getByRole("link", { name: "Open Security" })).toHaveAttribute(
         "href",
-        "#/audit",
+        "#/security",
       );
       await user.click(screen.getByRole("button", { name: "Mark as handled" }));
       expect(await screen.findByText("It has closed.")).toBeVisible();

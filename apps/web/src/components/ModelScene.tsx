@@ -15,7 +15,7 @@ import {
 import { between, useSceneClock } from "./scene-clock";
 
 // The Admin portal's sign-in picture. The reviewers are evaluated on one AI model and the Solution
-// reviewer falls below the quality threshold. Jordan looks into it, evaluates them all on another
+// reviewer falls below the quality threshold. Omar looks into it, evaluates them all on another
 // model, and switches once every one of them meets the threshold. That's how Settings works: a model
 // that missed the threshold has no way to be switched on.
 
@@ -55,17 +55,17 @@ const SWITCHED = 17_800;
 const LOOP = 21_000;
 
 const STEPS = [
-  { until: A_GOES, says: "Jordan opens the evaluation scores" },
+  { until: A_GOES, says: "Omar opens the evaluation scores" },
   { until: A_ENDS, says: "Each AI reviewer is evaluated" },
   { until: LOOKS, says: "Solution reviewer is below the quality threshold" },
-  { until: B_COMES, says: "Jordan looks into what the Solution reviewer missed" },
-  { until: B_ENDS, says: "Jordan evaluates them all on AI model B" },
+  { until: B_COMES, says: "Omar looks into what the Solution reviewer missed" },
+  { until: B_ENDS, says: "Omar evaluates them all on AI model B" },
   { until: SWITCHES, says: "Every reviewer meets the threshold on AI model B" },
-  { until: SWITCHED, says: "Jordan switches the reviewers to AI model B" },
+  { until: SWITCHED, says: "Omar switches the reviewers to AI model B" },
   { until: LOOP, says: "AI model B is in use" },
 ];
 
-/** What Jordan does about it, and when each one starts and ends. */
+/** What Omar does about it, and when each one starts and ends. */
 const ACTIONS = [
   { says: "Review scores", x: 236, from: LOOKS, until: B_COMES },
   { says: "Check another model", x: 414, from: B_COMES, until: B_ENDS },
@@ -154,7 +154,7 @@ export function ModelScene() {
         <br />
         threshold ({THRESHOLD})
       </SceneLabel>
-      <ScenePerson name="Jordan" does="Platform administrator" at={JORDAN} />
+      <ScenePerson name="Omar" does="AI and security engineer" at={JORDAN} />
       {ACTIONS.map(({ says, x, from, until }) => (
         <SceneStep key={says} at={[x, JORDAN[1]]} state={stateAt(now, from, until)}>
           {says}

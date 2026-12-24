@@ -95,7 +95,7 @@ export function threatModelJobs(db: Db, terms: Pick<ProviderTerms, "stop"> = ASK
       return {
         reason: "no-engine",
         message:
-          "No engine with a model is running, so nobody can write one. Ask an administrator to start one.",
+          "No engine with a model is running, so nobody can write one. Ask an operator to start one.",
       };
     }
     const stop = await terms.stop(orgId);

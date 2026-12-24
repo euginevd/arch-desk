@@ -3,7 +3,7 @@ import type { RepoReader, RepoScope, RulesReader } from "@arch-desk/engine";
 import { SignJWT } from "jose";
 import { z } from "zod";
 
-// Reads a customer's repository through the ArcVault desk GitHub App, installed on that one
+// Reads a customer's repository through their own GitHub App (github-app.ts), installed on that one
 // repository. No personal tokens: the API signs as the app, finds the installation, and takes a
 // short-lived token scoped to the one repository, read only.
 
@@ -41,9 +41,18 @@ export interface GitHub {
   rules(fullName: string, ref: string, installationId: number): Promise<RulesSource>;
 }
 
-/** Reads a public repository's rules with no app and no token. */
-export interface PublicGitHub {
-  rules(fullName: string, ref: string): Promise<RulesSource>;
+/** The app itself, for setting it up. */
+export interface GitHubApp extends GitHub {
+  /** What it's called on GitHub now, or null when it's been deleted there. */
+  about(): Promise<{ slug: string } | null>;
+  /** The repos it was given on GitHub, by name. */
+  repos(): Promise<AppRepo[]>;
+}
+
+export interface AppRepo {
+  name: string;
+  /** Its main branch, whatever that's called. */
+  branch: string;
 }
 
 export interface GitHubAppSettings {
@@ -51,12 +60,20 @@ export interface GitHubAppSettings {
   /** The app's private key, PEM (GitHub gives PKCS#1; PKCS#8 works too). */
   privateKey: string;
   slug: string;
-  apiUrl?: string;
+  apiUrl?: string | undefined;
 }
 
 const README_MAX = 64_000;
 /** The most of one file the mapper is given; the engine clips it further. */
 const FILE_MAX = 200_000;
+const About = z.object({ slug: z.string().regex(/^[a-z0-9-]+$/) });
+/** Someone can give the app every repo they have. This many is plenty to pick from. */
+const MOST_REPOS = 300;
+const PAGE = 100;
+const Installations = z.array(z.object({ id: z.number().int().positive() }));
+const Repositories = z.object({
+  repositories: z.array(z.object({ full_name: z.string(), default_branch: z.string() })),
+});
 const Installation = z.object({ id: z.number().int().positive() });
 const AccessToken = z.object({ token: z.string().min(1) });
 const Commit = z.object({ sha: z.string().regex(/^[0-9a-f]{40}$/) });
@@ -155,51 +172,9 @@ async function readAgain(read: () => Promise<Response>, tries = 4): Promise<Resp
   }
 }
 
-/** Reads public repositories with no sign-in. It sends no key, so it can't open a private one. */
-export function publicGitHub(settings: { apiUrl?: string; rawUrl?: string } = {}): PublicGitHub {
+export function githubApp(settings: GitHubAppSettings): GitHubApp {
   const api = (settings.apiUrl ?? "https://api.github.com").replace(/\/$/, "");
-  // The API allows 60 calls an hour without a token, which one set of rules can use up. So files
-  // come from GitHub's file host. Another GitHub server may not have one, so there the API is used.
-  const raw = settings.rawUrl ?? (settings.apiUrl ? null : "https://raw.githubusercontent.com");
-  const open = (url: string, headers: Record<string, string>) =>
-    readAgain(() =>
-      fetch(url, {
-        headers: { "User-Agent": "arcvault-desk", ...headers },
-        redirect: "error",
-        signal: AbortSignal.timeout(15_000),
-      }),
-    );
-  const get: Get = (path, headers = {}) =>
-    open(`${api}${path}`, {
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      ...headers,
-    });
-
-  return {
-    async rules(fullName, ref) {
-      if (!REPO_REF.test(ref)) throw new NoSuchRef(`Not a branch, tag or commit: ${ref}`);
-      const response = await get(`${repoUrl(fullName)}/commits/${encodeURIComponent(ref)}`);
-      // GitHub says 404 for a repository that's private or isn't there, and 422 for a missing ref.
-      if (response.status === 404) throw new NotInstalled(`${fullName} isn't a public repository.`);
-      if (response.status === 422) {
-        throw new NoSuchRef(`${fullName} has no branch, tag or commit ${ref}.`);
-      }
-      if (!response.ok) throw fail("the commit", response);
-      const commit = Commit.parse(await response.json()).sha;
-      const file = (path: string) =>
-        raw
-          ? open(`${raw}/${fullName}/${commit}/${encoded(path)}`, {})
-          : get(`${repoUrl(fullName)}/contents/${encoded(path)}?ref=${commit}`, RAW);
-      return { commit, reader: rulesReader(get, fullName, commit, file) };
-    },
-  };
-}
-
-export function githubApp(settings: GitHubAppSettings): GitHub {
-  const api = (settings.apiUrl ?? "https://api.github.com").replace(/\/$/, "");
-  // An .env file holds the key on one line, with \n for each line break.
-  const key: KeyObject = createPrivateKey(settings.privateKey.replace(/\\n/g, "\n"));
+  const key: KeyObject = createPrivateKey(settings.privateKey);
 
   async function appJwt(): Promise<string> {
     const now = Math.floor(Date.now() / 1000);
@@ -216,22 +191,27 @@ export function githubApp(settings: GitHubAppSettings): GitHub {
     auth: string,
     init: Omit<RequestInit, "headers"> & { headers?: Record<string, string> } = {},
   ): Promise<Response> {
-    return fetch(`${api}${path}`, {
-      ...init,
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${auth}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "arcvault-desk",
-        ...init.headers,
-      },
-      redirect: "error",
-      signal: AbortSignal.timeout(15_000),
-    });
+    const ask = () =>
+      fetch(`${api}${path}`, {
+        ...init,
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${auth}`,
+          "X-GitHub-Api-Version": "2022-11-28",
+          "User-Agent": "arcvault-desk",
+          ...init.headers,
+        },
+        redirect: "error",
+        signal: AbortSignal.timeout(15_000),
+      });
+    return init.method ? ask() : readAgain(ask);
   }
 
   /** A token for the one repository, contents and metadata read only. */
-  async function repoToken(fullName: string, installationId: number): Promise<string> {
+  async function repoToken(fullName: string, ref: string, installationId: number): Promise<string> {
+    // Checked before anything is sent. A name or a branch must not lead anywhere else on GitHub.
+    repoUrl(fullName);
+    if (!REPO_REF.test(ref)) throw new NoSuchRef(`Not a branch, tag or commit: ${ref}`);
     const response = await call(
       `/app/installations/${String(installationId)}/access_tokens`,
       await appJwt(),
@@ -251,8 +231,22 @@ export function githubApp(settings: GitHubAppSettings): GitHub {
     return AccessToken.parse(await response.json()).token;
   }
 
+  /** A token that only sees what repos there are, not what's in them. */
+  async function listToken(installationId: number): Promise<string> {
+    const response = await call(
+      `/app/installations/${String(installationId)}/access_tokens`,
+      await appJwt(),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ permissions: { metadata: "read" } }),
+      },
+    );
+    if (!response.ok) throw fail("the list of repositories", response);
+    return AccessToken.parse(await response.json()).token;
+  }
+
   async function commitWith(token: string, fullName: string, ref: string): Promise<string> {
-    if (!REPO_REF.test(ref)) throw new NoSuchRef(`Not a branch, tag or commit: ${ref}`);
     const response = await call(`${repoUrl(fullName)}/commits/${encodeURIComponent(ref)}`, token);
     if (response.status === 404 || response.status === 422) {
       throw new NoSuchRef(`${fullName} has no branch, tag or commit ${ref}.`);
@@ -264,6 +258,35 @@ export function githubApp(settings: GitHubAppSettings): GitHub {
   return {
     installUrl: `https://github.com/apps/${settings.slug}/installations/new`,
 
+    async about() {
+      const response = await call("/app", await appJwt());
+      if (response.status === 401 || response.status === 404) return null;
+      if (!response.ok) throw fail("the app", response);
+      return About.parse(await response.json());
+    },
+
+    async repos() {
+      const installed = await call("/app/installations", await appJwt());
+      if (!installed.ok) throw fail("where the app is installed", installed);
+      const found: AppRepo[] = [];
+      for (const { id } of Installations.parse(await installed.json())) {
+        const token = await listToken(id);
+        for (let page = 1; found.length < MOST_REPOS; page++) {
+          const response = await call(
+            `/installation/repositories?per_page=${String(PAGE)}&page=${String(page)}`,
+            token,
+          );
+          if (!response.ok) throw fail("the list of repositories", response);
+          const { repositories } = Repositories.parse(await response.json());
+          found.push(
+            ...repositories.map((each) => ({ name: each.full_name, branch: each.default_branch })),
+          );
+          if (repositories.length < PAGE) break;
+        }
+      }
+      return found.slice(0, MOST_REPOS).sort((a, b) => a.name.localeCompare(b.name));
+    },
+
     async installation(fullName) {
       const response = await call(`${repoUrl(fullName)}/installation`, await appJwt());
       if (response.status === 404) {
@@ -274,11 +297,11 @@ export function githubApp(settings: GitHubAppSettings): GitHub {
     },
 
     async commit(fullName, ref, installationId) {
-      return commitWith(await repoToken(fullName, installationId), fullName, ref);
+      return commitWith(await repoToken(fullName, ref, installationId), fullName, ref);
     },
 
     async scope(fullName, ref, installationId) {
-      const token = await repoToken(fullName, installationId);
+      const token = await repoToken(fullName, ref, installationId);
       const commit = await commitWith(token, fullName, ref);
       const listing = await call(`${repoUrl(fullName)}/contents?ref=${commit}`, token);
       if (!listing.ok) throw fail("the file list", listing);
@@ -314,7 +337,7 @@ export function githubApp(settings: GitHubAppSettings): GitHub {
     },
 
     async rules(fullName, ref, installationId) {
-      const token = await repoToken(fullName, installationId);
+      const token = await repoToken(fullName, ref, installationId);
       const commit = await commitWith(token, fullName, ref);
       const get: Get = (path, headers) => call(path, token, { headers });
       const file = (path: string) =>
@@ -329,20 +352,3 @@ export const gitHubWeb = (apiUrl?: string): string =>
   apiUrl && new URL(apiUrl).host !== "api.github.com"
     ? new URL(apiUrl).origin
     : "https://github.com";
-
-/** The GitHub App from the settings, if they name one. */
-export function githubFrom(config: {
-  GITHUB_APP_ID?: string;
-  GITHUB_APP_PRIVATE_KEY?: string;
-  GITHUB_APP_SLUG: string;
-  GITHUB_API_URL?: string;
-}): GitHub | null {
-  return config.GITHUB_APP_ID && config.GITHUB_APP_PRIVATE_KEY
-    ? githubApp({
-        appId: config.GITHUB_APP_ID,
-        privateKey: config.GITHUB_APP_PRIVATE_KEY,
-        slug: config.GITHUB_APP_SLUG,
-        apiUrl: config.GITHUB_API_URL,
-      })
-    : null;
-}

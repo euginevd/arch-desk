@@ -17,7 +17,7 @@ const PEOPLE: TestAccount[] = [
   { key: "named-architect", label: "Lead architect", name: "Alex Reid", company: "Acme Bank" },
   {
     key: "administrator",
-    label: "Platform administrator",
+    label: "Platform admin",
     name: "Jordan Lee",
     company: "Acme Bank",
   },
@@ -49,8 +49,8 @@ beforeEach(() => {
 describe("each portal's own door", () => {
   it.each([
     ["requester", "Requester portal", "From design to decision.", "Sam", "Solution architect"],
-    ["home", "Architect portal", "Reviewed by AI, signed by you.", "Alex", "Lead architect"],
-    ["overview", "Admin portal", "Every AI agent, in view.", "Jordan", "Platform administrator"],
+    ["home", "Reviewer portal", "Reviewed by AI, signed by you.", "Alex", "Lead architect"],
+    ["overview", "Admin portal", "Every AI agent, in view.", "Jordan", "Platform admin"],
   ])("%s", async (page, portal, title, name, job) => {
     at(page);
     open();
@@ -90,7 +90,7 @@ it("signs the demo's person in, or says why it can't", async () => {
 
 it("offers no demo person when it isn't a demo, and says how to get in", async () => {
   open({ testAccounts: () => Promise.reject(new ApiError(404, "Not found.")) });
-  expect(await screen.findByText(/An administrator adds you/)).toBeVisible();
+  expect(await screen.findByText(/An admin adds you/)).toBeVisible();
   expect(screen.queryByRole("button", { name: /Continue as/ })).toBeNull();
 });
 

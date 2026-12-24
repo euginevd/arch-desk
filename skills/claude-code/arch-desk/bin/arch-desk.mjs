@@ -21175,6 +21175,7 @@ function wordTable(xml) {
   const divider = line(Array.from({ length: wide }, () => "---"));
   return [{ words: [line(head), divider, ...rest.map(line)].join("\n"), kind: "words" }];
 }
+var DIAGRAM = /^\s*(?:(?:flowchart|graph)\s+(?:LR|RL|TD|TB|BT)|sequenceDiagram|erDiagram|stateDiagram\S*|C4[A-Z]\w+)\s*(?:\n|$)/;
 function wordBlocks(xml) {
   const blocks = [];
   let depth = 0;
@@ -21200,7 +21201,8 @@ function wordBlocks(xml) {
 ${last ? "\n" : ""}`;
     if (kind === "list") return `${words2}
 ${last ? "\n" : ""}`;
-    return `${first ? "```\n" : ""}${words2}
+    const open5 = DIAGRAM.test(words2) ? "```mermaid\n" : "```\n";
+    return `${first ? open5 : ""}${words2}
 ${last ? "```\n\n" : ""}`;
   }).join("").trim();
 }
@@ -21264,7 +21266,7 @@ __export(word_look_exports, {
   fontBytes: () => fontBytes,
   footer: () => footer,
   header: () => header,
-  logo: () => logo,
+  logoSize: () => logoSize,
   plainFonts: () => plainFonts
 });
 import { readFileSync } from "node:fs";
@@ -21287,7 +21289,6 @@ var WIDTH = 11906 - 2 * MARGIN;
 var ROW = 440;
 var PLACE = 4200;
 var file2 = (name) => readFileSync(new URL(`../word/${name}`, import.meta.url));
-var logo = () => file2("logo.png");
 var plainFonts = () => ({
   headings: file2("Newsreader-Regular.ttf"),
   words: file2("PlusJakartaSans-Regular.ttf"),
@@ -21391,15 +21392,27 @@ var SIDE = fill(PAPER);
 var words = (text2, props = "") => `<w:r>${props && `<w:rPr>${props}</w:rPr>`}<w:t xml:space="preserve">${text2}</w:t></w:r>`;
 var field = (code, now) => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${code} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>${words(now)}<w:r><w:fldChar w:fldCharType="end"/></w:r>`;
 var RIGHT = `<w:pPr><w:pStyle w:val="PageEdge"/><w:tabs><w:tab w:val="right" w:pos="${String(WIDTH)}"/></w:tabs><w:textAlignment w:val="center"/></w:pPr>`;
-var SIZE = 24 * 12700;
+function logoSize({ width, height }) {
+  const by = Math.min(24 / height, 110 / width);
+  return { width: width * by, height: height * by };
+}
+var POINT = 12700;
 var DRAWN_FROM_TEXT = "drawn from the text under it";
 function drawing(link, name, at, wide, high) {
   const [id2, cx, cy] = [at, Math.round(wide), Math.round(high)].map(String);
   return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id2}" name="${name}" descr="${name}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id2}" name="${name}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${link}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
 }
-var LOGO_XML = drawing("rId1", "arch-desk", 1, SIZE, SIZE);
 var DRAWING = 'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
-var header = ({ version: version2, name = "" }) => `${HEAD}<w:hdr ${W} ${R} ${DRAWING}><w:p>${RIGHT}${LOGO_XML}${words("  arch-desk", `<w:b/><w:color w:val="${INK}"/><w:sz w:val="20"/>`)}<w:r><w:tab/></w:r>${name && field('STYLEREF "Document name"', name)}${name && version2 && words("   |   ")}${version2 && words("Version ") + field('STYLEREF "Document version"', version2)}</w:p></w:hdr>`;
+var header = ({
+  version: version2,
+  name = "",
+  company,
+  logo
+}) => {
+  const size = logo && logoSize(logo);
+  const picture = size ? drawing("rId1", "Company logo", 1, size.width * POINT, size.height * POINT) : "";
+  return `${HEAD}<w:hdr ${W} ${R} ${DRAWING}><w:p>${RIGHT}${picture}${company && words(`${picture && "  "}${company}`, `<w:b/><w:color w:val="${INK}"/><w:sz w:val="20"/>`)}<w:r><w:tab/></w:r>${name && field('STYLEREF "Document name"', name)}${name && version2 && words("   |   ")}${version2 && words("Version ") + field('STYLEREF "Document version"', version2)}</w:p></w:hdr>`;
+};
 var footer = (template) => `${HEAD}<w:ftr ${W}><w:p>${RIGHT}${template && words(template)}<w:r><w:tab/></w:r>${words("Page ")}${field("PAGE", "1")}${words(" of ")}${field("NUMPAGES", "1")}</w:p></w:ftr>`;
 
 // packages/checks/src/write-word.ts
@@ -22682,7 +22695,7 @@ function draftFrom(given) {
     if (each.level === "medium" && !conditions.some((c) => c.text.startsWith(`${each.id}:`))) {
       conditions.push({
         text: `${each.id}: ${each.fix}`,
-        owner: "Project team",
+        owner: "Requester",
         dueOn: after(at, 30)
       });
     }

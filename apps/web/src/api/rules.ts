@@ -15,7 +15,7 @@ export const RuleSchema = z.object({
   fails: z.string(),
   /** What it means for a project. Principles have one. */
   forProject: z.string().nullable(),
-  /** The file in Git. */
+  /** Its file, by folder. */
   path: z.string(),
 });
 export type Rule = z.infer<typeof RuleSchema>;
@@ -23,7 +23,8 @@ export type Rule = z.infer<typeof RuleSchema>;
 export const ConnectionSchema = z.object({
   repo: z.string(),
   branch: z.string(),
-  access: z.enum(["app", "public"]),
+  /** Through the GitHub App, or from uploaded files. "none" has to be connected again. */
+  access: z.enum(["app", "upload", "none"]),
   connectedBy: z.string(),
   connectedAt: z.string(),
   lastSyncedAt: z.string().nullable(),
@@ -52,14 +53,32 @@ export const RulesSetUpSchema = z.object({
   /** Newest first. */
   versions: z.array(VersionSchema),
   inUse: z.number().nullable(),
-  /** Where to let the GitHub App read a private repo. Null when the server has no app. */
-  installUrl: z
-    .string()
-    .nullable()
-    .transform((url) => (url?.startsWith("https://github.com/") ? url : null)),
-  /** A public repo of standards to start with. Null when this server offers none. */
-  sample: z.string().nullish(),
+  /** Whose GitHub account the app is in, once there is one. Connecting again reuses it. */
+  gitHubAccount: z.string().nullish(),
 });
+/** Only GitHub's own pages. This is where the browser goes next. */
+const gitHubPage = z.string().startsWith("https://github.com/");
+/** What's left to do on GitHub before a repo can be connected. */
+export type NextStep = z.infer<typeof NextStepSchema>;
+export const NextStepSchema = z.discriminatedUnion("step", [
+  /** Which repo, of those the app was given. `url` is where to give it others. */
+  z.object({
+    step: z.literal("choose"),
+    repos: z.array(z.object({ name: z.string(), branch: z.string() })),
+    url: gitHubPage,
+  }),
+  z.object({ step: z.literal("install"), url: gitHubPage }),
+  z.object({ step: z.literal("create"), url: gitHubPage, manifest: z.string() }),
+]);
+
+/** A file to upload, with the folders it was in. */
+export interface Upload {
+  path: string;
+  file: File;
+}
+
+const LoadedSchema = z.object({ isNew: z.boolean(), version: VersionSchema });
+
 export type RulesSetUp = z.infer<typeof RulesSetUpSchema>;
 
 export const ChangesSchema = z.object({
@@ -126,7 +145,8 @@ export const StandardsSchema = z.object({
     .object({
       number: z.number(),
       commit: z.string(),
-      commitLink: web,
+      /** Null when they were uploaded. */
+      commitLink: web.nullable(),
       publishedBy: z.string().nullable(),
       publishedAt: z.string().nullable(),
     })
@@ -150,8 +170,8 @@ export type Standards = z.infer<typeof StandardsSchema>;
 
 export const OneRuleSchema = RuleSchema.extend({
   version: z.number().nullable(),
-  /** The file in Git, as it was when this version loaded. */
-  link: web,
+  /** The file in Git, as it was when this version loaded. Null when it was uploaded. */
+  link: web.nullable(),
   coverage: CoverageSchema,
   exceptions: RuleExceptions,
   /** The records it was found in, newest first. Null for someone who can't read decisions. */
@@ -191,11 +211,29 @@ export function createRules(call: Call) {
       ConnectionSchema.parse(
         await call("/rules/connection", { method: "PUT", json: { repo, branch } }),
       ),
+    /** Stops reading the repo. What was loaded stays, and so does the GitHub App. */
+    disconnect: async () => {
+      await call("/rules/connection", { method: "DELETE" });
+    },
     /** Loads the newest commit. `isNew` is false when it was loaded already. */
-    sync: async () =>
+    sync: async () => LoadedSchema.parse(await call("/rules/sync", { method: "POST" })),
+    /** What's left to do on GitHub. `account` is a company's, when it isn't their own. */
+    gitHub: async (account?: string) =>
+      NextStepSchema.parse(await call("/rules/github", { method: "POST", json: { account } })),
+    /** Hands over what GitHub sent back once the app was made. Answers where to pick the repo. */
+    gitHubMade: async (code: string, state: string) =>
       z
-        .object({ isNew: z.boolean(), version: VersionSchema })
-        .parse(await call("/rules/sync", { method: "POST" })),
+        .object({ url: gitHubPage })
+        .parse(await call("/rules/github/app", { method: "POST", json: { code, state } })),
+    /** Loads files from this computer as the next version, in place of what was there. */
+    async upload(files: readonly Upload[]) {
+      const form = new FormData();
+      for (const { path, file } of files) {
+        form.append("files", file);
+        form.append("path", path);
+      }
+      return LoadedSchema.parse(await call("/rules/upload", { method: "POST", body: form }));
+    },
     changes: async (version: number) =>
       ChangesSchema.parse(await call(at("/rules/versions", String(version), "changes"))),
     publish: async (version: number) => {

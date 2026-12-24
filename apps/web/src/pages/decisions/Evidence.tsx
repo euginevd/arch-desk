@@ -95,7 +95,7 @@ export function GiveEvidence({ api, condition, onClose, onDone }: GiveEvidencePr
       <div className="dec-form">
         <Field
           label="What was done, and what shows it"
-          hint={`${signedBy} signed the design, and an architect reads this before the condition is closed.`}
+          hint={`${signedBy} signed the design, and a reviewer reads this before the condition is closed.`}
         >
           <Textarea
             rows={3}

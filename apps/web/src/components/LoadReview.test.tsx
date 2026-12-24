@@ -35,7 +35,7 @@ describe("loading a review made in a coding agent", () => {
     await user.selectOptions(panel.getByLabelText(/up to/), "Being built");
     await user.click(load);
     expect(await panel.findByText(/new design, D-0009/)).toHaveTextContent("DR-0009");
-    expect(panel.getByText(/another named architect has to sign it/)).toBeInTheDocument();
+    expect(panel.getByText(/another reviewer has to sign it/)).toBeInTheDocument();
     expect(decisions.loadReview).toHaveBeenCalledWith(FILE, {
       stage: "build",
       separate: true,
@@ -71,10 +71,10 @@ describe("loading a review made in a coding agent", () => {
     });
     expect(await panel.findByText(note)).toBeInTheDocument();
     expect(panel.getByText(/fixed in this version/)).toBeInTheDocument();
-    expect(panel.queryByLabelText("Project team")).not.toBeInTheDocument();
+    expect(panel.queryByLabelText("Requester")).not.toBeInTheDocument();
     await user.click(panel.getByRole("button", { name: "Import this review" }));
     expect(await panel.findByText(/version 2 of D-0005/)).toBeInTheDocument();
-    expect(panel.getByText(/waiting for a named architect/)).toBeInTheDocument();
+    expect(panel.getByText(/waiting for a reviewer/)).toBeInTheDocument();
     expect(decisions.loadReview).toHaveBeenCalledWith(FILE, { stage: "design" });
   });
 
@@ -93,7 +93,7 @@ describe("loading a review made in a coding agent", () => {
     expect(await panel.findByText("It has no findings.")).toBeInTheDocument();
     await user.click(panel.getByRole("radio", { name: /^No/ }));
     await user.click(panel.getByRole("radio", { name: /^Yes/ }));
-    expect(panel.queryByLabelText("Project team")).not.toBeInTheDocument();
+    expect(panel.queryByLabelText("Requester")).not.toBeInTheDocument();
     await user.click(panel.getByRole("radio", { name: /^No/ }));
     await user.selectOptions(panel.getByLabelText(/AI system/), "No");
     await user.click(panel.getByRole("button", { name: "Import this review" }));

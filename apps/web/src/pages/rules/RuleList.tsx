@@ -1,18 +1,16 @@
-import { Badge, Input, Select } from "@arch-desk/ui";
+import { Badge, Input, Select, TabPanel, Tabs } from "@arch-desk/ui";
 import { useState } from "react";
 import type { Rule, RuleRow } from "../../api";
 import { href } from "../../route";
 import { day } from "../../when";
-import { assessed, count, OUTCOMES, outcomes, RECURS, topicOf, TOPICS, TYPE } from "./words";
+import { assessed, count, OUTCOMES, outcomes, RECURS, topicOf, TOPICS, TYPE, TYPES } from "./words";
 import "../../review-words.css";
 
-type Filter = Rule["type"] | "all";
-const FILTERS: readonly { id: Filter; label: string }[] = [
-  { id: "all", label: "All rules" },
-  { id: "principle", label: TYPE.principle.many },
-  { id: "standard", label: TYPE.standard.many },
-  { id: "pattern", label: TYPE.pattern.many },
-];
+interface RuleListProps {
+  rules: readonly RuleRow[];
+  /** The rule open beside the list, so its tab is the one that shows. */
+  open: string | undefined;
+}
 
 /** How many a row names before it counts the rest. The rule's own page has them all. */
 const NAMED = 2;
@@ -109,8 +107,13 @@ const Pick = ({ label, any, options, value, onChange }: PickProps) => (
 const same = (names: readonly string[]) => names.map((name) => ({ id: name, name }));
 
 /** Every rule in use, and how designs measure up to it. The ones with the most findings lead. */
-export function RuleList({ rules }: { rules: readonly RuleRow[] }) {
-  const [type, setType] = useState<Filter>("all");
+export function RuleList({ rules, open }: RuleListProps) {
+  const [type, setType] = useState<Rule["type"]>(
+    () =>
+      rules.find((rule) => rule.id === open)?.type ??
+      TYPES.find((each) => rules.some((rule) => rule.type === each)) ??
+      "principle",
+  );
   const [search, setSearch] = useState("");
   const [domain, setDomain] = useState("");
   const [owner, setOwner] = useState("");
@@ -121,8 +124,7 @@ export function RuleList({ rules }: { rules: readonly RuleRow[] }) {
   const domains = TOPICS.filter((topic) => rules.some((rule) => topicOf(rule) === topic));
   const owners = [...new Set(rules.map((rule) => rule.owner))].sort((a, b) => a.localeCompare(b));
   const has = OUTCOMES.find((each) => each.id === outcome)?.has;
-  const shown = rules
-    .filter((rule) => type === "all" || rule.type === type)
+  const found = rules
     .filter((rule) => !domain || topicOf(rule) === domain)
     .filter((rule) => !owner || rule.owner === owner)
     .filter((rule) => !has || has(rule.coverage))
@@ -135,24 +137,17 @@ export function RuleList({ rules }: { rules: readonly RuleRow[] }) {
         b.findings - a.findings ||
         b.supplied - a.supplied,
     );
+  const shown = found.filter((rule) => rule.type === type);
+  const tabs = TYPES.map((id) => ({
+    id,
+    label: TYPE[id].many,
+    badge: String(found.filter((rule) => rule.type === id).length),
+  }));
 
   return (
-    <>
+    <div className="rules-view">
       <div className="rules-bar">
-        <div className="rules-filters" role="group" aria-label="Rule type">
-          {FILTERS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={type === id}
-              onClick={() => {
-                setType(id);
-              }}
-            >
-              {label} <span>{rules.filter((rule) => id === "all" || rule.type === id).length}</span>
-            </button>
-          ))}
-        </div>
+        <Tabs label="Kind of rule" tabs={tabs} current={type} onChange={setType} />
         <div className="rules-picks">
           <Pick
             {...{ label: "Domain", any: "Any domain", value: domain, onChange: setDomain }}
@@ -181,28 +176,34 @@ export function RuleList({ rules }: { rules: readonly RuleRow[] }) {
       <p className="visually-hidden" role="status">
         {count(shown.length, "rule")} shown
       </p>
-      {shown.length ? (
-        <div className="rules-table">
-          <table className="rows-table" aria-label="Rules in use">
-            <thead>
-              <tr>
-                <th scope="col">Rule</th>
-                <th scope="col">Owner</th>
-                <th scope="col">Review coverage</th>
-                <th scope="col">Findings</th>
-                {excepts && <th scope="col">Exceptions</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((rule) => (
-                <Row key={rule.id} rule={rule} excepts={excepts} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="rules-none">No rule matches that.</p>
-      )}
-    </>
+      <TabPanel id={type}>
+        {shown.length ? (
+          <div className="rules-table">
+            <table className="rows-table" aria-label="Rules in use">
+              <thead>
+                <tr>
+                  <th scope="col">Rule</th>
+                  <th scope="col">Owner</th>
+                  <th scope="col">Review coverage</th>
+                  <th scope="col">Findings</th>
+                  {excepts && <th scope="col">Exceptions</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((rule) => (
+                  <Row key={rule.id} rule={rule} excepts={excepts} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="rules-none">
+            {rules.some((rule) => rule.type === type)
+              ? `No ${TYPE[type].one.toLowerCase()} matches that.`
+              : `This version has no ${TYPE[type].many.toLowerCase()}.`}
+          </p>
+        )}
+      </TabPanel>
+    </div>
   );
 }

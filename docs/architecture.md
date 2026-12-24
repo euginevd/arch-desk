@@ -6,11 +6,11 @@ arch-desk is one app that runs three teams of agents.
 
 ## 1. Teams
 
-Every team has the same shape: a lead and four specialists, with the named architect to sign. No job sits in two teams.
+Every team has the same shape: a lead and four specialists, with the reviewer to sign. No job sits in two teams.
 
 ![One team reviews designs, one tests what was built, one plans across it all. The three teams and their agents](images/teams.svg)
 
-Architects, Analysts and Planners have each team's details. A new team gets its own page, in the same layout.
+AI reviewers, Analysts and Planners have each team's details. A new team gets its own page, in the same layout.
 
 ## 2. Flow
 
@@ -153,7 +153,7 @@ Passes: the database, its backups and the AI model all run in Sydney.
 Fails: customer notes go to an AI model in another country.
 ```
 
-- **Must or should:** this decides how serious it is to break the rule ([Architects 4.1](architects.md#41-levels)).
+- **Must or should:** this decides how serious it is to break the rule ([AI reviewers 4.1](ai-reviewers.md#41-levels)).
 - **Why:** one short line on what the rule is for, so an architect can judge an exception.
 - **ID:** it never changes, and is never used twice.
 - **Folders:** principles/, standards/ and patterns/, at the top of the rules repo. Those three are all it needs to start.
@@ -161,7 +161,7 @@ Fails: customer notes go to an AI model in another country.
 
 ### 5.2 Rules connection
 
-Connecting the rules is the first thing anyone does, before any review. arch-desk only reads the rules, and ships with none of its own. To try it, connect reef-architecture as the sample. For real work, connect your own organisation's rules. The steps are *proposed*.
+Connecting the rules is the first thing anyone does, before any review. arch-desk only reads the rules, and ships with none of its own. Connect your own organisation's rules, or use reef-architecture to try it. The steps are *proposed*.
 
 **In a coding agent,** once for each project:
 
@@ -179,11 +179,12 @@ How that works:
 - **Read only:** the skill never changes the rules. The person's own access may allow more, so the repo's owner still controls who can change a rule.
 - **Agents stay offline:** plain code gets the rules before any agent starts. Codex asks before it goes online, and a folder avoids that.
 
-**In the web app,** once for the whole organisation, from a Git repo only. It's built:
+**In the web app,** once for the whole organisation, from a GitHub repo or from uploaded files. It's built:
 
-1. An administrator enters the repo and the branch, on Overview the first time and under Connections after that.
-2. They give arch-desk read-only access to that one repo. On GitHub that's an app that can only read files, and a private repo works the same way. A public repo needs no access at all. The app's key is a secret ([Security 1](security.md#1-assets)).
+1. An admin presses Connect GitHub, on Overview the first time and under Connections after that.
+2. On GitHub, they give arch-desk read-only access to the one repo with the standards. Nobody types its name: arch-desk asks GitHub which one it was. On GitHub that's an app that can only read files, and a private repo works the same way. A public repo needs it too. The app's key is a secret ([Security 1](security.md#1-assets)).
 3. arch-desk reads the repo and checks every rule file. After that, Sync now reads it again.
+   Or they upload files, folders or zips, which load the same way. There's nothing to sync, so a change is another upload.
 4. A rules owner looks at the version and publishes it. Reviews use it from then on.
 
 **With no rules connected:**

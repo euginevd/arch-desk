@@ -140,6 +140,8 @@ export function Decision({
     says?.result === "send-back" ||
     !!review?.findings.some((each) => each.status === "open" && !each.provisional);
   const todo = theirs && owes;
+  /** The reasons above say what to change, so there may be no list. */
+  const back = review?.status === "sent-back";
   return (
     <aside className="decision" aria-labelledby="verdict">
       <div className="decision-says">
@@ -149,7 +151,7 @@ export function Decision({
         </h2>
         {reason && <p className="decision-reason">{reason}</p>}
         {todo && <h3>What you need to do</h3>}
-        {theirs && !owes && review?.status !== "stopped" && (
+        {theirs && !owes && !back && review?.status !== "stopped" && (
           <p className="decision-reason">Nothing for you to do. Home says when it's decided.</p>
         )}
         <Points label="What to add" items={add} />
@@ -188,7 +190,7 @@ export function Decision({
               </p>
             ))}
         {review?.status === "stopped" && !may.carryOn && may.latest && (
-          <p className="muted small">A named architect can carry it on.</p>
+          <p className="muted small">A reviewer can carry it on.</p>
         )}
       </div>
       {children}
@@ -214,7 +216,9 @@ export function Decision({
         {may.newVersion && (
           <Button
             variant={
-              onResolve || !owes || signed || review?.status === "stopped" ? "secondary" : "primary"
+              onResolve || !(owes || back) || signed || review?.status === "stopped"
+                ? "secondary"
+                : "primary"
             }
             onClick={onNewVersion}
           >

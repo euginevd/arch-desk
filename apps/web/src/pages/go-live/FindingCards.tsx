@@ -32,7 +32,7 @@ export function FindingCards({
           ? "Findings show here once the tests have run."
           : working
             ? "No test got the system to do anything it shouldn't."
-            : "What your team has to fix shows here, once a named architect has looked at it."}
+            : "What your team has to fix shows here, once a reviewer has looked at it."}
       </EmptyState>
     );
   }

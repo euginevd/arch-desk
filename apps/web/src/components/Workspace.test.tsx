@@ -5,7 +5,7 @@ import { CAN, type Role, ROLES } from "../../../api/src/roles";
 import { adminPlace, adminSections } from "../admin";
 import { MENU } from "../menu";
 import { fakeDecisions } from "../test-utils/decisions";
-import { at, go, openApp, someone } from "../test-utils/open";
+import { at, go, openApp, holding, someone } from "../test-utils/open";
 import { fakePasskeys } from "../test-utils/passkeys";
 
 const loading = () => new Promise<never>(() => undefined);
@@ -27,23 +27,23 @@ const SEES: Record<Role, Sees> = {
     portal: "Requester portal",
     menu: ["Home", "Designs"],
     first: "requester",
-    opens: ["requester", "requests", "standards"],
+    opens: ["requester", "requests"],
   },
   reviewer: {
-    portal: "Architect portal",
+    portal: "Reviewer portal",
     menu: ["Home", "Reviews", "Decisions"],
     first: "home",
-    opens: ["home", "designs", "standards", "decisions"],
+    opens: ["home", "designs", "decisions"],
   },
   named_architect: {
-    portal: "Architect portal",
+    portal: "Reviewer portal",
     menu: ["Home", "Reviews", "Decisions", "Go-live"],
     first: "home",
-    opens: ["home", "designs", "go-live", "standards", "decisions"],
+    opens: ["home", "designs", "go-live", "decisions"],
   },
   rules_owner: {
     portal: "Admin portal",
-    menu: ["Platform", "Governance"],
+    menu: ["Governance", "Platform"],
     first: "standards",
     opens: ["standards", "connections"],
   },
@@ -53,14 +53,23 @@ const SEES: Record<Role, Sees> = {
     first: "governance",
     opens: ["governance", "audit", "decisions"],
   },
+  chief_architect: {
+    portal: "Admin portal",
+    menu: ["Governance"],
+    first: "governance",
+    opens: ["governance", "standards", "audit", "decisions"],
+  },
   administrator: {
     portal: "Admin portal",
-    menu: ["Overview", "Platform", "AI operations", "Governance"],
+    menu: ["Overview", "Platform"],
     first: "overview",
-    opens: [
-      ...["overview", "agents", "standards", "templates", "connections", "security"],
-      ...["governance", "audit", "decisions"],
-    ],
+    opens: ["overview", "connections"],
+  },
+  operator: {
+    portal: "Admin portal",
+    menu: ["Overview", "AI operations"],
+    first: "overview",
+    opens: ["overview", "agents", "security"],
   },
 };
 /** Someone with every role, as the demo's Casey is. */
@@ -86,14 +95,14 @@ describe("who sees what", () => {
       "href",
       `#/${sees.first}`,
     );
-    if (role === "administrator") return;
+    if (["administrator", "operator"].includes(role)) return;
     go("settings");
     expect(screen.getByRole("heading", { name: "There's no page here" })).toHaveFocus();
   });
 
   it("lists every page of the Admin portal's sections, and marks the one that's open", () => {
     at("overview");
-    openApp(someone("administrator"), {
+    openApp(holding("administrator", "chief_architect", "operator"), {
       settings: { teams: loading, copyPrompt: loading },
     });
     const pages = (section: string) => {
@@ -111,16 +120,14 @@ describe("who sees what", () => {
     expect(pages("AI operations")).toEqual([
       ...["Agents", "AI model", "Evaluations", "Security", "Versions", "Cost"],
     ]);
-    expect(pages("Governance")).toEqual([
-      ...["At a glance", "Standards", "Templates", "Decision log", "Audit log"],
-    ]);
+    expect(pages("Governance")).toEqual([...["At a glance", "Rules", "Decision log", "Audit log"]]);
   });
 
   it("adds up the roles of someone with more than one", () => {
     at("audit");
-    const both = someone("rules_owner", { roles: ["rules_owner", "risk_audit"] });
-    openApp({ ...both, can: [...both.can, ...someone("risk_audit").can] });
-    expect(menu()).toEqual(["Platform", "Governance"]);
+    const both = holding("rules_owner", "risk_audit");
+    openApp(both);
+    expect(menu()).toEqual(["Governance", "Platform"]);
   });
 
   it("hides Go-live while Assurance Team is off", () => {
@@ -147,7 +154,7 @@ describe("who sees what", () => {
 });
 
 describe("the way in", () => {
-  // Anyone may open the project page's link to another portal, or an old bookmark of Home.
+  // Anyone may open the All portals page's link to another portal, or an old bookmark of Home.
   it.each(
     ROLES.flatMap((role) =>
       ["home", "requester", "overview"]
@@ -177,7 +184,13 @@ describe("the way in", () => {
   });
 
   it("opens no design for someone who can't read one", () => {
-    for (const role of ["rules_owner", "risk_audit", "administrator"] as const) {
+    for (const role of [
+      "rules_owner",
+      "risk_audit",
+      "chief_architect",
+      "administrator",
+      "operator",
+    ] as const) {
       at("designs/D-0001");
       const { unmount } = openApp(someone(role));
       expect(screen.getByRole("heading", { name: "There's no page here" })).toBeVisible();
@@ -196,7 +209,7 @@ describe("what used to be in Settings", () => {
     ["rules_owner", "settings/rules", "Connections"],
     ["administrator", "settings/rules", "Connections"],
     ["risk_audit", "settings/audit", "Audit log"],
-    ["administrator", "settings/audit", "Audit log"],
+    ["chief_architect", "settings/audit", "Audit log"],
   ] as const)("opens for %s from the old address, %s", (role, old, title) => {
     at(old);
     openApp(someone(role));
@@ -219,21 +232,21 @@ describe("someone with every role", () => {
     ]);
     expect(portals[0]).toHaveAttribute("aria-current", "true");
     go("home");
-    expect(screen.getByRole("button", { name: "Architect portal" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Reviewer portal" })).toBeVisible();
     expect(menu()).toEqual(SEES.named_architect.menu);
     go("standards");
     expect(menu()).toEqual(SEES.named_architect.menu);
     go("overview");
-    expect(menu()).toEqual(SEES.administrator.menu);
+    expect(menu()).toEqual(["Overview", "Governance", "Platform", "AI operations"]);
     go("standards");
-    expect(menu()).toEqual(SEES.administrator.menu);
+    expect(menu()).toEqual(["Overview", "Governance", "Platform", "AI operations"]);
   });
 
   it("closes that menu with Escape, or a click somewhere else", async () => {
     const user = userEvent.setup();
     at("home");
     openApp(casey());
-    const button = screen.getByRole("button", { name: "Architect portal" });
+    const button = screen.getByRole("button", { name: "Reviewer portal" });
     await user.click(button);
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("list", { name: "Portals" })).toBeNull();
@@ -275,7 +288,7 @@ describe("each page", () => {
 describe("the menu under your name", () => {
   const openMenu = async () => {
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Financial Group/ }));
+    await user.click(screen.getByRole("button", { name: /Jordan Lee|Alex Reid|Sam Rivera/ }));
     return { user, box: screen.getByRole("region", { name: "You and your workspace" }) };
   };
 
@@ -283,12 +296,18 @@ describe("the menu under your name", () => {
     at("home");
     openApp(
       someone("administrator", {
-        job: "Platform administrator",
+        job: "Platform admin",
         logo: "/api/work/workspace/logo?v=1",
       }),
     );
+    // The company is on the left already, so the name on the right has the job under it.
+    const who = screen.getByRole("button", { name: /Jordan Lee/ });
+    expect(who).toHaveTextContent("Platform admin");
+    expect(who).not.toHaveTextContent("Financial Group");
+    // The company's name comes first, and a small label says which app it is.
+    expect(screen.getByText("arch-desk", { selector: ".topbar *" })).toBeVisible();
     const { user, box } = await openMenu();
-    for (const words of ["Jordan Lee", "Platform administrator", "Financial Group"]) {
+    for (const words of ["Jordan Lee", "Platform admin", "Financial Group"]) {
       expect(within(box).getByText(words)).toBeVisible();
     }
     expect(box.querySelector("img")).toHaveAttribute("src", "/api/work/workspace/logo?v=1");
@@ -301,9 +320,10 @@ describe("the menu under your name", () => {
     "has the same rows for %s, and the arrow keys go through them",
     async (role) => {
       at(role === "project_team" ? "requester" : "home");
-      openApp(someone(role));
+      const me = someone(role);
+      openApp(me);
       const user = userEvent.setup();
-      const button = screen.getByRole("button", { name: /Financial Group/ });
+      const button = screen.getByRole("button", { name: new RegExp(me.name) });
       button.focus();
       await user.keyboard("{ArrowDown}");
       const rows = ["Architecture library", "All portals", "Manage passkeys", "Sign out"];
@@ -345,6 +365,8 @@ describe("the menu under your name", () => {
     await user.click(within(box).getByRole("button", { name: "Sign out" }));
     expect(signOut).toHaveBeenCalled();
     expect(onSignedOut).toHaveBeenCalled();
+    // The sign-in page is the one for the portal they were in.
+    expect(window.location.hash).toBe("#/requester");
   });
 
   it("opens your passkeys, adds one, and never removes the last", async () => {

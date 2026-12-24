@@ -1,6 +1,7 @@
 // Every threat in docs/security.md 3, tried, and the three promises in 4. Each is stopped in code.
 // The app is set up as a real install, not a demo. Where a threat has deeper tests, the comment
 // above it says which file. Signed releases are the build's own work, and aren't tried here.
+import { generateKeyPairSync } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { playing } from "@arch-desk/architecture/testing";
@@ -16,7 +17,7 @@ import { deskAnswerer } from "./desk-runner.ts";
 import { designReview } from "./design-runner.ts";
 import { DESIGN_REVIEW, designs } from "./designs.ts";
 import { memoryStore } from "./files.ts";
-import { publicGitHub } from "./github.ts";
+import { githubApp } from "./github.ts";
 import { LIMITS } from "./limits.ts";
 import { createLoop, type Loop } from "./loop.ts";
 import { NOT_CONFIRMED } from "./provider-terms.ts";
@@ -113,11 +114,11 @@ function realApp(database: Db, env: Record<string, string> = {}) {
     form.append("files", new File([text], "design.md"));
     return as(person, "POST", "/designs", form);
   };
-  /** An administrator reads what the provider keeps, and says it suits. */
+  /** An operator reads what the provider keeps, and says it suits. */
   const confirmProvider = async () => {
-    const { body } = await as("p-jordan", "GET", "/models");
+    const { body } = await as("p-omar", "GET", "/models");
     const [provider] = body.providers as { id: string; checkedOn: string }[];
-    return as("p-jordan", "POST", `/models/providers/${provider?.id ?? ""}/confirm`, {
+    return as("p-omar", "POST", `/models/providers/${provider?.id ?? ""}/confirm`, {
       checkedOn: provider?.checkedOn,
       agrees: true,
     });
@@ -197,7 +198,8 @@ describe("an agent reaches something it shouldn't", () => {
         .map(({ path }) => path)
         .sort(),
     ).toEqual([
-      // GitHub, at one address from the settings.
+      // GitHub, at one address from the settings: making the app, then reading a repo.
+      "apps/api/src/github-app.ts",
       "apps/api/src/github.ts",
       // The organisation's sign-in provider, at the address in the settings. The server's only.
       "apps/api/src/oidc.ts",
@@ -258,7 +260,9 @@ describe("an agent reaches something it shouldn't", () => {
     // So it's the address that was refused, and nothing else about it.
     expect((await put("https://93.184.215.14")).status).toBe(200);
     const seen = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("No calls here"));
-    const read = publicGitHub();
+    const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const pem = privateKey.export({ type: "pkcs1", format: "pem" }).toString();
+    const read = githubApp({ appId: "1", slug: "an-app", privateKey: pem });
     for (const [repo, ref] of [
       ["../app", "main"],
       ["example-org/..", "main"],
@@ -266,7 +270,7 @@ describe("an agent reaches something it shouldn't", () => {
       ["example-org/app", ".."],
       ["evil.example/#", "main"],
     ] as const) {
-      await expect(read.rules(repo, ref)).rejects.toThrow(/^Not a/);
+      await expect(read.rules(repo, ref, 88)).rejects.toThrow(/^Not a/);
     }
     expect(seen).not.toHaveBeenCalled();
   });
@@ -433,7 +437,7 @@ describe("the demo's test login is left on in a real install", () => {
 
 // The agreement itself is a contract, which code can't check. This is the step before it's relied on.
 describe("a design leaks through the AI model", () => {
-  it("isn't sent until an administrator confirms what the provider keeps", async () => {
+  it("isn't sent until an operator confirms what the provider keeps", async () => {
     const first = await app.submit("p-tom");
     expect(first.status).toBe(201);
     expect(first.body.review).toBeNull();
@@ -447,12 +451,12 @@ describe("a design leaks through the AI model", () => {
       app.as(person, "POST", "/models/providers/anthropic/confirm", { checkedOn, agrees: true });
     expect((await confirm("p-alex", "2026-12-23")).status).toBe(403);
     // What they read has since changed, so they read it again.
-    expect((await confirm("p-jordan", "2020-01-01")).status).toBe(409);
+    expect((await confirm("p-omar", "2020-01-01")).status).toBe(409);
     const { body } = await app.confirmProvider();
     expect(body.providers).toMatchObject([
-      { id: "anthropic", needed: false, confirmed: { by: "Jordan Lee" } },
+      { id: "anthropic", needed: false, confirmed: { by: "Omar Haddad" } },
     ]);
-    expect(await audited("models.provider.confirm")).toMatchObject([{ actor_id: "p-jordan" }]);
+    expect(await audited("models.provider.confirm")).toMatchObject([{ actor_id: "p-omar" }]);
     expect((await app.submit("p-tom")).body.review).not.toBeNull();
   });
 });

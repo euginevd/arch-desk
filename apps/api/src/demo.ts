@@ -31,12 +31,12 @@ import { cancel } from "./jobs.ts";
 import { log } from "./log.ts";
 import { people } from "./people.ts";
 import { rules } from "./rules.ts";
-import { DEMO_ORG, OLD_DEMO_ORG, seedDemo, startEmpty } from "./seed.ts";
+import { DEMO_ORG, giveFiveRoles, OLD_DEMO_ORG, seedDemo, startEmpty } from "./seed.ts";
 import { keepThreatModel } from "./threat-model-jobs.ts";
 import { today } from "./today.ts";
 
 // The demo (docs/experience.md 1): anyone can sign in as a role. It starts empty, with one person for
-// each portal, and never shares a database with a real organisation. The designs in here are only
+// each role, and never shares a database with a real organisation. The designs in here are only
 // for the automated checks, which turn on SEED_DEMO. They never go in an install people use.
 
 /** Named on every seeded review, where another names the model it ran on. */
@@ -74,7 +74,9 @@ export async function startDemo(
     );
   }
   if (!config.SEED_DEMO) {
-    if (config.DEMO && (await startEmpty(db, config.DEMO_COMPANY))) log("demo-started-empty");
+    if (!config.DEMO) return;
+    if (await startEmpty(db, config.DEMO_COMPANY)) log("demo-started-empty");
+    if (await giveFiveRoles(db)) log("demo-five-roles");
     return;
   }
   await seedDemo(db, config.DEMO_COMPANY);
@@ -88,7 +90,7 @@ export async function startDemo(
   if (await startWithArchitecture(db)) log("demo-architecture-only");
 }
 
-/** The demo opens with only Architecture on, once. After that the switches are the administrator's. */
+/** The demo opens with only Architecture on, once. After that the switches are the admin's. */
 export async function startWithArchitecture(db: Db): Promise<boolean> {
   return db.transaction(async (tx) => {
     await tx.query("SELECT 1 FROM organisations WHERE id = $1 FOR UPDATE", [ORG]);

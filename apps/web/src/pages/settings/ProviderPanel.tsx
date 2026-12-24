@@ -11,7 +11,7 @@ interface ProviderPanelProps {
 }
 
 /**
- * What the model's provider keeps of a design. No design is sent until an administrator says it
+ * What the model's provider keeps of a design. No design is sent until an operator says it
  * suits, because whether it does is between the organisation and the provider.
  */
 export function ProviderPanel({ provider, onConfirm }: ProviderPanelProps) {
@@ -24,7 +24,7 @@ export function ProviderPanel({ provider, onConfirm }: ProviderPanelProps) {
         <Notice tone="warn">
           {onConfirm
             ? `No design is sent to ${name} until you confirm this.`
-            : `No design is sent to ${name} until an administrator confirms this.`}
+            : `No design is sent to ${name} until an operator confirms this.`}
         </Notice>
       )}
       <ul className="provider-facts">

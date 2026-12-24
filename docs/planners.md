@@ -25,11 +25,11 @@ The steps are *proposed*, apart from the list coming from Git and who signs. The
 3. **Check:** the application, technology and cost planners work at the same time.
 4. **Order:** the roadmap planner puts the changes in order, from what those three found.
 5. **Draft:** the lead planner writes the portfolio plan.
-6. **Sign or send back:** the named architect decides. A new signed plan replaces the last one, which stays on file as superseded.
+6. **Sign or send back:** the reviewer decides. A new signed plan replaces the last one, which stays on file as superseded.
 
 The planners use only the costs and dates they're given. A missing one is listed as a gap, never guessed. Code checks each answer, and refuses a figure or a date that isn't in the list.
 
-Limits, handoffs and failures work as they do for Architecture Team ([Architects 1.1](architects.md#11-limits), [2.2](architects.md#22-handoffs) and [2.3](architects.md#23-failures)). A gap in the list goes into the plan, but an agent that fails twice stops it.
+Limits, handoffs and failures work as they do for Architecture Team ([AI reviewers 1.1](ai-reviewers.md#11-limits), [2.2](ai-reviewers.md#22-handoffs) and [2.3](ai-reviewers.md#23-failures)). A gap in the list goes into the plan, but an agent that fails twice stops it.
 
 ## 3. Skills
 
@@ -60,8 +60,8 @@ A signed plan is locked. Only one plan is open at a time, and only one is in for
 
 ## 5. Jobs
 
-Application portfolio is the team's only job, and all five agents work on it. When the team is on, the enterprise architect also checks each new design against its list.
+Application portfolio is the team's only job, and all five agents work on it. When the team is on, the Enterprise reviewer also checks each new design against its list.
 
 ## 6. Accuracy
 
-The planners are scored on made-up lists of systems, with the problems planted in them ([evals](../evals/README.md#7-score-the-planners)). The [pass marks](testing.md#3-pass-marks) are the architects', except that every planted problem counts, because a double-up is never high.
+The planners are scored on made-up lists of systems, with the problems planted in them ([evals](../evals/README.md#7-score-the-planners)). The [pass marks](testing.md#3-pass-marks) are the AI reviewers', except that every planted problem counts, because a double-up is never high.

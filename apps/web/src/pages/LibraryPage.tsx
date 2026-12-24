@@ -6,10 +6,10 @@ import type { PageProps } from "../menu";
 import { go, href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { RuleDrawer } from "./rules/RuleDrawer";
-import { count, topicOf, TOPICS, TYPE } from "./rules/words";
+import { count, topicOf, TOPICS, TYPE, TYPES } from "./rules/words";
 import "./LibraryPage.css";
 
-/** Everything a design is checked against, folded up by topic. To read, not to change. */
+/** Everything a design is checked against, folded up by kind. To read, not to change. */
 export function LibraryPage({ api, path }: PageProps) {
   const { data, error } = useLoaded(api.rules.standards);
   const { data: templates } = useLoaded(api.templates.list);
@@ -21,9 +21,12 @@ export function LibraryPage({ api, path }: PageProps) {
     has(each.id, each.name, each.owner, each.text),
   );
   const papers = (templates ?? []).filter((each) => has(each.name, each.about));
-  const topics = TOPICS.map((topic) => ({
-    topic,
-    rules: rules.filter((each) => topicOf(each) === topic),
+  // By topic inside each kind, so what belongs together sits together.
+  const kinds = TYPES.map((type) => ({
+    type,
+    rules: TOPICS.flatMap((topic) =>
+      rules.filter((each) => each.type === type && topicOf(each) === topic),
+    ),
   })).filter((each) => each.rules.length);
   const version = data?.inUse ? `Version ${String(data.inUse.number)}` : "";
   const rule = path[0];
@@ -32,7 +35,7 @@ export function LibraryPage({ api, path }: PageProps) {
     <>
       <PageHeader
         title="Architecture library"
-        line="The standards, patterns and templates in use now. Open a topic, or search them all."
+        line="The principles, standards, patterns and templates in use now. Open a group, or search them all."
         actions={
           <Input
             type="search"
@@ -48,20 +51,20 @@ export function LibraryPage({ api, path }: PageProps) {
       {error && <ErrorNotice>{error}</ErrorNotice>}
       {!data && !error && <Loading>Loading the library…</Loading>}
       <div className="library">
-        {topics.map((each) => (
+        {kinds.map((each) => (
           // Searching opens what it finds.
-          <details key={`${each.topic} ${String(Boolean(words))}`} open={Boolean(words)}>
+          <details key={`${each.type} ${String(Boolean(words))}`} open={Boolean(words)}>
             <summary>
               <ChevronRight size={17} strokeWidth={1.8} aria-hidden="true" />
-              <b>{each.topic}</b>
+              <b>{TYPE[each.type].many}</b>
               <span>{each.rules.length}</span>
             </summary>
             <ul>
-              {each.rules.map(({ id, name, type, owner, strength }) => (
-                <li key={id}>
-                  <a href={href("library", id)}>{name}</a>
+              {each.rules.map((one) => (
+                <li key={one.id}>
+                  <a href={href("library", one.id)}>{one.name}</a>
                   <small>
-                    {TYPE[type].one}, {strength}. Owned by {owner}. {version}
+                    {topicOf(one)}, {one.strength}. Owned by {one.owner}. {version}
                   </small>
                 </li>
               ))}
@@ -82,14 +85,21 @@ export function LibraryPage({ api, path }: PageProps) {
                     {name}
                   </a>
                   <small>
-                    {about}. Version {at}, as Word
+                    {about}. Version {at}, as Word or{" "}
+                    <a
+                      href={templateUrl(id, "markdown")}
+                      download
+                      aria-label={`${name} as Markdown`}
+                    >
+                      Markdown
+                    </a>
                   </small>
                 </li>
               ))}
             </ul>
           </details>
         )}
-        {data && !topics.length && !papers.length && <p>Nothing matches that.</p>}
+        {data && !kinds.length && !papers.length && <p>Nothing matches that.</p>}
       </div>
       <p className="visually-hidden" role="status">
         {data && words ? count(rules.length + papers.length, "result") : ""}

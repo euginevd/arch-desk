@@ -1,4 +1,4 @@
-// The Standards page and a new version of the rules (#97), from a repo that was never connected
+// The Rules page and a new version of the rules (#97), from a repo that was never connected
 // to a review that uses it. Every rule here is made up.
 import * as good from "@arch-desk/schemas/samples";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -104,14 +104,38 @@ async function reviewed(teamId: string, byId: string, status: "open" | "fixed" =
   return { design: at.id, review: review.id };
 }
 
+describe("uploaded standards", () => {
+  it("load as a version, with no links to a repo, and can't be synced", async () => {
+    const send = (text: string) => {
+      const form = new FormData();
+      form.append("files", new File([text], "std-960.md"));
+      form.append("path", "ours/std-960.md");
+      return call("p-jordan", "POST", "/rules/upload", form);
+    };
+    const words = `---\nid: STD-960\nname: Doors\nowner: Buildings\ntype: standard\nstrength: must\n---\n\nLock them.\n\nWhy: a.\nPasses: b.\nFails: c.\n`;
+    expect(await send(words)).toMatchObject({
+      status: 201,
+      body: { isNew: true, version: { number: 1, repo: "Uploaded files", status: "draft" } },
+    });
+    expect(await send(words)).toMatchObject({ status: 200, body: { isNew: false } });
+    expect((await call("p-jordan", "POST", "/rules/sync")).status).toBe(409);
+    await call("p-jordan", "POST", "/rules/versions/1/publish");
+    expect((await call("p-tom", "GET", "/standards")).body).toMatchObject({
+      ...{ repo: "Uploaded files", repoLink: null },
+      inUse: { number: 1, commitLink: null },
+    });
+    expect((await call("p-tom", "GET", "/standards/STD-960")).body).toMatchObject({ link: null });
+    expect((await call("p-mei", "POST", "/rules/upload", new FormData())).status).toBe(403);
+  });
+});
+
 describe("a rules repo connected from nothing", () => {
   it("goes from an empty page to rules in use, one role at a time", async () => {
     expect((await call("p-jordan", "GET", "/rules")).body).toEqual({
       connection: null,
       versions: [],
       inUse: null,
-      installUrl: "https://github.com/apps/arch-desk/installations/new",
-      sample: null,
+      gitHubAccount: null,
     });
     const empty = {
       ...{ repo: null, branch: null, repoLink: null, inUse: null, waiting: null },
@@ -223,7 +247,8 @@ describe("a rules repo connected from nothing", () => {
       removed: [{ id: "STD-951" }],
     });
     expect(await send()).toBe(1);
-    // A project team can't publish. A rules owner and an administrator can.
+    // A project team can't publish, and an admin only the first one, in setup. A rules owner can.
+    expect((await call("p-jordan", "POST", "/rules/versions/2/publish")).status).toBe(403);
     expect((await call("p-tom", "POST", "/rules/versions/2/publish")).status).toBe(403);
     expect((await call("p-mei", "POST", "/rules/versions/2/publish")).status).toBe(200);
     expect(await send()).toBe(2);
@@ -282,7 +307,7 @@ describe("one rule", () => {
     ]);
   });
 
-  it("shows an administrator the records its findings are on, but no unsigned one", async () => {
+  it("shows a chief architect the records its findings are on, but no unsigned one", async () => {
     await connected();
     const { review } = await reviewed("claims", "p-tom");
     const found = async (person: string) =>
@@ -294,7 +319,7 @@ describe("one rule", () => {
         design: { name: "A design of claims", version: 1 },
       },
     ]);
-    expect(await found("p-jordan")).toEqual([]);
+    expect(await found("p-grace")).toEqual([]);
     expect(await found("p-tom")).toBeNull();
     expect(review).toBeTruthy();
   });

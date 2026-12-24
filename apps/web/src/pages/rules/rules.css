@@ -67,42 +67,10 @@
   margin-bottom: 12px;
 }
 
-.rules-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.rules-filters button {
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-small);
-  background: none;
-  color: var(--ink-2);
-  font-size: var(--text-control);
-  cursor: pointer;
-}
-
-.rules-filters button:hover {
-  color: var(--ink);
-}
-
-.rules-filters button[aria-pressed="true"] {
-  border-color: var(--line);
-  background: var(--bg);
-  color: var(--ink);
-  font-weight: 500;
-  box-shadow: var(--lift);
-}
-
-.rules-filters span {
-  margin-left: 3px;
-  padding: 0 7px;
-  border-radius: var(--radius-pill);
+/* Only how many there are. Nothing is waiting. */
+.rules-bar .tab .tab-badge {
   background: var(--soft-2);
   color: var(--ink-2);
-  font-size: 0.76rem;
 }
 
 .rules-picks {
@@ -129,13 +97,25 @@
 /* On a desktop screen the page fits the window, and a long list of rules scrolls inside its card
    with the headings kept in view. */
 @media (min-width: 901px) and (min-height: 700px) {
-  .workspace:has(> .rules-table) {
+  .workspace:has(> .rules-view) {
     height: calc(100svh - var(--bars-h, var(--header-h)) - 1px);
   }
 
-  .workspace > .rules-table {
+  .rules-view,
+  .rules-view > [role="tabpanel"] {
+    display: flex;
     flex: 0 1 auto;
-    min-height: 240px;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* On a short window the page scrolls, and the list keeps a useful height. */
+  .workspace > .rules-view {
+    min-height: 300px;
+  }
+
+  .rules-view .rules-table {
+    min-height: 0;
     overflow-y: auto;
   }
 
@@ -257,4 +237,21 @@
 
 .rule-except + .rule-except {
   margin-top: 6px;
+}
+
+.rule-problems {
+  margin-top: 10px;
+}
+
+.rule-problems li {
+  padding: 9px 0;
+  border-top: 1px solid var(--line-2);
+  font-size: var(--text-control);
+  overflow-wrap: anywhere;
+}
+
+.rule-problems .mono {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-label);
 }

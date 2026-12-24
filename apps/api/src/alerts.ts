@@ -291,17 +291,15 @@ function inWords(cause: Cause): Pick<Alert, "title" | "detail" | "todo"> {
         detail: design
           ? `Version ${String(version)} has no draft to sign. What the agents finished is kept.`
           : "It has no result yet. Its page says why.",
-        todo: design
-          ? "Ask an architect to read why, then carry on"
-          : "Ask an architect to read why",
+        todo: design ? "Ask a reviewer to read why, then carry on" : "Ask a reviewer to read why",
       };
     }
     case "findings": {
       const { agent, wrong, marks, usual } = cause.detail;
       return {
         title: `The ${titleOf(agent).toLowerCase()} is wrong more than usual`,
-        detail: `Architects marked ${count(marks, "finding")} of its in ${String(RULES.findings.days)} days, and ${String(wrong)} were wrong. Usual is ${percent(usual)}.`,
-        todo: "Ask the architects what it got wrong",
+        detail: `Reviewers marked ${count(marks, "finding")} of its in ${String(RULES.findings.days)} days, and ${String(wrong)} were wrong. Usual is ${percent(usual)}.`,
+        todo: "Ask the people who marked them what it got wrong",
       };
     }
     case "sign-ins": {

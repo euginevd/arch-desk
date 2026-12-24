@@ -56,7 +56,24 @@ export async function testPg(): Promise<PGlite> {
     await db.close();
     return copy;
   })();
-  return new PGlite({ loadDataDir: await saved });
+  const pg = new PGlite({ loadDataDir: await saved });
+  if (process.env["VITEST"]) await closeAfterTest(pg);
+  return pg;
+}
+
+/**
+ * Close it when its test ends. Each one holds well over 100 MB, so a file that left them open ran
+ * a small machine out of memory. One opened outside a test is shared, so it stays open.
+ */
+async function closeAfterTest(pg: PGlite) {
+  const { onTestFinished } = await import("vitest");
+  try {
+    onTestFinished(async () => {
+      if (!pg.closed) await pg.close();
+    });
+  } catch {
+    // Not in a test, so it belongs to the whole file.
+  }
 }
 let saved: Promise<Blob> | undefined;
 
@@ -85,9 +102,7 @@ export function cuttable(db: Db): { db: Db; cut: () => void } {
 export interface FakeRepo {
   /** The app's installation on it, or null when the app isn't installed. */
   installation: number | null;
-  /** Anyone can read it, with no token. */
-  public?: boolean;
-  /** GitHub refuses calls with no token, as it does after too many. */
+  /** GitHub refuses to read it, as it does after too many calls. */
   limited?: boolean;
   /** Paths in `contents` that are links, not files. */
   links?: string[];
@@ -110,7 +125,10 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
   const pem = privateKey.export({ type: "pkcs1", format: "pem" }).toString();
   const tokens = new Map<string, string>();
   const tokenRequests: unknown[] = [];
-  const rawReads: string[] = [];
+
+  /** Codes from making the app, each good once. */
+  const codes = new Set<string>();
+  let deleted = false;
 
   const server = createServer((req, res) => {
     const send = (status: number, body: unknown, raw = false): true => {
@@ -132,6 +150,30 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
             return false;
           }
         };
+        if (url.pathname === "/app") {
+          return !deleted && (await asApp())
+            ? send(200, { slug: "arch-desk-example" })
+            : send(401, { message: "Bad credentials" });
+        }
+        const account = /^\/users\/([^/]+)$/.exec(url.pathname);
+        if (account?.[1]) {
+          const login = Object.keys(repos)
+            .map((name) => name.split("/")[0] ?? "")
+            .find((name) => name.toLowerCase() === account[1]?.toLowerCase());
+          return login
+            ? send(200, { login, type: login.includes("org") ? "Organization" : "User" })
+            : send(404, { message: "Not Found" });
+        }
+        const made = /^\/app-manifests\/([^/]+)\/conversions$/.exec(url.pathname);
+        if (made?.[1] && req.method === "POST") {
+          if (!codes.delete(made[1])) return send(404, { message: "Not Found" });
+          deleted = false;
+          const owner = { login: Object.keys(repos)[0]?.split("/")[0] };
+          return send(201, {
+            ...{ id: 12345, slug: "arch-desk-example", owner, pem },
+            ...{ client_secret: "not kept", webhook_secret: null },
+          });
+        }
         const install = /^\/repos\/([^/]+\/[^/]+)\/installation$/.exec(url.pathname);
         if (install?.[1]) {
           if (!(await asApp())) return send(401, { message: "Bad credentials" });
@@ -140,11 +182,37 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
             ? send(200, { id: repo.installation })
             : send(404, { message: "Not Found" });
         }
+        if (url.pathname === "/app/installations") {
+          if (!(await asApp())) return send(401, { message: "Bad credentials" });
+          const ids = Object.values(repos).flatMap((repo) => repo.installation ?? []);
+          return send(
+            200,
+            [...new Set(ids)].map((id) => ({ id })),
+          );
+        }
+        if (url.pathname === "/installation/repositories") {
+          const id = /^list:(\d+)$/.exec(tokens.get(auth) ?? "")?.[1];
+          if (!id) return send(401, { message: "Bad credentials" });
+          const names = Object.keys(repos).filter(
+            (name) => String(repos[name]?.installation) === id,
+          );
+          const at = (Number(url.searchParams.get("page")) - 1) * 100;
+          return send(200, {
+            repositories: names.slice(at, at + 100).map((full_name) => ({
+              ...{ full_name, default_branch: Object.keys(repos[full_name]?.refs ?? {})[0] },
+            })),
+          });
+        }
         const access = /^\/app\/installations\/(\d+)\/access_tokens$/.exec(url.pathname);
         if (access?.[1] && req.method === "POST") {
           if (!(await asApp())) return send(401, { message: "Bad credentials" });
           const asked = JSON.parse(body || "{}") as { repositories?: string[] };
           tokenRequests.push(asked);
+          if (!asked.repositories) {
+            const token = `ghs_${Math.random().toString(36).slice(2)}`;
+            tokens.set(token, `list:${access[1]}`);
+            return send(201, { token });
+          }
           const entry = Object.entries(repos).find(
             ([name, repo]) =>
               String(repo.installation) === access[1] &&
@@ -155,28 +223,17 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
           tokens.set(token, entry[0]);
           return send(201, { token });
         }
-        // The host GitHub serves public files from. It takes no token.
-        const raw = /^\/raw\/([^/]+\/[^/]+)\/([0-9a-f]{40})\/(.+)$/.exec(url.pathname);
-        if (raw?.[1] && raw[3]) {
-          rawReads.push(raw[3]);
-          const repo = repos[raw[1]];
-          const text = repo?.contents?.[decodeURIComponent(raw[3])];
-          return repo?.public && Object.values(repo.refs)[0] === raw[2] && text !== undefined
-            ? send(200, text, true)
-            : send(404, "404: Not Found", true);
-        }
         const read = /^\/repos\/([^/]+\/[^/]+)\/(commits\/(.+)|contents(?:\/(.+))?|readme)$/.exec(
           url.pathname,
         );
         if (read?.[1]) {
           const name = read[1];
           const repo = repos[name];
-          if (repo?.limited && !auth) {
+          if (repo?.limited) {
             res.setHeader("X-RateLimit-Remaining", "0");
             return send(403, { message: "API rate limit exceeded" });
           }
-          if (!repo || (tokens.get(auth) !== name && (auth || !repo.public)))
-            return send(404, { message: "Not Found" });
+          if (!repo || tokens.get(auth) !== name) return send(404, { message: "Not Found" });
           if (read[3]) {
             const ref = decodeURIComponent(read[3]);
             const sha = repo.refs[ref] ?? (Object.values(repo.refs).includes(ref) ? ref : null);
@@ -228,10 +285,18 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
     apiUrl: `http://127.0.0.1:${String(port)}`,
     appId: "12345",
     privateKey: pem,
+    /** What GitHub does when someone presses Create on the app's form: a code, good once. */
+    create() {
+      const code = randomBytes(8).toString("hex");
+      codes.add(code);
+      return code;
+    },
+    /** Someone deletes the app on GitHub. */
+    remove() {
+      deleted = true;
+    },
     /** What each repository token was asked for. */
     tokenRequests,
-    /** Each file read from the public file host, which is at apiUrl + "/raw". */
-    rawReads,
     close: () =>
       new Promise<void>((done) => {
         server.close(() => {

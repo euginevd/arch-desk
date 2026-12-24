@@ -1,4 +1,5 @@
 import type { DecisionRecord, DesignResult, RecordStatus } from "@arch-desk/schemas";
+import { agentLabel } from "./board.ts";
 import { partLabels } from "./design-pack.ts";
 import type { Db } from "./db.ts";
 import { type Origin, ORIGIN_OF_RECORD, type OriginRow, toOrigin } from "./origin.ts";
@@ -205,7 +206,14 @@ export function register(db: Db) {
         teams: rows.length ? [{ id: "architecture", name: REVIEWED_BY }] : [],
         projectTeams: distinct(rows.map((row) => ({ id: row.team_id, name: row.team }))),
         /** Every agent and version that worked on one of these. */
-        agents: distinct(rows.flatMap((row) => row.agents.map((ref) => ({ id: ref, name: ref })))),
+        agents: distinct(
+          rows.flatMap((row) =>
+            row.agents.map((ref) => ({
+              id: ref,
+              name: `${agentLabel(ref)} ${ref.split("@")[1] ?? ""}`.trim(),
+            })),
+          ),
+        ),
         signers: distinct(
           rows.flatMap((row) => (row.by_id && row.by ? [{ id: row.by_id, name: row.by }] : [])),
         ),

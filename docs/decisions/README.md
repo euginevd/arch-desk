@@ -2,7 +2,7 @@
 
 Each choice and why, so nobody undoes one by accident. There's one record for each, numbered from 0001. A new choice gets the next number, and a record that's replaced stays here, marked superseded.
 
-The owner agreed all of these on 22 and 23 December 2026. Smaller choices are marked *proposed* on the page they belong to.
+The owner agreed all of these from 22 to 24 December 2026. Smaller choices are marked *proposed* on the page they belong to.
 
 | Record | Decision |
 | --- | --- |
@@ -11,10 +11,10 @@ The owner agreed all of these on 22 and 23 December 2026. Smaller choices are ma
 | [0003](0003-switch-teams-on-by-organisation.md) | Switch teams on by organisation |
 | [0004](0004-offer-three-deployment-options.md) | Offer three deployment options |
 | [0005](0005-give-every-team-the-same-shape.md) | Give every team the same shape |
-| [0006](0006-keep-the-four-architects-apart.md) | Keep the four architects apart |
+| [0006](0006-keep-the-four-ai-reviewers-apart.md) | Keep the four AI reviewers apart |
 | [0007](0007-require-four-things-in-every-design.md) | Require four things in every design |
 | [0008](0008-use-three-finding-levels.md) | Use three finding levels |
-| [0009](0009-limit-what-an-architect-agent-can-do.md) | Limit what an architect agent can do |
+| [0009](0009-limit-what-an-ai-reviewer-can-do.md) | Limit what an AI reviewer can do |
 | [0010](0010-enforce-tools-and-limits-in-code.md) | Enforce tools and limits in code |
 | [0011](0011-label-evidence-as-quoted-or-worked-out.md) | Label evidence as quoted or worked out |
 | [0012](0012-pass-work-through-one-review-record.md) | Pass work through one review record |
@@ -22,7 +22,7 @@ The owner agreed all of these on 22 and 23 December 2026. Smaller choices are ma
 | [0014](0014-tell-one-made-up-example.md) | Tell one made-up example |
 | [0015](0015-give-portfolio-team-five-planners.md) | Give Portfolio Team five planners |
 | [0016](0016-take-the-list-of-systems-from-git.md) | Take the list of systems from Git |
-| [0017](0017-let-the-chief-architect-draft-the-record.md) | Let the chief architect draft the record |
+| [0017](0017-let-the-chief-reviewer-draft-the-record.md) | Let the Chief reviewer draft the record |
 | [0018](0018-keep-agents-in-versioned-markdown-files.md) | Keep agents in versioned markdown files |
 | [0019](0019-install-the-skills-as-one-plugin.md) | Install the skills as one plugin |
 | [0020](0020-sign-only-in-the-web-app.md) | Sign only in the web app |
@@ -62,3 +62,22 @@ The owner agreed all of these on 22 and 23 December 2026. Smaller choices are ma
 | [0054](0054-run-three-containers.md) | Run three containers: web, app and db |
 | [0055](0055-let-a-model-help-write-before-it-reviews.md) | Let a model help write before it reviews |
 | [0056](0056-put-the-companys-brand-first.md) | Put the company's brand first |
+| [0057](0057-connect-standards-from-the-app.md) | Connect standards from the app |
+| [0058](0058-design-for-desktop-first.md) | Design for desktop first |
+| [0059](0059-build-it-up-from-real-use.md) | Build it up from real use |
+| [0060](0060-write-down-what-isnt-built.md) | Write down what isn't built |
+| [0061](0061-rewrite-every-upload-into-one-template.md) | Rewrite every upload into one template |
+| [0062](0062-ask-one-question-at-a-time.md) | Ask one question at a time |
+| [0063](0063-download-now-and-publish-later.md) | Download now and publish later |
+| [0064](0064-encrypt-designs-when-stored.md) | Encrypt designs when stored |
+| [0065](0065-let-a-reviewer-reject-a-design.md) | Let a reviewer reject a design |
+| [0066](0066-close-a-condition-with-evidence.md) | Close a condition with evidence |
+| [0067](0067-keep-one-decision-register.md) | Keep one decision register |
+| [0068](0068-call-only-people-architects.md) | Call only people architects |
+| [0069](0069-show-nothing-as-finished-early.md) | Show nothing as finished early |
+| [0070](0070-use-five-roles.md) | Use five roles |
+| [0071](0071-split-admin-into-three-sections.md) | Split Admin into three sections |
+| [0072](0072-run-claude-in-australia-for-a-bank.md) | Run Claude in Australia for a bank |
+| [0073](0073-make-every-page-read-as-the-real-thing.md) | Make every page read as the real thing |
+| [0074](0074-start-a-new-install-empty.md) | Start a new install empty |
+| [0075](0075-let-each-team-run-alone.md) | Let each team run alone |

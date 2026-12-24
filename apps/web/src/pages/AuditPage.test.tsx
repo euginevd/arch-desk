@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { SettingsApi } from "../api";
-import { at, openApp, someone } from "../test-utils/open";
+import { at, openApp, holding, someone } from "../test-utils/open";
 
 const entry = (id: number, what: string, by: string | null) => ({
   ...{ id, at: "2026-12-05T01:00:00.000Z", by, action: "x.y", what },
@@ -15,7 +15,7 @@ const auditFilters = () =>
     ],
     people: [{ id: "p-1", name: "Jordan Lee" }],
   });
-const open = (settings: Partial<SettingsApi>, me = someone("administrator"), path = "audit") => {
+const open = (settings: Partial<SettingsApi>, me = someone("chief_architect"), path = "audit") => {
   at(path);
   return { user: userEvent.setup(), ...openApp(me, { settings: { auditFilters, ...settings } }) };
 };
@@ -67,7 +67,7 @@ describe("Audit", () => {
       "#/decisions",
     );
     unmount();
-    const jordan = someone("administrator");
+    const jordan = someone("chief_architect");
     open(
       { audit: none },
       { ...jordan, can: jordan.can.filter((each) => each !== "decisions.read") },
@@ -90,7 +90,7 @@ describe("Audit", () => {
       { ...entry(6, "Signed in", "Jordan Lee"), action: "auth.sign_in", record: null },
     ];
     const audit = () => Promise.resolve({ entries, next: null });
-    const { unmount } = open({ audit });
+    const { unmount } = open({ audit }, holding("chief_architect", "administrator"));
     const to = async (what: string) => {
       const row = (await screen.findByText(what)).closest("li") as HTMLElement;
       return within(row).queryByRole("link")?.getAttribute("href");
@@ -106,7 +106,7 @@ describe("Audit", () => {
   });
 
   it("shows everything again when a filter finds nothing", async () => {
-    const { user } = open({ audit: none }, someone("administrator"), "audit/rules");
+    const { user } = open({ audit: none }, someone("chief_architect"), "audit/rules");
     await user.click(await screen.findByRole("button", { name: "Show everything" }));
     expect(window.location.hash).toBe("#/audit");
   });

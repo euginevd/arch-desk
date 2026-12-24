@@ -4,7 +4,7 @@
 
 ## Decision
 
-Findings are high, medium or low, and a high one is fixed, or accepted by a named architect, before signing ([Architects 4.1](../architects.md#41-levels)).
+Findings are high, medium or low, and a high one is fixed, or accepted by a named architect, before signing ([AI reviewers 4.1](../ai-reviewers.md#41-levels)).
 
 ## Why
 

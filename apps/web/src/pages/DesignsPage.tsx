@@ -137,7 +137,7 @@ function AllDesigns({ api, me }: PageProps) {
         </>
       ) : !designs.length ? (
         <EmptyState title="No designs yet.">
-          Each one shows here once a project team submits it.
+          Each one shows here once a requester submits it.
         </EmptyState>
       ) : (
         <Reviews
@@ -188,7 +188,7 @@ function Reviews({ designs, me, busy, onRetry }: ReviewsProps) {
   const [architect, setArchitect] = useState("");
   const signs = me.can.includes("decisions.decide");
   const sayOf = (each: State) =>
-    each === "decide" && !signs ? "Awaiting an architect's decision" : SAYS[each];
+    each === "decide" && !signs ? "Awaiting a reviewer's decision" : SAYS[each];
 
   // The tabs count what the filters leave, so a number is always how many rows it opens.
   const left = designs.filter(
@@ -238,8 +238,8 @@ function Reviews({ designs, me, busy, onRetry }: ReviewsProps) {
           {REVIEWERS.map((each) => [each, agentLabel(each)])}
         </Pick>
         <Pick
-          label="Assigned architect"
-          any="All architects"
+          label="Assigned reviewer"
+          any="All reviewers"
           value={architect}
           onChange={setArchitect}
         >
@@ -410,7 +410,7 @@ function Assigned({ design: { who, team }, me }: { design: DesignSummary; me: Me
   }
   const architect = team.architect
     ? `${team.architect}${team.architect === me.name ? " (you)" : ""}`
-    : "Any architect";
+    : "Any reviewer";
   const person = {
     "project-team": team.name,
     "named-architect": architect,

@@ -89,7 +89,7 @@ export const DESIGN_RESULT_LABEL: Record<DesignResult, string> = {
   reject: "Reject",
 };
 
-/** The decision on one version of a design (docs/architects.md 4). */
+/** The decision on one version of a design (docs/ai-reviewers.md 4). */
 export const DecisionRecordSchema = z
   .strictObject({
     ...record,

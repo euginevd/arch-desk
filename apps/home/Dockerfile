@@ -1,4 +1,4 @@
-# The project page by itself: static files only, for hosting it apart from the portals. The web
+# The All portals page by itself: static files only, for hosting it apart from the portals. The web
 # container serves it too, so an install doesn't need this. Build from the repo root:
 #   docker build -f apps/home/Dockerfile --build-arg PORTALS=https://desk.example.com/app/ .
 # Then build the web app with VITE_PROJECT_URL set to this page's address.

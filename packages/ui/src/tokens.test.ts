@@ -111,7 +111,7 @@ describe("the design's own files", () => {
     expect(home).toContain('src="ui/logo.svg"');
   });
 
-  it("pins the project page's own files by their hashes", () => {
+  it("pins the All portals page's own files by their hashes", () => {
     for (const file of ["styles.css", "app.js", "old-links.js"]) {
       const hash = createHash("sha384")
         .update(read(`../../../apps/home/${file}`))

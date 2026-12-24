@@ -192,7 +192,7 @@
   },
   {
     "id": "audit",
-    "who": "p-jordan",
+    "who": "p-sam",
     "kind": "known",
     "question": "Did anyone ask the desk a question today?",
     "looks": [
@@ -201,7 +201,7 @@
         "input": {}
       }
     ],
-    "says": [["Jordan Lee", "asked", "yes"]],
+    "says": [["asked", "yes"]],
     "sources": ["Audit log"]
   },
   {

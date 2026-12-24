@@ -6,6 +6,9 @@ export const TYPE: Record<Rule["type"], { one: string; many: string }> = {
   pattern: { one: "Pattern", many: "Patterns" },
 };
 
+/** The order they always come in: what we believe, what we ask for, then how to do it. */
+export const TYPES: readonly Rule["type"][] = ["principle", "standard", "pattern"];
+
 /** "1 rule", "2 rules". */
 export const count = (n: number, one: string, many = `${one}s`) =>
   `${String(n)} ${n === 1 ? one : many}`;

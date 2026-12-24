@@ -64,14 +64,7 @@ const EnvSchema = z
     ENDPOINT_KEY: optional.pipe(
       z.string().min(32, "ENDPOINT_KEY must be at least 32 characters").optional(),
     ),
-    // The GitHub App, which reads a connected repository.
-    GITHUB_APP_ID: optional.pipe(z.string().regex(/^\d+$/, "GITHUB_APP_ID is a number").optional()),
-    GITHUB_APP_PRIVATE_KEY: optional,
-    GITHUB_APP_SLUG: z
-      .string()
-      .regex(/^[a-z0-9-]+$/)
-      .default("arcvault-desk"),
-    // Only for tests, or GitHub Enterprise.
+    // Only for tests: a stand-in for GitHub.
     GITHUB_API_URL: optional.pipe(z.url().optional()),
     // Test endpoints on this organisation's own network. The same list as the server's.
     ENDPOINT_PRIVATE_HOSTS: HOSTS_ENV,
@@ -83,10 +76,6 @@ const EnvSchema = z
   .refine((env) => !env.WRITING_HELP || env.ANTHROPIC_API_KEY, {
     message: "WRITING_HELP=true needs ANTHROPIC_API_KEY",
     path: ["WRITING_HELP"],
-  })
-  .refine((env) => !env.GITHUB_APP_ID === !env.GITHUB_APP_PRIVATE_KEY, {
-    message: "Set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY together, or neither",
-    path: ["GITHUB_APP_PRIVATE_KEY"],
   })
   .refine(
     (env) => env.ENVIRONMENT === "local" || (env.GITHUB_API_URL ?? "https:").startsWith("https:"),

@@ -2,6 +2,7 @@ import { AppShell, PageHeader } from "@arch-desk/ui";
 import { useCallback, useEffect, useState } from "react";
 import { adminPlace, adminSections } from "../admin";
 import type { Api, Me } from "../api";
+import { PROJECT_URL } from "../local";
 import { barFor, firstPage, MENU, pageFor, PASSKEYS } from "../menu";
 import { NotReady } from "../pages/home/NotReady";
 import { SetUpPage } from "../pages/SetUpPage";
@@ -100,7 +101,8 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   return (
     <>
       <AppShell
-        home={href(firstPage(portal, me))}
+        // Setup is their first page until it's done, so from there the way out is where they came in.
+        home={waits && settingUp ? PROJECT_URL : href(firstPage(portal, me))}
         brand={early && !me.named ? undefined : { name: me.workspace, logo: me.logo }}
         flat={portal === "admin"}
         portal={
@@ -154,7 +156,17 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
         assistant={
           !closed && !["requester", "home"].includes(route.page) && <AskDeskButton desk={desk} />
         }
-        user={<PersonMenu api={api.session} me={me} onSignedOut={onSignedOut} />}
+        user={
+          <PersonMenu
+            api={api.session}
+            me={me}
+            onSignedOut={() => {
+              // Back to this portal's own sign-in page, whatever page they were on.
+              window.location.replace(href(PORTALS[portal].page));
+              onSignedOut();
+            }}
+          />
+        }
       >
         {waits && settingUp ? (
           <SetUpPage api={api} me={me} refresh={refresh} />

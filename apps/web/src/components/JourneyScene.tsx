@@ -109,7 +109,7 @@ export function JourneyScene() {
         />
       ))}
       <ScenePerson name="Sam" does="Requester" at={SAM} />
-      <ScenePerson name="Alex" does="Approving architect" at={ALEX} signs />
+      <ScenePerson name="Alex" does="Human reviewer" at={ALEX} signs />
       <svg className="journey-front" viewBox={VIEW}>
         <g transform={`translate(${x.toFixed(1)} ${(y - 4).toFixed(1)})`}>
           <DesignSheet

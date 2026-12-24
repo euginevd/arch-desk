@@ -112,7 +112,7 @@ interface RegisterProps {
 }
 
 /**
- * The one register of decisions, for the Architect and the Admin portals. It only reads. What a
+ * The one register of decisions, for the Reviewer and the Admin portals. It only reads. What a
  * person sees in it, and whether a draft opens to be signed, comes from what they may do.
  */
 export function Register({ api, me, filter, onFilter, version = 0 }: RegisterProps) {
@@ -296,7 +296,7 @@ export function Register({ api, me, filter, onFilter, version = 0 }: RegisterPro
         >
           {signs
             ? "Each decision shows here once the AI review has drafted it."
-            : "Each decision shows here once a named architect has signed it."}
+            : "Each decision shows here once a reviewer has signed it."}
         </EmptyState>
       )}
     </section>

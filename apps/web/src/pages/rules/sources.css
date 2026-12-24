@@ -1,0 +1,122 @@
+/* Where the standards come from: in setup, and in Connections. */
+.sources {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sources button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sources button:hover:enabled {
+  border-color: var(--acc-d);
+}
+
+.sources button[aria-pressed="true"] {
+  border-color: var(--acc-d);
+  background: var(--acc-tint);
+}
+
+/* Not here yet, so it sits back from the ones that work. */
+.sources button:disabled {
+  border-color: var(--line-2);
+  background: var(--bg-work);
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.sources button:disabled b {
+  font-weight: 400;
+}
+
+.sources button:disabled small {
+  color: inherit;
+}
+
+.sources small {
+  color: var(--ink-2);
+}
+
+.source-form {
+  margin-top: 16px;
+}
+
+.source-swap {
+  margin-top: 14px;
+}
+
+.upload-standards {
+  display: grid;
+  gap: 14px;
+}
+
+.upload-standards .notice {
+  margin: 0;
+}
+
+.upload-box {
+  cursor: default;
+}
+
+.upload-picks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.upload-picks label {
+  position: relative;
+  cursor: pointer;
+}
+
+.upload-list {
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+.source-form p {
+  text-wrap: pretty;
+}
+
+/* A finger can't drop a file. */
+.by-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .by-touch {
+    display: inline;
+  }
+
+  .by-drop {
+    display: none;
+  }
+}
+
+/* Still two by two on a phone, so what opens under them is on the screen. */
+@media (max-width: 600px) {
+  .sources {
+    gap: 8px;
+  }
+
+  .sources button {
+    padding: 10px 12px;
+  }
+}

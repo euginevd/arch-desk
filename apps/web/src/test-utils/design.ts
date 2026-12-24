@@ -181,7 +181,7 @@ export const design = (over: Partial<ReviewedDesign> = {}): ReviewedDesign =>
     shown: 1,
     submittedBy: { id: "p-tom", name: "Sam Rivera" },
     submittedAt: "2026-12-20T01:00:00.000Z",
-    who: { says: "Waiting for a named architect." },
+    who: { says: "Waiting for a reviewer." },
     status:
       over.review === undefined ? DRAFTED : statusOf(over.missing ?? [], over.review?.status, 0),
     missing: [],

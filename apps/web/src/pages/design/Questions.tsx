@@ -76,8 +76,8 @@ export function Questions({ api, reviewId, finding, canAsk }: QuestionsProps) {
   return (
     <section className="questions" aria-label="Questions to the agents">
       <p className="muted small">
-        An answer doesn&apos;t change the finding. Only the next version&apos;s review or a named
-        architect can.
+        An answer doesn&apos;t change the finding. Only the next version&apos;s review or a human
+        reviewer can.
       </p>
       {questions.length > 0 && (
         <ol aria-label="What's been asked" aria-live="polite">
@@ -144,7 +144,7 @@ export function Questions({ api, reviewId, finding, canAsk }: QuestionsProps) {
           {!asking.open && asking.says && <p className="muted small">{asking.says}</p>}
           {left === 0 && (
             <p className="muted small">
-              This finding has had all its questions. Talk to the named architect about it.
+              This finding has had all its questions. Talk to your human reviewer about it.
             </p>
           )}
         </>

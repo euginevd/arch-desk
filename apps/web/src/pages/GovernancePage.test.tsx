@@ -3,11 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type DecisionsApi, type Me, type RulesApi } from "../api";
 import { aCondition, anException, aRow, fakeDecisions } from "../test-utils/decisions";
-import { at, openApp, someone } from "../test-utils/open";
+import { at, holding, openApp, someone } from "../test-utils/open";
 import { aCoverage, aRule } from "../test-utils/rules-and-models";
 import { quarters } from "./governance/periods";
 
-const JORDAN = someone("administrator");
+const GRACE = someone("chief_architect");
 const row = (id: string, findings: number) => ({
   ...aRule(id),
   exceptions: [],
@@ -25,7 +25,7 @@ const standards =
       },
       rules,
     });
-const open = (over: Partial<DecisionsApi> = {}, me: Me = JORDAN, rules = [row("STD-950", 1)]) => {
+const open = (over: Partial<DecisionsApi> = {}, me: Me = GRACE, rules = [row("STD-950", 1)]) => {
   at("governance");
   openApp(me, { decisions: fakeDecisions(over), rules: { standards: standards(rules) } });
   return userEvent.setup();
@@ -61,7 +61,7 @@ describe("Governance", () => {
             anException({ id: "E-0004", state: "closed" }),
           ]),
       },
-      JORDAN,
+      GRACE,
       [row("STD-950", 1), row("STD-951", 4), row("STD-952", 0)],
     );
     const says = await screen.findByText(/overdue, /);
@@ -83,8 +83,19 @@ describe("Governance", () => {
     ]);
   });
 
+  it("opens up a long list here, because no other page has it", async () => {
+    const late = Array.from({ length: 7 }, (_, n) =>
+      aCondition({ state: "late", daysLeft: -3, n: n + 1 }),
+    );
+    const user = open({ conditions: () => Promise.resolve(late) });
+    expect(await links("Overdue conditions")).toHaveLength(5);
+    await user.click(screen.getByRole("button", { name: "Show all 7" }));
+    expect(await links("Overdue conditions")).toHaveLength(7);
+    expect(screen.queryByRole("button", { name: "Show all 7" })).toBeNull();
+  });
+
   it("says it's in control when nothing is late or about to end", async () => {
-    open({ conditions: none, exceptions: none }, JORDAN, [row("STD-950", 0)]);
+    open({ conditions: none, exceptions: none }, GRACE, [row("STD-950", 0)]);
     expect(await screen.findByText("In control")).toBeVisible();
     expect(screen.getByText("None are overdue.")).toBeVisible();
     expect(screen.getByText("None expire within a month.")).toBeVisible();
@@ -92,7 +103,11 @@ describe("Governance", () => {
   });
 
   it("gives the next step before anything is signed", async () => {
-    open({ conditions: none, exceptions: none, signed: none }, JORDAN, []);
+    open(
+      { conditions: none, exceptions: none, signed: none },
+      holding("chief_architect", "administrator"),
+      [],
+    );
     expect(await screen.findByRole("link", { name: "Check who can sign" })).toHaveAttribute(
       "href",
       "#/settings/people",

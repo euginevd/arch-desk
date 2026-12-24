@@ -89,7 +89,7 @@ const DESIGNS = `
 /** A project team isn't told what the tests found until an architect has looked at it. */
 const forTeam = (stage: Stage): Stage =>
   stage.waitingOn === "architect" && !["approve-endpoint", "start"].includes(stage.key)
-    ? { ...stage, says: "With a named architect" }
+    ? { ...stage, says: "With a reviewer" }
     : stage;
 
 export function goLivePages(db: Db) {

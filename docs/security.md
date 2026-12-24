@@ -2,7 +2,7 @@
 
 *This page describes the finished app. The [README](../README.md#status-and-limitations) says what's built today.*
 
-How arch-desk protects itself and the designs it holds. Finding threats in someone's design is the security architect's job (Architects).
+How arch-desk protects itself and the designs it holds. Finding threats in someone's design is the Security reviewer's job ([AI reviewers](ai-reviewers.md)).
 
 What's called today's or built is in the repo now. The rest is *proposed*, apart from what's in [Decisions 1](decisions/README.md).
 
@@ -21,13 +21,16 @@ Each role gets this:
 
 | Role | Can see | Can do |
 | --- | --- | --- |
-| Project team | Its own designs and reviews, the rules and the templates. A draft is seen only by the person who started it and the teammates they share it with | Draft, submit, answer questions, send a new version, give the evidence for a condition on their own approved design, and write to the architects |
-| Reviewer | Every design in the organisation, with its draft decision | Add a finding, recommend a decision, and write to the team. Never sign, set a condition or send back |
-| Named architect, the approver | Every design in the organisation, and its portfolio plan | Everything a reviewer can, and request changes, approve, reject, set conditions and confirm they're met, name who owns a condition or a risk, renew or close an exception, accept a finding until a set date, and write to the team |
+| Requester | Its own designs and reviews, the rules and the templates. A draft is seen only by the person who started it and the teammates they share it with | Draft, submit, answer questions, send a new version, give the evidence for a condition on their own approved design, and write to the architects |
+| Reviewing architect | Every design in the organisation, with its draft decision | Add a finding, recommend a decision, and write to the team. Never sign, set a condition or send back |
+| Reviewer, the approver | Every design in the organisation, and its portfolio plan | Everything a reviewing architect can, and request changes, approve, reject, set conditions and confirm they're met, name who owns a condition or a risk, renew or close an exception, accept a finding until a set date, and write to the team |
 | Rules owner | The rules, their history and the repo they come from | Change the rules in Git, then check and publish each version |
 | Risk and audit | Signed records, evidence and the audit log | Read only |
-| Administrator | Everything in the Admin portal ([Experience 2.5](experience.md#25-admin-sections)), the rules, the signed decisions, the audit log and how the app is running, but no designs | Manage them, and publish a version of the rules, as a rules owner can |
+| Architect, the chief architect | Governance in the Admin portal: signed decisions, their conditions and exceptions, the rules and the audit log. No designs | Check and publish each version of the rules, and export the records. Signing a decision, closing a condition and renewing an exception stay with a reviewer |
+| Admin | Overview and Platform: products, people, connections and the workspace, and the rules to read. No designs and no signed decisions | Manage them, and connect and sync the rules. Publish only the first version, to finish setup |
+| Operator | Overview and AI operations: agents, models, evaluations, security and cost, and the rules to read. No designs and no signed decisions | Choose and evaluate models, set the monthly budget, confirm what a provider keeps, and set how sensitive a document can be |
 
+- The app offers five of these: Requester, Reviewer, Architect, Admin and Operator. One person can hold more than one. Reviewing architect, Rules owner and Risk and audit are kept only for someone who already has one.
 - The web app has three portals, and a person's roles decide which ones open ([Experience 2](experience.md#2-portals-and-menus)). A portal only sets what the menu shows. The server checks the role on every request.
 - Nobody signs a design they submitted. Signing also needs a fresh sign-in from the last 10 minutes, which is today's rule.
 
@@ -40,10 +43,10 @@ Each role gets this:
 | The wrong person signs | Roles, passkeys and an audit entry for every sign-off | Built. Single sign-on is built as code, and not tried on a real tenant yet |
 | The assistant does something the person didn't mean | It has only that person's access, and nothing is signed or sent until they confirm it | Built |
 | The demo's sign-in is left on in a real install | The server won't start with it on, unless the whole install is set up as a demo with a database of its own | Built. Anyone who can open a demo can sign in as anyone, so put one online with no model key, or a small monthly budget |
-| A design leaks through the AI model | The provider agrees not to keep designs or train on them | An administrator has to confirm the terms before a real design goes to the model. The agreement itself is between the organisation and the provider |
+| A design leaks through the AI model | The provider agrees not to keep designs or train on them | An operator has to confirm the terms before a real design goes to the model. The agreement itself is between the organisation and the provider |
 | A secret leaks | Secrets are sealed when stored, and never put in a prompt or a log | Built |
 | A design is uploaded with a password or someone's details in it | Code looks for them first, and the AI gets nothing until they're taken out or called a false alarm, which goes in the audit log | Built. It finds common shapes, not everything |
-| A document goes to the AI that's marked too high for it | An administrator sets the highest marking allowed. Anything above it is turned away and not saved | Built. A document with no marking goes through |
+| A document goes to the AI that's marked too high for it | An operator sets the highest marking allowed. Anything above it is turned away and not saved | Built. A document with no marking goes through |
 | An uploaded file does harm when it's opened | It's checked by what's in it, and refused if it could run or fetch something | Built. It isn't a virus scanner |
 | A picture has a password or someone's details in it | Code can't look inside a picture. The AI sees one only when the person asks, after the page tells them to look first. The words Desk reads out of it are checked before they join the design | Built, and it relies on the person looking |
 | A picture carries code or a hidden instruction | It's drawn again on the server in a thread with no keys, and only that copy is shown. The agent that reads it has no tools, and a person checks what it drew | Built. Not tried with a real model |

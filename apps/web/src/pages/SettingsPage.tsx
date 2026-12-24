@@ -2,7 +2,7 @@ import { PageHeader } from "@arch-desk/ui";
 import type { PageProps } from "../menu";
 import { sectionsFor } from "./settings/sections";
 
-/** What an administrator sets, each at #/settings/<id>. The Admin portal's menu lists them. */
+/** What an admin and an operator set, each at #/settings/<id>. The Admin portal's menu lists them. */
 export function SettingsPage(props: PageProps) {
   const sections = sectionsFor(props.me);
   const wanted = props.path[0];
