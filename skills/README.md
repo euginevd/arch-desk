@@ -14,7 +14,7 @@ Each coding agent has its own plugin. All of them need Node.js 22 or later, and 
 | Codex | `codex/` | `codex plugin marketplace add euginevd/arch-desk`, then install arch-desk from the plugin list | **Not tested yet** |
 | Grok Build | `grok-build/` | `grok plugin install euginevd/arch-desk#skills/grok-build --trust` | **Not tested yet** |
 
-Testing in Codex and Grok Build is in [issue 122](https://github.com/euginevd/arch-desk/issues/122).
+Testing in Codex and Grok Build is [retired for now](https://github.com/euginevd/arch-desk/issues/122).
 
 ## 2. Connect the rules
 

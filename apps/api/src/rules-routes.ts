@@ -308,6 +308,23 @@ export function standardsRoutes(on: On, db: Db, deps: RulesDeps) {
     });
   });
 
+  // The blueprints and the roadmap, to read in the Architecture library.
+  on("GET", "/library", "rules.read", async (c) => {
+    const { orgId } = c.get("worker");
+    const version = (await store.inUse(orgId))?.version;
+    const pages = version?.version ? await store.pages(orgId, version.version) : null;
+    return c.json(
+      (pages ?? []).map((page) => ({
+        ...page,
+        // The file as it was when this version loaded.
+        link: inRepo(
+          version?.source ?? UPLOADED,
+          `/blob/${version?.commit ?? ""}/${page.path.split("/").map(encodeURIComponent).join("/")}`,
+        ),
+      })),
+    );
+  });
+
   on("GET", "/standards/:rule", "rules.read", async (c) => {
     const worker = c.get("worker");
     const { orgId, roles, teams } = worker;

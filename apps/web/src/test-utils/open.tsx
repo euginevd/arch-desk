@@ -86,7 +86,7 @@ export function openApp(me: Me, fakes: Fakes = {}) {
       trail: loading,
     },
     agents: { teams: loading },
-    rules: { standards: loading, rule: loading, setUp: loading },
+    rules: { standards: loading, pages: loading, rule: loading, setUp: loading },
     ...fakes,
     ...(fakes.messages && {
       messages: { unread: loading, read: loading, ...fakes.messages },

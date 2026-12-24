@@ -2,6 +2,11 @@
   border-top: 1px solid var(--line);
 }
 
+/* Templates are to fill in, so they sit apart from what there is to read. */
+.library-forms {
+  margin-top: 28px;
+}
+
 .library details {
   border-bottom: 1px solid var(--line);
 }

@@ -1,0 +1,12 @@
+.library-page {
+  display: grid;
+  /* A wide table scrolls by itself, and never widens the page. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.library-page h3 {
+  margin-bottom: 8px;
+  font-size: var(--text-body);
+  font-weight: 500;
+}

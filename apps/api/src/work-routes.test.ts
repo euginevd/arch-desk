@@ -371,6 +371,15 @@ describe("the roles", () => {
       "administrator",
       "operator",
     ],
+    "GET /library": [
+      "project_team",
+      "reviewer",
+      "named_architect",
+      "rules_owner",
+      "chief_architect",
+      "administrator",
+      "operator",
+    ],
     "GET /standards/:rule": [
       "project_team",
       "reviewer",

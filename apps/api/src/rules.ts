@@ -2,11 +2,14 @@ import {
   diffRules,
   type LoadedRules,
   type LoadedSystems,
+  loadPagesFrom,
   loadRulesFrom,
   loadSystemsFrom,
   type RulesDiff,
 } from "@arch-desk/engine";
 import {
+  type LibraryPage,
+  LibraryPageSchema,
   type Rule,
   RuleSchema,
   type RulesVersion,
@@ -260,6 +263,18 @@ export function rules(db: Db) {
       };
     },
 
+    /** The blueprints and the roadmap read with this version. Null when nobody has read them yet. */
+    async pages(orgId: string, number: number): Promise<LibraryPage[] | null> {
+      const { rows } = await db.query<{ pages: unknown }>(
+        "SELECT pages FROM rules_versions WHERE org_id = $1 AND number = $2",
+        [orgId, number],
+      );
+      return z
+        .array(LibraryPageSchema)
+        .nullable()
+        .parse(rows[0]?.pages ?? null);
+    },
+
     async connection(orgId: string): Promise<RulesConnection | null> {
       const { rows } = await db.query<ConnectionRow>(
         `SELECT c.*, p.name AS connected_by_name
@@ -354,7 +369,7 @@ export function rules(db: Db) {
       source: Source,
       commit: string,
       after: number,
-      loaded: LoadedRules & { list?: LoadedSystems },
+      loaded: LoadedRules & { list?: LoadedSystems; pages?: LibraryPage[] },
       byId: string,
     ): Promise<number> {
       return db.transaction(async (tx) => {
@@ -371,8 +386,8 @@ export function rules(db: Db) {
         await tx.query(
           `INSERT INTO rules_versions
              (org_id, number, repo_full_name, branch, commit_sha, status, rules, problems, loaded_by,
-              systems, system_problems)
-           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10::jsonb, $11::jsonb)`,
+              systems, system_problems, pages)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10::jsonb, $11::jsonb, $12::jsonb)`,
           [
             orgId,
             number,
@@ -386,6 +401,7 @@ export function rules(db: Db) {
             // The list says what an organisation runs and where it's weak, so its words are sealed.
             loaded.list ? secretJson(loaded.list.systems) : null,
             secretJson(loaded.list?.problems ?? []),
+            loaded.pages ? secretJson(loaded.pages) : null,
           ],
         );
         await tx.query(SYNCED, [orgId]);
@@ -613,11 +629,14 @@ async function load(
     await deps.rules.checked(input.orgId);
     return { number, isNew: false };
   };
-  if (same && last.systemCount !== null) return nothingNew(last.number);
-  const list = await loadSystemsFrom(reader);
-  // Loaded before arch-desk read the list. With one in the repo, it's worth a new version.
-  if (same && !list.systems.length && !list.problems.length) return nothingNew(last.number);
-  const loaded = { ...(await loadRulesFrom(reader)), list };
+  const listed = same && last.systemCount !== null;
+  const paged = same && (await deps.rules.pages(input.orgId, last.number)) !== null;
+  if (listed && paged) return nothingNew(last.number);
+  const [list, { pages }] = await Promise.all([loadSystemsFrom(reader), loadPagesFrom(reader)]);
+  // Loaded before arch-desk read the list or the pages. With one in the repo, it's worth a new version.
+  const newList = !listed && (list.systems.length > 0 || list.problems.length > 0);
+  if (same && !newList && (paged || !pages.length)) return nothingNew(last.number);
+  const loaded = { ...(await loadRulesFrom(reader)), list, pages };
   const number = await deps.rules.save(
     input.orgId,
     source,

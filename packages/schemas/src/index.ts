@@ -3,6 +3,7 @@ export * from "./decision.ts";
 export * from "./design.ts";
 export * from "./exception.ts";
 export * from "./finding.ts";
+export * from "./library.ts";
 export * from "./portfolio.ts";
 export * from "./review.ts";
 export * from "./rule.ts";

@@ -9,6 +9,7 @@ export {
   type RulesEntry,
   type RulesReader,
 } from "./load.ts";
+export * from "./pages.ts";
 export * from "./parse.ts";
 export * from "./systems.ts";
 export * from "./text.ts";
