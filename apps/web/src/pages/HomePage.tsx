@@ -38,7 +38,7 @@ type Work = NonNullable<Home["namedArchitect"]>;
 /** Home is short. Reviews and Decisions have the rest. */
 const [QUEUE, OTHERS, DATES, SERIOUS] = [4, 3, 4, 3];
 
-/** The Architect portal's first page: the next decision, then what else waits on this person. */
+/** The Reviewer portal's first page: the next decision, then what else waits on this person. */
 export function HomePage({ api, me, onAsk }: PageProps) {
   const { data: home, error, reload } = useLoaded(api.home.get);
   const work = home?.namedArchitect;

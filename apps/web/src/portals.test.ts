@@ -7,8 +7,8 @@ import { someone } from "./test-utils/open";
 
 it.each([
   ["requester", "Requester portal"],
-  ["home", "Architect portal"],
-  ["designs", "Architect portal"],
+  ["home", "Reviewer portal"],
+  ["designs", "Reviewer portal"],
   ["overview", "Admin portal"],
 ])("%s opens the %s", (page, name) => {
   expect(PORTALS[portalAt(page)].name).toBe(name);

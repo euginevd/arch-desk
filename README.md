@@ -137,9 +137,9 @@ It starts with no designs, so every one you see has been through the whole path.
 <details>
 <summary><b>More screens:</b> sign-in, and the pages of each portal</summary>
 
-| Sign-in, to the Architect portal | Home, for a reviewer |
+| Sign-in, to the Reviewer portal | Home, for a reviewer |
 | --- | --- |
-| <img src="docs/screens/design-review/sign-in-1680.png" alt="The Architect portal's sign-in page, with a button to try it as Alex."> | <img src="docs/screens/design-review/home-1680.png" alt="Home, with the priority review, the rest of the review queue and the dates to follow up."> |
+| <img src="docs/screens/design-review/sign-in-1680.png" alt="The Reviewer portal's sign-in page, with a button to try it as Alex."> | <img src="docs/screens/design-review/home-1680.png" alt="Home, with the priority review, the rest of the review queue and the dates to follow up."> |
 
 | Reviews | Decisions |
 | --- | --- |

@@ -11,8 +11,9 @@ export const PORTALS = {
     /** Who signs in with one click in a demo, one for each role (apps/api/src/accounts.ts). */
     demo: ["project-team"],
   },
+  /** The reviewers' (named_architect). Its id and address are from before it was renamed. */
   architect: {
-    name: "Architect portal",
+    name: "Reviewer portal",
     page: "home",
     line: "Five AI architecture reviewers assess the design. You make the decision.",
     demo: ["named-architect"],
@@ -38,7 +39,7 @@ const ROLES: Record<PortalId, readonly string[]> = {
 export const portalsOf = (me: Me): PortalId[] =>
   PORTAL_IDS.filter((id) => ROLES[id].some((role) => me.roles.includes(role)));
 
-/** The portal that opens at a page. Before sign-in, any other page shows the architects'. */
+/** The portal that opens at a page. Before sign-in, any other page shows the reviewers'. */
 export const portalAt = (page: string): PortalId =>
   PORTAL_IDS.find((id) => PORTALS[id].page === page) ?? "architect";
 

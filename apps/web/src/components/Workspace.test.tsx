@@ -30,13 +30,13 @@ const SEES: Record<Role, Sees> = {
     opens: ["requester", "requests"],
   },
   reviewer: {
-    portal: "Architect portal",
+    portal: "Reviewer portal",
     menu: ["Home", "Reviews", "Decisions"],
     first: "home",
     opens: ["home", "designs", "decisions"],
   },
   named_architect: {
-    portal: "Architect portal",
+    portal: "Reviewer portal",
     menu: ["Home", "Reviews", "Decisions", "Go-live"],
     first: "home",
     opens: ["home", "designs", "go-live", "decisions"],
@@ -232,7 +232,7 @@ describe("someone with every role", () => {
     ]);
     expect(portals[0]).toHaveAttribute("aria-current", "true");
     go("home");
-    expect(screen.getByRole("button", { name: "Architect portal" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Reviewer portal" })).toBeVisible();
     expect(menu()).toEqual(SEES.named_architect.menu);
     go("standards");
     expect(menu()).toEqual(SEES.named_architect.menu);
@@ -246,7 +246,7 @@ describe("someone with every role", () => {
     const user = userEvent.setup();
     at("home");
     openApp(casey());
-    const button = screen.getByRole("button", { name: "Architect portal" });
+    const button = screen.getByRole("button", { name: "Reviewer portal" });
     await user.click(button);
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("list", { name: "Portals" })).toBeNull();

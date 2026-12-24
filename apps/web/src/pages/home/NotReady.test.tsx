@@ -15,9 +15,9 @@ describe("before the standards are published", () => {
   it.each([
     ["requester", SAM, "Requester portal"],
     ["requests/D-0001", SAM, "Requester portal"],
-    ["home", ALEX, "Architect portal"],
-    ["decisions", ALEX, "Architect portal"],
-    ["library", ALEX, "Architect portal"],
+    ["home", ALEX, "Reviewer portal"],
+    ["decisions", ALEX, "Reviewer portal"],
+    ["library", ALEX, "Reviewer portal"],
   ])("opens nothing at #/%s, and says who it waits for", async (page, me, portal) => {
     at(page);
     openApp(me);

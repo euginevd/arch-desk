@@ -326,7 +326,7 @@ async function thePlan(page: Page) {
 }
 async function portalMenu(page: Page) {
   await page.goto(`${WEB}/app/#/home`);
-  await page.getByRole("button", { name: "Architect portal" }).click();
+  await page.getByRole("button", { name: "Reviewer portal" }).click();
   await page.getByRole("list", { name: "Portals" }).waitFor();
   await axe(page, "the portal menu (laptop)");
 }

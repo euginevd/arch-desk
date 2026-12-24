@@ -49,7 +49,7 @@ beforeEach(() => {
 describe("each portal's own door", () => {
   it.each([
     ["requester", "Requester portal", "From design to decision.", "Sam", "Solution architect"],
-    ["home", "Architect portal", "Reviewed by AI, signed by you.", "Alex", "Lead architect"],
+    ["home", "Reviewer portal", "Reviewed by AI, signed by you.", "Alex", "Lead architect"],
     ["overview", "Admin portal", "Every AI agent, in view.", "Jordan", "Platform admin"],
   ])("%s", async (page, portal, title, name, job) => {
     at(page);

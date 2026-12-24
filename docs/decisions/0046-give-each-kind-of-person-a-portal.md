@@ -1,6 +1,6 @@
 # 0046. Give each kind of person a portal
 
-**Status:** agreed, 23 December 2026
+**Status:** agreed, 23 December 2026. The Architect portal has been called the Reviewer portal since 24 December 2026
 
 ## Decision
 

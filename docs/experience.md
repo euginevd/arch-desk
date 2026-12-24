@@ -10,12 +10,12 @@ The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the 
 
 | First plan | Now |
 | --- | --- |
-| One menu for everyone, with items hidden by role | Three portals in the one app: Requester, Architect and Admin. Each has a short menu of its own |
+| One menu for everyone, with items hidden by role | Three portals in the one app: Requester, Reviewer and Admin. Each has a short menu of its own |
 | Home changed with the person's role | Each portal has its own first page |
 | One seeded user, Casey, with every role | One seeded person for each role: Sam, Alex, Grace, Jordan and Omar |
-| Decisions and Standards on the architect's menu | Decisions is on it. Standards is Rules now, in the Admin portal, and an architect reads the rules in the Architecture library |
+| Decisions and Standards on the architect's menu | Decisions is on the Reviewer portal's. Standards is Rules now, in the Admin portal, and a reviewer reads the rules in the Architecture library |
 | Rules connection and Audit log in Settings | Connections, under Platform, and Audit log, under Governance, in the Admin portal |
-| Go-live testing on the menu | Go-live, in the Architect portal, while Assurance Team is switched on |
+| Go-live testing on the menu | Go-live, in the Reviewer portal, while Assurance Team is switched on |
 | No page for what the agents wrote to a project team | Messages, inside each design. Home says what's waiting |
 | A form to send in a design | Upload one, or draft one with Desk, and see only what's missing |
 
@@ -32,7 +32,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | Portal | Its address | Who signs in |
 | --- | --- | --- |
 | Requester portal | `#/requester` | Sam Rivera, solution architect |
-| Architect portal | `#/home` | Alex Reid, lead architect |
+| Reviewer portal | `#/home` | Alex Reid, lead architect |
 | Admin portal | `#/overview` | Grace Lim, chief architect. Jordan Lee, platform admin. Omar Haddad, AI and security engineer |
 
 - **Roles decide:** a portal only sets what the menu shows. The server checks every request against the person's roles ([Security 2](security.md#2-access)).
@@ -42,17 +42,17 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | Portal | Its menu | Who it's for |
 | --- | --- | --- |
 | Requester | Home, Designs | A requester |
-| Architect | Home, Reviews, Decisions, Go-live, Portfolio | A reviewer. A reviewing architect sees Home, Reviews and Decisions |
+| Reviewer | Home, Reviews, Decisions, Go-live, Portfolio | A reviewer. A reviewing architect sees Home, Reviews and Decisions |
 | Admin | Overview, Governance, Platform, AI operations | An architect sees Governance, an admin Overview and Platform, and an operator Overview and AI operations. A rules owner sees Connections and Rules, and risk and audit sees At a glance, the Decision log and the Audit log |
 
 - **More than one role:** someone whose roles open two or three portals changes between them under the name at the top left.
 - **Another portal's address:** opens the person's own first page. A design's address opens it in whichever portal they have.
-- **Off the menu:** Decisions for risk and audit. Links, search and the assistant open them. An architect and a requester have no Rules page: a link to a rule opens it in the Architecture library.
-- **Search:** finds a page or a design, and words inside a design, from every page of the Architect and Admin portals. A requester has a filter on Designs instead. Anyone can ask the assistant a question across the designs they may see, such as which ones hold data overseas.
+- **Off the menu:** Decisions for risk and audit. Links, search and the assistant open them. A reviewer and a requester have no Rules page: a link to a rule opens it in the Architecture library.
+- **Search:** finds a page or a design, and words inside a design, from every page of the Reviewer and Admin portals. A requester has a filter on Designs instead. Anyone can ask the assistant a question across the designs they may see, such as which ones hold data overseas.
 - **Admin's sections** each have a second bar with their pages ([2.5](#25-admin-sections)).
 - **The menu under a person's name** is the same in every portal: who they are, their job and company, then Architecture library and All portals, then Manage passkeys and Sign out. The arrow keys move through it and Escape closes it. **All portals** only goes to the project page. Opening another portal there still needs a sign-in as someone who works in it.
 - **Architecture library** is in the menu under a person's name, and at the bottom of a standard's page. It lists every published principle, standard, pattern and template, in that order, each group folded, with a search. Nobody changes anything there.
-- **Portfolio** is on the architect's menu only while Portfolio Team is switched on ([2.11](#211-portfolio)).
+- **Portfolio** is on the reviewer's menu only while Portfolio Team is switched on ([2.11](#211-portfolio)).
 - **Reviews and Decisions** are on the menu only while Architecture Team is switched on. Links to a design or a past decision still open it. Home is shared by the three teams and shows only what belongs to the ones that are on.
 - **Go-live** shows only while Assurance Team is switched on. A project team has no menu item for it: its design's page opens its part, and Home says when it's waiting on the team ([5](#5-go-live)).
 
@@ -84,7 +84,7 @@ An architect opens on At a glance, a rules owner on Rules, and risk and audit op
 An architect has it on the menu. A chief architect, and risk and audit, see only what's signed.
 
 - **Conditions:** what each design was signed on the promise of, the nearest date first. Each has an accountable owner, a named person, beside the role the record gives. The project team adds the evidence on the design's own page. A reviewer reads it, then confirms the condition is met or asks for more, so nobody closes one on their own word. All of it is kept beside the signed record, which stays as it was. They're followed up here because no ticket system is connected.
-- **Register:** every decision, for the Architect and the Admin portals alike. The outcome (approved, approved with conditions, changes requested or rejected) and the record's status (awaiting signature, signed, superseded, or closed) are two columns. Filters cover both, and the design, business domain, signatory and agent version.
+- **Register:** every decision, for the Reviewer and the Admin portals alike. The outcome (approved, approved with conditions, changes requested or rejected) and the record's status (awaiting signature, signed, superseded, or closed) are two columns. Filters cover both, and the design, business domain, signatory and agent version.
 - **Trail:** one record shows the design, the rules version, the findings, who drafted it and who signed. An old record and the one that superseded it link to each other.
 - **Exceptions:** the ones that expire within a month come next, each with its standard, who approved it and who owns the risk. The risk owner is a named person, and never the one who approved it. The reviewer asks for the fix, closes it with what shows the gap is gone, or renews it by 30 days, which makes a new record and needs a risk owner.
 - **Export:** the signed decisions as a comma-separated values (CSV) file, for risk and audit. Each has its outcome, reasons and signatory, its conditions with their owners and evidence, its exceptions with their approvers and risk owners, and the fingerprints of the record and its evidence pack. Drafts are left out, and each export is in the audit log. The evidence itself, for a whole period, is the auditor pack ([2.5](#25-admin-sections)).
@@ -121,7 +121,7 @@ Each section belongs to one role: Platform to the admin, AI operations to the op
 - **At a glance:** Governance opens on one line that says whether anything needs attention, then the overdue conditions, the exceptions that have expired or will within a month, and the rules with the most open findings. Each item opens its record, and a long list opens up here, because the Decision log doesn't repeat it. Risk and audit lands here too, without the rules, because it can't open a standard. When nothing is signed yet, the page says what comes first.
 - **Auditor pack:** one zip for a quarter, or any dates, with every decision signed in it: the list as a CSV, each evidence pack exactly as it was at signing, and a fingerprint for every file. It covers superseded decisions too, and the days are Sydney days. Drafts and go-live decisions aren't in it. Each download is in the audit log.
 - **Audit log:** an entry opens the decision, exception or design it's about, or the page it changed, when the person may open it. Nobody is told about a record they can't see.
-- **Decision log:** the same register as the Architect portal's Decisions, as an "Oversight view": what was signed and by whom, with the export. What's overdue or expiring is only on At a glance. An architect reads and exports signed records, and each export goes in the audit log. Only a reviewer decides, and the server refuses anyone else.
+- **Decision log:** the same register as the Reviewer portal's Decisions, as an "Oversight view": what was signed and by whom, with the export. What's overdue or expiring is only on At a glance. An architect reads and exports signed records, and each export goes in the audit log. Only a reviewer decides, and the server refuses anyone else.
 - **Workspace:** the company's name and logo. They're at the top of every page, on the four templates and on each design someone downloads as Word or PDF, and the name is on each evidence pack. The sign-in page keeps arch-desk's own, because nobody has signed in yet. The switch that lets people copy the solution design prompt is here too. The templates themselves are in the Architecture library.
 - **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Evaluated". Only an evaluated one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.
 - **Agents:** who does what in a review, with the human architect's decision in its own box. Each agent shows what its evaluation measured, on what, when and for which version, then its permissions, its limits and what its last step in a review really used. Only an operator can read an agent's instructions.

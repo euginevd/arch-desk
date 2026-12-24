@@ -28,12 +28,12 @@ The last line is the one that starts it. It downloads the images, makes the keys
 | Portal | Open | Then press |
 | --- | --- | --- |
 | Requester, to send designs in | <http://localhost:5173/app/#/requester> | **Continue as Sam** |
-| Architect, to decide and sign | <http://localhost:5173/app/#/home> | **Continue as Alex** |
+| Reviewer, to decide and sign | <http://localhost:5173/app/#/home> | **Continue as Alex** |
 | Admin, to run arch-desk | <http://localhost:5173/app/#/overview> | **Continue as Jordan** to run the platform, **Grace** for governance or **Omar** for the AI |
 
 To change to someone else, open the menu under your name at the top right, choose **All portals**, then open another portal and sign in there.
 
-**Set it up first.** Nothing is reviewed until there are rules to review against, so the Requester and Architect portals stay closed until they're published. Sign in as Jordan, or press **Continue as Jordan to set it up** in either portal, and follow the three steps: your company's name and logo, your standards, then turn them on. With no standards of your own yet, download [reef-architecture](https://github.com/euginevd/reef-architecture) as a zip and use **File upload**.
+**Set it up first.** Nothing is reviewed until there are rules to review against, so the Requester and Reviewer portals stay closed until they're published. Sign in as Jordan, or press **Continue as Jordan to set it up** in either portal, and follow the three steps: your company's name and logo, your standards, then turn them on. With no standards of your own yet, download [reef-architecture](https://github.com/euginevd/reef-architecture) as a zip and use **File upload**.
 
 Everything after that comes from people using it. Sam uploads a design, the reviewers read it, Alex decides, and Grace sees the record.
 
