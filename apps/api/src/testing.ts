@@ -56,7 +56,24 @@ export async function testPg(): Promise<PGlite> {
     await db.close();
     return copy;
   })();
-  return new PGlite({ loadDataDir: await saved });
+  const pg = new PGlite({ loadDataDir: await saved });
+  if (process.env["VITEST"]) await closeAfterTest(pg);
+  return pg;
+}
+
+/**
+ * Close it when its test ends. Each one holds well over 100 MB, so a file that left them open ran
+ * a small machine out of memory. One opened outside a test is shared, so it stays open.
+ */
+async function closeAfterTest(pg: PGlite) {
+  const { onTestFinished } = await import("vitest");
+  try {
+    onTestFinished(async () => {
+      if (!pg.closed) await pg.close();
+    });
+  } catch {
+    // Not in a test, so it belongs to the whole file.
+  }
 }
 let saved: Promise<Blob> | undefined;
 
