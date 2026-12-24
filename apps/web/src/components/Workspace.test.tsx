@@ -291,6 +291,8 @@ describe("the menu under your name", () => {
     const who = screen.getByRole("button", { name: /Jordan Lee/ });
     expect(who).toHaveTextContent("Platform administrator");
     expect(who).not.toHaveTextContent("Financial Group");
+    // The company's name comes first, and a small label says which app it is.
+    expect(screen.getByText("arch-desk", { selector: ".topbar *" })).toBeVisible();
     const { user, box } = await openMenu();
     for (const words of ["Jordan Lee", "Platform administrator", "Financial Group"]) {
       expect(within(box).getByText(words)).toBeVisible();
