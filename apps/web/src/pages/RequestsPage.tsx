@@ -275,8 +275,8 @@ function All({ api, unread }: PageProps) {
         </>
       ) : (
         <EmptyState title="No designs yet" action={<span className="mine-start">{start}</span>}>
-          Upload a solution design, or draft one with Desk. Five AI reviewers read it, then a human
-          reviewer decides.
+          Upload a solution design, or draft one with the desk. Five AI reviewers read it, then a
+          human reviewer decides.
         </EmptyState>
       )}
       {sending && (

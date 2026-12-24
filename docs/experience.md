@@ -17,7 +17,7 @@ The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the 
 | Rules connection and Audit log in Settings | Connections, under Platform, and Audit log, under Governance, in the Admin portal |
 | Go-live testing on the menu | Go-live, in the Reviewer portal, while Assurance Team is switched on |
 | No page for what the agents wrote to a project team | Messages, inside each design. Home says what's waiting |
-| A form to send in a design | Upload one, or draft one with Desk, and see only what's missing |
+| A form to send in a design | Upload one, or draft one with the desk, and see only what's missing |
 
 The [mock-up](mock-up/index.html) shows the first plan. Use it for the review page and the wording, not for the menus ([4.1](#41-mock-up)).
 

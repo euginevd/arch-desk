@@ -50,9 +50,9 @@ export function Pictures({ draft, pictures, onUsed, drafts, onDraft }: PicturesP
           <h2>{all.length === 1 ? "Your picture" : "Your pictures"}</h2>
           {asks && (
             <p className="pictures-says">
-              Desk can redraw a diagram so it can be edited, searched and compared. The AI looks at
-              the picture to do that, and we can't check a picture for passwords or people's details
-              first, so look before you ask.
+              The desk can redraw a diagram so it can be edited, searched and compared. The AI looks
+              at the picture to do that, and we can't check a picture for passwords or people's
+              details first, so look before you ask.
             </p>
           )}
           <ul>
@@ -200,7 +200,7 @@ function Picture({
             </a>
           </figure>
           <figure>
-            <figcaption>Desk's drawing</figcaption>
+            <figcaption>The desk's drawing</figcaption>
             {chart ? (
               <Flowchart chart={chart} />
             ) : (
@@ -210,7 +210,7 @@ function Picture({
         </div>
         {drawn.unsure.length > 0 && (
           <Notice tone="warn">
-            <b>Desk wasn't sure about:</b>
+            <b>The desk wasn't sure about:</b>
             <ul className="picture-unsure">
               {drawn.unsure.map((each) => (
                 <li key={each}>{each}</li>

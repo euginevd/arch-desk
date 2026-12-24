@@ -47,8 +47,8 @@ export const FINDING_FIXER = "finding-fixer";
 export const DESIGN_CHECKER = "design-checker";
 export const CHECK_COULD_NOT = "The check didn't finish. Try again, or send it without one.";
 export const REWRITE_COULD_NOT =
-  "Desk couldn't write your document into the template. Try again, or send it as it is.";
-export const DRAFT_COULD_NOT = "Desk couldn't write that. Try again, or write it yourself.";
+  "The desk couldn't write your document into the template. Try again, or send it as it is.";
+export const DRAFT_COULD_NOT = "The desk couldn't write that. Try again, or write it yourself.";
 
 let agents: Team | null = null;
 const own = (name: string): Agent =>

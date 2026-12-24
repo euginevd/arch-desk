@@ -35,6 +35,8 @@ import { DesignRefused, sha256, type Submission } from "./designs.ts";
 import {
   type Choice,
   CHOICES,
+  EXAMPLES,
+  HINTS,
   drawnFrom,
   QUESTIONS,
   suggested,
@@ -146,7 +148,13 @@ export interface DraftSection {
   /** Who else on the draft had the last word on it, or null when it was this person. */
   changedBy: string | null;
   /** Until it's accepted: what to ask, choices to tap, and what the documents say already. */
-  help: { question: string; choices: readonly Choice[]; suggested: Suggestion | null } | null;
+  help: {
+    question: string;
+    hint: string | null;
+    example: string | null;
+    choices: readonly Choice[];
+    suggested: Suggestion | null;
+  } | null;
 }
 
 export interface DraftView {
@@ -229,7 +237,7 @@ export interface DraftView {
 const GLIMPSE = 600;
 /** These need a look: nobody decided to leave them out. */
 const LOOK = ["unplaced", "shortened", "hidden"];
-const NO_MODEL = "Desk can't write for you right now, so fill these in yourself.";
+const NO_MODEL = "The desk can't write for you right now, so fill these in yourself.";
 const PICTURE = "The diagram is a picture in the attached file.";
 
 const asFile = (draft: Pick<DraftRow, "body">): DesignFile => ({
@@ -567,6 +575,8 @@ export function drafts(
       Object.fromEntries(Object.entries(draft.sections).filter(([each]) => each !== section));
     const helpWith = (section: SectionId): DraftSection["help"] => ({
       question: QUESTIONS[section],
+      hint: HINTS[section] ?? null,
+      example: EXAMPLES[section] ?? null,
       choices: CHOICES[section] ?? [],
       suggested:
         section === "diagram"
@@ -731,7 +741,7 @@ export function drafts(
     );
     if (rows[0]?.waiting) throw new DesignRefused("not-ready", "Desk is still writing.");
     if ((rows[0]?.all ?? 0) >= MAX_TURNS) {
-      throw new DesignRefused("too-many", "That's as much as Desk can write for one design.");
+      throw new DesignRefused("too-many", "That's as much as the desk can write for one design.");
     }
   }
 
@@ -1532,7 +1542,7 @@ export function drafts(
       if (draft.returned && draft.returned.latest !== next - 1) {
         throw new DesignRefused(
           "changed",
-          `Version ${String(next - 1)} went in while you were on this. Upload your copy again and Desk will line the two up.`,
+          `Version ${String(next - 1)} went in while you were on this. Upload your copy again and the desk will line the two up.`,
         );
       }
       const items = await resolve.list(who, draft);

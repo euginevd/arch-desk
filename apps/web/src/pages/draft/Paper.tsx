@@ -155,7 +155,7 @@ function Section({
     ? "Not known yet"
     : state === "done" && was && by === "desk"
       ? was.reworded
-        ? "Reworded by Desk"
+        ? "Reworded by the desk"
         : id === "diagram"
           ? "As you drew it"
           : "Your words"

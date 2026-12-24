@@ -34,6 +34,10 @@ const DraftSectionSchema = z.object({
   help: z
     .object({
       question: z.string(),
+      /** A line under the question, such as who may know. */
+      hint: z.string().nullish(),
+      /** What the empty box says, when a few words of help are better than none. */
+      example: z.string().nullish(),
       choices: z.array(
         z.object({
           ask: z.string(),

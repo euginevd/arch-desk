@@ -58,7 +58,7 @@ export function Talk(props: TalkProps) {
   const check = sections.filter((each) => each.state === "to-check");
   const gaps = gapsOf(draft).length;
   return (
-    <section className="draft-talk" aria-label="Draft it with Desk">
+    <section className="draft-talk" aria-label="Draft it with the desk">
       <div className="draft-said" aria-live="polite">
         {!start && (
           <Bubble>
@@ -112,7 +112,7 @@ export function Talk(props: TalkProps) {
             <h2>Start with what you've got</h2>
             <p>
               {draft.writingHelp
-                ? "Desk fills in every section it can, then asks about what's missing, one question at a time."
+                ? "The desk fills in every section it can, then asks about what's missing, one question at a time."
                 : "Your words go in the summary. Then it's one short question at a time, with answers to tap."}
             </p>
             <Notes
@@ -172,7 +172,7 @@ export function Talk(props: TalkProps) {
       {draft.writingHelp && !start && !first && (
         <>
           {adding || !gaps ? (
-            <Notes shut={shut} onSay={say} says="Tell Desk what to add, or paste more notes" />
+            <Notes shut={shut} onSay={say} says="Tell the desk what to add, or paste more notes" />
           ) : (
             <LinkButton
               className="draft-more-notes"
@@ -188,7 +188,7 @@ export function Talk(props: TalkProps) {
       )}
       <p className="draft-foot">
         {draft.writingHelp
-          ? "Desk only writes what you tell it. You check every section."
+          ? "The desk only writes what you tell it. You check every section."
           : asking.says && !/model/i.test(asking.says)
             ? asking.says
             : "AI writing isn't connected here. What you type is what goes in."}
@@ -356,7 +356,7 @@ function Opening({ draft }: { draft: Draft }) {
           {found.length > 0
             ? "I found something to sort out first, on the right. Nothing goes to the AI until you do."
             : gaps
-              ? `${count(gaps, "section")} had nothing in your document. I'll ask about ${gaps === 1 ? "it" : "them one at a time"}.`
+              ? `${count(gaps, "section")} still ${gaps === 1 ? "needs" : "need"} an answer. I'll ask about ${gaps === 1 ? "it" : "them one at a time"}.`
               : "It has every section."}
         </p>
       </>

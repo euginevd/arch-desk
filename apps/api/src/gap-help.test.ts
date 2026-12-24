@@ -1,6 +1,7 @@
+import { TEMPLATES } from "@arch-desk/checks";
 import { flowchart } from "@arch-desk/diagrams";
 import { describe, expect, it } from "vitest";
-import { CHOICES, drawnFrom, suggested } from "./gap-help.ts";
+import { CHOICES, drawnFrom, HINTS, suggested } from "./gap-help.ts";
 
 const DESIGN = `# Alert triage
 
@@ -42,6 +43,16 @@ describe("suggesting an answer with no model", () => {
     const said = (text: string) => suggested("cost", `# Claims\n\n## Summary\n\n${text}\n`, []);
     expect(said("The approval limit for each claim is A$1,000.")).toBeNull();
     expect(said("It takes about $90,000 a year to run.")).not.toBeNull();
+  });
+});
+
+describe("asking what it costs", () => {
+  it("asks who's paying in the template's own words, and says a guess is fine", () => {
+    const labels = CHOICES.cost?.map((each) => each.label) ?? [];
+    expect(labels).toEqual(["To build", "To run, each year", "Who's paying"]);
+    const template = TEMPLATES.map((each) => JSON.stringify(each)).join("");
+    for (const label of labels) expect(template).toContain(label);
+    expect(HINTS.cost).toMatch(/rough guess is fine/);
   });
 });
 

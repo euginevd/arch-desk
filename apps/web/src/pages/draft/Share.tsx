@@ -31,8 +31,8 @@ export function Share({
       {people.length ? (
         <>
           <p>
-            They can read and change all of it, and see the chat with Desk. Only you can submit it,
-            delete it or see its private check.
+            They can read and change all of it, and see the chat with the desk. Only you can submit
+            it, delete it or see its private check.
           </p>
           <ul className="share" aria-label={`People in ${team}`}>
             {people.map(({ id, name, on }) => (

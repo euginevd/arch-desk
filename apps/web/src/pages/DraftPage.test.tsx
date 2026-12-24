@@ -45,7 +45,7 @@ it("starts with their notes, and keeps them if they didn't go", async () => {
       }),
     );
   const user = open(aDraft({ writingHelp: true }), { ask });
-  const talk = within(await screen.findByRole("region", { name: "Draft it with Desk" }));
+  const talk = within(await screen.findByRole("region", { name: "Draft it with the desk" }));
   const box = talk.getByRole("textbox", { name: "Your notes" });
   await user.type(box, "It sorts alerts{Enter}");
   await waitFor(() => {
@@ -118,7 +118,7 @@ it("saves choices and a note as they go, and goes on when they say", async () =>
   expect(write).toHaveBeenLastCalledWith("a", "hosting", { text: typed });
 });
 
-it("has Claude write a note up, and saves it only once they say it's right", async () => {
+it("has the desk write a note up, and saves it only once they say it's right", async () => {
   const draft = aDraft({ files: ["SD.md"], writingHelp: true, sections: [hosting()] });
   const from = [{ quote: "sydney, our cloud", where: "Your note" }];
   const help = vi
@@ -140,6 +140,24 @@ it("has Claude write a note up, and saves it only once they say it's right", asy
   expect(write).toHaveBeenCalledExactlyOnceWith("a", "hosting", {
     ...{ text: "It runs in Sydney.", by: "desk", from: "sydney, our cloud" },
   });
+});
+
+it("doesn't write up choices alone, and shows what it wrote without Markdown", async () => {
+  const draft = aDraft({ files: ["SD.md"], writingHelp: true, sections: [hosting()] });
+  const text = "- **Where it runs:** Our cloud\n\nIt runs in Sydney.";
+  const from = [{ quote: "in sydney", where: "Your note" }];
+  const help = vi.fn<DraftsApi["help"]>(() => Promise.resolve({ text, from, ask: [] }));
+  const write = answers(draft);
+  const user = open(draft, { write, help });
+  await user.click(await screen.findByRole("button", { name: "Our cloud" }));
+  expect(screen.queryByRole("button", { name: "Write it up" })).toBeNull();
+  await user.type(screen.getByRole("textbox", { name: /Hosting/ }), "in sydney");
+  await user.click(screen.getByRole("button", { name: "Write it up" }));
+  const box = await screen.findByRole("textbox", { name: "Hosting" });
+  expect(box).toHaveValue("- Where it runs: Our cloud\n\nIt runs in Sydney.");
+  expect(screen.queryByText("Your note")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Looks right" }));
+  expect(write).toHaveBeenLastCalledWith("a", "hosting", expect.objectContaining({ text }));
 });
 
 it("never offers to write it up with no AI connected", async () => {
@@ -255,7 +273,7 @@ it("resolves a finding: Desk suggests, they change it, and it goes in", async ()
   const list = within(await screen.findByRole("region", { name: "To resolve" }));
   // The most serious is open already, with who to check with.
   expect(list.getByText("Head of data, who owns this standard")).toBeVisible();
-  await user.type(list.getByLabelText("Anything Desk should know"), "Sydney");
+  await user.type(list.getByLabelText("Anything the desk should know"), "Sydney");
   await user.click(list.getByRole("button", { name: "Resolve it" }));
   expect(fix).toHaveBeenCalledWith("a", "F-01", "Sydney");
   const box = await list.findByRole("textbox", { name: "What your design will say" });
@@ -562,6 +580,14 @@ it("keeps what they're typing when a teammate changes the same section", async (
     text: "Sorts alerts. Fast.",
     was: "Sorts and closes alerts.",
   });
+});
+
+it("says who may know, under a question that has a hint", async () => {
+  const hint = "A rough guess is fine. Your project manager may know.";
+  const { help, ...rest } = hosting();
+  const cost = { ...rest, help: help && { ...help, hint } };
+  open(aDraft({ files: ["SD triage.md"], sections: [cost] }));
+  expect(await screen.findByText(hint)).toBeVisible();
 });
 
 it("goes on when they skip straight after answering, and still saves the answer", async () => {

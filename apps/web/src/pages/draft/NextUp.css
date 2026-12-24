@@ -44,6 +44,12 @@
   font: 600 var(--text-label) var(--font-body);
 }
 
+.next-up .next-hint {
+  margin-top: -8px;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
 /* What there already is to say, and where it's from. */
 .next-offer {
   display: grid;

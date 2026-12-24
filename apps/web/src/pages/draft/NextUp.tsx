@@ -45,6 +45,21 @@ const quoted = (from: readonly { quote: string; where: string }[]) =>
     .join("\n")
     .slice(0, 4000);
 
+/** What people read and change has no Markdown bold in it. A drawing's code is left alone. */
+const plainly = (text: string) => (text.includes("```") ? text : text.replaceAll("**", ""));
+
+/** Puts the bold back on the labels that had it, so the design keeps the template's look. */
+function relabelled(text: string, was: string) {
+  const labels = [...was.matchAll(/^- \*\*(.+?)\*\*/gm)].map((each) => each[1] ?? "");
+  return text
+    .split("\n")
+    .map((line) => {
+      const label = labels.find((each) => line.startsWith(`- ${each}`));
+      return label ? `- **${label}**${line.slice(label.length + 2)}` : line;
+    })
+    .join("\n");
+}
+
 /** An answer from before, with the choices they tapped picked again and the rest as their words. */
 function pickedIn(text: string, choices: NonNullable<DraftSection["help"]>["choices"]) {
   const picks: Record<string, readonly string[]> = {};
@@ -73,7 +88,12 @@ export function NextUp(props: NextUpProps) {
   const [note, setNote] = useState(before.note);
   const [picks, setPicks] = useState<Record<string, readonly string[]>>(before.picks);
   /** What the desk wrote, until they say it's right. */
-  const [wrote, setWrote] = useState<{ help: Help; text: string; note: string } | null>(null);
+  const [wrote, setWrote] = useState<{
+    help: Help;
+    text: string;
+    was: string;
+    note: string;
+  } | null>(null);
   const [asking, setAsking] = useState<readonly string[]>([]);
   const [writing, setWriting] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
@@ -87,6 +107,10 @@ export function NextUp(props: NextUpProps) {
   const plain = words.replaceAll("- **", "").replaceAll(":**", ":");
   const saved = useSaved(id, section.text, words, onType, !offering && !wrote && !writing);
   const shut = busy || writing;
+  /** Choices on their own already read well, so only words they typed are worth writing up. */
+  const writes = draft.writingHelp && note.trim() !== "";
+  /** Their own note is a click away, so only words from the documents are shown as the source. */
+  const sources = wrote?.help.from.filter(({ where }) => where !== "Your note") ?? [];
 
   const put = async (what: Parameters<Say>[1]) => {
     await onWrite(id, { ...what, was: await saved.settled() });
@@ -97,7 +121,9 @@ export function NextUp(props: NextUpProps) {
     try {
       const got = await onHelp(id, plain || undefined);
       setAsking(got.ask);
-      if (got.text !== null) setWrote({ help: got, text: got.text, note: plain });
+      if (got.text !== null) {
+        setWrote({ help: got, text: plainly(got.text), was: got.text, note: plain });
+      }
     } catch (caught) {
       setTrouble(problem(caught));
     } finally {
@@ -221,13 +247,15 @@ export function NextUp(props: NextUpProps) {
                 setWrote({ ...wrote, text: event.target.value });
               }}
             />
-            <ul>
-              {wrote.help.from.map(({ quote, where }) => (
-                <li key={quote}>
-                  “{quote}” <small>{where}</small>
-                </li>
-              ))}
-            </ul>
+            {sources.length > 0 && (
+              <ul>
+                {sources.map(({ quote, where }) => (
+                  <li key={quote}>
+                    “{quote}” <small>{where}</small>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
           <Asks all={asking} />
           <div className="draft-choices">
@@ -236,7 +264,7 @@ export function NextUp(props: NextUpProps) {
               disabled={shut || !wrote.text.trim()}
               onClick={() =>
                 void put({
-                  ...{ text: wrote.text.trim(), by: "desk" },
+                  ...{ text: relabelled(wrote.text.trim(), wrote.was), by: "desk" },
                   from: wrote.note.slice(0, 4000) || quoted(wrote.help.from) || heading,
                 })
               }
@@ -255,10 +283,12 @@ export function NextUp(props: NextUpProps) {
         </>
       ) : (
         <>
+          {help?.hint && <p className="next-hint">{help.hint}</p>}
           {diagram && <Picture {...props} busy={shut} />}
           {choices.map(({ ask, many, options }) => (
             <fieldset key={ask} className="next-pick">
-              <legend>
+              {/* The heading asks it already, when there's only the one thing to ask. */}
+              <legend className={ask === help?.question ? "visually-hidden" : undefined}>
                 {ask}
                 {many && <small>Pick any that fit</small>}
               </legend>
@@ -286,11 +316,12 @@ export function NextUp(props: NextUpProps) {
             rows={choices.length ? 2 : 4}
             maxLength={60_000}
             placeholder={
-              choices.length
+              help?.example ??
+              (choices.length
                 ? "Anything to add? A few words is fine."
                 : diagram
                   ? "Or say what the parts are and what talks to what."
-                  : "A few words is fine."
+                  : "A few words is fine.")
             }
             value={note}
             readOnly={writing}
@@ -311,7 +342,7 @@ export function NextUp(props: NextUpProps) {
             </p>
           ) : (
             <div className="draft-choices">
-              {draft.writingHelp && words && (
+              {writes && (
                 <Button small disabled={shut} onClick={() => void writeUp()}>
                   <PenLine size={15} strokeWidth={1.75} aria-hidden="true" />
                   Write it up
@@ -319,11 +350,11 @@ export function NextUp(props: NextUpProps) {
               )}
               <Button
                 small
-                variant={draft.writingHelp && words ? "secondary" : "primary"}
+                variant={writes ? "secondary" : "primary"}
                 disabled={shut || !words || saved.moved}
                 onClick={() => void put({ text: words })}
               >
-                {draft.writingHelp && words ? "Use my words" : "Next"}
+                {writes ? "Use my words" : "Next"}
               </Button>
               {draft.writingHelp && !words && (
                 <Button small variant="secondary" disabled={shut} onClick={() => void writeUp()}>

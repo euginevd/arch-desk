@@ -192,7 +192,8 @@ export function draftPictures(db: Db, store: ReturnType<typeof drafts>) {
     /** The person has checked the drawing, and it goes in the design's Diagram section as text. */
     async use(who: Worker, draft: string, id: string, code: string): Promise<void> {
       const { status } = await one(who, draft, id);
-      if (status !== "drawn") throw new DesignRefused("not-ready", "Desk hasn't drawn that one.");
+      if (status !== "drawn")
+        throw new DesignRefused("not-ready", "The desk hasn't drawn that one.");
       if (!flowchart(code) || code.includes("```")) {
         throw new DesignRefused(
           "wrong",

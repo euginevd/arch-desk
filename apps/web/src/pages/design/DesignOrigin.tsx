@@ -10,7 +10,7 @@ export function DesignOrigin({ page }: { page: ReviewedDesign }) {
     <p className="design-origin">
       {document?.confirmed && (
         <span>
-          {document.rewritten && "Desk wrote it into the solution design template"}
+          {document.rewritten && "The desk wrote it into the solution design template"}
           {document.rewritten && document.template && ` v${document.template}`}
           {document.rewritten && ". "}
           {submittedBy.name} confirmed it's correct.
