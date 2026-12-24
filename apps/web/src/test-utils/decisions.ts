@@ -3,6 +3,7 @@ import type {
   CheckedReview,
   ConditionRow,
   DecisionRow,
+  DesignProgress,
   DecisionsApi,
   Exception,
   RecordStatus,
@@ -146,6 +147,16 @@ export const aCheckedReview = (over: Partial<CheckedReview> = {}): CheckedReview
 });
 
 /** The decisions calls, each with an answer. A test puts its own in place of any of them. */
+/** One in review since yesterday, with nothing wrong. */
+export const aProgress = (over: Partial<DesignProgress> = {}): DesignProgress => ({
+  ...{ id: "D-0009", name: "Claims portal", team: "Claims", version: 1 },
+  status: { key: "decision", says: "Awaiting decision" },
+  who: "Waiting for Alex Reid to decide.",
+  ...{ since: "2026-12-23T01:00:00Z", days: 1, stuck: null },
+  ...{ answerIn: 4, dueOn: "2026-12-30", sentBack: null },
+  ...over,
+});
+
 export const fakeDecisions = (over: Partial<DecisionsApi> = {}) => ({
   list: vi.fn<DecisionsApi["list"]>(() =>
     Promise.resolve([
@@ -161,6 +172,7 @@ export const fakeDecisions = (over: Partial<DecisionsApi> = {}) => ({
       aRow("DR-0001", "Policy search", "superseded"),
     ]),
   ),
+  progress: vi.fn<DecisionsApi["progress"]>(() => Promise.resolve([])),
   filters: vi.fn<DecisionsApi["filters"]>(() =>
     Promise.resolve({
       counts: { all: 4, draft: 1, "sent-back": 1, signed: 1, superseded: 1, rejected: 0 },

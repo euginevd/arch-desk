@@ -55,17 +55,14 @@
 
 .gov-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
 }
 
-/* Two across, then three. */
-.gov-grid > * {
-  grid-column: span 2;
-}
-
-.gov-grid > :nth-child(-n + 2) {
-  grid-column: span 3;
+@media (max-width: 1200px) {
+  .gov-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .gov-soon {
@@ -74,12 +71,14 @@
   font: 500 var(--text-label) var(--font-body);
 }
 
-.gov-words {
+.rows .gov-words {
+  display: -webkit-box;
   overflow: hidden;
-  max-width: 52ch;
+  max-width: 60ch;
   color: var(--ink-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .gov-list .rows li {
@@ -142,10 +141,6 @@
   .gov-grid,
   .gov-pack {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .gov-grid > :nth-child(n) {
-    grid-column: auto;
   }
 
   .gov-get {

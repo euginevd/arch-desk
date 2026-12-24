@@ -27,6 +27,7 @@ import { z } from "zod";
 import { waitingFor } from "./budget.ts";
 import { designSearch, type SearchAnswer } from "./design-search.ts";
 import { designView } from "./design-view.ts";
+import { progressOf } from "./design-progress.ts";
 import { DESIGN_REVIEW, DesignRefused, designs, type Submission, sha256 } from "./designs.ts";
 import { diagramIn, drawnIn } from "./drawn.ts";
 import { inTodaysWords } from "./old-words.ts";
@@ -286,6 +287,12 @@ export function designRoutes(on: On, deps: WorkDeps) {
     const worker = c.get("worker");
     return c.json(await store.list(worker.orgId, teamsSeen(worker)));
   });
+
+  // For oversight. It leaves out the document, the findings and the draft, which stay with the team
+  // and its reviewers.
+  on("GET", "/designs/progress", "designs.progress", async (c) =>
+    c.json(await progressOf(store, c.get("worker").orgId)),
+  );
 
   // Words inside the designs this person can open. It's a POST so they stay out of addresses, which
   // proxies and browsers keep.

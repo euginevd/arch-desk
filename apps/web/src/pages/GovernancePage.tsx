@@ -11,7 +11,14 @@ import {
 } from "@arch-desk/ui";
 import { Copy } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import type { ConditionRow, DecisionRow, Exception, RuleRow, Standards } from "../api";
+import type {
+  ConditionRow,
+  DecisionRow,
+  DesignProgress,
+  Exception,
+  RuleRow,
+  Standards,
+} from "../api";
 import { greeting } from "../greeting";
 import type { PageProps } from "../menu";
 import { href } from "../route";
@@ -24,7 +31,7 @@ import { type Figure, figuresOf, summaryOf, teamsOf, unowned } from "./governanc
 import "./governance/governance.css";
 
 /** How many each list shows before it's opened up. */
-const SHOWN = 5;
+const SHOWN = 3;
 /** And of what's coming up. */
 const COMING = 3;
 
@@ -148,16 +155,49 @@ const silentItem = ({ id, name, owner, coverage }: RuleRow): Item => ({
   end: `Looked for in ${count(coverage.unclear, "review")}`,
 });
 
-const decisionItem = ({ record, team }: DecisionRow): Item => ({
+const decisionItem = ({ record }: DecisionRow): Item => ({
   key: record.id,
   to: href("decisions", record.id),
   title: record.designName,
-  about: [record.id, team, record.signature?.by.name, record.signature && day(record.signature.at)]
+  about: [record.id, record.signature?.by.name, record.signature && day(record.signature.at)]
     .filter(Boolean)
     .join(" · "),
   ...(record.signature && { words: record.signature.reasons }),
   end: <ResultBadge result={record.result} old={record.status === "superseded"} />,
 });
+
+/** Nobody has moved it for days, its review stopped, or its decision is late. */
+const isStuck = ({ stuck, answerIn }: DesignProgress) =>
+  stuck !== null || (answerIn !== null && answerIn < 0);
+const wentBack = ({ status, stuck }: DesignProgress) =>
+  status.key === "changes" || stuck?.kind === "intake";
+
+/** It has no link, because an architect can't open a design before it's decided. */
+const designItem = (design: DesignProgress): Item => {
+  const { id, name, team, days, who, status, stuck, answerIn, sentBack } = design;
+  return {
+    key: id,
+    title: name,
+    about: `${id} · ${team} · ${days ? `${count(days, "day")} here` : "since today"}`,
+    words: sentBack
+      ? `${sentBack.by}: ${sentBack.reasons}`
+      : stuck && stuck.kind !== "slow"
+        ? stuck.reason
+        : who,
+    end:
+      stuck?.kind === "stopped" ? (
+        <Badge tone="bad">Review stopped</Badge>
+      ) : wentBack(design) ? (
+        <Badge tone="warn">Sent back</Badge>
+      ) : answerIn !== null && answerIn < 0 ? (
+        <Badge tone="bad">Decision late</Badge>
+      ) : stuck ? (
+        <Badge tone="warn">Slow</Badge>
+      ) : (
+        status.says
+      ),
+  };
+};
 
 /** A version of the rules that isn't in use yet: published by an architect, once it has no problems. */
 const versionItem = (waiting: NonNullable<Standards["waiting"]>): Item => {
@@ -184,10 +224,16 @@ const versionItem = (waiting: NonNullable<Standards["waiting"]>): Item => {
 };
 
 /** The answer first: whether anything is late, in one line. */
-function verdict(late: number, expired: number, ending: number): { tone: Tone; says: string } {
+function verdict(
+  late: number,
+  expired: number,
+  ending: number,
+  stuck: number,
+): { tone: Tone; says: string } {
   const past = [
     late && `${count(late, "condition")} ${late === 1 ? "is" : "are"} overdue`,
     expired && `${count(expired, "exception")} ${expired === 1 ? "has" : "have"} expired`,
+    stuck && `${count(stuck, "design")} ${stuck === 1 ? "is" : "are"} stuck`,
   ].filter(Boolean);
   const soon = ending
     ? `${count(ending, "exception")} ${ending === 1 ? "expires" : "expire"} within a month`
@@ -202,8 +248,9 @@ const TONE_WORDS: Partial<Record<Tone, string>> = {
   good: "In control",
 };
 
-/** For risk and audit, who can't open a rule. */
+/** For risk and audit, who can't open a rule or follow a design. */
 const noRules = () => Promise.resolve(null);
+const noDesigns = () => Promise.resolve([]);
 
 /** Governance opens here: what needs an architect, what was decided, and how the rules are doing. */
 export function GovernancePage({ api, me }: PageProps) {
@@ -211,6 +258,8 @@ export function GovernancePage({ api, me }: PageProps) {
   const conditions = useLoaded(api.decisions.conditions);
   const exceptions = useLoaded(api.decisions.exceptions);
   const signed = useLoaded(api.decisions.signed);
+  const follows = me.can.includes("designs.progress");
+  const designs = useLoaded(follows ? api.decisions.progress : noDesigns);
   const rules = useLoaded(readsRules ? api.rules.standards : noRules);
 
   const owed = conditions.data?.filter((each) => !each.done) ?? [];
@@ -227,8 +276,18 @@ export function GovernancePage({ api, me }: PageProps) {
   const next = later[0];
   const nothing = signed.data?.length === 0;
   const waiting = me.can.includes("rules.publish") ? rules.data?.waiting : null;
-  const { tone, says } = verdict(late.length, expired.length, ending.length - expired.length);
-  const loaded = conditions.data && exceptions.data && (rules.data !== null || !readsRules);
+  const stuck = designs.data?.filter(isStuck) ?? [];
+  const { tone, says } = verdict(
+    late.length,
+    expired.length,
+    ending.length - expired.length,
+    stuck.length,
+  );
+  // The longest wait leads in each part, as the server sent them.
+  const back = designs.data?.filter((each) => !isStuck(each) && wentBack(each)) ?? [];
+  const moving = designs.data?.filter((each) => !isStuck(each) && !wentBack(each)) ?? [];
+  const loaded =
+    conditions.data && exceptions.data && designs.data && (rules.data !== null || !readsRules);
   const still = [
     next && `${count(later.length, "more condition")} to meet, the next by ${day(next.dueOn)}.`,
     live.length > ending.length &&
@@ -269,7 +328,8 @@ export function GovernancePage({ api, me }: PageProps) {
         </div>
       ) : (
         conditions.data &&
-        exceptions.data && (
+        exceptions.data &&
+        designs.data && (
           <div className="gov-verdict" role="status">
             <Badge tone={tone}>{TONE_WORDS[tone]}</Badge>
             <p>{says}.</p>
@@ -299,6 +359,14 @@ export function GovernancePage({ api, me }: PageProps) {
           none="Nothing right now."
           later={still.length ? still.join(" ") : null}
         />
+        {follows && (
+          <List
+            title="Designs in progress"
+            items={designs.data && [...stuck, ...back, ...moving].map(designItem)}
+            error={designs.error}
+            none="Every design has its decision."
+          />
+        )}
         <List
           title="Recent decisions"
           items={signed.data && newest.slice(0, SHOWN).map(decisionItem)}

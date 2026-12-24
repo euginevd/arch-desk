@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type DecisionsApi, type Me, type RulesApi } from "../api";
-import { aCondition, anException, aRow, fakeDecisions } from "../test-utils/decisions";
+import { aCondition, anException, aProgress, aRow, fakeDecisions } from "../test-utils/decisions";
 import { at, holding, openApp, someone } from "../test-utils/open";
 import { aCoverage, aRule } from "../test-utils/rules-and-models";
 import { quarters } from "./governance/periods";
@@ -87,7 +87,7 @@ describe("Governance", () => {
       aCondition({ state: "late", daysLeft: -3, n: n + 1 }),
     );
     const user = open({ conditions: () => Promise.resolve(late), exceptions: none });
-    expect(await links("Needs you")).toHaveLength(5);
+    expect(await links("Needs you")).toHaveLength(3);
     await user.click(screen.getByRole("button", { name: "Show all 7" }));
     expect(await links("Needs you")).toHaveLength(7);
     expect(screen.queryByRole("button", { name: "Show all 7" })).toBeNull();
@@ -131,6 +131,46 @@ describe("Governance", () => {
 });
 
 describe("for a chief architect", () => {
+  it("shows designs that are stuck, then sent back, then moving", async () => {
+    open({
+      conditions: none,
+      exceptions: none,
+      progress: () =>
+        Promise.resolve([
+          aProgress({
+            ...{ id: "D-0011", name: "Fraud scoring", answerIn: null, dueOn: null },
+            status: { key: "changes", says: "Changes requested" },
+            sentBack: { by: "Alex Reid", at: "2026-12-23T01:00:00Z", reasons: "Name an owner." },
+          }),
+          aProgress(),
+          aProgress({
+            ...{ id: "D-0010", name: "Travel claims", days: 9, answerIn: -2 },
+            stuck: { kind: "slow", reason: "It's been here for 9 days." },
+          }),
+        ]),
+    });
+    const list = await screen.findByRole("list", { name: "Designs in progress" });
+    const [first, second, third] = within(list).getAllByRole("listitem");
+    expect(first).toHaveTextContent("Travel claims");
+    expect(first).toHaveTextContent("9 days here");
+    expect(first).toHaveTextContent("Decision late");
+    expect(second).toHaveTextContent("Alex Reid: Name an owner.");
+    expect(second).toHaveTextContent("Sent back");
+    expect(third).toHaveTextContent("Awaiting decision");
+    // They can't open one, so there's no link that would fail.
+    expect(within(list).queryByRole("link")).toBeNull();
+    expect(screen.getByText("1 design is stuck.")).toBeVisible();
+    expect(screen.getByText("Needs attention")).toBeVisible();
+  });
+
+  it("doesn't ask for them on behalf of risk and audit", async () => {
+    const progress = vi.fn<DecisionsApi["progress"]>(none);
+    open({ progress }, someone("risk_audit"));
+    expect(await screen.findByRole("list", { name: "Recent decisions" })).toBeVisible();
+    expect(screen.queryByText("Designs in progress")).toBeNull();
+    expect(progress).not.toHaveBeenCalled();
+  });
+
   const inUse = {
     ...{ number: 1, commit: "a".repeat(40), commitLink: null, publishedBy: null },
     publishedAt: null,
