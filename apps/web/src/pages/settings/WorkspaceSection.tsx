@@ -3,6 +3,7 @@ import { useState } from "react";
 import { LogoPicker } from "../../components/LogoPicker";
 import type { PageProps } from "../../menu";
 import { useChange } from "../../use-loaded";
+import { CopyPrompt } from "./CopyPrompt";
 import { KeepDesigns } from "./KeepDesigns";
 
 export function WorkspaceSection({ api, me, refresh }: PageProps) {
@@ -54,6 +55,7 @@ export function WorkspaceSection({ api, me, refresh }: PageProps) {
         </form>
       </Panel>
       <KeepDesigns api={api.settings} />
+      <CopyPrompt api={api.settings} />
     </>
   );
 }

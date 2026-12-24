@@ -27,19 +27,19 @@ const SEES: Record<Role, Sees> = {
     portal: "Requester portal",
     menu: ["Home", "Designs"],
     first: "requester",
-    opens: ["requester", "requests", "standards"],
+    opens: ["requester", "requests"],
   },
   reviewer: {
     portal: "Architect portal",
-    menu: ["Home", "Reviews", "Decisions", "Standards"],
+    menu: ["Home", "Reviews", "Decisions"],
     first: "home",
-    opens: ["home", "designs", "standards", "decisions"],
+    opens: ["home", "designs", "decisions"],
   },
   named_architect: {
     portal: "Architect portal",
-    menu: ["Home", "Reviews", "Decisions", "Go-live", "Standards"],
+    menu: ["Home", "Reviews", "Decisions", "Go-live"],
     first: "home",
-    opens: ["home", "designs", "go-live", "standards", "decisions"],
+    opens: ["home", "designs", "go-live", "decisions"],
   },
   rules_owner: {
     portal: "Admin portal",
@@ -58,7 +58,7 @@ const SEES: Record<Role, Sees> = {
     menu: ["Overview", "Platform", "AI operations", "Governance"],
     first: "overview",
     opens: [
-      ...["overview", "agents", "standards", "templates", "connections", "security"],
+      ...["overview", "agents", "standards", "connections", "security"],
       ...["governance", "audit", "decisions"],
     ],
   },
@@ -111,9 +111,7 @@ describe("who sees what", () => {
     expect(pages("AI operations")).toEqual([
       ...["Agents", "AI model", "Evaluations", "Security", "Versions", "Cost"],
     ]);
-    expect(pages("Governance")).toEqual([
-      ...["At a glance", "Standards", "Templates", "Decision log", "Audit log"],
-    ]);
+    expect(pages("Governance")).toEqual([...["At a glance", "Rules", "Decision log", "Audit log"]]);
   });
 
   it("adds up the roles of someone with more than one", () => {
@@ -126,7 +124,7 @@ describe("who sees what", () => {
   it("hides Go-live while Assurance Team is off", () => {
     at("go-live");
     openApp(someone("named_architect", { features: [] }));
-    expect(menu()).toEqual(["Home", "Standards"]);
+    expect(menu()).toEqual(["Home"]);
     expect(screen.getByRole("heading", { name: "There's no page here" })).toBeVisible();
   });
 

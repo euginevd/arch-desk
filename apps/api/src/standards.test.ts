@@ -1,4 +1,4 @@
-// The Standards page and a new version of the rules (#97), from a repo that was never connected
+// The Rules page and a new version of the rules (#97), from a repo that was never connected
 // to a review that uses it. Every rule here is made up.
 import * as good from "@arch-desk/schemas/samples";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";

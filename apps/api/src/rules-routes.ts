@@ -231,7 +231,7 @@ export function rulesRoutes(
   );
 }
 
-/** The Standards page: the rules in use, and how reviews have gone against each one. */
+/** The Rules page: the rules in use, and how reviews have gone against each one. */
 export function standardsRoutes(on: On, db: Db, deps: RulesDeps) {
   const store = deps.rules;
   const use = ruleUse(db);

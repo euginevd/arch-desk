@@ -83,6 +83,17 @@ describe("Governance", () => {
     ]);
   });
 
+  it("opens up a long list here, because no other page has it", async () => {
+    const late = Array.from({ length: 7 }, (_, n) =>
+      aCondition({ state: "late", daysLeft: -3, n: n + 1 }),
+    );
+    const user = open({ conditions: () => Promise.resolve(late) });
+    expect(await links("Overdue conditions")).toHaveLength(5);
+    await user.click(screen.getByRole("button", { name: "Show all 7" }));
+    expect(await links("Overdue conditions")).toHaveLength(7);
+    expect(screen.queryByRole("button", { name: "Show all 7" })).toBeNull();
+  });
+
   it("says it's in control when nothing is late or about to end", async () => {
     open({ conditions: none, exceptions: none }, JORDAN, [row("STD-950", 0)]);
     expect(await screen.findByText("In control")).toBeVisible();

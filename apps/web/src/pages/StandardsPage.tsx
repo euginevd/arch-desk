@@ -73,14 +73,13 @@ function InUse({ api, me, path, onVersions }: PageProps & { onVersions: () => vo
         <Waiting
           waiting={data.waiting}
           inUse={data.inUse?.number ?? null}
-          me={me}
           onCheck={setChecking}
           onProblems={onVersions}
         />
       )}
       {data &&
         (data.inUse ? (
-          <RuleList key={data.inUse.number} rules={data.rules} />
+          <RuleList key={data.inUse.number} rules={data.rules} open={rule} />
         ) : (
           <NoRules
             repo={data.repo}
@@ -124,7 +123,7 @@ function InUse({ api, me, path, onVersions }: PageProps & { onVersions: () => vo
   );
 }
 
-/** The rules in use, and any new version to check. #/standards/<rule> opens one. */
+/** Rules: the principles, standards and patterns in use, and any new version to check. #/standards/<rule> opens one. */
 export function StandardsPage(props: PageProps) {
   const [versions, setVersions] = useState(false);
   const openVersions = () => {
@@ -133,20 +132,17 @@ export function StandardsPage(props: PageProps) {
   return (
     <>
       <PageHeader
-        title="Standards"
+        title="Rules"
         line="What every design is checked against, and how designs measure up. A signed decision keeps the version it was reviewed with."
         actions={
-          // Only an administrator and a rules owner deal with the source.
-          props.me.can.includes("rules.versions") && (
-            <>
-              <Button variant="secondary" onClick={openVersions}>
-                Versions
-              </Button>
-              <ButtonLink variant="secondary" href={href("connections")}>
-                Standards source
-              </ButtonLink>
-            </>
-          )
+          <>
+            <Button variant="secondary" onClick={openVersions}>
+              Versions
+            </Button>
+            <ButtonLink variant="secondary" href={href("connections")}>
+              Standards source
+            </ButtonLink>
+          </>
         }
       />
       <InUse {...props} onVersions={openVersions} />

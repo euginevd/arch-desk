@@ -9,7 +9,7 @@ import {
   Panel,
 } from "@arch-desk/ui";
 import { useCallback, useState } from "react";
-import type { Api, Me, Rule, RulesApi, RulesSetUp, Version } from "../api";
+import type { Api, Me, RulesApi, RulesSetUp, Version } from "../api";
 import { peekGitHub } from "../github-return";
 import { LogoPicker } from "../components/LogoPicker";
 import { Step, Steps } from "../components/Steps";
@@ -19,7 +19,7 @@ import { useChange, useLoaded } from "../use-loaded";
 import { connectAndLoad } from "./rules/connect";
 import { RuleWords } from "./rules/RuleWords";
 import { Sources } from "./rules/Sources";
-import { count, TYPE } from "./rules/words";
+import { count, TYPE, TYPES } from "./rules/words";
 import "./rules/connection.css";
 import "./SetUpPage.css";
 
@@ -324,8 +324,6 @@ function Found({ api, version, reload, onAgain, onOn }: FoundProps) {
   );
 }
 
-const KINDS: readonly Rule["type"][] = ["standard", "principle", "pattern"];
-
 /** What was found, a line for each kind. Each opens to show what's in it. */
 function Rules({ api, version }: { api: RulesApi; version: number }) {
   const load = useCallback(() => api.changes(version), [api, version]);
@@ -335,7 +333,7 @@ function Rules({ api, version }: { api: RulesApi; version: number }) {
   if (!data.added.length) return <p>There are no standards there yet.</p>;
   return (
     <ul className="found" aria-label="What we found">
-      {KINDS.flatMap((type) => {
+      {TYPES.flatMap((type) => {
         const rules = data.added.filter((rule) => rule.type === type);
         if (!rules.length) return [];
         const { one, many } = TYPE[type];

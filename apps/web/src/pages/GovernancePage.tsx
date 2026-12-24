@@ -2,12 +2,13 @@ import {
   Badge,
   ButtonLink,
   ErrorNotice,
+  LinkButton,
   Loading,
   PageHeader,
   Panel,
   type Tone,
 } from "@arch-desk/ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { ConditionRow, Exception, RuleRow } from "../api";
 import type { PageProps } from "../menu";
 import { href } from "../route";
@@ -18,7 +19,7 @@ import { count, DaysLeft, daysLeft } from "./decisions/words";
 import { AuditorPack } from "./governance/AuditorPack";
 import "./governance/governance.css";
 
-/** How many each list shows. The page it links to has them all. */
+/** How many each list shows before it's opened up. */
 const SHOWN = 5;
 
 interface Item {
@@ -34,7 +35,8 @@ interface ListProps {
   /** Null while it loads. */
   items: readonly Item[] | null;
   error: string | null;
-  all: { to: string; says: string };
+  /** The page that has them all, when there is one. The rest open up here. */
+  all?: { to: string; says: string };
   /** What it says when there's nothing in it. */
   none: string;
   /** What's next, once these are dealt with. */
@@ -42,15 +44,19 @@ interface ListProps {
 }
 
 function List({ title, items, error, all, none, later }: ListProps) {
+  const [every, setEvery] = useState(false);
+  const more = !all && !every && items && items.length > SHOWN;
   return (
     <Panel
       title={title}
       className="gov-list"
       note={items && items.length > 0 ? items.length : undefined}
       actions={
-        <a className="small" href={all.to}>
-          {all.says}
-        </a>
+        all && (
+          <a className="small" href={all.to}>
+            {all.says}
+          </a>
+        )
       }
     >
       {error && <ErrorNotice>{error}</ErrorNotice>}
@@ -58,19 +64,30 @@ function List({ title, items, error, all, none, later }: ListProps) {
       {items &&
         (items.length ? (
           <ul className="rows" aria-label={title}>
-            {items.slice(0, SHOWN).map(({ key, to, title: what, about, end }) => (
-              <li key={key}>
-                <span>
-                  <a href={to}>{what}</a>
-                  <small>{about}</small>
-                </span>
-                <span className="row-end">{end}</span>
-              </li>
-            ))}
+            {items
+              .slice(0, every ? undefined : SHOWN)
+              .map(({ key, to, title: what, about, end }) => (
+                <li key={key}>
+                  <span>
+                    <a href={to}>{what}</a>
+                    <small>{about}</small>
+                  </span>
+                  <span className="row-end">{end}</span>
+                </li>
+              ))}
           </ul>
         ) : (
           <p className="muted">{none}</p>
         ))}
+      {more && (
+        <LinkButton
+          onClick={() => {
+            setEvery(true);
+          }}
+        >
+          Show all {items.length}
+        </LinkButton>
+      )}
       {later && <p className="muted small">{later}</p>}
     </Panel>
   );
@@ -142,7 +159,7 @@ export function GovernancePage({ api, me }: PageProps) {
     <>
       <PageHeader
         title="Governance"
-        line="What signed decisions still ask for, which standards designs miss, and the evidence for an auditor."
+        line="What needs action, which rules designs miss, and the evidence for an auditor."
       />
       {nothing ? (
         <div className="gov-verdict">
@@ -168,7 +185,6 @@ export function GovernancePage({ api, me }: PageProps) {
           title="Overdue conditions"
           items={conditions.data && late.map(conditionItem)}
           error={conditions.error}
-          all={{ to: href("decisions", "conditions"), says: "See all conditions" }}
           none="None are overdue."
           later={
             next
@@ -180,7 +196,6 @@ export function GovernancePage({ api, me }: PageProps) {
           title="Expiring exceptions"
           items={exceptions.data && ending.map(exceptionItem)}
           error={exceptions.error}
-          all={{ to: href("decisions"), says: "See all exceptions" }}
           none="None expire within a month."
           later={
             live.length > ending.length
@@ -206,10 +221,10 @@ function Broken({ api }: Pick<PageProps, "api">) {
       title="Most-broken rules"
       items={broken?.map(ruleItem) ?? null}
       error={error}
-      all={{ to: href("standards"), says: "See all standards" }}
+      all={{ to: href("standards"), says: "See all rules" }}
       none={
         data && !data.inUse
-          ? "No standards are published yet."
+          ? "No rules are published yet."
           : "No design has an open finding against a rule."
       }
     />

@@ -19,7 +19,7 @@ const LATER = [
   { title: "Notifications", names: ["Slack", "Teams", "Email"] },
 ];
 
-/** What arch-desk is hooked up to. The standards' versions are in Standards. */
+/** What arch-desk is hooked up to. The standards' versions are in Rules. */
 export function RulesConnection({ api, me }: PageProps) {
   const { data, error, reload } = useLoaded(api.rules.setUp);
   const [changing, setChanging] = useState(() => peekGitHub() !== null);
@@ -116,7 +116,7 @@ export function RulesConnection({ api, me }: PageProps) {
                 : `Reviews keep using version ${String(inUse)} until then.`}
             </small>
           </span>
-          <ButtonLink href={href("standards")}>Open Standards</ButtonLink>
+          <ButtonLink href={href("standards")}>Open Rules</ButtonLink>
         </section>
       )}
       <Panel title="Sources">

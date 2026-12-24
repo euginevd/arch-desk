@@ -1,6 +1,6 @@
 import { Badge, Button } from "@arch-desk/ui";
 import { GitBranch } from "lucide-react";
-import type { Me, Standards } from "../../api";
+import type { Standards } from "../../api";
 import { when } from "../../when";
 import { changed, count, short, syncState } from "./words";
 
@@ -77,17 +77,15 @@ interface WaitingProps {
   waiting: NonNullable<Standards["waiting"]>;
   /** The version reviews use until this one is published. */
   inUse: number | null;
-  me: Me;
   onCheck: (version: number) => void;
   onProblems: () => void;
 }
 
 /** A newer version that reviews don't use yet. */
-export function Waiting({ waiting, inUse, me, onCheck, onProblems }: WaitingProps) {
+export function Waiting({ waiting, inUse, onCheck, onProblems }: WaitingProps) {
   const { number, status, problems, added, changed: edited, removed } = waiting;
   const name = `Version ${String(number)}`;
   const until = inUse === null ? "" : ` Reviews use ${String(inUse)} until then.`;
-  const sees = me.can.includes("rules.versions");
   if (status === "broken") {
     return (
       <section className="rules-new broken" aria-label={`${name} has problems`}>
@@ -97,31 +95,26 @@ export function Waiting({ waiting, inUse, me, onCheck, onProblems }: WaitingProp
           </b>
           <small>It can&apos;t be used until the files are fixed and loaded again.{until}</small>
         </span>
-        {sees && <Button onClick={onProblems}>See the problems</Button>}
+        <Button onClick={onProblems}>See the problems</Button>
       </section>
     );
   }
-  const publishes = me.can.includes("rules.publish");
   return (
     <section className="rules-new" aria-label={`${name} is waiting`}>
       <span>
-        <b>
-          {name} {publishes ? "is ready to check" : "is waiting for a rules owner"}
-        </b>
+        <b>{name} is ready to check</b>
         <small>
           {changed({ added: added ?? 0, changed: edited ?? 0, removed: removed ?? 0 })}. It&apos;s
           used once it&apos;s published.{until}
         </small>
       </span>
-      {sees && (
-        <Button
-          onClick={() => {
-            onCheck(number);
-          }}
-        >
-          See what changed
-        </Button>
-      )}
+      <Button
+        onClick={() => {
+          onCheck(number);
+        }}
+      >
+        See what changed
+      </Button>
     </section>
   );
 }

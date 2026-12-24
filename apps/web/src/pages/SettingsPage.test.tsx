@@ -14,9 +14,10 @@ const LINK = { token: "t".repeat(43), expiresAt: "2026-12-24T01:00:00.000Z" };
 let people: People;
 let teams: Team[];
 
+const copyPrompt = () => Promise.resolve({ copyPrompt: true });
 const open = (path: string, settings: Partial<SettingsApi>, me = JORDAN) => {
   at(`settings/${path}`);
-  return { user: userEvent.setup(), ...openApp(me, { settings }) };
+  return { user: userEvent.setup(), ...openApp(me, { settings: { copyPrompt, ...settings } }) };
 };
 
 beforeEach(() => {
@@ -111,6 +112,18 @@ describe("Workspace", () => {
     const { user } = open("workspace", { removeLogo }, { ...JORDAN, logo: "/logo" });
     await user.click(screen.getByRole("button", { name: "Remove" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("It didn't work.");
+  });
+
+  it("has the switch for copying the prompt", async () => {
+    const letCopyPrompt = vi.fn((on: boolean) => Promise.resolve({ copyPrompt: on }));
+    const { user } = open("workspace", { letCopyPrompt });
+    const flip = await screen.findByRole("switch", { name: /copy the solution design prompt/ });
+    expect(flip).toBeChecked();
+    await user.click(flip);
+    expect(letCopyPrompt).toHaveBeenCalledWith(false);
+    await waitFor(() => {
+      expect(flip).not.toBeChecked();
+    });
   });
 });
 

@@ -78,10 +78,10 @@ describe("an administrator", () => {
     expect(card).toHaveTextContent("Read only, through your GitHub App");
     await user.click(within(card).getByRole("button", { name: "Sync now" }));
     expect(await screen.findByText("Loaded version 1.")).toBeVisible();
-    // It's checked and published in Standards, not here.
+    // It's checked and published in Rules, not here.
     const fresh = screen.getByRole("region", { name: "A new version" });
     expect(fresh).toHaveTextContent("Version 1 is ready to checkNo review can start until");
-    expect(within(fresh).getByRole("link", { name: "Open Standards" })).toHaveAttribute(
+    expect(within(fresh).getByRole("link", { name: "Open Rules" })).toHaveAttribute(
       "href",
       "#/standards",
     );

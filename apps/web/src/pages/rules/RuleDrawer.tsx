@@ -136,7 +136,7 @@ function Details({ rule }: { rule: OneRule }) {
         signed keep the version they were reviewed with.
       </p>
       <p className="small">
-        <a href={href("library")}>See all standards</a>
+        <a href={href("library")}>Open the Architecture library</a>
       </p>
     </>
   );

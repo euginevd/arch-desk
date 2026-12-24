@@ -12,7 +12,7 @@ export function ConnectionsPage(props: PageProps) {
         line={
           <>
             What arch-desk is hooked up to. Each version it loads is in{" "}
-            <a href={href("standards")}>Standards</a>.
+            <a href={href("standards")}>Rules</a>.
           </>
         }
       />

@@ -75,7 +75,7 @@ const names = () =>
 
 describe("Standards", () => {
   it("shows the source, its commit and sync, and how designs measure up to each rule", async () => {
-    open(load());
+    const { user } = open(load());
     const strip = await screen.findByRole("region", { name: "Standards source" });
     expect(within(strip).getByRole("link", { name: "example-org/rules" })).toHaveAttribute(
       "href",
@@ -96,16 +96,25 @@ describe("Standards", () => {
       "Findings",
     ]);
     // The most findings lead, then what's been reviewed most.
-    expect(names()).toEqual(["Windows are shut", "Approved lock", "Rule STD-950"]);
-    const [, most, once, never] = screen.getAllByRole("row");
+    // Principles, standards, patterns, always in that order. This version has no principles.
+    expect(screen.getAllByRole("tab").map((each) => each.textContent)).toEqual([
+      ...["Principles0", "Standards2", "Patterns1"],
+    ]);
+    expect(names()).toEqual(["Windows are shut", "Rule STD-950"]);
+    const [, most, never] = screen.getAllByRole("row");
     expect(most).toHaveTextContent(
       "Assessed in 3 of 4 reviews1 compliant, 2 non-compliant, 1 not assessed",
     );
     expect(most).toHaveTextContent(
       "2 non-conformance findings this month3 in all, in 2 designsRecurring",
     );
-    expect(once).toHaveTextContent("Assessed in 1 of 1 review1 unclear from the design0");
     expect(never).toHaveTextContent("Not reviewed yet0");
+    await user.click(screen.getByRole("tab", { name: /^Patterns/ }));
+    expect(screen.getAllByRole("row")[1]).toHaveTextContent(
+      "Assessed in 1 of 1 review1 unclear from the design0",
+    );
+    await user.click(screen.getByRole("tab", { name: /^Principles/ }));
+    expect(screen.getByText("This version has no principles.")).toBeVisible();
   });
 
   it("only says it's synced when the last sync worked", async () => {
@@ -118,9 +127,9 @@ describe("Standards", () => {
 
   it("finds a rule by its type, domain, owner, outcome or words", async () => {
     const { user } = open(load());
-    await user.click(await screen.findByRole("button", { name: "Patterns 1" }));
+    await user.click(await screen.findByRole("tab", { name: /^Patterns/ }));
     expect(names()).toEqual(["Approved lock"]);
-    await user.click(screen.getByRole("button", { name: "All rules 3" }));
+    await user.click(screen.getByRole("tab", { name: /^Standards/ }));
 
     const owner = screen.getByRole("combobox", { name: "Owner" });
     await user.selectOptions(owner, "Night staff");
@@ -135,13 +144,13 @@ describe("Standards", () => {
     await user.selectOptions(outcome, "");
 
     await user.selectOptions(screen.getByRole("combobox", { name: "Domain" }), "Everything else");
-    expect(names()).toHaveLength(3);
+    expect(names()).toHaveLength(2);
 
     const search = screen.getByRole("searchbox", { name: "Search the rules" });
     await user.type(search, "night STAFF");
     expect(names()).toEqual(["Windows are shut"]);
     await user.type(search, "zzz");
-    expect(screen.getByText("No rule matches that.")).toBeVisible();
+    expect(screen.getByText("No standard matches that.")).toBeVisible();
   });
 
   it("opens one rule in a side panel, in plain words", async () => {
@@ -297,15 +306,12 @@ describe("a new version", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("only tells an architect that it's waiting", async () => {
-    open(
-      load({ waiting: { ...waiting, added: 0, changed: 0, removed: 0 } }),
-      someone("named_architect"),
-    );
-    const strip = await screen.findByRole("region", { name: "Version 2 is waiting" });
-    expect(strip).toHaveTextContent("waiting for a rules ownerNo rule is different.");
-    expect(within(strip).queryByRole("button")).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Connection" })).toBeNull();
+  it("isn't an architect's to see: a link to a rule opens it in the library", async () => {
+    open(load({ waiting }), someone("named_architect"));
+    expect(await screen.findByRole("heading", { name: "Architecture library" })).toBeVisible();
+    expect(await screen.findByText("Windows are shut")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /^Version 2/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Versions" })).toBeNull();
   });
 
   it("points a rules owner to the problems when it has some", async () => {

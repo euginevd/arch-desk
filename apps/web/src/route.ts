@@ -25,6 +25,8 @@ export function parseRoute(hash: string): Route {
   if (page === "testing") return { page: "go-live", path: path[0] === "reviews" ? path : [] };
   const moved = page === "settings" ? MOVED[path[0] ?? ""] : undefined;
   if (page === "standards" && path[0] === "connection") return { page: "connections", path: [] };
+  // The templates are in the library, for everyone.
+  if (page === "templates") return { page: "library", path: [] };
   if (moved) return { page: moved[0], path: moved.slice(1) };
   return { page: page || "home", path };
 }

@@ -9,11 +9,13 @@ import { Conditions } from "./decisions/Conditions";
 import { DecisionDrawer } from "./decisions/DecisionDrawer";
 import { ExceptionDrawer } from "./decisions/ExceptionDrawer";
 import { Exceptions } from "./decisions/Exceptions";
-import { Obligations } from "./decisions/Obligations";
 import { Register } from "./decisions/Register";
 import "./DecisionsPage.css";
 
-/** What was decided, and what's still owed on it. #/decisions/<id> opens one record's trail over it. */
+/**
+ * What was decided, and for an architect what's still owed on it. Whoever oversees them has that on
+ * At a glance. #/decisions/<id> opens one record's trail over it.
+ */
 export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) {
   const can = (action: string) => me.can.includes(action);
   // An administrator, and risk and audit: they check on decisions, and have no say in one.
@@ -44,7 +46,7 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
         eyebrow={oversees && <Badge>Oversight view</Badge>}
         line={
           oversees
-            ? "Every signed decision, who signed it, and what it still asks for."
+            ? "Every signed decision, and who signed it."
             : "What was decided, by whom, and what still has to happen."
         }
         actions={
@@ -59,9 +61,8 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
           </ButtonLink>
         }
       />
-      {oversees && <Obligations conditions={conditions.data} exceptions={exceptions.data} />}
-      {conditions.error && <ErrorNotice>Conditions: {conditions.error}</ErrorNotice>}
-      {conditions.data && (
+      {!oversees && conditions.error && <ErrorNotice>Conditions: {conditions.error}</ErrorNotice>}
+      {!oversees && conditions.data && (
         <Conditions
           api={api}
           list={conditions.data}
@@ -73,7 +74,9 @@ export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) 
         />
       )}
       {exceptions.error && <ErrorNotice>Exceptions: {exceptions.error}</ErrorNotice>}
-      {exceptions.data && <Exceptions list={exceptions.data} opensRules={can("rules.read")} />}
+      {!oversees && exceptions.data && (
+        <Exceptions list={exceptions.data} opensRules={can("rules.read")} />
+      )}
 
       <Register api={api} filter={filter} onFilter={setFilter} me={me} version={version} />
 
