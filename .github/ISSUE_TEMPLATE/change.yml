@@ -1,0 +1,11 @@
+name: Change
+description: A step in the plan, or a change to the app, an agent or the docs.
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What should change, description: "And why." }
+    validations: { required: true }
+  - type: textarea
+    id: done
+    attributes: { label: Done when, description: "The test that shows it's finished." }
+    validations: { required: true }
