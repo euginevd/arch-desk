@@ -40,6 +40,10 @@ function open(start: Partial<RulesSetUp>, me = JORDAN, fakes: Partial<RulesApi> 
       state.connection = { ...connection, repo, branch };
       return Promise.resolve(state.connection);
     }),
+    disconnect: vi.fn(() => {
+      state.connection = null;
+      return Promise.resolve();
+    }),
     sync: vi.fn(() => {
       const version = aVersion(1, { status: "draft" });
       state.versions = [version];
@@ -209,6 +213,19 @@ describe("an administrator", () => {
     await user.click(screen.getByRole("button", { name: "Change where they come from" }));
     await user.click(screen.getByRole("button", { name: "Connect GitHub" }));
     expect(rules.connect).toHaveBeenCalledWith("example-org/rules", "trunk");
+  });
+
+  it("removes the connection, and says the GitHub app is still there", async () => {
+    const start = { versions: [aVersion(1)], inUse: 1, gitHubAccount: "example-org" };
+    const { user, rules } = open({ connection, ...start });
+    await user.click(await screen.findByRole("button", { name: "Remove connection" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText(/The version in use stays in use/)).toBeVisible();
+    expect(rules.disconnect).not.toHaveBeenCalled();
+    await user.click(dialog.getByRole("button", { name: "Remove connection" }));
+    expect(rules.disconnect).toHaveBeenCalledOnce();
+    await user.click(await screen.findByRole("button", { name: /^GitHub/ }));
+    expect(screen.getByText(/still set up, in example-org's account/)).toBeVisible();
   });
 
   it("changes the repo later, or changes their mind", async () => {

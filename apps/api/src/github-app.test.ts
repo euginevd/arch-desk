@@ -122,4 +122,27 @@ describe("Connect GitHub", () => {
     expect(answer).toMatchObject({ status: 409 });
     expect(answer.body["error"]).toMatch(/no account called nobody-here/);
   });
+
+  it("uses the same app again after the demo is reset, or the connection is removed", async () => {
+    ({ call } = workApp(db, null, gh.apiUrl, { ENDPOINT_KEY: "e".repeat(64), DEMO: "true" }));
+    await made((await create()).state);
+    Object.assign(repos[REPO] ?? {}, { installation: 88 });
+    const connect = () =>
+      call("p-jordan", "PUT", "/rules/connection", { repo: REPO, branch: "trunk" });
+    const setUp = async () => (await call("p-jordan", "GET", "/rules")).body;
+    expect((await connect()).status).toBe(200);
+
+    expect((await call("p-jordan", "DELETE", "/rules/connection")).status).toBe(204);
+    expect(await setUp()).toMatchObject({ connection: null, gitHubAccount: "example-org" });
+    expect((await call("p-jordan", "DELETE", "/rules/connection")).status).toBe(409);
+    expect(await next()).toMatchObject({ step: "choose", repos: [{ name: REPO }] });
+    expect((await connect()).status).toBe(200);
+
+    const reset = await call("p-jordan", "POST", "/settings/demo/reset", { confirm: "reset" });
+    expect(reset.status).toBe(204);
+    expect(await setUp()).toMatchObject({ connection: null, gitHubAccount: "example-org" });
+    expect(await next()).toMatchObject({ step: "choose", repos: [{ name: REPO }] });
+    expect((await connect()).status).toBe(200);
+    expect((await call("p-jordan", "POST", "/rules/sync")).status).toBe(201);
+  });
 });

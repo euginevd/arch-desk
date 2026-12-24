@@ -313,6 +313,28 @@ export function rules(db: Db) {
       });
     },
 
+    /**
+     * Stops reading the repo. Versions already loaded stay, and so does the one in use. The GitHub
+     * App stays too, so connecting again needs nothing new on GitHub.
+     */
+    async disconnect(orgId: string, byId: string): Promise<void> {
+      await db.transaction(async (tx) => {
+        const source = await lock(tx, orgId);
+        if (!source) throw new RulesRefused("not-connected", "Nothing is connected.");
+        await tx.query("DELETE FROM rules_connections WHERE org_id = $1", [orgId]);
+        await audit(tx, byId, orgId, "rules.disconnect", { repo: source.repo });
+      });
+    },
+
+    /** Whose GitHub account the organisation's app is in, or null before there is one. */
+    async gitHubAccount(orgId: string): Promise<string | null> {
+      const { rows } = await db.query<{ owner: string }>(
+        "SELECT owner FROM github_apps WHERE org_id = $1",
+        [orgId],
+      );
+      return rows[0]?.owner ?? null;
+    },
+
     /** Notes that the repo was checked and had nothing new. */
     async checked(orgId: string): Promise<void> {
       await db.query(SYNCED, [orgId]);

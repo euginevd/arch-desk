@@ -234,6 +234,7 @@ function Standards({ api, data, onLoaded }: StandardsProps) {
       <Sources
         api={api}
         now={connection}
+        account={data.gitHubAccount}
         onConnect={connect}
         onUpload={async (files) => {
           setTrouble(null);

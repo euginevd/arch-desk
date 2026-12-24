@@ -235,6 +235,7 @@ describe("the six roles", () => {
     "GET /security": ["administrator"],
     "GET /rules": ["rules_owner", "administrator"],
     "PUT /rules/connection": ["administrator"],
+    "DELETE /rules/connection": ["administrator"],
     "POST /rules/github": ["administrator"],
     "POST /rules/github/app": ["administrator"],
     "POST /rules/upload": ["administrator"],

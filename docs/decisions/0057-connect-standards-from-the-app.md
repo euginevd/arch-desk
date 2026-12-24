@@ -9,7 +9,7 @@ An administrator brings in the company's standards from inside arch-desk, in one
 - **GitHub.** arch-desk opens GitHub with an app already filled in, using GitHub's [app manifest](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest). The person creates it and picks the repo. It belongs to their account and can only read files. This is the only way to connect a repo, public or private. There's no sample to start with: one more source, read a different way, was confusing.
 - **File upload.** Files, folders and zips. Each upload is the whole set.
 
-Each organisation has its own app, and its key is kept in the database, sealed with `ENDPOINT_KEY`. The `GITHUB_APP_` settings are gone.
+Each organisation has its own app, and its key is kept in the database, sealed with `ENDPOINT_KEY`. Removing the connection keeps the app, and so does resetting a demo, so nobody makes a second one to connect again. The `GITHUB_APP_` settings are gone.
 
 ## Why
 

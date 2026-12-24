@@ -165,6 +165,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     d.access === "upload"
       ? "Switched the rules to uploaded files"
       : `Connected the rules to ${text(d.repo)}, branch ${text(d.branch)}`,
+  "rules.disconnect": (d) => `Removed the rules connection to ${text(d.repo)}`,
   "rules.github-app": (d) => `Made the GitHub App ${text(d.app)}, for ${text(d.owner)}`,
   "rules.load": (d) =>
     `Loaded rules version ${text(d.version)}, with ${count(d.rules, "rule")}${

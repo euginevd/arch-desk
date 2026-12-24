@@ -8,6 +8,8 @@ interface ConnectFormProps {
   api: Pick<RulesApi, "gitHub" | "gitHubMade">;
   /** The repo connected now, or null the first time. */
   now: Connection | null;
+  /** Whose GitHub account the app is in, or null before there is one. */
+  account: string | null;
   onConnect: (repo: string, branch: string) => Promise<void>;
   /** Null the first time: there's nothing to go back to. */
   onCancel: (() => void) | null;
@@ -19,7 +21,7 @@ type Choice = Extract<NextStep, { step: "choose" }>;
  * One button that goes to GitHub, where they make the connection and pick the repo. It carries on
  * by itself when they come back. They only choose here when GitHub gave more than one repo.
  */
-export function ConnectForm({ api, now, onConnect, onCancel }: ConnectFormProps) {
+export function ConnectForm({ api, now, account, onConnect, onCancel }: ConnectFormProps) {
   const [does, setDoes] = useState<"connecting" | "leaving" | null>(() =>
     // Just back from GitHub, so it carries on straight away.
     peekGitHub() ? "connecting" : null,
@@ -141,7 +143,11 @@ export function ConnectForm({ api, now, onConnect, onCancel }: ConnectFormProps)
         void begin();
       }}
     >
-      <p>Sign in to GitHub first, then pick the repo there. arch-desk can only read it.</p>
+      <p>
+        {account
+          ? `Your GitHub app is still set up, in ${account}'s account. There's nothing to create again.`
+          : "Sign in to GitHub first, then pick the repo there. arch-desk can only read it."}
+      </p>
       {company !== null && (
         <Field label="Company account on GitHub" hint="The first part of the repo's address.">
           <Input

@@ -564,6 +564,11 @@ describe("resetting the demo", () => {
     // One that's still queued goes too. Only running work holds it up.
     await db.query("UPDATE jobs SET status = 'done' WHERE status = 'running'");
 
+    // Someone who isn't there on the first day made the GitHub App.
+    const app = `INSERT INTO github_apps (org_id, app_id, slug, owner, sealed_key, made_by)
+      VALUES ('${ORG}', '7', 'an-app', 'example-org', 'sealed', 'p-mei')`;
+    await db.query(app);
+
     await new Promise((done) => setTimeout(done, 5));
     await resetDemo(DEMO, db, files, BY);
 
@@ -574,6 +579,16 @@ describe("resetting the demo", () => {
       expect([table, await count(table)]).toEqual([table, 0]);
     }
     expect(await count("people")).toBe(3);
+    const kept = await db.query("SELECT app_id, slug, owner, sealed_key, made_by FROM github_apps");
+    expect(kept.rows).toEqual([
+      {
+        app_id: "7",
+        slug: "an-app",
+        owner: "example-org",
+        sealed_key: "sealed",
+        made_by: "p-jordan",
+      },
+    ]);
     expect(await count("data_keys")).toBe(1);
     expect(await count("daily_jobs")).toBe(1);
     await expect(files.get(ORG, sha256)).rejects.toThrow();

@@ -31,6 +31,7 @@ export function RulesConnection({ api, me }: PageProps) {
     <Sources
       api={api.rules}
       now={connection}
+      account={data.gitHubAccount}
       onConnect={async (repo, branch) => {
         const made = await connectAndLoad(api.rules, repo, branch);
         await reload();
@@ -81,6 +82,16 @@ export function RulesConnection({ api, me }: PageProps) {
             const name = `version ${String(version.number)}`;
             setDone(isNew ? `Loaded ${name}.` : `Checked the repo. Nothing is new since ${name}.`);
           }}
+          onRemove={
+            can("rules.connect")
+              ? async () => {
+                  await api.rules.disconnect();
+                  setChanging(false);
+                  await reload();
+                  setDone(`Removed the connection to ${connection.repo}.`);
+                }
+              : null
+          }
           onChange={
             can("rules.connect") && !changing
               ? () => {

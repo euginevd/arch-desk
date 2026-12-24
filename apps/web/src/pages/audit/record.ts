@@ -11,6 +11,7 @@ const PAGES: readonly (readonly [
   says: string,
 ])[] = [
   ["rules.connect", "rules.versions", ["connections"], "Connections"],
+  ["rules.disconnect", "rules.versions", ["connections"], "Connections"],
   ["rules.", "rules.versions", ["standards"], "Standards"],
   ["person.", "people.manage", ["settings", "people"], "People and roles"],
   ["team.", "people.manage", ["settings", "people"], "People and roles"],

@@ -4,7 +4,8 @@ import type { FileStore } from "./files.ts";
 import { DEMO_ORG, startEmpty } from "./seed.ts";
 
 // Takes a demo back to its first day: three people, and nothing connected, published, submitted or
-// signed. Signed records and the audit log can't be changed anywhere else, so this is the one place
+// signed. Its GitHub App stays, so connecting the standards again needs nothing new on GitHub.
+// Signed records and the audit log can't be changed anywhere else, so this is the one place
 // that lifts that, and its route is only there in a DEMO (work-routes.ts). A real install has none.
 
 /** About this server, not about the work on it. Signed-out sessions stay signed out. */
@@ -43,6 +44,10 @@ export async function resetDemo(
     if (busy.rows.length) {
       throw new ResetRefused("The agents are working. Try again when they've finished.");
     }
+    // It names who made it, so it's emptied with the people and put back after. The key stays sealed.
+    const { rows: apps } = await tx.query<{ app: unknown }>(
+      "SELECT to_jsonb(a) AS app FROM github_apps a",
+    );
     const each = (what: string) =>
       tx.exec(tables.map((table) => `ALTER TABLE ${table} ${what} TRIGGER USER;`).join("\n"));
     await each("DISABLE");
@@ -54,6 +59,19 @@ export async function resetDemo(
     );
     for (const { name } of counters.rows) await tx.exec(`ALTER SEQUENCE ${name} RESTART`);
     await startEmpty(tx, config.DEMO_COMPANY);
+    for (const { app } of apps) {
+      // Whoever made it may not be one of the three it starts with. Then it's the administrator's.
+      await tx.query(
+        `INSERT INTO github_apps (org_id, app_id, slug, owner, sealed_key, made_by, made_at)
+         SELECT a.org_id, a.app_id, a.slug, a.owner, a.sealed_key,
+                COALESCE((SELECT id FROM people WHERE id = a.made_by),
+                  (SELECT person_id FROM person_roles
+                    WHERE org_id = a.org_id AND role = 'administrator' LIMIT 1)),
+                a.made_at
+           FROM jsonb_populate_record(NULL::github_apps, $1::jsonb) a`,
+        [JSON.stringify(app)],
+      );
+    }
     await tx.query(
       `INSERT INTO audit_log (actor_id, org_id, action, detail)
        VALUES ((SELECT id FROM people WHERE id = $1), $2, 'demo.reset', $3::jsonb)`,

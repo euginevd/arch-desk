@@ -18,13 +18,15 @@ interface SourcesProps {
   api: RulesApi;
   /** What's connected now, or null the first time. */
   now: Connection | null;
+  /** Whose GitHub account the app is in, once there is one. */
+  account?: string | null | undefined;
   onConnect: (repo: string, branch: string) => Promise<void>;
   onUpload: (files: readonly Upload[]) => Promise<void>;
   onCancel?: (() => void) | null;
 }
 
 /** Picks where the standards come from, then connects or uploads them. */
-export function Sources({ api, now, onConnect, onUpload, onCancel = null }: SourcesProps) {
+export function Sources({ api, now, account, onConnect, onUpload, onCancel = null }: SourcesProps) {
   const [source, setSource] = useState<Source | null>(() =>
     peekGitHub() ? "github" : now && (now.access === "upload" ? "files" : "github"),
   );
@@ -50,6 +52,7 @@ export function Sources({ api, now, onConnect, onUpload, onCancel = null }: Sour
       {source === "github" && (
         <div className="source-form">
           <ConnectForm
+            account={account ?? null}
             api={api}
             now={now?.access === "upload" ? null : now}
             onConnect={onConnect}

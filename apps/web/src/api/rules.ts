@@ -53,6 +53,8 @@ export const RulesSetUpSchema = z.object({
   /** Newest first. */
   versions: z.array(VersionSchema),
   inUse: z.number().nullable(),
+  /** Whose GitHub account the app is in, once there is one. Connecting again reuses it. */
+  gitHubAccount: z.string().nullish(),
 });
 /** Only GitHub's own pages. This is where the browser goes next. */
 const gitHubPage = z.string().startsWith("https://github.com/");
@@ -209,6 +211,10 @@ export function createRules(call: Call) {
       ConnectionSchema.parse(
         await call("/rules/connection", { method: "PUT", json: { repo, branch } }),
       ),
+    /** Stops reading the repo. What was loaded stays, and so does the GitHub App. */
+    disconnect: async () => {
+      await call("/rules/connection", { method: "DELETE" });
+    },
     /** Loads the newest commit. `isNew` is false when it was loaded already. */
     sync: async () => LoadedSchema.parse(await call("/rules/sync", { method: "POST" })),
     /** What's left to do on GitHub. `account` is a company's, when it isn't their own. */

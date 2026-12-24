@@ -78,6 +78,7 @@ export function rulesRoutes(
         connection: await store.connection(org(c)),
         versions: await store.versions(org(c)),
         inUse: (await store.inUse(org(c)))?.version.version ?? null,
+        gitHubAccount: await store.gitHubAccount(org(c)),
       }),
     ),
   );
@@ -93,6 +94,16 @@ export function rulesRoutes(
       }
       await connectRules(deps, { orgId: org(c), ...body.data, byId: actor(c) });
       return c.json(await store.connection(org(c)));
+    }),
+  );
+
+  on(
+    "DELETE",
+    "/rules/connection",
+    "rules.connect",
+    answer(async (c) => {
+      await store.disconnect(org(c), actor(c));
+      return c.body(null, 204);
     }),
   );
 

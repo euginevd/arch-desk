@@ -37,7 +37,7 @@ To change to someone else, open the menu under your name at the top right, choos
 
 Everything after that comes from people using it. Sam uploads a design, the reviewers read it, Alex decides, and Jordan sees the record.
 
-**Start again** when you want a clean slate: as Jordan, open Platform, Demo, and choose **Reset the demo**. Everything in it goes, the audit log and the rules connection included, and setup starts again. Only a demo has this page.
+**Start again** when you want a clean slate: as Jordan, open Platform, Demo, and choose **Reset the demo**. Everything in it goes, the audit log and the rules connection included, and setup starts again. Only your GitHub app stays, so you connect the repo again without setting it up. Only a demo has this page.
 
 There's nothing else to fill in. The keys are made on your computer the first time, and kept in a Docker volume that only these containers read.
 
@@ -113,7 +113,7 @@ An administrator does this in the app: in step 2 of setup, or later under **Plat
 4. GitHub then asks where to install it. Pick **Only select repositories**, choose the one repo and press **Install**.
 5. You come back to arch-desk, which connects that repo's main branch and loads it. If you gave it more than one repo, it asks which one. **Sync now** reads it again after that.
 
-To use another branch or repo later, choose **Change where they come from** and **Connect GitHub** again.
+To use another branch or repo later, choose **Change where they come from** and **Connect GitHub** again. **Remove connection** stops arch-desk reading the repo. The version in use stays in use, and connecting again uses the same app.
 
 You do steps 3 and 4 once. GitHub sends the app's key straight to your server, which seals it with `ENDPOINT_KEY`, so you never see it or copy it. For each read, the server asks GitHub for a token that lasts an hour at most, covers that one repo and can only read its files. Each organisation has one app, for one GitHub account. Connecting a repo in another account makes a new app in place of the old one. GitHub Enterprise Server isn't supported.
 

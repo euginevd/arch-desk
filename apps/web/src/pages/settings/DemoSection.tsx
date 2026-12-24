@@ -29,8 +29,11 @@ export function DemoSection({ api, refresh }: PageProps) {
           audit log.
         </li>
         <li>
-          <b>Disconnected:</b> the GitHub repo, with every version of the standards. The repo itself
-          isn&apos;t touched.
+          <b>Disconnected:</b> the repo or files your standards came from, with every version. The
+          repo itself isn&apos;t touched.
+        </li>
+        <li>
+          <b>Kept:</b> your GitHub app, so you can connect the repo again without setting it up.
         </li>
         <li>
           <b>Back to the start:</b> products, AI model, budget, company name and logo, and the three
@@ -72,7 +75,10 @@ export function DemoSection({ api, refresh }: PageProps) {
             </>
           }
         >
-          <p>Everything in it goes, signed decisions included. You can&apos;t undo this here.</p>
+          <p>
+            Everything but your GitHub app goes, signed decisions included. You can&apos;t undo this
+            here.
+          </p>
           <Field label={`Type ${WORD} to go on`}>
             <Input
               data-autofocus
