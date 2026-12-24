@@ -6,6 +6,8 @@ import { capped, filesIn, readEach, RULES_LIMITS, type RulesReader } from "./loa
 // so one version covers both. A blank isn't a mistake: it's kept, and shown as a gap.
 
 export const SYSTEMS_FOLDER = "systems";
+/** The folder's own page, for people to read. It isn't a system. */
+const README = /^readme\.md$/i;
 
 export type ParsedSystem = { ok: true; system: System } | { ok: false; problems: string[] };
 
@@ -90,7 +92,7 @@ export function parseSystem(path: string, source: string): ParsedSystem {
  */
 export async function loadSystemsFrom(reader: RulesReader): Promise<LoadedSystems> {
   const problems: string[] = [];
-  const paths = await filesIn(reader, SYSTEMS_FOLDER, "system", problems);
+  const paths = await filesIn(reader, SYSTEMS_FOLDER, "system", problems, README);
   if (paths.length > RULES_LIMITS.files) {
     problems.push(
       `There are ${String(paths.length)} system files, and the most is ${String(RULES_LIMITS.files)}. None were read.`,
