@@ -275,7 +275,7 @@ describe("each page", () => {
 describe("the menu under your name", () => {
   const openMenu = async () => {
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Financial Group/ }));
+    await user.click(screen.getByRole("button", { name: /Jordan Lee|Alex Reid|Sam Rivera/ }));
     return { user, box: screen.getByRole("region", { name: "You and your workspace" }) };
   };
 
@@ -287,6 +287,10 @@ describe("the menu under your name", () => {
         logo: "/api/work/workspace/logo?v=1",
       }),
     );
+    // The company is on the left already, so the name on the right has the job under it.
+    const who = screen.getByRole("button", { name: /Jordan Lee/ });
+    expect(who).toHaveTextContent("Platform administrator");
+    expect(who).not.toHaveTextContent("Financial Group");
     const { user, box } = await openMenu();
     for (const words of ["Jordan Lee", "Platform administrator", "Financial Group"]) {
       expect(within(box).getByText(words)).toBeVisible();
@@ -301,9 +305,10 @@ describe("the menu under your name", () => {
     "has the same rows for %s, and the arrow keys go through them",
     async (role) => {
       at(role === "project_team" ? "requester" : "home");
-      openApp(someone(role));
+      const me = someone(role);
+      openApp(me);
       const user = userEvent.setup();
-      const button = screen.getByRole("button", { name: /Financial Group/ });
+      const button = screen.getByRole("button", { name: new RegExp(me.name) });
       button.focus();
       await user.keyboard("{ArrowDown}");
       const rows = ["Architecture library", "All portals", "Manage passkeys", "Sign out"];

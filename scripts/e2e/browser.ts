@@ -185,8 +185,8 @@ export async function clickThrough(
     await admin.getByRole("link", { name: "Settings", exact: true }).click();
     await admin.getByRole("textbox", { name: "Company name" }).fill("Harbour Health");
     await admin.getByRole("button", { name: "Save" }).first().click();
-    await admin.locator(".who-detail", { hasText: "Harbour Health" }).waitFor();
-    check(true, "a new company name shows at the top right");
+    await admin.locator(".logo-name", { hasText: "Harbour Health" }).waitFor();
+    check(true, "a new company name shows at the top left");
     await admin
       .getByRole("navigation", { name: "Main" })
       .getByRole("link", { name: "Audit" })
