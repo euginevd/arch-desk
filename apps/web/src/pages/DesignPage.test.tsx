@@ -891,6 +891,37 @@ describe("versions", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("says what the reviewers checked by name, and counts each rule once", async () => {
+    const rule = (id: string, name: string) => ({ id, name, type: "standard" as const });
+    const [backups, owners] = [rule("STD-901", "Backups"), rule("STD-902", "Data owners")];
+    const checked = agents().map((each) =>
+      each.name === "chief-architect"
+        ? each
+        : {
+            ...{ ...each, says: "No problems found", findings: [] },
+            finishedAt: "2026-12-20T02:00:00.000Z",
+            rules:
+              each.name === "domain-architect"
+                ? { met: [backups], silent: [owners] }
+                : { met: [], silent: [backups, owners] },
+          },
+    );
+    const page = design({ review: review({ agents: checked, findings: [] }) });
+    await openPage(sam, page, {}, "requests/D-1");
+    tab("Agents' work");
+    const all = within(screen.getByRole("region", { name: "What they checked" }));
+    expect(all.getByRole("heading", { name: /against 2 rules/ })).toBeVisible();
+    // One reviewer found it met, so it isn't listed as not mentioned.
+    expect(all.getByText("See the 1 not mentioned").parentElement).toHaveTextContent(
+      "Data owners STD-902",
+    );
+    expect(screen.queryByText("What it checked")).toBeNull();
+    tab("History");
+    const list = screen.getByRole("list", { name: "What happened" });
+    expect(list).toHaveTextContent("They raised no findings");
+    expect(list.lastElementChild).toHaveTextContent(/^Next: A reviewer decides/);
+  });
+
   it("lists them under History, for the portal that's open", async () => {
     await openPage(sam, design({ ...two, shown: 2 }), {}, "requests/D-1");
     tab("History");

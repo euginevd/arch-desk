@@ -1,5 +1,27 @@
 import type { ReviewedDesign } from "../../api";
+import { count } from "../../design-words";
 import { day, when } from "../../when";
+
+/** What has to happen next, on the latest version, and who does it. */
+function nextOf({ status, shown, version, team, dueOn }: ReviewedDesign) {
+  if (shown !== version) return null;
+  const reviewer = team.architect ?? "A reviewer";
+  switch (status.key) {
+    case "incomplete":
+      return { title: `Next: ${team.name} sends what's missing` };
+    case "findings":
+      return { title: `Next: ${team.name} answers the findings` };
+    case "changes":
+      return { title: `Next: ${team.name} sends a new version` };
+    case "decision":
+      return {
+        title: `Next: ${reviewer} decides`,
+        detail: dueOn ? `By ${day(dueOn)}` : undefined,
+      };
+    default:
+      return null;
+  }
+}
 
 /** What happened to this version, oldest first. */
 export function eventsOf(page: ReviewedDesign) {
@@ -10,38 +32,58 @@ export function eventsOf(page: ReviewedDesign) {
   const did = { "sent-back": "Changes requested", rejected: "Rejected" } as Partial<
     Record<string, string>
   >;
+  const found = review?.findings ?? [];
+  const open = found.filter((each) => each.status === "open").length;
+  const finished = (review?.agents ?? [])
+    .flatMap((each) => each.finishedAt ?? [])
+    .sort()
+    .at(-1);
+  const next = nextOf(page);
   return [
     {
       title: `Version ${String(page.shown)} submitted by ${page.submittedBy.name}`,
       detail: when(page.submittedAt),
     },
-    missing.length
-      ? { title: "Intake asked for more", detail: page.add.join(" ") }
-      : { title: "Intake found everything it needs" },
+    ...(missing.length ? [{ title: "Something was missing", detail: page.add.join(" ") }] : []),
     ...(review
       ? [
           {
             title: done
-              ? "The AI reviewers reviewed it"
+              ? "The AI reviewers checked it"
               : review.status === "stopped"
                 ? "The review stopped"
                 : review.status === "running"
-                  ? "The AI reviewers are reviewing it"
+                  ? "The AI reviewers are checking it now"
                   : "In line for the AI reviewers",
-            detail: `Against ${review.rules.source}${review.rules.version === null ? "" : `, version ${String(review.rules.version)}`}`,
+            detail: [
+              done && finished ? when(finished) : "",
+              review.rules.version === null
+                ? `Against ${review.rules.source}`
+                : `Against version ${String(review.rules.version)} of the standards`,
+            ]
+              .filter(Boolean)
+              .join(" · "),
           },
         ]
       : []),
     ...(done
       ? [
           {
-            title: review.findings.length
-              ? `${String(review.findings.length)} ${review.findings.length === 1 ? "finding" : "findings"} raised`
-              : "No findings",
+            title: found.length
+              ? `They raised ${count(found.length, "finding")}`
+              : "They raised no findings",
+            detail: found.length
+              ? open
+                ? `${String(open)} still open`
+                : "All settled"
+              : undefined,
+          },
+          {
+            title: "The chief reviewer drafted a decision",
+            detail: decided ? undefined : "It isn't final until a person signs",
           },
         ]
       : []),
-    ...(done ? [{ title: "The chief reviewer drafted the decision" }] : []),
     ...accepted.map(({ title, exception }) => ({
       title: `${exception?.acceptedBy.name ?? "Someone"} accepted "${title}"`,
       detail: exception ? `Until ${day(exception.endsOn)}` : undefined,
@@ -54,5 +96,6 @@ export function eventsOf(page: ReviewedDesign) {
           },
         ]
       : []),
+    ...(next ? [{ ...next, next: true }] : []),
   ];
 }

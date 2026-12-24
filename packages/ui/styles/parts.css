@@ -1392,6 +1392,11 @@ textarea.input {
   background: var(--acc-d);
 }
 
+.timeline > li.next::before {
+  border: 2px solid var(--acc-d);
+  background: var(--bg);
+}
+
 .timeline small {
   display: block;
   color: var(--ink-2);

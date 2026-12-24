@@ -354,6 +354,13 @@ describe("the menu under your name", () => {
     const { box } = await openMenu();
     expect(within(box).getAllByRole("button")).toHaveLength(1);
     expect(within(box).getByRole("link", { name: "All portals" })).toHaveAttribute("href", "/");
+    expect(box).not.toHaveTextContent("1.2.3");
+  });
+
+  it("says which release it is to an administrator only", async () => {
+    at("home");
+    openApp({ ...someone("administrator"), version: "1.2.3" });
+    const { box } = await openMenu();
     expect(box).toHaveTextContent("arch-desk 1.2.3");
   });
 

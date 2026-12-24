@@ -407,6 +407,73 @@
 
 /* ---------- The agents ---------- */
 
+.agents-together {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 16px 18px;
+  border-radius: var(--radius-inner);
+  background: var(--bg-work);
+}
+
+.agents-together > * {
+  margin: 0;
+}
+
+.agents-together dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+}
+
+.agents-together dl div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.agents-together dt,
+.agents-together p,
+.agents-together summary {
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+.agents-together dd {
+  margin: 0;
+  font: 400 1.5rem/1.2 var(--font-head);
+}
+
+.agents-together summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.agents-together h4 {
+  margin: 12px 0 4px;
+  font-size: var(--text-control);
+}
+
+.agents-together details ul {
+  padding: 0;
+  columns: 2 260px;
+  column-gap: 28px;
+  list-style: none;
+}
+
+.agents-together details li {
+  padding: 3px 0;
+  break-inside: avoid;
+  font-size: var(--text-control);
+}
+
+.agents-together details small {
+  color: var(--ink-3);
+}
+
+.agent .agent-says {
+  color: var(--ink);
+}
+
 .agent {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
