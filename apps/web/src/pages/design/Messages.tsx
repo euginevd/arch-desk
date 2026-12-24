@@ -268,7 +268,7 @@ export function Messages(props: MessagesProps) {
         <Composer
           api={api}
           page={page}
-          to={may.own ? "the reviewer" : page.team.name}
+          to={may.own ? "the reviewer" : `${page.submittedBy.name} and the team`}
           back={may.own && page.decision?.status === "sent-back"}
           writing={writing}
           onWriting={onWriting}

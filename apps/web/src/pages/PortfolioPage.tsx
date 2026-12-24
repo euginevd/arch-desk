@@ -111,13 +111,13 @@ function OnePlan({
   );
   const rules = (newest ? null : plan.rules) ?? portfolio.rules;
   const running = systems.filter((each) => each.lifecycle !== "retired");
-  const tabs: { id: Tab; label: string }[] = [
+  const tabs: { id: Tab; label: string; count?: number }[] = [
     ...(draft ? [{ id: "plan" as const, label: "The plan" }] : []),
     ...(plan && !draft ? [{ id: "planners" as const, label: "The planners" }] : []),
-    { id: "systems", label: `Systems ${String(systems.length)}` },
+    { id: "systems", label: "Systems", count: systems.length },
     ...(draft
       ? [
-          { id: "findings" as const, label: `Findings ${String(draft.findings.length)}` },
+          { id: "findings" as const, label: "Findings", count: draft.findings.length },
           { id: "planners" as const, label: "The planners" },
         ]
       : []),

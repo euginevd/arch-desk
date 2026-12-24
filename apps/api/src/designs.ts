@@ -21,8 +21,9 @@ import { agentName, type Place, placeOf, statusOf } from "./board.ts";
 import type { Db } from "./db.ts";
 import { rules } from "./rules.ts";
 import { secret, secretJson } from "./vault.ts";
-import { companyOf } from "./brand.ts";
-import { buildDesignPack } from "./design-pack.ts";
+import { brandOf } from "./brand.ts";
+import { drawnIn } from "./drawn.ts";
+import { buildDesignPack, type EarlierVersion } from "./design-pack.ts";
 import { enqueue, latest, resume } from "./jobs.ts";
 import { threatModels } from "./threat-models.ts";
 import { TODAY, today } from "./today.ts";
@@ -1759,8 +1760,23 @@ export function designs(db: Db) {
           input.byId,
         );
         // Built now and kept as it is, so a later change can't reach it.
+        const used = await rules(tx).version(orgId, at.rules.version ?? 0);
+        const { rows: before } = await tx.query<Omit<EarlierVersion, "at"> & { at: Date }>(
+          `SELECT d.id, r.design_version AS version, d.status, d.decided_at AS at, d.reasons,
+                  p.name AS by
+             FROM decision_records d
+             JOIN design_reviews r ON r.id = d.review_id
+             JOIN people p ON p.id = d.decided_by
+            WHERE d.org_id = $1 AND d.design_id = $2 AND d.id <> $3 AND d.status <> 'draft'
+            ORDER BY d.decided_at`,
+          [orgId, row.design_id, id],
+        );
         const html = buildDesignPack({
-          company: await companyOf(tx, orgId),
+          brand: await brandOf(tx, orgId),
+          rules: used?.rules ?? [],
+          earlier: before.map((each) => ({ ...each, at: iso(each.at) })),
+          // A diagram that can't be drawn keeps its words, and never stops a signature.
+          drawn: await drawnIn(design.text).catch(() => new Map()),
           record: parsed.data,
           sha256: sha256(issued),
           design,

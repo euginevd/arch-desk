@@ -84,7 +84,7 @@ export function OldReviewPage({ api, id }: PageProps & { id: string }) {
         <Tabs
           label="The evidence"
           tabs={[
-            { id: "findings", label: `Findings ${String(findings.length)}` },
+            { id: "findings", label: "Findings", count: findings.length },
             { id: "controls", label: "Controls" },
             { id: "agents", label: "Agents' work" },
           ]}

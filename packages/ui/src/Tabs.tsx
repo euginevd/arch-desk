@@ -4,6 +4,8 @@ import { useCurrentInView } from "./useCurrentInView";
 export interface TabItem<Id extends string> {
   id: Id;
   label: string;
+  /** How many there are inside. It shows in a badge of its own, and not at all when it's 0. */
+  count?: number;
   /** Something waiting in this tab, such as "2 to triage". */
   badge?: ReactNode;
 }
@@ -58,6 +60,12 @@ export function Tabs<Id extends string>({ label, tabs, current, onChange }: Tabs
           }}
         >
           {tab.label}
+          {tab.count ? (
+            <>
+              {" "}
+              <span className="tab-count">{tab.count}</span>
+            </>
+          ) : null}
           {tab.badge && <span className="tab-badge">{tab.badge}</span>}
         </button>
       ))}

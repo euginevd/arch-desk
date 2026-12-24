@@ -1052,6 +1052,24 @@ textarea.input {
   box-shadow: var(--lift);
 }
 
+/* How many are inside: apart from the label, and calmer than something waiting. */
+.tab-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--acc-tint);
+  color: var(--acc-d);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.tab[aria-selected="true"] .tab-count {
+  background: var(--acc-d);
+  color: var(--bg);
+}
+
 .tab-badge {
   padding: 0 7px;
   border-radius: var(--radius-pill);

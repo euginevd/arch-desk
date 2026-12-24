@@ -4,7 +4,7 @@ import type { Db } from "./db.ts";
 import { approvedDesign, inForce } from "./go-live-design.ts";
 import { type Evidence, evidenceOf } from "./go-live-facts.ts";
 import { isCurrent } from "./go-live-stage.ts";
-import { companyOf } from "./brand.ts";
+import { brandOf } from "./brand.ts";
 import { buildPack, packTrace, sha256 } from "./pack.ts";
 import { type Review, reviews, waitsForArchitect } from "./reviews.ts";
 import type { Worker } from "./roles.ts";
@@ -189,7 +189,7 @@ export const signGoLive = (
     };
     const checked = review.systemMap ? parseMap(review.systemMap) : null;
     const html = buildPack({
-      company: await companyOf(tx, worker.orgId),
+      brand: await brandOf(tx, worker.orgId),
       ...{ review, record, designName: design.name, steps, signoff },
       map: checked?.ok ? checked.map : null,
       threats: evidence.threats,

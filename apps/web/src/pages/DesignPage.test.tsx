@@ -1095,13 +1095,13 @@ describe("writing to each other", () => {
     });
     await openPage(alex, design(), { messages: () => Promise.resolve([...list]), write });
     press("Write to the team", await openFinding());
-    const box = await screen.findByLabelText("Write to Claims");
+    const box = await screen.findByLabelText("Write to Sam Rivera and the team");
     expect(box).toHaveFocus();
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
-    type("Write to Claims", "Who owns it?");
+    type("Write to Sam Rivera and the team", "Who owns it?");
     tab("History");
     tab("Messages");
-    expect(screen.getByLabelText("Write to Claims")).toHaveValue("Who owns it?");
+    expect(screen.getByLabelText("Write to Sam Rivera and the team")).toHaveValue("Who owns it?");
     press("Send");
     await waitFor(() => {
       expect(said()).toHaveLength(1);
@@ -1110,7 +1110,7 @@ describe("writing to each other", () => {
       words: "Who owns it?",
       about: { review: "r-1", finding: "F-01" },
     });
-    expect(screen.getByLabelText("Write to Claims")).toHaveValue("");
+    expect(screen.getByLabelText("Write to Sam Rivera and the team")).toHaveValue("");
     expect(screen.queryByRole("button", { name: "Not about F-01" })).toBeNull();
   });
 

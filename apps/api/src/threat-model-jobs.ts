@@ -27,7 +27,7 @@ import { modelChoice } from "./model-choice.ts";
 import { modelTests } from "./model-tests.ts";
 import { ASKS_NOTHING, type ProviderTerms } from "./provider-terms.ts";
 import { rules } from "./rules.ts";
-import { companyOf } from "./brand.ts";
+import { brandOf } from "./brand.ts";
 import { buildThreatModelPage } from "./threat-model-page.ts";
 import { THREAT_MODEL, threatModels, workedOn } from "./threat-models.ts";
 import { secret } from "./vault.ts";
@@ -180,7 +180,7 @@ export async function keepThreatModel(
     },
     design,
     after,
-    await companyOf(tx, orgId),
+    await brandOf(tx, orgId),
   );
   const { rows: written } = await tx.query(
     `UPDATE threat_models

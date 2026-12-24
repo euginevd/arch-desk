@@ -330,6 +330,10 @@
   white-space: pre-line;
 }
 
+.decision-id {
+  white-space: nowrap;
+}
+
 /* The reviewer's own words, apart from what the page says about them. */
 .decision-quote {
   margin: 12px 0;

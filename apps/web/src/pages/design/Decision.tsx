@@ -45,7 +45,11 @@ function By({ page, by }: { page: ReviewedDesign; by: string }) {
         <Avatar name={decided.by} />
         <span>
           {did} by {decided.by}, {at(decided.at)}
-          {signed && `. Record ${decision.id}`}
+          {signed && (
+            <>
+              . Record <span className="decision-id">{decision.id}</span>
+            </>
+          )}
           {decision.replaces && `, which superseded ${decision.replaces}`}
           {decision.replacedBy && `, now superseded by ${decision.replacedBy}`}
         </span>
@@ -163,6 +167,8 @@ export function Decision({
               for a decision. Not sure what {asker} means? Reply first.
             </p>
           </>
+        ) : reason && decision?.decided ? (
+          <blockquote className="decision-quote">{reason}</blockquote>
         ) : (
           reason && <p className="decision-reason">{reason}</p>
         )}
@@ -267,12 +273,16 @@ export function Decision({
           ) : (
             <ButtonLink href={goLive}>See its go-live</ButtonLink>
           ))}
-        {/* A person asked for the changes, so the agents can't say why. */}
-        {onAsk && !asker && review && review.status !== "queued" && review.status !== "running" && (
-          <LinkButton className="small" onClick={onAsk}>
-            Ask the agents why
-          </LinkButton>
-        )}
+        {/* Once a person has decided, the agents can't say why. */}
+        {onAsk &&
+          !decision?.decided &&
+          review &&
+          review.status !== "queued" &&
+          review.status !== "running" && (
+            <LinkButton className="small" onClick={onAsk}>
+              Ask the agents why
+            </LinkButton>
+          )}
       </div>
     </aside>
   );
