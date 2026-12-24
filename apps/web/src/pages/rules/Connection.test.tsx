@@ -203,12 +203,20 @@ describe("an administrator", () => {
     expect(screen.getByLabelText("Choose a folder")).toBeEnabled();
   });
 
+  it("connects a repo again that was read without the GitHub App", async () => {
+    const { user, rules } = open({ connection: { ...connection, access: "none" } });
+    expect(await screen.findByText(/^None yet/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Change where they come from" }));
+    await user.click(screen.getByRole("button", { name: "Connect GitHub" }));
+    expect(rules.connect).toHaveBeenCalledWith("example-org/rules", "trunk");
+  });
+
   it("changes the repo later, or changes their mind", async () => {
     const { user, rules } = open({
-      connection: { ...connection, access: "public", lastSyncedAt: "2026-12-05T01:00:00.000Z" },
+      connection: { ...connection, lastSyncedAt: "2026-12-05T01:00:00.000Z" },
       ...{ versions: [aVersion(1)], inUse: 1 },
     });
-    expect(await screen.findByText("Read only, as a public repo")).toBeVisible();
+    expect(await screen.findByText("Read only, through your GitHub App")).toBeVisible();
     expect(screen.getByText("1, in use now")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Change where they come from" }));
     await user.click(screen.getByRole("button", { name: "Cancel" }));

@@ -55,11 +55,6 @@ export interface AppRepo {
   branch: string;
 }
 
-/** Reads a public repository's rules with no app and no token. Only the sample is read like this. */
-export interface PublicGitHub {
-  rules(fullName: string, ref: string): Promise<RulesSource>;
-}
-
 export interface GitHubAppSettings {
   appId: string;
   /** The app's private key, PEM (GitHub gives PKCS#1; PKCS#8 works too). */
@@ -177,47 +172,6 @@ async function readAgain(read: () => Promise<Response>, tries = 4): Promise<Resp
   }
 }
 
-/** Reads public repositories with no sign-in. It sends no key, so it can't open a private one. */
-export function publicGitHub(settings: { apiUrl?: string; rawUrl?: string } = {}): PublicGitHub {
-  const api = (settings.apiUrl ?? "https://api.github.com").replace(/\/$/, "");
-  // The API allows 60 calls an hour without a token, which one set of rules can use up. So files
-  // come from GitHub's file host. Another GitHub server may not have one, so there the API is used.
-  const raw = settings.rawUrl ?? (settings.apiUrl ? null : "https://raw.githubusercontent.com");
-  const open = (url: string, headers: Record<string, string>) =>
-    readAgain(() =>
-      fetch(url, {
-        headers: { "User-Agent": "arcvault-desk", ...headers },
-        redirect: "error",
-        signal: AbortSignal.timeout(15_000),
-      }),
-    );
-  const get: Get = (path, headers = {}) =>
-    open(`${api}${path}`, {
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      ...headers,
-    });
-
-  return {
-    async rules(fullName, ref) {
-      if (!REPO_REF.test(ref)) throw new NoSuchRef(`Not a branch, tag or commit: ${ref}`);
-      const response = await get(`${repoUrl(fullName)}/commits/${encodeURIComponent(ref)}`);
-      // GitHub says 404 for a repository that's private or isn't there, and 422 for a missing ref.
-      if (response.status === 404) throw new NotInstalled(`${fullName} isn't a public repository.`);
-      if (response.status === 422) {
-        throw new NoSuchRef(`${fullName} has no branch, tag or commit ${ref}.`);
-      }
-      if (!response.ok) throw fail("the commit", response);
-      const commit = Commit.parse(await response.json()).sha;
-      const file = (path: string) =>
-        raw
-          ? open(`${raw}/${fullName}/${commit}/${encoded(path)}`, {})
-          : get(`${repoUrl(fullName)}/contents/${encoded(path)}?ref=${commit}`, RAW);
-      return { commit, reader: rulesReader(get, fullName, commit, file) };
-    },
-  };
-}
-
 export function githubApp(settings: GitHubAppSettings): GitHubApp {
   const api = (settings.apiUrl ?? "https://api.github.com").replace(/\/$/, "");
   const key: KeyObject = createPrivateKey(settings.privateKey);
@@ -237,22 +191,27 @@ export function githubApp(settings: GitHubAppSettings): GitHubApp {
     auth: string,
     init: Omit<RequestInit, "headers"> & { headers?: Record<string, string> } = {},
   ): Promise<Response> {
-    return fetch(`${api}${path}`, {
-      ...init,
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${auth}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "arcvault-desk",
-        ...init.headers,
-      },
-      redirect: "error",
-      signal: AbortSignal.timeout(15_000),
-    });
+    const ask = () =>
+      fetch(`${api}${path}`, {
+        ...init,
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${auth}`,
+          "X-GitHub-Api-Version": "2022-11-28",
+          "User-Agent": "arcvault-desk",
+          ...init.headers,
+        },
+        redirect: "error",
+        signal: AbortSignal.timeout(15_000),
+      });
+    return init.method ? ask() : readAgain(ask);
   }
 
   /** A token for the one repository, contents and metadata read only. */
-  async function repoToken(fullName: string, installationId: number): Promise<string> {
+  async function repoToken(fullName: string, ref: string, installationId: number): Promise<string> {
+    // Checked before anything is sent. A name or a branch must not lead anywhere else on GitHub.
+    repoUrl(fullName);
+    if (!REPO_REF.test(ref)) throw new NoSuchRef(`Not a branch, tag or commit: ${ref}`);
     const response = await call(
       `/app/installations/${String(installationId)}/access_tokens`,
       await appJwt(),
@@ -288,7 +247,6 @@ export function githubApp(settings: GitHubAppSettings): GitHubApp {
   }
 
   async function commitWith(token: string, fullName: string, ref: string): Promise<string> {
-    if (!REPO_REF.test(ref)) throw new NoSuchRef(`Not a branch, tag or commit: ${ref}`);
     const response = await call(`${repoUrl(fullName)}/commits/${encodeURIComponent(ref)}`, token);
     if (response.status === 404 || response.status === 422) {
       throw new NoSuchRef(`${fullName} has no branch, tag or commit ${ref}.`);
@@ -339,11 +297,11 @@ export function githubApp(settings: GitHubAppSettings): GitHubApp {
     },
 
     async commit(fullName, ref, installationId) {
-      return commitWith(await repoToken(fullName, installationId), fullName, ref);
+      return commitWith(await repoToken(fullName, ref, installationId), fullName, ref);
     },
 
     async scope(fullName, ref, installationId) {
-      const token = await repoToken(fullName, installationId);
+      const token = await repoToken(fullName, ref, installationId);
       const commit = await commitWith(token, fullName, ref);
       const listing = await call(`${repoUrl(fullName)}/contents?ref=${commit}`, token);
       if (!listing.ok) throw fail("the file list", listing);
@@ -379,7 +337,7 @@ export function githubApp(settings: GitHubAppSettings): GitHubApp {
     },
 
     async rules(fullName, ref, installationId) {
-      const token = await repoToken(fullName, installationId);
+      const token = await repoToken(fullName, ref, installationId);
       const commit = await commitWith(token, fullName, ref);
       const get: Get = (path, headers) => call(path, token, { headers });
       const file = (path: string) =>

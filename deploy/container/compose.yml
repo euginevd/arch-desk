@@ -128,7 +128,6 @@ services:
       WRITING_HELP: ${WRITING_HELP:-false}
       LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
       DEMO_COMPANY: ${DEMO_COMPANY:-Reef Financial Group}
-      SAMPLE_RULES_REPO: ${SAMPLE_RULES_REPO:-euginevd/reef-architecture}
       DATABASE_URL: postgresql://${POSTGRES_USER:-desk}@db:5432/${POSTGRES_DB:-desk}
       PGPASSWORD_FILE: /run/secrets/database-password
       SESSION_KEY_FILE: /run/secrets/session-key

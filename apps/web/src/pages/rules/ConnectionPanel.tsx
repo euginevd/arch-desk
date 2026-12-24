@@ -28,7 +28,7 @@ export function ConnectionPanel({ connection, inUse, me, onSync, onChange }: Con
             says:
               access === "app"
                 ? "Read only, through your GitHub App"
-                : "Read only, as a public repo",
+                : "None yet. Connect GitHub again to sync it",
           },
         ]),
     { label: "Version", says: inUse === null ? "None in use yet" : `${String(inUse)}, in use now` },

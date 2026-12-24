@@ -58,7 +58,7 @@ export function ConnectForm({ api, now, onConnect, onCancel }: ConnectFormProps)
   /** One repo they haven't connected yet needs no choosing. */
   const choose = async (next: Choice) => {
     const [only, ...others] = next.repos;
-    if (only && !others.length && only.name !== now?.repo) {
+    if (only && !others.length && (only.name !== now?.repo || now.access !== "app")) {
       await onConnect(only.name, only.branch);
     } else setChoice(next);
     setDoes(null);

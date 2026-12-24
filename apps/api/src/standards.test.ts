@@ -135,7 +135,6 @@ describe("a rules repo connected from nothing", () => {
       connection: null,
       versions: [],
       inUse: null,
-      sample: null,
     });
     const empty = {
       ...{ repo: null, branch: null, repoLink: null, inUse: null, waiting: null },

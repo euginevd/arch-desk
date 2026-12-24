@@ -23,8 +23,8 @@ export type Rule = z.infer<typeof RuleSchema>;
 export const ConnectionSchema = z.object({
   repo: z.string(),
   branch: z.string(),
-  /** Through the GitHub App, as the public sample, or from uploaded files. */
-  access: z.enum(["app", "public", "upload"]),
+  /** Through the GitHub App, or from uploaded files. "none" has to be connected again. */
+  access: z.enum(["app", "upload", "none"]),
   connectedBy: z.string(),
   connectedAt: z.string(),
   lastSyncedAt: z.string().nullable(),
@@ -53,8 +53,6 @@ export const RulesSetUpSchema = z.object({
   /** Newest first. */
   versions: z.array(VersionSchema),
   inUse: z.number().nullable(),
-  /** A public repo of standards to start with. Null when this server offers none. */
-  sample: z.string().nullish(),
 });
 /** Only GitHub's own pages. This is where the browser goes next. */
 const gitHubPage = z.string().startsWith("https://github.com/");

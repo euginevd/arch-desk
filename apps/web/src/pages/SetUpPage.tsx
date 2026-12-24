@@ -10,6 +10,7 @@ import {
 } from "@arch-desk/ui";
 import { useCallback, useState } from "react";
 import type { Api, Me, Rule, RulesApi, RulesSetUp, Version } from "../api";
+import { peekGitHub } from "../github-return";
 import { LogoPicker } from "../components/LogoPicker";
 import { Step, Steps } from "../components/Steps";
 import { href } from "../route";
@@ -32,7 +33,10 @@ interface SetUpPageProps {
 export function SetUpPage({ api, me, refresh }: SetUpPageProps) {
   const { data, error, reload } = useLoaded(api.rules.setUp);
   /** Which finished step they've gone back to. */
-  const [again, setAgain] = useState<"company" | "standards" | null>(null);
+  const [again, setAgain] = useState<"company" | "standards" | null>(() =>
+    // Back from GitHub, so they're still on where the standards are.
+    peekGitHub() ? "standards" : null,
+  );
   const company = again === "company" || !me.named;
   const loaded = data && loadedFrom(data);
   const standards = !company && (again === "standards" || !loaded);
@@ -89,10 +93,7 @@ export function SetUpPage({ api, me, refresh }: SetUpPageProps) {
               says={
                 !standards && loaded ? (
                   <>
-                    {data.connection?.repo === data.sample
-                      ? "The sample standards"
-                      : data.connection?.repo}
-                    .{" "}
+                    {data.connection?.repo}.{" "}
                     {!company && (
                       <LinkButton
                         onClick={() => {
@@ -220,9 +221,7 @@ interface StandardsProps {
 }
 
 function Standards({ api, data, onLoaded }: StandardsProps) {
-  const { connection, sample } = data;
-  const own = connection && connection.repo !== sample ? connection : null;
-  const { busy, error, run } = useChange();
+  const { connection } = data;
   const [trouble, setTrouble] = useState<string | null>(connection?.lastProblem ?? null);
   const connect = async (repo: string, branch: string) => {
     setTrouble(null);
@@ -234,8 +233,7 @@ function Standards({ api, data, onLoaded }: StandardsProps) {
     <>
       <Sources
         api={api}
-        now={own}
-        busy={busy}
+        now={connection}
         onConnect={connect}
         onUpload={async (files) => {
           setTrouble(null);
@@ -243,16 +241,7 @@ function Standards({ api, data, onLoaded }: StandardsProps) {
           await onLoaded();
         }}
       />
-      {sample && (
-        <p className="set-up-or">
-          Nothing ready yet?{" "}
-          <LinkButton disabled={busy} onClick={() => void run(() => connect(sample, "main"))}>
-            {busy ? "Reading the sample…" : "Start with a sample"}
-          </LinkButton>
-          . You can swap it for your own later.
-        </p>
-      )}
-      {(error ?? trouble) && <ErrorNotice>{error ?? trouble}</ErrorNotice>}
+      {trouble && <ErrorNotice>{trouble}</ErrorNotice>}
     </>
   );
 }

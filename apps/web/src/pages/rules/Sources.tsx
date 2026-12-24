@@ -18,21 +18,13 @@ interface SourcesProps {
   api: RulesApi;
   /** What's connected now, or null the first time. */
   now: Connection | null;
-  busy?: boolean;
   onConnect: (repo: string, branch: string) => Promise<void>;
   onUpload: (files: readonly Upload[]) => Promise<void>;
   onCancel?: (() => void) | null;
 }
 
 /** Picks where the standards come from, then connects or uploads them. */
-export function Sources({
-  api,
-  now,
-  busy = false,
-  onConnect,
-  onUpload,
-  onCancel = null,
-}: SourcesProps) {
+export function Sources({ api, now, onConnect, onUpload, onCancel = null }: SourcesProps) {
   const [source, setSource] = useState<Source | null>(() =>
     peekGitHub() ? "github" : now && (now.access === "upload" ? "files" : "github"),
   );
@@ -43,7 +35,7 @@ export function Sources({
           <li key={id}>
             <button
               type="button"
-              disabled={!says || busy}
+              disabled={!says}
               aria-pressed={says ? source === id : undefined}
               onClick={() => {
                 if (id === "github" || id === "files") setSource(id);

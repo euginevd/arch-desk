@@ -313,7 +313,7 @@ The menu under your name changes to someone else, or to Casey, who has every rol
 
 To try the whole path with no key and no cost, set `PRACTICE_ANSWERS=true`. Simple rules in code answer instead of a model: they look for five common problems, and every record says that no AI model was used. It only works in the demo.
 
-For a real install, set `DEMO` to nothing and make the first passkey, as below. To use a full set of rules, sign in as the administrator and choose **Start with a sample**, or [connect your own](docs/start.md#7-connect-your-standards).
+For a real install, set `DEMO` to nothing and make the first passkey, as below. To use a full set of rules, sign in as the administrator and [connect your standards](docs/start.md#7-connect-your-standards).
 
 To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as an architect and open http://localhost:5173/app/#/testing, which isn't on the menu yet. Then connect the system's sources under Systems:
 
@@ -468,7 +468,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | Resource | What it's for |
 | --- | --- |
 | arch-desk (this repository) | The tool: agents that review a design, and the record a person signs |
-| reef-architecture | The sample rules: Reef Financial Group's principles, standards and patterns |
+| reef-architecture | Reef Financial Group's rules: principles, standards and patterns |
 | [landing-zones](https://github.com/euginevd/landing-zones) | Reef's cloud foundation: accounts, network, guardrails and the shared AI platform |
 | [aml-agents](https://github.com/euginevd/aml-agents) and [travel-claims](https://github.com/euginevd/travel-claims) | Two of the solutions that go through a review |
 

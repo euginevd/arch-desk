@@ -78,7 +78,6 @@ export function rulesRoutes(
         connection: await store.connection(org(c)),
         versions: await store.versions(org(c)),
         inUse: (await store.inUse(org(c)))?.version.version ?? null,
-        sample: deps.sample ?? null,
       }),
     ),
   );

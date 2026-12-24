@@ -20,7 +20,6 @@ import {
   connectionDropped,
   NoSuchRef,
   NotInstalled,
-  type PublicGitHub,
   type RulesSource,
   TooManyCalls,
 } from "./github.ts";
@@ -33,8 +32,11 @@ import { type Sent, uploadedRules } from "./rules-upload.ts";
 export interface RulesConnection {
   repo: string;
   branch: string;
-  /** How it's read: through the GitHub App, as the public sample, or from files someone uploaded. */
-  access: "app" | "public" | "upload";
+  /**
+   * How it's read: through the GitHub App, or from files someone uploaded. "none" is a repo that was
+   * connected before the app was needed. It has to be connected again.
+   */
+  access: "app" | "upload" | "none";
   connectedBy: string;
   connectedAt: string;
   /** The last sync that worked. */
@@ -167,7 +169,7 @@ export const UPLOADED = "Uploaded files";
 const UPLOAD: Source = { repo: UPLOADED, branch: "", installationId: null };
 
 const accessOf = ({ repo, installationId }: Source): RulesConnection["access"] =>
-  repo === UPLOADED ? "upload" : installationId === null ? "public" : "app";
+  repo === UPLOADED ? "upload" : installationId === null ? "none" : "app";
 
 /** What a version changes, with the rules themselves, so a person can read before and after. */
 export interface RulesChanges {
@@ -516,14 +518,10 @@ export type RulesData = ReturnType<typeof rules>;
 
 export interface RulesDeps {
   rules: RulesData;
-  /** The organisation's GitHub App, which reads every repo but the sample. */
+  /** The organisation's GitHub App, which reads their repo. */
   github: GitHubFor;
   /** Sets that app up. Left out where nobody does, such as in a test. */
   connectGitHub?: ConnectGitHub;
-  /** Reads the sample, which is public. */
-  publicGitHub: PublicGitHub;
-  /** A public repo of standards someone can start with, before they have their own. */
-  sample?: string | undefined;
   /** Where people open a repo in a browser. Default: GitHub itself. */
   webUrl?: string;
 }
@@ -554,7 +552,6 @@ export async function reading<T>(source: { repo: string; branch: string }, work:
 }
 
 async function open(deps: RulesDeps, orgId: string, source: Source): Promise<RulesSource> {
-  if (source.repo === deps.sample) return deps.publicGitHub.rules(source.repo, source.branch);
   const github = await deps.github(orgId);
   // One connected before there was an app has no installation.
   if (!github || source.installationId === null) throw new NotInstalled("GitHub isn't connected.");
@@ -563,14 +560,14 @@ async function open(deps: RulesDeps, orgId: string, source: Source): Promise<Rul
 
 /**
  * Connects an organisation's rules repo, after checking it can be read. Their GitHub App has to be
- * installed on it. Only the sample is read without one. Nothing loads yet.
+ * installed on it, even when the repo is public. Nothing loads yet.
  */
 export async function connectRules(
   deps: RulesDeps,
   input: { orgId: string; repo: string; branch: string; byId: string },
 ): Promise<void> {
   await reading(input, async () => {
-    const github = input.repo === deps.sample ? null : await deps.github(input.orgId);
+    const github = await deps.github(input.orgId);
     const source = {
       repo: input.repo,
       branch: input.branch,

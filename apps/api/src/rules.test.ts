@@ -5,13 +5,13 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
-import { githubApp, publicGitHub } from "./github.ts";
+import { githubApp } from "./github.ts";
 import { type RulesDeps, type RulesVersionDetail, rules, syncRules } from "./rules.ts";
 import { type FakeRepo, fakeGitHub, testDb } from "./testing.ts";
 
 const ORIGIN = "http://localhost:5173";
 const REPO = "example-org/rules";
-const OPEN = "example-org/open-rules";
+const OTHER = "example-org/other-rules";
 const ORG = "health-assist";
 const AT = "/api/work/rules";
 const sha = (digit: string) => digit.repeat(40);
@@ -52,8 +52,7 @@ let db: Db;
 beforeEach(async () => {
   const blank = { refs: { main: sha("a") }, files: [], readme: null, contents: FILES };
   repos[REPO] = { ...blank, installation: 88 };
-  repos[OPEN] = { ...blank, installation: null, public: true };
-  gh.rawReads.length = 0;
+  repos[OTHER] = { ...blank, installation: 88 };
   db = await testDb();
   // One person who can connect, publish and read. Who can't is in work-routes.test.ts.
   await db.query(
@@ -71,8 +70,6 @@ async function setUp({ withApp = true } = {}) {
     DATABASE_URL: "postgres://not-used-in-tests",
     LOCAL_SIGN_IN: "true",
     GITHUB_API_URL: gh.apiUrl,
-    // The one repo that's read with no app.
-    SAMPLE_RULES_REPO: OPEN,
   });
   const github = withApp ? githubApp({ ...gh, slug: "arcvault-desk" }) : null;
   const app = createApp(config, db, null, github);
@@ -94,7 +91,6 @@ async function setUp({ withApp = true } = {}) {
   const deps: RulesDeps = {
     rules: rules(db),
     github: () => Promise.resolve(github),
-    publicGitHub: publicGitHub({ apiUrl: gh.apiUrl }),
   };
   return { call, connect, deps, data: deps.rules };
 }
@@ -364,30 +360,19 @@ describe("the list of systems", () => {
 });
 
 describe("the connection", () => {
-  it("reads the sample with no app and no token", async () => {
+  it("reads nothing without the app, even a public repo", async () => {
     const t = await setUp({ withApp: false });
-    expect((await t.connect(OPEN)).body).toMatchObject({ repo: OPEN, access: "public" });
-    expect((await t.call("POST", "sync")).body.version).toMatchObject({
-      repo: OPEN,
-      status: "draft",
-      ruleCount: 2,
-    });
+    expect((await t.connect()).body).toMatchObject({ reason: "no-access" });
   });
 
-  it("takes the sample's files from the file host, which spares the hourly limit", async () => {
-    const { reader } = await publicGitHub({
-      apiUrl: gh.apiUrl,
-      rawUrl: `${gh.apiUrl}/raw`,
-    }).rules(OPEN, "main");
-    expect(await reader.read("standards/std-950.md")).toBe(FILES["standards/std-950.md"]);
-    expect(gh.rawReads).toEqual(["standards/std-950.md"]);
-  });
-
-  it("reads nothing else without the app, even a public repo", async () => {
-    const t = await setUp({ withApp: false });
-    repos["example-org/public"] = { ...repos[OPEN], installation: null } as FakeRepo;
-    expect((await t.connect("example-org/public")).body).toMatchObject({ reason: "no-access" });
-    delete repos["example-org/public"];
+  it("asks for a repo that was connected without the app to be connected again", async () => {
+    const t = await setUp();
+    await t.connect();
+    await db.query("UPDATE rules_connections SET installation_id = NULL");
+    expect(await t.data.connection(ORG)).toMatchObject({ repo: REPO, access: "none" });
+    expect((await t.call("POST", "sync")).body).toMatchObject({ reason: "no-access" });
+    expect((await t.connect()).body).toMatchObject({ repo: REPO, access: "app" });
+    expect((await t.call("POST", "sync")).status).toBe(201);
   });
 
   it("says what to do when it can't read the repo", async () => {
@@ -403,12 +388,12 @@ describe("the connection", () => {
       status: 409,
       body: { reason: "no-branch" },
     });
-    expect(await t.connect(OPEN, "nope")).toMatchObject({
+    expect(await t.connect(OTHER, "nope")).toMatchObject({
       status: 409,
       body: { reason: "no-branch" },
     });
-    Object.assign(repos[OPEN] ?? {}, { limited: true });
-    expect(await t.connect(OPEN)).toMatchObject({ status: 503, body: { reason: "try-later" } });
+    Object.assign(repos[OTHER] ?? {}, { limited: true });
+    expect(await t.connect(OTHER)).toMatchObject({ status: 503, body: { reason: "try-later" } });
     expect((await t.connect("not a repo")).status).toBe(400);
     expect((await t.connect(REPO, "../x")).status).toBe(400);
     expect(await t.data.connection(ORG)).toBeNull();
@@ -428,10 +413,10 @@ describe("the connection", () => {
     await t.connect();
     await t.call("POST", "sync");
     await t.call("POST", "versions/1/publish");
-    await t.connect(OPEN);
+    await t.connect(OTHER);
     // The same commit in a different repo is still a new version.
     const next = (await t.call("POST", "sync")).body.version as RulesVersionDetail;
-    expect(next).toMatchObject({ number: 2, repo: OPEN, commit: sha("a"), status: "draft" });
+    expect(next).toMatchObject({ number: 2, repo: OTHER, commit: sha("a"), status: "draft" });
     expect((await t.data.inUse(ORG))?.version).toMatchObject({ source: REPO, version: 1 });
   });
 

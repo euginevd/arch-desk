@@ -6,7 +6,7 @@
 
 An administrator brings in the company's standards from inside arch-desk, in one of two ways:
 
-- **GitHub.** arch-desk opens GitHub with an app already filled in, using GitHub's [app manifest](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest). The person creates it and picks the repo. It belongs to their account and can only read files. This is the only way to connect a repo, public or private, apart from the sample.
+- **GitHub.** arch-desk opens GitHub with an app already filled in, using GitHub's [app manifest](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest). The person creates it and picks the repo. It belongs to their account and can only read files. This is the only way to connect a repo, public or private. There's no sample to start with: one more source, read a different way, was confusing.
 - **File upload.** Files, folders and zips. Each upload is the whole set.
 
 Each organisation has its own app, and its key is kept in the database, sealed with `ENDPOINT_KEY`. The `GITHUB_APP_` settings are gone.
@@ -18,5 +18,5 @@ The old way meant making an app by hand, downloading its key and pasting it into
 ## What it costs
 
 - GitHub Enterprise Server isn't supported.
-- An install that used the `GITHUB_APP_` settings, or a public repo that isn't the sample, has to connect again. The version in use stays in use.
+- An install that used the `GITHUB_APP_` settings, the sample or any other public repo has to connect again. The version in use stays in use.
 - Uploads have no history to link to, and nothing to sync.

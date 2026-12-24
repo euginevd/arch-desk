@@ -11,7 +11,7 @@ import { type FileStore, folderStore } from "./files.ts";
 import { failureOf, log } from "./log.ts";
 import { todaysWords } from "./old-words.ts";
 import { metrics } from "./metrics.ts";
-import { type GitHub, gitHubWeb, publicGitHub } from "./github.ts";
+import { type GitHub, gitHubWeb } from "./github.ts";
 import { connectGitHub, type GitHubFor, githubApps } from "./github-app.ts";
 import { engineStatus, noEngine } from "./jobs.ts";
 import { providerFrom } from "./oidc.ts";
@@ -53,9 +53,7 @@ export function workDeps(
       rules: rules(db),
       github,
       connectGitHub: connectGitHub(db, { sealer, apiUrl, secret: config.SESSION_KEY }),
-      publicGitHub: publicGitHub({ apiUrl }),
       webUrl: gitHubWeb(apiUrl),
-      sample: config.SAMPLE_RULES_REPO,
     },
     goLive: {
       db,
