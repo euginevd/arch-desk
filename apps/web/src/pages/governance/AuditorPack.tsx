@@ -27,14 +27,15 @@ export function AuditorPack({ signed, error }: AuditorPackProps) {
   const n = within(period);
   return (
     <Panel title="Auditor pack" className="gov-pack">
-      <p>
-        One zip with a list of the decisions signed in a period, each one&apos;s evidence pack as it
-        was at signing, and fingerprints to check them by.
+      <p className="muted small">
+        One zip of the decisions signed in a period: the list, each evidence pack as it was at
+        signing, and fingerprints to check them by. Go-live decisions aren&apos;t in it. Each
+        download is logged.
       </p>
       {error && <ErrorNotice>{error}</ErrorNotice>}
       {!signed && !error && <Loading>Counting the signed decisions…</Loading>}
       {signed && (
-        <>
+        <div className="gov-get">
           <div className="gov-period">
             <Field label="Period">
               <Select
@@ -75,7 +76,7 @@ export function AuditorPack({ signed, error }: AuditorPackProps) {
             )}
           </div>
           {n > 0 ? (
-            <ButtonLink href={auditorPackUrl(period)} download>
+            <ButtonLink variant="secondary" href={auditorPackUrl(period)} download>
               <Download size={16} strokeWidth={1.75} aria-hidden="true" />
               Download {count(n, "decision")}
             </ButtonLink>
@@ -90,10 +91,7 @@ export function AuditorPack({ signed, error }: AuditorPackProps) {
                     : "No decision was signed in that period."}
             </p>
           )}
-          <p className="muted small">
-            Go-live decisions aren&apos;t in it. Each download is logged.
-          </p>
-        </>
+        </div>
       )}
     </Panel>
   );

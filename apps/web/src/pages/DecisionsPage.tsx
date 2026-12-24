@@ -14,7 +14,7 @@ import "./DecisionsPage.css";
 
 /**
  * What was decided, and for an architect what's still owed on it. Whoever oversees them has that on
- * At a glance. #/decisions/<id> opens one record's trail over it.
+ * Governance's Overview. #/decisions/<id> opens one record's trail over it.
  */
 export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) {
   const can = (action: string) => me.can.includes(action);

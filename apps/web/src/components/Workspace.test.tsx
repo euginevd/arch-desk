@@ -120,7 +120,7 @@ describe("who sees what", () => {
     expect(pages("AI operations")).toEqual([
       ...["Agents", "AI model", "Evaluations", "Security", "Versions", "Cost"],
     ]);
-    expect(pages("Governance")).toEqual([...["At a glance", "Rules", "Decision log", "Audit log"]]);
+    expect(pages("Governance")).toEqual([...["Overview", "Rules", "Decision log", "Audit log"]]);
   });
 
   it("adds up the roles of someone with more than one", () => {

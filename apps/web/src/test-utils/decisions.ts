@@ -26,9 +26,10 @@ export const aRow = (
     designName,
     result: "approve",
     versions: { design: 1 },
+    submittedAt: "2026-12-16T01:00:00Z",
     signature:
       status === "signed" || status === "superseded"
-        ? { by: ALEX, at: "2026-12-18T01:00:00Z" }
+        ? { by: ALEX, at: "2026-12-18T01:00:00Z", reasons: "It meets every rule." }
         : null,
   },
   team: "Claims",

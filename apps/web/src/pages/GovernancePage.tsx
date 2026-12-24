@@ -1,5 +1,6 @@
 import {
   Badge,
+  Button,
   ButtonLink,
   ErrorNotice,
   LinkButton,
@@ -8,25 +9,33 @@ import {
   Panel,
   type Tone,
 } from "@arch-desk/ui";
+import { Copy } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import type { ConditionRow, Exception, RuleRow } from "../api";
+import type { ConditionRow, DecisionRow, Exception, RuleRow, Standards } from "../api";
+import { greeting } from "../greeting";
 import type { PageProps } from "../menu";
 import { href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { day } from "../when";
 import { dueIn } from "./decisions/Evidence";
-import { count, DaysLeft, daysLeft } from "./decisions/words";
+import { count, DaysLeft, daysLeft, ResultBadge } from "./decisions/words";
 import { AuditorPack } from "./governance/AuditorPack";
+import { type Figure, figuresOf, summaryOf, teamsOf, unowned } from "./governance/figures";
 import "./governance/governance.css";
 
 /** How many each list shows before it's opened up. */
 const SHOWN = 5;
+/** And of what's coming up. */
+const COMING = 3;
 
 interface Item {
   key: string;
-  to: string;
+  /** Left out when there's no page for it. */
+  to?: string;
   title: string;
   about: string;
+  /** Someone's own words, on a line of their own. */
+  words?: string;
   end: ReactNode;
 }
 
@@ -41,9 +50,28 @@ interface ListProps {
   none: string;
   /** What's next, once these are dealt with. */
   later?: string | null;
+  /** The first of those, shown while there's nothing above them. */
+  soon?: readonly Item[];
 }
 
-function List({ title, items, error, all, none, later }: ListProps) {
+function Rows({ label, items }: { label: string; items: readonly Item[] }) {
+  return (
+    <ul className="rows" aria-label={label}>
+      {items.map(({ key, to, title, about, words, end }) => (
+        <li key={key}>
+          <span>
+            {to ? <a href={to}>{title}</a> : <b>{title}</b>}
+            <small>{about}</small>
+            {words && <small className="gov-words">{words}</small>}
+          </span>
+          <span className="row-end">{end}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function List({ title, items, error, all, none, later, soon = [] }: ListProps) {
   const [every, setEvery] = useState(false);
   const more = !all && !every && items && items.length > SHOWN;
   return (
@@ -63,19 +91,7 @@ function List({ title, items, error, all, none, later }: ListProps) {
       {!items && !error && <Loading>Loading…</Loading>}
       {items &&
         (items.length ? (
-          <ul className="rows" aria-label={title}>
-            {items
-              .slice(0, every ? undefined : SHOWN)
-              .map(({ key, to, title: what, about, end }) => (
-                <li key={key}>
-                  <span>
-                    <a href={to}>{what}</a>
-                    <small>{about}</small>
-                  </span>
-                  <span className="row-end">{end}</span>
-                </li>
-              ))}
-          </ul>
+          <Rows label={title} items={every ? items : items.slice(0, SHOWN)} />
         ) : (
           <p className="muted">{none}</p>
         ))}
@@ -88,7 +104,15 @@ function List({ title, items, error, all, none, later }: ListProps) {
           Show all {items.length}
         </LinkButton>
       )}
-      {later && <p className="muted small">{later}</p>}
+      {items?.length === 0 && soon.length > 0 && (
+        <>
+          <h3 className="gov-soon">Coming up</h3>
+          <Rows label="Coming up" items={soon.slice(0, COMING)} />
+        </>
+      )}
+      {later && !(items?.length === 0 && soon.length > 0 && soon.length <= COMING) && (
+        <p className="muted small">{later}</p>
+      )}
     </Panel>
   );
 }
@@ -116,6 +140,48 @@ const ruleItem = ({ id, name, owner, coverage }: RuleRow): Item => ({
   about: `${id} · ${owner} · ${String(coverage.findingsThisMonth)} this month`,
   end: `${count(coverage.findings, "finding")} in ${count(coverage.designs, "design")}`,
 });
+const silentItem = ({ id, name, owner, coverage }: RuleRow): Item => ({
+  key: id,
+  to: href("standards", id),
+  title: name,
+  about: `${id} · ${owner}`,
+  end: `Looked for in ${count(coverage.unclear, "review")}`,
+});
+
+const decisionItem = ({ record, team }: DecisionRow): Item => ({
+  key: record.id,
+  to: href("decisions", record.id),
+  title: record.designName,
+  about: [record.id, team, record.signature?.by.name, record.signature && day(record.signature.at)]
+    .filter(Boolean)
+    .join(" · "),
+  ...(record.signature && { words: record.signature.reasons }),
+  end: <ResultBadge result={record.result} old={record.status === "superseded"} />,
+});
+
+/** A version of the rules that isn't in use yet: published by an architect, once it has no problems. */
+const versionItem = (waiting: NonNullable<Standards["waiting"]>): Item => {
+  const { number, problems, added, changed, removed, loadedBy, loadedAt } = waiting;
+  const what = [
+    added && `${String(added)} new`,
+    changed && `${String(changed)} changed`,
+    removed && `${String(removed)} removed`,
+  ].filter(Boolean);
+  return {
+    key: "rules",
+    to: href("standards"),
+    title: `Version ${String(number)} of the rules`,
+    about: [
+      ...(what.length ? [what.join(", ")] : []),
+      `Loaded by ${loadedBy}, ${day(loadedAt)}`,
+    ].join(" · "),
+    end: problems ? (
+      <Badge tone="bad">{count(problems, "problem")} to fix</Badge>
+    ) : (
+      <Badge tone="warn">Ready to publish</Badge>
+    ),
+  };
+};
 
 /** The answer first: whether anything is late, in one line. */
 function verdict(late: number, expired: number, ending: number): { tone: Tone; says: string } {
@@ -136,35 +202,65 @@ const TONE_WORDS: Partial<Record<Tone, string>> = {
   good: "In control",
 };
 
-/** Governance opens here: what's overdue, what's about to be, and the evidence for an auditor. */
+/** For risk and audit, who can't open a rule. */
+const noRules = () => Promise.resolve(null);
+
+/** Governance opens here: what needs an architect, what was decided, and how the rules are doing. */
 export function GovernancePage({ api, me }: PageProps) {
   const readsRules = me.can.includes("rules.read");
   const conditions = useLoaded(api.decisions.conditions);
   const exceptions = useLoaded(api.decisions.exceptions);
   const signed = useLoaded(api.decisions.signed);
+  const rules = useLoaded(readsRules ? api.rules.standards : noRules);
 
   const owed = conditions.data?.filter((each) => !each.done) ?? [];
   const late = owed.filter((each) => each.state === "late");
+  const soon = owed.filter((each) => each.state === "soon");
+  const later = owed.filter((each) => each.state === "later");
   const live = exceptions.data?.filter((each) => each.state !== "closed") ?? [];
   // The longest expired leads, then the next to expire.
   const ending = live
     .filter((each) => each.state !== "current")
     .sort((a, b) => a.endsOn.localeCompare(b.endsOn));
-  const expired = ending.filter((each) => daysLeft(each).tone === "bad").length;
-  const next = owed.find((each) => each.state !== "late");
+  const expired = ending.filter((each) => daysLeft(each).tone === "bad");
+  const current = live.filter((each) => each.state === "current");
+  const next = later[0];
   const nothing = signed.data?.length === 0;
-  const { tone, says } = verdict(late.length, expired, ending.length - expired);
+  const waiting = me.can.includes("rules.publish") ? rules.data?.waiting : null;
+  const { tone, says } = verdict(late.length, expired.length, ending.length - expired.length);
+  const loaded = conditions.data && exceptions.data && (rules.data !== null || !readsRules);
+  const still = [
+    next && `${count(later.length, "more condition")} to meet, the next by ${day(next.dueOn)}.`,
+    live.length > ending.length &&
+      `${count(live.length - ending.length, "more exception")} to expire later.`,
+  ].filter(Boolean);
+  const alone = unowned(conditions.data ?? [], exceptions.data ?? []);
+  const figures =
+    signed.data && conditions.data && exceptions.data
+      ? figuresOf(signed.data, conditions.data, exceptions.data)
+      : [];
+  const newest = [...(signed.data ?? [])].sort((a, b) =>
+    (b.record.signature?.at ?? "").localeCompare(a.record.signature?.at ?? ""),
+  );
 
   return (
-    <>
+    <div className="gov">
       <PageHeader
-        title="Governance"
-        line="What needs action, which rules designs miss, and the evidence for an auditor."
+        {...greeting(me.name)}
+        actions={
+          loaded &&
+          !nothing &&
+          figures.length > 0 && (
+            <CopySummary
+              text={() => summaryOf({ company: me.workspace, says, figures, rules: rules.data })}
+            />
+          )
+        }
       />
       {nothing ? (
         <div className="gov-verdict">
           <Badge>Nothing signed yet</Badge>
-          <p>Conditions and exceptions show here once a reviewer signs a decision.</p>
+          <p>Decisions, conditions and exceptions show here once a reviewer signs one.</p>
           {me.can.includes("people.manage") && (
             <ButtonLink variant="secondary" href={href("settings", "people")}>
               Check who can sign
@@ -180,53 +276,158 @@ export function GovernancePage({ api, me }: PageProps) {
           </div>
         )
       )}
+      {!nothing && <Figures all={figures} />}
       <div className="gov-grid">
         <List
-          title="Overdue conditions"
-          items={conditions.data && late.map(conditionItem)}
-          error={conditions.error}
-          none="None are overdue."
-          later={
-            next
-              ? `${String(owed.length - late.length)} more to meet, the next by ${day(next.dueOn)}.`
+          title={me.can.includes("rules.publish") ? "Needs you" : "To follow up"}
+          soon={[...later.map(conditionItem), ...current.map(exceptionItem)]}
+          items={
+            loaded
+              ? [
+                  ...(waiting ? [versionItem(waiting)] : []),
+                  ...late.map(conditionItem),
+                  ...expired.map(exceptionItem),
+                  ...soon.map(conditionItem),
+                  ...ending.filter((each) => !expired.includes(each)).map(exceptionItem),
+                  // Not due yet, but nobody answers for it.
+                  ...alone.conditions.filter((each) => each.state === "later").map(conditionItem),
+                  ...alone.exceptions.filter((each) => each.state === "current").map(exceptionItem),
+                ]
               : null
           }
+          error={conditions.error ?? exceptions.error}
+          none="Nothing right now."
+          later={still.length ? still.join(" ") : null}
         />
         <List
-          title="Expiring exceptions"
-          items={exceptions.data && ending.map(exceptionItem)}
-          error={exceptions.error}
-          none="None expire within a month."
-          later={
-            live.length > ending.length
-              ? `${String(live.length - ending.length)} more expire later.`
-              : null
-          }
+          title="Recent decisions"
+          items={signed.data && newest.slice(0, SHOWN).map(decisionItem)}
+          error={signed.error}
+          all={{ to: href("decisions"), says: "See the decision log" }}
+          none="None yet."
         />
-        {readsRules && <Broken api={api} />}
-        <AuditorPack signed={signed.data} error={signed.error} />
+        {!nothing && (
+          <Teams signed={signed.data} conditions={conditions.data} error={signed.error} />
+        )}
+        {readsRules && <Rules data={rules.data} error={rules.error} />}
       </div>
+      <AuditorPack signed={signed.data} error={signed.error} />
+    </div>
+  );
+}
+
+function Figures({ all }: { all: readonly Figure[] }) {
+  if (!all.length) return null;
+  return (
+    <ul className="gov-figures" aria-label="This quarter">
+      {all.map(({ label, n, says, look }) => (
+        <li key={label} className={look ? "look" : undefined}>
+          <span>{label}</span>
+          <b>{n}</b>
+          <small>{says}</small>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The page in a few lines, for someone who doesn't sign in here. */
+function CopySummary({ text }: { text: () => string }) {
+  const [now, setNow] = useState<"copied" | "failed" | null>(null);
+  return (
+    <>
+      <span role="status" className="gov-said muted small">
+        {now === "failed" && "Your browser didn't allow that."}
+      </span>
+      <Button
+        variant="secondary"
+        onClick={() => {
+          navigator.clipboard.writeText(text()).then(
+            () => {
+              setNow("copied");
+            },
+            () => {
+              setNow("failed");
+            },
+          );
+        }}
+      >
+        <Copy size={16} strokeWidth={1.75} aria-hidden="true" />
+        {now === "copied" ? "Copied" : "Copy a summary"}
+      </Button>
     </>
   );
 }
 
-/** The standards that the most findings are against. */
-function Broken({ api }: Pick<PageProps, "api">) {
-  const { data, error } = useLoaded(api.rules.standards);
-  const broken = data?.rules
-    .filter((rule) => rule.coverage.findings > 0)
-    .sort(({ coverage: a }, { coverage: b }) => b.findings - a.findings || b.designs - a.designs);
+/** How each project team's designs are going, the busiest first. */
+function Teams({
+  signed,
+  conditions,
+  error,
+}: {
+  signed: readonly DecisionRow[] | null;
+  conditions: readonly ConditionRow[] | null;
+  error: string | null;
+}) {
   return (
     <List
-      title="Most-broken rules"
-      items={broken?.map(ruleItem) ?? null}
-      error={error}
-      all={{ to: href("standards"), says: "See all rules" }}
-      none={
-        data && !data.inUse
-          ? "No rules are published yet."
-          : "No design has an open finding against a rule."
+      title="How teams are going"
+      items={
+        signed &&
+        conditions &&
+        teamsOf(signed, conditions).map(({ team, signed: n, first, owed, late }) => ({
+          key: team,
+          title: team,
+          about: `${String(n)} signed · ${String(first)} approved first time`,
+          end: late ? (
+            <Badge tone="bad">{late} overdue</Badge>
+          ) : owed ? (
+            count(owed, "open condition")
+          ) : (
+            "Nothing owed"
+          ),
+        }))
       }
+      error={error}
+      none="None yet."
     />
+  );
+}
+
+/** The rules designs miss most, and the ones they never mention. */
+function Rules({ data, error }: { data: Standards | null; error: string | null }) {
+  const missed = data?.rules
+    .filter((rule) => rule.coverage.findings > 0)
+    .sort(({ coverage: a }, { coverage: b }) => b.findings - a.findings || b.designs - a.designs);
+  // Reviewers looked for these every time, and no design has settled one either way.
+  const silent = data?.rules
+    .filter(({ coverage: c }) => c.unclear > 0 && !c.compliant && !c.nonCompliant)
+    .sort(({ coverage: a }, { coverage: b }) => b.unclear - a.unclear);
+  // The built-in checks never say that a rule is met, so with only those there's nothing to go by.
+  const known = data?.rules.some(({ coverage: c }) => c.compliant > 0);
+  const all = { to: href("standards"), says: "See all rules" };
+  const unpublished = data && !data.inUse ? "No rules are published yet." : null;
+  return (
+    <>
+      <List
+        title="Rules designs miss most"
+        items={missed?.map(ruleItem) ?? null}
+        error={error}
+        all={all}
+        none={unpublished ?? "No design has an open finding against a rule."}
+      />
+      <List
+        title="Rules designs never mention"
+        items={known === false ? [] : (silent?.map(silentItem) ?? null)}
+        error={error}
+        all={all}
+        none={
+          unpublished ??
+          (known
+            ? "Designs have covered every rule reviewers looked for."
+            : "Not known yet. It needs a review by an AI model, because the built-in checks can't tell.")
+        }
+      />
+    </>
   );
 }

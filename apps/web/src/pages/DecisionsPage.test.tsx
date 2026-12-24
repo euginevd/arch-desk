@@ -170,7 +170,7 @@ describe("the rule behind a finding", () => {
 });
 
 describe("the oversight view", () => {
-  it("has just the log: what's overdue or expiring is on At a glance", async () => {
+  it("has just the log: what's overdue or expiring is on Overview", async () => {
     open(someone("chief_architect"));
     expect(await screen.findByRole("heading", { name: "Decision log" })).toBeVisible();
     expect(screen.getByText("Oversight view")).toBeVisible();

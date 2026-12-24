@@ -24,7 +24,8 @@ const DecisionSchema = z.object({
     designName: z.string(),
     result: Result,
     versions: z.object({ design: z.number() }),
-    signature: z.object({ by: Named, at: z.string() }).nullable(),
+    submittedAt: z.string(),
+    signature: z.object({ by: Named, at: z.string(), reasons: z.string() }).nullable(),
   }),
   /** The project team's name. */
   team: z.string(),
