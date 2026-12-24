@@ -330,6 +330,17 @@
   white-space: pre-line;
 }
 
+/* The reviewer's own words, apart from what the page says about them. */
+.decision-quote {
+  margin: 12px 0;
+  padding: 11px 15px;
+  border-radius: 4px var(--radius-inner) var(--radius-inner) var(--radius-inner);
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 0.95rem;
+  white-space: pre-line;
+}
+
 .decision-says h3 {
   margin-top: 18px;
   font-size: 0.88rem;

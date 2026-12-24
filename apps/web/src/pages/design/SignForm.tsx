@@ -471,7 +471,11 @@ function Form({
                   ? "Why it shouldn't go ahead"
                   : "Your reasons"
             }
-            hint={`They go on the record in your name, and ${page.submittedBy.name} sees them.`}
+            hint={
+              result === "send-back"
+                ? `${page.submittedBy.name} sees this, and has to submit a revised design. If you only have a question, ask it in Messages instead.`
+                : `They go on the record in your name, and ${page.submittedBy.name} sees them.`
+            }
           >
             <Textarea
               rows={4}

@@ -1,4 +1,5 @@
 import { AssistantMark, Avatar, Button, ButtonLink, LevelBadge, LinkButton } from "@arch-desk/ui";
+import { MessageSquare } from "lucide-react";
 import type { ReactNode } from "react";
 import type { DesignFinding, ReviewedDesign } from "../../api";
 import { evidencePackUrl } from "../../api/review";
@@ -16,6 +17,8 @@ interface DecisionProps {
   /** Opens the findings to fix them one by one. Not there when there are none, or it is in a repository. */
   onResolve?: (() => void) | undefined;
   onCarryOn: () => void;
+  /** Writes to the person who asked for changes. */
+  onReply?: (() => void) | undefined;
   /** Asks the desk about this design. */
   onAsk?: (() => void) | undefined;
   /** Its go-live page, once it's a signed AI system and that team is on. */
@@ -114,6 +117,7 @@ export function Decision({
   onNewVersion,
   onResolve,
   onCarryOn,
+  onReply,
   onAsk,
   goLive,
   followed,
@@ -142,6 +146,8 @@ export function Decision({
   const todo = theirs && owes;
   /** The reasons above say what to change, so there may be no list. */
   const back = review?.status === "sent-back";
+  /** Who asked, when it's this person's to change. */
+  const asker = back && theirs ? decision?.decided?.by.split(" ")[0] : undefined;
   return (
     <aside className="decision" aria-labelledby="verdict">
       <div className="decision-says">
@@ -149,7 +155,17 @@ export function Decision({
         <h2 id="verdict" tabIndex={-1}>
           {title}
         </h2>
-        {reason && <p className="decision-reason">{reason}</p>}
+        {asker ? (
+          <>
+            <blockquote className="decision-quote">{reason}</blockquote>
+            <p className="decision-reason">
+              Change the design, then submit it. The AI reviewers check it again before it goes back
+              for a decision. Not sure what {asker} means? Reply first.
+            </p>
+          </>
+        ) : (
+          reason && <p className="decision-reason">{reason}</p>
+        )}
         {todo && <h3>What you need to do</h3>}
         {theirs && !owes && !back && review?.status !== "stopped" && (
           <p className="decision-reason">
@@ -227,6 +243,12 @@ export function Decision({
             {onResolve ? "Upload revised design" : "Submit revised design"}
           </Button>
         )}
+        {asker && onReply && (
+          <Button variant="secondary" onClick={onReply}>
+            <MessageSquare size={15} strokeWidth={1.75} aria-hidden="true" />
+            Reply to {asker}
+          </Button>
+        )}
         {signed && may.pack && (
           <>
             <ButtonLink href={evidencePackUrl(decision.id)} download>
@@ -245,7 +267,8 @@ export function Decision({
           ) : (
             <ButtonLink href={goLive}>See its go-live</ButtonLink>
           ))}
-        {onAsk && review && review.status !== "queued" && review.status !== "running" && (
+        {/* A person asked for the changes, so the agents can't say why. */}
+        {onAsk && !asker && review && review.status !== "queued" && review.status !== "running" && (
           <LinkButton className="small" onClick={onAsk}>
             Ask the agents why
           </LinkButton>

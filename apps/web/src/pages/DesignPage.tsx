@@ -384,6 +384,14 @@ function OneVersion(props: OneVersionProps) {
               })
           : undefined
       }
+      onReply={
+        may.write
+          ? () => {
+              setWriting((was) => ({ ...was, reply: Date.now() }));
+              setPicked("messages");
+            }
+          : undefined
+      }
       onAsk={
         me.can.includes("desk.ask")
           ? () => {

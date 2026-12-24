@@ -47,6 +47,8 @@ interface Said {
 export interface Writing {
   words: string;
   about: DesignFinding | null;
+  /** Set when someone pressed Reply, so the box takes the focus. */
+  reply?: number;
 }
 type Open = (finding: DesignFinding) => void;
 
@@ -267,6 +269,7 @@ export function Messages(props: MessagesProps) {
           api={api}
           page={page}
           to={may.own ? "the reviewer" : page.team.name}
+          back={may.own && page.decision?.status === "sent-back"}
           writing={writing}
           onWriting={onWriting}
           onSent={async () => {
@@ -283,21 +286,23 @@ interface ComposerProps {
   page: ReviewedDesign;
   /** Who reads it. */
   to: string;
+  /** Changes were requested, and this is the team that makes them. */
+  back: boolean;
   writing: Writing;
   onWriting: (writing: Writing) => void;
   onSent: () => Promise<unknown>;
 }
 
-function Composer({ api, page, to, writing, onWriting, onSent }: ComposerProps) {
+function Composer({ api, page, to, back, writing, onWriting, onSent }: ComposerProps) {
   const { busy, error, run } = useChange();
   const box = useRef<HTMLTextAreaElement>(null);
-  const { words, about } = writing;
+  const { words, about, reply } = writing;
   const reviewId = page.review?.id;
   // Someone who came here to write about a finding can start typing.
   const aboutId = about?.id;
   useEffect(() => {
-    if (aboutId) box.current?.focus();
-  }, [aboutId]);
+    if (aboutId || reply) box.current?.focus();
+  }, [aboutId, reply]);
   const send = async () => {
     const sent = await run(() =>
       api.write(page.id, {
@@ -336,11 +341,15 @@ function Composer({ api, page, to, writing, onWriting, onSent }: ComposerProps) 
         </p>
       )}
       <Field
-        label={`Write to ${to}`}
+        label={
+          back && page.decision?.decided ? `Reply to ${page.decision.decided.by}` : `Write to ${to}`
+        }
         hint={
-          page.decision?.decided
-            ? "Agents don't read this, and the decision stays as it is."
-            : "Agents don't read this. To ask one, open its finding."
+          back
+            ? "A reply doesn't send the design back. Submit a revised design when it's ready."
+            : page.decision?.decided
+              ? "Agents don't read this, and the decision stays as it is."
+              : "Agents don't read this. To ask one, open its finding."
         }
       >
         <Textarea

@@ -869,6 +869,14 @@ describe("versions", () => {
     expect(start).toHaveBeenCalledWith({ design: "D-1", fromDesign: true });
   });
 
+  it("lets the team reply to who asked for changes, as it may only be a question", async () => {
+    await openPage(sam, back());
+    expect(screen.getByRole("heading", { name: "Your turn." })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ask the agents why" })).not.toBeInTheDocument();
+    press("Reply to Alex");
+    expect(await screen.findByRole("textbox", { name: /Reply to Alex Reid/ })).toHaveFocus();
+  });
+
   it("takes the next one as files too", async () => {
     await openPage(sam, back());
     press("Upload revised design");

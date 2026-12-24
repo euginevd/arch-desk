@@ -144,7 +144,11 @@ export function headline(page: ReviewedDesign, may: May): Headline {
     case "sent-back":
       return {
         by: "Reviewer",
-        title: may.own ? "Changes requested." : "Sent back to the requester for changes.",
+        title: may.newVersion
+          ? "Your turn."
+          : may.own
+            ? "Changes requested."
+            : "Sent back to the requester for changes.",
         reason: decision?.decided?.reasons ?? "A new version starts again at intake.",
       };
     case "rejected":
