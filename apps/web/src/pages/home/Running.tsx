@@ -54,7 +54,7 @@ function toDo(
         ...{ id: "Standards", href: toRules, by: "Connections", says: "Connect", blocks: true },
         title: "No standards source is connected",
         sub: "Reviews check designs against its rules",
-        why: "Connect the repo",
+        why: "Connect your standards",
       }),
     );
   } else if (!inUse) {
@@ -167,7 +167,7 @@ function healthOf({ engine, model, rules, inUse, speed, signIn, backups, alerts 
             inUse ? `Version ${String(inUse.number)} in use` : "None published",
             rules.lastSyncedAt ? `synced ${when(rules.lastSyncedAt)}` : "not synced yet",
           ].join(", ")
-        : "No repo yet",
+        : "Nothing connected yet",
       ...(rules
         ? inUse
           ? rules.syncFailed

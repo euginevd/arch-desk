@@ -3,7 +3,7 @@ import type { PageProps } from "../menu";
 import { href } from "../route";
 import { RulesConnection } from "./rules/Connection";
 
-/** Where standards come from. GitHub is the one source there is. */
+/** Where standards come from. */
 export function ConnectionsPage(props: PageProps) {
   return (
     <>
@@ -11,8 +11,8 @@ export function ConnectionsPage(props: PageProps) {
         title="Connections"
         line={
           <>
-            Your <a href={href("standards")}>standards</a> come from a GitHub repo. arch-desk keeps
-            a read-only copy, marked with the commit it came from.
+            Your <a href={href("standards")}>standards</a> come from your GitHub repo, or from files
+            you upload. arch-desk keeps its own copy of each version.
           </>
         }
       />

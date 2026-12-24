@@ -368,7 +368,7 @@ describe("with nothing in use", () => {
     const none = { inUse: null, rules: [], lastSyncedAt: null, lastTriedAt: null };
     const { unmount } = open(load({ ...none, repo: null, branch: null }));
     expect(await screen.findByRole("region", { name: "No rules yet." })).toHaveTextContent(
-      "once an administrator connects it",
+      "once an administrator connects them",
     );
     expect(screen.queryByRole("region", { name: "Standards source" })).toBeNull();
     unmount();
@@ -383,7 +383,7 @@ describe("with nothing in use", () => {
     const none = { inUse: null, rules: [], lastSyncedAt: null, lastTriedAt: null };
     const jordan = someone("administrator");
     const first = open(load({ ...none, repo: null, branch: null }), jordan);
-    expect(await screen.findByRole("link", { name: "Connect the repo" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Connect your standards" })).toHaveAttribute(
       "href",
       "#/connections",
     );
@@ -393,7 +393,7 @@ describe("with nothing in use", () => {
     next.unmount();
     open(load({ ...none, repo: null, branch: null }));
     await screen.findByRole("region", { name: "No rules yet." });
-    expect(screen.queryByRole("link", { name: "Connect the repo" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Connect your standards" })).toBeNull();
   });
 
   it("says when the rules won't load", async () => {

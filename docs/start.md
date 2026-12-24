@@ -101,28 +101,24 @@ Another, `setup`, makes any missing keys at each start, then stops. `npm start` 
 
 Every one runs as an ordinary user, can't change its own files, has none of root's powers and has a memory limit. Only web opens a port, and only to this computer. The app can't read a backup, or the key that opens one.
 
-## 7. Connect a private repo
+## 7. Connect your standards
 
-A public repo needs nothing more. A private one is read through a GitHub App that you make and own. No one's password or personal token is used. For each read, the server asks GitHub for a token that lasts an hour at most, covers that one repo and can only read its files.
+An administrator does this in the app: in step 2 of setup, or later under **Platform**, **Connections**. Each standard is a Markdown file in [the format arch-desk reads](architecture.md#51-rule-files). Word and PDF policies aren't read.
 
-1. On GitHub, make the app. For a company, open the organisation's **Settings**, then **Developer settings**, **GitHub Apps**, **New GitHub App**. For your own account, start from your own **Settings**.
-   - **Name:** anything that's free, such as `your-company-arch-desk`. **Homepage URL:** any address of yours.
-   - **Webhook:** turn **Active** off. arch-desk doesn't use one.
-   - **Repository permissions:** set **Contents** to **Read-only**. GitHub adds Metadata by itself. Leave the rest at no access.
-   - **Where can this app be installed:** only on this account.
-2. On the app's page, note the **App ID**, then choose **Generate a private key**. A `.pem` file downloads. Treat it like a password.
-3. Fill in `.env`. The slug is the end of the app's address, `github.com/apps/your-company-arch-desk`. The key goes on one line, with `\n` where each line ended:
+**From GitHub.** It works the same for a private repo and a public one. Nothing goes in `.env`.
 
-```sh
-GITHUB_APP_ID=123456
-GITHUB_APP_PRIVATE_KEY=-----BEGIN RSA PRIVATE KEY-----\nMII...\n-----END RSA PRIVATE KEY-----
-GITHUB_APP_SLUG=your-company-arch-desk
-```
+1. Sign in to GitHub in the same browser, as someone who can make apps for the account that owns the repo.
+2. In arch-desk, choose **GitHub**, type the repo's name and press **Connect with GitHub**.
+3. GitHub opens with an app filled in. Press **Create GitHub App**. It belongs to your account, and it can only read files.
+4. GitHub then asks where to install it. Pick **Only select repositories**, choose the one repo and press **Install**.
+5. You come back to arch-desk, which connects the repo and loads it. **Sync now** reads it again after that.
 
-4. Restart it, so it reads the changed `.env`: `docker compose up --detach --wait`
-5. As an administrator, go to where you connect your standards and choose **install the GitHub App**. On GitHub, pick **Only select repositories** and the one repo.
-6. Come back, type the repo's name and choose **Connect**. Its access then says "Read only, through the GitHub App".
+You do steps 3 and 4 once. GitHub sends the app's key straight to your server, which seals it with `ENDPOINT_KEY`, so you never see it or copy it. For each read, the server asks GitHub for a token that lasts an hour at most, covers that one repo and can only read its files. Each organisation has one app, for one GitHub account. Connecting a repo in another account makes a new app in place of the old one. GitHub Enterprise Server isn't supported.
 
-Delete the `.pem` once `.env` has it, or keep it in a password manager. To cut arch-desk off, uninstall the app on GitHub.
+To cut arch-desk off, uninstall the app on GitHub.
 
-**Don't connect a private repo to a demo that other people can open.** A demo has no passwords, so anyone who reaches it can read the standards.
+**From your computer.** Choose **File upload**, then drop in files, folders and zips in any mix, up to 10 MB. Folders named `principles`, `standards`, `patterns` and `systems` are read as they would be in a repo. Any other file goes by the `type` at its top. Each upload is the whole set and takes the place of the one before, so upload every file again when one changes.
+
+Either way, what you load is a new version, and reviews use it once it's published.
+
+**Don't load private standards into a demo that other people can open.** A demo has no passwords, so anyone who reaches it can read them.

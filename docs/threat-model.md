@@ -65,7 +65,8 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### The reviewer reads or changes more code than it should
 
-- The desk reads code through a GitHub App installed on one repository. Each review takes a short-lived token scoped to that repository with `contents: read` and `metadata: read` only, at one pinned commit (`apps/api/src/github.ts`).
+- The desk reads code through a GitHub App that belongs to the organisation's own account. An administrator makes it from the app. What GitHub sends back is taken only from the person who asked, within an hour. Each review takes a short-lived token scoped to that repository with `contents: read` and `metadata: read` only, at one pinned commit (`apps/api/src/github.ts`).
+- Uploaded standards are never written to disk, and a zip opens no more than its limits allow, whatever size it says it is (`apps/api/src/rules-upload.ts`).
 - No personal access tokens. Repository names, refs and file paths are checked before they go into a URL, so none can climb out of the repository.
 - The remediation analyst only proposes a change. A named architect approves it and the project team makes it. The analyst never opens a pull request or changes a repository.
 
@@ -128,7 +129,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### Secrets leak
 
-- The model key and the GitHub App key live in `.env` (gitignored) and the host's secret store. In Docker only the `app` container gets the model key, and it opens no port (`deploy/container/compose.yml`). `.env.example` has the names with empty values.
+- The model key lives in `.env` (gitignored) and the host's secret store. The GitHub App's key goes from GitHub to the server, never through a browser, and is kept in the database, sealed with `ENDPOINT_KEY` to its own organisation (`apps/api/src/github-app.ts`). In Docker only the `app` container gets the model key, and it opens no port (`deploy/container/compose.yml`). `.env.example` has the names with empty values.
 - Each endpoint's test token is sealed at rest with AES-256-GCM, bound to its system so a copied token won't open elsewhere (`apps/api/src/crypto.ts`).
 - The test token is read in one place, the `Authorization` header to the target (`teams/assurance/src/client.ts`). Prompts and the trace don't carry it.
 

@@ -3,7 +3,7 @@ import type { RepoReader, RepoScope, RulesReader } from "@arch-desk/engine";
 import { SignJWT } from "jose";
 import { z } from "zod";
 
-// Reads a customer's repository through the ArcVault desk GitHub App, installed on that one
+// Reads a customer's repository through their own GitHub App (github-app.ts), installed on that one
 // repository. No personal tokens: the API signs as the app, finds the installation, and takes a
 // short-lived token scoped to the one repository, read only.
 
@@ -41,7 +41,13 @@ export interface GitHub {
   rules(fullName: string, ref: string, installationId: number): Promise<RulesSource>;
 }
 
-/** Reads a public repository's rules with no app and no token. */
+/** The app itself, for setting it up. */
+export interface GitHubApp extends GitHub {
+  /** What it's called on GitHub now, or null when it's been deleted there. */
+  about(): Promise<{ slug: string } | null>;
+}
+
+/** Reads a public repository's rules with no app and no token. Only the sample is read like this. */
 export interface PublicGitHub {
   rules(fullName: string, ref: string): Promise<RulesSource>;
 }
@@ -51,12 +57,13 @@ export interface GitHubAppSettings {
   /** The app's private key, PEM (GitHub gives PKCS#1; PKCS#8 works too). */
   privateKey: string;
   slug: string;
-  apiUrl?: string;
+  apiUrl?: string | undefined;
 }
 
 const README_MAX = 64_000;
 /** The most of one file the mapper is given; the engine clips it further. */
 const FILE_MAX = 200_000;
+const About = z.object({ slug: z.string().regex(/^[a-z0-9-]+$/) });
 const Installation = z.object({ id: z.number().int().positive() });
 const AccessToken = z.object({ token: z.string().min(1) });
 const Commit = z.object({ sha: z.string().regex(/^[0-9a-f]{40}$/) });
@@ -196,10 +203,9 @@ export function publicGitHub(settings: { apiUrl?: string; rawUrl?: string } = {}
   };
 }
 
-export function githubApp(settings: GitHubAppSettings): GitHub {
+export function githubApp(settings: GitHubAppSettings): GitHubApp {
   const api = (settings.apiUrl ?? "https://api.github.com").replace(/\/$/, "");
-  // An .env file holds the key on one line, with \n for each line break.
-  const key: KeyObject = createPrivateKey(settings.privateKey.replace(/\\n/g, "\n"));
+  const key: KeyObject = createPrivateKey(settings.privateKey);
 
   async function appJwt(): Promise<string> {
     const now = Math.floor(Date.now() / 1000);
@@ -263,6 +269,13 @@ export function githubApp(settings: GitHubAppSettings): GitHub {
 
   return {
     installUrl: `https://github.com/apps/${settings.slug}/installations/new`,
+
+    async about() {
+      const response = await call("/app", await appJwt());
+      if (response.status === 401 || response.status === 404) return null;
+      if (!response.ok) throw fail("the app", response);
+      return About.parse(await response.json());
+    },
 
     async installation(fullName) {
       const response = await call(`${repoUrl(fullName)}/installation`, await appJwt());
@@ -329,20 +342,3 @@ export const gitHubWeb = (apiUrl?: string): string =>
   apiUrl && new URL(apiUrl).host !== "api.github.com"
     ? new URL(apiUrl).origin
     : "https://github.com";
-
-/** The GitHub App from the settings, if they name one. */
-export function githubFrom(config: {
-  GITHUB_APP_ID?: string;
-  GITHUB_APP_PRIVATE_KEY?: string;
-  GITHUB_APP_SLUG: string;
-  GITHUB_API_URL?: string;
-}): GitHub | null {
-  return config.GITHUB_APP_ID && config.GITHUB_APP_PRIVATE_KEY
-    ? githubApp({
-        appId: config.GITHUB_APP_ID,
-        privateKey: config.GITHUB_APP_PRIVATE_KEY,
-        slug: config.GITHUB_APP_SLUG,
-        apiUrl: config.GITHUB_API_URL,
-      })
-    : null;
-}

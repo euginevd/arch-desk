@@ -30,9 +30,9 @@ docker compose run --rm --entrypoint openssl setup rand -hex 32
 | Key | Where | What changing it does |
 | --- | --- | --- |
 | AI model | The provider's website, then `ANTHROPIC_API_KEY` in `.env` | Stops anyone else spending your money |
-| GitHub App | GitHub, then `GITHUB_APP_PRIVATE_KEY` | Stops anyone else reading your repositories |
+| GitHub App | Delete the app on GitHub, then **Connect with GitHub** again under Connections | Stops anyone else reading your repositories |
 | `SESSION_KEY` | `.env` | Signs everyone out |
-| `ENDPOINT_KEY` | `.env` | Each test endpoint has to be added again, with a new token |
+| `ENDPOINT_KEY` | `.env` | Each test endpoint has to be added again, with a new token, and GitHub connected again |
 | `DATA_KEY` | `.env`, with the old one in `DATA_KEY_OLD` | Protects what's saved from now on. What was saved before still opens with the old one |
 | `BACKUP_KEY` | `.env` | Protects new backups. Keep the old key for the old ones |
 | Database password | `POSTGRES_PASSWORD` in `.env` | Nothing outside Docker can reach the database, so this one is last |

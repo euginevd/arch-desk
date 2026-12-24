@@ -14,7 +14,7 @@ export function TopStrip({ standards }: { standards: Standards }) {
       <GitBranch size={18} strokeWidth={1.75} aria-hidden="true" />
       <dl>
         <div>
-          <dt>Repository</dt>
+          <dt>{branch ? "Repository" : "Source"}</dt>
           <dd>
             {repoLink ? (
               <a href={repoLink} target="_blank" rel="noreferrer">
@@ -32,10 +32,14 @@ export function TopStrip({ standards }: { standards: Standards }) {
             {inUse ? `Version ${String(inUse.number)}` : "None yet"}
             {inUse && (
               <small>
-                Commit{" "}
-                <a className="mono" href={inUse.commitLink} target="_blank" rel="noreferrer">
-                  {short(inUse.commit)}
-                </a>
+                {inUse.commitLink ? "Commit " : "Fingerprint "}
+                {inUse.commitLink ? (
+                  <a className="mono" href={inUse.commitLink} target="_blank" rel="noreferrer">
+                    {short(inUse.commit)}
+                  </a>
+                ) : (
+                  <span className="mono">{short(inUse.commit)}</span>
+                )}
               </small>
             )}
           </dd>
@@ -50,7 +54,7 @@ export function TopStrip({ standards }: { standards: Standards }) {
           </div>
         )}
         <div>
-          <dt>Last successful sync</dt>
+          <dt>{branch ? "Last successful sync" : "Last uploaded"}</dt>
           <dd>{lastSyncedAt ? when(lastSyncedAt) : "Not yet"}</dd>
         </div>
         <div>
@@ -91,7 +95,7 @@ export function Waiting({ waiting, inUse, me, onCheck }: WaitingProps) {
           <b>
             {name} has {count(problems, "problem")}
           </b>
-          <small>It can&apos;t be used until the files are fixed in Git and synced.{until}</small>
+          <small>It can&apos;t be used until the files are fixed and loaded again.{until}</small>
         </span>
         {sees && <a href={href("connections")}>See the problems</a>}
       </section>

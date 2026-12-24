@@ -71,6 +71,8 @@ async function setUp({ withApp = true } = {}) {
     DATABASE_URL: "postgres://not-used-in-tests",
     LOCAL_SIGN_IN: "true",
     GITHUB_API_URL: gh.apiUrl,
+    // The one repo that's read with no app.
+    SAMPLE_RULES_REPO: OPEN,
   });
   const github = withApp ? githubApp({ ...gh, slug: "arcvault-desk" }) : null;
   const app = createApp(config, db, null, github);
@@ -91,7 +93,7 @@ async function setUp({ withApp = true } = {}) {
   const connect = (repo = REPO, branch = "main") => call("PUT", "connection", { repo, branch });
   const deps: RulesDeps = {
     rules: rules(db),
-    github,
+    github: () => Promise.resolve(github),
     publicGitHub: publicGitHub({ apiUrl: gh.apiUrl }),
   };
   return { call, connect, deps, data: deps.rules };
@@ -210,7 +212,7 @@ describe("from a change in Git to the rules a review uses", () => {
     expect((await t.call("POST", "versions/1/publish")).body.error).toMatch(/older than version 2/);
     expect((await t.call("POST", "versions/3/publish")).status).toBe(200);
     expect((await t.call("POST", "versions/2/publish")).body.error).toMatch(
-      /undo the change in Git/,
+      /load those files again/,
     );
   });
 });
@@ -362,7 +364,7 @@ describe("the list of systems", () => {
 });
 
 describe("the connection", () => {
-  it("reads a public repo with no app and no token", async () => {
+  it("reads the sample with no app and no token", async () => {
     const t = await setUp({ withApp: false });
     expect((await t.connect(OPEN)).body).toMatchObject({ repo: OPEN, access: "public" });
     expect((await t.call("POST", "sync")).body.version).toMatchObject({
@@ -372,7 +374,7 @@ describe("the connection", () => {
     });
   });
 
-  it("takes a public repo's files from the file host, which spares the hourly limit", async () => {
+  it("takes the sample's files from the file host, which spares the hourly limit", async () => {
     const { reader } = await publicGitHub({
       apiUrl: gh.apiUrl,
       rawUrl: `${gh.apiUrl}/raw`,
@@ -381,14 +383,20 @@ describe("the connection", () => {
     expect(gh.rawReads).toEqual(["standards/std-950.md"]);
   });
 
+  it("reads nothing else without the app, even a public repo", async () => {
+    const t = await setUp({ withApp: false });
+    repos["example-org/public"] = { ...repos[OPEN], installation: null } as FakeRepo;
+    expect((await t.connect("example-org/public")).body).toMatchObject({ reason: "no-access" });
+    delete repos["example-org/public"];
+  });
+
   it("says what to do when it can't read the repo", async () => {
     const t = await setUp();
     expect(await t.connect("example-org/missing")).toMatchObject({
       status: 409,
       body: {
         reason: "no-access",
-        error: expect.stringContaining("install the GitHub App") as string,
-        installUrl: "https://github.com/apps/arcvault-desk/installations/new",
+        error: expect.stringContaining("Press Connect with GitHub") as string,
       },
     });
     expect(await t.connect(REPO, "nope")).toMatchObject({

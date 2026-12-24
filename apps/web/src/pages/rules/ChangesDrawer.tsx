@@ -16,7 +16,7 @@ const PARTS: readonly { key: Exclude<keyof Rule, "id">; label: string }[] = [
   { key: "forProject", label: "For a project" },
   { key: "owner", label: "Owner" },
   { key: "type", label: "Type" },
-  { key: "path", label: "File in Git" },
+  { key: "path", label: "File" },
 ];
 
 interface ItemProps {

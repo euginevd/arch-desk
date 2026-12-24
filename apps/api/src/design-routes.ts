@@ -189,7 +189,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
     }
     const fields = await json(c);
     const { repo, branch, path } = check(RepoSchema, fields);
-    const { commit, reader } = await openRepo(deps.rules, repo, branch);
+    const { commit, reader } = await openRepo(deps.rules, worker.orgId, repo, branch);
     const files = await gate.reading(worker, () => readDesignRepo(reader, path));
     await gate.marking(worker, files);
     const found = await whole(worker, intake(files), files);
@@ -539,17 +539,13 @@ export function designRoutes(on: On, deps: WorkDeps) {
 /** A design's repo at the commit the branch points at now, read only. */
 async function openRepo(
   deps: RulesDeps,
+  orgId: string,
   repo: string,
   branch: string,
 ): Promise<{ commit: string; reader: RepoReader }> {
-  const installation = await deps.github?.installation(repo).catch((error: unknown) => {
-    if (error instanceof NotInstalled) return null;
-    throw error;
-  });
-  const { commit, reader } =
-    deps.github && installation
-      ? await deps.github.rules(repo, branch, installation)
-      : await deps.publicGitHub.rules(repo, branch);
+  const github = await deps.github(orgId);
+  if (!github) throw new NotInstalled("GitHub isn't connected yet.");
+  const { commit, reader } = await github.rules(repo, branch, await github.installation(repo));
   return {
     commit,
     reader: {

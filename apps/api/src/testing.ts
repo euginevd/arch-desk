@@ -112,6 +112,10 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
   const tokenRequests: unknown[] = [];
   const rawReads: string[] = [];
 
+  /** Codes from making the app, each good once. */
+  const codes = new Set<string>();
+  let deleted = false;
+
   const server = createServer((req, res) => {
     const send = (status: number, body: unknown, raw = false): true => {
       res.writeHead(status, { "Content-Type": raw ? "text/plain" : "application/json" });
@@ -132,6 +136,30 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
             return false;
           }
         };
+        if (url.pathname === "/app") {
+          return !deleted && (await asApp())
+            ? send(200, { slug: "arch-desk-example" })
+            : send(401, { message: "Bad credentials" });
+        }
+        const account = /^\/users\/([^/]+)$/.exec(url.pathname);
+        if (account?.[1]) {
+          const login = Object.keys(repos)
+            .map((name) => name.split("/")[0] ?? "")
+            .find((name) => name.toLowerCase() === account[1]?.toLowerCase());
+          return login
+            ? send(200, { login, type: login.includes("org") ? "Organization" : "User" })
+            : send(404, { message: "Not Found" });
+        }
+        const made = /^\/app-manifests\/([^/]+)\/conversions$/.exec(url.pathname);
+        if (made?.[1] && req.method === "POST") {
+          if (!codes.delete(made[1])) return send(404, { message: "Not Found" });
+          deleted = false;
+          const owner = { login: Object.keys(repos)[0]?.split("/")[0] };
+          return send(201, {
+            ...{ id: 12345, slug: "arch-desk-example", owner, pem },
+            ...{ client_secret: "not kept", webhook_secret: null },
+          });
+        }
         const install = /^\/repos\/([^/]+\/[^/]+)\/installation$/.exec(url.pathname);
         if (install?.[1]) {
           if (!(await asApp())) return send(401, { message: "Bad credentials" });
@@ -228,6 +256,16 @@ export async function fakeGitHub(repos: Record<string, FakeRepo>) {
     apiUrl: `http://127.0.0.1:${String(port)}`,
     appId: "12345",
     privateKey: pem,
+    /** What GitHub does when someone presses Create on the app's form: a code, good once. */
+    create() {
+      const code = randomBytes(8).toString("hex");
+      codes.add(code);
+      return code;
+    },
+    /** Someone deletes the app on GitHub. */
+    remove() {
+      deleted = true;
+    },
     /** What each repository token was asked for. */
     tokenRequests,
     /** Each file read from the public file host, which is at apiUrl + "/raw". */

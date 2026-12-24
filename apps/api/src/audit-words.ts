@@ -161,7 +161,11 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "alert.handle": (d) => `Marked an alert as handled: ${ALERTS[text(d.kind)] ?? text(d.kind)}`,
 
   // Rules
-  "rules.connect": (d) => `Connected the rules to ${text(d.repo)}, branch ${text(d.branch)}`,
+  "rules.connect": (d) =>
+    d.access === "upload"
+      ? "Switched the rules to uploaded files"
+      : `Connected the rules to ${text(d.repo)}, branch ${text(d.branch)}`,
+  "rules.github-app": (d) => `Made the GitHub App ${text(d.app)}, for ${text(d.owner)}`,
   "rules.load": (d) =>
     `Loaded rules version ${text(d.version)}, with ${count(d.rules, "rule")}${
       d.problems ? ` and ${count(d.problems, "problem")}` : ""

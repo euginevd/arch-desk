@@ -15,8 +15,8 @@ import { Step, Steps } from "../components/Steps";
 import { href } from "../route";
 import { useChange, useLoaded } from "../use-loaded";
 import { connectAndLoad } from "./rules/connect";
-import { ConnectForm } from "./rules/ConnectForm";
 import { RuleWords } from "./rules/RuleWords";
+import { Sources } from "./rules/Sources";
 import { count, TYPE } from "./rules/words";
 import "./rules/connection.css";
 import "./SetUpPage.css";
@@ -109,7 +109,7 @@ export function SetUpPage({ api, me, refresh }: SetUpPageProps) {
               }
             >
               {standards && (
-                <Sources
+                <Standards
                   api={api.rules}
                   data={data}
                   onLoaded={async () => {
@@ -133,7 +133,10 @@ export function SetUpPage({ api, me, refresh }: SetUpPageProps) {
                 <Found
                   api={api.rules}
                   version={loaded}
-                  reload={reload}
+                  reload={data.connection?.access === "upload" ? null : reload}
+                  onAgain={() => {
+                    setAgain("standards");
+                  }}
                   onOn={async () => {
                     window.location.hash = href("overview");
                     await refresh();
@@ -210,24 +213,15 @@ function Company({ api, me, refresh, onDone }: CompanyProps) {
   );
 }
 
-/** Where a company may keep its standards. Only GitHub can be read today. */
-const SOURCES = [
-  { id: "confluence", name: "Confluence", ready: false },
-  { id: "sharepoint", name: "SharePoint", ready: false },
-  { id: "github", name: "GitHub", ready: true },
-  { id: "files", name: "File upload", ready: false },
-] as const;
-
-interface SourcesProps {
+interface StandardsProps {
   api: RulesApi;
   data: RulesSetUp;
   onLoaded: () => Promise<void>;
 }
 
-function Sources({ api, data, onLoaded }: SourcesProps) {
-  const { connection, installUrl, sample } = data;
+function Standards({ api, data, onLoaded }: StandardsProps) {
+  const { connection, sample } = data;
   const own = connection && connection.repo !== sample ? connection : null;
-  const [gitHub, setGitHub] = useState(own !== null);
   const { busy, error, run } = useChange();
   const [trouble, setTrouble] = useState<string | null>(connection?.lastProblem ?? null);
   const connect = async (repo: string, branch: string) => {
@@ -238,28 +232,17 @@ function Sources({ api, data, onLoaded }: SourcesProps) {
   };
   return (
     <>
-      <ul className="sources" aria-label="Where your standards are kept">
-        {SOURCES.map(({ id, name, ready }) => (
-          <li key={id}>
-            <button
-              type="button"
-              disabled={!ready || busy}
-              aria-pressed={ready ? gitHub : undefined}
-              onClick={() => {
-                setGitHub(true);
-              }}
-            >
-              <b>{name}</b>
-              <small>{ready ? "A repo with your standards in it" : "Coming soon"}</small>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {gitHub && (
-        <div className="set-up-source">
-          <ConnectForm now={own} installUrl={installUrl} onConnect={connect} onCancel={null} />
-        </div>
-      )}
+      <Sources
+        api={api}
+        now={own}
+        busy={busy}
+        onConnect={connect}
+        onUpload={async (files) => {
+          setTrouble(null);
+          await api.upload(files);
+          await onLoaded();
+        }}
+      />
       {sample && (
         <p className="set-up-or">
           Nothing ready yet?{" "}
@@ -277,14 +260,17 @@ function Sources({ api, data, onLoaded }: SourcesProps) {
 interface FoundProps {
   api: RulesApi;
   version: Version;
-  reload: () => Promise<void>;
+  /** Reads them again from the repo. Null when they were uploaded: there's nothing to read. */
+  reload: (() => Promise<void>) | null;
+  /** Goes back to where the standards come from. */
+  onAgain: () => void;
   onOn: () => Promise<void>;
 }
 
-function Found({ api, version, reload, onOn }: FoundProps) {
+function Found({ api, version, reload, onAgain, onOn }: FoundProps) {
   const { busy, error, run } = useChange();
   const broken = version.status === "broken";
-  const readAgain = (
+  const readAgain = reload ? (
     <Button
       variant="secondary"
       disabled={busy}
@@ -297,14 +283,18 @@ function Found({ api, version, reload, onOn }: FoundProps) {
     >
       {busy ? "Working…" : "Read them again"}
     </Button>
+  ) : (
+    <Button variant="secondary" disabled={busy} onClick={onAgain}>
+      Upload them again
+    </Button>
   );
   if (broken) {
     return (
       <>
         <p>
           <b>{count(version.problems.length, "file needs", "files need")} fixing first.</b> Fix{" "}
-          {version.problems.length === 1 ? "it" : "them"} where you keep your standards, then read
-          them again.
+          {version.problems.length === 1 ? "it" : "them"} where you keep your standards, then{" "}
+          {reload ? "read" : "upload"} them again.
         </p>
         <ul className="set-up-problems">
           {version.problems.map((each) => (

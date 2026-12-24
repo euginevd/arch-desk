@@ -1,51 +1,77 @@
 import { Button, ErrorNotice, Field, Input, LinkButton } from "@arch-desk/ui";
-import { useEffect, useRef, useState } from "react";
-import { ApiError, type Connection } from "../../api";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { ApiError, type Connection, type RulesApi } from "../../api";
+import { keepConnecting, peekGitHub, postManifest, takeGitHub } from "../../github-return";
 import { useChange } from "../../use-loaded";
+import { leave } from "../../work-login";
 
 interface ConnectFormProps {
+  api: Pick<RulesApi, "gitHub" | "gitHubMade">;
   /** The repo connected now, or null the first time. */
   now: Connection | null;
-  /** Where to install the GitHub App. Null when this server has none. */
-  installUrl: string | null;
   onConnect: (repo: string, branch: string) => Promise<void>;
   /** Null the first time: there's nothing to go back to. */
   onCancel: (() => void) | null;
 }
 
-const Install = ({ url, children }: { url: string; children: string }) => (
-  <a href={url} target="_blank" rel="noreferrer">
-    {children}
-  </a>
-);
-
-/** Names the repo and its branch. The server checks it can read them before it saves. */
-export function ConnectForm({ now, installUrl, onConnect, onCancel }: ConnectFormProps) {
+/**
+ * Names the repo, and connects it through the organisation's own GitHub App. The server says what's
+ * left to do on GitHub, and this carries on by itself when they come back.
+ */
+export function ConnectForm({ api, now, onConnect, onCancel }: ConnectFormProps) {
   const { busy, error, run } = useChange();
-  const [repo, setRepo] = useState(now?.repo ?? "");
-  const [branch, setBranch] = useState(now?.branch ?? "main");
+  const [repo, setRepo] = useState(() => peekGitHub()?.repo ?? now?.repo ?? "");
+  const [branch, setBranch] = useState(() => peekGitHub()?.branch ?? now?.branch ?? "main");
   // Nearly every repo uses main, so the first time asks for a branch only when someone wants to.
-  const [naming, setNaming] = useState(now !== null);
+  const [naming, setNaming] = useState(now !== null || branch !== "main");
   const branchBox = useRef<HTMLInputElement>(null);
-  const asked = naming && now === null;
-  // They pressed the button to type a name, so the box it opened is ready for one.
-  useEffect(() => {
-    if (asked) branchBox.current?.focus();
-  }, [asked]);
-  /** Set when the app is what's missing. */
-  const [install, setInstall] = useState<string | null>(null);
+  /** They've gone to GitHub, so nothing here should look ready to press. */
+  const [leaving, setLeaving] = useState(false);
+
+  const goTo = (away: () => void) => {
+    setLeaving(true);
+    away();
+  };
 
   const connect = () =>
     run(async () => {
-      setInstall(null);
-      try {
-        await onConnect(repo.trim(), branch.trim());
-      } catch (caught) {
-        if (caught instanceof ApiError) setInstall(caught.installUrl ?? null);
-        throw caught;
-      }
+      const asked = { repo: repo.trim(), branch: branch.trim() };
+      const next = await api.gitHub(asked.repo, asked.branch);
+      if (next.step === "ready") return onConnect(asked.repo, asked.branch);
+      keepConnecting(asked);
+      goTo(() => {
+        if (next.step === "create") postManifest(next.url, next.manifest);
+        else leave(next.url);
+      });
     });
 
+  const carryOn = useEffectEvent(() => {
+    const back = takeGitHub();
+    if (!back) return;
+    void run(async () => {
+      if (back.from === "created") {
+        // The app is made. Next is picking the repo it can read, on GitHub too.
+        const { url } = await api.gitHubMade(back.code, back.state);
+        keepConnecting(back);
+        goTo(() => {
+          leave(url);
+        });
+        return;
+      }
+      if (back.asked) {
+        throw new ApiError(
+          0,
+          "GitHub has asked an owner of that account to approve it. Press Connect with GitHub again once they have.",
+        );
+      }
+      await onConnect(back.repo, back.branch);
+    });
+  });
+  useEffect(() => {
+    carryOn();
+  }, []);
+
+  const waits = busy || leaving;
   return (
     <form
       className="connect-form"
@@ -85,15 +111,8 @@ export function ConnectForm({ now, installUrl, onConnect, onCancel }: ConnectFor
         </Field>
       )}
       <p className="muted small">
-        {installUrl ? (
-          <>
-            A public repo needs nothing more. For a private one,{" "}
-            <Install url={installUrl}>install the GitHub App</Install> on that repo first. It can
-            only read files.
-          </>
-        ) : (
-          "This server has no GitHub App, so it can only read a public repo."
-        )}
+        Sign in to GitHub first. The first time, it asks you to create the connection and pick the
+        repo. arch-desk can only read that repo, and never change it.
         {now === null && (
           <>
             {naming ? " " : " It reads the main branch. "}
@@ -101,6 +120,8 @@ export function ConnectForm({ now, installUrl, onConnect, onCancel }: ConnectFor
               onClick={() => {
                 setBranch("main");
                 setNaming(!naming);
+                // They pressed it to type a name, so the box it opens is ready for one.
+                if (!naming) requestAnimationFrame(() => branchBox.current?.focus());
               }}
             >
               {naming ? "Use the main branch" : "Use another branch"}
@@ -109,23 +130,13 @@ export function ConnectForm({ now, installUrl, onConnect, onCancel }: ConnectFor
         )}
         {now && " Reviews keep using the version that's published now."}
       </p>
-      {error && (
-        <ErrorNotice>
-          {error}
-          {install && (
-            <>
-              {" "}
-              <Install url={install}>Install the GitHub App</Install>
-            </>
-          )}
-        </ErrorNotice>
-      )}
+      {error && <ErrorNotice>{error}</ErrorNotice>}
       <div className="actions">
-        <Button type="submit" disabled={busy || !repo.trim() || !branch.trim()}>
-          {busy ? "Checking the repo…" : "Connect"}
+        <Button type="submit" disabled={waits || !repo.trim() || !branch.trim()}>
+          {leaving ? "Opening GitHub…" : busy ? "Connecting…" : "Connect with GitHub"}
         </Button>
         {onCancel && (
-          <Button variant="secondary" disabled={busy} onClick={onCancel}>
+          <Button variant="secondary" disabled={waits} onClick={onCancel}>
             Cancel
           </Button>
         )}

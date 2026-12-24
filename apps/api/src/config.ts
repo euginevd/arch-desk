@@ -93,15 +93,7 @@ const EnvSchema = z
         .min(32, "ENDPOINT_KEY must be at least 32 characters. Make one with: openssl rand -hex 32")
         .optional(),
     ),
-    // The ArcVault desk GitHub App, which reads a connected repository. Without it, repositories
-    // can't be connected. The private key is the PEM GitHub gives, on one line with \n breaks.
-    GITHUB_APP_ID: optional.pipe(z.string().regex(/^\d+$/, "GITHUB_APP_ID is a number").optional()),
-    GITHUB_APP_PRIVATE_KEY: optional,
-    GITHUB_APP_SLUG: z
-      .string()
-      .regex(/^[a-z0-9-]+$/)
-      .default("arcvault-desk"),
-    // Only for tests, or GitHub Enterprise.
+    // Only for tests: a stand-in for GitHub.
     GITHUB_API_URL: optional.pipe(z.url().optional()),
     // Lets the organisation's own monitoring read /metrics, as a bearer token. Without it there are
     // no metrics to read.
@@ -130,10 +122,6 @@ const EnvSchema = z
   .refine((env) => !env.SEED_DEMO || (!env.DEMO && env.ENVIRONMENT === "local"), {
     message: "SEED_DEMO=true is only for automated checks: ENVIRONMENT=local, with DEMO off",
     path: ["SEED_DEMO"],
-  })
-  .refine((env) => !env.GITHUB_APP_ID === !env.GITHUB_APP_PRIVATE_KEY, {
-    message: "Set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY together, or neither",
-    path: ["GITHUB_APP_PRIVATE_KEY"],
   })
   .superRefine((env, wrong) => {
     const problem = singleSignOnProblem(env);

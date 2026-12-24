@@ -18,13 +18,14 @@ import type { Db } from "./db.ts";
 import { secretJson } from "./vault.ts";
 import {
   connectionDropped,
-  type GitHub,
   NoSuchRef,
   NotInstalled,
   type PublicGitHub,
   type RulesSource,
   TooManyCalls,
 } from "./github.ts";
+import type { ConnectGitHub, GitHubFor } from "./github-app.ts";
+import { type Sent, uploadedRules } from "./rules-upload.ts";
 
 // An organisation's own rules: the repo they come from, each version loaded, and the one in use.
 // Git is where rules change. Here they're only read, checked, saved and published.
@@ -32,8 +33,8 @@ import {
 export interface RulesConnection {
   repo: string;
   branch: string;
-  /** How the repo is read: through the GitHub App, or as a public repo with no sign-in. */
-  access: "app" | "public";
+  /** How it's read: through the GitHub App, as the public sample, or from files someone uploaded. */
+  access: "app" | "public" | "upload";
   connectedBy: string;
   connectedAt: string;
   /** The last sync that worked. */
@@ -161,6 +162,13 @@ interface Source {
   installationId: number | null;
 }
 
+/** Where uploaded standards say they came from. It has no owner/name, so it's never taken for a repo. */
+export const UPLOADED = "Uploaded files";
+const UPLOAD: Source = { repo: UPLOADED, branch: "", installationId: null };
+
+const accessOf = ({ repo, installationId }: Source): RulesConnection["access"] =>
+  repo === UPLOADED ? "upload" : installationId === null ? "public" : "app";
+
 /** What a version changes, with the rules themselves, so a person can read before and after. */
 export interface RulesChanges {
   /** The version it's compared with: the one in use, or null when none is. */
@@ -262,7 +270,7 @@ export function rules(db: Db) {
       return {
         repo: row.repo_full_name,
         branch: row.branch,
-        access: row.installation_id === null ? "public" : "app",
+        access: accessOf(toSource(row)),
         connectedBy: row.connected_by_name,
         connectedAt: iso(row.connected_at),
         lastSyncedAt: row.last_synced_at ? iso(row.last_synced_at) : null,
@@ -298,7 +306,7 @@ export function rules(db: Db) {
           repo: source.repo,
           branch: source.branch,
           commit,
-          access: source.installationId === null ? "public" : "app",
+          access: accessOf(source),
         });
       });
     },
@@ -331,7 +339,7 @@ export function rules(db: Db) {
         if (now?.repo !== source.repo || now.branch !== source.branch || newest !== after) {
           throw new RulesRefused(
             "changed-meanwhile",
-            "Someone else changed or synced the rules at the same time. Look at the list, then sync again if you need to.",
+            "Someone else changed or synced the rules at the same time. Look at the list, then load them again if you need to.",
           );
         }
         const number = newest + 1;
@@ -396,7 +404,7 @@ export function rules(db: Db) {
         if (chosen.status === "broken") {
           throw new RulesRefused(
             "broken",
-            `${name} has problems, so it can't be published. Fix the files in Git, then sync again.`,
+            `${name} has problems, so it can't be published. Fix the files, then load them again.`,
           );
         }
         if (chosen.status !== "draft") {
@@ -404,7 +412,7 @@ export function rules(db: Db) {
             "not-a-draft",
             chosen.status === "published"
               ? `${name} is already in use.`
-              : `${name} was already used and replaced. To go back to it, undo the change in Git and sync again.`,
+              : `${name} was already used and replaced. To go back to it, load those files again.`,
           );
         }
         if (inUse && inUse.number > number) {
@@ -508,8 +516,11 @@ export type RulesData = ReturnType<typeof rules>;
 
 export interface RulesDeps {
   rules: RulesData;
-  /** null when the server has no GitHub App. Public repos still work. */
-  github: GitHub | null;
+  /** The organisation's GitHub App, which reads every repo but the sample. */
+  github: GitHubFor;
+  /** Sets that app up. Left out where nobody does, such as in a test. */
+  connectGitHub?: ConnectGitHub;
+  /** Reads the sample, which is public. */
   publicGitHub: PublicGitHub;
   /** A public repo of standards someone can start with, before they have their own. */
   sample?: string | undefined;
@@ -518,7 +529,7 @@ export interface RulesDeps {
 }
 
 /** Turns GitHub's answer into one for the person. */
-async function reading<T>(source: { repo: string; branch: string }, work: () => Promise<T>) {
+export async function reading<T>(source: { repo: string; branch: string }, work: () => Promise<T>) {
   try {
     return await work();
   } catch (error) {
@@ -526,7 +537,7 @@ async function reading<T>(source: { repo: string; branch: string }, work: () => 
     if (error instanceof NotInstalled) {
       throw new RulesRefused(
         "no-access",
-        `arch-desk can't open ${repo}. If it's private, install the GitHub App on it, then connect it again.`,
+        `arch-desk can't open ${repo}. Press Connect with GitHub, and pick that repo there.`,
       );
     }
     if (error instanceof NoSuchRef) {
@@ -542,33 +553,76 @@ async function reading<T>(source: { repo: string; branch: string }, work: () => 
   }
 }
 
-function open(deps: RulesDeps, source: Source): Promise<RulesSource> {
-  if (source.installationId === null) return deps.publicGitHub.rules(source.repo, source.branch);
-  if (!deps.github) throw new NotInstalled("The server has no GitHub App.");
-  return deps.github.rules(source.repo, source.branch, source.installationId);
+async function open(deps: RulesDeps, orgId: string, source: Source): Promise<RulesSource> {
+  if (source.repo === deps.sample) return deps.publicGitHub.rules(source.repo, source.branch);
+  const github = await deps.github(orgId);
+  // One connected before there was an app has no installation.
+  if (!github || source.installationId === null) throw new NotInstalled("GitHub isn't connected.");
+  return github.rules(source.repo, source.branch, source.installationId);
 }
 
 /**
- * Connects an organisation's rules repo, after checking it can be read. It uses the GitHub App
- * when that's installed on the repo, and otherwise reads it as a public one. Nothing loads yet.
+ * Connects an organisation's rules repo, after checking it can be read. Their GitHub App has to be
+ * installed on it. Only the sample is read without one. Nothing loads yet.
  */
 export async function connectRules(
   deps: RulesDeps,
   input: { orgId: string; repo: string; branch: string; byId: string },
 ): Promise<void> {
   await reading(input, async () => {
-    const installationId = await deps.github?.installation(input.repo).catch((error: unknown) => {
-      if (error instanceof NotInstalled) return null;
-      throw error;
-    });
+    const github = input.repo === deps.sample ? null : await deps.github(input.orgId);
     const source = {
       repo: input.repo,
       branch: input.branch,
-      installationId: installationId ?? null,
+      installationId: github && (await github.installation(input.repo)),
     };
-    const { commit } = await open(deps, source);
+    const { commit } = await open(deps, input.orgId, source);
     await deps.rules.connect(input.orgId, source, commit, input.byId);
   });
+}
+
+/** Reads what's there, and saves it as the next version when it's new. */
+async function load(
+  deps: RulesDeps,
+  input: { orgId: string; byId: string },
+  source: Source,
+  last: RulesVersionSummary | null,
+  { commit, reader }: RulesSource,
+): Promise<{ number: number; isNew: boolean }> {
+  const same = last?.commit === commit && last.repo === source.repo;
+  const nothingNew = async (number: number) => {
+    await deps.rules.checked(input.orgId);
+    return { number, isNew: false };
+  };
+  if (same && last.systemCount !== null) return nothingNew(last.number);
+  const list = await loadSystemsFrom(reader);
+  // Loaded before arch-desk read the list. With one in the repo, it's worth a new version.
+  if (same && !list.systems.length && !list.problems.length) return nothingNew(last.number);
+  const loaded = { ...(await loadRulesFrom(reader)), list };
+  const number = await deps.rules.save(
+    input.orgId,
+    source,
+    commit,
+    last?.number ?? 0,
+    loaded,
+    input.byId,
+  );
+  return { number, isNew: true };
+}
+
+/**
+ * Loads standards someone uploaded as the next version. An upload is the whole set: it takes the
+ * place of the one before, wherever that came from.
+ */
+export async function uploadRules(
+  deps: RulesDeps,
+  input: { orgId: string; byId: string; files: readonly Sent[] },
+): Promise<{ number: number; isNew: boolean }> {
+  const { commit, reader } = uploadedRules(input.files);
+  const last = await deps.rules.latest(input.orgId);
+  const now = await deps.rules.source(input.orgId);
+  if (now?.repo !== UPLOADED) await deps.rules.connect(input.orgId, UPLOAD, commit, input.byId);
+  return load(deps, input, UPLOAD, last, { commit, reader });
 }
 
 /**
@@ -581,28 +635,13 @@ export async function syncRules(
 ): Promise<{ number: number; isNew: boolean }> {
   const source = await deps.rules.source(input.orgId);
   if (!source) throw new RulesRefused("not-connected", "Connect a rules repo first.");
-  const last = await deps.rules.latest(input.orgId);
+  if (source.repo === UPLOADED) {
+    throw new RulesRefused("not-connected", "These were uploaded. Upload the files again instead.");
+  }
   const work = reading(source, async () => {
-    const { commit, reader } = await open(deps, source);
-    const same = last?.commit === commit && last.repo === source.repo;
-    const nothingNew = async (number: number) => {
-      await deps.rules.checked(input.orgId);
-      return { number, isNew: false };
-    };
-    if (same && last.systemCount !== null) return nothingNew(last.number);
-    const list = await loadSystemsFrom(reader);
-    // Loaded before arch-desk read the list. With one in the repo, it's worth a new version.
-    if (same && !list.systems.length && !list.problems.length) return nothingNew(last.number);
-    const loaded = { ...(await loadRulesFrom(reader)), list };
-    const number = await deps.rules.save(
-      input.orgId,
-      source,
-      commit,
-      last?.number ?? 0,
-      loaded,
-      input.byId,
-    );
-    return { number, isNew: true };
+    // The newest version before the read, so a load that gets in first isn't written over.
+    const last = await deps.rules.latest(input.orgId);
+    return load(deps, input, source, last, await open(deps, input.orgId, source));
   });
   try {
     return await work;

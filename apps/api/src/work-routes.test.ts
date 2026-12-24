@@ -194,6 +194,7 @@ describe("the six roles", () => {
       "administrator",
     ],
     "GET /decisions/filters": ["reviewer", "named_architect", "risk_audit", "administrator"],
+    "GET /decisions/auditor-pack": ["reviewer", "named_architect", "risk_audit", "administrator"],
     "GET /decisions/export": ["reviewer", "named_architect", "risk_audit", "administrator"],
     "PUT /decisions/:id/draft": ["named_architect"],
     "POST /decisions/:id/findings": ["reviewer", "named_architect"],
@@ -234,6 +235,9 @@ describe("the six roles", () => {
     "GET /security": ["administrator"],
     "GET /rules": ["rules_owner", "administrator"],
     "PUT /rules/connection": ["administrator"],
+    "POST /rules/github": ["administrator"],
+    "POST /rules/github/app": ["administrator"],
+    "POST /rules/upload": ["administrator"],
     "POST /rules/sync": ["rules_owner", "administrator"],
     "GET /rules/published": [
       "project_team",

@@ -166,7 +166,7 @@ describe("Overview", () => {
     expect(look[1]?.says).toContain("2 models not evaluated");
     expect(health()).toEqual([
       "Review engineIt hasn't checked inNot running",
-      "Standards sourceNo repo yetNot connected",
+      "Standards sourceNothing connected yetNot connected",
       "BackupsNone restored and checked yetNot verified",
       "AI modelConfigured for HaikuNot known",
       "Review turnaround0 reviews in 30 days, and it needs 3Not enough data",

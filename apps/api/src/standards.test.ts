@@ -104,13 +104,37 @@ async function reviewed(teamId: string, byId: string, status: "open" | "fixed" =
   return { design: at.id, review: review.id };
 }
 
+describe("uploaded standards", () => {
+  it("load as a version, with no links to a repo, and can't be synced", async () => {
+    const send = (text: string) => {
+      const form = new FormData();
+      form.append("files", new File([text], "std-960.md"));
+      form.append("path", "ours/std-960.md");
+      return call("p-jordan", "POST", "/rules/upload", form);
+    };
+    const words = `---\nid: STD-960\nname: Doors\nowner: Buildings\ntype: standard\nstrength: must\n---\n\nLock them.\n\nWhy: a.\nPasses: b.\nFails: c.\n`;
+    expect(await send(words)).toMatchObject({
+      status: 201,
+      body: { isNew: true, version: { number: 1, repo: "Uploaded files", status: "draft" } },
+    });
+    expect(await send(words)).toMatchObject({ status: 200, body: { isNew: false } });
+    expect((await call("p-jordan", "POST", "/rules/sync")).status).toBe(409);
+    await call("p-jordan", "POST", "/rules/versions/1/publish");
+    expect((await call("p-tom", "GET", "/standards")).body).toMatchObject({
+      ...{ repo: "Uploaded files", repoLink: null },
+      inUse: { number: 1, commitLink: null },
+    });
+    expect((await call("p-tom", "GET", "/standards/STD-960")).body).toMatchObject({ link: null });
+    expect((await call("p-mei", "POST", "/rules/upload", new FormData())).status).toBe(403);
+  });
+});
+
 describe("a rules repo connected from nothing", () => {
   it("goes from an empty page to rules in use, one role at a time", async () => {
     expect((await call("p-jordan", "GET", "/rules")).body).toEqual({
       connection: null,
       versions: [],
       inUse: null,
-      installUrl: "https://github.com/apps/arch-desk/installations/new",
       sample: null,
     });
     const empty = {

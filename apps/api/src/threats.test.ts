@@ -197,7 +197,8 @@ describe("an agent reaches something it shouldn't", () => {
         .map(({ path }) => path)
         .sort(),
     ).toEqual([
-      // GitHub, at one address from the settings.
+      // GitHub, at one address from the settings: making the app, then reading a repo.
+      "apps/api/src/github-app.ts",
       "apps/api/src/github.ts",
       // The organisation's sign-in provider, at the address in the settings. The server's only.
       "apps/api/src/oidc.ts",

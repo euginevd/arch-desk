@@ -1,35 +1,36 @@
 import { Badge, EmptyState, ErrorNotice, Loading, Panel, Toast } from "@arch-desk/ui";
 import { useState } from "react";
 import type { PageProps } from "../../menu";
+import { peekGitHub } from "../../github-return";
 import { useLoaded } from "../../use-loaded";
 import { ChangesDrawer } from "./ChangesDrawer";
 import { connectAndLoad } from "./connect";
-import { ConnectForm } from "./ConnectForm";
 import { ConnectionPanel } from "./ConnectionPanel";
 import { NewVersion } from "./NewVersion";
+import { Sources } from "./Sources";
 import { VersionsPanel } from "./VersionsPanel";
 import "../facts.css";
 import "./rules.css";
 import "./connection.css";
 
-/** The rules repo and its versions. An administrator connects it, and a rules owner publishes. */
+/** Where the rules come from, and their versions. An administrator connects them, and a rules owner publishes. */
 export function RulesConnection({ api, me }: PageProps) {
   const { data, error, reload } = useLoaded(api.rules.setUp);
-  const [changing, setChanging] = useState(false);
+  const [changing, setChanging] = useState(() => peekGitHub() !== null);
   const [checking, setChecking] = useState<number | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const can = (action: string) => me.can.includes(action);
 
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!data) return <Loading>Loading the rules connection…</Loading>;
-  const { connection, versions, inUse, installUrl } = data;
+  const { connection, versions, inUse } = data;
   const newest = versions[0];
   const waiting = newest && newest.number > (inUse ?? 0) ? newest : null;
 
   const form = (
-    <ConnectForm
+    <Sources
+      api={api.rules}
       now={connection}
-      installUrl={installUrl}
       onConnect={async (repo, branch) => {
         const made = await connectAndLoad(api.rules, repo, branch);
         await reload();
@@ -39,6 +40,13 @@ export function RulesConnection({ api, me }: PageProps) {
             ? `Connected ${made.connection.repo}, but its rules didn't load: ${made.problem}`
             : `Connected ${made.connection.repo}, and loaded version ${String(made.loaded)}.`,
         );
+      }}
+      onUpload={async (files) => {
+        const { isNew, version } = await api.rules.upload(files);
+        await reload();
+        setChanging(false);
+        const name = `version ${String(version.number)}`;
+        setDone(isNew ? `Loaded ${name}.` : `Those are the same files as ${name}.`);
       }}
       onCancel={
         connection
@@ -54,11 +62,11 @@ export function RulesConnection({ api, me }: PageProps) {
     <div className="rules-connection">
       {!connection &&
         (can("rules.connect") ? (
-          <Panel title="Connect your rules repo" actions={<Badge>Not connected</Badge>}>
+          <Panel title="Connect your standards" actions={<Badge>Not connected</Badge>}>
             {form}
           </Panel>
         ) : (
-          <EmptyState title="No rules repo yet.">
+          <EmptyState title="No standards yet.">
             An administrator connects it here. Then you check each version and publish it.
           </EmptyState>
         ))}
@@ -82,11 +90,12 @@ export function RulesConnection({ api, me }: PageProps) {
           }
         />
       )}
-      {connection && changing && <Panel title="Change the repo">{form}</Panel>}
+      {connection && changing && <Panel title="Change where they come from">{form}</Panel>}
       {waiting && (
         <NewVersion
           version={waiting}
           inUse={inUse}
+          uploaded={connection?.access === "upload"}
           canPublish={can("rules.publish")}
           onCheck={() => {
             setChecking(waiting.number);

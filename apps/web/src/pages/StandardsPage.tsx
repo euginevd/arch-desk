@@ -24,11 +24,13 @@ function NoRules({ repo, waiting, connects, loads }: NoRulesProps) {
     return (
       <EmptyState
         title="No rules yet."
-        action={connects && <ButtonLink href={href("connections")}>Connect the repo</ButtonLink>}
+        action={
+          connects && <ButtonLink href={href("connections")}>Connect your standards</ButtonLink>
+        }
       >
         {connects
-          ? "They come from your GitHub repo. arch-desk only reads it."
-          : "They come from your GitHub repo, once an administrator connects it."}
+          ? "They come from your GitHub repo, or from files you upload."
+          : "They come from GitHub or from files, once an administrator connects them."}
       </EmptyState>
     );
   }

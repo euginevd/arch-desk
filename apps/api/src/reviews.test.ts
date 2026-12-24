@@ -89,7 +89,7 @@ function runnerOn(db: Db, { delayMs = 0, modelFor = standInAnalysts() } = {}) {
     prepare: preparer({
       systems: systems(db),
       sealer: sealerFrom(config),
-      github: github(),
+      github: () => Promise.resolve(github()),
       reach: reachFrom(config),
     }),
     budgets: {},

@@ -14,13 +14,15 @@ function split(problem: string): { file: string | null; says: string } {
 
 interface NewVersionProps {
   version: Version;
+  /** They came from someone's computer, so there's no repo to sync. */
+  uploaded: boolean;
   inUse: number | null;
   canPublish: boolean;
   onCheck: () => void;
 }
 
 /** The newest version, when reviews don't use it yet: what's wrong with it, or how to publish. */
-export function NewVersion({ version, inUse, canPublish, onCheck }: NewVersionProps) {
+export function NewVersion({ version, uploaded, inUse, canPublish, onCheck }: NewVersionProps) {
   const name = `Version ${String(version.number)}`;
   const until =
     inUse === null
@@ -32,7 +34,10 @@ export function NewVersion({ version, inUse, canPublish, onCheck }: NewVersionPr
         title={`${name} has ${count(version.problems.length, "problem")}`}
         actions={<Badge tone="bad">Can&apos;t be used</Badge>}
       >
-        <p className="muted small">Fix these files in Git, then press Sync now. {until}</p>
+        <p className="muted small">
+          Fix these files{uploaded ? ", then upload them again" : " in Git, then press Sync now"}.{" "}
+          {until}
+        </p>
         <ul className="rule-problems">
           {version.problems.map(split).map(({ file, says }, at) => (
             <li key={at}>

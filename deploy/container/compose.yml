@@ -157,10 +157,6 @@ services:
       WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:${WEB_PORT:-5173},http://127.0.0.1:${WEB_PORT:-5173}}
       # Plain http on localhost: the browser won't keep a Secure cookie there in every browser.
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
-      # The ArcVault desk GitHub App, which reads a connected repository, read only.
-      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
-      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
-      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-arcvault-desk}
       # Turns on /metrics for the organisation's own monitoring. Empty: it's off.
       METRICS_TOKEN: ${METRICS_TOKEN:-}
       # An earlier version to hold an agent at. docs/releases.md.
@@ -219,10 +215,6 @@ services:
       ENDPOINT_KEY_FILE: /run/secrets/endpoint-key
       # Seals designs and records before they're stored.
       DATA_KEY_FILE: /run/secrets/data-key
-      # Reads a connected repository, read only.
-      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
-      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
-      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-arcvault-desk}
       AGENT_VERSIONS: ${AGENT_VERSIONS:-}
       # Uploaded designs, read only. A PDF's diagrams go to the architects with its words.
       FILES_DIR: /data/files

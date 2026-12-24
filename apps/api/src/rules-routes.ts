@@ -1,18 +1,33 @@
 import { z } from "zod";
 import type { Db } from "./db.ts";
 import { gitHubWeb, REPO_REF } from "./github.ts";
-import { connectRules, type RulesDeps, RulesRefused, syncRules } from "./rules.ts";
+import { GitHubRefused } from "./github-app.ts";
+import {
+  connectRules,
+  reading,
+  type RulesDeps,
+  RulesRefused,
+  syncRules,
+  UPLOADED,
+  uploadRules,
+} from "./rules.ts";
+import { type Sent, UploadRefused } from "./rules-upload.ts";
 import { designs } from "./designs.ts";
 import { can, reviews, type Worker } from "./roles.ts";
 import { RepoNameSchema } from "./system-routes.ts";
 import { ruleUse } from "./rule-use.ts";
-import { decisionsSeen, type On, type WorkContext } from "./work.ts";
+import { check, decisionsSeen, json, type On, type WorkContext } from "./work.ts";
 
 // The rules connection and its versions. Each route names what the person needs to be able to do.
 
 const ConnectSchema = z.strictObject({
   repo: RepoNameSchema,
   branch: z.string().trim().default("main").pipe(z.string().regex(REPO_REF, "Give a branch.")),
+});
+
+const MadeSchema = z.strictObject({
+  code: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/),
+  state: z.string().min(1).max(2000),
 });
 
 /** A version's number in an address. Nine digits always fit the database's integer. */
@@ -38,17 +53,18 @@ export function rulesRoutes(
       try {
         return await work(c);
       } catch (error) {
+        if (error instanceof UploadRefused) return c.json({ error: error.message }, 400);
+        if (error instanceof GitHubRefused) return c.json({ error: error.message }, 409);
         if (!(error instanceof RulesRefused)) throw error;
         const status = error.reason in STATUS ? STATUS[error.reason as keyof typeof STATUS] : 409;
-        const installUrl = error.reason === "no-access" ? deps.github?.installUrl : undefined;
-        return c.json({ error: error.message, reason: error.reason, installUrl }, status);
+        return c.json({ error: error.message, reason: error.reason }, status);
       }
     };
 
   const noVersion = (c: WorkContext) => c.json({ error: "No such version." }, 404);
 
   // Where the rules come from, and every version without its rules. Both are empty before the
-  // first connection. installUrl is where to let the GitHub App read a private repo.
+  // first connection.
   on(
     "GET",
     "/rules",
@@ -58,7 +74,6 @@ export function rulesRoutes(
         connection: await store.connection(org(c)),
         versions: await store.versions(org(c)),
         inUse: (await store.inUse(org(c)))?.version.version ?? null,
-        installUrl: deps.github?.installUrl ?? null,
         sample: deps.sample ?? null,
       }),
     ),
@@ -78,12 +93,63 @@ export function rulesRoutes(
     }),
   );
 
+  // What's left to do on GitHub before the repo can be connected, and the way back from there.
+  on(
+    "POST",
+    "/rules/github",
+    "rules.connect",
+    answer(async (c) => {
+      const body = check(ConnectSchema, await json(c));
+      if (body.repo === deps.sample || !deps.connectGitHub) return c.json({ step: "ready" });
+      const { connectGitHub } = deps;
+      // Every change comes from one of the server's own addresses (app.ts), so GitHub returns there.
+      const origin = c.req.header("Origin") ?? new URL(c.req.url).origin;
+      const asked = { orgId: org(c), byId: actor(c), repo: body.repo, origin };
+      return c.json(await reading(body, () => connectGitHub.next(asked)));
+    }),
+  );
+
+  on(
+    "POST",
+    "/rules/github/app",
+    "rules.connect",
+    answer(async (c) => {
+      const { code, state } = check(MadeSchema, await json(c));
+      if (!deps.connectGitHub) return c.json({ error: "Not found." }, 404);
+      return c.json(await deps.connectGitHub.made({ orgId: org(c), byId: actor(c), code, state }));
+    }),
+  );
+
   on(
     "POST",
     "/rules/sync",
     "rules.sync",
     answer(async (c) => {
       const { number, isNew } = await syncRules(deps, { orgId: org(c), byId: actor(c) });
+      return c.json({ isNew, version: await store.version(org(c), number) }, isNew ? 201 : 200);
+    }),
+  );
+
+  // Files, folders and zips. Each upload is the whole set, and loads as the next version.
+  on(
+    "POST",
+    "/rules/upload",
+    "rules.connect",
+    answer(async (c) => {
+      const form = await c.req.formData().catch(() => null);
+      // Each file's folders come beside it: a file in a form has only a name.
+      const paths = form?.getAll("path") ?? [];
+      const files: Sent[] = [];
+      for (const [i, file] of (form?.getAll("files") ?? []).entries()) {
+        if (typeof file === "string") continue;
+        const path = paths[i];
+        files.push({
+          path: (typeof path === "string" && path) || file.name,
+          bytes: new Uint8Array(await file.arrayBuffer()),
+        });
+      }
+      if (!files.length) return c.json({ error: "Pick at least one file." }, 400);
+      const { number, isNew } = await uploadRules(deps, { orgId: org(c), byId: actor(c), files });
       return c.json({ isNew, version: await store.version(org(c), number) }, isNew ? 201 : 200);
     }),
   );
@@ -156,6 +222,8 @@ export function standardsRoutes(on: On, db: Db, deps: RulesDeps) {
   const store = deps.rules;
   const use = ruleUse(db);
   const web = (path: string) => `${deps.webUrl ?? gitHubWeb()}/${path}`;
+  /** An address in the repo, or null for standards that were uploaded. */
+  const inRepo = (repo: string, path = "") => (repo === UPLOADED ? null : web(repo + path));
   const work = designs(db);
   /**
    * By rule, who has an exception to it and until when, the first to end first. Null for someone
@@ -192,18 +260,18 @@ export function standardsRoutes(on: On, db: Db, deps: RulesDeps) {
       // The repo the rules in use came from, or the one connected before any are.
       repo: published?.repo ?? connection?.repo ?? null,
       branch: published?.branch ?? connection?.branch ?? null,
-      repoLink: published || connection ? web(published?.repo ?? connection?.repo ?? "") : null,
+      repoLink: published || connection ? inRepo(published?.repo ?? connection?.repo ?? "") : null,
       lastSyncedAt: connection?.lastSyncedAt ?? null,
       lastTriedAt: connection?.lastTriedAt ?? null,
       lastProblem: connection?.lastProblem ?? null,
       inUse: published && {
         number: published.number,
         commit: published.commit,
-        commitLink: `${web(published.repo)}/commit/${published.commit}`,
+        commitLink: inRepo(published.repo, `/commit/${published.commit}`),
         publishedBy: published.publishedBy,
         publishedAt: published.publishedAt,
       },
-      // A newer version, not in use yet. A broken one can't be published until it's fixed in Git.
+      // A newer version, not in use yet. A broken one can't be published until its files are fixed.
       waiting: newer && {
         number: newer.number,
         status: newer.status,
@@ -237,7 +305,7 @@ export function standardsRoutes(on: On, db: Db, deps: RulesDeps) {
       ...rule,
       version: inUse.version.version,
       // The file as it was when this version loaded.
-      link: web(`${inUse.version.source}/blob/${inUse.version.commit ?? ""}/${file}`),
+      link: inRepo(inUse.version.source, `/blob/${inUse.version.commit ?? ""}/${file}`),
       coverage: (await use.coverage(orgId))(rule.id),
       exceptions: (await exceptionsFor(worker))(rule.id),
       // The records it was found in, for someone who can read the decision log.
