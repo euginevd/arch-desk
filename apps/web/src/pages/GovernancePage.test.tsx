@@ -91,12 +91,12 @@ describe("Governance", () => {
     expect(await screen.findByText(/No design has an open finding/)).toBeVisible();
   });
 
-  it.each([
-    [false, "Finish setup", "#/overview"],
-    [true, "Check who can sign", "#/settings/people"],
-  ])("gives the next step before anything is signed (set up: %s)", async (setUp, name, to) => {
-    open({ conditions: none, exceptions: none, signed: none }, { ...JORDAN, setUp }, []);
-    expect(await screen.findByRole("link", { name })).toHaveAttribute("href", to);
+  it("gives the next step before anything is signed", async () => {
+    open({ conditions: none, exceptions: none, signed: none }, JORDAN, []);
+    expect(await screen.findByRole("link", { name: "Check who can sign" })).toHaveAttribute(
+      "href",
+      "#/settings/people",
+    );
     expect(screen.getByText(/Nothing has been signed yet/)).toBeVisible();
     expect(screen.queryByText("In control")).toBeNull();
     expect(screen.queryByRole("link", { name: /^Download/ })).toBeNull();

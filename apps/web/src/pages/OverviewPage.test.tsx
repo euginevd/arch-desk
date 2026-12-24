@@ -174,60 +174,23 @@ describe("Overview", () => {
     ]);
   });
 
-  it("walks an administrator through the first day, and shows no empty dashboard", async () => {
-    at("overview");
-    const connection = {
-      ...{ repo: "acme/rules", branch: "main", access: "public" as const },
-      ...{ connectedBy: "Jordan Lee", connectedAt: daysAgo(0) },
-      ...{ lastSyncedAt: null, lastTriedAt: null, lastProblem: null },
-    };
-    const version = {
-      ...{ number: 1, repo: "acme/rules", branch: "main", commit: "abc", status: "draft" as const },
-      ...{ ruleCount: 58, problems: [], loadedBy: "Jordan Lee", loadedAt: daysAgo(0) },
-      ...{ publishedBy: null, publishedAt: null },
-    };
-    const setUp = vi
-      .fn()
-      .mockResolvedValueOnce({
-        connection: null,
-        versions: [],
-        inUse: null,
-        installUrl: null,
-        suggested: "acme/rules",
-      })
-      .mockResolvedValue({ connection, versions: [version], inUse: null, installUrl: null });
-    const connect = vi.fn(() => Promise.resolve(connection));
-    const sync = vi.fn(() => Promise.resolve({ isNew: true, version }));
-    const changes = () =>
-      Promise.resolve({ from: null, to: 1, added: [], changed: [], removed: [] });
-    const administrator = {
-      ...well,
-      ...{ rules: null, inUse: null, week: { ...well.week, sentIn: 0 } },
-    };
-    openApp(JORDAN, {
-      home: { get: () => Promise.resolve(aHome({ administrator })) },
-      rules: { setUp, connect, sync, changes },
-    });
-    const user = userEvent.setup();
-    const step = async () =>
-      (await screen.findAllByRole("listitem", { current: "step" })).map(
-        (each) => within(each).getByRole("heading").textContent,
-      );
-    expect(await step()).toEqual(["Connect your standards"]);
-    expect(screen.queryByText("Platform health")).toBeNull();
-    // A demo fills in its own repo, and nobody is asked for a branch.
-    expect(screen.getByLabelText("GitHub repo")).toHaveValue("acme/rules");
-    expect(screen.queryByLabelText("Branch")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Connect" }));
-    // What loaded opens by itself, ready to publish.
-    const panel = await screen.findByRole("dialog", { name: "Version 1" });
-    expect(await within(panel).findByRole("button", { name: "Publish version 1" })).toBeVisible();
-    await user.click(within(panel).getByRole("button", { name: "Close" }));
-    expect(screen.getByRole("button", { name: "Check and publish" })).toBeVisible();
-    expect(connect).toHaveBeenCalledWith("acme/rules", "main");
-    expect(sync).toHaveBeenCalledOnce();
-    expect(await step()).toEqual(["Check and publish them"]);
-    expect(screen.getByText(/58 rules loaded/)).toBeVisible();
+  it("says what to do next after setup, until the first design comes in", async () => {
+    const week = { ...well.week, sentIn: 0 };
+    const { unmount } = (() => {
+      at("overview");
+      const administrator = { ...well, people: 1, week };
+      return openApp(JORDAN, { home: { get: () => Promise.resolve(aHome({ administrator })) } });
+    })();
+    const next = within(await screen.findByRole("list", { name: "What to do next" }));
+    expect(next.getByRole("link", { name: "Open People and roles" })).toHaveAttribute(
+      "href",
+      "#/settings/people",
+    );
+    expect(next.getByRole("heading", { name: "Send in the first design" })).toBeVisible();
+    unmount();
+    open(JORDAN, { administrator: well });
+    await figures();
+    expect(screen.queryByRole("list", { name: "What to do next" })).toBeNull();
   });
 
   it("asks for the model key, for rules to be published and for a model to be tested", async () => {

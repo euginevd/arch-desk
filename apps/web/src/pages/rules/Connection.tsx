@@ -22,14 +22,13 @@ export function RulesConnection({ api, me }: PageProps) {
 
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!data) return <Loading>Loading the rules connection…</Loading>;
-  const { connection, versions, inUse, installUrl, suggested } = data;
+  const { connection, versions, inUse, installUrl } = data;
   const newest = versions[0];
   const waiting = newest && newest.number > (inUse ?? 0) ? newest : null;
 
   const form = (
     <ConnectForm
       now={connection}
-      suggested={suggested}
       installUrl={installUrl}
       onConnect={async (repo, branch) => {
         const made = await connectAndLoad(api.rules, repo, branch);

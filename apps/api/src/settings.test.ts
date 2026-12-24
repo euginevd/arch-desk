@@ -1,4 +1,5 @@
 // Settings (#93): the workspace, its teams, its people and the audit log, through the API.
+import { partsOf } from "../../../packages/checks/src/zip.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -118,6 +119,34 @@ describe("the workspace", () => {
     expect((await call("GET", "/me")).body).toMatchObject({ logo: null });
     expect((await raw("p-tom", "GET", "/workspace/logo")).status).toBe(404);
     expect(await latest()).toMatchObject({ what: "Removed the company logo" });
+  });
+
+  it("goes on each of the four templates, and arch-desk's own doesn't", async () => {
+    // A PNG that says it's 40 by 20, which is all that's read before it goes in.
+    const logo = new Uint8Array(33);
+    logo.set(PNG.slice(0, 8));
+    logo.set([0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 40, 0, 0, 0, 20], 8);
+    expect((await call("GET", "/me")).body).toMatchObject({ named: false });
+    await call("PUT", "/settings/workspace", { name: "Banksia & Co" });
+    expect((await call("GET", "/me")).body).toMatchObject({ named: true });
+    const files = async (id: string) => {
+      const word = await raw("p-tom", "GET", `/templates/${id}/word`);
+      const parts = partsOf(new Uint8Array(await word.arrayBuffer())) ?? [];
+      return new Map(parts.map((part) => [part.name, part.open(5_000_000)]));
+    };
+    // With no logo, the name stands by itself.
+    expect((await files("solution-design")).has("word/media/logo.png")).toBe(false);
+    await raw("p-jordan", "PUT", "/settings/workspace/logo", logo);
+    const { body } = await call("GET", "/templates", undefined, "p-tom");
+    const ids = (body as { id: string }[]).map((each) => each.id);
+    expect(ids).toHaveLength(4);
+    for (const id of ids) {
+      const parts = await files(id);
+      const header = parts.get("word/header1.xml")?.toString("utf8");
+      expect(header).toContain("Banksia &amp; Co");
+      expect(header).not.toContain("arch-desk");
+      expect(new Uint8Array(parts.get("word/media/logo.png") ?? [])).toEqual(logo);
+    }
   });
 
   it("knows a picture by its first bytes", () => {

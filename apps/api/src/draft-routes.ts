@@ -23,6 +23,7 @@ import { openPictures, pictureRoutes } from "./picture-routes.ts";
 import { spend } from "./limits.ts";
 import { rewrittenByCode } from "./rewrite.ts";
 import type { Worker } from "./roles.ts";
+import { brandOf } from "./brand.ts";
 import { WORD_TYPE } from "./template-routes.ts";
 import {
   BadBody,
@@ -428,7 +429,9 @@ export function draftRoutes(on: On, deps: WorkDeps, { countReview, received }: S
         `attachment; filename="${plain}"; filename*=UTF-8''${encodeURIComponent(file)}`,
       );
       c.header("Content-Type", word ? WORD_TYPE : "text/markdown; charset=utf-8");
-      return c.body(word ? wordFile(text, await drawnIn(text)) : text);
+      if (!word) return c.body(text);
+      const brand = await brandOf(deps.db, c.get("worker").orgId);
+      return c.body(wordFile(text, await drawnIn(text), brand));
     });
   }
 

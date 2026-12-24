@@ -63,8 +63,20 @@
     padding-block: 8px;
   }
 
+  /* A long company name gives way before the buttons beside it do. */
   .topbar .brand {
+    flex: 0 1 auto;
+    min-width: 0;
     margin-right: auto;
+  }
+
+  .topbar .brand .logo-words {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .topbar .brand-logo {
+    max-width: 64px;
   }
 
   .topbar .search-field,

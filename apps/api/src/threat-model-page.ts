@@ -116,6 +116,7 @@ export function buildThreatModelPage(
   design: { name: string; sha256: string },
   /** The decision it came after, or null while there isn't one. */
   after: string | null,
+  company: string,
 ): string {
   return `<!DOCTYPE html>
 <html lang="en-AU">
@@ -128,7 +129,7 @@ ${PACK_STYLE}</style>
 </head>
 <body>
 <main>
-<p class="eyebrow">arch-desk · Threat model</p>
+<p class="eyebrow">${esc(company)} · Threat model</p>
 <h1>${esc(design.name)}</h1>
 <p class="small">${esc(kept.designId)}, version ${String(kept.version)}. Design SHA-256: <code>${esc(design.sha256)}</code></p>
 ${after ? `<p><b>Written after decision ${esc(after)}.</b> It's a record of its own, and isn't part of what was decided.</p>` : ""}

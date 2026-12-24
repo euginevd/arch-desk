@@ -511,8 +511,8 @@ export interface RulesDeps {
   /** null when the server has no GitHub App. Public repos still work. */
   github: GitHub | null;
   publicGitHub: PublicGitHub;
-  /** A repo to fill in for someone connecting the first one. Only a demo has it. */
-  suggested?: string | undefined;
+  /** A public repo of standards someone can start with, before they have their own. */
+  sample?: string | undefined;
   /** Where people open a repo in a browser. Default: GitHub itself. */
   webUrl?: string;
 }

@@ -1,0 +1,22 @@
+.logo-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+/* As wide as the logo needs, so a long one isn't squashed into a square. */
+.logo-picker .workspace-tile:has(img) {
+  width: auto;
+  min-width: 56px;
+  max-width: 200px;
+  height: 56px;
+  padding: 8px;
+  background: var(--bg);
+}
+
+.logo-picker .workspace-tile img {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+}

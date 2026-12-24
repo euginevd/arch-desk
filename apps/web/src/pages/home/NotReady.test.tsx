@@ -29,9 +29,9 @@ describe("before the standards are published", () => {
     expect(document.title).toBe(`Being set up · ${portal}`);
   });
 
-  it("leaves the Admin portal and a person's own passkeys open", async () => {
-    at("overview");
-    const { unmount } = openApp(JORDAN);
+  it("leaves the standards open for a rules owner, and a person's own passkeys", async () => {
+    at("standards");
+    const { unmount } = openApp(someone("rules_owner", early));
     expect(await screen.findByRole("navigation", { name: "Main" })).toBeVisible();
     expect(screen.queryByText(TITLE)).toBeNull();
     unmount();

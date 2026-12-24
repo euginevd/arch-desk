@@ -116,7 +116,7 @@ export function PersonMenu({ api, me, onSignedOut }: PersonMenuProps) {
             </span>
           </div>
           <div className="person-menu-rows">
-            {LIBRARY.shows(me) && (
+            {LIBRARY.shows(me) && me.setUp !== false && (
               <a data-row href={href(LIBRARY.id)} onClick={close}>
                 <LibraryBig {...ICON} />
                 {LIBRARY.label}

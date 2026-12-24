@@ -285,8 +285,6 @@ export function Register({ api, me, filter, onFilter, version = 0 }: RegisterPro
               <ButtonLink variant="secondary" href={href("designs")}>
                 Open Reviews
               </ButtonLink>
-            ) : me.setUp === false && me.can.includes("workspace.manage") ? (
-              <ButtonLink href={href("overview")}>Finish setup</ButtonLink>
             ) : (
               me.can.includes("people.manage") && (
                 <ButtonLink variant="secondary" href={href("settings", "people")}>

@@ -21,6 +21,7 @@ import { agentName, type Place, placeOf, statusOf } from "./board.ts";
 import type { Db } from "./db.ts";
 import { rules } from "./rules.ts";
 import { secret, secretJson } from "./vault.ts";
+import { companyOf } from "./brand.ts";
 import { buildDesignPack } from "./design-pack.ts";
 import { enqueue, latest, resume } from "./jobs.ts";
 import { threatModels } from "./threat-models.ts";
@@ -1759,6 +1760,7 @@ export function designs(db: Db) {
         );
         // Built now and kept as it is, so a later change can't reach it.
         const html = buildDesignPack({
+          company: await companyOf(tx, orgId),
           record: parsed.data,
           sha256: sha256(issued),
           design,

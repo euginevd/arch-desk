@@ -135,4 +135,6 @@ export interface Worker {
   workLogin: boolean;
   /** The fingerprint of the organisation's logo, or null when it has none. */
   logo: string | null;
+  /** An administrator has said what the company is called. */
+  named: boolean;
 }

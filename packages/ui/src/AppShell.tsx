@@ -1,7 +1,7 @@
 import { type ComponentType, type ReactNode, useRef } from "react";
 import { classes } from "./classes";
 import { Footer } from "./Footer";
-import { Logo, LogoTile } from "./Logo";
+import { type Brand, BrandMark, Logo } from "./Logo";
 import { useCurrentInView } from "./useCurrentInView";
 
 export interface NavItem {
@@ -26,6 +26,8 @@ export interface PageBar {
 interface AppShellProps {
   /** Where the logo goes. */
   home: string;
+  /** The company this is for. Without one, it's arch-desk's own name and logo. */
+  brand?: Brand | undefined;
   /** The menu's name for screen readers. */
   navLabel?: string;
   nav?: readonly NavItem[];
@@ -51,6 +53,7 @@ interface AppShellProps {
 /** Every page's frame: the menu bar across the top, the page, and the footer under the first screen. */
 export function AppShell({
   home,
+  brand,
   navLabel = "Main",
   nav = [],
   current,
@@ -63,6 +66,7 @@ export function AppShell({
   user,
   children,
 }: AppShellProps) {
+  const name = brand?.name ?? "arch-desk";
   const menu = useRef<HTMLElement>(null);
   useCurrentInView(menu, current);
   const bar = useRef<HTMLElement>(null);
@@ -77,17 +81,17 @@ export function AppShell({
         <div className={classes("topbar-in", workspace && nav.length > 0 && "two-rows")}>
           {portal ? (
             <div className="brand logo">
-              <a href={home} aria-label="arch-desk home">
-                <LogoTile />
+              <a href={home} aria-label={`${name} home`}>
+                <BrandMark brand={brand} />
               </a>
               <span className="logo-words">
-                <span className="logo-name">arch-desk</span>
+                <span className="logo-name">{name}</span>
                 {portal}
               </span>
             </div>
           ) : (
-            <a className="brand" href={home} aria-label="arch-desk home">
-              <Logo />
+            <a className="brand" href={home} aria-label={`${name} home`}>
+              <Logo brand={brand} />
             </a>
           )}
           {workspace}

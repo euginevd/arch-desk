@@ -4,6 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type People, type SettingsApi, type Team } from "../api";
 import { at, openApp, someone } from "../test-utils/open";
+import { tidyLogo } from "../tidy-logo";
+
+// A test has no canvas to draw on.
+vi.mock("../tidy-logo", () => ({ tidyLogo: vi.fn() }));
 
 const JORDAN = someone("administrator");
 const LINK = { token: "t".repeat(43), expiresAt: "2026-12-24T01:00:00.000Z" };
@@ -86,19 +90,18 @@ describe("Workspace", () => {
     expect(onMe).toHaveBeenCalled();
   });
 
-  it("sends a small picture, and stops a big one before it's sent", async () => {
+  it("tidies a picture before it's sent, and says when it can't", async () => {
     const setLogo = vi.fn(() => Promise.resolve());
     const { user } = open("workspace", { setLogo });
     const picker = screen.getByLabelText("Company logo");
-    await user.upload(
-      picker,
-      new File([new Uint8Array(300 * 1024)], "a.png", { type: "image/png" }),
-    );
-    expect(screen.getByRole("alert")).toHaveTextContent("256 KB at most");
+    vi.mocked(tidyLogo).mockRejectedValueOnce(new ApiError(0, "We couldn't open that."));
+    await user.upload(picker, new File(["x"], "a.png", { type: "image/png" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("couldn't open that");
     expect(setLogo).not.toHaveBeenCalled();
-    const small = new File(["x"], "a.png", { type: "image/png" });
-    await user.upload(picker, small);
-    expect(setLogo).toHaveBeenCalledWith(small);
+    const tidied = new Blob(["y"], { type: "image/png" });
+    vi.mocked(tidyLogo).mockResolvedValueOnce(tidied);
+    await user.upload(picker, new File(["x"], "a.svg", { type: "image/svg+xml" }));
+    expect(setLogo).toHaveBeenCalledWith(tidied);
     expect(await screen.findByText("Logo saved.")).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
   });

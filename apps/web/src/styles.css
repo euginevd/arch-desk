@@ -390,13 +390,6 @@
   margin: 0;
 }
 
-.workspace-logo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-}
-
 .person-form {
   display: grid;
   margin-top: 6px;

@@ -320,6 +320,34 @@
   box-shadow: 0 6px 14px -8px rgb(16 23 22 / 60%);
 }
 
+/* A company's own logo: as tall as ours, and a wide one keeps its shape. */
+.brand-logo {
+  display: block;
+  flex: none;
+  width: auto;
+  max-width: 96px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.brand-letter {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 28%;
+  background: var(--acc-d);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.logo-name {
+  max-width: 190px;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}
+
 .logo-words {
   display: grid;
   gap: 4px;

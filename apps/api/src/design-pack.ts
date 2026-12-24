@@ -18,6 +18,8 @@ import type { KeptThreatModel } from "./threat-models.ts";
 // design as it was reviewed, so anyone can check a quote or work out the fingerprint again.
 
 export interface DesignPackInput {
+  /** Whose decision it is. */
+  company: string;
   record: DecisionRecord;
   /** The issued record's fingerprint. */
   sha256: string;
@@ -117,7 +119,7 @@ ${PACK_STYLE}</style>
 </head>
 <body>
 <main>
-<p class="eyebrow">arch-desk · Evidence pack</p>
+<p class="eyebrow">${esc(input.company)} · Evidence pack</p>
 <h1>${name}</h1>
 <p class="small">Decision ${esc(record.id)} on version ${String(versions.design)}, signed ${esc(day(signature.at))}.</p>
 ${

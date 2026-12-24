@@ -96,11 +96,7 @@ export function TeamsSection({ api, refresh }: PageProps) {
                 </li>
               ))}
             </ul>
-            {last(team) && (
-              <p className="muted small team-last">
-                One product always stays on. Enable another to disable this one.
-              </p>
-            )}
+            {last(team) && <p className="muted small team-last">One product always stays on.</p>}
             <Readiness team={team} />
           </Panel>
         ))}
