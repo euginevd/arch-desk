@@ -126,7 +126,7 @@ There's one web app with three portals. In the demo, a made-up person has each r
 | --- | --- | --- |
 | **Requester:** send a design in and see where it's up to | Home, Designs | Sam Rivera, solution architect |
 | **Architect:** read what the agents found, then sign or send back | Home, Reviews, Decisions | Alex Reid, lead architect |
-| **Admin:** see how the agents do, what they cost and who did what | Overview, Platform, AI operations, Governance | Grace Lim, chief architect. Jordan Lee, platform admin. Omar Haddad, AI and security engineer |
+| **Admin:** see how the agents do, what they cost and who did what | Overview, Governance, Platform, AI operations | Grace Lim, chief architect. Jordan Lee, platform admin. Omar Haddad, AI and security engineer |
 
 It starts with no designs, so every one you see has been through the whole path. This is one a reviewer has signed: the decision on the right, and what the agents found on the left, each with the words it quotes and the rule it rests on.
 

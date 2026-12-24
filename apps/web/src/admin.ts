@@ -3,8 +3,8 @@ import type { Me } from "./api";
 import { parseRoute, type Route } from "./route";
 
 // The Admin portal's menu: Overview, then a section for each kind of admin, and the section's pages in
-// a bar under it. Platform is the admin's, AI operations
-// the operator's and Governance the architect's. Whoever holds more than one role sees each.
+// a bar under it. Governance is the architect's, Platform the admin's and AI operations the operator's.
+// Whoever holds more than one role sees each.
 
 export interface AdminPage {
   label: string;
@@ -30,6 +30,17 @@ const SECTIONS: readonly AdminSection[] = [
     pages: [{ label: "Overview", at: ["overview"], needs: "overview.read" }],
   },
   {
+    id: "governance",
+    label: "Governance",
+    icon: Scale,
+    pages: [
+      { label: "At a glance", at: ["governance"], needs: "conditions.read" },
+      { label: "Rules", at: ["standards"], needs: "rules.publish" },
+      { label: "Decision log", at: ["decisions"], needs: "decisions.read" },
+      { label: "Audit log", at: ["audit"], needs: "audit.read" },
+    ],
+  },
+  {
     id: "platform",
     label: "Platform",
     icon: Building2,
@@ -52,17 +63,6 @@ const SECTIONS: readonly AdminSection[] = [
       { label: "Security", at: ["security"], needs: "guardrails.manage" },
       { label: "Versions", at: ["agents", "versions"], needs: "agents.read" },
       { label: "Cost", at: ["agents", "cost"], needs: "models.budget" },
-    ],
-  },
-  {
-    id: "governance",
-    label: "Governance",
-    icon: Scale,
-    pages: [
-      { label: "At a glance", at: ["governance"], needs: "conditions.read" },
-      { label: "Rules", at: ["standards"], needs: "rules.publish" },
-      { label: "Decision log", at: ["decisions"], needs: "decisions.read" },
-      { label: "Audit log", at: ["audit"], needs: "audit.read" },
     ],
   },
 ];

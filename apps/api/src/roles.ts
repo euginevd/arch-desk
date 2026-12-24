@@ -119,25 +119,31 @@ export const allowed = (roles: readonly Role[]): Action[] =>
 
 /** Each role in words, as Settings shows them. */
 export const ROLE_WORDS: Record<Role, { name: string; does: string }> = {
-  project_team: { name: "Requester", does: "Submits designs and answers questions" },
+  project_team: {
+    name: "Requester",
+    does: "Asks for a review: submits a design, answers questions and fixes what's found",
+  },
   reviewer: {
     name: "Reviewing architect",
     does: "Reads designs, adds findings and recommends a decision",
   },
-  named_architect: { name: "Reviewer", does: "Reviews, sends back and signs" },
+  named_architect: {
+    name: "Reviewer",
+    does: "Reviews each design, then signs the decision or sends it back",
+  },
   rules_owner: { name: "Rules owner", does: "Changes the rules, then checks and publishes them" },
   risk_audit: { name: "Risk and audit", does: "Reads signed records and the audit log" },
   chief_architect: {
     name: "Architect",
-    does: "Owns governance: publishes the rules, and oversees decisions, exceptions and the audit log",
+    does: "Owns Governance: publishes the rules, and oversees decisions and exceptions",
   },
   administrator: {
     name: "Admin",
-    does: "Runs the platform: connections, sign-in and people. Can't open designs",
+    does: "Runs Platform: connections, sign-in and people",
   },
   operator: {
     name: "Operator",
-    does: "Runs the AI: models, costs, evaluations and guardrails. Can't open designs",
+    does: "Runs AI operations: models, costs and guardrails",
   },
 };
 

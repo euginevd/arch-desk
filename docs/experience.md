@@ -43,7 +43,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | --- | --- | --- |
 | Requester | Home, Designs | A requester |
 | Architect | Home, Reviews, Decisions, Go-live, Portfolio | A reviewer. A reviewing architect sees Home, Reviews and Decisions |
-| Admin | Overview, Platform, AI operations, Governance | An architect sees Governance, an admin Overview and Platform, and an operator Overview and AI operations. A rules owner sees Connections and Rules, and risk and audit sees At a glance, the Decision log and the Audit log |
+| Admin | Overview, Governance, Platform, AI operations | An architect sees Governance, an admin Overview and Platform, and an operator Overview and AI operations. A rules owner sees Connections and Rules, and risk and audit sees At a glance, the Decision log and the Audit log |
 
 - **More than one role:** someone whose roles open two or three portals changes between them under the name at the top left.
 - **Another portal's address:** opens the person's own first page. A design's address opens it in whichever portal they have.

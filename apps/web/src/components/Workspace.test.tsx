@@ -43,7 +43,7 @@ const SEES: Record<Role, Sees> = {
   },
   rules_owner: {
     portal: "Admin portal",
-    menu: ["Platform", "Governance"],
+    menu: ["Governance", "Platform"],
     first: "standards",
     opens: ["standards", "connections"],
   },
@@ -127,7 +127,7 @@ describe("who sees what", () => {
     at("audit");
     const both = holding("rules_owner", "risk_audit");
     openApp(both);
-    expect(menu()).toEqual(["Platform", "Governance"]);
+    expect(menu()).toEqual(["Governance", "Platform"]);
   });
 
   it("hides Go-live while Assurance Team is off", () => {
@@ -237,9 +237,9 @@ describe("someone with every role", () => {
     go("standards");
     expect(menu()).toEqual(SEES.named_architect.menu);
     go("overview");
-    expect(menu()).toEqual(["Overview", "Platform", "AI operations", "Governance"]);
+    expect(menu()).toEqual(["Overview", "Governance", "Platform", "AI operations"]);
     go("standards");
-    expect(menu()).toEqual(["Overview", "Platform", "AI operations", "Governance"]);
+    expect(menu()).toEqual(["Overview", "Governance", "Platform", "AI operations"]);
   });
 
   it("closes that menu with Escape, or a click somewhere else", async () => {
