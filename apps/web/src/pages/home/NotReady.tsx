@@ -17,7 +17,7 @@ const setUpPage = ({ can }: Me) =>
   can.includes("workspace.manage")
     ? "overview"
     : can.includes("rules.publish")
-      ? "connections"
+      ? "standards"
       : null;
 
 interface NotReadyProps {

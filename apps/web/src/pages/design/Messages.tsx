@@ -175,7 +175,7 @@ export function Messages(props: MessagesProps) {
     mine: each.mine,
     who: each.mine ? "You" : each.by,
     face: each.by,
-    does: each.side === "team" ? `for ${page.team.name}` : "as named architect",
+    does: each.side === "team" ? `for ${page.team.name}` : "as the reviewer",
     words: <p>{each.words}</p>,
     about: each.finding && (
       <WroteAbout finding={each.finding} page={page} base={base} onOpen={onOpen} />

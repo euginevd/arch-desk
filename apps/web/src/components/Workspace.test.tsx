@@ -31,13 +31,13 @@ const SEES: Record<Role, Sees> = {
   },
   reviewer: {
     portal: "Architect portal",
-    menu: ["Home", "Reviews", "Decisions"],
+    menu: ["Home", "Reviews", "Decisions", "Standards"],
     first: "home",
     opens: ["home", "designs", "standards", "decisions"],
   },
   named_architect: {
     portal: "Architect portal",
-    menu: ["Home", "Reviews", "Decisions", "Go-live"],
+    menu: ["Home", "Reviews", "Decisions", "Go-live", "Standards"],
     first: "home",
     opens: ["home", "designs", "go-live", "standards", "decisions"],
   },
@@ -126,7 +126,7 @@ describe("who sees what", () => {
   it("hides Go-live while Assurance Team is off", () => {
     at("go-live");
     openApp(someone("named_architect", { features: [] }));
-    expect(menu()).toEqual(["Home"]);
+    expect(menu()).toEqual(["Home", "Standards"]);
     expect(screen.getByRole("heading", { name: "There's no page here" })).toBeVisible();
   });
 

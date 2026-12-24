@@ -162,13 +162,13 @@ function whyInterrupted({ tasks, gaps }: NonNullable<PlaceFacts["review"]>): str
 
 function at(facts: PlaceFacts): Omit<Place, "status" | "days" | "answerIn" | "dueOn"> {
   const { missing, review, submittedAt, toAnswer = 0 } = facts;
-  const architect = facts.architect ?? "a named architect";
+  const architect = facts.architect ?? "a reviewer";
   const turn = (who: Turn, says: string, agents: string[] = []) => ({ turn: who, agents, says });
   if (!review) {
     return missing.length
       ? {
           column: "intake",
-          who: turn("project-team", "Waiting on the project team."),
+          who: turn("project-team", "Waiting on the requester."),
           since: submittedAt,
           stuck: { kind: "intake", reason: `Intake sent it back. ${toAdd(missing)}.` },
         }
@@ -199,7 +199,7 @@ function at(facts: PlaceFacts): Omit<Place, "status" | "days" | "answerIn" | "du
         who: turn(
           "named-architect",
           toAnswer
-            ? `The project team has ${String(toAnswer)} finding${toAnswer === 1 ? "" : "s"} to address before ${architect} decides.`
+            ? `The requester has ${String(toAnswer)} finding${toAnswer === 1 ? "" : "s"} to address before ${architect} decides.`
             : `Waiting for ${architect} to decide.`,
         ),
       };
@@ -208,7 +208,7 @@ function at(facts: PlaceFacts): Omit<Place, "status" | "days" | "answerIn" | "du
         ...inReview,
         who: turn(
           "named-architect",
-          `The review stopped. ${facts.architect ?? "A named architect"} can carry it on.`,
+          `The review stopped. ${facts.architect ?? "A reviewer"} can carry it on.`,
         ),
         stuck: {
           kind: "stopped",

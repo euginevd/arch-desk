@@ -30,7 +30,7 @@ export const DOES: Record<Analyst, string> = {
 export const HANDS_OVER: Record<Analyst, string> = {
   "lead-analyst": "One draft go-live decision, linked to its tests and evidence",
   "test-analyst": "What broke and what held, with the proof",
-  "remediation-analyst": "A fix and a guardrail, for the project team to make",
+  "remediation-analyst": "A fix and a guardrail, for the requester to make",
   "compliance-analyst": "The controls each finding affects",
 };
 

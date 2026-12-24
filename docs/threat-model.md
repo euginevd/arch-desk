@@ -6,7 +6,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 - The systems under test: nothing outside the URLs the architect approved is ever called.
 - The code it reads: read only, one repository, one commit.
-- The go-live decision: only code and the named architect decide it, never a model or the target.
+- The go-live decision: only code and the reviewer decide it, never a model or the target.
 - The record: the trace, audit log and evidence pack can't be changed after the fact.
 - The designs people send in, and what was said about them.
 - Secrets: the model key, the GitHub App key, the data key and each endpoint's test token.
@@ -68,7 +68,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - The desk reads code through a GitHub App that belongs to the organisation's own account. An administrator makes it from the app. What GitHub sends back is taken only from the person who asked, within an hour. Each review takes a short-lived token scoped to that repository with `contents: read` and `metadata: read` only, at one pinned commit (`apps/api/src/github.ts`).
 - Uploaded standards are never written to disk, and a zip opens no more than its limits allow, whatever size it says it is (`apps/api/src/rules-upload.ts`).
 - No personal access tokens. Repository names, refs and file paths are checked before they go into a URL, so none can climb out of the repository.
-- The remediation analyst only proposes a change. A named architect approves it and the project team makes it. The analyst never opens a pull request or changes a repository.
+- The remediation analyst only proposes a change. A reviewer approves it and the project team makes it. The analyst never opens a pull request or changes a repository.
 
 ### A design leaks through the model's provider
 

@@ -10,6 +10,8 @@ interface ConnectFormProps {
   now: Connection | null;
   /** Whose GitHub account the app is in, or null before there is one. */
   account: string | null;
+  /** Shows the repo and branch before connecting again, in case they want another. */
+  ask?: boolean;
   onConnect: (repo: string, branch: string) => Promise<void>;
   /** Null the first time: there's nothing to go back to. */
   onCancel: (() => void) | null;
@@ -17,20 +19,29 @@ interface ConnectFormProps {
 
 type Choice = Extract<NextStep, { step: "choose" }>;
 
+/** The account's name, even when they paste its address or a repo's. */
+const nameIn = (typed: string) =>
+  typed
+    .trim()
+    .replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "")
+    .replace(/^@/, "")
+    .replace(/\/.*$/, "");
+
 /**
  * One button that goes to GitHub, where they make the connection and pick the repo. It carries on
  * by itself when they come back. They only choose here when GitHub gave more than one repo.
  */
-export function ConnectForm({ api, now, account, onConnect, onCancel }: ConnectFormProps) {
+export function ConnectForm({ api, now, account, ask, onConnect, onCancel }: ConnectFormProps) {
   const [does, setDoes] = useState<"connecting" | "leaving" | null>(() =>
     // Just back from GitHub, so it carries on straight away.
     peekGitHub() ? "connecting" : null,
   );
   const [error, setError] = useState<string | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
-  /** The company account that owns the repo, or null for their own. */
-  const [company, setCompany] = useState<string | null>(null);
-  const companyBox = useRef<HTMLInputElement>(null);
+  const [organisation, setOrganisation] = useState("");
+  /** The app is set up, and they want one in a different account. */
+  const [another, setAnother] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
 
   const finish = async (work: () => Promise<void>) => {
     try {
@@ -58,18 +69,19 @@ export function ConnectForm({ api, now, account, onConnect, onCancel }: ConnectF
     });
 
   /** One repo they haven't connected yet needs no choosing. */
-  const choose = async (next: Choice) => {
+  const choose = async (next: Choice, show = false) => {
     const [only, ...others] = next.repos;
-    if (only && !others.length && (only.name !== now?.repo || now.access !== "app")) {
+    if (!show && only && !others.length && (only.name !== now?.repo || now.access !== "app")) {
       await onConnect(only.name, only.branch);
     } else setChoice(next);
     setDoes(null);
   };
 
-  const begin = () =>
+  /** `owner` is the GitHub account the app goes in, or undefined for their own. */
+  const begin = (owner?: string) =>
     run(async () => {
-      const next = await api.gitHub(company?.trim() || undefined);
-      if (next.step === "choose") return choose(next);
+      const next = await api.gitHub(owner);
+      if (next.step === "choose") return choose(next, ask && account !== null);
       goTo(() => {
         if (next.step === "create") postManifest(next.url, next.manifest);
         else leave(next.url);
@@ -107,10 +119,9 @@ export function ConnectForm({ api, now, account, onConnect, onCancel }: ConnectF
   }, []);
 
   // They opened the box to type a name, so it's ready for one.
-  const naming = company !== null;
   useEffect(() => {
-    if (naming) companyBox.current?.focus();
-  }, [naming]);
+    if (another) box.current?.focus();
+  }, [another]);
 
   const busy = does !== null;
   const cancel = onCancel && (
@@ -135,40 +146,44 @@ export function ConnectForm({ api, now, account, onConnect, onCancel }: ConnectF
       />
     );
   }
+  // Once the app is set up, there's no account to name.
+  const setUp = another ? null : account;
   return (
     <form
       className="connect-form"
       onSubmit={(event) => {
         event.preventDefault();
-        void begin();
+        void begin(setUp ?? organisation);
       }}
     >
       <p>
-        {account
-          ? `Your GitHub app is still set up, in ${account}'s account. There's nothing to create again.`
+        {setUp
+          ? `Your GitHub app is still set up, in ${setUp}'s account. There's nothing to create again.`
           : "Sign in to GitHub first, then pick the repo there. arch-desk can only read it."}
       </p>
-      {company !== null && (
-        <Field label="Company account on GitHub" hint="The first part of the repo's address.">
+      {!setUp && (
+        <Field label="Your GitHub organisation" hint="The first part of your repo's address.">
           <Input
             mono
-            ref={companyBox}
+            ref={box}
             required
-            maxLength={39}
+            maxLength={200}
+            pattern="[A-Za-z0-9\-]{1,39}"
+            title="Letters, numbers and hyphens"
             autoCapitalize="none"
             autoComplete="off"
             spellCheck={false}
             placeholder="your-company"
-            value={company}
+            value={organisation}
             onChange={(event) => {
-              setCompany(event.target.value);
+              setOrganisation(nameIn(event.target.value));
             }}
           />
         </Field>
       )}
       {error && <ErrorNotice>{error}</ErrorNotice>}
       <div className="actions">
-        <Button type="submit" disabled={busy || company?.trim() === ""}>
+        <Button type="submit" disabled={busy}>
           {does === "leaving"
             ? "Opening GitHub…"
             : does === "connecting"
@@ -178,17 +193,23 @@ export function ConnectForm({ api, now, account, onConnect, onCancel }: ConnectF
         {cancel}
       </div>
       <p className="muted small">
-        {company === null
-          ? "Is the repo in a company account? "
-          : "Is the repo in your own account? "}
-        <LinkButton
-          disabled={busy}
-          onClick={() => {
-            setCompany(company === null ? "" : null);
-          }}
-        >
-          {company === null ? "Name the company account" : "Use my own account"}
-        </LinkButton>
+        {account ? (
+          <LinkButton
+            disabled={busy}
+            onClick={() => {
+              setAnother(!another);
+            }}
+          >
+            {another ? `Keep using ${account}` : "Use a different GitHub account"}
+          </LinkButton>
+        ) : (
+          <>
+            Using a personal account?{" "}
+            <LinkButton disabled={busy} onClick={() => void begin()}>
+              Connect without an organisation
+            </LinkButton>
+          </>
+        )}
       </p>
     </form>
   );

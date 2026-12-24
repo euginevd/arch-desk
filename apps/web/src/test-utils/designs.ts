@@ -18,7 +18,7 @@ export const aDesign = (over: Partial<DesignSummary> = {}): DesignSummary => {
     toAnswer: 0,
     serious: { high: 0, medium: 2 },
     column: "architecture",
-    who: { turn: "named-architect", agents: [], says: "Waiting for a named architect." },
+    who: { turn: "named-architect", agents: [], says: "Waiting for a reviewer." },
     since: "2026-12-20T01:00:00.000Z",
     days: 0,
     answerIn: 4,

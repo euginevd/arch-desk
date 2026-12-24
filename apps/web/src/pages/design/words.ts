@@ -143,19 +143,19 @@ export function headline(page: ReviewedDesign, may: May): Headline {
       };
     case "sent-back":
       return {
-        by: "Named architect",
-        title: may.own ? "Changes requested." : "Changes requested from the project team.",
+        by: "Reviewer",
+        title: may.own ? "Changes requested." : "Sent back to the requester for changes.",
         reason: decision?.decided?.reasons ?? "A new version starts again at intake.",
       };
     case "rejected":
       return {
-        by: "Named architect",
+        by: "Reviewer",
         title: "Rejected. It isn't going ahead.",
         reason: decision?.decided?.reasons ?? "",
       };
     case "signed":
       return {
-        by: "Named architect",
+        by: "Reviewer",
         title:
           decision?.status === "superseded"
             ? "Approved, then superseded by a later decision."
@@ -167,8 +167,8 @@ export function headline(page: ReviewedDesign, may: May): Headline {
       if (!says) {
         return {
           by: chief,
-          title: "The draft is with a named architect.",
-          reason: `The agents have finished, with ${plural(open, "open finding")}. You'll see the decision here once a named architect has decided.`,
+          title: "The draft is with a human reviewer.",
+          reason: `The agents have finished, with ${plural(open, "open finding")}. You'll see the decision here once a human reviewer has decided.`,
         };
       }
       const conditions = says.conditions.length;
@@ -199,7 +199,7 @@ export function dateBox(daysOn = 0): string {
 /** Who has it next. The badge beside it says where it is. */
 export function next(page: ReviewedDesign, may: May): string {
   const team = may.own ? "You" : page.team.name;
-  const signer = may.carryOn || may.decide ? "You" : "A named architect";
+  const signer = may.carryOn || may.decide ? "You" : "A reviewer";
   return {
     incomplete: team,
     waiting: "A rules owner",

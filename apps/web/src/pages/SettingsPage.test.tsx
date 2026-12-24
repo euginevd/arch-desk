@@ -43,7 +43,7 @@ beforeEach(() => {
     ],
     teams: [{ id: "claims", name: "Claims" }],
     roles: [
-      { id: "project_team", name: "Project team", does: "Submits designs" },
+      { id: "project_team", name: "Requester", does: "Submits designs" },
       { id: "administrator", name: "Administrator", does: "Manages people" },
     ],
   };
@@ -168,9 +168,11 @@ describe("People and roles", () => {
     open("people", { people: list });
     const sam = (await screen.findByText("Sam Rivera")).closest("li") as HTMLElement;
     expect(sam).toHaveTextContent("sam@financialgroup.example, Claims team, no passkey yet");
-    expect(within(sam).getByText("Project team")).toHaveClass("badge");
+    expect(within(sam).getByText("Requester")).toHaveClass("badge");
     const roles = screen.getByRole("region", { name: "What each role can do" });
     expect(within(roles).getByText("Submits designs")).toBeVisible();
+    // Three for now. The server still has the rest.
+    expect(within(roles).queryByText("Rules owner")).toBeNull();
   });
 
   it("adds someone to a new team, then shows their one-time link once", async () => {
@@ -219,7 +221,7 @@ describe("People and roles", () => {
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(within(dialog).getByRole("alert")).toHaveTextContent("Pick at least one role.");
     await user.click(within(dialog).getByRole("checkbox", { name: /Administrator/ }));
-    await user.click(within(dialog).getByRole("checkbox", { name: /Project team/ }));
+    await user.click(within(dialog).getByRole("checkbox", { name: /Requester/ }));
     await user.click(within(dialog).getByRole("checkbox", { name: "Claims" }));
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(changePerson).toHaveBeenCalledWith("p-jordan", {
@@ -241,7 +243,9 @@ describe("People and roles", () => {
     expect(removePerson).not.toHaveBeenCalled();
     const dialog = screen.getByRole("dialog", { name: "Remove Jordan Lee?" });
     await user.click(within(dialog).getByRole("button", { name: "Remove Jordan Lee" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("has to be an admin");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "has to be an administrator",
+    );
     await user.click(within(dialog).getByRole("button", { name: "Keep them" }));
     expect(screen.getByRole("dialog", { name: "Change Jordan Lee" })).toBeVisible();
   });

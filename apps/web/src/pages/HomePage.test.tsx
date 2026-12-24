@@ -58,7 +58,7 @@ const links = async (name: string) =>
 
 const ALEX = someone("named_architect");
 
-describe("a named architect's Home", () => {
+describe("a reviewer's Home", () => {
   it("puts the first one on its own, says why it's first, and queues only the rest", async () => {
     const quick = toSign({
       id: "D-0002",

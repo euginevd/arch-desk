@@ -56,17 +56,3 @@
 .step-do {
   margin-top: 14px;
 }
-
-/* On the overview the steps sit side by side, so the figures under them stay in view. */
-@media (min-width: 900px) {
-  .next-steps .to-do {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 32px;
-  }
-
-  .next-steps .to-do > li {
-    padding: 6px 0;
-    border-top: 0;
-  }
-}

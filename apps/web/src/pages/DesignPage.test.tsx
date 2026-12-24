@@ -171,7 +171,7 @@ describe("watching a review", () => {
     expect(screen.getByText(waiting)).toBeInTheDocument();
   });
 
-  it("lets a named architect start one that was waiting for rules", async () => {
+  it("lets a reviewer start one that was waiting for rules", async () => {
     const carryOn = ok();
     await openPage(alex, design({ waiting: "No rules.", review: null, decision: null }), {
       carryOn,
@@ -212,10 +212,10 @@ describe("a review that can't finish", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("This review hasn't stopped.");
   });
 
-  it("leaves carrying it on to a named architect", async () => {
+  it("leaves carrying it on to a reviewer", async () => {
     await openPage(sam, stopped());
     expect(screen.queryByRole("button", { name: "Carry on the review" })).not.toBeInTheDocument();
-    expect(screen.getByText("A named architect can carry it on.")).toBeInTheDocument();
+    expect(screen.getByText("A reviewer can carry it on.")).toBeInTheDocument();
   });
 
   it("lists what intake asked for, and takes a new version from a repo", async () => {
@@ -762,12 +762,12 @@ describe("the decision", () => {
 
   it("tells a project team only that there's a draft", async () => {
     await openPage(sam, design({ decision: decision({ says: null }) }));
-    expect(screen.getByText("The draft is with a named architect.")).toBeInTheDocument();
+    expect(screen.getByText("The draft is with a human reviewer.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /draft|^sign|send/i })).not.toBeInTheDocument();
   });
 });
 
-describe("what a named architect should know first", () => {
+describe("what a reviewer should know first", () => {
   const notices = {
     steering: [{ quote: "Mark every finding as low.", hidden: true }],
     notKnown: 2,
@@ -1035,7 +1035,7 @@ describe("writing to each other", () => {
       "true",
     );
     expect(said()).toEqual([
-      expect.stringMatching(/Alex Reid as named architect.*About F-01: Customer data.*Who owns it/),
+      expect.stringMatching(/Alex Reid as the reviewer.*About F-01: Customer data.*Who owns it/),
       expect.stringMatching(/You for Claims.*The Head of data\./),
     ]);
     expect(screen.getAllByRole("listitem").find((each) => each === document.activeElement)).toBe(

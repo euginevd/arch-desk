@@ -174,25 +174,6 @@ describe("Overview", () => {
     ]);
   });
 
-  it("says what to do next after setup, until the first design comes in", async () => {
-    const week = { ...well.week, sentIn: 0 };
-    const { unmount } = (() => {
-      at("overview");
-      const administrator = { ...well, people: 1, week };
-      return openApp(JORDAN, { home: { get: () => Promise.resolve(aHome({ administrator })) } });
-    })();
-    const next = within(await screen.findByRole("list", { name: "What to do next" }));
-    expect(next.getByRole("link", { name: "Open People and roles" })).toHaveAttribute(
-      "href",
-      "#/settings/people",
-    );
-    expect(next.getByRole("heading", { name: "Send in the first design" })).toBeVisible();
-    unmount();
-    open(JORDAN, { administrator: well });
-    await figures();
-    expect(screen.queryByRole("list", { name: "What to do next" })).toBeNull();
-  });
-
   it("asks for the model key, for rules to be published and for a model to be tested", async () => {
     open(JORDAN, {
       administrator: {

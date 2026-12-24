@@ -147,7 +147,7 @@ export function GovernancePage({ api, me }: PageProps) {
       {nothing ? (
         <div className="gov-verdict">
           <Badge>Nothing signed yet</Badge>
-          <p>Conditions and exceptions show here once a named architect signs a decision.</p>
+          <p>Conditions and exceptions show here once a reviewer signs a decision.</p>
           {me.can.includes("people.manage") && (
             <ButtonLink variant="secondary" href={href("settings", "people")}>
               Check who can sign

@@ -15,7 +15,7 @@ The Word file has the same words as [design.md](aml-agents/design.md), with the 
 
 Three designs from Reef Financial Group, a fictional Australian financial services group, reviewed as if they weren't built yet. The rules came from [reef-architecture](https://github.com/euginevd/reef-architecture), connected the way any organisation connects its own. None of them is copied here.
 
-The reviews ran on 23 December 2026 with Claude Haiku 5.5. An agent's draft isn't a decision: each one waits for a named architect.
+The reviews ran on 23 December 2026 with Claude Haiku 5.5. An agent's draft isn't a decision: each one waits for a reviewer.
 
 | Design | The agents' draft | Findings | Decision |
 | --- | --- | --- | --- |

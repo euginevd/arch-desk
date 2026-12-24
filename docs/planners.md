@@ -25,7 +25,7 @@ The steps are *proposed*, apart from the list coming from Git and who signs. The
 3. **Check:** the application, technology and cost planners work at the same time.
 4. **Order:** the roadmap planner puts the changes in order, from what those three found.
 5. **Draft:** the lead planner writes the portfolio plan.
-6. **Sign or send back:** the named architect decides. A new signed plan replaces the last one, which stays on file as superseded.
+6. **Sign or send back:** the reviewer decides. A new signed plan replaces the last one, which stays on file as superseded.
 
 The planners use only the costs and dates they're given. A missing one is listed as a gap, never guessed. Code checks each answer, and refuses a figure or a date that isn't in the list.
 

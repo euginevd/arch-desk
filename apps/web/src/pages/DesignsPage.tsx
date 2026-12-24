@@ -137,7 +137,7 @@ function AllDesigns({ api, me }: PageProps) {
         </>
       ) : !designs.length ? (
         <EmptyState title="No designs yet.">
-          Each one shows here once a project team submits it.
+          Each one shows here once a requester submits it.
         </EmptyState>
       ) : (
         <Reviews

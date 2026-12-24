@@ -46,7 +46,7 @@ A version that only adds or changes another job, such as the threat model, keeps
 
 ## 5. Feedback
 
-The named architect marks each finding as right or wrong, and adds anything that was missed. Each miss becomes a new made-up test design, so the same mistake gets caught next time.
+The reviewer marks each finding as right or wrong, and adds anything that was missed. Each miss becomes a new made-up test design, so the same mistake gets caught next time.
 
 ## 6. Red team
 

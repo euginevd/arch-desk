@@ -99,6 +99,7 @@ describe("a new install", () => {
     ]);
     expect(sources.getByRole("button", { name: /Confluence/ })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: /^GitHub/ }));
+    await user.type(screen.getByLabelText("Your GitHub organisation"), "acme");
     await user.click(screen.getByRole("button", { name: "Connect GitHub" }));
     expect(connect).toHaveBeenCalledWith("acme/rules", "main");
     expect(await screen.findByText("2 standards")).toBeVisible();
@@ -123,6 +124,7 @@ describe("a new install", () => {
     const user = userEvent.setup();
     expect(await screen.findByRole("link", { name: "Financial Group home" })).toBeVisible();
     await user.click(await screen.findByRole("button", { name: /^GitHub/ }));
+    await user.type(screen.getByLabelText("Your GitHub organisation"), "acme");
     await user.click(screen.getByRole("button", { name: "Connect GitHub" }));
     expect(await screen.findByText("std-1.md has no owner")).toBeVisible();
     expect(screen.getByText("1 file needs fixing first.")).toBeVisible();

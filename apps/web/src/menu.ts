@@ -172,7 +172,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     id: "standards",
     label: "Standards",
     portals: ["requester", "architect", "admin"],
-    bar: ["admin"],
+    bar: ["architect", "admin"],
     icon: BookOpen,
     shows: can("rules.read"),
     Page: StandardsPage,

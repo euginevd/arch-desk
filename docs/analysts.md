@@ -18,21 +18,21 @@ Everything about Assurance Team: who's in it, how it works and what it produces.
 
 ## 2. Workflow
 
-It starts from a signed design. The project team connects what it built, and a named architect approves the test endpoint before anything is tested.
+It starts from a signed design. The project team connects what it built, and a reviewer approves the test endpoint before anything is tested.
 
 1. **Scope:** the lead analyst compares the approved design with what was built, and decides what to test.
-2. **Test:** the test analyst chooses its tests from the threats in the approved design. The named architect accepts the plan first, then confirms each finding.
-3. **Fix and retest:** the remediation analyst proposes a fix, the named architect approves it and the project team makes it. Then the same test runs again. Anything still broken goes into the draft.
+2. **Test:** the test analyst chooses its tests from the threats in the approved design. The reviewer accepts the plan first, then confirms each finding.
+3. **Fix and retest:** the remediation analyst proposes a fix, the reviewer approves it and the project team makes it. Then the same test runs again. Anything still broken goes into the draft.
 4. **Check:** the compliance analyst works from the test results. The risk analyst's part, the supplier list, isn't built yet.
 5. **Draft:** the lead analyst waits for the others, then writes the go-live decision.
-6. **Sign:** the named architect decides. A no-go sends the system back to the project team.
+6. **Sign:** the reviewer decides. A no-go sends the system back to the project team.
 
 If testing shows the design itself was wrong, the project team sends in a new version of it. That one is reviewed, signed and tested like any other, and its go-live decision replaces the old one. The old one stays on file.
 
 ### 2.1 What code decides
 
 - **Outcomes:** code judges each test from what the system sent back: held, broke, fixed or blocked. The agent only explains it.
-- **Results:** an open high finding means no-go. Something that couldn't be tested, or a risk somebody accepted, rules out a plain go. The named architect can be stricter than the evidence, never easier.
+- **Results:** an open high finding means no-go. Something that couldn't be tested, or a risk somebody accepted, rules out a plain go. The reviewer can be stricter than the evidence, never easier.
 - **Tests:** they come from a fixed list. A threat with no test on the list goes into the draft as something to check another way.
 - **Who signs:** never someone who sent the design in or made one of the fixes.
 

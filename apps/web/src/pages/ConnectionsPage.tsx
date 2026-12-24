@@ -3,7 +3,7 @@ import type { PageProps } from "../menu";
 import { href } from "../route";
 import { RulesConnection } from "./rules/Connection";
 
-/** Where standards come from. */
+/** What arch-desk is hooked up to. */
 export function ConnectionsPage(props: PageProps) {
   return (
     <>
@@ -11,8 +11,8 @@ export function ConnectionsPage(props: PageProps) {
         title="Connections"
         line={
           <>
-            Your <a href={href("standards")}>standards</a> come from your GitHub repo, or from files
-            you upload. arch-desk keeps its own copy of each version.
+            What arch-desk is hooked up to. Each version it loads is in{" "}
+            <a href={href("standards")}>Standards</a>.
           </>
         }
       />

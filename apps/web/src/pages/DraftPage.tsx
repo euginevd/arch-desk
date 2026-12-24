@@ -343,8 +343,8 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
           {draft.ready && holds > 0 && (
             <p className="draft-holds">
               You can submit it now, but {count(holds, "high finding")} still{" "}
-              {holds === 1 ? "stands" : "stand"}. {draft.team.architect ?? "The named architect"}{" "}
-              can't sign until {holds === 1 ? "it's" : "they're"} fixed or accepted.
+              {holds === 1 ? "stands" : "stand"}. {draft.team.architect ?? "The reviewer"} can't
+              sign until {holds === 1 ? "it's" : "they're"} fixed or accepted.
             </p>
           )}
           <Progress draft={draft} />

@@ -239,7 +239,7 @@ describe("people and roles", () => {
     expect(words[0]?.[1]).toMatch(/^Added a passkey/);
     expect(words.slice(1)).toEqual([
       ["Jordan Lee", "Made a one-time sign-in link for Lee Park"],
-      ["Jordan Lee", "Added Lee Park with the project team role"],
+      ["Jordan Lee", "Added Lee Park with the requester role"],
     ]);
     const again = await call("POST", "/settings/people", LEE);
     expect(again).toMatchObject({ status: 409, body: { reason: "taken" } });
@@ -268,7 +268,7 @@ describe("people and roles", () => {
     ]);
     await call("PUT", "/settings/people/p-tom", { roles: ["risk_audit"], teams: [id] });
     expect(await latest()).toMatchObject({
-      what: "Gave Sam Rivera the risk and audit role and took away their project team and rules owner roles",
+      what: "Gave Sam Rivera the risk and audit role and took away their requester and rules owner roles",
     });
 
     expect((await call("PUT", "/settings/people/p-tom", { roles: [] })).status).toBe(400);

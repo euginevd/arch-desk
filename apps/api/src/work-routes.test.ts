@@ -444,7 +444,7 @@ describe("the six roles", () => {
     expect((await t.call("p-ana", "GET", `/designs/${id}`)).status).toBe(200);
   });
 
-  it("refuses signing your own design, even to a named architect", async () => {
+  it("refuses signing your own design, even to a reviewer", async () => {
     const t = setUp();
     await sampleRules(db, ORG);
     await db.query(`INSERT INTO person_roles VALUES ('p-tom', '${ORG}', 'named_architect')`);

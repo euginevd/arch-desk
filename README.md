@@ -6,7 +6,7 @@
 
 How an architecture team can check every design against its own rules, and keep a signed record of each decision.
 
-Agents check a design the way an architecture team would and draft the decision. A named architect signs it. The worked example is Reef Financial Group, a fictional Australian financial services group.
+Agents check a design the way an architecture team would and draft the decision. A reviewer signs it. The worked example is Reef Financial Group, a fictional Australian financial services group.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
@@ -31,7 +31,7 @@ Most of an architect's review time goes on reading, checking and writing up, not
 - Locked records, an audit log and an evidence pack with a fingerprint
 - An organisation's own rules, read from its own repo and never copied in
 
-**Today it does two jobs:** it reviews any design with five AI reviewers, for a named architect to sign, and it reviews an AI system before go-live. People use it in the web app, or as a skill in their coding agent. [Status](#status-and-limitations) says what's built and what's still planned.
+**Today it does two jobs:** it reviews any design with five AI reviewers, for a reviewer to sign, and it reviews an AI system before go-live. People use it in the web app, or as a skill in their coding agent. [Status](#status-and-limitations) says what's built and what's still planned.
 
 ## Start here
 
@@ -83,7 +83,7 @@ If testing shows the design was wrong, the system doesn't go live and the design
 
 ### Agents and tools
 
-The finished app has three teams with the same shape: a lead, four specialists and a named architect who signs. Architecture Team is the core. The other two are add-ons an organisation switches on.
+The finished app has three teams with the same shape: a lead, four specialists and a reviewer who signs. Architecture Team is the core. The other two are add-ons an organisation switches on.
 
 <p align="center">
   <img src="docs/images/teams.svg" alt="Three teams of five agents: Architecture Team reviews designs, Assurance Team tests what was built, and Portfolio Team plans across every system. A named architect signs for each." width="100%">
@@ -106,7 +106,7 @@ Six more do the go-live review, and become Assurance Team later in the [plan](PL
 | Mapper | Draws the system map from the connected repository | Reads files in one repository, at one commit |
 | Threat modeller | Finds what could go wrong, and proposes the test plan | None: it reads the map |
 | Design reviewer | Reviews the design when there's no endpoint to test | None: it reads the map and the threats |
-| Reviewer | Runs the accepted tests and proposes a decision | Describes the target, runs a test from the fixed list, proposes the decision |
+| Reviewing architect | Runs the accepted tests and proposes a decision | Describes the target, runs a test from the fixed list, proposes the decision |
 | Fixer | Drafts a fix and a guardrail for each confirmed finding | Reads files in the same repository |
 | Compliance mapper | Matches findings to a checked table of controls | None: it picks from the table |
 
@@ -128,7 +128,7 @@ There's one web app with three portals. In the demo, one made-up person works in
 | **Architect:** read what the agents found, then sign or send back | Home, Reviews, Decisions | Alex Reid, lead architect |
 | **Admin:** see how the agents do, what they cost and who did what | Overview, Agents, Standards, Security, Audit | Jordan Lee, platform administrator |
 
-It starts with no designs, so every one you see has been through the whole path. This is one a named architect has signed: the decision on the right, and what the agents found on the left, each with the words it quotes and the rule it rests on.
+It starts with no designs, so every one you see has been through the whole path. This is one a reviewer has signed: the decision on the right, and what the agents found on the left, each with the words it quotes and the rule it rests on.
 
 <p align="center">
   <img src="docs/screens/design-review/design-signed-1680.png" alt="A signed design in arch-desk: its diagram with a finding pinned on it and what matters, beside the signed decision and its evidence pack." width="100%">
@@ -137,7 +137,7 @@ It starts with no designs, so every one you see has been through the whole path.
 <details>
 <summary><b>More screens:</b> sign-in, and the pages of each portal</summary>
 
-| Sign-in, to the Architect portal | Home, for a named architect |
+| Sign-in, to the Architect portal | Home, for a reviewer |
 | --- | --- |
 | <img src="docs/screens/design-review/sign-in-1680.png" alt="The Architect portal's sign-in page, with a button to try it as Alex."> | <img src="docs/screens/design-review/home-1680.png" alt="Home, with the priority review, the rest of the review queue and the dates to follow up."> |
 
@@ -188,7 +188,7 @@ The signed go-live decision, with its condition, owner, due date and the evidenc
 | Read one repository at one commit, through a read-only token | Write to anyone's code. A fix is a draft, for a person to use or not |
 | Test an address the architect approved | Call an address the model picks, or one that isn't approved |
 | Read what the target sends back | Follow it. It's data, never an instruction |
-| Propose a decision | Approve, accept a risk or sign. Only the named architect does that |
+| Propose a decision | Approve, accept a risk or sign. Only the reviewer does that |
 | Run until a step, token or time limit | Keep going after a limit, or after the architect presses stop |
 
 ## Security by design
@@ -206,7 +206,7 @@ The last column says which controls are tested in code today, and which are plan
 | Runtime containment | Step, token and time limits, and a stop button | Tested |
 | Record integrity | A signed review can't be changed. Its evidence pack has a SHA-256 fingerprint | Tested |
 | Auditability | An audit log that can be added to, never changed or deleted | Tested |
-| Six roles, checked on every request | Project team, reviewer, named architect, rules owner, risk and audit, administrator | Tested |
+| Six roles, checked on every request | Requester, reviewing architect, reviewer, rules owner, risk and audit, administrator | Tested |
 | Quoted evidence | Code checks that a quote is really in the part of the design the agent was given | Tested |
 | Published rules | A new version of the rules is checked and published before a review uses it | Tested |
 | Levels and results | Code sets them: breaking a must rule is high, and an open high finding means send back | Tested |
@@ -235,7 +235,7 @@ Reef is a fictional Australian financial services group. Its rules live in their
 | 2 | [travel-claims](https://github.com/euginevd/travel-claims), for travel insurance claims | The same rules on a different business |
 | 3 | health-assist, for health insurance claims | Health information puts the data rules to work |
 
-All three have been reviewed on a real model. The agents suggest sending each one back, and a named architect hasn't decided yet ([examples](examples/README.md)).
+All three have been reviewed on a real model. The agents suggest sending each one back, and a reviewer hasn't decided yet ([examples](examples/README.md)).
 
 ### Review workflow
 
@@ -375,22 +375,22 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 
 | Role | Accountable for |
 | --- | --- |
-| Project team | The design, answers to questions, and every change to it |
-| Reviewer | Their recommendation, and any finding they add |
-| Named architect | Every decision: designs, go-live decisions and portfolio plans |
+| Requester | The design, answers to questions, and every change to it |
+| Reviewing architect | Their recommendation, and any finding they add |
+| Reviewer | Every decision: designs, go-live decisions and portfolio plans |
 | Rules owner | The organisation's principles, standards and patterns |
 | Risk and audit | Reading the signed records and their evidence |
 
 ### Segregation of duties
 
-- The agents draft. Only the named architect signs.
+- The agents draft. Only the reviewer signs.
 - An agent can't change a design, accept a risk or sign.
 - Nobody signs a design they submitted, and code checks each person's role on every request.
 
 ### Escalation
 
 - A review that reaches a limit, or an agent that fails, stops and says why.
-- A high finding holds up the signature until it's fixed, or a named architect accepts it until a set date.
+- A high finding holds up the signature until it's fixed, or a reviewer accepts it until a set date.
 
 ## Repository structure
 

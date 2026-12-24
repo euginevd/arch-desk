@@ -1,4 +1,12 @@
-import { ButtonLink, EmptyState, ErrorNotice, Loading, PageHeader, Toast } from "@arch-desk/ui";
+import {
+  Button,
+  ButtonLink,
+  EmptyState,
+  ErrorNotice,
+  Loading,
+  PageHeader,
+  Toast,
+} from "@arch-desk/ui";
 import { useState } from "react";
 import type { PageProps } from "../menu";
 import { go, href } from "../route";
@@ -7,6 +15,7 @@ import { ChangesDrawer } from "./rules/ChangesDrawer";
 import { RuleDrawer } from "./rules/RuleDrawer";
 import { RuleList } from "./rules/RuleList";
 import { TopStrip, Waiting } from "./rules/TopStrip";
+import { VersionsDrawer } from "./rules/VersionsDrawer";
 import "./facts.css";
 import "./rules/rules.css";
 
@@ -49,7 +58,7 @@ function NoRules({ repo, waiting, connects, loads }: NoRulesProps) {
 }
 
 /** The rules in use, and any new version waiting. */
-function InUse({ api, me, path }: PageProps) {
+function InUse({ api, me, path, onVersions }: PageProps & { onVersions: () => void }) {
   const { data, error, reload } = useLoaded(api.rules.standards);
   const [checking, setChecking] = useState<number | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -66,6 +75,7 @@ function InUse({ api, me, path }: PageProps) {
           inUse={data.inUse?.number ?? null}
           me={me}
           onCheck={setChecking}
+          onProblems={onVersions}
         />
       )}
       {data &&
@@ -116,6 +126,10 @@ function InUse({ api, me, path }: PageProps) {
 
 /** The rules in use, and any new version to check. #/standards/<rule> opens one. */
 export function StandardsPage(props: PageProps) {
+  const [versions, setVersions] = useState(false);
+  const openVersions = () => {
+    setVersions(true);
+  };
   return (
     <>
       <PageHeader
@@ -124,13 +138,26 @@ export function StandardsPage(props: PageProps) {
         actions={
           // Only an administrator and a rules owner deal with the source.
           props.me.can.includes("rules.versions") && (
-            <ButtonLink variant="secondary" href={href("connections")}>
-              Standards source
-            </ButtonLink>
+            <>
+              <Button variant="secondary" onClick={openVersions}>
+                Versions
+              </Button>
+              <ButtonLink variant="secondary" href={href("connections")}>
+                Standards source
+              </ButtonLink>
+            </>
           )
         }
       />
-      <InUse {...props} />
+      <InUse {...props} onVersions={openVersions} />
+      {versions && (
+        <VersionsDrawer
+          api={props.api.rules}
+          onClose={() => {
+            setVersions(false);
+          }}
+        />
+      )}
     </>
   );
 }

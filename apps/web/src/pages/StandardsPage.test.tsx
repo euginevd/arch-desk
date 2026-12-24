@@ -10,7 +10,7 @@ import {
   type Standards,
 } from "../api";
 import { at, openApp, someone } from "../test-utils/open";
-import { aCoverage, aRule, openedRule } from "../test-utils/rules-and-models";
+import { aCoverage, aRule, aVersion, openedRule } from "../test-utils/rules-and-models";
 
 const row = (id: string, coverage: Partial<Coverage> = {}, over: Partial<Rule> = {}) => ({
   ...aRule(id, over),
@@ -317,13 +317,44 @@ describe("a new version", () => {
       changed: null,
       removed: null,
     };
-    open(load({ waiting: broken }));
+    const versions = [
+      aVersion(2, {
+        status: "broken",
+        problems: [
+          "standards/std-950.md: The id STD-950 is already used by standards/a.md.",
+          "There are no rule files in principles/, standards/ or patterns/.",
+        ],
+      }),
+      aVersion(1),
+    ];
+    const setUp = () => Promise.resolve({ connection: null, versions, inUse: 1 });
+    const { user } = open({ ...load({ waiting: broken }), setUp });
     expect(await screen.findByText("Version 2 has 2 problems")).toBeVisible();
-    expect(screen.getByRole("link", { name: "See the problems" })).toHaveAttribute(
-      "href",
-      "#/connections",
-    );
     expect(screen.queryByRole("button", { name: "See what changed" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "See the problems" }));
+    const panel = await screen.findByRole("dialog", { name: "Versions" });
+    const card = await within(panel).findByRole("region", { name: "Version 2 has 2 problems" });
+    const [first, second] = within(card).getAllByRole("listitem");
+    expect(within(first as HTMLElement).getByText("standards/std-950.md")).toBeVisible();
+    expect(first).toHaveTextContent("The id STD-950 is already used");
+    expect(second).toHaveTextContent(/^There are no rule files/);
+  });
+
+  it("lists every version loaded, and who published it", async () => {
+    const versions = [
+      aVersion(2, { publishedBy: "Mei Tanaka", publishedAt: "2026-12-05T02:00:00.000Z" }),
+      aVersion(1, { status: "superseded" }),
+    ];
+    const setUp = () => Promise.resolve({ connection: null, versions, inUse: 2 });
+    const { user } = open({ ...load(), setUp });
+    await user.click(await screen.findByRole("button", { name: "Versions" }));
+    const list = await screen.findByRole("list", { name: "Every version" });
+    await waitFor(() => {
+      expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    });
+    const [now, before] = within(list).getAllByRole("listitem");
+    expect(now).toHaveTextContent(/^Version 2.*Published by Mei Tanaka.*In use$/);
+    expect(before).toHaveTextContent(/^Version 1.*Replaced$/);
   });
 });
 

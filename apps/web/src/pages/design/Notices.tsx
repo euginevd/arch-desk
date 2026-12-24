@@ -23,8 +23,8 @@ export function Notices({ notices }: { notices: NonNullable<ReviewedDesign["noti
       )}
       {notKnown > 0 && (
         <Notice tone="info">
-          The project team has marked {count(notKnown, "thing")} as not known yet. A condition with
-          a date is one way to follow {notKnown === 1 ? "it" : "them"} up.
+          The requester has marked {count(notKnown, "thing")} as not known yet. A condition with a
+          date is one way to follow {notKnown === 1 ? "it" : "them"} up.
         </Notice>
       )}
       {pdf && <Notice tone="info">{pdf}</Notice>}

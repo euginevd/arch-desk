@@ -22,7 +22,7 @@ The core review, available as Skills and as a Container ([Context 1.2](context.m
 | Rule sets | Loads the organisation's own rules, with a version on every review | An old decision can be checked against the rules of its day |
 | Accuracy scores | Tests each agent on designs with known problems, and keeps the score for each version | An architect can see how far to trust a finding |
 | Assistant | Answers questions about designs, rules and decisions, and shows its sources | A project team gets an answer without opening a review |
-| Messages | Lets a project team and a named architect write to each other on a design | A question gets settled before the decision, beside the design it's about |
+| Messages | Lets a project team and a reviewer write to each other on a design | A question gets settled before the decision, beside the design it's about |
 | Exceptions | Records each one with an owner and an end date, and gives a reminder before it expires | A temporary exception doesn't quietly become permanent |
 
 ## 2. Next

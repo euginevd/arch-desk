@@ -56,6 +56,10 @@
   margin-top: 16px;
 }
 
+.source-swap {
+  margin-top: 14px;
+}
+
 .upload-standards {
   display: grid;
   gap: 14px;

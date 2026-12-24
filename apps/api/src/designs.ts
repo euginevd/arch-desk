@@ -726,7 +726,7 @@ export function designs(db: Db) {
       `UPDATE decision_records
           SET status = 'sent-back', decided_by = $2, decided_at = now(), reasons = $3
         WHERE id = $1`,
-      [draft.id, byId, secret("Taken back by the project team, to answer the findings.")],
+      [draft.id, byId, secret("Taken back by the requester, to answer the findings.")],
     );
     await tx.query(
       "UPDATE design_reviews SET status = 'sent-back', updated_at = now() WHERE id = $1",
@@ -1368,7 +1368,7 @@ export function designs(db: Db) {
                   ...body.conditions,
                   {
                     text: `${finding.id}: ${finding.fix}`.slice(0, 4000),
-                    owner: "Project team",
+                    owner: "Requester",
                     dueOn: today(30),
                   },
                 ]
@@ -1561,7 +1561,7 @@ export function designs(db: Db) {
           if (now.riskOwner.id === input.byId) {
             throw new DesignRefused(
               "wrong",
-              "You own this risk, so another named architect has to extend it.",
+              "You own this risk, so another reviewer has to extend it.",
             );
           }
         }

@@ -27,9 +27,9 @@ In the [Microsoft Entra admin center](https://entra.microsoft.com), as at least 
 
    | Display name | Value |
    | --- | --- |
-   | Project team | `project_team` |
-   | Reviewer | `reviewer` |
-   | Named architect | `named_architect` |
+   | Requester | `project_team` |
+   | Reviewing architect | `reviewer` |
+   | Reviewer | `named_architect` |
    | Rules owner | `rules_owner` |
    | Risk and audit | `risk_audit` |
    | Administrator | `administrator` |

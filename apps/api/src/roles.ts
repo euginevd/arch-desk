@@ -106,12 +106,12 @@ export const allowed = (roles: readonly Role[]): Action[] =>
 
 /** Each role in words, as Settings shows them. */
 export const ROLE_WORDS: Record<Role, { name: string; does: string }> = {
-  project_team: { name: "Project team", does: "Submits designs and answers questions" },
+  project_team: { name: "Requester", does: "Submits designs and answers questions" },
   reviewer: {
     name: "Reviewing architect",
     does: "Reads designs, adds findings and recommends a decision",
   },
-  named_architect: { name: "Named architect", does: "Reviews, sends back and signs" },
+  named_architect: { name: "Reviewer", does: "Reviews, sends back and signs" },
   rules_owner: { name: "Rules owner", does: "Changes the rules, then checks and publishes them" },
   risk_audit: { name: "Risk and audit", does: "Reads signed records and the audit log" },
   administrator: {

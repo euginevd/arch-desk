@@ -1,4 +1,4 @@
-import { Badge, Button, Dialog, ErrorNotice, LinkButton, Panel } from "@arch-desk/ui";
+import { Button, Dialog, ErrorNotice } from "@arch-desk/ui";
 import { useState } from "react";
 import type { Connection, Me } from "../../api";
 import { useChange } from "../../use-loaded";
@@ -9,7 +9,7 @@ interface ConnectionPanelProps {
   inUse: number | null;
   me: Me;
   onSync: () => Promise<void>;
-  /** Null for someone who can't connect a repo, or while the form is open. */
+  /** Uploads again, or connects a repo that lost its access. Null when they can't, or already are. */
   onChange: (() => void) | null;
   /** Null for someone who can't connect a repo. */
   onRemove: (() => Promise<void>) | null;
@@ -42,7 +42,6 @@ export function ConnectionPanel({
                 : "None yet. Connect GitHub again to sync it",
           },
         ]),
-    { label: "Version", says: inUse === null ? "None in use yet" : `${String(inUse)}, in use now` },
     {
       label: uploaded ? "Last uploaded" : "Last synced",
       says: lastSyncedAt ? when(lastSyncedAt) : "Not yet",
@@ -50,10 +49,7 @@ export function ConnectionPanel({
     { label: "Connected", says: `${when(connectedAt)}, by ${connectedBy}` },
   ];
   return (
-    <Panel
-      title={uploaded ? "Uploaded files" : "Git repo"}
-      actions={<Badge tone="good">Connected</Badge>}
-    >
+    <section aria-label={uploaded ? "Uploaded files" : "Git repo"}>
       <dl className="facts">
         {facts.map(({ label, says }) => (
           <div key={label}>
@@ -64,7 +60,7 @@ export function ConnectionPanel({
       </dl>
       {error && !removing && <ErrorNotice>{error}</ErrorNotice>}
       <div className="actions">
-        {me.can.includes("rules.sync") && !uploaded && (
+        {me.can.includes("rules.sync") && access === "app" && (
           <Button
             // The first sync is the one thing to do next.
             variant={lastSyncedAt ? "secondary" : "primary"}
@@ -75,17 +71,16 @@ export function ConnectionPanel({
           </Button>
         )}
         {onChange && uploaded && <Button onClick={onChange}>Upload again</Button>}
-        {onChange && !uploaded && (
-          <LinkButton onClick={onChange}>Change where they come from</LinkButton>
-        )}
+        {onChange && access === "none" && <Button onClick={onChange}>Connect GitHub</Button>}
         {onRemove && !uploaded && (
-          <LinkButton
+          <Button
+            variant="secondary"
             onClick={() => {
               setRemoving(true);
             }}
           >
             Remove connection
-          </LinkButton>
+          </Button>
         )}
       </div>
       {removing && onRemove && (
@@ -119,6 +114,6 @@ export function ConnectionPanel({
           {error && <ErrorNotice>{error}</ErrorNotice>}
         </Dialog>
       )}
-    </Panel>
+    </section>
   );
 }

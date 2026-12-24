@@ -63,7 +63,7 @@ function Under({
   onClose,
 }: Omit<SentProps, "name"> & { which: ReactNode }) {
   const { page } = useDesign(api, received.id, received.version);
-  const { says, step, decision } = progressOf(page, architect ?? "A named architect");
+  const { says, step, decision } = progressOf(page, architect ?? "A reviewer");
   const waiting = page ? page.waiting : received.waiting;
   return (
     <Dialog

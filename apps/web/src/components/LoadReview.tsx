@@ -249,8 +249,8 @@ export function LoadReview({ api, me, onClose, onLoaded }: LoadReviewProps) {
             </Notice>
             <p>
               {architect
-                ? "You imported it, so another named architect has to sign it."
-                : "It's waiting for a named architect to sign it, or send it back."}{" "}
+                ? "You imported it, so another reviewer has to sign it."
+                : "It's waiting for a reviewer to sign it, or send it back."}{" "}
               It's marked as made in a coding agent.
             </p>
             <div className="actions">
@@ -268,7 +268,7 @@ export function LoadReview({ api, me, onClose, onLoaded }: LoadReviewProps) {
           <>
             <p>
               Use this when a coding agent has already reviewed a design outside arch-desk. The
-              review comes in as a draft, and a named architect still decides.
+              review comes in as a draft, and a human reviewer still decides.
             </p>
             <p>
               The arch-desk skills save each review beside the design, in a folder such as{" "}

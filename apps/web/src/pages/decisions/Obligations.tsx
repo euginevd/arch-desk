@@ -44,7 +44,7 @@ export function Obligations({ conditions, exceptions }: ObligationsProps) {
         )}
       </dl>
       <p>
-        You can read and export these records. Only a named architect can sign a decision, close a
+        You can read and export these records. Only a reviewer can sign a decision, close a
         condition or extend an exception.
       </p>
     </section>

@@ -99,7 +99,7 @@ export function controlsOf(facts: Security): Control[] {
     {
       group: "decisions",
       name: "A person signs",
-      says: "No agent can sign. A decision needs a named architect.",
+      says: "No agent can sign. A decision needs a human reviewer.",
       proof: `And a sign-in from the last ${String(facts.signMinutes)} minutes`,
     },
     {

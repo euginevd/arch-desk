@@ -2,7 +2,7 @@
 
 *This page describes the finished app. The [README](../README.md#status-and-limitations) says what's built today.*
 
-arch-desk uses artificial intelligence (AI) agents to review architecture designs the way an architecture team would. The agents check each design against the organisation's own rules and draft the decision. A named architect signs it. When the design is an AI system, a second team of agents tests what was built before it goes live. A third team plans across every system the organisation runs.
+arch-desk uses artificial intelligence (AI) agents to review architecture designs the way an architecture team would. The agents check each design against the organisation's own rules and draft the decision. A reviewer signs it. When the design is an AI system, a second team of agents tests what was built before it goes live. A third team plans across every system the organisation runs.
 
 ## Scope
 
@@ -94,9 +94,9 @@ Top risks, each with its answer:
 
 | Who | What they do |
 | --- | --- |
-| Project team | Submits the design, answers questions and makes the changes |
-| Reviewer | Reads the design and what the agents found, adds what they missed, and recommends a decision. An organisation can leave this step out |
-| Named architect | Reviews every draft, then decides and signs: designs, go-live decisions and portfolio plans |
+| Requester | Submits the design, answers questions and makes the changes |
+| Reviewing architect | Reads the design and what the agents found, adds what they missed, and recommends a decision. An organisation can leave this step out |
+| Reviewer | Reviews every draft, then decides and signs: designs, go-live decisions and portfolio plans |
 | Rules owner | Keeps the organisation's principles, standards and patterns up to date |
 | Risk and audit | Reads the signed records and their evidence |
 

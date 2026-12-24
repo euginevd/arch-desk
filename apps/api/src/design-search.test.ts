@@ -58,7 +58,7 @@ const names = async (person: string, words: string) =>
   (await search(person, words)).body.found.map((each) => each.name).sort();
 
 describe("a search", () => {
-  it("finds a team's own designs, and every team's for a named architect", async () => {
+  it("finds a team's own designs, and every team's for a reviewer", async () => {
     await app.send("p-tom", TEXT("Yes, backups in Dublin"), { name: "Claim photos" });
     await app.send("p-ana", TEXT("Yes, a mirror in Dublin"), { name: "Room bookings" });
     expect(await names("p-tom", "Dublin")).toEqual(["Claim photos"]);

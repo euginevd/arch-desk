@@ -179,7 +179,7 @@ function cardFor(props: DecisionProps): Card {
     () => api.draft(id),
     "The lead analyst is on it",
   );
-  const architect = <By signs>Named architect</By>;
+  const architect = <By signs>Reviewer</By>;
   const team = <By>{design.team.name}</By>;
 
   if (signed && (!latest || ["live", "no-go", "new-version"].includes(stage.key))) {
@@ -240,7 +240,7 @@ function cardFor(props: DecisionProps): Card {
         by: team,
         title: "Connect the system.",
         reason: may.connect
-          ? "The analysts test a copy of what was built, at an address a named architect approves."
+          ? "The analysts test a copy of what was built, at an address a reviewer approves."
           : `${design.team.name} connects what it built.`,
         actions: may.connect && <Button onClick={onConnect}>Connect it</Button>,
       };

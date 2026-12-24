@@ -57,7 +57,7 @@ function steps(trail: Trail) {
         }
       : sentBack
         ? { title: `Changes requested by ${sentBack.by}`, detail: when(sentBack.at) }
-        : { title: "Waiting for a named architect", detail: "Nobody has signed it yet" },
+        : { title: "Waiting for a reviewer", detail: "Nobody has signed it yet" },
   ];
 }
 

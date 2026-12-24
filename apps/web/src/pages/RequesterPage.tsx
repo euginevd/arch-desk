@@ -289,7 +289,7 @@ function Mine({
           </li>
           <li>
             <b>Human decision</b>
-            <small>A named architect approves it, or asks for changes.</small>
+            <small>A human reviewer approves it, or asks for changes.</small>
           </li>
         </ol>
       </>

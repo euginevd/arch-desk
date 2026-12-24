@@ -219,7 +219,7 @@ ${
 <section id="signature" class="signature">
   <h2>Signature</h2>
   <dl>
-    <dt>Signed by</dt><dd>${esc(signature.by.name)}, named architect</dd>
+    <dt>Signed by</dt><dd>${esc(signature.by.name)}, reviewer</dd>
     <dt>Signed at</dt><dd>${esc(day(signature.at))}</dd>
     <dt>Decision</dt><dd>${esc(DESIGN_RESULT_LABEL[record.result])}</dd>
     <dt>Record SHA-256</dt><dd><code>${esc(input.sha256)}</code></dd>

@@ -195,8 +195,7 @@ export function settingsRoutes(on: On, db: Db) {
         [org(c)],
       );
       if (rows.length) {
-        const error =
-          "A go-live review is running. Wait for it, or ask a named architect to stop it.";
+        const error = "A go-live review is running. Wait for it, or ask a reviewer to stop it.";
         return c.json({ error }, 409);
       }
     }

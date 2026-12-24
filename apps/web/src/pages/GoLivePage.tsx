@@ -74,7 +74,7 @@ function Board({ api }: PageProps) {
   );
 }
 
-const HAS_IT = { architect: "Named architect", agents: "Assurance Team" };
+const HAS_IT = { architect: "Reviewer", agents: "Assurance Team" };
 
 /** One system as a row. Home shows the same one. */
 export function goLiveRow({ design, stage, since, decision }: GoLiveRow): Work {
@@ -85,7 +85,7 @@ export function goLiveRow({ design, stage, since, decision }: GoLiveRow): Work {
       ? design.team
       : stage.waitingOn
         ? HAS_IT[stage.waitingOn]
-        : (decision?.id ?? "Named architect");
+        : (decision?.id ?? "Reviewer");
   return {
     key: `go-live ${design.id}`,
     href: href("go-live", design.id),

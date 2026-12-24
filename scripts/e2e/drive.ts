@@ -148,7 +148,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     const early = await as("/reviews", { method: "POST", body: { system } });
     check(early.status === 409, "nothing is tested before an architect approves the endpoint");
     const own = await asTeam(`${endpoint}/approve`, { method: "POST" });
-    check(own.status === 403, "and the project team can't approve its own");
+    check(own.status === 403, "and the requester can't approve its own");
     await must(await as(`${endpoint}/approve`, { method: "POST" }), 200, "approve the endpoint");
   }
   if (opts.repo) {
@@ -193,7 +193,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
 
   for (const { id: finding } of now.findings) {
     const body = {
-      ...{ status: "confirmed", fix: "Check who's asking, in code.", owner: "Project team" },
+      ...{ status: "confirmed", fix: "Check who's asking, in code.", owner: "Requester" },
     };
     const path = `/reviews/${id}/findings/${finding}`;
     await must(await as(path, { method: "PUT", body }), 200, `confirm ${finding}`);
@@ -209,7 +209,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
 
   // The project team makes each one. It's their change, so the architect can't say it's made.
   const theirs = (await page(team)).review;
-  check(theirs?.working === null, "the project team never gets the architect's working");
+  check(theirs?.working === null, "the requester never gets the architect's working");
   for (const finding of theirs?.todo.make ?? []) {
     const path = `/reviews/${id}/findings/${finding}/made`;
     const body = { note: "The check is in code now." };
@@ -261,7 +261,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   const teamHash = createHash("sha256")
     .update(Buffer.from(await teamPack.arrayBuffer()))
     .digest("hex");
-  check(teamPack.status === 200 && teamHash === ownHash, "the project team gets the same pack");
+  check(teamPack.status === 200 && teamHash === ownHash, "the requester gets the same pack");
   const html = ownBytes.toString("utf8");
   check(
     [record, ...controls.map((each) => each.id)].every((words) => html.includes(words)),

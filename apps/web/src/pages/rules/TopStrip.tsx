@@ -1,7 +1,6 @@
 import { Badge, Button } from "@arch-desk/ui";
 import { GitBranch } from "lucide-react";
 import type { Me, Standards } from "../../api";
-import { href } from "../../route";
 import { when } from "../../when";
 import { changed, count, short, syncState } from "./words";
 
@@ -80,10 +79,11 @@ interface WaitingProps {
   inUse: number | null;
   me: Me;
   onCheck: (version: number) => void;
+  onProblems: () => void;
 }
 
 /** A newer version that reviews don't use yet. */
-export function Waiting({ waiting, inUse, me, onCheck }: WaitingProps) {
+export function Waiting({ waiting, inUse, me, onCheck, onProblems }: WaitingProps) {
   const { number, status, problems, added, changed: edited, removed } = waiting;
   const name = `Version ${String(number)}`;
   const until = inUse === null ? "" : ` Reviews use ${String(inUse)} until then.`;
@@ -97,7 +97,7 @@ export function Waiting({ waiting, inUse, me, onCheck }: WaitingProps) {
           </b>
           <small>It can&apos;t be used until the files are fixed and loaded again.{until}</small>
         </span>
-        {sees && <a href={href("connections")}>See the problems</a>}
+        {sees && <Button onClick={onProblems}>See the problems</Button>}
       </section>
     );
   }

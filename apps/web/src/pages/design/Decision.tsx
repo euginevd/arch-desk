@@ -188,7 +188,7 @@ export function Decision({
               </p>
             ))}
         {review?.status === "stopped" && !may.carryOn && may.latest && (
-          <p className="muted small">A named architect can carry it on.</p>
+          <p className="muted small">A reviewer can carry it on.</p>
         )}
       </div>
       {children}

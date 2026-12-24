@@ -49,7 +49,10 @@ export async function clickThrough(
 
   try {
     await signIn(page, "named-architect");
-    check(await menuIs(page, "Home,Reviews,Decisions,Go-live"), "an architect's menu is their own");
+    check(
+      await menuIs(page, "Home,Reviews,Decisions,Go-live,Standards"),
+      "an architect's menu is their own",
+    );
     const sam = await (
       await browser.newContext({ viewport: { width: 1440, height: 900 } })
     ).newPage();

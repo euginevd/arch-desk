@@ -296,7 +296,7 @@ export function Register({ api, me, filter, onFilter, version = 0 }: RegisterPro
         >
           {signs
             ? "Each decision shows here once the AI review has drafted it."
-            : "Each decision shows here once a named architect has signed it."}
+            : "Each decision shows here once a reviewer has signed it."}
         </EmptyState>
       )}
     </section>

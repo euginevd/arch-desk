@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Connection, RulesApi, Upload } from "../../api";
 import { peekGitHub } from "../../github-return";
 import { ConnectForm } from "./ConnectForm";
@@ -20,20 +20,45 @@ interface SourcesProps {
   now: Connection | null;
   /** Whose GitHub account the app is in, once there is one. */
   account?: string | null | undefined;
+  /** Shows the repo and branch before connecting again. */
+  ask?: boolean;
   onConnect: (repo: string, branch: string) => Promise<void>;
   onUpload: (files: readonly Upload[]) => Promise<void>;
   onCancel?: (() => void) | null;
+  /** In Connections: what to show for the source that's connected, in place of its form. */
+  connected?: ReactNode;
+  /** In Connections: the connected source's form is open, to upload or connect it again. */
+  changing?: boolean;
+  /** In Connections, which leads with the sources that work. */
+  liveFirst?: boolean;
 }
 
 /** Picks where the standards come from, then connects or uploads them. */
-export function Sources({ api, now, account, onConnect, onUpload, onCancel = null }: SourcesProps) {
+export function Sources({
+  api,
+  now,
+  account,
+  ask = false,
+  onConnect,
+  onUpload,
+  onCancel = null,
+  connected,
+  changing = false,
+  liveFirst = false,
+}: SourcesProps) {
   const [source, setSource] = useState<Source | null>(() =>
     peekGitHub() ? "github" : now && (now.access === "upload" ? "files" : "github"),
   );
+  const using: Source | null = now && (now.access === "upload" ? "files" : "github");
+  // Connections leads with the ones that work.
+  const listed = liveFirst
+    ? [...SOURCES].sort((a, b) => Number(b.says !== null) - Number(a.says !== null))
+    : SOURCES;
+  const form = !connected || changing || source !== using;
   return (
     <>
       <ul className="sources" aria-label="Where your standards are kept">
-        {SOURCES.map(({ id, name, says }) => (
+        {listed.map(({ id, name, says }) => (
           <li key={id}>
             <button
               type="button"
@@ -44,15 +69,22 @@ export function Sources({ api, now, account, onConnect, onUpload, onCancel = nul
               }}
             >
               <b>{name}</b>
-              <small>{says ?? "Coming soon"}</small>
+              <small>{connected && id === using ? "Connected" : (says ?? "Coming soon")}</small>
             </button>
           </li>
         ))}
       </ul>
-      {source === "github" && (
+      {connected && !form && <div className="source-form">{connected}</div>}
+      {connected && source && source !== using && now && (
+        <p className="muted small source-swap">
+          One source works at a time for now, so this takes the place of {now.repo}.
+        </p>
+      )}
+      {form && source === "github" && (
         <div className="source-form">
           <ConnectForm
             account={account ?? null}
+            ask={ask}
             api={api}
             now={now?.access === "upload" ? null : now}
             onConnect={onConnect}
@@ -60,7 +92,7 @@ export function Sources({ api, now, account, onConnect, onUpload, onCancel = nul
           />
         </div>
       )}
-      {source === "files" && (
+      {form && source === "files" && (
         <div className="source-form">
           <UploadForm onUpload={onUpload} onCancel={onCancel} />
         </div>

@@ -4,7 +4,6 @@ import type { PageProps } from "../menu";
 import { useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
 import { builtTeams } from "./agents/words";
-import { hasStarted, NextSteps } from "./home/NextSteps";
 import { Running } from "./home/Running";
 import { TeamAtWork } from "./home/TeamAtWork";
 
@@ -24,7 +23,6 @@ export function OverviewPage({ api, me }: PageProps) {
         <ErrorNotice>{error}</ErrorNotice>
       ) : facts ? (
         <>
-          {facts.inUse && !hasStarted(facts) && <NextSteps me={me} facts={facts} />}
           <Running facts={facts} onHandled={(alert) => api.home.handled(alert).then(reload)}>
             <TeamAtWork
               agents={teams && builtTeams(teams).flatMap((team) => team.agents)}

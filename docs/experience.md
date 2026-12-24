@@ -41,13 +41,14 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 
 | Portal | Its menu | Who it's for |
 | --- | --- | --- |
-| Requester | Home, Designs | A project team |
-| Architect | Home, Reviews, Decisions, Go-live, Portfolio | A named architect. A reviewer sees Home, Reviews and Decisions |
+| Requester | Home, Designs | A requester |
+| Architect | Home, Reviews, Decisions, Go-live, Portfolio, Standards | A reviewer. A reviewing architect sees Home, Reviews, Decisions and Standards |
 | Admin | Overview, Platform, AI operations, Governance | An administrator. A rules owner sees Connections and Standards, and risk and audit sees At a glance, the Decision log and the Audit log |
 
 - **More than one role:** someone whose roles open two or three portals changes between them under the name at the top left.
 - **Another portal's address:** opens the person's own first page. A design's address opens it in whichever portal they have.
-- **Off the menu:** Standards for an architect, Standards for a project team, and Decisions for risk and audit. Links, search and the assistant open them.
+- **Standards for an architect** is the same list the Admin portal has, to read only: the principles, standards and patterns designs are checked against.
+- **Off the menu:** Standards for a project team, and Decisions for risk and audit. Links, search and the assistant open them.
 - **Search:** finds a page or a design, and words inside a design, from every page of the Architect and Admin portals. A requester has a filter on Designs instead. Anyone can ask the assistant a question across the designs they may see, such as which ones hold data overseas.
 - **Admin's sections** each have a second bar with their pages ([2.5](#25-admin-sections)).
 - **The menu under a person's name** is the same in every portal: who they are, their job and company, then Architecture library and All portals, then Manage passkeys and Sign out. The arrow keys move through it and Escape closes it. **All portals** only goes to the project page. Opening another portal there still needs a sign-in as someone who works in it.
@@ -61,7 +62,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 | Page | What it shows |
 | --- | --- |
 | Home, for an architect | The priority review: why it comes first, what the Chief reviewer recommends, the design's own context, the key findings, what the AI review covered (or that only the built-in checks ran) and when the decision is due. Then the review queue, which holds only the other designs that need this person. Beside it, approval conditions and exceptions by date, and a standard that several designs have missed lately, linked to each finding. A card with nothing to show isn't there |
-| Home, for a reviewer | The same page, asking for a review instead of a decision. A design leaves the list once they've recommended something |
+| Home, for a reviewing architect | The same page, asking for a review instead of a decision. A design leaves the list once they've recommended something |
 | Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one and one to draft one. The first finding or task that needs them and the latest message from a person, with a link to all of them, their latest three designs, and the templates |
 | Overview, for an administrator | Whether everything is running, the agents and what they're doing now, and the last seven days. No designs |
 
@@ -76,17 +77,17 @@ A rules owner opens on Standards, and risk and audit opens on Audit.
 - **For an architect:** the page is called Reviews. It lists every design, the ones that need them first: overdue ones, then the most serious, then the ones due soonest. It can also be sorted by risk, deadline, submission date or last activity, and filtered by review status, business domain, AI reviewer and assigned architect. The count on a filter is always the number of rows it opens.
 - **Interrupted reviews:** a review that couldn't finish says which reviewer failed and why, with a button to retry it. It's shown as not assessed, never as a risk.
 - **Risk:** as high as the worst finding that's still open.
-- **Time:** a named architect has five working days to answer once the draft is in. The row shows the date and the working days left, in red when it's nearly due or overdue.
+- **Time:** a reviewer has five working days to answer once the draft is in. The row shows the date and the working days left, in red when it's nearly due or overdue.
 - **Moving:** a design moves on by itself when a stage finishes or someone signs. Nobody can move one by hand, so nobody can get a design past a signature.
 
 ### 2.3 Decisions
 
 An architect has it on the menu. An administrator, and risk and audit, see only what's signed.
 
-- **Conditions:** what each design was signed on the promise of, the nearest date first. Each has an accountable owner, a named person, beside the role the record gives. The project team adds the evidence on the design's own page. A named architect reads it, then confirms the condition is met or asks for more, so nobody closes one on their own word. All of it is kept beside the signed record, which stays as it was. They're followed up here because no ticket system is connected.
+- **Conditions:** what each design was signed on the promise of, the nearest date first. Each has an accountable owner, a named person, beside the role the record gives. The project team adds the evidence on the design's own page. A reviewer reads it, then confirms the condition is met or asks for more, so nobody closes one on their own word. All of it is kept beside the signed record, which stays as it was. They're followed up here because no ticket system is connected.
 - **Register:** every decision, for the Architect and the Admin portals alike. The outcome (approved, approved with conditions, changes requested or rejected) and the record's status (awaiting signature, signed, superseded, or closed) are two columns. Filters cover both, and the design, business domain, signatory and agent version.
 - **Trail:** one record shows the design, the rules version, the findings, who drafted it and who signed. An old record and the one that superseded it link to each other.
-- **Exceptions:** the ones that expire within a month come next, each with its standard, who approved it and who owns the risk. The risk owner is a named person, and never the one who approved it. The named architect asks for the fix, closes it with what shows the gap is gone, or renews it by 30 days, which makes a new record and needs a risk owner.
+- **Exceptions:** the ones that expire within a month come next, each with its standard, who approved it and who owns the risk. The risk owner is a named person, and never the one who approved it. The reviewer asks for the fix, closes it with what shows the gap is gone, or renews it by 30 days, which makes a new record and needs a risk owner.
 - **Export:** the signed decisions as a comma-separated values (CSV) file, for risk and audit. Each has its outcome, reasons and signatory, its conditions with their owners and evidence, its exceptions with their approvers and risk owners, and the fingerprints of the record and its evidence pack. Drafts are left out, and each export is in the audit log. The evidence itself, for a whole period, is the auditor pack ([2.5](#25-admin-sections)).
 
 ### 2.4 Standards
@@ -97,7 +98,7 @@ An architect has it on the menu. An administrator, and risk and audit, see only 
 - **Open one:** a side panel shows the rule in plain words, why it's there, whether it's a must or a should, and an example that passes and one that fails. It also shows the exact file in Git, the open reviews that use it and, for anyone who can read decisions, each finding with its record and the version of the standards that review used. Changes are made in Git, not here.
 - **New version:** arch-desk loads it from Git and shows what was added, changed or removed. A rules owner checks it, then publishes it.
 
-- **Connection:** the repo, the branch, read-only access, every version and the last sync, with a Sync now button ([Architecture 5.2](architecture.md#52-rules-connection)). An administrator and a rules owner see it.
+- **Versions:** a button lists every version loaded, who loaded and published it, and what's wrong with one that can't be used. An administrator and a rules owner see it. The repo itself is under Connections ([Architecture 5.2](architecture.md#52-rules-connection)).
 
 Until it's published, reviews keep using the old version. A signed decision always keeps the version it used.
 
@@ -112,15 +113,14 @@ One Admin role opens all three sections for now.
 | Governance | At a glance, Standards, Templates, Decision log, Audit log |
 
 - **Products:** Architecture Team, Assurance Team and Portfolio Team each show whether they're enabled, and apart from that how ready they are: built or partly built, evaluated or not. An agent that isn't built says "Planned". Before a switch, it says what happens to work under way, new work, scheduled jobs, permissions and records. One always stays on, the server refuses new work for one that's off, and the audit log keeps who switched it.
-- **People and roles:** add a person, change someone's roles, and see what each role can do.
+- **People and roles:** add a person, change someone's roles, and see what each role can do. It offers three for now: Requester, Reviewer and Administrator. The other three show only on someone who already has one.
 - **Setup:** a new install shows an administrator only this, in three steps. **Your company** takes the name and logo. Any picture the browser can open will do, and it's trimmed, resized and saved as a PNG. **Your standards** asks where they're kept: Confluence, SharePoint, GitHub or a file upload. GitHub and file upload work today, and the other two say "Coming soon". **Check them** says what was found, such as "30 standards", and turns it on. Everyone else sees "arch-desk is still being set up", and the server takes no new designs. A rules owner can also publish the standards from their own pages. Then every portal opens. They can leave setup at any step, by the logo or **Finish later**, and it opens where they left it.
-- **What to do next:** after setup, until the first design comes in, Overview opens with two things: add your people, and send in the first design. Neither holds anything up.
-- **Connections:** the GitHub repo the standards come from. It's the only kind of source there is.
+- **Connections:** what arch-desk is hooked up to, in four groups. **Sources** has GitHub and File upload, which work, then Confluence and SharePoint. **Authentication**, **Ticketing** and **Notifications** are there to show what's planned: everything in them says "Coming soon" and does nothing. A connected repo has two buttons, **Sync now** and **Remove connection**. A new version is checked and published in Standards.
 - **Demo:** resets a demo to its first day, once someone types "reset". It waits while agents are working. A real install has no such page, and its server has no such route.
 - **At a glance:** Governance opens on one line that says whether anything needs attention, then the overdue conditions, the exceptions that have expired or will within a month, and the rules with the most open findings. Each item opens its record. Risk and audit lands here too, without the rules, because it can't open a standard. When nothing is signed yet, the page says what comes first.
 - **Auditor pack:** one zip for a quarter, or any dates, with every decision signed in it: the list as a CSV, each evidence pack exactly as it was at signing, and a fingerprint for every file. It covers superseded decisions too, and the days are Sydney days. Drafts and go-live decisions aren't in it. Each download is in the audit log.
 - **Audit log:** an entry opens the decision, exception or design it's about, or the page it changed, when the person may open it. Nobody is told about a record they can't see.
-- **Decision log:** the same register as the Architect portal's Decisions, as an "Oversight view". It counts the outstanding conditions and expiring exceptions first, and says how many are overdue or expired. An administrator reads and exports signed records, and each export goes in the audit log. Only a named architect decides, and the server refuses anyone else.
+- **Decision log:** the same register as the Architect portal's Decisions, as an "Oversight view". It counts the outstanding conditions and expiring exceptions first, and says how many are overdue or expired. An administrator reads and exports signed records, and each export goes in the audit log. Only a reviewer decides, and the server refuses anyone else.
 - **Workspace:** the company's name and logo. They're at the top of every page, on the four templates and on each design someone downloads as Word or PDF, and the name is on each evidence pack. The sign-in page keeps arch-desk's own, because nobody has signed in yet.
 - **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Evaluated". Only an evaluated one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.
 - **Agents:** who does what in a review, with the human architect's decision in its own box. Each agent shows what its evaluation measured, on what, when and for which version, then its permissions, its limits and what its last step in a review really used. Only an administrator can read an agent's instructions.
@@ -142,7 +142,7 @@ The screen to copy is `apps/dashboard/src/components/Copilot.tsx`, and decision 
 
 ### 2.7 Messages
 
-- **Conversation:** a named architect, a reviewer and the design's own team write to each other on its Messages tab, oldest first. A message can be about one finding. It can't be edited, and it never changes a finding or a decision. Agents don't read it.
+- **Conversation:** a reviewer, a reviewing architect and the design's own team write to each other on its Messages tab, oldest first. A message can be about one finding. It can't be edited, and it never changes a finding or a decision. Agents don't read it.
 - **Unread:** a requester's Home shows the latest message they haven't read, and Designs on the menu has a small count. It's kept for each person on the server, and opening the conversation clears it.
 - **For an architect:** a team's message shows on Home, one row for each design. It goes when any architect answers, or when that person opens it.
 - **Once signed:** people can still write on the design. The signed record stays as it was.
@@ -198,28 +198,28 @@ Every system the organisation runs, and the plan for what changes next. It's lai
 - **The plan:** what has to be settled first, then the changes as a roadmap, left to right. Lines show what each one waits for, and it builds up in that order. A change opens beside it, with its reason, owner and date.
 - **Systems:** each one's owner, lifecycle, cost and what's flagged. A missing figure says so, and is never shown as zero.
 - **Findings and The planners:** what was found, in the list's own words, and each planner's progress while a plan is being made.
-- **Decide:** the named architect gives their reasons, then signs or sends it back. A signed plan is locked, and the next one signed replaces it. Earlier plans can still be read.
+- **Decide:** the reviewer gives their reasons, then signs or sends it back. A signed plan is locked, and the next one signed replaces it. Earlier plans can still be read.
 - **Off:** when the team is switched off, the page is gone and the server refuses its requests.
 
 ## 3. Review page
 
-One page takes a design from start to signature. A named architect sees it as a brief first:
+One page takes a design from start to signature. A reviewer sees it as a brief first:
 
 - **Brief:** what the design is, what changed since the version before, and its own diagram with a numbered pin for each finding whose part is in it. Then what matters, the most serious open: why, the exact words, the standard, the suggested fix, and both sides where the architects disagree.
 - **Beside it:** what the Chief architect suggests, and how the same gap was decided in other designs.
 - **Full design, Messages and History** are the other tabs. What each agent did is in History.
 - **Signing** is a step of its own: approve, approve with conditions, request changes, or reject. Rejecting is for a design that shouldn't go ahead at all. It needs a reason and a signature like an approval, open findings don't hold it up, and the design takes no new version, unless an earlier one is still approved. The record shows beside it as it will read, and fills in as they decide.
 
-- **Reviewing** is optional, and comes before signing. A reviewer sees the same brief, can add a finding the agents missed, and recommends one of the four, and says why. The named architect sees that beside the brief and on the signing page, and the project team never does. It decides nothing by itself.
+- **Reviewing** is optional, and comes before signing. A reviewing architect sees the same brief, can add a finding the agents missed, and recommends one of the four, and says why. The reviewer sees that beside the brief and on the signing page, and the project team never does. It decides nothing by itself.
 
 For everyone:
 
 - **Watch:** each agent's progress shows as it works.
 - **Open:** a finding opens beside the part of the design it's about, with its level, rule and evidence. A label says whether the evidence is quoted from the design or worked out by the agent.
-- **Status:** each finding is open, fixed or accepted. The named architect can accept one, which makes an exception in their name with an end date.
+- **Status:** each finding is open, fixed or accepted. The reviewer can accept one, which makes an exception in their name with an end date.
 - **Fixed:** the project team marks it, and the next version's review checks it (*proposed*).
 - **Ask:** people can ask an agent why it raised a finding, or what would fix it. An answer never changes the finding by itself.
-- **Decide:** the named architect edits the draft, then signs it or sends the design back. The Sign button stays off while a high finding is open ([Architects 4.1](architects.md#41-levels)).
+- **Decide:** the reviewer edits the draft, then signs it or sends the design back. The Sign button stays off while a high finding is open ([Architects 4.1](architects.md#41-levels)).
 - **Stopped:** if an agent fails twice, the page says what's missing, and the Sign button stays off ([Architects 2.3](architects.md#23-failures)).
 
 ## 4. Design
@@ -272,8 +272,8 @@ Each system has one review page. The evidence is in tabs, and the decision sits 
 
 | Who | What they do there |
 | --- | --- |
-| Project team | Connects what it built, makes each fix and says so, and follows the rest. Opens it from the design's page, or from Home when it's waiting on them |
-| Named architect | Approves the test endpoint, accepts the test plan, confirms the findings, approves the fixes and signs |
+| Requester | Connects what it built, makes each fix and says so, and follows the rest. Opens it from the design's page, or from Home when it's waiting on them |
+| Reviewer | Approves the test endpoint, accepts the test plan, confirms the findings, approves the fixes and signs |
 
 - **The project team** sees its findings and fixes, not the architect's working.
 - **Older reviews**, from before a review started with a signed design, still open. They can only be read.

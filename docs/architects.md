@@ -34,7 +34,7 @@ None of them can:
 - go on the internet
 - talk to another agent directly
 
-A PDF also goes whole, up to 20 pages and 10 MB, to the solution and security architects, because they read the diagram. Past that they read only its words, and the named architect is told.
+A PDF also goes whole, up to 20 pages and 10 MB, to the solution and security architects, because they read the diagram. Past that they read only its words, and the reviewer is told.
 
 The engine enforces all of this in code ([Architecture 3](architecture.md#3-agent-files)). It hands each agent only what's in the table, and gives it no tool for the rest.
 
@@ -69,20 +69,20 @@ Agents don't chat. Everything goes through one shared review record, and code ch
 | --- | --- | --- |
 | Brief | Chief architect to each of the four | The design's version, the parts to read and the rules to check |
 | Finding | Each of the four to the record | The rule it broke, where in the design, its evidence, its level ([4.1](#41-levels)), why, and how to fix it |
-| Draft | Chief architect to the named architect | One decision record ([4](#4-outputs)) |
+| Draft | Chief architect to the reviewer | One decision record ([4](#4-outputs)) |
 
 - **Evidence:** each finding is marked "quoted", with the exact words from the design, or "worked out", with how the agent got there. Code checks that a quote is really in the design, and refuses a finding with no evidence.
 - **Kept apart:** the four can't see each other's entries.
 - **Same problem twice:** the chief architect merges the findings and keeps both reasons.
-- **Different levels:** the higher one stands until the named architect decides.
-- **Something they missed:** a reviewer or the named architect can add a finding once the draft is in. It counts like an agent's and carries the person's name. Breaking a must rule makes it high, and it can only make the suggested decision stricter.
+- **Different levels:** the higher one stands until the reviewer decides.
+- **Something they missed:** a reviewing architect or the reviewer can add a finding once the draft is in. It counts like an agent's and carries the person's name. Breaking a must rule makes it high, and it can only make the suggested decision stricter.
 
 ### 2.3 Failures
 
 | What goes wrong | What happens |
 | --- | --- |
 | An agent fails, runs out of time or uses the wrong format | It tries once more |
-| It fails again | The review stops, and the named architect is told what's missing |
+| It fails again | The review stops, and the reviewer is told what's missing |
 | An agent comes back with nothing | It counts as a failure, unless it says it checked and found no problems |
 
 A review with a gap can never be signed, and nothing is guessed to fill one. Once the cause is fixed, the review carries on from the step that failed.
@@ -106,7 +106,7 @@ The team produces one decision record for each design. Its parts are *proposed*:
 | Part | What it holds |
 | --- | --- |
 | Open points | Findings still open, and where the architects disagree |
-| Result | Approve, approve with conditions, or send back. A named architect can also reject it, which agents never suggest |
+| Result | Approve, approve with conditions, or send back. A reviewer can also reject it, which agents never suggest |
 | Conditions | What has to be done, who owns it and by when |
 | Findings | Each one's level, its evidence, the change it needs, and whether it's open, fixed or accepted |
 | Trade-offs | The options looked at, and why this one was chosen |
@@ -116,7 +116,7 @@ The team produces one decision record for each design. Its parts are *proposed*:
 
 | Level | When | Before signing |
 | --- | --- | --- |
-| High | It breaks a must rule, or puts sensitive data at risk | It's fixed, or a named architect accepts it until a set date |
+| High | It breaks a must rule, or puts sensitive data at risk | It's fixed, or a reviewer accepts it until a set date |
 | Medium | It breaks a should rule, with no sensitive data at risk | It can be signed with a condition and a date |
 | Low | It's advice only | Nothing |
 
@@ -129,7 +129,7 @@ The team has two jobs, with no new agents for the second:
 - **Design review:** all five agents.
 - **Threat modelling:** the security architect works up the threats it found into a full threat model.
 
-A named architect starts a threat model from the design's Threats tab, once its review has finished. The agent gets the diagram, the data, its rules and its own open findings. It hands back the assets, the trust boundaries, the data flows, and each threat with what answers it, what's still needed and how to test it. Code checks that every quote is in the design and that no finding was left out, and works out each level.
+A reviewer starts a threat model from the design's Threats tab, once its review has finished. The agent gets the diagram, the data, its rules and its own open findings. It hands back the assets, the trust boundaries, the data flows, and each threat with what answers it, what's still needed and how to test it. Code checks that every quote is in the design and that no finding was left out, and works out each level.
 
 The project team can read and download it. Signing locks it with the decision. One written after the decision is a record of its own.
 
@@ -143,9 +143,9 @@ This story is made up. It follows an early draft of aml-agents that never existe
 2. **Hand out:** the chief architect gives each architect its part.
 3. **Review:** the security and domain architects both find that the model is outside Australia. Each one marks it high, without seeing the other's answer.
 4. **Join:** the chief architect merges the two into one finding, and drafts "send back".
-5. **Send back:** the named architect agrees. The project team moves the summary to a model in Sydney, and sends in version 2.
+5. **Send back:** the reviewer agrees. The project team moves the summary to a model in Sydney, and sends in version 2.
 6. **Second review:** version 2 goes through every step again. The finding is marked fixed, and no high ones are open.
-7. **Sign:** the named architect signs version 2. Version 1 and its finding stay on the trail.
+7. **Sign:** the reviewer signs version 2. Version 1 and its finding stay on the trail.
 
 This is the merged finding, in the set format:
 

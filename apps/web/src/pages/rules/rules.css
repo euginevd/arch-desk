@@ -258,3 +258,20 @@
 .rule-except + .rule-except {
   margin-top: 6px;
 }
+
+.rule-problems {
+  margin-top: 10px;
+}
+
+.rule-problems li {
+  padding: 9px 0;
+  border-top: 1px solid var(--line-2);
+  font-size: var(--text-control);
+  overflow-wrap: anywhere;
+}
+
+.rule-problems .mono {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}

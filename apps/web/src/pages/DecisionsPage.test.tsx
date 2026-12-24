@@ -119,7 +119,7 @@ describe("the register", () => {
 
   it.each([
     ["named_architect", /once the AI review has drafted it/],
-    ["risk_audit", /once a named architect has signed it/],
+    ["risk_audit", /once a reviewer has signed it/],
   ] as const)("says what will show here when it's empty (%s)", async (role, words) => {
     open(someone(role), { list: () => Promise.resolve([]), exceptions: () => Promise.resolve([]) });
     expect(await screen.findByText(words)).toBeInTheDocument();
@@ -197,7 +197,7 @@ describe("the oversight view", () => {
       expect(await owed()).toHaveTextContent("Outstanding approval conditions21 overdue");
     });
     expect(await owed()).toHaveTextContent("Expiring exceptions11 exception expired");
-    expect(await owed()).toHaveTextContent("Only a named architect can sign a decision");
+    expect(await owed()).toHaveTextContent("Only a reviewer can sign a decision");
     expect(screen.queryByRole("button", { name: /Mark as met/ })).toBeNull();
   });
 
@@ -490,7 +490,7 @@ describe("one record's trail", () => {
     expect(screen.getByText(ORIGIN.rulesNote)).toBeInTheDocument();
     expect(screen.getByText("Reviewed in a coding agent")).toBeInTheDocument();
     expect(screen.getByText("No findings")).toBeInTheDocument();
-    expect(screen.getByText("Waiting for a named architect")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for a reviewer")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Read it and decide" })).toHaveAttribute(
       "href",
       "#/designs/D-0001",

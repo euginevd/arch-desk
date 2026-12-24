@@ -119,7 +119,7 @@ const since = (at: string) => ({
 /** Why a project team is asked for each thing before go-live. */
 const WHY_NOW: Partial<Record<GoLiveRow["stage"]["key"], string>> = {
   connect: "The design is signed. The Assurance Team tests what you built before it goes live.",
-  "make-fixes": "A named architect approved it. The same test runs again after.",
+  "make-fixes": "A reviewer approved it. The same test runs again after.",
   "new-version": "The tests showed the design itself was wrong.",
 };
 
@@ -218,7 +218,7 @@ export function home(db: Db, practice = false, writing: string | null = null) {
             detail: each.openFindings
               ? `Your architect asked for changes. ${count(each.openFindings, "finding")} ${each.openFindings === 1 ? "is" : "are"} still open.`
               : "Your architect asked for changes.",
-            from: "Named architect",
+            from: "Reviewer",
             ...since(each.since),
           },
         ];
@@ -304,7 +304,7 @@ export function home(db: Db, practice = false, writing: string | null = null) {
         design: { id: design.id, name: design.name },
         title: stage.says,
         detail: WHY_NOW[stage.key] ?? "",
-        from: "Named architect",
+        from: "Reviewer",
         ...since(at),
       }));
 

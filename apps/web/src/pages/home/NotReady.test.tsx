@@ -22,7 +22,9 @@ describe("before the standards are published", () => {
     at(page);
     openApp(me);
     expect(await heading()).toBeVisible();
-    expect(screen.getByText(new RegExp(`^The ${portal} opens once an admin`))).toBeVisible();
+    expect(
+      screen.getByText(new RegExp(`^The ${portal} opens once an administrator`)),
+    ).toBeVisible();
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button", { name: /to set it up/ })).toBeNull();

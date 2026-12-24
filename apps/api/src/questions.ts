@@ -145,7 +145,7 @@ export function questions(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOTH
         if ((asked[0]?.all ?? 0) >= MAX_QUESTIONS) {
           throw new DesignRefused(
             "too-many",
-            `This finding has had its ${String(MAX_QUESTIONS)} questions. Talk to the named architect about it.`,
+            `This finding has had its ${String(MAX_QUESTIONS)} questions. Talk to your human reviewer about it.`,
           );
         }
         const { rows: saved } = await tx.query<{ id: string }>(
