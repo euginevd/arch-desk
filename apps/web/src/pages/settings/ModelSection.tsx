@@ -103,7 +103,7 @@ export function ModelSection({ api, me }: PageProps) {
           }
         />
       )}
-      <Panel label="Models">
+      <Panel title="Models">
         <ul className="model-list">
           {models.map((model) => (
             <ModelRow

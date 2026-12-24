@@ -567,8 +567,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   align-items: start;
-  gap: 28px;
-  padding: 0 6px 6px;
+  gap: 16px;
 }
 
 .ag-bars li {
