@@ -41,6 +41,10 @@
   margin-bottom: 14px;
 }
 
+.desk-grid > .design-main > .notices {
+  margin: 0 0 14px;
+}
+
 .desk-tab {
   display: flex;
   flex: 1;

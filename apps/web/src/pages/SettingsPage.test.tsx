@@ -237,7 +237,8 @@ describe("People and roles", () => {
     expect(within(dialog).getByRole("alert")).toHaveTextContent("Pick at least one role.");
     await user.click(within(dialog).getByRole("checkbox", { name: /^Admin/ }));
     await user.click(within(dialog).getByRole("checkbox", { name: /Requester/ }));
-    await user.click(within(dialog).getByRole("checkbox", { name: "Claims" }));
+    // It's the only team, so it's picked for them.
+    expect(within(dialog).getByRole("checkbox", { name: "Claims" })).toBeChecked();
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(changePerson).toHaveBeenCalledWith("p-jordan", {
       roles: ["administrator", "project_team"],

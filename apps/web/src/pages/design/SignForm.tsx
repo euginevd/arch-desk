@@ -53,12 +53,15 @@ export function Conditions({
   rows,
   needed,
   followed = false,
+  owner,
   onChange,
 }: {
   rows: readonly Row[];
   needed: boolean;
   /** Says where they're followed up. */
   followed?: boolean;
+  /** Who sent the design. A new condition starts as theirs, and the box can say someone else. */
+  owner: string;
   onChange: (rows: Row[]) => void;
 }) {
   const set = (key: number, change: Partial<DesignCondition>) => {
@@ -126,7 +129,7 @@ export function Conditions({
         small
         onClick={() => {
           const key = Math.max(-1, ...rows.map((row) => row.key)) + 1;
-          onChange([...rows, { key, text: "", owner: "", dueOn: dateBox(30) }]);
+          onChange([...rows, { key, text: "", owner, dueOn: dateBox(30) }]);
         }}
       >
         Add a condition
@@ -453,6 +456,7 @@ function Form({
               rows={words.conditions}
               needed
               followed
+              owner={page.submittedBy.name}
               onChange={(conditions) => {
                 change({ conditions });
               }}

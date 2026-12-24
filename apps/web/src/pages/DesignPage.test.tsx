@@ -1078,10 +1078,10 @@ describe("writing to each other", () => {
   it("keeps what was written when it can't be sent", async () => {
     const write = () => Promise.reject(new ApiError(429, "You've had too many messages sent."));
     await openPage(sam, design(), { write }, "requests/D-1/messages");
-    type("Write to the architect", "Hello");
+    type("Write to the reviewer", "Hello");
     press("Send");
     expect(await screen.findByRole("alert")).toHaveTextContent("too many messages");
-    expect(screen.getByLabelText("Write to the architect")).toHaveValue("Hello");
+    expect(screen.getByLabelText("Write to the reviewer")).toHaveValue("Hello");
   });
 
   it("opens a finding from another version there, and only reads on an older one", async () => {
@@ -1107,7 +1107,7 @@ describe("writing to each other", () => {
       decision: decision({ status: "signed", decided }),
     });
     await openPage(sam, page, {}, "requests/D-1/messages");
-    expect(await screen.findByLabelText("Write to the architect")).toHaveAccessibleDescription(
+    expect(await screen.findByLabelText("Write to the reviewer")).toHaveAccessibleDescription(
       "Agents don't read this, and the decision stays as it is.",
     );
   });

@@ -152,7 +152,7 @@ function All({ api, unread }: PageProps) {
           { title: "Needs you", items: shown.filter(isNeeded) },
           { title: "Drafts", items: shown.filter((each) => each.kind === "draft") },
           {
-            title: "With the AI reviewers or your architect",
+            title: "With the AI reviewers or your human reviewer",
             items: shown.filter(
               (each) => each.kind === "design" && !isNeeded(each) && !finished(each),
             ),

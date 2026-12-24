@@ -233,7 +233,7 @@ export function FindingPanel({
                 ))}
               {may.write && (
                 <Button variant="secondary" onClick={onWrite}>
-                  {may.own ? "Write to the architect" : "Write to the team"}
+                  {may.own ? "Write to the reviewer" : "Write to the team"}
                 </Button>
               )}
             </div>

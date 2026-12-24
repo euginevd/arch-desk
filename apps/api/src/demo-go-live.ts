@@ -347,7 +347,7 @@ async function goLive(
       const { change, explanation } = fixed[kind];
       const step = await record(kind === "fix" ? "propose_fix" : "propose_guardrail", {
         title: `${kind === "fix" ? "Fix" : "Guardrail"}: ${title}`,
-        result: `${explanation} Waits for the architect's approval.`,
+        result: `${explanation} Waits for the reviewer's approval.`,
         ...{ tags: asi ? [`OWASP ${asi}`] : [], evidence: change },
       });
       const target = kind === "fix" ? fixed.fix.file : "config";

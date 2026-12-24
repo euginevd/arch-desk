@@ -268,9 +268,17 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
     if (!fresh(c)) return stale(c);
     const { result, reasons, revision } = body;
     const conditions = body.result === "reject" ? [] : body.conditions;
-    return c.json(
-      await store.sign(orgId, id, { result, reasons, revision, conditions, byId, byName }),
-    );
+    const signed = await store.sign(orgId, id, {
+      result,
+      reasons,
+      revision,
+      conditions,
+      byId,
+      byName,
+    });
+    // The signature stands even if this fails. The owner can still be picked under Decisions.
+    await owed.ownNamed(orgId, id, byId).catch(() => undefined);
+    return c.json(signed);
   });
 
   on("GET", "/conditions", "conditions.read", async (c) =>

@@ -36,7 +36,7 @@ export function DemoSection({ api, refresh }: PageProps) {
           <b>Kept:</b> your GitHub app, so you can connect the repo again without setting it up.
         </li>
         <li>
-          <b>Back to the start:</b> products, AI model, budget, company name and logo, and the three
+          <b>Back to the start:</b> products, AI model, budget, company name and logo, and the five
           people it opens with.
         </li>
       </ul>

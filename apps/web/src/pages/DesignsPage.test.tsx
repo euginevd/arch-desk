@@ -98,7 +98,7 @@ describe("the reviews", () => {
     await pick("Business domain", "Cards");
     expect(await order()).toEqual(["D-0009"]);
     expect(screen.getByRole("button", { name: "All1" })).toBeVisible();
-    await pick("Assigned architect", "Priya Natarajan");
+    await pick("Assigned reviewer", "Priya Natarajan");
     await pick("AI reviewer", "security-architect");
     expect(screen.getByText("No designs match.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Clear the filters" }));

@@ -451,6 +451,21 @@ describe("editing a draft", () => {
   });
 });
 
+describe("a condition's owner", () => {
+  it("is the person it names, and a role waits for someone to pick", async () => {
+    const { decision } = await drafted([medium]);
+    const named = { ...condition, text: "Test the restore.", owner: "sam rivera" };
+    expect((await sign(decision, { conditions: [named, condition] })).status).toBe(200);
+    const { body } = await app.call<{ accountable: { name: string } | null }[]>(
+      "p-alex",
+      "GET",
+      "/conditions",
+    );
+    const owners = body.map((each) => each.accountable?.name ?? null);
+    expect(new Set(owners)).toEqual(new Set(["Sam Rivera", null]));
+  });
+});
+
 describe("the register", () => {
   it("filters, hides drafts from risk and audit, and exports only what's signed", async () => {
     const one = await drafted([medium], '=HYPERLINK("http://x","y")');

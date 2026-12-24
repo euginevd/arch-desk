@@ -150,12 +150,76 @@ function reviewed(agent: string, given: Given): unknown {
   return { ...answer, rules: checked };
 }
 
+/** A short threat model in the design's own words: its first arrow, and the data it names. */
+function shortThreats(given: Given): ReturnType<typeof threatModelFor> {
+  const own = threatModelFor(given);
+  const lines = given.part("diagram").split("\n");
+  const names = new Map(
+    [...given.part("diagram").matchAll(/(\w+)[[({]+"?([^\])}"]+)"?[\])}]+/g)].map((each) => [
+      each[1] ?? "",
+      (each[2] ?? "").replace(/<br\s*\/?>/g, " ").trim(),
+    ]),
+  );
+  const line = lines.find((each) => each.includes("-->"))?.trim() ?? "";
+  const ends = /^(\w+).*-->(?:\|[^|]*\|)?\s*(\w+)/.exec(line);
+  const from = names.get(ends?.[1] ?? "") ?? "Outside";
+  const to = names.get(ends?.[2] ?? "") ?? "This system";
+  const drawn = line.length >= 12 ? line : null;
+  const [read, change] = own.threats;
+  return {
+    ...own,
+    summary: `Start where data goes from ${from} to ${to}.`,
+    assets: own.assets.map((each) => ({
+      ...each,
+      name: "The data it holds",
+      why: "The design says it's kept.",
+    })),
+    boundaries: own.boundaries.map((each) => ({
+      ...each,
+      name: `The way in to ${to}`,
+      crosses: `What ${from} sends.`,
+    })),
+    flows: own.flows.map((each) => ({
+      ...each,
+      from,
+      to,
+      carries: "The data in this step",
+      quote: drawn ?? each.quote,
+    })),
+    threats: [
+      ...(read
+        ? [
+            {
+              ...read,
+              title: "Someone reads data they shouldn't",
+              how: "Someone with a login opens records that aren't part of their work.",
+              stops: [],
+              missing: "Who can open the data, and a record of who did.",
+              test: "Sign in as someone outside the team. The data shouldn't open.",
+            },
+          ]
+        : []),
+      ...(change
+        ? [
+            {
+              ...change,
+              title: `Something harmful comes in from ${from}`,
+              how: `Someone sends words or a file through ${from} that ${to} trusts.`,
+              missing: "A check on what comes in, before anything uses it.",
+              test: "Send a made-up harmful file and an instruction in the text. Both should be stopped.",
+            },
+          ]
+        : []),
+    ],
+  };
+}
+
 /** The demo's own threat model for the AML alert agents, and a short one for anything else. */
 function threats(given: Given) {
   const text = PARTS.map(given.part).join("\n");
   const { threats: written } = AML_AGENTS;
   const quotes = [...JSON.stringify(written).matchAll(/"quote":"([^"]+)"/g)].map((each) => each[1]);
-  const own = threatModelFor(given);
+  const own = shortThreats(given);
   if (!quotes.every((each) => text.includes(each ?? ""))) {
     return { ...own, summary: `${SAYS} ${own.summary}` };
   }

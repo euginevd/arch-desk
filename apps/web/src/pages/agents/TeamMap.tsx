@@ -75,7 +75,7 @@ const Asks = ({ name, does }: { name: string; does: string }) => (
 const Decides = () => (
   <div className="ag-person decides">
     <PersonIcon signs />
-    <b>Human architect</b>
+    <b>Human reviewer</b>
     <span className="ag-decides">Independent decision</span>
     <small>Reads the draft, then decides and signs</small>
   </div>

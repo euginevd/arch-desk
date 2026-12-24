@@ -34,7 +34,7 @@ export function preparer(deps: {
       // Approved endpoints are the allowlist. One changed since it was queued waits again.
       if (!endpoint?.approved || endpoint.baseUrl !== review.target) {
         throw new Refused(
-          "The test endpoint isn't approved. The reviewer only tests endpoints the architect approved.",
+          "The test endpoint isn't approved. The reviewer only tests endpoints a reviewer approved.",
         );
       }
       if (!isProfileId(endpoint.profile)) {

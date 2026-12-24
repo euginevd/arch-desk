@@ -3,8 +3,16 @@ import type { ReviewedDesign } from "../../api";
 import { count } from "../../design-words";
 
 /** What a named architect should know before they sign. A project team never sees it. */
-export function Notices({ notices }: { notices: NonNullable<ReviewedDesign["notices"]> }) {
-  const { steering, notKnown, pdf } = notices;
+export function Notices({
+  notices,
+  decided,
+}: {
+  notices: NonNullable<ReviewedDesign["notices"]>;
+  /** Once it's decided, how to follow something up is no longer news. */
+  decided: boolean;
+}) {
+  const { steering, pdf } = notices;
+  const notKnown = decided ? 0 : notices.notKnown;
   if (!steering.length && !notKnown && !pdf) return null;
   return (
     <div className="notices">

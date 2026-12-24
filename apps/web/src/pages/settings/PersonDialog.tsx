@@ -23,7 +23,11 @@ export function PersonDialog({ api, person, teams, roles, onClose, onDone }: Per
   const [name, setName] = useState(person?.name ?? "");
   const [email, setEmail] = useState(person?.email ?? "");
   const [picked, setPicked] = useState<string[]>(person?.roles ?? ["project_team"]);
-  const [on, setOn] = useState<string[]>(person?.teams ?? []);
+  // With one team there's nothing to choose, and without it they can't submit. It's only ticked for
+  // them until they choose for themselves, so someone added to a new team doesn't get both.
+  const only = teams.length === 1 ? teams.map((each) => each.id) : [];
+  const [chosen, setChosen] = useState<string[] | null>(person?.teams.length ? person.teams : null);
+  const on = chosen ?? (person?.roles.includes("project_team") ? [] : only);
   const [added, setAdded] = useState<ProjectTeam[]>([]);
   const [newTeam, setNewTeam] = useState("");
   const [removing, setRemoving] = useState(false);
@@ -51,7 +55,7 @@ export function PersonDialog({ api, person, teams, roles, onClose, onDone }: Per
     run(async () => {
       const team = await api.addProjectTeam(newTeam.trim());
       setAdded([...added, team]);
-      setOn([...on, team.id]);
+      setChosen([...(chosen ?? []), team.id]);
       setNewTeam("");
     });
 
@@ -179,7 +183,7 @@ export function PersonDialog({ api, person, teams, roles, onClose, onDone }: Per
                   type="checkbox"
                   checked={on.includes(team.id)}
                   onChange={() => {
-                    setOn(toggled(on, team.id));
+                    setChosen(toggled(on, team.id));
                   }}
                 />
                 <span>{team.name}</span>

@@ -216,8 +216,8 @@ export function home(db: Db, practice = false, writing: string | null = null) {
             design,
             title: "Submit revised design",
             detail: each.openFindings
-              ? `Your architect asked for changes. ${count(each.openFindings, "finding")} ${each.openFindings === 1 ? "is" : "are"} still open.`
-              : "Your architect asked for changes.",
+              ? `Your reviewer asked for changes. ${count(each.openFindings, "finding")} ${each.openFindings === 1 ? "is" : "are"} still open.`
+              : "Your reviewer asked for changes.",
             from: "Reviewer",
             ...since(each.since),
           },

@@ -352,7 +352,7 @@ function alsoNeeded(draft: DraftRow): DraftView["also"] {
   ) {
     also.push({
       template: "privacy-assessment",
-      why: "It handles people's details, so an architect is likely to ask for a privacy assessment.",
+      why: "It handles people's details, so a reviewer is likely to ask for a privacy assessment.",
     });
   }
   const gone = has.exceptions?.trim() ?? "";
@@ -364,7 +364,7 @@ function alsoNeeded(draft: DraftRow): DraftView["also"] {
   ) {
     also.push({
       template: "exception-request",
-      why: "It asks for an exception, so an architect is likely to ask for an architecture exception request.",
+      why: "It asks for an exception, so a reviewer is likely to ask for an architecture exception request.",
     });
   }
   return also;

@@ -83,28 +83,44 @@ export function accountable(db: Db) {
       await audit(tx, said.byId, orgId, action, detail);
     });
 
+  async function ownCondition(
+    orgId: string,
+    decision: string,
+    n: number,
+    personId: string,
+    byId: string,
+  ): Promise<void> {
+    const condition = await openCondition(orgId, decision, n);
+    const { name } = await person(orgId, personId);
+    await db.transaction(async (tx) => {
+      await tx.query(
+        `INSERT INTO accountable_owners (org_id, decision_id, n, person_id, set_by)
+           VALUES ($1, $2, $3, $4, $5)`,
+        [orgId, decision, n, personId, byId],
+      );
+      const detail = { decision, design: condition.design.id, condition: n, owner: name };
+      await audit(tx, byId, orgId, "condition.owner", detail);
+    });
+  }
+
   return {
     candidates,
 
     /** Names who answers for a condition being met. */
-    async ownCondition(
-      orgId: string,
-      decision: string,
-      n: number,
-      personId: string,
-      byId: string,
-    ): Promise<void> {
-      const condition = await openCondition(orgId, decision, n);
-      const { name } = await person(orgId, personId);
-      await db.transaction(async (tx) => {
-        await tx.query(
-          `INSERT INTO accountable_owners (org_id, decision_id, n, person_id, set_by)
-           VALUES ($1, $2, $3, $4, $5)`,
-          [orgId, decision, n, personId, byId],
-        );
-        const detail = { decision, design: condition.design.id, condition: n, owner: name };
-        await audit(tx, byId, orgId, "condition.owner", detail);
-      });
+    ownCondition,
+
+    /**
+     * Assigns each condition of a decision that names one person here, right after it's signed. A
+     * role, such as "Project lead", or a name two people share waits for someone to pick.
+     */
+    async ownNamed(orgId: string, decision: string, byId: string): Promise<void> {
+      const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+      const people = await candidates(orgId);
+      for (const each of await after.conditions(orgId)) {
+        if (each.decisionId !== decision || each.accountable) continue;
+        const [one, ...more] = people.filter(({ name }) => same(name, each.owner));
+        if (one && !more.length) await ownCondition(orgId, decision, each.n, one.id, byId);
+      }
     },
 
     /** Names who answers for the risk of an exception. Whoever approved it can't own it too. */

@@ -85,7 +85,7 @@ export function Conditions({ api, list, closes, onDone }: ConditionsProps) {
                   </th>
                   <td>
                     {each.accountable?.name ?? <span className="muted">Not assigned</span>}
-                    <small>{each.owner}</small>
+                    {each.accountable?.name !== each.owner && <small>{each.owner}</small>}
                   </td>
                   <td>{day(each.dueOn)}</td>
                   <td>
