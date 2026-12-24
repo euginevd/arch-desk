@@ -120,3 +120,18 @@ else {
   document.getElementById("player").hidden = false;
   begin();
 }
+
+/** In a demo, each portal says who you'd be. Anywhere else the server has no such list, so nothing shows. */
+async function sayWho() {
+  const answer = await fetch("/api/work/test-accounts");
+  if (!answer.ok) return;
+  const people = await answer.json();
+  for (const door of document.querySelectorAll("[data-try]")) {
+    const person = people.find((each) => each.key === door.dataset.try);
+    if (!person) continue;
+    const line = document.createElement("small");
+    line.textContent = `Try it as ${person.name.split(" ")[0]}`;
+    door.querySelector(".door-words").append(line);
+  }
+}
+sayWho().catch(() => {});

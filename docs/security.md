@@ -2,7 +2,7 @@
 
 *This page describes the finished app. The [README](../README.md#status-and-limitations) says what's built today.*
 
-How arch-desk protects itself and the designs it holds. Finding threats in someone's design is the security architect's job (Architects).
+How arch-desk protects itself and the designs it holds. Finding threats in someone's design is the Security reviewer's job ([AI reviewers](ai-reviewers.md)).
 
 What's called today's or built is in the repo now. The rest is *proposed*, apart from what's in [Decisions 1](decisions/README.md).
 

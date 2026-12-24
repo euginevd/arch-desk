@@ -1,6 +1,6 @@
 # 0003. Switch teams on by organisation
 
-**Status:** agreed, 23 December 2026
+**Status:** superseded by [0075](0075-let-each-team-run-alone.md), 24 December 2026
 
 ## Decision
 

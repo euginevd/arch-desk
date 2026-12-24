@@ -1,6 +1,6 @@
 // Runs a list of steps and saves each result the moment it's done, so a crash loses one step and
 // not the whole run. It holds no database: the caller hands it a store. How a step fails is
-// docs/architects.md 2.3: try once more, then stop and name what's missing.
+// docs/ai-reviewers.md 2.3: try once more, then stop and name what's missing.
 
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 

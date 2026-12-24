@@ -4,7 +4,7 @@
 
 ## Decision
 
-A design needs a short summary, a diagram, its data and how sensitive it is, and the systems it touches ([Architects 2.1](../architects.md#21-intake)).
+A design needs a short summary, a diagram, its data and how sensitive it is, and the systems it touches ([AI reviewers 2.1](../ai-reviewers.md#21-intake)).
 
 ## Why
 

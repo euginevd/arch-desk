@@ -10,7 +10,7 @@ Every team has the same shape: a lead and four specialists, with the reviewer to
 
 ![One team reviews designs, one tests what was built, one plans across it all. The three teams and their agents](images/teams.svg)
 
-Architects, Analysts and Planners have each team's details. A new team gets its own page, in the same layout.
+AI reviewers, Analysts and Planners have each team's details. A new team gets its own page, in the same layout.
 
 ## 2. Flow
 
@@ -153,7 +153,7 @@ Passes: the database, its backups and the AI model all run in Sydney.
 Fails: customer notes go to an AI model in another country.
 ```
 
-- **Must or should:** this decides how serious it is to break the rule ([Architects 4.1](architects.md#41-levels)).
+- **Must or should:** this decides how serious it is to break the rule ([AI reviewers 4.1](ai-reviewers.md#41-levels)).
 - **Why:** one short line on what the rule is for, so an architect can judge an exception.
 - **ID:** it never changes, and is never used twice.
 - **Folders:** principles/, standards/ and patterns/, at the top of the rules repo. Those three are all it needs to start.

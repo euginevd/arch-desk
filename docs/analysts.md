@@ -36,7 +36,7 @@ If testing shows the design itself was wrong, the project team sends in a new ve
 - **Tests:** they come from a fixed list. A threat with no test on the list goes into the draft as something to check another way.
 - **Who signs:** never someone who sent the design in or made one of the fixes.
 
-Limits, handoffs and failures work as they do for Architecture Team ([Architects 1.1](architects.md#11-limits), [2.2](architects.md#22-handoffs) and [2.3](architects.md#23-failures)), and so do finding levels ([Architects 4.1](architects.md#41-levels)). Two things differ:
+Limits, handoffs and failures work as they do for Architecture Team ([AI reviewers 1.1](ai-reviewers.md#11-limits), [2.2](ai-reviewers.md#22-handoffs) and [2.3](ai-reviewers.md#23-failures)), and so do finding levels ([AI reviewers 4.1](ai-reviewers.md#41-levels)). Two things differ:
 
 - **Joining:** the lead analyst merges the findings and writes the draft.
 - **Reach:** the test analyst can also reach the system it's testing, and nothing else.

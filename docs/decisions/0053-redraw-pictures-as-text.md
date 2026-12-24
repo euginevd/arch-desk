@@ -16,7 +16,7 @@ The agent that redraws has no tools. Code turns down a drawing that can't be dra
 
 ## Why
 
-- The AI architects, the search and the comparison all work on text. A picture is invisible to them.
+- The AI reviewers, the search and the comparison all work on text. A picture is invisible to them.
 - A redrawn arrow that points the wrong way would mislead a review, so a person checks each one.
 
 ## What it doesn't do yet

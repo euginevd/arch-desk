@@ -94,11 +94,11 @@ One GitHub issue for each step holds what to build and its "Done when". Steps ru
 | [ARC-13](https://github.com/euginevd/arch-desk/issues/83) | Load agents from their own folders (done) |
 | [ARC-14](https://github.com/euginevd/arch-desk/issues/84) | Choose a model (done), with a second provider ([parked](https://github.com/euginevd/arch-desk/issues/121)) |
 | [ARC-15](https://github.com/euginevd/arch-desk/issues/85) | Write the test designs (done) |
-| [ARC-16](https://github.com/euginevd/arch-desk/issues/86) | Build the security architect (done) |
-| [ARC-17](https://github.com/euginevd/arch-desk/issues/87) | Build the domain architect (done) |
-| [ARC-18](https://github.com/euginevd/arch-desk/issues/88) | Build the solution architect (done) |
-| [ARC-19](https://github.com/euginevd/arch-desk/issues/89) | Build the enterprise architect (done) |
-| [ARC-20](https://github.com/euginevd/arch-desk/issues/90) | Build the chief architect (done) |
+| [ARC-16](https://github.com/euginevd/arch-desk/issues/86) | Build the Security reviewer (done) |
+| [ARC-17](https://github.com/euginevd/arch-desk/issues/87) | Build the Domain reviewer (done) |
+| [ARC-18](https://github.com/euginevd/arch-desk/issues/88) | Build the Solution reviewer (done) |
+| [ARC-19](https://github.com/euginevd/arch-desk/issues/89) | Build the Enterprise reviewer (done) |
+| [ARC-20](https://github.com/euginevd/arch-desk/issues/90) | Build the Chief reviewer (done) |
 | [ARC-21](https://github.com/euginevd/arch-desk/issues/91) | Score every agent and gate releases (done) |
 
 ### Web app

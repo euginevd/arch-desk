@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Line, PersonRefSchema, TimeSchema } from "./common.ts";
 
-/** The four things a design needs before a review starts (docs/architects.md 2.1). */
+/** The four things a design needs before a review starts (docs/ai-reviewers.md 2.1). */
 export const PARTS = ["summary", "diagram", "data", "systems"] as const;
 export type Part = (typeof PARTS)[number];
 

@@ -46,11 +46,11 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - The demo lets anyone pick a role, so the server won't start with it on a database that holds a real organisation (`apps/api/src/demo.ts`).
 - **Open:** a demo visitor can act as the admin. Run a public demo with no model key, or with a small budget.
 
-### A design steers the architects
+### A design steers the AI reviewers
 
-- Each architect gets only its own parts of the design, marked as data, and has no tools (`teams/architecture/src/review.ts`).
-- Code works out the levels and the result from the rules. An agent can't lower a broken must rule, and the chief architect can't drop a finding.
-- An agent could still be talked out of a finding. The accuracy tests plant instructions for each architect, and following one fails the version ([Testing 3](testing.md#3-pass-marks)).
+- Each AI reviewer gets only its own parts of the design, marked as data, and has no tools (`teams/architecture/src/review.ts`).
+- Code works out the levels and the result from the rules. An agent can't lower a broken must rule, and the Chief reviewer can't drop a finding.
+- An agent could still be talked out of a finding. The accuracy tests plant instructions for each one, and following one fails the version ([Testing 3](testing.md#3-pass-marks)).
 
 ### Ask the desk shows or does something it shouldn't
 
@@ -110,7 +110,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 ### An upload is made to do harm
 
 - Each request has a size limit. Unpacked files share one 20 MB limit, and reading any file takes time in line with its length (`packages/checks/src/read-file.ts`).
-- A design is read as text, except a PDF, whose pages also go to the two architects who read the diagram. The page shows Markdown with no HTML in it, and answers from the API can't load or run anything.
+- A design is read as text, except a PDF, whose pages also go to the two AI reviewers that read the diagram. The page shows Markdown with no HTML in it, and answers from the API can't load or run anything.
 
 ### A review runs away with cost or time
 

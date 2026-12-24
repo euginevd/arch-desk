@@ -638,6 +638,11 @@ nav[aria-label="The three portals"] {
   font-size: 14.5px;
 }
 
+.door-words small {
+  color: var(--acc-d);
+  font-size: 13.5px;
+}
+
 .door-go {
   flex: none;
   width: 18px;

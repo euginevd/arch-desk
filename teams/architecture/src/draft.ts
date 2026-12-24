@@ -36,7 +36,7 @@ function levelsDiffer(finding: Finding): string | null {
   return `${sentence(list(said))}. It stays ${finding.level} until you decide.`;
 }
 
-/** The result the open findings allow (docs/architects.md 4.1). */
+/** The result the open findings allow (docs/ai-reviewers.md 4.1). */
 export function resultFor(findings: readonly Finding[]): DesignResult {
   const open = findings.filter((each) => each.status === "open");
   if (!open.length) return "approve";

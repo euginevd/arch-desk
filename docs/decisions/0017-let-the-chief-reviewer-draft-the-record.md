@@ -1,10 +1,10 @@
-# 0017. Let the chief architect draft the record
+# 0017. Let the Chief reviewer draft the record
 
 **Status:** agreed, 23 December 2026
 
 ## Decision
 
-The chief architect drafts the record, with no separate records agent.
+The Chief reviewer drafts the record, with no separate records agent.
 
 ## Why
 

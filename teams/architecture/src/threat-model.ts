@@ -24,7 +24,7 @@ import { z } from "zod";
 import { ruleText } from "./handout.ts";
 import { architect, partsFor, type ReviewedDesign, textFor } from "./team.ts";
 
-// The security reviewer's second job (docs/architects.md 5): a full threat model of a design it
+// The security reviewer's second job (docs/ai-reviewers.md 5): a full threat model of a design it
 // has reviewed. The agent writes what it sees. Code checks that every quote is in the design, that
 // every id is a real one, and that no finding was left out. It also works out each level.
 

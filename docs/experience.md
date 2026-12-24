@@ -170,10 +170,10 @@ One document is required, the solution design. Anything that supports it is opti
 - **What changed:** what moved, what was reworded and what was left out, with the reason. It stays shut unless a part was left out that nobody chose to. The person's own words show beside Desk's, and a part that was left out can go back in.
 - **Pictures:** a PNG, JPEG or SVG of a diagram, or one inside a Word file. Desk redraws it when asked, shows the drawing with the picture and says what it wasn't sure about. It goes in the design as text once the person says it matches ([0053](decisions/0053-redraw-pictures-as-text.md)).
 - **Correct:** nothing is sent until the person says they've read it and it's correct. The audit log keeps who said so, when, and the fingerprint of that version. From then on it's the official design, and the file they uploaded stays attached as the original.
-- **Private check:** before sending, the person can ask what the architects are likely to raise. One agent reads the draft against the published standards, and code checks that each standard and each quote is real. Only that person sees the answer, and it goes when the draft does. The full review still happens.
+- **Private check:** before sending, the person can ask what the AI reviewers are likely to raise. One agent reads the draft against the published standards, and code checks that each standard and each quote is real. Only that person sees the answer, and it goes when the draft does. The full review still happens.
 - **Start from a signed one:** an empty draft can take its words from a signed design the person can already open. Every section has to be checked again, and exceptions stay behind.
 - **Publish:** a signed design has one button. Confluence, SharePoint and Notion show as not connected, because they aren't built. PDF, Word and Markdown download, with diagrams drawn. A design that isn't signed can only be downloaded, and says so. Each copy has its reference, version, status, who approved it, any conditions and a line saying it's uncontrolled.
-- **Edit a copy and bring it back:** the reference in a copy says which design and version it came from. It's only a hint: the server checks the person can send that design's next version. Only the sections they changed go into the latest version, and the page shows both sides. Where someone else changed the same section since, the person picks. All the architects read the new version, and the last signed one stays approved until this one is signed.
+- **Edit a copy and bring it back:** the reference in a copy says which design and version it came from. It's only a hint: the server checks the person can send that design's next version. Only the sections they changed go into the latest version, and the page shows both sides. Where someone else changed the same section since, the person picks. All the AI reviewers read the new version, and the last signed one stays approved until this one is signed.
 - **What's changed for the architect:** the Design tab opens with what's different from the last signed version.
 - **Draft:** no document yet, so it's the same questions from the start. With an AI model connected, pasted notes are sorted into every section they cover. Each part says which of the person's words it came from, and they say if it's right.
 - **Needed:** a summary, a diagram, the data and the systems. The rest can wait, and the architect is told what isn't known.
@@ -181,7 +181,7 @@ One document is required, the solution design. Anything that supports it is opti
 - **Share a draft:** the person who started it can add others from the same team who work on designs. They read and change all of it. Only the person who started it can share it, submit it, delete it or see its private check. If two people change the same section, the second one is shown the first one's words before anything is saved. It isn't live typing: a change shows on the other's page within a few seconds of being saved.
 - **Next version:** while the decision is still a draft, the team can take the design back and send a new version. The architect's page says so.
 - **Templates:** four blank documents, as Markdown or Word. A prompt can be copied for the AI tool the organisation approves, and an admin can turn that off.
-- **For the architect:** a notice says when a document seems to be talking to the AI, when something isn't known yet, and when the architects read only the words of a PDF and not its pages.
+- **For the architect:** a notice says when a document seems to be talking to the AI, when something isn't known yet, and when the AI reviewers read only the words of a PDF and not its pages.
 
 ### 2.9 Agents
 
@@ -206,8 +206,8 @@ Every system the organisation runs, and the plan for what changes next. It's lai
 
 One page takes a design from start to signature. A reviewer sees it as a brief first:
 
-- **Brief:** what the design is, what changed since the version before, and its own diagram with a numbered pin for each finding whose part is in it. Then what matters, the most serious open: why, the exact words, the standard, the suggested fix, and both sides where the architects disagree.
-- **Beside it:** what the Chief architect suggests, and how the same gap was decided in other designs.
+- **Brief:** what the design is, what changed since the version before, and its own diagram with a numbered pin for each finding whose part is in it. Then what matters, the most serious open: why, the exact words, the standard, the suggested fix, and both sides where the AI reviewers disagree.
+- **Beside it:** what the Chief reviewer suggests, and how the same gap was decided in other designs.
 - **Full design, Messages and History** are the other tabs. What each agent did is in History.
 - **Signing** is a step of its own: approve, approve with conditions, request changes, or reject. Rejecting is for a design that shouldn't go ahead at all. It needs a reason and a signature like an approval, open findings don't hold it up, and the design takes no new version, unless an earlier one is still approved. The record shows beside it as it will read, and fills in as they decide.
 
@@ -220,14 +220,14 @@ For everyone:
 - **Status:** each finding is open, fixed or accepted. The reviewer can accept one, which makes an exception in their name with an end date.
 - **Fixed:** the project team marks it, and the next version's review checks it (*proposed*).
 - **Ask:** people can ask an agent why it raised a finding, or what would fix it. An answer never changes the finding by itself.
-- **Decide:** the reviewer edits the draft, then signs it or sends the design back. The Sign button stays off while a high finding is open ([Architects 4.1](architects.md#41-levels)).
-- **Stopped:** if an agent fails twice, the page says what's missing, and the Sign button stays off ([Architects 2.3](architects.md#23-failures)).
+- **Decide:** the reviewer edits the draft, then signs it or sends the design back. The Sign button stays off while a high finding is open ([AI reviewers 4.1](ai-reviewers.md#41-levels)).
+- **Stopped:** if an agent fails twice, the page says what's missing, and the Sign button stays off ([AI reviewers 2.3](ai-reviewers.md#23-failures)).
 
 ## 4. Design
 
 The web app copies the design of travel-claims, from docs/design-system.md in [its repo](https://github.com/euginevd/travel-claims). Only the logo and the colours change.
 
-The logo is the Doorway ([4.2](#42-logo)). The assistant has its own mark, a spiral stair seen from above: five steps for the AI architects around a white dot for the person. It replaces the five dots drawn in the mock-up. The steps light up once when the mark appears, a slow glow passes up them while the assistant is thinking, and the whole stair breathes while a page is loading. Nothing in it spins. It stays still for anyone who has asked for less motion.
+The logo is the Doorway ([4.2](#42-logo)). The assistant has its own mark, a spiral stair seen from above: five steps for the AI reviewers around a white dot for the person. It replaces the five dots drawn in the mock-up. The steps light up once when the mark appears, a slow glow passes up them while the assistant is thinking, and the whole stair breathes while a page is loading. Nothing in it spins. It stays still for anyone who has asked for less motion.
 
 ### 4.1 Mock-up
 

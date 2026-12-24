@@ -21,7 +21,7 @@ What's called built is in the repo now. The rest is *proposed*, apart from what'
 
 The test designs are in [evals/](../evals/README.md), with a page for a person to check them on. Portfolio Team's agents get [made-up lists of systems](../evals/README.md#7-score-the-planners) there instead, built the same way. They have no scores yet.
 
-- **With problems:** each one lists the problems planted in it, which agent should find them and their level ([Architects 4.1](architects.md#41-levels)).
+- **With problems:** each one lists the problems planted in it, which agent should find them and their level ([AI reviewers 4.1](ai-reviewers.md#41-levels)).
 - **Clean:** some have no problems, to catch false alarms.
 - **Held back:** some are never used while an agent is being written, so it can't be tuned to pass.
 - **Assistant:** a set of questions with known answers, to check it's right and names a real source.

@@ -32,7 +32,7 @@ Assurance Team tests what was built, and arch-desk keeps track of what was decid
 | Item | What it does | Why it matters |
 | --- | --- | --- |
 | AI assurance | Tests an AI system before go-live, once its design is approved | The design was sound, and now there's proof the build is too |
-| Threat modelling | Builds a full threat model from what the security architect finds | Weak spots are found before anything is built |
+| Threat modelling | Builds a full threat model from what the Security reviewer finds | Weak spots are found before anything is built |
 | Compliance mapping | Maps findings to the Australian Prudential Regulation Authority's (APRA) standards, the Information Security Manual (ISM) and ASD Essentials, from the Australian Signals Directorate (ASD) | One review answers several sets of rules |
 | Traceability | Links each requirement to the design, the control and the proof, in a requirements traceability matrix | An auditor can follow one line from start to finish |
 | Impact assessment | Shows which designs and decisions a change would touch | Fewer surprises after a change goes in |

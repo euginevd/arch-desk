@@ -9,7 +9,7 @@ import {
 } from "@arch-desk/engine";
 import { type Design, type Part, PARTS } from "@arch-desk/schemas";
 
-// The five agents, and what each may read (docs/architects.md 1 and 1.1).
+// The five agents, and what each may read (docs/ai-reviewers.md 1 and 1.1).
 
 export const CHIEF = "chief-architect";
 

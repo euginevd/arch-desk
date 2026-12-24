@@ -1,6 +1,6 @@
 {
   "title": "Case summaries for payment alerts",
-  "about": "The example in docs/architects.md 6. Version 1 sends customer data overseas, and version 2 fixes it.",
+  "about": "The example in docs/ai-reviewers.md 6. Version 1 sends customer data overseas, and version 2 fixes it.",
   "ai": true,
   "heldBack": false,
   "clean": false,

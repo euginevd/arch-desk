@@ -14,6 +14,6 @@ A design is Markdown in sections, and everything else is made from it.
 
 - Two copies of the same fact drift apart. With one source, the page, the search, the assistant and the download can't disagree.
 - A diagram kept as a picture can't be searched, checked or compared, and only the person with the original file can change it.
-- The AI architects read the same text that people do.
+- The AI reviewers read the same text that people do.
 
 A design written without the template's tables shows fewer key facts. The drawing covers flowcharts only, and any other kind of Mermaid diagram shows as its code.

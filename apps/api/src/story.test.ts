@@ -1,4 +1,4 @@
-// The made-up example in docs/architects.md 6, through the API as the web app uses it: a first
+// The made-up example in docs/ai-reviewers.md 6, through the API as the web app uses it: a first
 // version with a problem, sent back, fixed in the second, and signed.
 import { architect } from "@arch-desk/architecture";
 import { type Answers, found, joinByRule, planFor } from "@arch-desk/architecture/testing";

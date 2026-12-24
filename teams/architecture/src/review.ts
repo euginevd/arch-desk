@@ -52,7 +52,7 @@ import {
   textFor,
 } from "./team.ts";
 
-// One review of one design, from the plan to the draft (docs/architects.md 2). Intake has already
+// One review of one design, from the plan to the draft (docs/ai-reviewers.md 2). Intake has already
 // passed. The four steps in the middle run side by side, and each result is saved as it lands.
 
 export interface ReviewInput {

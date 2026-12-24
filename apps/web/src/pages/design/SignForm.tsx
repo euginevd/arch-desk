@@ -261,7 +261,7 @@ function Form({
   says: DesignDraft;
   review: NonNullable<ReviewedDesign["review"]>;
 }) {
-  // A medium finding can only be signed with a condition (docs/architects.md 4.1).
+  // A medium finding can only be signed with a condition (docs/ai-reviewers.md 4.1).
   const medium = review.findings.some((each) => each.level === "medium" && each.status === "open");
   const [words, setWords] = useState(() => wordsOf(says));
   /** The revision these words started from. */
