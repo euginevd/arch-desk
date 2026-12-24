@@ -27,12 +27,13 @@ import { FindingCards } from "./FindingCards";
 import { FindingDrawer } from "./FindingDrawer";
 import "./go-live.css";
 import { HistoryTab } from "./HistoryTab";
+import { SuppliersTab } from "./SuppliersTab";
 import { SystemTab } from "./SystemTab";
 import { TestsTab } from "./TestsTab";
 import { useGoLive } from "./use-go-live";
 import { hostOf, mayDo, stepOf, STEPS, toneOf } from "./words";
 
-type Tab = "findings" | "tests" | "controls" | "agents" | "system" | "history";
+type Tab = "findings" | "tests" | "controls" | "suppliers" | "agents" | "system" | "history";
 
 /** What's worth seeing first at each stage, until the person picks a tab. */
 function firstTab({ stage, review }: GoLivePageBody): Tab {
@@ -112,6 +113,10 @@ export function GoLiveReview({ api, me, design, review, base }: GoLiveReviewProp
       ? ([
           { id: "tests", label: "Tests" },
           { id: "controls", label: label("Controls", working.controls.length) },
+          {
+            id: "suppliers",
+            label: label("Suppliers", working.suppliers?.suppliers.length ?? 0),
+          },
           { id: "agents", label: "Agents' work" },
         ] as const)
       : []),
@@ -181,6 +186,7 @@ export function GoLiveReview({ api, me, design, review, base }: GoLiveReviewProp
               {tab === "controls" && working && (
                 <ControlsTab controls={working.controls} findings={findings} onOpen={open} />
               )}
+              {tab === "suppliers" && working && <SuppliersTab check={working.suppliers} />}
               {tab === "agents" && body && working && (
                 <AgentsTab api={api.testing} review={body.review} events={working.events} />
               )}

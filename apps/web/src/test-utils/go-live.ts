@@ -52,7 +52,15 @@ const aThreat = (id: string, from: string, title: string): Threat => ({
 export const someWorking = (over: Partial<Working> = {}): Working => ({
   proposed: null,
   threatSummary: "Two of the three threats can be tested.",
-  ...{ scope: null, systemMap: null, controls: [], events: [], mapEdits: [], draft: null },
+  ...{
+    scope: null,
+    systemMap: null,
+    controls: [],
+    suppliers: null,
+    events: [],
+    mapEdits: [],
+    draft: null,
+  },
   threats: [
     aThreat("t1", "F-01", "Someone else's claims"),
     aThreat("t2", "F-02", "A made-up earlier message"),

@@ -46,19 +46,19 @@ describe("Agents", () => {
     expect(within(design).queryByRole("link", { name: /planner/ })).toBeNull();
   });
 
-  it("keeps a place for an agent that's planned, with nothing to open", async () => {
+  it("draws the risk analyst with the rest of Assurance Team", async () => {
     const [architecture] = theTeams();
     const analysts: AgentTeam = {
       ...{ id: "assurance", name: "Assurance Team", does: "Tests it", state: "on" },
       agents: [
         anAgent("lead-analyst", "Lead analyst", null),
-        anAgent("compliance-analyst", "Compliance analyst", null),
+        anAgent("risk-analyst", "Risk analyst", null),
       ],
     };
     open("agents", architecture ? [architecture, analysts] : []);
     const built = await screen.findByRole("region", { name: "How a built system is tested" });
-    expect(built).toHaveTextContent("Risk analystChecks the third-party suppliers.Planned");
     expect(within(built).getAllByRole("link")).toHaveLength(2);
+    expect(within(built).getByRole("link", { name: /^Risk analyst/ })).toBeVisible();
   });
 
   it("opens one agent: what fell, every measure, its limits, and why each version was released", async () => {

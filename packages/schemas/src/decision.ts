@@ -182,6 +182,9 @@ export const GoLiveDecisionSchema = z
         z.strictObject({ kind: z.literal("failing-test"), test: Line, text: Paragraph }),
         // A threat of the design no test here can show, or a test that couldn't run.
         z.strictObject({ kind: z.literal("not-tested"), what: Line, text: Paragraph }),
+        // A supplier with something missing, or none of them checked.
+        z.strictObject({ kind: z.literal("supplier"), what: Line, text: Paragraph }),
+        // Only on records from before every step had its agent.
         z.strictObject({ kind: z.literal("no-agent-yet"), step: Line, text: Paragraph }),
         z.strictObject({ kind: z.literal("gap"), text: Paragraph }),
       ]),

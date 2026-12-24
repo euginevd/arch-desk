@@ -171,6 +171,22 @@ describe("the architect's side of a review", () => {
     expect(screen.queryByRole("button", { name: /Sign as/ })).toBeNull();
   });
 
+  it("lists each supplier with what's missing, and says when nobody is named to own it", async () => {
+    const suppliers = [
+      {
+        ...{ name: "Harbour Print", reliesOn: "It prints the letters.", owner: null },
+        gaps: [{ rule: "STD-942", missing: "There's no tested way to leave." }],
+      },
+      { name: "Reefline Cloud", reliesOn: "It runs the app.", owner: "Head of cloud", gaps: [] },
+    ];
+    const working = someWorking({ suppliers: { rules: 3, suppliers } });
+    await open(aGoLivePage(aStage("draft"), { review: aGoLiveReview({ working }) }));
+    await userEvent.click(screen.getByRole("tab", { name: "Suppliers 2" }));
+    const list = screen.getByRole("list", { name: "Suppliers" });
+    expect(list).toHaveTextContent(/Harbour Print.*STD-942.*tested way to leave.*Needs an owner/);
+    expect(list).toHaveTextContent(/Reefline Cloud.*Owner: Head of cloud.*Nothing missing/);
+  });
+
   it("names the controls each finding affects", async () => {
     const control = {
       ...{ id: "ISM-2094", framework: "ism", title: "Outputs are checked", why: "It leaked." },

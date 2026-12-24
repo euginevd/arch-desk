@@ -9,7 +9,7 @@ This page says what's built today, what's still planned and the order of work.
 | Part | Built today | Planned |
 | --- | --- | --- |
 | What it reviews | Any design, up to a person's signature. An AI system, before go-live. Every system at once, as one plan | |
-| Agents | Architecture Team's five, four of Assurance Team's and Portfolio Team's five, each in its own versioned folder | The risk analyst |
+| Agents | Architecture Team's five, Assurance Team's five and Portfolio Team's five, each in its own versioned folder | |
 | Rules | The organisation's own, read from its GitHub repo or uploaded as files, and published in the web app | Rules from Confluence or SharePoint |
 | Decision | A drafted decision record for each design. Go, go with conditions or no-go for an AI system. A plan for the whole organisation. Signed records are locked | |
 | Sign-in | Passkeys, five roles checked by the server, and a demo with one-click sign-in. Single sign-on with Microsoft Entra ID, as code | A try on a real tenant |

@@ -14,6 +14,13 @@ import { type PhaseOptions, type PhaseOutcome, type ProposedDecision, runPhase }
 import type { Finding } from "./findings.ts";
 import { isOpen, levelIn, NOT_TESTED_CONDITION, resultFrom } from "./standing.ts";
 import { DECISION_LABEL } from "./steps.ts";
+import {
+  askForSuppliers,
+  gapsOf,
+  type RulesGiven,
+  type SupplierCheck,
+  withGaps,
+} from "./suppliers.ts";
 import type { SystemMap } from "./system-map.ts";
 import { ENGINE } from "./engine.ts";
 import { repoTools } from "./plan.ts";
@@ -33,6 +40,8 @@ export interface GoLiveFacts {
   findings: readonly GoLiveFact[];
   proposals: readonly ControlProposal[];
   untested: PlanScope["untested"];
+  /** Null until the risk analyst has checked them, or when nobody could. */
+  suppliers: SupplierCheck | null;
 }
 
 export type GoLiveFact = ControlFinding &
@@ -55,14 +64,21 @@ export interface GoLiveDraft {
   facts: string;
 }
 
-/** Steps of the review whose agent isn't built yet. The draft says so (docs/analysts.md 5). */
-const NO_AGENT_YET = [
-  {
-    kind: "no-agent-yet" as const,
-    step: "Supplier risks",
-    text: "There's no agent for this step yet. Nobody has checked the suppliers this system relies on.",
-  },
-];
+/** What the record says about the suppliers that somebody still has to settle. */
+const supplierPoints = ({ suppliers }: GoLiveFacts): GoLiveDecision["openPoints"] =>
+  suppliers
+    ? withGaps(suppliers).map((each) => ({
+        kind: "supplier" as const,
+        what: each.name,
+        text: `${gapsOf(each)}${each.owner ? "" : " Nobody is named to look after it."}`,
+      }))
+    : [
+        {
+          kind: "supplier" as const,
+          what: "Suppliers",
+          text: "Nobody has checked the suppliers this system relies on. That needs the design's words and published rules.",
+        },
+      ];
 
 /** A fingerprint of what a draft rests on. */
 export const factsMark = (facts: GoLiveFacts, mappings: readonly ControlMapping[]): string =>
@@ -74,6 +90,14 @@ export const factsMark = (facts: GoLiveFacts, mappings: readonly ControlMapping[
         facts.proposed.tests.map((t) => [t.test, t.outcome]),
         mappings.map((m) => [m.control, m.findings, m.proposals]),
         facts.untested.map((each) => each.threat),
+        // Field by field: the database can hand them back in another order.
+        facts.suppliers && [
+          facts.suppliers.rules,
+          facts.suppliers.suppliers.map((s) => [
+            ...[s.name, s.reliesOn, s.owner],
+            s.gaps.map((gap) => [gap.rule, gap.missing]),
+          ]),
+        ],
       ]),
     )
     .digest("hex");
@@ -92,6 +116,7 @@ export const resultOf = (facts: GoLiveFacts) =>
     findings: facts.findings,
     blocked: blockedIn(facts),
     untested: facts.untested,
+    suppliersOpen: !facts.suppliers || withGaps(facts.suppliers).length > 0,
   });
 
 const dayAfter = (from: string, days: number) =>
@@ -119,25 +144,41 @@ function neededConditions(facts: GoLiveFacts, at: string): Condition[] {
         owner: each.owner ?? owner,
         dueOn: each.expiresOn ?? month,
       })),
+    ...(facts.suppliers
+      ? []
+      : [{ text: "Check the suppliers this system relies on.", owner, dueOn: month }]),
+    ...withGaps(facts.suppliers).map((each) => ({
+      text: `Settle what's missing for ${each.name}: ${gapsOf(each)}`,
+      owner: each.owner ?? owner,
+      dueOn: month,
+    })),
   ];
 }
 
 export interface DraftInput extends PhaseOptions {
   design: ApprovedDesign;
-  facts: GoLiveFacts;
+  /** Without the suppliers, which are checked here each time. */
+  facts: Omit<GoLiveFacts, "suppliers">;
+  rules: RulesGiven | null;
   map: SystemMap | null;
   scope: PlanScope;
   /** The matches as they stand, when nothing they rest on has changed. Null to match again. */
   mappings: ControlMapping[] | null;
 }
 
-/** Matches the controls if that's needed, then drafts the decision. */
-export const draftGoLive = (
-  input: DraftInput,
-): Promise<PhaseOutcome<{ mappings: ControlMapping[]; draft: GoLiveDraft }>> =>
+export interface Drafted {
+  mappings: ControlMapping[];
+  suppliers: SupplierCheck | null;
+  draft: GoLiveDraft;
+}
+
+/** Matches the controls if that's needed and checks the suppliers, then drafts the decision. */
+export const draftGoLive = (input: DraftInput): Promise<PhaseOutcome<Drafted>> =>
   runPhase(input, async (phase) => {
-    const { facts, design } = input;
-    const mappings = input.mappings ?? (await askForMatches(phase, facts));
+    const { design } = input;
+    const mappings = input.mappings ?? (await askForMatches(phase, input.facts));
+    const suppliers = await askForSuppliers(phase, input);
+    const facts: GoLiveFacts = { ...input.facts, suppliers };
     const result = resultOf(facts);
     const findings = facts.findings.filter((each) => each.status !== "false_positive");
     const open = findings.filter(isOpen).map((each) => each.id);
@@ -157,6 +198,10 @@ export const draftGoLive = (
           controls: controlsOf(facts, mappings).map(({ id, title, status }) => ({
             ...{ id, title, status },
           })),
+          suppliers:
+            suppliers?.suppliers.map(({ name, reliesOn, owner, gaps }) => ({
+              ...{ name, reliesOn, owner, missing: gaps },
+            })) ?? "Nobody could check them.",
         },
       },
       output: draftSchema({ open, findings: findings.map((each) => each.id) }),
@@ -184,7 +229,7 @@ export const draftGoLive = (
       result: answer.summary,
       ...(answer.design.wrong ? { evidence: `The design: ${answer.design.why}` } : {}),
     });
-    return { mappings, draft };
+    return { mappings, suppliers, draft };
   });
 
 const controlsOf = (facts: GoLiveFacts, mappings: readonly ControlMapping[]) =>
@@ -284,7 +329,7 @@ export function goLiveRecord(given: {
         what: each.title,
         text: each.why,
       })),
-      ...NO_AGENT_YET,
+      ...supplierPoints(facts),
     ],
     result: signed ? signed.result : resultOf(facts),
     conditions: signed ? signed.conditions : draft.conditions,
@@ -297,7 +342,11 @@ export function goLiveRecord(given: {
         result: each.status,
         findingIds: each.findings,
       })),
-      suppliers: [],
+      suppliers: (facts.suppliers?.suppliers ?? []).map((each) => ({
+        name: each.name,
+        risk: `${each.reliesOn} ${gapsOf(each) || "Nothing the rules ask for is missing."}`,
+        owner: each.owner,
+      })),
     },
     versions: {
       system: facts.systemVersion,

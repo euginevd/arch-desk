@@ -29,6 +29,7 @@ import type { JobContext, JobHandler, Loop } from "./loop.ts";
 import { createLoop } from "./loop.ts";
 import { type Prepared, type Prepare, Refused } from "./prepare.ts";
 import { approvedDesign } from "./go-live-design.ts";
+import { rules } from "./rules.ts";
 import {
   GO_LIVE_REVIEW,
   type Review,
@@ -282,9 +283,11 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
             await cut(job, review, outcome);
             return;
           }
+          const inUse = await rules(job.db).inUse(review.orgId);
           const outcome = await draftGoLive({
             ...{ ...phase, design, map, facts: evidence.facts },
             scope: review.scope ?? { differences: [], focus: null, untested: [] },
+            rules: inUse && { number: inUse.version.version, rules: inUse.rules },
             mappings: null,
           });
           const reason = whyNot("The draft wasn't finished", outcome);

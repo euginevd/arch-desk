@@ -276,6 +276,7 @@ Each system has one review page. The evidence is in tabs, and the decision sits 
 | Requester | Connects what it built, makes each fix and says so, and follows the rest. Opens it from the design's page, or from Home when it's waiting on them |
 | Reviewer | Approves the test endpoint, accepts the test plan, confirms the findings, approves the fixes and signs |
 
+- **Suppliers** has a tab of its own, for a reviewer. It lists each one the signed design names, what's missing, the rule that asks for it and who looks after it.
 - **The project team** sees its findings and fixes, not the architect's working.
 - **Older reviews**, from before a review started with a signed design, still open. They can only be read.
 

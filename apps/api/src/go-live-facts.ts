@@ -109,6 +109,7 @@ export async function evidenceOf(data: Reviews, review: Review): Promise<Evidenc
           why: `A reviewer left it out of the tests: ${each.reason ?? "no reason was given"}`,
         })),
     ],
+    suppliers: review.controls?.suppliers ?? null,
   };
   const mappings = review.controls?.mappings ?? [];
   return {

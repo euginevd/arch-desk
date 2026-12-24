@@ -67,7 +67,7 @@ export function SignForm({ working, draft, name, onSign }: SignFormProps) {
               ? "A high finding is still open, so it can only be a no-go."
               : untested.length
                 ? "Something wasn't tested, so it can't be a plain go."
-                : "Something isn't fixed, so it can't be a plain go."}
+                : "Something isn't fixed or settled, so it can't be a plain go."}
           </p>
         )}
       </fieldset>

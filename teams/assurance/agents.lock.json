@@ -10,5 +10,8 @@
   },
   "compliance-analyst": {
     "1.0.0": "4aafaecba051e78df10fc9a53f0049b0d8393b2d53c25fe83161335c965fd8da"
+  },
+  "risk-analyst": {
+    "1.0.0": "38ef5e09861334b428c93d31a7e495573d0065096b298aea6c1efa718e79856c"
   }
 }

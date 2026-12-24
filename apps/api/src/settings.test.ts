@@ -179,11 +179,11 @@ describe("teams and agents", () => {
     ]);
     // Being on says nothing about being ready, so each says what's built and evaluated.
     expect(teams[1]).toMatchObject({
-      built: { got: 4, of: 5 },
-      evaluated: { got: 0, of: 4 },
+      built: { got: 5, of: 5 },
+      evaluated: { got: 0, of: 5 },
       active: 0,
     });
-    expect(teams[1]?.agents[4]).toMatchObject({ name: "Risk analyst", planned: true });
+    expect(teams[1]?.agents[4]).toMatchObject({ name: "Risk analyst", planned: false });
     expect((await call("PUT", "/settings/teams/assurance-team", { on: false })).status).toBe(200);
     expect((await call("GET", "/me", undefined, "p-alex")).body).toMatchObject({
       features: ["architecture-team"],

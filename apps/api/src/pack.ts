@@ -319,6 +319,24 @@ export function buildPack(input: PackInput): string {
   )}
 </section>`;
 
+  const suppliers = `
+<section id="suppliers">
+  <h2>Suppliers</h2>
+  <p>${record.checks.suppliers.length ? "The suppliers the signed design names, checked against the published rules." : "The signed design names no suppliers, or nobody could check them. Anything unchecked is under Still open."}</p>
+  ${
+    record.checks.suppliers.length
+      ? table(
+          ["Supplier", "What it's for, and what's missing", "Owner"],
+          record.checks.suppliers.map((s) => [
+            esc(s.name),
+            esc(s.risk),
+            esc(s.owner ?? "Nobody named"),
+          ]),
+        )
+      : ""
+  }
+</section>`;
+
   const signature = `
 <section id="signature" class="signature">
   <h2>Signature</h2>
@@ -352,6 +370,7 @@ ${tests}
 ${fixes}
 ${retests}
 ${controlMap}
+${suppliers}
 ${signature}
 </main>
 </body>

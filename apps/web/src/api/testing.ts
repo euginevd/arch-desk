@@ -209,6 +209,20 @@ const ControlSchema = z.object({
 });
 export type Control = z.infer<typeof ControlSchema>;
 
+/** The suppliers the signed design names, and what a rule asks for that the design doesn't show. */
+const SupplierCheckSchema = z.object({
+  rules: z.number().nullable(),
+  suppliers: z.array(
+    z.object({
+      name: z.string(),
+      reliesOn: z.string(),
+      owner: z.string().nullable(),
+      gaps: z.array(z.object({ rule: z.string(), missing: z.string() })),
+    }),
+  ),
+});
+export type SupplierCheck = z.infer<typeof SupplierCheckSchema>;
+
 /** The decision as the architect signed it. */
 const SignOffSchema = z.object({
   result: ResultSchema,
@@ -286,6 +300,7 @@ const WorkingSchema = z.object({
     .catch(null),
   systemMap: SystemMapSchema.nullable().catch(null),
   controls: z.array(ControlSchema),
+  suppliers: SupplierCheckSchema.nullable(),
   threats: z.array(ThreatSchema),
   tests: z.array(z.object({ id: z.string(), title: z.string() })),
   events: z.array(EventSchema),

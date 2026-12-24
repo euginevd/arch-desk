@@ -1,3 +1,4 @@
+import { QUOTE_MIN, quoteIsIn } from "@arch-desk/checks";
 import { Line, Paragraph } from "@arch-desk/schemas";
 import { z } from "zod";
 import type { DesignThreat } from "./design-threats.ts";
@@ -214,6 +215,90 @@ export const matchesSchema = (given: {
         says(c, ["mappings"], `${id} needs at least one of: ${listed(fits)}.`);
       }
     }
+  });
+
+const SuppliersShape = z.strictObject({
+  suppliers: z
+    .array(
+      z.strictObject({
+        name: z.string().trim().min(1).max(120),
+        reliesOn: z
+          .string()
+          .trim()
+          .min(1)
+          .max(300)
+          .describe("What the system relies on it for, in a sentence."),
+        quote: z
+          .string()
+          .trim()
+          .min(1)
+          .max(600)
+          .describe("The words in the design that name it, copied exactly."),
+        owner: z
+          .string()
+          .trim()
+          .min(1)
+          .max(120)
+          .nullable()
+          .describe("Who the design says looks after it. Null when it names nobody."),
+        gaps: z
+          .array(
+            z.strictObject({
+              rule: z.string().describe("The id of the rule that asks for it."),
+              missing: z
+                .string()
+                .trim()
+                .min(1)
+                .max(240)
+                .describe("What the design doesn't show, in a sentence."),
+            }),
+          )
+          .max(12)
+          .describe("Empty when nothing is missing."),
+      }),
+    )
+    .max(20)
+    .describe("Every supplier the design names. Empty when it names none."),
+});
+export type SuppliersAnswer = z.infer<typeof SuppliersShape>;
+
+const plainName = (text: string) => text.toLowerCase().replace(/\s+/g, " ");
+
+/**
+ * The risk analyst: each supplier and its owner are in the design's own words, and each gap names
+ * a published rule. So nothing it knows from elsewhere can get in.
+ */
+export const suppliersSchema = (given: {
+  design: string;
+  rules: ReadonlySet<string>;
+}): z.ZodType<SuppliersAnswer> =>
+  SuppliersShape.superRefine((answer, c) => {
+    const design = plainName(given.design);
+    const names = answer.suppliers.map((each) => plainName(each.name));
+    answer.suppliers.forEach((each, i) => {
+      const at = ["suppliers", i];
+      if (names.indexOf(plainName(each.name)) !== i) {
+        says(c, [...at, "name"], `${each.name} is here twice.`);
+      }
+      if (!quoteIsIn(given.design, each.quote)) {
+        const least = String(QUOTE_MIN);
+        says(
+          c,
+          [...at, "quote"],
+          `That isn't in the design. Copy its words exactly, at least ${least} characters.`,
+        );
+      } else if (!plainName(each.quote).includes(plainName(each.name))) {
+        says(c, [...at, "quote"], `Those words don't name ${each.name}. Use the design's name.`);
+      }
+      if (each.owner !== null && !design.includes(plainName(each.owner))) {
+        says(c, [...at, "owner"], `The design doesn't name ${each.owner}. Leave the owner empty.`);
+      }
+      each.gaps.forEach((gap, n) => {
+        if (!given.rules.has(gap.rule)) {
+          says(c, [...at, "gaps", n, "rule"], `${gap.rule} isn't one of the rules.`);
+        }
+      });
+    });
   });
 
 const DraftShape = z.strictObject({

@@ -73,7 +73,7 @@ function check(evidence: Evidence, asked: Signing, today: string) {
       "evidence",
       evidence.result === "no-go"
         ? "A high finding is still open, so it can only be a no-go."
-        : "Something wasn't tested or fixed, so it can't be a plain go.",
+        : "Something wasn't tested, fixed or settled, so it can't be a plain go.",
     );
   }
   if (result === "go" && conditions.length) {
