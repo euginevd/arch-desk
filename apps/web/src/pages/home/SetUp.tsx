@@ -57,7 +57,7 @@ export function SetUp({ api, me, facts, onChanged }: SetUpProps) {
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!data) return <Loading>Loading the setup steps…</Loading>;
 
-  const { connection, versions, inUse, installUrl } = data;
+  const { connection, versions, inUse, installUrl, suggested } = data;
   const newest = versions[0];
   const refresh = () => Promise.all([reload(), onChanged()]);
   const { engine, model } = facts;
@@ -71,6 +71,11 @@ export function SetUp({ api, me, facts, onChanged }: SetUpProps) {
 
   return (
     <Panel title="Set up arch-desk" className="set-up">
+      {!inUse && (
+        <p className="muted">
+          The Requester and Architect portals open once your standards are published.
+        </p>
+      )}
       <ol>
         <Step
           n={1}
@@ -85,11 +90,14 @@ export function SetUp({ api, me, facts, onChanged }: SetUpProps) {
           {!connection && (
             <ConnectForm
               now={null}
+              suggested={suggested}
               installUrl={installUrl}
               onConnect={async (repo, branch) => {
-                const { problem } = await connectAndLoad(api.rules, repo, branch);
+                const { loaded, problem } = await connectAndLoad(api.rules, repo, branch);
                 setTrouble(problem);
                 await refresh();
+                // Checking them is the next step, so it opens by itself.
+                setChecking(loaded !== null);
               }}
               onCancel={null}
             />
@@ -147,27 +155,6 @@ export function SetUp({ api, me, facts, onChanged }: SetUpProps) {
         </Step>
         <Step
           n={3}
-          is={engine.running && engine.hasModel ? "done" : "later"}
-          title="Check what answers reviews"
-          says={
-            <>
-              {answers} <a href={href("settings", "model")}>AI model</a>
-            </>
-          }
-        />
-        <Step
-          n={4}
-          is="later"
-          title="Add your people"
-          says={
-            <>
-              {facts.people === 1 ? "1 person has" : `${String(facts.people)} people have`} access.
-              This one can wait. <a href={href("settings", "people")}>People and roles</a>
-            </>
-          }
-        />
-        <Step
-          n={5}
           is={inUse ? "now" : "later"}
           title="Send in the first design"
           says={
@@ -184,7 +171,17 @@ export function SetUp({ api, me, facts, onChanged }: SetUpProps) {
           )}
         </Step>
       </ol>
-      {checking && newest && (
+      <ul className="set-up-also" aria-label="Also here, when you want them">
+        <li>
+          <b>AI model.</b> {answers} <a href={href("settings", "model")}>Open AI model</a>
+        </li>
+        <li>
+          <b>People.</b>{" "}
+          {facts.people === 1 ? "1 person has" : `${String(facts.people)} people have`} access.{" "}
+          <a href={href("settings", "people")}>Open People and roles</a>
+        </li>
+      </ul>
+      {checking && newest?.status === "draft" && (
         <ChangesDrawer
           api={api.rules}
           version={newest.number}

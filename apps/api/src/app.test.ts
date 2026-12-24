@@ -92,6 +92,9 @@ describe("demo sign-in", () => {
         "own.sign-in",
       ],
       demo: true,
+      resets: false,
+      // Nothing is published here yet.
+      setUp: false,
       workLogin: false,
       version: VERSION,
     });

@@ -126,6 +126,14 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     deleteCookie(c, WORK.cookie, { path: WORK.prefix, secure: config.COOKIE_SECURE });
   };
 
+  /** The person, and whether arch-desk is ready for them. Reviews need published rules. */
+  const about = async (worker: Worker) => ({
+    ...me(worker, config),
+    setUp:
+      !worker.features.includes("architecture-team") ||
+      (await deps.rules.rules.published(worker.orgId)),
+  });
+
   // The demo's sign-in: pick a role. The server won't start with it on in a real install (demo.ts).
   if (config.LOCAL_SIGN_IN) {
     // Only the people the server starts with, in their own organisation. Nobody else's account opens
@@ -149,7 +157,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
       const worker = personId ? await starter(personId) : null;
       if (!worker) return c.json({ error: "That account doesn't exist." }, 404);
       await signIn(c, worker);
-      return c.json(me(worker, config));
+      return c.json(await about(worker));
     });
   }
   publicPasskeyRoutes({ routes, config, db: deps.db, signIn });
@@ -171,7 +179,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     c.set("signedInAt", session.signedInAt);
     return next();
   });
-  routes.get("/me", (c) => c.json(me(c.get("worker"), config)));
+  routes.get("/me", async (c) => c.json(await about(c.get("worker"))));
 
   // With Architecture off, what's there can still be read, and nothing new starts.
   const off = ({ features }: Worker, action: Action) =>
@@ -230,7 +238,8 @@ export function workRoutes(config: Config, deps: WorkDeps) {
       : c.json({ error: "That alert has closed, or someone has handled it." }, 404);
   });
 
-  draftRoutes(on, deps, designRoutes(on, deps));
+  const sending = designRoutes(on, deps);
+  draftRoutes(on, deps, sending);
   templateRoutes(on, deps.db);
   conversationRoutes(on, deps);
   commentRoutes(on, deps);
@@ -261,7 +270,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   gateRoutes(on, deps.db);
   goLiveRoutes(on, deps.goLive);
   portfolioRoutes(on, deps);
-  rulesRoutes(on, deps.rules);
+  rulesRoutes(on, deps.rules, sending.startWaiting);
   standardsRoutes(on, deps.db, deps.rules);
   agentsRoutes(on, { db: deps.db, goLiveModel: deps.goLive.model });
   modelsRoutes(on, { ...deps, practice, writing });

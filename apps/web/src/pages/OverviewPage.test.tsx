@@ -188,17 +188,25 @@ describe("Overview", () => {
     };
     const setUp = vi
       .fn()
-      .mockResolvedValueOnce({ connection: null, versions: [], inUse: null, installUrl: null })
+      .mockResolvedValueOnce({
+        connection: null,
+        versions: [],
+        inUse: null,
+        installUrl: null,
+        suggested: "acme/rules",
+      })
       .mockResolvedValue({ connection, versions: [version], inUse: null, installUrl: null });
     const connect = vi.fn(() => Promise.resolve(connection));
     const sync = vi.fn(() => Promise.resolve({ isNew: true, version }));
+    const changes = () =>
+      Promise.resolve({ from: null, to: 1, added: [], changed: [], removed: [] });
     const administrator = {
       ...well,
       ...{ rules: null, inUse: null, week: { ...well.week, sentIn: 0 } },
     };
     openApp(JORDAN, {
       home: { get: () => Promise.resolve(aHome({ administrator })) },
-      rules: { setUp, connect, sync },
+      rules: { setUp, connect, sync, changes },
     });
     const user = userEvent.setup();
     const step = async () =>
@@ -207,9 +215,15 @@ describe("Overview", () => {
       );
     expect(await step()).toEqual(["Connect your standards"]);
     expect(screen.queryByText("Platform health")).toBeNull();
-    await user.type(screen.getByLabelText("GitHub repo"), "acme/rules");
+    // A demo fills in its own repo, and nobody is asked for a branch.
+    expect(screen.getByLabelText("GitHub repo")).toHaveValue("acme/rules");
+    expect(screen.queryByLabelText("Branch")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Connect" }));
-    expect(await screen.findByRole("button", { name: "Check and publish" })).toBeVisible();
+    // What loaded opens by itself, ready to publish.
+    const panel = await screen.findByRole("dialog", { name: "Version 1" });
+    expect(await within(panel).findByRole("button", { name: "Publish version 1" })).toBeVisible();
+    await user.click(within(panel).getByRole("button", { name: "Close" }));
+    expect(screen.getByRole("button", { name: "Check and publish" })).toBeVisible();
     expect(connect).toHaveBeenCalledWith("acme/rules", "main");
     expect(sync).toHaveBeenCalledOnce();
     expect(await step()).toEqual(["Check and publish them"]);

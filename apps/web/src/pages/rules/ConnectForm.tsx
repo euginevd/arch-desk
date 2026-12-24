@@ -1,11 +1,13 @@
-import { Button, ErrorNotice, Field, Input } from "@arch-desk/ui";
-import { useState } from "react";
+import { Button, ErrorNotice, Field, Input, LinkButton } from "@arch-desk/ui";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, type Connection } from "../../api";
 import { useChange } from "../../use-loaded";
 
 interface ConnectFormProps {
   /** The repo connected now, or null the first time. */
   now: Connection | null;
+  /** What to fill in the first time, if there's a repo to suggest. */
+  suggested?: string | null | undefined;
   /** Where to install the GitHub App. Null when this server has none. */
   installUrl: string | null;
   onConnect: (repo: string, branch: string) => Promise<void>;
@@ -20,10 +22,18 @@ const Install = ({ url, children }: { url: string; children: string }) => (
 );
 
 /** Names the repo and its branch. The server checks it can read them before it saves. */
-export function ConnectForm({ now, installUrl, onConnect, onCancel }: ConnectFormProps) {
+export function ConnectForm({ now, suggested, installUrl, onConnect, onCancel }: ConnectFormProps) {
   const { busy, error, run } = useChange();
-  const [repo, setRepo] = useState(now?.repo ?? "");
+  const [repo, setRepo] = useState(now?.repo ?? suggested ?? "");
   const [branch, setBranch] = useState(now?.branch ?? "main");
+  // Nearly every repo uses main, so the first time asks for a branch only when someone wants to.
+  const [naming, setNaming] = useState(now !== null);
+  const branchBox = useRef<HTMLInputElement>(null);
+  const asked = naming && now === null;
+  // The button they pressed has gone, so the box it opened takes its place.
+  useEffect(() => {
+    if (asked) branchBox.current?.focus();
+  }, [asked]);
   /** Set when the app is what's missing. */
   const [install, setInstall] = useState<string | null>(null);
 
@@ -46,7 +56,14 @@ export function ConnectForm({ now, installUrl, onConnect, onCancel }: ConnectFor
         void connect();
       }}
     >
-      <Field label="GitHub repo" hint="Its owner and name, or its address.">
+      <Field
+        label="GitHub repo"
+        hint={
+          suggested && repo === suggested
+            ? "This demo's sample standards. You can use your own repo instead."
+            : "Its owner and name, or its address."
+        }
+      >
         <Input
           mono
           required
@@ -60,19 +77,22 @@ export function ConnectForm({ now, installUrl, onConnect, onCancel }: ConnectFor
           }}
         />
       </Field>
-      <Field label="Branch">
-        <Input
-          mono
-          required
-          autoCapitalize="none"
-          autoComplete="off"
-          spellCheck={false}
-          value={branch}
-          onChange={(event) => {
-            setBranch(event.target.value);
-          }}
-        />
-      </Field>
+      {naming && (
+        <Field label="Branch">
+          <Input
+            mono
+            ref={branchBox}
+            required
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
+            value={branch}
+            onChange={(event) => {
+              setBranch(event.target.value);
+            }}
+          />
+        </Field>
+      )}
       <p className="muted small">
         {installUrl ? (
           <>
@@ -82,6 +102,19 @@ export function ConnectForm({ now, installUrl, onConnect, onCancel }: ConnectFor
           </>
         ) : (
           "This server has no GitHub App, so it can only read a public repo."
+        )}
+        {!naming && (
+          <>
+            {" "}
+            It reads the main branch.{" "}
+            <LinkButton
+              onClick={() => {
+                setNaming(true);
+              }}
+            >
+              Use another branch
+            </LinkButton>
+          </>
         )}
         {now && " Reviews keep using the version that's published now."}
       </p>

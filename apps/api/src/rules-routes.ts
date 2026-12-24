@@ -20,7 +20,12 @@ const numberOf = (value: string | undefined) =>
 
 const STATUS = { "no-version": 404, "try-later": 503 } as const;
 
-export function rulesRoutes(on: On, deps: RulesDeps) {
+export function rulesRoutes(
+  on: On,
+  deps: RulesDeps,
+  /** Starts what was waiting for rules, once there are some. */
+  onPublished: (orgId: string) => Promise<void>,
+) {
   const store = deps.rules;
   const org = (c: WorkContext) => c.get("worker").orgId;
   const actor = (c: WorkContext) => c.get("worker").id;
@@ -53,6 +58,7 @@ export function rulesRoutes(on: On, deps: RulesDeps) {
         versions: await store.versions(org(c)),
         inUse: (await store.inUse(org(c)))?.version.version ?? null,
         installUrl: deps.github?.installUrl ?? null,
+        suggested: deps.suggested ?? null,
       }),
     ),
   );
@@ -138,6 +144,7 @@ export function rulesRoutes(on: On, deps: RulesDeps) {
       const number = numberOf(c.req.param("number"));
       if (!number) return noVersion(c);
       await store.publish(org(c), number, actor(c));
+      await onPublished(org(c));
       return c.json(await store.version(org(c), number));
     }),
   );

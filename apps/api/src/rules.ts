@@ -17,6 +17,7 @@ import { z } from "zod";
 import type { Db } from "./db.ts";
 import { secretJson } from "./vault.ts";
 import {
+  connectionDropped,
   type GitHub,
   NoSuchRef,
   NotInstalled,
@@ -451,6 +452,15 @@ export function rules(db: Db) {
       };
     },
 
+    /** Whether there are published rules, without reading them. Once there are, there always are. */
+    async published(orgId: string): Promise<boolean> {
+      const { rows } = await db.query(
+        "SELECT 1 FROM rules_versions WHERE org_id = $1 AND status = 'published' LIMIT 1",
+        [orgId],
+      );
+      return rows.length > 0;
+    },
+
     /** What this version changes in the rules in use, or null when there's no such version. */
     async changes(orgId: string, to: number): Promise<RulesChanges | null> {
       const [after, inUse] = await Promise.all([version(orgId, to), this.inUse(orgId)]);
@@ -501,6 +511,8 @@ export interface RulesDeps {
   /** null when the server has no GitHub App. Public repos still work. */
   github: GitHub | null;
   publicGitHub: PublicGitHub;
+  /** A repo to fill in for someone connecting the first one. Only a demo has it. */
+  suggested?: string | undefined;
   /** Where people open a repo in a browser. Default: GitHub itself. */
   webUrl?: string;
 }
@@ -522,6 +534,9 @@ async function reading<T>(source: { repo: string; branch: string }, work: () => 
     }
     if (error instanceof TooManyCalls) {
       throw new RulesRefused("try-later", "GitHub isn't taking more calls for now. Try later.");
+    }
+    if (connectionDropped(error)) {
+      throw new RulesRefused("try-later", "The connection to GitHub dropped. Try again.");
     }
     throw error;
   }

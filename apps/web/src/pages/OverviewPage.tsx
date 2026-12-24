@@ -12,7 +12,7 @@ import { TeamAtWork } from "./home/TeamAtWork";
 const CHECKED_MS = 15_000;
 
 /** The Admin portal's first page: the agents, and how arch-desk is running. It shows no designs. */
-export function OverviewPage({ api, me }: PageProps) {
+export function OverviewPage({ api, me, refresh }: PageProps) {
   const { data: home, error, reload } = useLoaded(api.home.get);
   const { data: teams } = useLoaded(api.agents.teams);
   const facts = home?.administrator;
@@ -28,7 +28,15 @@ export function OverviewPage({ api, me }: PageProps) {
         <ErrorNotice>{error}</ErrorNotice>
       ) : facts ? (
         <>
-          {first && <SetUp api={api} me={me} facts={facts} onChanged={reload} />}
+          {first && (
+            <SetUp
+              api={api}
+              me={me}
+              facts={facts}
+              // Publishing opens the other portals too, for someone who works in both.
+              onChanged={() => Promise.all([reload(), refresh()])}
+            />
+          )}
           {!empty && (
             <Running facts={facts} onHandled={(alert) => api.home.handled(alert).then(reload)}>
               <TeamAtWork

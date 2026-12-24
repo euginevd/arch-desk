@@ -1042,6 +1042,21 @@ export function designs(db: Db) {
         return review;
       }),
 
+    /** Complete designs whose latest version has no review yet, the oldest first. */
+    async unstarted(orgId: string): Promise<{ id: string; version: number }[]> {
+      const { rows } = await db.query<{ id: string; version: number }>(
+        `SELECT v.design_id AS id, v.version FROM design_versions v
+          WHERE v.org_id = $1 AND v.missing = '[]' AND v.text_deleted_at IS NULL
+            AND v.version = (SELECT max(l.version) FROM design_versions l
+                              WHERE l.design_id = v.design_id)
+            AND NOT EXISTS (SELECT 1 FROM design_reviews r
+                             WHERE r.design_id = v.design_id AND r.design_version = v.version)
+          ORDER BY v.submitted_at, v.design_id`,
+        [orgId],
+      );
+      return rows;
+    },
+
     /** Queues a stopped review again. It carries on from the step that failed. */
     carryOn: (orgId: string, id: string, byId: string): Promise<void> =>
       db.transaction(async (tx) => {

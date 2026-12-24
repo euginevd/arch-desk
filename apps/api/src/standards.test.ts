@@ -111,6 +111,7 @@ describe("a rules repo connected from nothing", () => {
       versions: [],
       inUse: null,
       installUrl: "https://github.com/apps/arch-desk/installations/new",
+      suggested: null,
     });
     const empty = {
       ...{ repo: null, branch: null, repoLink: null, inUse: null, waiting: null },
@@ -158,6 +159,33 @@ describe("a rules repo connected from nothing", () => {
         { id: "STD-951" },
       ],
     });
+  });
+
+  it("starts the complete designs that were waiting once it's published, and only those", async () => {
+    const store = designs(db);
+    const waiting = (name: string, missing: "data"[] = []) =>
+      store.submit(
+        ORG,
+        { name, teamId: "claims", aiSystem: false },
+        { ...good.design, missing, files: [], byId: "p-tom" },
+      );
+    const whole = await waiting("Whole");
+    await waiting("Part of one", ["data"]);
+    const old = await waiting("Text gone");
+    await db.exec(`ALTER TABLE design_versions DISABLE TRIGGER USER;
+      UPDATE design_versions SET text_deleted_at = now() WHERE design_id = '${old.id}';
+      ALTER TABLE design_versions ENABLE TRIGGER USER;`);
+    await connected();
+    const queued = async () =>
+      (await db.query("SELECT design_id, rules_version, status FROM design_reviews")).rows;
+    const one = [{ design_id: whole.id, rules_version: 1, status: "queued" }];
+    expect(await queued()).toEqual(one);
+
+    // The next version finds nothing left to start.
+    push(sha("b"), { "standards/std-950.md": rule("STD-950", "Every gate is locked.") });
+    await call("p-mei", "POST", "/rules/sync");
+    expect((await call("p-mei", "POST", "/rules/versions/2/publish")).status).toBe(200);
+    expect(await queued()).toEqual(one);
   });
 
   it("keeps a new version waiting until it's published, and reviews keep the old one", async () => {

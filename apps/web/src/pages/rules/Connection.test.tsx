@@ -53,7 +53,11 @@ describe("an administrator", () => {
   it("connects a repo for the first time and syncs it, and can publish what loads", async () => {
     const { user, rules } = open({});
     const repo = await screen.findByRole("textbox", { name: "GitHub repo" });
+    expect(repo).toHaveValue("");
+    expect(screen.queryByRole("textbox", { name: "Branch" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Use another branch" }));
     expect(screen.getByRole("textbox", { name: "Branch" })).toHaveValue("main");
+    expect(screen.getByRole("textbox", { name: "Branch" })).toHaveFocus();
     expect(screen.getByRole("link", { name: "install the GitHub App" })).toHaveAttribute(
       "href",
       INSTALL,
