@@ -124,7 +124,7 @@ function RuleNames({ title, rules }: { title: string; rules: readonly RuleNamed[
 }
 
 /** What all of them found together, once they're done: each rule counts once. */
-function Together({ page }: { page: ReviewedDesign }) {
+export function Together({ page }: { page: ReviewedDesign }) {
   const { agents = [], findings = [] } = page.review ?? {};
   const reviewers = agents.filter((each) => each.rules);
   if (!reviewers.length || agents.some((each) => each.status !== "done")) return null;
@@ -165,7 +165,7 @@ function Together({ page }: { page: ReviewedDesign }) {
         <>
           <p>
             The ones not mentioned aren't problems by themselves, and many won't apply. If one does,
-            the next version can say how it's met, so the reviewer doesn't have to ask.
+            the design should say how it's met.
           </p>
           <RuleNames title={`See the ${String(silent.length)} not mentioned`} rules={silent} />
         </>

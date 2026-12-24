@@ -104,10 +104,20 @@ describe("a reviewer's Home", () => {
     expect(next).not.toHaveTextContent("58");
   });
 
-  it("says a tie is broken by the due date", async () => {
-    const calm = { serious: { high: 0, medium: 0 } };
+  it("says a tie on the same due date is broken by the longest wait", async () => {
+    const calm = { serious: { high: 0, medium: 0 }, dueOn: "2099-01-05" };
     open(ALEX, {
       namedArchitect: work({ toSign: [toSign(calm), toSign({ ...calm, id: "D-2" })] }),
+    });
+    expect(await screen.findByText("First because of the longest wait.")).toBeVisible();
+  });
+
+  it("says a tie is broken by the due date", async () => {
+    const calm = { serious: { high: 0, medium: 0 }, dueOn: "2099-01-05" };
+    open(ALEX, {
+      namedArchitect: work({
+        toSign: [toSign(calm), toSign({ ...calm, id: "D-2", dueOn: "2099-01-06" })],
+      }),
     });
     expect(await screen.findByText("First because of the earliest due date.")).toBeVisible();
   });

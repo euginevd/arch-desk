@@ -2,8 +2,7 @@
 
 .hello {
   display: grid;
-  grid-template-columns: minmax(0, 768px) 288px;
-  justify-content: center;
+  grid-template-columns: minmax(0, 1fr) 400px;
   align-items: start;
   gap: 48px;
   width: 100%;
@@ -215,7 +214,7 @@
 
 @media (width <= 1180px) {
   .hello {
-    grid-template-columns: minmax(0, 768px);
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }
 
@@ -225,6 +224,19 @@
 }
 
 @media (width <= 720px) {
+  /* One line to swipe, so their designs aren't pushed off the screen. */
+  .hello .ideas {
+    flex-wrap: nowrap;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .hello .ideas li {
+    flex: none;
+  }
+
   .hello-designs a {
     grid-template-columns: minmax(0, 1fr) 15px;
     gap: 4px 12px;

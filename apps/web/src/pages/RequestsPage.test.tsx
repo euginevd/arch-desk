@@ -50,7 +50,7 @@ it("shows where each design stands, with what needs the team first", async () =>
     ],
     ["#/requests/D-0003", expect.stringMatching(/Information needed.*Add a diagram/)],
   ]);
-  expect(await cards("With the AI reviewers or your human reviewer")).toEqual([
+  expect(await cards("In review")).toEqual([
     ["#/requests/D-0002", expect.stringMatching(/AI review in progress.*AI review, now/)],
   ]);
   expect(await cards("Finished")).toEqual([

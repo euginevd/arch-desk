@@ -152,7 +152,9 @@ export function Decision({
         {reason && <p className="decision-reason">{reason}</p>}
         {todo && <h3>What you need to do</h3>}
         {theirs && !owes && !back && review?.status !== "stopped" && (
-          <p className="decision-reason">Nothing for you to do. Home says when it's decided.</p>
+          <p className="decision-reason">
+            There's nothing for you to do. The decision shows here and on Home.
+          </p>
         )}
         <Points label="What to add" items={add} />
         <Points label="What's missing" items={review?.gaps ?? []} />

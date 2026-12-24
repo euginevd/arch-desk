@@ -479,7 +479,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   gap: 14px;
-  padding: 16px 0;
+  padding: 12px 0;
 }
 
 .agent:first-child {
@@ -1238,7 +1238,11 @@
   border-top: 1px solid var(--line-2);
 }
 
-.history-versions li {
+.history-versions > h3 {
+  margin-bottom: 14px;
+}
+
+.history-versions > :is(ul, ol):not(.agents) > li {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1247,7 +1251,7 @@
   font-size: var(--text-control);
 }
 
-.history-versions li + li {
+.history-versions > :is(ul, ol):not(.agents) > li + li {
   border-top: 1px solid var(--line-2);
 }
 
@@ -1355,4 +1359,17 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+/* With no findings, what was checked follows straight on, in line with it. */
+.empty:has(+ .agents-together) {
+  margin: 0 0 14px;
+  padding: 0 0 4px;
+  border: 0;
+}
+
+/* On the brief it sits on the page itself, so it's a card like the one above it. */
+.brief .agents-together {
+  border: 1px solid var(--line);
+  background: var(--bg);
 }

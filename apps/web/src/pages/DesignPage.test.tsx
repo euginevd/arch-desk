@@ -762,7 +762,7 @@ describe("the decision", () => {
 
   it("tells a project team only that there's a draft", async () => {
     await openPage(sam, design({ decision: decision({ says: null }) }));
-    expect(screen.getByText("The draft is with a human reviewer.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /decides next\.$/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /draft|^sign|send/i })).not.toBeInTheDocument();
   });
 });

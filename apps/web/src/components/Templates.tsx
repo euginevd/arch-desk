@@ -1,5 +1,5 @@
 import { ErrorNotice, Skeleton } from "@arch-desk/ui";
-import { Check, Copy, Download } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { type Template, type TemplatesApi, templateUrl } from "../api";
 import { useLoaded } from "../use-loaded";
@@ -27,8 +27,8 @@ export function Templates({ api }: { api: TemplatesApi }) {
 }
 
 const TYPES = [
-  { type: "markdown", label: "Markdown" },
   { type: "word", label: "Word" },
+  { type: "markdown", label: "Markdown" },
 ] as const;
 
 function Row({ template, copies }: { template: Template; copies: boolean }) {
@@ -36,8 +36,10 @@ function Row({ template, copies }: { template: Template; copies: boolean }) {
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   return (
     <li>
-      <b>{template.name}</b>
-      <small>{template.about}</small>
+      <div>
+        <b>{template.name}</b>
+        <small>{template.about}</small>
+      </div>
       <span className="templates-files">
         {TYPES.map(({ type, label }) => (
           <a
@@ -46,7 +48,6 @@ function Row({ template, copies }: { template: Template; copies: boolean }) {
             download
             aria-label={`${template.name} as ${label}`}
           >
-            <Download size={14} strokeWidth={1.75} aria-hidden="true" />
             {label}
           </a>
         ))}

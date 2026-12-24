@@ -91,7 +91,8 @@ describe("the reviews", () => {
       team: { id: "cards", name: "Cards", architect: "Priya Natarajan" },
       reviewers: ["domain-architect"],
     });
-    const { user } = open(ALEX, [aDesign(), theirs]);
+    const more = ["D-0010", "D-0011"].map((id) => aDesign({ id }));
+    const { user } = open(ALEX, [aDesign(), theirs, ...more]);
     await links();
     const pick = (label: string, option: string) =>
       user.selectOptions(screen.getByRole("combobox", { name: label }), option);
@@ -102,7 +103,13 @@ describe("the reviews", () => {
     await pick("AI reviewer", "security-architect");
     expect(screen.getByText("No designs match.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Clear the filters" }));
-    expect(await order()).toEqual(["D-0001", "D-0009"]);
+    expect(await links()).toHaveLength(4);
+  });
+
+  it("has nothing to filter or sort when they can all be seen at once", async () => {
+    open(ALEX, [aDesign()]);
+    await links();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
   it("puts late ones first, then the most serious, and sorts other ways", async () => {
@@ -116,8 +123,9 @@ describe("the reviews", () => {
         ...{ dueOn: null, answerIn: null, updatedAt: "2026-12-22T01:00:00.000Z" },
       }),
       aDesign({ id: "D-0003", answerIn: -1, dueOn: "2026-12-22" }),
+      { ...signed, id: "D-0004" },
     ]);
-    expect(await order()).toEqual(["D-0003", "D-0002", "D-0001"]);
+    expect(await order()).toEqual(["D-0003", "D-0002", "D-0001", "D-0004"]);
     expect(screen.getByText("1 working day overdue")).toBeVisible();
     for (const [by, first] of [
       ["Risk", "D-0002"],
