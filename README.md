@@ -75,7 +75,7 @@ If testing shows the design was wrong, the system doesn't go live and the design
 | Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is there as code |
 | Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, for designs and AI systems |
 | Checks | Plain code checks, starting at intake | Built |
-| Teams | The agents, with a switch for each add-on team | The switches, the five AI reviewers, and six agents for the go-live review |
+| Teams | The agents, with a switch for each add-on team | The switches, the five AI reviewers, and Assurance Team's five analysts |
 | Skills | Package the agents and checks for a coding agent | Built for three. The command and files are tested in Claude Code only ([skills](skills/README.md)) |
 | Assistant | Ask the desk answers questions, and gets an action ready for the person to confirm | Built |
 
@@ -99,16 +99,15 @@ Architecture Team's five AI reviewers check each design. None of them has a tool
 | Security reviewer | Trust boundaries, threats and controls | The diagram, the data and its rules |
 | Chief reviewer | Hands out the work, joins the answers and drafts the decision record | The design, every finding and the rules they name |
 
-Six more do the go-live review, and become Assurance Team later in the [plan](PLAN.md).
+Assurance Team's five do the go-live review:
 
-| Agent today | Responsibility | Tools |
+| Analyst | Responsibility | Tools |
 | --- | --- | --- |
-| Mapper | Draws the system map from the connected repository | Reads files in one repository, at one commit |
-| Threat modeller | Finds what could go wrong, and proposes the test plan | None: it reads the map |
-| Design reviewer | Reviews the design when there's no endpoint to test | None: it reads the map and the threats |
-| Go-live reviewer | Runs the accepted tests and proposes a decision | Describes the target, runs a test from the fixed list, proposes the decision |
-| Fixer | Drafts a fix and a guardrail for each confirmed finding | Reads files in the same repository |
-| Compliance mapper | Matches findings to a checked table of controls | None: it picks from the table |
+| Lead analyst | Maps what was built, compares it with the signed design and drafts the go-live decision | Reads files in one repository, at one commit |
+| Test analyst | Chooses the tests from the design's threats, runs them, and runs them again after each fix | Runs a test from the fixed list, on the approved endpoint |
+| Remediation analyst | Drafts a fix and a guardrail for each confirmed finding | Reads files in the same repository |
+| Compliance analyst | Matches findings to a checked table of controls | None: it picks from the table |
+| Risk analyst | Checks the suppliers the signed design names against the published rules | None: it reads the design and the rules |
 
 ### Trust boundaries
 
@@ -445,14 +444,13 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 
 | State | What |
 | --- | --- |
-| Built and tested | The go-live review of an AI system, from scope to a signed decision: six agents, passkeys, the audit log and the evidence pack |
+| Built and tested | The go-live review of an AI system, from scope to a signed decision: five analysts, passkeys, the audit log and the evidence pack |
 | Switched on | Type check, lint, tests and both scripted full runs, on every pull request and push to `main` |
 | Built and tested | The review of any design by five AI reviewers, from intake to a signature, against the organisation's own rules, with five roles in three portals, Ask the desk and a demo |
 | Built, and tested in one coding agent | The same review as skills. It hasn't been tested in Codex or Grok Build |
 | Built and tested | Running it: sealed designs, limits, alerts, budgets, daily backups that are restored to test them, and going back a release ([requirements](docs/requirements.md)) |
 | Built, not tried for real | Single sign-on with Microsoft Entra ID, tested against a stand-in. Publishing signed containers, written and not run yet |
 | Built, not scored yet | Portfolio Team: five planners that look across every system |
-| Planned | The rest of Assurance Team |
 | Not yet measured | How well the go-live review's agents do on a real model, and what a run costs |
 | Not deployed | It runs locally only. A push doesn't deploy anything |
 | Next | No open issues. The [plan](PLAN.md) says what's done and what was retired |

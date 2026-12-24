@@ -394,7 +394,12 @@ async function goLive(
       });
     }
   }
-  const evidence = await evidenceOf(data, { ...(await now()), controls: { mappings } });
+  const inUse = await rulesInUse(tx);
+  const suppliers = { rules: inUse?.version.version ?? null, suppliers: [] };
+  const evidence = await evidenceOf(data, {
+    ...(await now()),
+    controls: { mappings, suppliers },
+  });
   if (!evidence) throw new Error("The made-up review has nothing tested");
   await record("draft_decision", { title: "Draft go-live decision", result: plan.words ?? "" });
   const lead = analyst("lead-analyst");
@@ -402,6 +407,7 @@ async function goLive(
     tokens: 0,
     made: {
       mappings,
+      suppliers,
       draft: {
         draftedBy: `${lead.name}@${lead.version}`,
         draftedAt: new Date().toISOString(),

@@ -104,6 +104,8 @@ export async function reviewBody(db: Db, review: Review, worker: Pick<Worker, "i
           ...{ systemMap, proposed, threatSummary, testPlan, retest, scope },
           // Each matched control, met or not, worked out from the evidence as it stands.
           controls: evidence?.controls ?? assessOld(review, findings, proposals),
+          // The suppliers as they were last checked. Null before that.
+          suppliers: review.controls?.suppliers ?? null,
           threats: threats.map((t) => ({
             ...t,
             asiTitle: t.asi in OWASP_AGENTIC ? OWASP_AGENTIC[t.asi as AsiId] : null,

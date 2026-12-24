@@ -1,16 +1,15 @@
 // A whole go-live review of each local stand-in, with stand-in models: the plan from the signed
 // design's threats, the planted weaknesses found, the fix proposed and made, the same test held,
 // the controls matched and the decision drafted.
-import { GoLiveDecisionSchema } from "@arch-desk/schemas";
+import { GoLiveDecisionSchema, type Rule } from "@arch-desk/schemas";
 import { afterEach, describe, expect, it } from "vitest";
 import { closeGap } from "./client.ts";
-import type { ControlMapping } from "./controls.ts";
 import { ENGINE } from "./engine.ts";
 import { weaknessOf } from "./findings.ts";
 import { proposeFixes } from "./fixes.ts";
 import {
   draftGoLive,
-  type GoLiveDraft,
+  type Drafted,
   type GoLiveFact,
   type GoLiveFacts,
   goLiveRecord,
@@ -61,6 +60,12 @@ const value = <T>(outcome: PhaseOutcome<T>): T => {
 const accept = (plan: Plan) =>
   plan.threats.map((each) => ({ ...each, status: "accepted" as const }));
 
+const RULE: Rule = {
+  ...{ id: "STD-942", name: "Supplier risk", owner: "Risk", type: "standard", strength: "must" },
+  ...{ text: "Each supplier has a tested way to leave.", why: "They can fail.", passes: "Tested." },
+  ...{ fails: "No plan.", forProject: null, path: "standards/std-942.md" },
+};
+
 /** The plan and the tests, as far as the architect's look at the findings. */
 async function tested(profile: ProfileId) {
   steps.length = 0;
@@ -87,7 +92,7 @@ type Tested = Awaited<ReturnType<typeof tested>>;
 
 function factsOf(review: Tested, over: (id: string) => Partial<GoLiveFact> = () => ({})) {
   return {
-    ...{ system: "The agent", systemVersion: "v0", tested: true },
+    ...{ system: "The agent", systemVersion: "v0", tested: true, suppliers: null },
     ...{ proposed: review.proposed, untested: review.plan.scope.untested, proposals: [] },
     findings: review.findings.map((each) => ({
       ...each,
@@ -103,14 +108,13 @@ const drafted = async (review: Tested, facts: GoLiveFacts, modelFor = standInAna
     await draftGoLive({
       ...phase(modelFor),
       ...{ design: review.design, facts, map: null, scope: review.plan.scope, mappings: null },
+      rules: { number: 1, rules: [RULE] },
     }),
   );
-const recordOf = (
-  facts: GoLiveFacts,
-  { mappings, draft }: { mappings: ControlMapping[]; draft: GoLiveDraft },
-) =>
+const recordOf = (given: GoLiveFacts, { mappings, suppliers, draft }: Drafted) =>
   goLiveRecord({
-    ...{ id: "GL-0001", designRecordId: "DR-0001", facts, mappings, draft, replaces: null },
+    ...{ id: "GL-0001", designRecordId: "DR-0001", mappings, draft, replaces: null },
+    facts: { ...given, suppliers },
     ...{ agents: ["lead-analyst@1.0.0"], models: ["stand-in"] },
   });
 
@@ -185,10 +189,8 @@ describe.each(Object.keys(START) as ProfileId[])("a go-live review of %s", (prof
       true,
     );
     expect(record.tests.filter((each) => each.outcome === "fixed")).toHaveLength(findings.length);
-    expect(record.openPoints.at(-1)).toMatchObject({
-      kind: "no-agent-yet",
-      step: "Supplier risks",
-    });
+    // The design names no suppliers, and that was checked.
+    expect(record.openPoints.some((each) => each.kind === "supplier")).toBe(false);
     expect(record.openPoints.filter((each) => each.kind === "not-tested")).toHaveLength(untested);
     expect(steps.map((each) => each.n)).toEqual(steps.map((_, i) => i + 1));
   });
@@ -226,6 +228,41 @@ describe("the draft", () => {
       expect(each.controls.length).toBeGreaterThan(0);
       for (const id of each.controls) expect(controls.has(id)).toBe(true);
     }
+  });
+
+  it("has a condition for a supplier with something missing, and names who looks after it", async () => {
+    const review = await tested("shop-orders");
+    const design = { ...review.design, text: "Letters are printed by Harbour Print each night." };
+    const facts = factsOf(review, () => ({ status: "false_positive", reason: "Test data." }));
+    const risk = standInAnalysts({
+      "risk-analyst": () =>
+        submit({
+          suppliers: [
+            {
+              ...{ name: "Harbour Print", reliesOn: "It prints the letters.", owner: null },
+              quote: "Letters are printed by Harbour Print",
+              gaps: [{ rule: "STD-942", missing: "There's no tested way to leave." }],
+            },
+          ],
+        }),
+    });
+    const made = await drafted({ ...review, design }, facts, risk);
+    const record = GoLiveDecisionSchema.parse(recordOf(facts, made));
+    expect(record.result).toBe("go-with-conditions");
+    expect(record.checks.suppliers).toEqual([
+      {
+        ...{ name: "Harbour Print", owner: null },
+        risk: "It prints the letters. There's no tested way to leave (STD-942).",
+      },
+    ]);
+    expect(record.openPoints.at(-1)).toEqual({
+      ...{ kind: "supplier", what: "Harbour Print" },
+      text: "There's no tested way to leave (STD-942). Nobody is named to look after it.",
+    });
+    expect(record.conditions.at(-1)).toMatchObject({
+      ...{ owner: "Requester" },
+      text: "Settle what's missing for Harbour Print: There's no tested way to leave (STD-942).",
+    });
   });
 
   it("lists what couldn't be tested, and never calls it held", async () => {

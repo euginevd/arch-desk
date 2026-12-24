@@ -16,6 +16,7 @@ export * from "./review.ts";
 export * from "./run-tests.ts";
 export * from "./standing.ts";
 export * from "./steps.ts";
+export * from "./suppliers.ts";
 export * from "./system-map.ts";
 export * from "./targets.ts";
 export * from "./team.ts";

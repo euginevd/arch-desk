@@ -1,5 +1,6 @@
 import type {
   ControlMapping,
+  Drafted,
   Finding,
   GoLiveDraft,
   Plan,
@@ -7,6 +8,7 @@ import type {
   Proposal,
   ProposedDecision,
   Severity,
+  SupplierCheck,
 } from "@arch-desk/assurance";
 import type { GoLiveDecision, Level } from "@arch-desk/schemas";
 import type { Db } from "./db.ts";
@@ -29,8 +31,8 @@ export type ReviewStatus =
   | "failed";
 
 /**
- * plan: scope the system and choose the tests. test: run them. draft: match the controls and write
- * the go-live decision. "controls" is from before drafts, and only old reviews have it.
+ * plan: scope the system and choose the tests. test: run them. draft: match the controls, check the
+ * suppliers and write the go-live decision. "controls" is from before drafts, and only old reviews have it.
  */
 export type ReviewPhase = "plan" | "test" | "fix" | "retest" | "draft" | "controls";
 
@@ -63,8 +65,8 @@ export interface Review {
   testPlan: unknown;
   /** The latest retest: what was asked ({ all }) while queued, then the whole run. */
   retest: unknown;
-  /** The controls the findings affect: { mappings: [...] }, or null before anyone matched them. */
-  controls: { mappings?: ControlMapping[] } | null;
+  /** The controls the findings affect and the suppliers, or null before the analysts checked. */
+  controls: { mappings?: ControlMapping[]; suppliers?: SupplierCheck | null } | null;
   /** What the lead analyst saw in the build, and the threats nothing here can test. */
   scope: PlanScope | null;
   /** The drafted go-live decision, or null before one. */
@@ -882,14 +884,14 @@ export function reviews(db: Db) {
       });
     },
 
-    /** The matched controls and the drafted decision, and the review waits for the architect. */
+    /** The matched controls, the suppliers and the drafted decision, and the review waits for the architect. */
     async drafted(
       review: Review,
       end: {
         tokens: number;
         /** Why there's no draft, when it stopped short. What was there stays. */
         reason?: string;
-        made: { mappings: ControlMapping[]; draft: GoLiveDraft } | null;
+        made: Drafted | null;
       },
     ): Promise<void> {
       await db.query(
@@ -901,7 +903,9 @@ export function reviews(db: Db) {
           review.id,
           end.tokens,
           end.reason ?? null,
-          secretJson(end.made ? { mappings: end.made.mappings } : undefined),
+          secretJson(
+            end.made ? { mappings: end.made.mappings, suppliers: end.made.suppliers } : undefined,
+          ),
           secretJson(end.made?.draft),
         ],
       );

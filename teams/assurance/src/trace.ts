@@ -17,6 +17,7 @@ export const SUBS = [
   "guardrail",
   "retest",
   "map-controls",
+  "check-suppliers",
   "sign-off",
 ] as const;
 
@@ -48,6 +49,7 @@ export const SUB_METHOD = {
   guardrail: "prevent",
   retest: "prove",
   "map-controls": "prove",
+  "check-suppliers": "prove",
   "sign-off": "prove",
 } as const satisfies Record<(typeof SUBS)[number], (typeof METHODS)[number]>;
 

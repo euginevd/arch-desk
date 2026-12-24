@@ -113,16 +113,7 @@
     box-shadow 0.2s;
 }
 
-.ag-node.planned {
-  border-style: dashed;
-  background: transparent;
-}
-
-.ag-node.planned b {
-  color: var(--ink-2);
-}
-
-.ag-node:not(.planned):hover {
+.ag-node:hover {
   border-color: var(--line-3);
   box-shadow: var(--shadow);
 }

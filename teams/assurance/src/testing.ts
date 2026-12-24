@@ -1,4 +1,4 @@
-// Stand-ins for the four analysts' models, for tests: each answers from a function, so a whole
+// Stand-ins for the five analysts' models, for tests: each answers from a function, so a whole
 // go-live review runs with no key and the same way every time. The systems it tests are the local
 // stand-ins, with their weaknesses planted.
 import type {
@@ -8,7 +8,15 @@ import type {
 } from "@ai-sdk/provider";
 import type { Agent, LanguageModel } from "@arch-desk/engine";
 import type { Finding, Level } from "@arch-desk/schemas";
-import type { Choice, DraftAnswer, Fixes, Matches, Scope, TestReport } from "./answers.ts";
+import type {
+  Choice,
+  DraftAnswer,
+  Fixes,
+  Matches,
+  Scope,
+  SuppliersAnswer,
+  TestReport,
+} from "./answers.ts";
 import type { ApprovedDesign } from "./design-threats.ts";
 import { HEALTH_ASSIST_MAP } from "./sample-map.ts";
 import type { SystemMap } from "./system-map.ts";
@@ -308,11 +316,15 @@ const matcher: Play = (given) => {
   } satisfies Matches);
 };
 
+/** The stand-ins' designs name no suppliers. A test that needs one plays this part itself. */
+const supplierChecker: Play = () => submit({ suppliers: [] } satisfies SuppliersAnswer);
+
 const PLAYS: Record<Analyst, Play> = {
   "lead-analyst": lead,
   "test-analyst": tester,
   "remediation-analyst": fixer,
   "compliance-analyst": matcher,
+  "risk-analyst": supplierChecker,
 };
 
 /** The whole team. Name an analyst to play its part another way. */

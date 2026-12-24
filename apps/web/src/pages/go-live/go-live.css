@@ -250,6 +250,26 @@
   margin: 0;
 }
 
+.gl-suppliers-note {
+  margin-bottom: 16px;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+.gl-gaps {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 0;
+  font-size: var(--text-control);
+  list-style: none;
+}
+
+.gl-gaps .mono {
+  margin-right: 6px;
+  color: var(--acc-d);
+}
+
 /* ---------- The analysts, as a picture ---------- */
 
 .gl-walk {
@@ -262,7 +282,7 @@
 
 .gl-walk ol {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
 .gl-walk li {
@@ -583,7 +603,7 @@
     gap: 18px 0;
   }
 
-  .gl-walk li:nth-child(3)::before {
+  .gl-walk li:nth-child(3n)::before {
     display: none;
   }
 

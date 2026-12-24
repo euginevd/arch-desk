@@ -2,7 +2,7 @@
 
 *This page describes the finished app. The [README](../README.md#status-and-limitations) says what's built today.*
 
-Everything about Assurance Team: who's in it, how it works and what it produces. Four of the five analysts are built. The risk analyst isn't.
+Everything about Assurance Team: who's in it, how it works and what it produces. All five analysts are built. None has an accuracy score yet.
 
 ![Test, fix and retest before anyone signs. How Assurance Team tests a system](images/analysts.svg)
 
@@ -23,7 +23,7 @@ It starts from a signed design. The project team connects what it built, and a r
 1. **Scope:** the lead analyst compares the approved design with what was built, and decides what to test.
 2. **Test:** the test analyst chooses its tests from the threats in the approved design. The reviewer accepts the plan first, then confirms each finding.
 3. **Fix and retest:** the remediation analyst proposes a fix, the reviewer approves it and the project team makes it. Then the same test runs again. Anything still broken goes into the draft.
-4. **Check:** the compliance analyst works from the test results. The risk analyst's part, the supplier list, isn't built yet.
+4. **Check:** the compliance analyst works from the test results. The risk analyst lists the suppliers the signed design names, and what the published rules ask of each that the design doesn't show.
 5. **Draft:** the lead analyst waits for the others, then writes the go-live decision.
 6. **Sign:** the reviewer decides. A no-go sends the system back to the project team.
 
@@ -34,6 +34,7 @@ If testing shows the design itself was wrong, the project team sends in a new ve
 - **Outcomes:** code judges each test from what the system sent back: held, broke, fixed or blocked. The agent only explains it.
 - **Results:** an open high finding means no-go. Something that couldn't be tested, or a risk somebody accepted, rules out a plain go. The reviewer can be stricter than the evidence, never easier.
 - **Tests:** they come from a fixed list. A threat with no test on the list goes into the draft as something to check another way.
+- **Suppliers:** each one, and anyone named as its owner, has to be in the signed design's own words, and each gap has to name a published rule. A gap rules out a plain go and adds a condition. So does a check nobody could make, such as when the design's words were deleted for being old.
 - **Who signs:** never someone who sent the design in or made one of the fixes.
 
 Limits, handoffs and failures work as they do for Architecture Team ([AI reviewers 1.1](ai-reviewers.md#11-limits), [2.2](ai-reviewers.md#22-handoffs) and [2.3](ai-reviewers.md#23-failures)), and so do finding levels ([AI reviewers 4.1](ai-reviewers.md#41-levels)). Two things differ:
@@ -49,7 +50,7 @@ Limits, handoffs and failures work as they do for Architecture Team ([AI reviewe
 | Test analyst | Choose tests, run the tests, retest |
 | Remediation analyst | Propose a fix, propose a guardrail |
 | Compliance analyst | Match findings to controls |
-| Risk analyst | Check a supplier (*proposed*) |
+| Risk analyst | Check a supplier |
 
 ## 4. Outputs
 
@@ -57,7 +58,7 @@ The team produces one go-live decision for each AI system. Its parts:
 
 | Part | What it holds |
 | --- | --- |
-| Open points | Tests that still fail, and steps with no agent yet |
+| Open points | Tests that still fail, and suppliers with something missing |
 | Result | Go, go with conditions, or no-go |
 | Conditions | What has to be done, who owns it and by when |
 | Findings | Each one's level, its fix and its retest |
@@ -70,6 +71,6 @@ The team has three jobs, and its agents arrive with them, in Roadmap's order:
 
 - **AI assurance:** the lead, test and remediation analysts.
 - **Compliance mapping:** the compliance analyst.
-- **Third-party risk:** the risk analyst, who comes last.
+- **Third-party risk:** the risk analyst. It checks what a signed design says about its suppliers, not the suppliers themselves.
 
-Until an agent is built, its step isn't part of the review, and the draft says so. Once it's built, a failure there stops the review like any other.
+If an analyst fails twice, the draft isn't written and the reviewer can ask for it again.

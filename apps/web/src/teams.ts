@@ -25,9 +25,8 @@ export const TEAMS = {
       ["test-analyst", "Test analyst"],
       ["remediation-analyst", "Remediation analyst"],
       ["compliance-analyst", "Compliance analyst"],
+      ["risk-analyst", "Risk analyst"],
     ],
-    // No code is behind it yet. Pages that draw the team say so in words.
-    planned: [["risk-analyst", "Risk analyst", "Checks the third-party suppliers."]],
   },
   portfolio: {
     name: "Portfolio Team",

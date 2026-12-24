@@ -19920,6 +19920,9 @@ var GoLiveDecisionSchema = external_exports.strictObject({
       external_exports.strictObject({ kind: external_exports.literal("failing-test"), test: Line, text: Paragraph }),
       // A threat of the design no test here can show, or a test that couldn't run.
       external_exports.strictObject({ kind: external_exports.literal("not-tested"), what: Line, text: Paragraph }),
+      // A supplier with something missing, or none of them checked.
+      external_exports.strictObject({ kind: external_exports.literal("supplier"), what: Line, text: Paragraph }),
+      // Only on records from before every step had its agent.
       external_exports.strictObject({ kind: external_exports.literal("no-agent-yet"), step: Line, text: Paragraph }),
       external_exports.strictObject({ kind: external_exports.literal("gap"), text: Paragraph })
     ])

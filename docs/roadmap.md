@@ -27,7 +27,7 @@ The core review, available as Skills and as a Container ([Context 1.2](context.m
 
 ## 2. Next
 
-Assurance Team tests what was built, and arch-desk keeps track of what was decided. AI assurance and Compliance mapping are built. How well their agents do on a real model isn't measured yet.
+Assurance Team tests what was built, and arch-desk keeps track of what was decided. AI assurance and Compliance mapping are built, and so is the first part of Third-party risk. How well their agents do on a real model isn't measured yet.
 
 | Item | What it does | Why it matters |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ Links to the rest of the business and the Self-hosted option. Portfolio Team is 
 
 | Item | What it does | Why it matters |
 | --- | --- | --- |
-| Third-party risk | Checks material service providers against Cross-industry Prudential Standard (CPS) 230 | A bank has to show it manages the suppliers it relies on |
+| Third-party risk | Built: checks the suppliers a signed design names against the published rules, before go-live. Later: checks material service providers against Cross-industry Prudential Standard (CPS) 230 | A bank has to show it manages the suppliers it relies on |
 | Pull request reviews | Reviews a change to a design in Git on its own pull request, and leaves the findings there | A problem gets caught before the change goes in |
 | Tool links | Connects to Jira, Confluence and Wiz | Teams keep working where they already are |
 | Rule imports | Loads rules from Confluence or SharePoint. GitHub and file upload, zips included, are built | Some organisations don't keep their rules in Git |

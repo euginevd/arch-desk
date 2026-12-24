@@ -117,6 +117,13 @@ export const GOLIVE_STEPS = {
     team: "white",
     agent: "compliance-analyst",
   },
+  check_supplier: {
+    method: "prove",
+    sub: "check-suppliers",
+    stage: "approve",
+    team: "white",
+    agent: "risk-analyst",
+  },
   publish_decision: {
     method: "prove",
     sub: "sign-off",
@@ -143,6 +150,7 @@ export const SUB_LABEL: Record<Sub, string> = {
   guardrail: "Guardrail",
   retest: "Retest",
   "map-controls": "Map controls",
+  "check-suppliers": "Check suppliers",
   "sign-off": "Sign off",
 };
 

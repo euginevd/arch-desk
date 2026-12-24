@@ -33,16 +33,20 @@ export interface Evidence {
   /** Tests that couldn't run, so they prove nothing. */
   blocked: readonly string[];
   untested: PlanScope["untested"];
+  /** A supplier has something missing, or nobody could check them. */
+  suppliersOpen?: boolean;
 }
 
 /** High and still open is a no-go. Anything else left over needs a condition. */
-export function resultFrom({ tested, findings, blocked, untested }: Evidence): Decision["result"] {
+export function resultFrom(evidence: Evidence): Decision["result"] {
+  const { tested, findings, blocked, untested, suppliersOpen = false } = evidence;
   const real = findings.filter((each) => each.status !== "false_positive");
   if (real.some((each) => isOpen(each) && levelIn(each.severity) === "high")) return "no-go";
   const left =
     !tested ||
     blocked.length > 0 ||
     untested.length > 0 ||
+    suppliersOpen ||
     real.some((each) => isOpen(each) || each.status === "accepted_risk");
   return left ? "go-with-conditions" : "go";
 }

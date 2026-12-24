@@ -1,0 +1,12 @@
+name: risk-analyst
+version: 1.0.0
+model: claude-haiku-5-5
+tools: []
+reads:
+  - design
+  - rules
+limits:
+  steps: 4
+  outputTokens: 12000
+  totalTokens: 400000
+  minutes: 6
