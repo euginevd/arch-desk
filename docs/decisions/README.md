@@ -63,3 +63,4 @@ The owner agreed all of these on 22 and 23 December 2026. Smaller choices are ma
 | [0055](0055-let-a-model-help-write-before-it-reviews.md) | Let a model help write before it reviews |
 | [0056](0056-put-the-companys-brand-first.md) | Put the company's brand first |
 | [0057](0057-connect-standards-from-the-app.md) | Connect standards from the app |
+| [0058](0058-design-for-desktop-first.md) | Design for desktop first |
