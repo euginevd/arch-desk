@@ -14,6 +14,8 @@ describe("addresses", () => {
     // Two sections of Settings that have a page of their own now.
     expect(parseRoute("#/settings/audit")).toEqual({ page: "audit", path: [] });
     expect(parseRoute("#/settings/rules")).toEqual({ page: "connections", path: [] });
+    expect(parseRoute("#/settings/emails")).toEqual({ page: "settings", path: ["workspace"] });
+    expect(parseRoute("#/agents/models")).toEqual({ page: "agents", path: ["scores"] });
     expect(href("designs", "a/b")).toBe("#/designs/a%2Fb");
   });
 });

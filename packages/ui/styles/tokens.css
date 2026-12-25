@@ -61,7 +61,7 @@
   --text-control: 0.9rem;
   --text-small: 0.84rem;
   --text-label: 0.8rem;
-  --text-line: 13px;
+  --text-line: 0.87rem;
 
   /* Spacing */
   --space-1: 4px;
@@ -91,4 +91,13 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   color-scheme: light;
+}
+
+/* A large monitor is read from further away, so everything grows a little and the page is wider. */
+@media (width >= 1600px) and (height >= 1000px) {
+  :root {
+    --root-size: 16px;
+    --page-width: 1440px;
+    --header-h: 64px;
+  }
 }

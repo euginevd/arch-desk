@@ -13,8 +13,6 @@ export interface AdminPage {
   at: readonly [page: string, ...path: string[]];
   /** The action that shows it. The server checks each request too. */
   needs: string;
-  /** The feature it belongs to. It goes while that's off. */
-  feature?: string;
   /** Only where features can be switched in the app. */
   switches?: true;
 }
@@ -40,12 +38,6 @@ const SECTIONS: readonly AdminSection[] = [
       { label: "Features", at: ["settings", "features"], needs: "teams.manage", switches: true },
       { label: "People and roles", at: ["settings", "people"], needs: "people.manage" },
       { label: "Connections", at: ["connections"], needs: "connections.read" },
-      {
-        label: "Sent emails",
-        at: ["settings", "emails"],
-        needs: "workspace.manage",
-        feature: "emails",
-      },
       { label: "Workspace", at: ["settings", "workspace"], needs: "workspace.manage" },
     ],
   },
@@ -57,12 +49,6 @@ const SECTIONS: readonly AdminSection[] = [
       { label: "Agents", at: ["agents"], needs: "agents.read" },
       { label: "AI model", at: ["settings", "model"], needs: "models.manage" },
       { label: "Evaluations", at: ["agents", "scores"], needs: "agents.read" },
-      {
-        label: "Model choice",
-        at: ["agents", "models"],
-        needs: "agents.read",
-        feature: "model-choice",
-      },
       { label: "Security", at: ["security"], needs: "guardrails.manage" },
       { label: "Cost", at: ["agents", "cost"], needs: "models.budget" },
     ],
@@ -94,10 +80,7 @@ const opened = (sections: readonly AdminSection[], me: Me): AdminSection[] =>
     .map((section) => ({
       ...section,
       pages: section.pages.filter(
-        (page) =>
-          me.can.includes(page.needs) &&
-          (!page.switches || me.featuresPage) &&
-          (!page.feature || me.features.includes(page.feature)),
+        (page) => me.can.includes(page.needs) && (!page.switches || me.featuresPage),
       ),
     }))
     .filter((section) => section.pages.length > 0);

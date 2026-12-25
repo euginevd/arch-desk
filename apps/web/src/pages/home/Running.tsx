@@ -347,7 +347,7 @@ export function measuresOf({ uptime, people, signIn, budget, alerts }: Facts): M
 
 export function Figures({ label, of }: { label: string; of: Measure[] }) {
   return (
-    <ul className="ov-measures" aria-label={label}>
+    <ul className="ink-figures" aria-label={label}>
       {of.map(({ label: name, n, none, says, to, hot, meter }) => {
         const inside = (
           <>

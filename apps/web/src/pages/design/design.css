@@ -104,9 +104,8 @@
 }
 
 .design-evidence [role="tabpanel"] {
-  flex: 1;
   min-height: 320px;
-  padding: 24px 26px;
+  padding: 16px 26px;
   border: 1px solid var(--line);
   border-radius: 0 0 var(--radius-card) var(--radius-card);
   background: var(--bg);

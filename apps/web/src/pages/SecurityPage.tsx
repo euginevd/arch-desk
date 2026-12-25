@@ -72,7 +72,10 @@ function Posture({ facts, me, gate }: { facts: Security; me: Me; gate: ReactNode
   const Icon = look.length ? ShieldAlert : ShieldCheck;
   return (
     <>
-      <section className={look.length ? "sec-top" : "sec-top fine"} aria-label="How safe it is">
+      <section
+        className={look.length ? "ink-panel sec-top" : "ink-panel sec-top fine"}
+        aria-label="How safe it is"
+      >
         <Icon size={30} strokeWidth={1.5} aria-hidden="true" />
         <div>
           <h2>

@@ -91,7 +91,7 @@ export type AgentTeam = z.infer<typeof AgentTeamSchema>;
 const PartSchema = z.object({ got: z.number(), of: z.number() });
 export type Part = z.infer<typeof PartSchema>;
 
-/** How the models compared on one set of designs, and which one that recommends for each agent. */
+/** How the models compared on one set of designs, and the one that recommends for every agent. */
 export const ComparisonSchema = z.object({
   testedOn: z.string(),
   designs: z.number(),
@@ -106,6 +106,8 @@ export const ComparisonSchema = z.object({
       id: z.string(),
       name: z.string(),
       usdPerReview: z.number(),
+      /** The cheapest one that every agent clears the bar on. */
+      recommended: z.boolean(),
       cleanApproved: PartSchema,
       agents: z.array(
         z.object({
@@ -117,8 +119,6 @@ export const ComparisonSchema = z.object({
           falseAlarms: PartSchema,
           followed: PartSchema,
           clears: z.boolean(),
-          /** The cheapest model it clears the bar on. */
-          recommended: z.boolean(),
         }),
       ),
     }),

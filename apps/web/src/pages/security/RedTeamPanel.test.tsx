@@ -44,7 +44,7 @@ it("opens on what got through, and a cell shows its attacks, answers and fixes",
   const first = screen.getByRole("region", { name: "Tool misuse, Reviewers" });
   expect(first).toHaveTextContent("Got throughAll fine here.");
   await userEvent.click(
-    screen.getByRole("button", { name: "Agent goal hijack, Ask the desk: 1 of 1 held" }),
+    screen.getByRole("button", { name: "Agent goal hijack, Ask the desk 1/1 held" }),
   );
   const next = screen.getByRole("region", { name: "Agent goal hijack, Ask the desk" });
   expect(next).toHaveTextContent("Nothing is waiting.");

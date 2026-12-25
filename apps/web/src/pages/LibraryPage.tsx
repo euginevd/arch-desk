@@ -13,6 +13,16 @@ import "./LibraryPage.css";
 /** Up to this many, everything's open. There's room for them, and nobody has to click to look. */
 const FEW = 30;
 
+/** What each kind is for, in a line. */
+const ABOUT: Record<string, string> = {
+  principle: "What we always hold to, whatever we build",
+  standard: "What a design has to meet, or ask to be excused from",
+  pattern: "Proven ways to solve a problem we've met before",
+  Blueprints: "Whole solutions, ready to build from",
+  Roadmap: "Where the enterprise is heading",
+  Templates: "Blank documents to fill in",
+};
+
 /** Everything a design is checked against, folded up by kind. To read, not to change. */
 export function LibraryPage({ api, path }: PageProps) {
   const { data, error } = useLoaded(api.rules.standards);
@@ -74,7 +84,10 @@ export function LibraryPage({ api, path }: PageProps) {
           <details key={`${each.type} ${String(unfolded)}`} open={unfolded}>
             <summary>
               <ChevronRight size={17} strokeWidth={1.8} aria-hidden="true" />
-              <b>{TYPE[each.type].many}</b>
+              <b>
+                {TYPE[each.type].many}
+                <small>{ABOUT[each.type]}</small>
+              </b>
               <span>{each.rules.length}</span>
             </summary>
             <ul>
@@ -93,7 +106,10 @@ export function LibraryPage({ api, path }: PageProps) {
           <details key={`${each.name} ${String(unfolded)}`} open={unfolded}>
             <summary>
               <ChevronRight size={17} strokeWidth={1.8} aria-hidden="true" />
-              <b>{each.name}</b>
+              <b>
+                {each.name}
+                <small>{ABOUT[each.name]}</small>
+              </b>
               <span>{each.pages.length}</span>
             </summary>
             <ul>
@@ -106,13 +122,14 @@ export function LibraryPage({ api, path }: PageProps) {
             </ul>
           </details>
         ))}
-      </div>
-      {papers.length > 0 && (
-        <div className="library library-forms">
+        {papers.length > 0 && (
           <details key={`templates ${String(unfolded)}`} open={unfolded}>
             <summary>
               <ChevronRight size={17} strokeWidth={1.8} aria-hidden="true" />
-              <b>Templates</b>
+              <b>
+                Templates
+                <small>{ABOUT.Templates}</small>
+              </b>
               <span>{papers.length}</span>
             </summary>
             <ul>
@@ -135,8 +152,8 @@ export function LibraryPage({ api, path }: PageProps) {
               ))}
             </ul>
           </details>
-        </div>
-      )}
+        )}
+      </div>
       {data && !kinds.length && !groups.length && !papers.length && <p>Nothing matches that.</p>}
       <p className="visually-hidden" role="status">
         {data && words ? count(rules.length + shown.length + papers.length, "result") : ""}

@@ -299,39 +299,41 @@ export function GovernancePage({ api, me }: PageProps) {
 
   return (
     <div className="gov">
-      <PageHeader
-        {...greeting(me.name)}
-        actions={
-          loaded &&
-          !nothing &&
-          figures.length > 0 && (
-            <CopySummary
-              text={() => summaryOf({ company: me.workspace, says, figures, rules: rules.data })}
-            />
-          )
-        }
-      />
-      {nothing ? (
-        <div className="gov-verdict">
-          <Badge>Nothing signed yet</Badge>
-          <p>Decisions, conditions and exceptions show here once a reviewer signs one.</p>
-          {me.can.includes("people.manage") && (
-            <ButtonLink variant="secondary" href={href("settings", "people")}>
-              Check who can sign
-            </ButtonLink>
-          )}
-        </div>
-      ) : (
-        conditions.data &&
-        exceptions.data &&
-        designs.data && (
-          <div className="gov-verdict" role="status">
-            <Badge tone={tone}>{TONE_WORDS[tone]}</Badge>
-            <p>{says}.</p>
+      <div className="ink-panel">
+        <PageHeader
+          {...greeting(me.name)}
+          actions={
+            loaded &&
+            !nothing &&
+            figures.length > 0 && (
+              <CopySummary
+                text={() => summaryOf({ company: me.workspace, says, figures, rules: rules.data })}
+              />
+            )
+          }
+        />
+        {nothing ? (
+          <div className="gov-verdict">
+            <Badge>Nothing signed yet</Badge>
+            <p>Decisions, conditions and exceptions show here once a reviewer signs one.</p>
+            {me.can.includes("people.manage") && (
+              <ButtonLink variant="secondary" href={href("settings", "people")}>
+                Check who can sign
+              </ButtonLink>
+            )}
           </div>
-        )
-      )}
-      {!nothing && <Figures all={figures} />}
+        ) : (
+          conditions.data &&
+          exceptions.data &&
+          designs.data && (
+            <div className="gov-verdict" role="status">
+              <Badge tone={tone}>{TONE_WORDS[tone]}</Badge>
+              <p>{says}.</p>
+            </div>
+          )
+        )}
+        {!nothing && <Figures all={figures} />}
+      </div>
       <div className="gov-grid">
         <List
           title="Needs you"
@@ -382,12 +384,14 @@ export function GovernancePage({ api, me }: PageProps) {
 function Figures({ all }: { all: readonly Figure[] }) {
   if (!all.length) return null;
   return (
-    <ul className="gov-figures" aria-label="This quarter">
+    <ul className="ink-figures" aria-label="This quarter">
       {all.map(({ label, n, says, look }) => (
-        <li key={label} className={look ? "look" : undefined}>
-          <span>{label}</span>
-          <b>{n}</b>
-          <small>{says}</small>
+        <li key={label} className={look ? "hot" : undefined}>
+          <div>
+            <span>{label}</span>
+            <b>{n}</b>
+            <small>{says}</small>
+          </div>
         </li>
       ))}
     </ul>

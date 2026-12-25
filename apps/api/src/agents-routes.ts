@@ -112,9 +112,10 @@ const partsOf = (
   ...{ skills, tools, reads, limits, jobs: Object.keys(jobs) },
 });
 
-/** How the models compared, and which one that recommends for each agent. */
+/** How the models compared, and the one that recommends for every agent. */
 function comparisonView() {
   const { models, ...rest } = COMPARISON;
+  const pick = recommended();
   return {
     ...rest,
     bar: BAR,
@@ -122,12 +123,12 @@ function comparisonView() {
       ...model,
       // They're all Claude, so the page leaves that out.
       name: modelName(model.id).replace(/^Claude /, ""),
+      recommended: model.id === pick,
       agents: agents.map((each) => ({
         ...each,
         title: titleOf(each.name),
         lead: each.name === CHIEF,
         clears: clearsBar(each),
-        recommended: recommended(each.name) === model.id,
       })),
     })),
   };

@@ -26,87 +26,61 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
 
   return (
     <>
-      <Panel
-        title="People"
-        actions={
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setDone("");
-              setEditing("new");
-            }}
-          >
-            Add a person
-          </Button>
-        }
-      >
-        <p className="muted small" role="status">
-          {done}
-        </p>
-        <ul className="rows">
-          {data.people.map((person) => (
-            <li key={person.id}>
-              <span>
-                {person.name}
-                <small>
-                  {[
-                    person.email,
-                    ...person.teams.map((id) => `${teamName(id)} team`),
-                    ...(person.joined ? [] : [data.sso ? "not signed in yet" : "no passkey yet"]),
-                    ...(data.sso && person.joined && !person.workLogin
-                      ? [
-                          person.id === data.sso.backup
-                            ? "backup admin, with a passkey"
-                            : "moves to their work login at their next sign-in",
-                        ]
-                      : []),
-                    person.lastActive ? `last active ${day(person.lastActive)}` : "not active yet",
-                    ...(person.workLogin ? ["roles from their work login"] : []),
-                    ...(person.roles.includes("project_team") && !person.teams.length
-                      ? ["on no project team yet"]
-                      : []),
-                  ].join(", ")}
-                </small>
-              </span>
-              <span className="row-end">
-                {person.away && <Badge tone="warn">Not active for 90 days</Badge>}
-                {person.roles.map((role) => (
-                  <Badge key={role}>{roleName(role)}</Badge>
-                ))}
-                <LinkButton
-                  aria-label={`Change ${person.name}`}
-                  onClick={() => {
-                    setDone("");
-                    setEditing(person);
-                  }}
-                >
-                  Change
-                </LinkButton>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-
-      {data.teams.length > 0 && (
-        <Panel title="Project teams">
+      <div className="people-page">
+        <Panel
+          title="People"
+          actions={
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setDone("");
+                setEditing("new");
+              }}
+            >
+              Add a person
+            </Button>
+          }
+        >
+          <p className="muted small" role="status">
+            {done}
+          </p>
           <ul className="rows">
-            {data.teams.map((each) => (
-              <li key={each.id}>
+            {data.people.map((person) => (
+              <li key={person.id}>
                 <span>
-                  {each.name}
+                  {person.name}
                   <small>
-                    {each.reviewer
-                      ? `Designs go to ${personName(each.reviewer)}`
-                      : "No reviewer yet, so any reviewer can take its designs"}
+                    {[
+                      person.email,
+                      ...person.teams.map((id) => `${teamName(id)} team`),
+                      ...(person.joined ? [] : [data.sso ? "not signed in yet" : "no passkey yet"]),
+                      ...(data.sso && person.joined && !person.workLogin
+                        ? [
+                            person.id === data.sso.backup
+                              ? "backup admin, with a passkey"
+                              : "moves to their work login at their next sign-in",
+                          ]
+                        : []),
+                      person.lastActive
+                        ? `last active ${day(person.lastActive)}`
+                        : "not active yet",
+                      ...(person.workLogin ? ["roles from their work login"] : []),
+                      ...(person.roles.includes("project_team") && !person.teams.length
+                        ? ["on no project team yet"]
+                        : []),
+                    ].join(", ")}
                   </small>
                 </span>
                 <span className="row-end">
+                  {person.away && <Badge tone="warn">Not active for 90 days</Badge>}
+                  {person.roles.map((role) => (
+                    <Badge key={role}>{roleName(role)}</Badge>
+                  ))}
                   <LinkButton
-                    aria-label={`Change the reviewer for ${each.name}`}
+                    aria-label={`Change ${person.name}`}
                     onClick={() => {
                       setDone("");
-                      setTeam(each);
+                      setEditing(person);
                     }}
                   >
                     Change
@@ -116,18 +90,50 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
             ))}
           </ul>
         </Panel>
-      )}
 
-      <Panel title="What each role can do">
-        <ul className="roles">
-          {data.roles.map((role) => (
-            <li key={role.id}>
-              <b>{role.name}</b>
-              <small>{role.does}</small>
-            </li>
-          ))}
-        </ul>
-      </Panel>
+        <div>
+          {data.teams.length > 0 && (
+            <Panel title="Project teams">
+              <ul className="rows">
+                {data.teams.map((each) => (
+                  <li key={each.id}>
+                    <span>
+                      {each.name}
+                      <small>
+                        {each.reviewer
+                          ? `Designs go to ${personName(each.reviewer)}`
+                          : "No reviewer yet, so any reviewer can take its designs"}
+                      </small>
+                    </span>
+                    <span className="row-end">
+                      <LinkButton
+                        aria-label={`Change the reviewer for ${each.name}`}
+                        onClick={() => {
+                          setDone("");
+                          setTeam(each);
+                        }}
+                      >
+                        Change
+                      </LinkButton>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+
+          <Panel title="What each role can do">
+            <ul className="roles">
+              {data.roles.map((role) => (
+                <li key={role.id}>
+                  <b>{role.name}</b>
+                  <small>{role.does}</small>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </div>
+      </div>
 
       {editing && (
         <PersonDialog

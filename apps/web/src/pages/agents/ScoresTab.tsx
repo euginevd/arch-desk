@@ -143,15 +143,15 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
                     <td data-label="Quality threshold">
                       <Badge tone={score.passes ? "good" : "bad"}>
                         {score.passes ? "Met" : "Not met"}
-                      </Badge>
+                      </Badge>{" "}
+                      {(score.last?.drops.length ?? 0) > 0 && (
+                        <Badge tone="warn">Fell since {score.last?.version}</Badge>
+                      )}
                       {score.onPlan && (
                         <small className="muted ag-as">Run on a Claude subscription</small>
                       )}
                       {score.version !== agent.version && (
                         <small className="muted ag-as">Evaluated as version {score.version}</small>
-                      )}
-                      {(score.last?.drops.length ?? 0) > 0 && (
-                        <Badge tone="warn">Fell since {score.last?.version}</Badge>
                       )}
                     </td>
                   </>

@@ -1,4 +1,4 @@
-import { Badge, Input, Select, TabPanel, Tabs } from "@arch-desk/ui";
+import { Badge, Button, Input, Select, TabPanel, Tabs } from "@arch-desk/ui";
 import { useState } from "react";
 import type { Rule, RuleRow } from "../../api";
 import { href } from "../../route";
@@ -12,6 +12,8 @@ interface RuleListProps {
 
 /** How many a row names before it counts the rest. The rule's own page has them all. */
 const NAMED = 2;
+/** On a phone the list grows a dozen at a time, so the page has an end. */
+const STEP = 12;
 
 function Excepted({ exceptions }: { exceptions: NonNullable<RuleRow["exceptions"]> }) {
   if (!exceptions.length) return <span className="muted">None</span>;
@@ -31,11 +33,17 @@ function Excepted({ exceptions }: { exceptions: NonNullable<RuleRow["exceptions"
   );
 }
 
-function Row({ rule, excepts }: { rule: RuleRow; excepts: boolean }) {
+interface RowProps {
+  rule: RuleRow;
+  excepts: boolean;
+  /** Past the first dozen, which a phone leaves out until it's asked. */
+  later: boolean;
+}
+function Row({ rule, excepts, later }: RowProps) {
   const { coverage } = rule;
   const { supplied, findings, findingsThisMonth, designs } = coverage;
   return (
-    <tr>
+    <tr className={later ? "rule-later" : undefined}>
       <th scope="row">
         <a className="row-link" href={href("standards", rule.id)}>
           {rule.name}
@@ -111,6 +119,7 @@ export function RuleList({ rules }: RuleListProps) {
   const [domain, setDomain] = useState("");
   const [owner, setOwner] = useState("");
   const [outcome, setOutcome] = useState("");
+  const [most, setMost] = useState(STEP);
   const words = search.trim().toLowerCase();
   // With none at all, a column of "None" would only take up room.
   const excepts = rules.some((rule) => rule.exceptions?.length);
@@ -175,7 +184,7 @@ export function RuleList({ rules }: RuleListProps) {
       <TabPanel id={type}>
         {shown.length ? (
           <div className="rules-table">
-            <table className="rows-table" aria-label="Rules in use">
+            <table className="rows-table rules-rows" aria-label="Rules in use">
               <thead>
                 <tr>
                   <th scope="col">Rule</th>
@@ -186,11 +195,22 @@ export function RuleList({ rules }: RuleListProps) {
                 </tr>
               </thead>
               <tbody>
-                {shown.map((rule) => (
-                  <Row key={rule.id} rule={rule} excepts={excepts} />
+                {shown.map((rule, i) => (
+                  <Row key={rule.id} rule={rule} excepts={excepts} later={i >= most} />
                 ))}
               </tbody>
             </table>
+            {shown.length > most && (
+              <Button
+                variant="secondary"
+                className="rules-more"
+                onClick={() => {
+                  setMost(most + STEP);
+                }}
+              >
+                Show {Math.min(STEP, shown.length - most)} more of {shown.length}
+              </Button>
+            )}
           </div>
         ) : (
           <p className="rules-none">

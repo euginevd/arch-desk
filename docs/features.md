@@ -20,7 +20,7 @@ A feature that's off leaves the menus and its pages, and the server refuses it. 
 | **Email notifications.** Emails people when a design needs them, or something is said or decided about it ([Email](email.md)). | `emails` | Across the app | On |
 | **Search inside designs.** Search looks at a design's words, not only its name. | `design-search` | Across the app | On |
 | **Model evaluations.** Admins test an AI model from the app before they switch to it. | `model-evaluations` | AI operations | On |
-| **Model choice.** The page that compares AI models, and says which suits each agent. | `model-choice` | AI operations | On |
+| **Model choice.** Compares the AI models in Evaluations, and says which one suits every AI reviewer. | `model-choice` | AI operations | On |
 | **Use my Claude subscription for everything.** Reviews, writing help, Ask the desk, portfolio plans and evaluations all run on it ([Testing 8](testing.md#8-using-your-own-claude-plan)). | `tests-on-plan` | Testing, in a demo | Off |
 
 Copying the template's prompt needs the templates. While they're off, so is it. One team always stays on.

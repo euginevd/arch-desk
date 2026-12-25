@@ -90,7 +90,6 @@ export function openApp(me: Me, fakes: Fakes = {}) {
       trail: loading,
       progress: loading,
     },
-    agents: { teams: loading },
     rules: { standards: loading, pages: loading, rule: loading, setUp: loading },
     ...fakes,
     ...(fakes.messages && {
@@ -107,7 +106,9 @@ export function openApp(me: Me, fakes: Fakes = {}) {
         ...fakes.review,
       },
     }),
+    agents: { teams: loading, comparison: loading, ...fakes.agents },
     settings: {
+      emails: loading,
       ...{ retention: loading, security: loading, audit: loading, auditFilters: loading },
       ...fakes.settings,
     },

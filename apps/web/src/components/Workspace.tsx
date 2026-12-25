@@ -118,7 +118,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
         // Setup is their first page until it's done, so from there the way out is where they came in.
         home={waits && settingUp ? PROJECT_URL : href(firstPage(portal, me))}
         brand={early && !me.named ? undefined : { name: me.workspace, logo: me.logo }}
-        flat={portal === "admin" || Boolean(place)}
+        flat
         portal={
           portals.length > 1 ? (
             <PortalMenu portals={portals} open={portal} />

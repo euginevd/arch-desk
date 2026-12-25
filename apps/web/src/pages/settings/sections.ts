@@ -1,7 +1,6 @@
 import type { ComponentType } from "react";
 import type { Me } from "../../api";
 import type { PageProps } from "../../menu";
-import { EmailsSection } from "./EmailsSection";
 import { FeaturesSection } from "./FeaturesSection";
 import { ModelSection } from "./ModelSection";
 import { PeopleSection } from "./PeopleSection";
@@ -18,8 +17,6 @@ export interface Section {
   Section: ComponentType<PageProps>;
   /** Only where features can be switched in the app. */
   switches?: true;
-  /** The feature it belongs to. It goes while that's off. */
-  feature?: string;
 }
 
 const SECTIONS: readonly Section[] = [
@@ -39,17 +36,9 @@ const SECTIONS: readonly Section[] = [
     Section: PeopleSection,
   },
   {
-    id: "emails",
-    label: "Sent emails",
-    line: "What arch-desk told people about their designs, newest first.",
-    needs: "workspace.manage",
-    Section: EmailsSection,
-    feature: "emails",
-  },
-  {
     id: "workspace",
     label: "Workspace",
-    line: "Your company's name and logo, as people here see them.",
+    line: "Your company, how long designs are kept, and the emails people were sent.",
     needs: "workspace.manage",
     Section: WorkspaceSection,
   },
@@ -65,8 +54,5 @@ const SECTIONS: readonly Section[] = [
 /** The sections this person can open. */
 export const sectionsFor = (me: Me): Section[] =>
   SECTIONS.filter(
-    (section) =>
-      me.can.includes(section.needs) &&
-      (!section.switches || me.featuresPage) &&
-      (!section.feature || me.features.includes(section.feature)),
+    (section) => me.can.includes(section.needs) && (!section.switches || me.featuresPage),
   );

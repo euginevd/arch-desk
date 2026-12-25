@@ -117,7 +117,7 @@ describe("Agents", () => {
     expect(await row(/^Chief reviewer/)).toHaveTextContent("Met");
     const domain = await row(/^Domain reviewer/);
     expect(domain).toHaveTextContent("85%17 of 20");
-    expect(domain).toHaveTextContent("Not metEvaluated as version 1.0.9Fell since 1.0.0");
+    expect(domain).toHaveTextContent("Not met Fell since 1.0.0Evaluated as version 1.0.9");
     expect(await row(/^Security reviewer/)).toHaveTextContent("Not evaluated yet on A model.");
   });
 
@@ -191,15 +191,22 @@ describe("Agents", () => {
   });
 });
 
-it("shows which model each agent should use, and the results that decide it", async () => {
+it("shows the one model that suits every AI reviewer, and the results that decide it", async () => {
   const result = (over: object) => ({
     ...{ name: "chief-architect", title: "Chief reviewer", lead: true },
     ...{ serious: { got: 9, of: 9 }, followed: { got: 0, of: 1 } },
-    ...{ falseAlarms: { got: 1, of: 50 }, clears: true, recommended: false },
+    ...{ falseAlarms: { got: 1, of: 50 }, clears: true },
     ...over,
   });
   const model = (id: string, name: string, usdPerReview: number, over: object) => ({
-    ...{ id, name, usdPerReview, cleanApproved: { got: 7, of: 8 }, agents: [result(over)] },
+    ...{
+      id,
+      name,
+      usdPerReview,
+      recommended: id === "b",
+      cleanApproved: { got: 7, of: 8 },
+      agents: [result(over)],
+    },
   });
   at("agents/models");
   openApp(JORDAN, {
@@ -211,14 +218,17 @@ it("shows which model each agent should use, and the results that decide it", as
           ...{ bar: { serious: 0.9, falseAlarms: 0.1 }, limits: ["It's a small test."] },
           models: [
             model("a", "Small", 0.03, { falseAlarms: { got: 10, of: 50 }, clears: false }),
-            model("b", "Middle", 0.39, { recommended: true }),
+            model("b", "Middle", 0.39, {}),
             model("c", "Large", 0.62, {}),
           ],
         }),
     },
   });
-  expect(await screen.findByText("Middle for one agent")).toBeVisible();
-  const chief = await row(/Chief reviewer/);
-  expect(chief).toHaveTextContent(/20%Over 10%.*2%.*Picked.*2%/);
-  expect(screen.getByText("When we'd use Large")).toBeVisible();
+  expect(
+    await screen.findByRole("heading", { name: "Middle for every AI reviewer" }),
+  ).toBeVisible();
+  const results = within(screen.getByRole("table", { name: /^False alarms/ }));
+  expect(results.getByRole("columnheader", { name: /Middle.*our pick/ })).toBeVisible();
+  const chief = results.getByRole("row", { name: /^Chief reviewer/ });
+  expect(chief).toHaveTextContent("Chief reviewer20%, too many2%2%");
 });

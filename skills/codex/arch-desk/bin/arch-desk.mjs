@@ -22807,7 +22807,7 @@ var comparison_default = {
   limits: [
     "Most problems were stated plainly. It can't show which model is better at a hidden one.",
     "There are only 22 designs. They're made up, and no person has checked them yet.",
-    "Each model reviewed them once here. The recommended mix hasn't been tested together."
+    "Each model reviewed them once here."
   ],
   models: [
     {

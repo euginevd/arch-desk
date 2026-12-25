@@ -9,7 +9,7 @@ import {
 } from "@arch-desk/ui";
 import { ArrowRight, CalendarDays, Layers, MessageSquare, TriangleAlert, User } from "lucide-react";
 import type { ReactNode } from "react";
-import type { DesignSummary, Home, ToSign } from "../api";
+import type { DecisionsApi, DesignSummary, Home, ToSign } from "../api";
 import { AgentIcon } from "../components/AgentIcon";
 import { AskBox } from "../components/AskBox";
 import { DateTile } from "../components/DateTile";
@@ -28,15 +28,16 @@ import {
 import { href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { POLL_MS, usePoll } from "../use-poll";
-import { ago } from "../when";
+import { ago, day } from "../when";
 import { toReview } from "./decisions/Evidence";
+import { ResultBadge } from "./decisions/words";
 import { RECOMMENDS } from "./design/Recommend";
 import { toneOf } from "./go-live/words";
 import "./HomePage.css";
 
 type Work = NonNullable<Home["namedArchitect"]>;
 /** Home is short. Reviews and Decisions have the rest. */
-const [QUEUE, OTHERS, DATES, SERIOUS] = [4, 3, 4, 3];
+const [QUEUE, OTHERS, DATES, SERIOUS, RECENT] = [4, 3, 3, 3, 4];
 
 /** The Reviewer portal's first page: the next decision, then what else waits on this person. */
 export function HomePage({ api, me, onAsk }: PageProps) {
@@ -48,9 +49,10 @@ export function HomePage({ api, me, onAsk }: PageProps) {
   usePoll(reload, Boolean(work), work?.figures.underWay ? POLL_MS : 30_000);
   return (
     <div className="desk-home">
-      <div className="desk-top">
+      <div className="ink-panel desk-top">
         <PageHeader {...greeting(me.name)} line={work && architecture && lineFor(work)} />
         {onAsk && <AskBox prompt="Ask about any design or past decision" onAsk={onAsk} />}
+        {work && architecture && isQuiet(work) && <Figures work={work} />}
       </div>
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>
@@ -62,7 +64,13 @@ export function HomePage({ api, me, onAsk }: PageProps) {
       ) : (
         work &&
         (architecture ? (
-          <Waiting work={work} />
+          <Waiting
+            work={work}
+            recent={
+              isQuiet(work) &&
+              me.can.includes("decisions.read") && <Recent load={api.decisions.signed} />
+            }
+          />
         ) : (
           <div className="desk-cols desk-alone">
             <section className="desk-card" aria-labelledby="queue">
@@ -95,7 +103,72 @@ function lineFor({ toSign, stopped, goLive }: Work): string {
 const sentence = (parts: readonly string[]) =>
   [parts.slice(0, -1).join(", "), ...parts.slice(-1)].filter(Boolean).join(" and ");
 
-function Waiting({ work }: { work: Work }) {
+/** Nothing to decide first. On any other day the design that's next has that room. */
+const isQuiet = ({ toSign, goLive }: Work) => !toSign.length && !goLive.length;
+
+/** Where every design is, in four numbers. Each opens the list behind it. */
+function Figures({ work: { toSign, figures } }: { work: Work }) {
+  const all = [
+    { label: "To decide", n: toSign.length, says: "awaiting your signature", to: "designs" },
+    {
+      label: "In AI review",
+      n: figures.underWay,
+      says: "nothing for you to do yet",
+      to: "designs",
+    },
+    { label: "Back with teams", n: figures.withTeams, says: "changes requested", to: "designs" },
+    { label: "Signed", n: figures.signedThisMonth, says: "this month", to: "decisions" },
+  ];
+  return (
+    <ul className="ink-figures" aria-label="Where designs are">
+      {all.map(({ label, n, says, to }) => (
+        <li key={label}>
+          <a href={href(to)}>
+            <span>{label}</span>
+            <b>{n}</b>
+            <small>{says}</small>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The newest signed decisions, so the page is worth opening on a quiet day. */
+function Recent({ load }: { load: DecisionsApi["signed"] }) {
+  const { data } = useLoaded(load);
+  const newest = (data ?? [])
+    .toSorted((a, b) => (b.record.signature?.at ?? "").localeCompare(a.record.signature?.at ?? ""))
+    .slice(0, RECENT);
+  if (!newest.length) return null;
+  return (
+    <section className="desk-card" aria-labelledby="recent">
+      <div className="desk-head">
+        <h2 id="recent">Recently signed</h2>
+        <a href={href("decisions")}>View all decisions</a>
+      </div>
+      <ul className="desk-rows" aria-label="Recently signed">
+        {newest.map(({ record: { id, designName, signature, result, status } }) => (
+          <li key={id}>
+            <a href={href("decisions", id)}>
+              <span className="desk-what">
+                <b>{designName}</b>
+                <small>
+                  {id}
+                  {signature && ` · ${signature.by.name}, ${day(signature.at)}`}
+                </small>
+              </span>
+              <ResultBadge result={result} old={status === "superseded"} />
+              <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Waiting({ work, recent }: { work: Work; recent: ReactNode }) {
   const [next, ...rest] = work.toSign;
   const queue = [...rest, ...work.stopped];
   // With no design to decide, a go-live that waits on them comes first instead.
@@ -171,6 +244,7 @@ function Waiting({ work }: { work: Work }) {
           )}
         </div>
       )}
+      {recent}
     </>
   );
 }
