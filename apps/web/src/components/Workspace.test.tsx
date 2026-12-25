@@ -5,7 +5,7 @@ import { CAN, type Role, ROLES } from "../../../api/src/roles";
 import { adminPlace, adminSections } from "../admin";
 import { MENU } from "../menu";
 import { fakeDecisions } from "../test-utils/decisions";
-import { at, go, openApp, holding, someone } from "../test-utils/open";
+import { address, at, go, openApp, holding, someone } from "../test-utils/open";
 import { fakePasskeys } from "../test-utils/passkeys";
 
 const loading = () => new Promise<never>(() => undefined);
@@ -153,6 +153,13 @@ describe("who sees what", () => {
   });
 });
 
+/** Where a portal's own first page is. */
+const ADDRESS: Partial<Record<string, string>> = {
+  requester: "/requester",
+  home: "/reviewer",
+  overview: "/admin",
+};
+
 describe("the way in", () => {
   // Anyone may open the All portals page's link to another portal, or an old bookmark of Home.
   it.each(
@@ -165,7 +172,7 @@ describe("the way in", () => {
     at(page);
     openApp(someone(role));
     await waitFor(() => {
-      expect(window.location.hash).toBe(`#/${SEES[role].first}`);
+      expect(address()).toBe(ADDRESS[SEES[role].first] ?? `/admin#/${SEES[role].first}`);
     });
     expect(screen.queryByRole("heading", { name: "There's no page here" })).toBeNull();
     expect(menu()).toEqual(SEES[role].menu);
@@ -178,7 +185,7 @@ describe("the way in", () => {
     at(`${from}/D-0001`);
     openApp(someone(role));
     await waitFor(() => {
-      expect(window.location.hash).toBe(`#/${to}/D-0001`);
+      expect(address()).toBe(`${to === "requests" ? "/requester" : "/reviewer"}#/${to}/D-0001`);
     });
     expect(screen.queryByRole("heading", { name: "There's no page here" })).toBeNull();
   });
@@ -372,7 +379,7 @@ describe("the menu under your name", () => {
     expect(signOut).toHaveBeenCalled();
     expect(onSignedOut).toHaveBeenCalled();
     // The sign-in page is the one for the portal they were in.
-    expect(window.location.hash).toBe("#/requester");
+    expect(address()).toBe("/requester");
   });
 
   it("opens your passkeys, adds one, and never removes the last", async () => {

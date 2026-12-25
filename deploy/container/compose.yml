@@ -112,7 +112,7 @@ services:
     # Time to write everything down before it stops.
     stop_grace_period: 60s
 
-  # What people open: the All portals page, the three portals at /app/, and the server behind them. It
+  # What people open: the All portals page, the three portals, and the server behind them. It
   # brings the database up to date as it starts. When DEMO is on, a new one gets three people.
   web:
     <<: *locked

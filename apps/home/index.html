@@ -6,13 +6,10 @@
     <title>All portals · arch-desk</title>
     <meta name="description" content="AI reviews the design. You make the call." />
     <meta name="theme-color" content="#ffffff" />
-    <!-- Where the portals are. The links below use it too, and apps/home/Dockerfile can change them all. -->
-    <meta name="portals" content="/app/" />
     <!-- The demo video. Once there is one, put its file beside this page, add it to both Dockerfiles and
          name it here, such as "demo.mp4". Then the picture below is its thumbnail, with a play button.
          Until then, the picture plays by itself. -->
     <meta name="demo-video" content="" />
-    <script src="old-links.js" integrity="sha384-/0EYPXHj64+u/eudS/70u5LicAJK00hFR4pvRYupzynx6DdDI6liUkim6oQ9iqB6"></script>
     <!-- ui/ is packages/ui: the logo, fonts, colours and parts the web app uses too. -->
     <link rel="icon" href="ui/logo.svg" type="image/svg+xml" />
     <link rel="preload" href="ui/fonts/PlusJakartaSans-Regular.woff2" as="font" type="font/woff2" crossorigin />
@@ -153,21 +150,21 @@
         <nav aria-label="The three portals">
           <ul class="doors">
             <li>
-              <a href="/app/#/requester" data-try="project-team">
+              <a href="/requester" data-try="project-team">
                 <span class="face"><svg aria-hidden="true"><use href="#i-person" /></svg></span>
                 <span class="door-words"><b>Requester portal</b><span>Submit and track designs</span></span>
                 <svg class="door-go" aria-hidden="true"><use href="#i-arrow" /></svg>
               </a>
             </li>
             <li>
-              <a href="/app/#/home" data-try="named-architect">
+              <a href="/reviewer" data-try="named-architect">
                 <span class="face"><svg aria-hidden="true"><use href="#i-signer" /></svg></span>
                 <span class="door-words"><b>Reviewer portal</b><span>Assess and decide</span></span>
                 <svg class="door-go" aria-hidden="true"><use href="#i-arrow" /></svg>
               </a>
             </li>
             <li>
-              <a href="/app/#/overview" data-try="administrator">
+              <a href="/admin" data-try="administrator">
                 <span class="face"><svg aria-hidden="true"><use href="#i-admin" /></svg></span>
                 <span class="door-words"><b>Admin portal</b><span>Rules, platform and AI operations</span></span>
                 <svg class="door-go" aria-hidden="true"><use href="#i-arrow" /></svg>

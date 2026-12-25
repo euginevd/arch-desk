@@ -107,7 +107,7 @@ if (import.meta.main) {
       console.log(
         `\nA passkey link for ${made.name}, good once and for ${String(ENROL_HOURS)} hours:\n`,
       );
-      console.log(`  ${origin}/app/#/enrol/${made.token}\n`);
+      console.log(`  ${origin}/sign-in#/enrol/${made.token}\n`);
     }
   } finally {
     await db.close();
