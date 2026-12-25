@@ -1,20 +1,20 @@
 # Supplier risk assessment
 
 - **Number:** Not known yet
-- **Owner:** Owen Takahashi, relationship owner
+- **Owner:** Owen (supplier relationship owner)
 - **Status:** Accepted
-- **Signed by:** Farid Nolan, chief risk officer, 5 March 2027, with conditions
+- **Signed by:** Farid (chief risk officer), 5 March 2027, with conditions
 - **Good until:** 4 March 2028
 - **Project:** arch-desk
 - **Company:** Group
 
 *Made up: Reef, its people, the dates and the approvals are all part of a worked example.*
 
-*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/supplier.md). It's for the Buying step of the [journey](README.md#buying). The supplier is Anthropic, whose Claude models arch-desk uses.*
+*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/supplier.md). It's for the Design phase of the [journey](README.md#4-design). There are two suppliers: Anthropic, which makes Claude, and [Amazon Web Services](#amazon-web-services), which would run it for Reef.*
 
-*Reef would reach Claude through Amazon Bedrock, in Sydney and Melbourne, so its contract is with Amazon Web Services. That isn't connected yet, and today's demo calls Anthropic directly. This page checks the direct service. Amazon Web Services is already on Reef's [register](https://github.com/euginevd/reef-architecture/blob/main/risk/service-providers.md#sup-01), and its own check isn't dated there.*
+*Reef would reach Claude through Amazon Bedrock, in Sydney and Melbourne, so its contract is with Amazon Web Services. That isn't connected yet, and today's demo calls Anthropic directly. The first part checks Anthropic's direct service, and the second checks Amazon's.*
 
-*From Anthropic's public pages, read on 25 December 2026. Nobody contacted Anthropic. "Not stated" means the pages linked here don't say.*
+*From both suppliers' public pages, read on 25 December 2026. Nobody contacted either one. "Not stated" means the pages linked here don't say.*
 
 ## Service
 
@@ -65,9 +65,28 @@ Reef already uses Claude Code, and its approved AI models include Claude through
 - **How long:** not known yet. Anthropic gives at least [60 days' notice](https://platform.claude.com/docs/en/about-claude/model-deprecations) before it retires a model.
 - **Last rehearsed:** not known yet. No rehearsal is recorded.
 
+## Amazon Web Services
+
+Already on Reef's [register](https://github.com/euginevd/reef-architecture/blob/main/risk/service-providers.md#sup-01). It would run Claude through Amazon Bedrock, and arch-desk's accounts.
+
+- **Data:** what's sent and what comes back isn't used for training or shared with the model's maker ([Bedrock questions](https://aws.amazon.com/bedrock/faqs/)). Sonnet 5.5 can be [kept to Sydney and Melbourne](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html).
+- **Encryption:** always on, when sent and when stored. Reef can use its own keys, and a private connection.
+- **Proof:** Bedrock is on the list assessed for Australian Government data [up to PROTECTED](https://aws.amazon.com/compliance/services-in-scope/IRAP/). Nobody has read its reports.
+- **Uptime:** money back below [99.9% a month](https://aws.amazon.com/bedrock/sla/).
+
+| Reef asks for | Amazon's standard [data processing addendum](https://d1.awsstatic.com/legal/aws-dpa/aws-dpa.pdf) | Met? |
+| --- | --- | --- |
+| Incident notice within 24 hours | "Without undue delay", with no number of hours | Not yet |
+| Audit access | Outside auditors' reports, on request | Partly |
+| Regulator access | Not checked | Not known yet |
+| Say over subcontractors | At least 30 days' notice of a new one | Partly |
+| No training on the data | Not used for training | Yes |
+
+Owen (supplier relationship owner) asks for the 24 hours in Reef's own contract, and checks regulator access and how data is returned.
+
 ## Result
 
 Approved with conditions.
 
 - **Direct service:** made-up designs only. The data leaves Australia, which [STD-001](https://github.com/euginevd/reef-architecture/blob/main/standards/std-001-residency.md) doesn't allow, and incident notice takes twice as long as Reef asks.
-- **Through Amazon Bedrock:** this is what Reef would use. Amazon's contract terms are not known yet, and get the same check before a real design goes in.
+- **Through Amazon Bedrock:** this is what Reef would use. The gaps in Amazon's contract are closed before a real design goes in.

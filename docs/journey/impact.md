@@ -1,16 +1,16 @@
 # AI impact assessment
 
 - **Number:** Not known yet
-- **Owner:** Noor Whitfield, model owner
+- **Owner:** Noor (model owner)
 - **Status:** Accepted
-- **Signed by:** Farid Nolan, chief risk officer, for the model risk committee, 24 March 2027. For the build only
+- **Signed by:** Farid (chief risk officer), for the model risk committee, 24 March 2027. For the build only
 - **Good until:** 23 March 2028
 - **Project:** arch-desk
 - **Company:** Group
 
 *Made up: Reef, its people, the dates and the approvals are all part of a worked example.*
 
-*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/ai-impact.md). It's for the Design step of the [journey](README.md#design).*
+*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/ai-impact.md). It's for the Design phase of the [journey](README.md#4-design).*
 
 ## Use
 
@@ -29,7 +29,7 @@ It recommends approve, approve with conditions, or send back. A named reviewer d
 - **Model:** Claude Sonnet, for every agent.
 - **Where it runs:** Amazon Bedrock, in Sydney and Melbourne. It isn't connected yet. The demo goes straight to Anthropic.
 - **Behind it:** Amazon Web Services, then Anthropic ([supplier check](supplier.md)).
-- **Approved:** Claude Sonnet is on Reef's [list](https://github.com/euginevd/reef-architecture/blob/main/docs/technology.md#2-ai-models) this way. The demo's agents use Haiku 5.5 and Sonnet 5.6.
+- **Approved:** Claude Sonnet is on Reef's [list](https://github.com/euginevd/reef-architecture/blob/main/docs/technology.md#2-ai-models) this way. The demo's agents use Haiku 5.5 and Sonnet 5.6. At Reef it would start on Sonnet 5.5, because Amazon [doesn't offer 5.6](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-6.html) with processing kept in Australia yet. Sonnet 5.5 could end from 28 September 2027, so the next version is tested before go-live.
 
 ## Data
 
@@ -54,7 +54,7 @@ An AI agent wrote the test designs, and no person has checked them yet.
 ## Limits
 
 - The design reviewers have no tools. Other agents have a short list, checked in code on every call.
-- Agents have no login. The assistant sees only what the person asking can see.
+- Each agent has its own identity, with only the access it needs ([004](../decisions/004-identity.md#6-apps-and-ai-agents)). None can sign in as a person or sign a decision. The assistant sees only what the person asking can see.
 - Each review stops at a token or time limit, and the organisation has a monthly budget.
 
 More is in the [threat model](../threat-model.md).

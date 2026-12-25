@@ -17,7 +17,7 @@ docker compose exec db backup now evidence
 docker compose logs --timestamps > arch-desk-logs.txt
 ```
 
-Copy both somewhere safe, with the time you found out and how. Old backups are deleted after 30 days, so move the ones you need. The audit log can only be added to, so it still shows who did what: it's on Audit in the Admin portal, and in the backup.
+Copy both to a separate account that the people who run arch-desk can't change, with the time you found out and how. Old backups are deleted after 30 days, so move the ones you need. The audit log can only be added to, so it still shows who did what: it's on Audit in the Admin portal, and in the backup.
 
 ## 3. Change the keys
 
@@ -50,3 +50,7 @@ docker compose run --rm --entrypoint openssl setup rand -hex 32
 Tell everyone affected: what happened, what was seen, what you've done and what they should do. Tell your organisation's own security and privacy teams first, because they may have to tell a regulator too. In Australia, [the privacy regulator's guide](https://www.oaic.gov.au/privacy/notifiable-data-breaches/quick-reference-guide-for-responding-to-data-breaches) says when that is and how long you have.
 
 If the hole is in arch-desk itself, report it privately: [SECURITY.md](../../SECURITY.md).
+
+## 6. Review it
+
+Within five working days, go through what happened, what worked and what didn't. Write down each fix, with who does it and by when.

@@ -32,4 +32,4 @@ Build arch-desk, because no product we found does the whole job today. The job i
 
 Look at this again when ArchitectureAI goes on sale, or another product covers the whole job.
 
-The full comparison, with prices, is in the [business requirements](../journey/business.md#buy-or-build).
+The full comparison, with prices, is in the [business requirements](../journey/business.md#buy-or-build). In that worked example, Reef's review board agrees to build on 18 February 2027.

@@ -57,8 +57,8 @@ These always hold:
 - **Leaving:** take their role away in Entra, then remove them in arch-desk, which cuts them off straight away. Removed only in arch-desk, they could sign back in. Changed only in Entra, it counts from their next sign-in, up to 8 hours later.
 - **More devices:** people add a passkey for each one, after a fresh sign-in. They can't remove their last one.
 - **Lost device:** an admin sends a new link. The old passkeys and any open sessions stop working.
-- **Backup:** one admin always keeps a passkey, for when Entra is down.
-- **Unused access:** anyone not active for 90 days is marked for an admin to check.
+- **Backup:** one admin always keeps a passkey, for when Entra is down. Each time it's used, an alarm goes to the security team.
+- **Access review:** every quarter, managers check who has which role. Anyone not active for 90 days is marked for them.
 
 ### 5. Sessions and records
 
@@ -70,7 +70,7 @@ These always hold:
 
 ### 6. Apps and AI agents
 
-- **AI reviewers:** have no login.
+- **AI agents:** each has its own identity, with only the access it needs, so one can be traced or stopped without the rest. None can sign in as a person or sign a decision.
 - **The assistant:** has only the access of the person using it, and does nothing until they confirm.
 - **Other systems:** none can sign in. Monitoring can read figures only, with its own token.
 - **GitHub:** read-only, with a short-lived token for one repo at a time.
