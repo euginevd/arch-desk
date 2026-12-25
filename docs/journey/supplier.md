@@ -1,9 +1,9 @@
 # Supplier risk assessment
 
 - **Number:** Not known yet
-- **Owner:** Owen, supplier relationship owner
+- **Owner:** Owen (supplier relationship owner)
 - **Status:** Accepted
-- **Signed by:** Farid, chief risk officer, 5 March 2027, with conditions
+- **Signed by:** Farid (chief risk officer), 5 March 2027, with conditions
 - **Good until:** 4 March 2028
 - **Project:** arch-desk
 - **Company:** Group
@@ -82,7 +82,7 @@ Already on Reef's [register](https://github.com/euginevd/reef-architecture/blob/
 | Say over subcontractors | At least 30 days' notice of a new one | Partly |
 | No training on the data | Not used for training | Yes |
 
-Owen asks for the 24 hours in Reef's own contract, and checks regulator access and how data is returned.
+Owen (supplier relationship owner) asks for the 24 hours in Reef's own contract, and checks regulator access and how data is returned.
 
 ## Result
 

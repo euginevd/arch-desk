@@ -1,9 +1,9 @@
 # Business requirements document
 
 - **Number:** Not known yet
-- **Owner:** Grace, enterprise architect
+- **Owner:** Grace (enterprise architect)
 - **Status:** Accepted
-- **Signed by:** Grace, 12 February 2027
+- **Signed by:** Grace (enterprise architect), 12 February 2027
 - **Good until:** The need changes
 - **Project:** arch-desk
 - **Company:** Group
@@ -16,7 +16,7 @@
 
 ### Need
 
-Reef Financial Group runs a bank, a travel insurance business and a health fund, and every new design goes to the same small group of architects. Designs wait in a queue, and the answer can depend on who reviews it. Grace, the enterprise architect, asked for a faster, more consistent way to review designs, with a person still signing every decision.
+Reef Financial Group runs a bank, a travel insurance business and a health fund, and every new design goes to the same small group of architects. Designs wait in a queue, and the answer can depend on who reviews it. Grace (enterprise architect) asked for a faster, more consistent way to review designs, with a person still signing every decision.
 
 Most of the architects' review time goes on reading, checking and writing up, and a year later the reasons for a decision are hard to find ([Context 2](../context.md#2-drivers)).
 
@@ -56,8 +56,8 @@ An estimate for the worked example, in Australian dollars:
 | Work | Days | Day rate | Cost |
 | --- | --- | --- | --- |
 | Solution architect | 40 | A$1,448 | A$57,920 |
-| Two senior developers, 80 days each | 160 | A$950 | A$152,000 |
-| Cloud engineer | 40 | A$1,050 | A$42,000 |
+| Two senior engineers, 80 days each | 160 | A$950 | A$152,000 |
+| Platform engineer | 40 | A$1,050 | A$42,000 |
 | Security engineer | 25 | A$1,075 | A$26,875 |
 | Testing, the AI's accuracy included | 40 | A$950 | A$38,000 |
 | Allowance for surprises, 20% | | | A$63,359 |
@@ -65,8 +65,8 @@ An estimate for the worked example, in Australian dollars:
 | To run for three years, at A$60,000 a year | | | A$180,000 |
 | **Three years in all** | | | **About A$560,000** |
 
-- **Rates:** the middle of the Sydney ranges in [Re:Sourced's 2026 guide](https://www.resourced.com.au/articles/contractor-day-rates-australia-guide-2026), which leave out GST. The architect's is the Australian average for a cloud architect from [Talent](https://www.talentinternational.com/blog/top-tech-contractor-day-rates-australia/). Testing uses the developer rate, because neither gives one. Read on 25 December 2026.
-- **Days:** our own estimate. Reef's own people on the team are counted at the same rates. Time in meetings and reviews isn't counted.
+- **Rates:** the middle of the Sydney ranges in [Re:Sourced's 2026 guide](https://www.resourced.com.au/articles/contractor-day-rates-australia-guide-2026), which leave out GST. The architect's is the Australian average for a cloud architect from [Talent](https://www.talentinternational.com/blog/top-tech-contractor-day-rates-australia/). The engineers' rate is the guide's one for senior developers, and the platform engineer's is the one for cloud engineers. Testing uses the developer rate, because neither gives one. Read on 25 December 2026.
+- **Days:** our own estimate. Reef's own people on the team are counted at the same rates, apart from the project manager and the tech lead. They're on Reef's staff, and no project pays for them in this example. Time in meetings and reviews isn't counted.
 - **Running:** a made-up figure, from Reef's [entry for arch-desk](https://github.com/euginevd/reef-architecture/blob/main/systems/arch-desk.md).
 - **What Reef gets back:** less time reading and writing up, the same checks on every design, and reasons an auditor can follow. Nobody has measured the time saved yet.
 
@@ -99,9 +99,9 @@ Two others came up, and weren't compared in full:
 
 ### Who agreed
 
-- **The requirements:** Grace, business owner, 12 February 2027.
-- **Building it:** Alex, for the architecture review board, 18 February 2027.
-- **The money:** Margot, for the investment committee, 19 February 2027.
+- **The requirements:** Grace (enterprise architect), 12 February 2027.
+- **Building it:** Alex (enterprise security architect), for the architecture review board, 18 February 2027.
+- **The money:** Margot (investment committee's chair), for the investment committee, 19 February 2027.
 
 ## Part 2. Scoring the answers
 

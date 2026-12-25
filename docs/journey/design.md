@@ -1,9 +1,9 @@
 # Solution design
 
 - **Number:** Not known yet
-- **Owner:** Sam, solution architect
+- **Owner:** Sam (solution architect)
 - **Status:** Accepted
-- **Signed by:** Alex, enterprise security architect, 1 April 2027. The usual chair owns arch-desk, so Alex took the chair
+- **Signed by:** Alex (enterprise security architect), 1 April 2027. The usual chair owns arch-desk, so Alex took the chair
 - **Good until:** The design changes
 - **Project:** arch-desk
 - **Company:** Group
@@ -66,7 +66,7 @@ This is the finished design. Reef's landing zone is due by 30 June 2027, and arc
 - **Who gets in:** staff only, by single sign-on with multi-factor, in one of four roles ([004](../decisions/004-identity.md)).
 - **Protection:** designs are encrypted before they reach the database ([012](../decisions/012-stored-designs.md)), and checked before the AI reads them ([011](../decisions/011-input-checks.md)).
 - **Logged:** each sign-in, change and signature.
-- **What could go wrong:** the [threat model](../threat-model.md). Hugo, the cloud security architect, signed it on 25 March 2027, before the build. The chief information security officer named Hugo to do it.
+- **What could go wrong:** the [threat model](../threat-model.md). Hugo (cloud security architect) signed it on 25 March 2027, before the build. The chief information security officer named Hugo to do it.
 
 ## Availability
 

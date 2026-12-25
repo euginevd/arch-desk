@@ -1,9 +1,9 @@
 # AI impact assessment
 
 - **Number:** Not known yet
-- **Owner:** Noor, model owner
+- **Owner:** Noor (model owner)
 - **Status:** Accepted
-- **Signed by:** Farid, chief risk officer, for the model risk committee, 24 March 2027. For the build only
+- **Signed by:** Farid (chief risk officer), for the model risk committee, 24 March 2027. For the build only
 - **Good until:** 23 March 2028
 - **Project:** arch-desk
 - **Company:** Group

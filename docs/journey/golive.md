@@ -1,9 +1,9 @@
 # Go-live checklist
 
 - **Number:** Not known yet
-- **Owner:** Grace, enterprise architect
+- **Owner:** Grace (enterprise architect)
 - **Status:** Draft
-- **Signed by:** Nobody yet. Alex, enterprise security architect, signs it
+- **Signed by:** Nobody yet. Alex (enterprise security architect) signs it
 - **Good until:** Not known yet
 - **Project:** arch-desk
 - **Company:** Group

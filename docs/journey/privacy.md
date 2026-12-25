@@ -1,9 +1,9 @@
 # Privacy impact assessment
 
 - **Number:** Not known yet
-- **Owner:** Grace, enterprise architect
+- **Owner:** Grace (enterprise architect)
 - **Status:** Accepted
-- **Signed by:** Leila, privacy officer, 23 March 2027, with conditions
+- **Signed by:** Leila (privacy officer), 23 March 2027, with conditions
 - **Good until:** 22 March 2028
 - **Project:** arch-desk
 - **Company:** Group
@@ -62,4 +62,4 @@ arch-desk doesn't delete names, emails or the assistant's questions by itself ye
 
 ## Who agreed
 
-Leila, privacy officer, on 23 March 2027. Before go-live, Reef sets a limit for designs, arch-desk deletes names, emails and the assistant's questions on time, and staff get a privacy notice.
+Leila (privacy officer), on 23 March 2027. Before go-live, Reef sets a limit for designs, arch-desk deletes names, emails and the assistant's questions on time, and staff get a privacy notice.
