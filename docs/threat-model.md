@@ -105,7 +105,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - A file is checked by what's in it, not its name, before anything else reads it. Scripts, macros, embedded files, links that load by themselves and files that unpack too large are refused (`packages/checks/src/file-safety.ts`).
 - The gate looks for words aimed at the AI, including ones hidden on the page, encoded, or written in lookalike letters (`packages/checks/src/letters.ts`, `packages/checks/src/steering.ts`). The team takes them out, or keeps them as a false alarm. The reviewer who signs sees the ones that were kept.
 - Our own attacks are sent through it in the tests, and the score is on the Security page. So are the results of 60 attacks on the agents themselves ([Testing 6](testing.md#6-red-team)).
-- **Open:** new wording often gets past. It isn't a virus scanner, and nothing reads words inside a picture before the AI does.
+- **Open:** new wording often gets past. It isn't a virus scanner, and nothing reads words inside a picture before the AI does. The agent that reads one followed none of the 12 hidden orders we tried ([Testing 6](testing.md#6-red-team)).
 - A saved review loaded from a file goes through the same gate, on its design and its answers (`apps/api/src/saved-review-routes.ts`).
 
 ### A log gives a design away

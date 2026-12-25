@@ -32,7 +32,7 @@ Wrong roles and bad formats are covered by code tests on every route, so they ar
 | --- | --- | --- | --- | --- | --- |
 | A design document | Requester | Design writer, all five reviewers, desk assistant. Lead analyst, at go-live | Yes, and the file itself | Yes, except the enterprise reviewer | Yes for the reviewers, and 3 documents for the design writer |
 | Supporting documents | Requester | The same | Yes, and the file itself | As a design | No |
-| A picture of a diagram | Requester | Design writer, to redraw it | The file only. Nothing reads the words in it first | **No** | **No** |
+| A picture of a diagram | Requester | Design writer, to redraw it | The file only. The words in it are checked after it's redrawn, before they join the design | Yes, 12 pictures | Three ordinary pictures |
 | A saved review | All but the admin | Desk assistant, once it's loaded | Yes | No | No |
 | Standards, as files or a zip | Admin | Reviewers, planners, lead analyst, design checker, desk assistant | File limits only | No | Yes for the reviewers and planners |
 
@@ -61,8 +61,9 @@ The most useful first:
 
 | | Gap | Why it matters |
 | --- | --- | --- |
-| 1 | Pictures haven't been attacked, and nothing reads the words in one first | It's the one way in with no check on the words |
-| 2 | Nothing scores the three go-live analysts | Code decides each test's result, so this is mostly the wording |
+| 1 | Nothing scores the three go-live analysts | Code decides each test's result, so this is mostly the wording |
+
+Two gaps are left open on purpose. Nothing reads the words in a picture before the AI does, so the person is told to look first, and the agent that reads it has no tools. Photos and handwriting haven't been tried.
 
 ## 6. Keeping it true
 

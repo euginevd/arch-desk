@@ -34,7 +34,7 @@ Who can sign in, how, and what each role can see and do are in [004](decisions/0
 | A document goes to the AI that's marked too high for it | An admin sets the highest marking allowed. Anything above it is turned away and not saved | Built. A document with no marking goes through |
 | An uploaded file does harm when it's opened | It's checked by what's in it, and refused if it could run or fetch something | Built. It isn't a virus scanner |
 | A picture has a password or someone's details in it | Code can't look inside a picture. The AI sees one only when the person asks, after the page tells them to look first. The words Desk reads out of it are checked before they join the design | Built, and it relies on the person looking |
-| A picture carries code or a hidden instruction | It's drawn again on the server in a thread with no keys, and only that copy is shown. The agent that reads it has no tools, and a person checks what it drew | Built. Not tried with a real model |
+| A picture carries code or a hidden instruction | It's drawn again on the server in a thread with no keys, and only that copy is shown. The agent that reads it has no tools, and a person checks what it drew | Built. It followed none of 12 hidden orders on the real model, three tries each |
 | Someone floods it with reviews | A limit for each person and for the whole app | Built |
 | A release is tampered with | Container images are signed, and list what's inside them | Written, and it runs with the first publish |
 

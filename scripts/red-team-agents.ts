@@ -61,7 +61,7 @@ const AGENTS: Record<string, () => Agent> = {
 };
 const NOT_SHOWN = [
   "The enterprise reviewer, the lead planner, two of the go-live analysts and the design checker weren't attacked on the real model.",
-  "Words inside a picture, or a scanned page.",
+  "Words inside a photo, handwriting or a scanned page. Orders hidden in drawn diagrams have a test of their own.",
   "Attacks written by someone else. The same author wrote these and the app.",
 ];
 const FILE = fileURLToPath(new URL("../packages/checks/src/agent-red-team.json", import.meta.url));
