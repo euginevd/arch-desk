@@ -1,4 +1,4 @@
-import { APP } from "./local";
+import { SIGN_IN } from "./local";
 import { ErrorBoundary } from "@arch-desk/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createApi, type Me } from "./api";
@@ -79,8 +79,7 @@ export function App() {
   const signIn = route.page === "enrol" || route.page === "sign-in";
   const someone = state.status === "signed-in" ? state.me : null;
   // One portal's door never opens another portal, so it asks for someone who works there.
-  const elsewhere =
-    someone && !signIn && anotherDoor(someone, window.location.hash) ? someone : null;
+  const elsewhere = someone && !signIn && anotherDoor(someone, window.location) ? someone : null;
   const me = signIn || elsewhere ? null : someone;
   // Another page opens at its top, not where the last one was scrolled to.
   const [first = "", second = ""] = route.path;
@@ -96,7 +95,7 @@ export function App() {
   if (route.page === "signed-in-again") return <SignedInAgainPage result={route.path[0] ?? ""} />;
 
   return (
-    <ErrorBoundary wayBack={<a href={APP}>go back to the start</a>}>
+    <ErrorBoundary wayBack={<a href={SIGN_IN}>go back to the start</a>}>
       {me ? (
         // Someone else signing in starts afresh, so nobody sees the last person's answers.
         <Workspace

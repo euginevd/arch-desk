@@ -159,7 +159,7 @@ describe("a work login", () => {
   it("signs a new person in with the role their provider gives them", async () => {
     const b = browser();
     expect(await b.json(await b.send("/sign-in-options"))).toEqual({ workLogin: true });
-    expect(await b.signIn(NOOR)).toBe("/app/#/signed-in");
+    expect(await b.signIn(NOOR)).toBe("/sign-in#/signed-in");
     expect(await b.me()).toMatchObject({
       name: "Noor Haddad",
       email: "noor@example.org",
@@ -178,7 +178,7 @@ describe("a work login", () => {
       [id, "auth.sign_in", { method: "work-login" }],
     ]);
     // The same person next time.
-    expect(await browser().signIn(NOOR)).toBe("/app/#/signed-in");
+    expect(await browser().signIn(NOOR)).toBe("/sign-in#/signed-in");
     expect(await idOf(NOOR)).toBe(id);
   });
 
@@ -221,10 +221,10 @@ describe("a work login", () => {
 
   it("lets nobody in without a role, and adds nobody", async () => {
     const b = browser();
-    expect(await b.signIn(NOBODY)).toBe("/app/#/sign-in/no-role");
+    expect(await b.signIn(NOBODY)).toBe("/sign-in#/sign-in/no-role");
     expect(await b.me()).toBeNull();
     setRoles(NOBODY, ["Administrator", "admin"]);
-    expect(await b.signIn(NOBODY)).toBe("/app/#/sign-in/no-role");
+    expect(await b.signIn(NOBODY)).toBe("/sign-in#/sign-in/no-role");
     expect(await idOf(NOBODY)).toBeUndefined();
     expect(await refusals()).toEqual(["no-role", "no-role"]);
     expect((await log()).at(-1)?.detail).toMatchObject({ login: NOBODY.oid });
@@ -246,7 +246,7 @@ describe("a work login", () => {
     expect(await b.me()).toMatchObject({ roles: ["rules_owner"], teams: [] });
 
     setRoles(LEE, undefined);
-    expect(await b.signIn(LEE)).toBe("/app/#/sign-in/no-role");
+    expect(await b.signIn(LEE)).toBe("/sign-in#/sign-in/no-role");
     expect(await b.me()).toBeNull();
     const last = (await log()).filter((each) => each.action === "person.roles").at(-1);
     expect(last).toMatchObject({ actor_id: null, detail: { given: [], taken: ["rules_owner"] } });
@@ -322,16 +322,16 @@ describe("what comes back from the provider", () => {
     ["not valid yet", { claims: { nbf: past + 7200 } }],
     ["with roles that aren't a list", { claims: { roles: "administrator" } }],
   ])("refuses a token %s", async (_, twist) => {
-    expect(await outcome(twist)).toBe("/app/#/sign-in/not-accepted");
+    expect(await outcome(twist)).toBe("/sign-in#/sign-in/not-accepted");
     expect(await refusals()).toEqual(["not-accepted"]);
   });
 
   it("allows a clock a little out, and no more", async () => {
     const now = Math.floor(Date.now() / 1000);
     provider.twist({ claims: { exp: now - 30 } });
-    expect(await browser().signIn(NOOR)).toBe("/app/#/signed-in");
+    expect(await browser().signIn(NOOR)).toBe("/sign-in#/signed-in");
     provider.twist({ claims: { exp: now - 90 } });
-    expect(await browser().signIn(NOOR)).toBe("/app/#/sign-in/not-accepted");
+    expect(await browser().signIn(NOOR)).toBe("/sign-in#/sign-in/not-accepted");
   });
 
   it("works once: not twice, not in another browser, and not late", async () => {
@@ -340,16 +340,16 @@ describe("what comes back from the provider", () => {
     const back = await provider.pick(url, NOOR.oid);
     // Someone else's browser, with a cookie of its own, or none.
     const other = browser();
-    expect(await other.land(back)).toBe("/app/#/sign-in/start-again");
+    expect(await other.land(back)).toBe("/sign-in#/sign-in/start-again");
     await other.start();
-    expect(await other.land(back)).toBe("/app/#/sign-in/start-again");
+    expect(await other.land(back)).toBe("/sign-in#/sign-in/start-again");
     expect(await other.me()).toBeNull();
-    expect(await b.land(back)).toBe("/app/#/signed-in");
-    expect(await b.land(back)).toBe("/app/#/sign-in/start-again");
+    expect(await b.land(back)).toBe("/sign-in#/signed-in");
+    expect(await b.land(back)).toBe("/sign-in#/sign-in/start-again");
 
     const late = await provider.pick((await b.start()).url, NOOR.oid);
     await db.query("UPDATE sso_attempts SET expires_at = now() - interval '1 second'");
-    expect(await b.land(late)).toBe("/app/#/sign-in/start-again");
+    expect(await b.land(late)).toBe("/sign-in#/sign-in/start-again");
     // None of those was anyone's failed sign-in.
     expect(await refusals()).toEqual([]);
   });
@@ -360,35 +360,39 @@ describe("what comes back from the provider", () => {
     const back = await provider.pick(url, NOOR.oid);
     back.searchParams.set("redirect_uri", "https://elsewhere.example");
     back.searchParams.set("return_to", "//elsewhere.example");
-    expect(await b.land(back)).toBe("/app/#/signed-in");
+    expect(await b.land(back)).toBe("/sign-in#/signed-in");
     const junk = await b.send("/sso/callback?state=//elsewhere.example&error=%3Cscript%3E");
-    expect(junk.headers.get("location")).toBe("/app/#/sign-in/start-again");
+    expect(junk.headers.get("location")).toBe("/sign-in#/sign-in/start-again");
   });
 
   it("says when the person cancelled, the provider had trouble, or it names someone else", async () => {
     const b = browser();
     const cancelled = await provider.pick((await b.start()).url, "nobody");
-    expect(await b.land(cancelled)).toBe("/app/#/sign-in/cancelled");
+    expect(await b.land(cancelled)).toBe("/sign-in#/sign-in/cancelled");
     const answer = async (change: Record<string, string>) => {
       const back = await provider.pick((await b.start()).url, "nobody");
       for (const [name, value] of Object.entries(change)) back.searchParams.set(name, value);
       return b.land(back);
     };
-    expect(await answer({ error: "temporarily_unavailable" })).toBe("/app/#/sign-in/provider-down");
-    expect(await answer({ error: "unauthorized_client" })).toBe("/app/#/sign-in/setup");
-    expect(await answer({ error: "<b>eyJ</b>" })).toBe("/app/#/sign-in/setup");
-    expect(await answer({ iss: "https://elsewhere.example" })).toBe("/app/#/sign-in/not-accepted");
+    expect(await answer({ error: "temporarily_unavailable" })).toBe(
+      "/sign-in#/sign-in/provider-down",
+    );
+    expect(await answer({ error: "unauthorized_client" })).toBe("/sign-in#/sign-in/setup");
+    expect(await answer({ error: "<b>eyJ</b>" })).toBe("/sign-in#/sign-in/setup");
+    expect(await answer({ iss: "https://elsewhere.example" })).toBe(
+      "/sign-in#/sign-in/not-accepted",
+    );
     // Changing your mind isn't a failure.
     expect(await refusals()).toEqual(["provider-down", "setup", "setup", "not-accepted"]);
   });
 
   it("says when the provider doesn't answer, and doesn't hang on it", async () => {
     expect(await outcome({ tokenAnswer: { status: 503, body: null } })).toBe(
-      "/app/#/sign-in/provider-down",
+      "/sign-in#/sign-in/provider-down",
     );
-    expect(await outcome({ keysDown: true })).toBe("/app/#/sign-in/provider-down");
+    expect(await outcome({ keysDown: true })).toBe("/sign-in#/sign-in/provider-down");
     expect(await outcome({ tokenAnswer: { status: 400, body: { error: "invalid_client" } } })).toBe(
-      "/app/#/sign-in/setup",
+      "/sign-in#/sign-in/setup",
     );
     await provider.close();
     const refused = await browser().send("/sso/start", { body: {} });
@@ -400,7 +404,7 @@ describe("what comes back from the provider", () => {
 
   it("logs Entra's own code for a wrong secret, and nothing else it said", async () => {
     const b = browser({ ...provider.env, SSO_CLIENT_SECRET: "wrong" });
-    expect(await b.signIn(NOOR)).toBe("/app/#/sign-in/setup");
+    expect(await b.signIn(NOOR)).toBe("/sign-in#/sign-in/setup");
     expect(logged).toHaveBeenCalledWith(
       expect.stringContaining(`"says":"The code wasn't swapped: invalid_client, AADSTS7000215"`),
     );
@@ -408,11 +412,11 @@ describe("what comes back from the provider", () => {
 
   it("takes a new signing key without a restart", async () => {
     const b = browser();
-    expect(await b.signIn(NOOR)).toBe("/app/#/signed-in");
+    expect(await b.signIn(NOOR)).toBe("/sign-in#/signed-in");
     provider.rotate();
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.now() + 60_000);
-    expect(await b.signIn(NOOR)).toBe("/app/#/signed-in");
+    expect(await b.signIn(NOOR)).toBe("/sign-in#/signed-in");
   });
 });
 
@@ -440,7 +444,7 @@ describe("signing in again to sign something", () => {
     expect(await isFresh(b)).toBe(true);
     minutes(11);
     expect(await isFresh(b)).toBe(false);
-    expect(await b.signIn(NOOR, "/sso/again")).toBe("/app/#/signed-in-again/ok");
+    expect(await b.signIn(NOOR, "/sso/again")).toBe("/sign-in#/signed-in-again/ok");
     const ask = provider.asked.at(-1);
     expect(Object.fromEntries(ask ?? [])).toMatchObject({
       prompt: "login",
@@ -458,15 +462,15 @@ describe("signing in again to sign something", () => {
     const b = browser();
     // Let in on a sign-in from this morning: fine to look around, not to sign.
     provider.twist({ claims: { auth_time: Math.floor(Date.now() / 1000) - 3 * 3600 } });
-    expect(await b.signIn(NOOR)).toBe("/app/#/signed-in");
+    expect(await b.signIn(NOOR)).toBe("/sign-in#/signed-in");
     expect(await isFresh(b)).toBe(false);
     // The provider answers without asking them for anything.
-    expect(await b.signIn(NOOR, "/sso/again")).toBe("/app/#/signed-in-again/not-recent");
+    expect(await b.signIn(NOOR, "/sso/again")).toBe("/sign-in#/signed-in-again/not-recent");
     expect(await isFresh(b)).toBe(false);
     for (const auth_time of [undefined, Math.floor(Date.now() / 1000) + 3600]) {
       provider.twist({ claims: { auth_time } });
-      expect(await b.signIn(NOOR, "/sso/again")).toBe("/app/#/signed-in-again/not-recent");
-      expect(await b.signIn(NOOR)).toBe("/app/#/signed-in");
+      expect(await b.signIn(NOOR, "/sso/again")).toBe("/sign-in#/signed-in-again/not-recent");
+      expect(await b.signIn(NOOR)).toBe("/sign-in#/signed-in");
       expect(await isFresh(b)).toBe(false);
     }
     expect(await refusals()).toEqual(["not-recent", "not-recent", "not-recent"]);
@@ -476,7 +480,7 @@ describe("signing in again to sign something", () => {
     const b = browser();
     await b.signIn(NOOR);
     const before = b.jar.get(WORK.cookie);
-    expect(await b.signIn(LEE, "/sso/again")).toBe("/app/#/signed-in-again/someone-else");
+    expect(await b.signIn(LEE, "/sso/again")).toBe("/sign-in#/signed-in-again/someone-else");
     expect(b.jar.get(WORK.cookie)).toBe(before);
     expect(await idOf(LEE)).toBeUndefined();
   });
@@ -485,7 +489,7 @@ describe("signing in again to sign something", () => {
     const b = browser();
     await b.signIn(NOOR);
     setRoles(NOOR, []);
-    expect(await b.signIn(NOOR, "/sso/again")).toBe("/app/#/signed-in-again/no-role");
+    expect(await b.signIn(NOOR, "/sso/again")).toBe("/sign-in#/signed-in-again/no-role");
     expect(b.jar.has(WORK.cookie)).toBe(false);
     expect(await findWorker(db, (await idOf(NOOR)) ?? "")).toBeNull();
   });
@@ -502,7 +506,7 @@ describe("someone who's already here", () => {
 
   it("is never matched by email", async () => {
     const b = browser();
-    expect(await b.signIn(SAM)).toBe("/app/#/sign-in/email-taken");
+    expect(await b.signIn(SAM)).toBe("/sign-in#/sign-in/email-taken");
     expect(await findWorker(db, "p-tom")).toMatchObject({ roles: ["project_team"] });
     expect(await b.me()).toBeNull();
   });
@@ -516,7 +520,7 @@ describe("someone who's already here", () => {
     );
     const { token } = await link("p-tom");
     const b = browser();
-    expect(await b.signIn(SAM, "/sso/start", { token })).toBe("/app/#/signed-in");
+    expect(await b.signIn(SAM, "/sso/start", { token })).toBe("/sign-in#/signed-in");
     expect(await idOf(SAM)).toBe("p-tom");
     // They're the same person here, with the provider's roles, and the passkey is gone.
     expect(await b.me()).toMatchObject({ name: "Sam Rivera", roles: ["administrator"] });
@@ -538,13 +542,13 @@ describe("someone who's already here", () => {
   it("keeps their link and their passkey when the work login has no role, or is in use", async () => {
     const { token } = await link("p-tom");
     const b = browser();
-    expect(await b.signIn(NOBODY, "/sso/start", { token })).toBe("/app/#/sign-in/no-role");
+    expect(await b.signIn(NOBODY, "/sso/start", { token })).toBe("/sign-in#/sign-in/no-role");
     await browser().signIn(NOOR);
-    expect(await b.signIn(NOOR, "/sso/start", { token })).toBe("/app/#/sign-in/already-linked");
+    expect(await b.signIn(NOOR, "/sso/start", { token })).toBe("/sign-in#/sign-in/already-linked");
     expect((await b.send("/enrol/check", { body: { token } })).status).toBe(200);
     const twice = await provider.pick((await b.start("/sso/start", { token })).url, SAM.oid);
     await db.query("UPDATE enrolments SET used_at = now()");
-    expect(await b.land(twice)).toBe("/app/#/sign-in/link-used");
+    expect(await b.land(twice)).toBe("/sign-in#/sign-in/link-used");
     expect(await findWorker(db, "p-tom")).toMatchObject({ workLogin: false });
   });
 
@@ -556,7 +560,7 @@ describe("someone who's already here", () => {
     await noor.signIn(NOOR);
     const { token } = await link("p-jordan");
     expect(await browser().signIn(SAM, "/sso/start", { token })).toBe(
-      "/app/#/sign-in/last-administrator",
+      "/sign-in#/sign-in/last-administrator",
     );
     const removed = await noor.app.request("/api/work/settings/people/p-jordan", {
       method: "DELETE",
@@ -583,7 +587,7 @@ describe("someone who's already here", () => {
     expect(remove.status).toBe(204);
     // Signed out at once. The provider can still let them back in, as themselves.
     expect(await b.me()).toBeNull();
-    expect(await b.signIn(LEE)).toBe("/app/#/signed-in");
+    expect(await b.signIn(LEE)).toBe("/sign-in#/signed-in");
     expect(await idOf(LEE)).toBe(id);
 
     await jordan.app.request(`/api/work/settings/people/${id}`, {
@@ -597,7 +601,7 @@ describe("someone who's already here", () => {
     expect(await added.json()).toMatchObject({
       person: { id, workLogin: false, joined: false, roles: ["rules_owner"] },
     });
-    expect(await b.signIn(LEE)).toBe("/app/#/sign-in/email-taken");
+    expect(await b.signIn(LEE)).toBe("/sign-in#/sign-in/email-taken");
   });
 });
 
@@ -647,14 +651,14 @@ describe("the settings", () => {
     expect(await b.json(await b.send("/sign-in-options"))).toEqual({ workLogin: false });
     expect((await b.send("/sso/start", { body: {} })).status).toBe(404);
     const back = await b.send("/sso/callback?code=x&state=y");
-    expect(back.headers.get("location")).toBe("/app/#/sign-in/start-again");
+    expect(back.headers.get("location")).toBe("/sign-in#/sign-in/start-again");
   });
 
   it("works with another provider, by its address", async () => {
     provider = await stand({ basic: true });
     const env = { ...provider.env, SSO_TENANT_ID: "" };
     const b = browser(env);
-    expect(await b.signIn(NOOR)).toBe("/app/#/signed-in");
+    expect(await b.signIn(NOOR)).toBe("/sign-in#/signed-in");
     const { rows } = await db.query("SELECT tenant, subject FROM work_logins");
     expect(rows).toEqual([{ tenant: provider.issuer, subject: `pairwise-${NOOR.oid}` }]);
   });
@@ -684,8 +688,8 @@ describe("the settings", () => {
       SSO_CLIENT_CERT: oneLine(cert),
       SSO_CLIENT_KEY: oneLine(key),
     });
-    expect(await browser(env(mine.cert, mine.key)).signIn(NOOR)).toBe("/app/#/signed-in");
-    expect(await browser(env(other.cert, other.key)).signIn(NOOR)).toBe("/app/#/sign-in/setup");
+    expect(await browser(env(mine.cert, mine.key)).signIn(NOOR)).toBe("/sign-in#/signed-in");
+    expect(await browser(env(other.cert, other.key)).signIn(NOOR)).toBe("/sign-in#/sign-in/setup");
     expect(() => browser(env(mine.cert, other.key))).toThrow(/its own private key/);
   });
 });

@@ -1,7 +1,7 @@
-import { APP } from "./local";
+import { PORTALS } from "./portals";
 
 // Connect GitHub leaves this page twice: to make the app, then to pick the repo. GitHub sends the
-// browser back to /app/?github=created or ?github=installed. The page they left waits in this tab,
+// browser back to /admin?github=created or ?github=installed. The page they left waits in this tab,
 // and the server checks everything GitHub sent.
 
 const KEPT = "arch-desk.github";
@@ -15,7 +15,7 @@ let back: GitHubReturn | null = null;
 
 /** Remembers the page they're on. */
 export function keepPlace(): void {
-  sessionStorage.setItem(KEPT, window.location.hash);
+  sessionStorage.setItem(KEPT, window.location.pathname + window.location.hash);
 }
 
 /** Goes to GitHub with the app's form filled in. GitHub takes it only as a form that's posted. */
@@ -40,7 +40,7 @@ export function returnFromGitHub(): void {
   const was = sessionStorage.getItem(KEPT);
   sessionStorage.removeItem(KEPT);
   // The code works once, so it never stays in the address. In another tab, it's the page for this.
-  window.history.replaceState(null, "", `${APP}${was?.startsWith("#/") ? was : "#/connections"}`);
+  window.history.replaceState(null, "", was ?? `${PORTALS.admin.path}#/connections`);
   const [code, state] = [answer.get("code"), answer.get("state")];
   if (from === "installed") back = { from, asked: answer.get("setup_action") === "request" };
   else if (code && state) back = { from, code, state };

@@ -58,8 +58,8 @@ describe("Connect GitHub", () => {
     expect(manifest).toMatchObject({
       public: false,
       default_permissions: { contents: "read", metadata: "read" },
-      redirect_url: "http://localhost:5173/app/?github=created",
-      setup_url: "http://localhost:5173/app/?github=installed",
+      redirect_url: "http://localhost:5173/admin?github=created",
+      setup_url: "http://localhost:5173/admin?github=installed",
     });
     expect(String(manifest["name"]).length).toBeLessThanOrEqual(34);
 

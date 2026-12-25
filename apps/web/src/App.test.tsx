@@ -5,8 +5,8 @@ import { startAuthentication, startRegistration } from "@simplewebauthn/browser"
 import { TEST_ACCOUNTS } from "../../api/src/accounts";
 import type { Me } from "./api";
 import { App } from "./App";
-import { portalAt, portalsOf } from "./portals";
-import { someone } from "./test-utils/open";
+import { portalOn, portalsOf } from "./portals";
+import { address, someone } from "./test-utils/open";
 
 // The browser's passkey prompt, faked: jsdom has none.
 vi.mock("@simplewebauthn/browser", () => ({
@@ -128,38 +128,38 @@ describe("signing in", () => {
   });
 
   it.each([
-    ["requester", "Requester portal", /Continue as Sam.*Solution architect/, "Designs"],
-    ["home", "Reviewer portal", /Continue as Alex.*Lead architect/, "Reviews"],
-    ["overview", "Admin portal", /Continue as Jordan.*Platform admin/, "Platform"],
-  ])("signs in with one click at #/%s, the %s", async (page, portal, button, item) => {
+    ["/requester", "Requester portal", /Continue as Sam.*Solution architect/, "Designs"],
+    ["/reviewer", "Reviewer portal", /Continue as Alex.*Lead architect/, "Reviews"],
+    ["/admin", "Admin portal", /Continue as Jordan.*Platform admin/, "Platform"],
+  ])("signs in with one click at %s, the %s", async (path, portal, button, item) => {
     const user = userEvent.setup();
-    window.history.replaceState(null, "", `/#/${page}`);
+    window.history.replaceState(null, "", path);
     render(<App />);
     expect(screen.getByText(portal)).toBeVisible();
     await user.click(await screen.findByRole("button", { name: button }));
     const main = await screen.findByRole("navigation", { name: "Main" });
     expect(within(main).getByRole("link", { name: item })).toBeVisible();
-    expect(window.location.hash).toBe(`#/${page}`);
+    expect(address()).toBe(path);
     expect(document.title).toContain(portal);
   });
 
   it.each([
-    ["project_team", SAM, "#/requester"],
-    ["named_architect", ALEX, "#/home"],
-    ["rules_owner", MEI, "#/standards"],
-    ["risk_audit", NIA, "#/governance"],
-    ["administrator", JORDAN, "#/overview"],
+    ["project_team", SAM, "/requester"],
+    ["named_architect", ALEX, "/reviewer"],
+    ["rules_owner", MEI, "/admin#/standards"],
+    ["risk_audit", NIA, "/admin#/governance"],
+    ["administrator", JORDAN, "/admin"],
   ])(
     "takes %s to their own first page, and never through another portal's door",
     async (_role, me, first) => {
       const user = userEvent.setup();
       holder = me;
-      for (const door of ["", "#/requester", "#/home", "#/overview"]) {
+      for (const door of ["/sign-in", "/requester", "/reviewer", "/admin"]) {
         session = null;
-        window.history.replaceState(null, "", `/${door}`);
+        window.history.replaceState(null, "", door);
         const { unmount } = render(<App />);
         await user.click(await screen.findByRole("button", { name: "Sign in with a passkey" }));
-        if (door && portalsOf(me)[0] !== portalAt(door.slice(2))) {
+        if (door !== "/sign-in" && portalsOf(me)[0] !== portalOn(door)) {
           // That page stays a sign-in page, with a link to where they work.
           const own = await screen.findByRole("link", { name: /^Go to the .* portal$/ });
           expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
@@ -167,7 +167,7 @@ describe("signing in", () => {
         }
         await screen.findByRole("navigation", { name: "Main" });
         await waitFor(() => {
-          expect(window.location.hash || "#/home").toBe(first);
+          expect(address()).toBe(first);
         });
         expect(screen.queryByRole("heading", { name: "There's no page here" })).toBeNull();
         unmount();
@@ -178,13 +178,13 @@ describe("signing in", () => {
   it("asks for someone else at another portal's door, and starts afresh as them", async () => {
     const user = userEvent.setup();
     session = SAM;
-    window.history.replaceState(null, "", "/#/overview");
+    window.history.replaceState(null, "", "/admin");
     render(<App />);
     expect(await screen.findByText(/Sam Rivera is signed in now/)).toBeVisible();
     expect(screen.getByText("Admin portal")).toBeVisible();
     await user.click(await screen.findByRole("button", { name: /^Continue as Jordan/ }));
     await screen.findByRole("navigation", { name: "Main" });
-    expect(window.location.hash).toBe("#/overview");
+    expect(address()).toBe("/admin");
     expect(screen.getByRole("button", { name: /Jordan Lee/ })).toBeVisible();
     expect(screen.queryByText(/Sam Rivera/)).toBeNull();
   });
@@ -239,14 +239,14 @@ describe("signing in", () => {
 describe("a one-time link", () => {
   it("adds the first passkey, then leaves the address bar", async () => {
     const user = userEvent.setup();
-    window.history.replaceState(null, "", `/#/enrol/${TOKEN}`);
+    window.history.replaceState(null, "", `/sign-in#/enrol/${TOKEN}`);
     render(<App />);
     expect(await screen.findByText(/Hi Jordan\. This link adds a passkey/)).toBeVisible();
     await user.type(screen.getByLabelText("Name this passkey (optional)"), "Work laptop");
     await user.click(screen.getByRole("button", { name: "Add a passkey" }));
     expect(await screen.findByRole("heading", { name: /Jordan$/ })).toBeVisible();
     expect(startRegistration).toHaveBeenCalled();
-    expect(window.location.hash).toBe("#/overview");
+    expect(address()).toBe("/admin");
   });
 
   it("opens even for someone who's signed in, and says when it has expired", async () => {

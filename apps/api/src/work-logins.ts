@@ -182,8 +182,8 @@ export function publicWorkLoginRoutes(options: Options) {
     const again = state.startsWith("a");
     const to = (problem?: SignInProblem) =>
       again
-        ? c.redirect(`/app/#/signed-in-again/${problem ?? "ok"}`)
-        : c.redirect(problem ? `/app/#/sign-in/${problem}` : "/app/#/signed-in");
+        ? c.redirect(`/sign-in#/signed-in-again/${problem ?? "ok"}`)
+        : c.redirect(problem ? `/sign-in#/sign-in/${problem}` : "/sign-in#/signed-in");
     if (!provider) return to("start-again");
 
     const attempt = await take(db, state, getCookie(c, BROWSER_COOKIE) ?? "");

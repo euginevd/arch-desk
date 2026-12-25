@@ -1,8 +1,9 @@
 import { ApiError, type Me, type SessionApi } from "./api";
-import { APP } from "./local";
+import { SIGN_IN } from "./local";
 
 // Signing in with a work login leaves this page for the organisation's own sign-in, and the server
-// brings the browser back to #/signed-in, #/sign-in/<problem> or #/signed-in-again/<result>.
+// brings the browser back to /sign-in, with #/signed-in, #/sign-in/<problem> or
+// #/signed-in-again/<result>.
 
 /** What went wrong, by the server's short name for it (apps/api/src/work-logins.ts). */
 const PROBLEMS: Record<string, string> = {
@@ -34,11 +35,12 @@ export const signInProblem = (code = ""): string =>
 const PLACE = "arch-desk.place";
 /** Remembers the page someone wanted, in this tab only. The server never carries an address. */
 export function keepPlace(): void {
-  const { hash } = window.location;
+  const { pathname, hash } = window.location;
   const page = /^#\/([a-z-]*)/.exec(hash)?.[1] ?? "";
   // A one-time link never waits around, and there's no going back to the sign-in page.
-  if (["", "enrol", "sign-in", "signed-in"].includes(page)) sessionStorage.removeItem(PLACE);
-  else sessionStorage.setItem(PLACE, hash);
+  if (["enrol", "sign-in", "signed-in"].includes(page) || (!page && pathname === SIGN_IN))
+    sessionStorage.removeItem(PLACE);
+  else sessionStorage.setItem(PLACE, pathname + hash);
 }
 
 /** Goes to the organisation's sign-in, in this tab. */
@@ -51,7 +53,7 @@ export function returnToPlace(): void {
   if (window.location.hash !== "#/signed-in") return;
   const place = sessionStorage.getItem(PLACE);
   sessionStorage.removeItem(PLACE);
-  window.history.replaceState(null, "", place?.startsWith("#/") ? place : APP);
+  window.history.replaceState(null, "", place ?? SIGN_IN);
 }
 
 // The other window can't be reached directly: the organisation's sign-in may cut the tie between
