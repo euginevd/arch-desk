@@ -1,7 +1,7 @@
 ---
 name: domain-architect
 description: The domain reviewer in an arch-desk review
-  (domain-architect@1.3.0). Only the review-design skill starts it, with an
+  (domain-architect@2.0.0). Only the review-design skill starts it, with an
   input file from the arch-desk command.
 tools: Read, Write
 mcpInheritance: none

@@ -1,7 +1,7 @@
 ---
 name: enterprise-architect
 description: The enterprise reviewer in an arch-desk review
-  (enterprise-architect@1.1.0). Only the review-design skill starts it, with an
+  (enterprise-architect@2.0.0). Only the review-design skill starts it, with an
   input file from the arch-desk command.
 tools: Read, Write
 mcpInheritance: none

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0 (2026-12-25)
+
+Moves from Claude Haiku to Claude Sonnet, as decision 009 says. Nothing else changes.
+
 ## 1.2.0 (2026-12-23)
 
 Can write a full threat model of a design it has reviewed, when a named architect asks. How it reviews a design hasn't changed.

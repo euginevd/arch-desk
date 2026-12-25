@@ -1,7 +1,7 @@
 ---
 name: solution-architect
 description: The solution reviewer in an arch-desk review
-  (solution-architect@1.3.0). Only the review-design skill starts it, with an
+  (solution-architect@2.0.0). Only the review-design skill starts it, with an
   input file from the arch-desk command.
 tools: Read, Write
 mcpInheritance: none
