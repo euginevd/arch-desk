@@ -63,9 +63,9 @@ This is optional, and needs Entra ID P1. Before someone with a work login signs 
 
 ### The older roles
 
-arch-desk used to have five more roles. Entra can still send them, and each one still gives exactly what it always did. Nothing new needs them, so move people over when you're ready:
+arch-desk used to have five more roles. They're gone, and their values in Entra do nothing now. **Someone with only an older value can't sign in** until you change it there:
 
-| Older value | What it gives | Move them to |
+| Older value | What it gave | Closest now |
 | --- | --- | --- |
 | `chief_architect` | Governance, and nothing to sign | `lead_reviewer`, which can also review and sign |
 | `operator` | AI operations | `administrator`, which can also manage people and the platform |
@@ -73,7 +73,7 @@ arch-desk used to have five more roles. Entra can still send them, and each one 
 | `rules_owner` | The rules and where they come from | `lead_reviewer` for the rules, or `administrator` for the connection |
 | `risk_audit` | Reads signed decisions and the audit log | `lead_reviewer`, which can also review, sign and publish rules |
 
-Each move gives someone more than they have now, so arch-desk never makes it for you. Change the assignment in Entra, and it applies the next time they sign in. Once nobody has an older role, disable it in Entra and delete it.
+Each of these gives someone more than they had, so arch-desk never picks one for you. Change the assignments **before you upgrade**, because the upgrade stops while anyone still has an older role ([Releases](releases.md#from-a-version-with-the-older-roles)). `lead_reviewer` only works after the upgrade. Until then, give a future lead reviewer both `named_architect` and `chief_architect`, then change it to `lead_reviewer` straight after. Disable the older values in Entra once nobody has one, then delete them.
 
 **`administrator` now includes AI operations.** Everyone who has it gets that at the upgrade, so check who does first.
 

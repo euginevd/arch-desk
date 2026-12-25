@@ -19,7 +19,7 @@ import type {
   RulesVersion,
   Task,
 } from "@arch-desk/schemas";
-import type { Config } from "./config.ts";
+import { type Config, demoOn } from "./config.ts";
 import { conversation } from "./conversation.ts";
 import type { Db } from "./db.ts";
 import * as made from "./demo-data.ts";
@@ -31,7 +31,7 @@ import { cancel } from "./jobs.ts";
 import { log } from "./log.ts";
 import { people } from "./people.ts";
 import { rules } from "./rules.ts";
-import { DEMO_ORG, giveFourRoles, OLD_DEMO_ORG, seedDemo, startEmpty } from "./seed.ts";
+import { addGrace, DEMO_ORG, OLD_DEMO_ORG, seedDemo, startEmpty } from "./seed.ts";
 import { keepThreatModel } from "./threat-model-jobs.ts";
 import { today } from "./today.ts";
 
@@ -62,7 +62,7 @@ export async function startDemo(
   db: Db,
   files: FileStore,
 ): Promise<void> {
-  if (!config.LOCAL_SIGN_IN && !config.SEED_DEMO) return;
+  if (!demoOn(config)) return;
   const { rows } = await db.query(
     "SELECT 1 FROM organisations WHERE id <> $1 AND NOT (id = $2 AND name = $3) LIMIT 1",
     [ORG, OLD_DEMO_ORG.id, OLD_DEMO_ORG.name],
@@ -76,7 +76,7 @@ export async function startDemo(
   if (!config.SEED_DEMO) {
     if (!config.DEMO) return;
     if (await startEmpty(db, config.DEMO_COMPANY)) log("demo-started-empty");
-    if (await giveFourRoles(db)) log("demo-four-roles");
+    if (await addGrace(db)) log("demo-lead-reviewer-added");
     return;
   }
   await seedDemo(db, config.DEMO_COMPANY);

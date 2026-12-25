@@ -274,3 +274,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   }
   return parsed.data;
 }
+
+/** Anyone can sign in as one of the made-up people here, or the automated checks' data is loaded. */
+export const demoOn = (config: Pick<Config, "LOCAL_SIGN_IN" | "SEED_DEMO">): boolean =>
+  config.LOCAL_SIGN_IN || config.SEED_DEMO;

@@ -46,11 +46,6 @@ const DecideSchema = z.discriminatedUnion("result", [
   }),
 ]);
 
-const RecommendSchema = z.strictObject({
-  result: z.enum(DESIGN_RESULTS),
-  note: Words(2000),
-  revision: Revision,
-});
 const ProofSchema = z.strictObject({ proof: Words(1000) });
 const OwnerSchema = z.strictObject({ person: z.string().min(1).max(100) });
 const EvidenceSchema = z.strictObject({
@@ -106,7 +101,7 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
   const gate = inputGate(deps.db);
   const noDecision = (c: WorkContext) => c.json({ error: "No such decision." }, 404);
 
-  // Risk and audit reads what was signed. Drafts are the reviewer's.
+  // Drafts are the reviewers'.
   const visible = (c: WorkContext): readonly RecordStatus[] | undefined =>
     decisionsSeen(c.get("worker"));
   /** The filters in the address, held to what the person may see. */
@@ -236,14 +231,6 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
     await gate.words(worker, "note", [title, why, fix, seen].join("\n"));
     const finding = await store.addFinding(orgId, param(c, "id"), given, { id, name });
     return c.json({ finding }, 201);
-  });
-
-  on("PUT", "/decisions/:id/recommendation", "decisions.recommend", async (c) => {
-    const worker = c.get("worker");
-    const body = check(RecommendSchema, await json(c));
-    await gate.words(worker, "note", body.note);
-    await store.recommend(worker.orgId, param(c, "id"), { ...body, byId: worker.id });
-    return c.body(null, 204);
   });
 
   on("POST", "/decisions/:id/findings/:finding/accept", "findings.accept", async (c) => {

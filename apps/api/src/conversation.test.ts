@@ -94,9 +94,7 @@ describe("writing on a design", () => {
           status: 404,
           body: { error: "No such design." },
         });
-        for (const other of ["p-mei", "p-sam", "p-jordan"]) {
-          expect((await app.call(other, method, at, body)).status, `${other} ${at}`).toBe(403);
-        }
+        expect((await app.call("p-jordan", method, at, body)).status, at).toBe(403);
       }
     }
     expect(await talk("p-alex", id)).toHaveLength(1);

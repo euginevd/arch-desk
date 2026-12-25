@@ -26,7 +26,7 @@ import { type Claim, feedback, type Mark, type Miss } from "./feedback.ts";
 import { engineStatus } from "./jobs.ts";
 import { ASKS_NOTHING, type ProviderTerms } from "./provider-terms.ts";
 import { NO_ENGINE } from "./questions.ts";
-import { reviews, signs, type Worker } from "./roles.ts";
+import { signs, type Worker } from "./roles.ts";
 import { rules } from "./rules.ts";
 import { threatModelJobs } from "./threat-model-jobs.ts";
 import { maestroName, owaspName } from "./threat-model-page.ts";
@@ -309,18 +309,15 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
     if (!found) return null;
     const { record, sentBack, revision, origin } = found;
     const architect = signs(worker);
-    const sees = reviews(worker);
     const draft = record.status === "draft";
     const { result, summary, conditions, openPoints, tradeOffs, signature } = record;
     const blocks: { reason: string; message: string }[] = [];
-    if (draft && sees) {
-      const stop =
-        architect &&
-        whyNotSigned(
-          record,
-          review.gaps,
-          await store.exceptions(worker.orgId, { reviewId: review.id }),
-        );
+    if (draft && architect) {
+      const stop = whyNotSigned(
+        record,
+        review.gaps,
+        await store.exceptions(worker.orgId, { reviewId: review.id }),
+      );
       if (stop) blocks.push(stop);
       if (submitters.includes(worker.id)) {
         blocks.push({
@@ -337,7 +334,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       draftedAt: record.draftedAt,
       /** Only the built-in checks read it, and no AI model did. */
       builtIn: onlyBuiltIn(record.versions.models),
-      says: draft && !sees ? null : { result, summary, conditions, openPoints, tradeOffs },
+      says: draft && !architect ? null : { result, summary, conditions, openPoints, tradeOffs },
       /** Who signed it or sent it back, when and why. */
       decided: signature
         ? { by: signature.by.name, at: signature.at, reasons: signature.reasons }
@@ -346,7 +343,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       replacedBy: record.replacedBy,
       origin,
       /** What reviewers think it should come to. A project team never sees it. */
-      recommendations: sees
+      recommendations: architect
         ? (await store.recommendations(id)).map(({ personId, ...said }) => ({
             ...said,
             mine: personId === worker.id,
@@ -414,7 +411,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       ]);
       const own = versions.find((each) => each.version === at?.version);
       if (!summary || !at || !own) return null;
-      const architect = reviews(worker);
+      const architect = signs(worker);
       const [review, files, engine, held, stop, wrote] = await Promise.all([
         own.review && store.review(orgId, own.review.id),
         store.files(id, at.version),

@@ -35,13 +35,8 @@ export const PORTAL_IDS = Object.keys(PORTALS) as PortalId[];
 
 const ROLES: Record<PortalId, readonly string[]> = {
   requester: ["project_team"],
-  architect: [
-    ...["named_architect", "lead_reviewer"],
-    // The old roles open where their work is now.
-    ...["reviewer", "chief_architect", "rules_owner", "risk_audit"],
-  ],
-  // An old rules owner also sees the connection the rules come from.
-  admin: ["administrator", "operator", "rules_owner"],
+  architect: ["named_architect", "lead_reviewer"],
+  admin: ["administrator"],
 };
 
 /** The portals someone's roles open. Most people have one. */

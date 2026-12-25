@@ -238,18 +238,30 @@ describe("a work login", () => {
     await b.signIn(LEE);
     expect(await b.me()).toMatchObject({ teams: [{ id: "claims" }] });
 
-    setRoles(LEE, ["rules_owner"]);
+    setRoles(LEE, ["lead_reviewer"]);
     // Until then, nothing changes.
     expect(await b.me()).toMatchObject({ roles: ["project_team"] });
     await b.signIn(LEE);
     // The project teams went with the role that needs them.
-    expect(await b.me()).toMatchObject({ roles: ["rules_owner"], teams: [] });
+    expect(await b.me()).toMatchObject({ roles: ["lead_reviewer"], teams: [] });
 
     setRoles(LEE, undefined);
     expect(await b.signIn(LEE)).toBe("/sign-in#/sign-in/no-role");
     expect(await b.me()).toBeNull();
     const last = (await log()).filter((each) => each.action === "person.roles").at(-1);
-    expect(last).toMatchObject({ actor_id: null, detail: { given: [], taken: ["rules_owner"] } });
+    expect(last).toMatchObject({ actor_id: null, detail: { given: [], taken: ["lead_reviewer"] } });
+  });
+
+  it("lets nobody in on a role that's gone, until it's changed there", async () => {
+    const b = browser();
+    for (const role of ["reviewer", "chief_architect", "operator", "rules_owner", "risk_audit"]) {
+      setRoles(LEE, [role]);
+      expect(await b.signIn(LEE), role).toBe("/sign-in#/sign-in/no-role");
+      expect(await b.me()).toBeNull();
+    }
+    setRoles(LEE, ["chief_architect", "named_architect"]);
+    await b.signIn(LEE);
+    expect(await b.me()).toMatchObject({ roles: ["named_architect"] });
   });
 
   it("knows a person by their id there, whatever happens to their name and email", async () => {

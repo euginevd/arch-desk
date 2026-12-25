@@ -28,7 +28,6 @@ const connection: Connection = {
 };
 const NOTHING: RulesSetUp = { connection: null, versions: [], inUse: null };
 const JORDAN = someone("administrator");
-const MEI = someone("rules_owner");
 
 /** The section on a server that remembers what it's told. */
 function open(start: Partial<RulesSetUp>, me = JORDAN, fakes: Partial<RulesApi> = {}) {
@@ -297,23 +296,9 @@ describe("an admin", () => {
     await user.click(screen.getByRole("button", { name: /^GitHub/ }));
     expect(screen.getByRole("button", { name: "Sync now" })).toBeVisible();
   });
-});
 
-describe("a rules owner", () => {
-  it("waits for an administrator to connect the repo", async () => {
-    open({}, MEI);
-    expect(await screen.findByText(/An admin connects your standards/)).toBeVisible();
-    expect(screen.queryByRole("textbox")).toBeNull();
-  });
-
-  it("can sync the repo, and can't remove it", async () => {
-    open({ connection }, MEI);
-    expect(await screen.findByRole("button", { name: "Sync now" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Remove connection" })).toBeNull();
-  });
-
-  it("hears when the connection won't load", async () => {
-    open({}, MEI, { setUp: () => Promise.reject(new ApiError(500, "It's down.")) });
+  it("says when it won't load", async () => {
+    open({}, JORDAN, { setUp: () => Promise.reject(new ApiError(500, "It's down.")) });
     expect(await screen.findByRole("alert")).toHaveTextContent("It's down.");
   });
 });

@@ -197,10 +197,6 @@ it("goes from a first version, sent back, to a signed second one", async () => {
       { id: last, version: 2, status: "signed", findings: [{ id: "F-01", status: "fixed" }] },
     ],
   });
-  expect(await homeOf("p-sam")).toMatchObject({
-    riskAudit: { newlySigned: [{ id: last, result: "approve", signedBy: "Alex Reid" }] },
-    justFinished: [],
-  });
 
   // The pack is the one kept at signing, with the design as it was reviewed.
   const pack = await call("p-sam", "GET", `/decisions/${last}/pack`);

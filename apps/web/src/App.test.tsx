@@ -21,15 +21,11 @@ const JORDAN = { ...someone("administrator"), demo: true };
 const SAM = { ...someone("project_team"), demo: true };
 const ALEX = { ...someone("named_architect"), demo: true };
 const GRACE = { ...someone("lead_reviewer"), demo: true };
-const MEI = { ...someone("rules_owner"), demo: true };
-const NIA = { ...someone("risk_audit"), demo: true };
 // The server's own list, so a change there shows here.
 const PEOPLE: Record<string, Me> = {
   "project-team": SAM,
   "named-architect": ALEX,
   "chief-architect": GRACE,
-  "rules-owner": MEI,
-  "risk-audit": NIA,
   administrator: JORDAN,
 };
 const ACCOUNTS = TEST_ACCOUNTS.map(({ key, label }) => ({
@@ -154,8 +150,6 @@ describe("signing in", () => {
     ["project_team", SAM, "/requester"],
     ["named_architect", ALEX, "/reviewer"],
     ["lead_reviewer", GRACE, "/reviewer"],
-    ["rules_owner", MEI, "/reviewer#/standards"],
-    ["risk_audit", NIA, "/reviewer#/governance"],
     ["administrator", JORDAN, "/admin"],
   ])(
     "takes %s to their own first page, and never through another portal's door",
@@ -174,10 +168,8 @@ describe("signing in", () => {
           await user.click(own);
         }
         await screen.findByRole("navigation", { name: "Main" });
-        // An old rules owner's connection to the rules is in the Admin portal, so that door opens it.
-        const here = me === MEI && door === "/admin" ? "/admin#/connections" : first;
         await waitFor(() => {
-          expect(address()).toBe(here);
+          expect(address()).toBe(first);
         });
         expect(screen.queryByRole("heading", { name: "There's no page here" })).toBeNull();
         unmount();

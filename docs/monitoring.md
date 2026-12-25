@@ -45,7 +45,7 @@ The server and the engine each save a mark for every minute they can reach the d
 
 The server and the engine write one JSON object on each line. Each has a time, a level and an event. Lines about a design's review also have a `trace`: one id from the day it's sent in to the day it's signed. Search for it to see every step, in the server and in the engine.
 
-Logs hold ids, counts and times. They never hold a design's words, a person's name or an error's message.
+Logs hold ids, counts and times. They never hold a design's words, a person's name or an error's message. The one exception is an upgrade that stops because people still have [an older role](releases.md#from-a-version-with-the-older-roles): it names them, so an admin knows who to change.
 
 ## Metrics
 

@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Home, Me, ToSign } from "../api";
 import { aCondition } from "../test-utils/decisions";
@@ -166,17 +166,12 @@ describe("a reviewer's Home", () => {
     }
   });
 
-  it("asks a reviewer for a review, and tells the approver what one said", async () => {
+  it("says what a reviewing architect recommended", async () => {
     const said = [{ by: "Noah Williams", result: "send-back" as const }];
     const draft = toSign().draft && { ...toSign().draft, recommended: said };
     open(ALEX, { namedArchitect: work({ toSign: [toSign({ draft } as Partial<ToSign>)] }) });
     const next = await screen.findByRole("region", { name: "Priority review" });
     expect(next).toHaveTextContent("Noah Williams recommends requesting changes");
-    cleanup();
-    open(someone("reviewer"), { namedArchitect: work({ toSign: [toSign()] }) });
-    const first = await screen.findByRole("region", { name: "Priority review" });
-    expect(within(first).getByRole("link", { name: "Review and recommend" })).toBeVisible();
-    expect(screen.queryByText("Upcoming governance deadlines")).toBeNull();
   });
 
   it("keeps to go-live checks while Architecture is off", async () => {

@@ -1,4 +1,4 @@
-import { Badge, Button, ErrorNotice, LinkButton, Loading, Notice, Panel } from "@arch-desk/ui";
+import { Badge, Button, ErrorNotice, LinkButton, Loading, Panel } from "@arch-desk/ui";
 import { useState } from "react";
 import type { Link, Person } from "../../api";
 import type { PageProps } from "../../menu";
@@ -19,10 +19,6 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!data) return <Loading>Loading the people…</Loading>;
   const roleName = (id: string) => data.roles.find((role) => role.id === id)?.name ?? id;
-  const offered = data.roles.filter(({ old }) => !old);
-  const isOld = (id: string) => Boolean(data.roles.find((role) => role.id === id)?.old);
-  const behind = data.people.filter((person) => person.roles.some(isOld)).length;
-  const held = editing && editing !== "new" ? editing.roles : [];
   const teamName = (id: string) => data.teams.find((team) => team.id === id)?.name ?? id;
 
   return (
@@ -44,12 +40,6 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
         <p className="muted small" role="status">
           {done}
         </p>
-        {behind > 0 && (
-          <Notice tone="warn">
-            {behind === 1 ? "1 person has" : `${String(behind)} people have`} an old role. It still
-            does what it did. Change each one to one of the {offered.length} roles below.
-          </Notice>
-        )}
         <ul className="rows">
           {data.people.map((person) => (
             <li key={person.id}>
@@ -97,7 +87,7 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
 
       <Panel title="What each role can do">
         <ul className="rows">
-          {offered.map((role) => (
+          {data.roles.map((role) => (
             <li key={role.id}>
               <span>
                 {role.name}
@@ -114,7 +104,7 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
           person={editing === "new" ? null : editing}
           own={editing !== "new" && editing.email === me.email}
           teams={data.teams}
-          roles={data.roles.filter((role) => offered.includes(role) || held.includes(role.id))}
+          roles={data.roles}
           onClose={() => {
             setEditing(null);
           }}

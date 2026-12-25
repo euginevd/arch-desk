@@ -8,13 +8,8 @@ import { useRoute } from "../route";
 
 const NAMES: Record<Role, string> = {
   project_team: "Sam Rivera",
-  reviewer: "Noah Williams",
   named_architect: "Alex Reid",
   lead_reviewer: "Grace Lim",
-  chief_architect: "Robin Shaw",
-  operator: "Omar Haddad",
-  rules_owner: "Mei Tanaka",
-  risk_audit: "Nia Okafor",
   administrator: "Jordan Lee",
 };
 

@@ -335,8 +335,8 @@ describe("the decision", () => {
     const pack = await app.call("p-sam", "GET", `/decisions/${decision}/pack`);
     expect(pack.text).toContain("Text in a case changes what the model does");
     expect(pack.text).toContain(threatModel?.kept?.sha256 ?? "none");
-    // Risk and audit can't open the design, so they get it from the decision.
-    expect((await file(id, "p-sam")).status).toBe(403);
+    // An admin opens neither. Whoever reads decisions gets the same one from either.
+    expect((await file(id, "p-jordan")).status).toBe(403);
     const kept = await app.call("p-sam", "GET", `/decisions/${decision}/threat-model`);
     expect(kept.text).toBe((await file(id)).text);
     const trail = await app.call("p-sam", "GET", `/decisions/${decision}/trail`);

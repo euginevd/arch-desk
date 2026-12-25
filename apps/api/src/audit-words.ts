@@ -21,11 +21,19 @@ const several = (words: string[]) =>
   words.length < 2
     ? (words[0] ?? "")
     : `${words.slice(0, -1).join(", ")} and ${words.at(-1) ?? ""}`;
+/** Roles that are gone. The log still names them. */
+const GONE: Readonly<Record<string, string>> = {
+  reviewer: "Reviewing architect",
+  chief_architect: "Architect",
+  operator: "Operator",
+  rules_owner: "Rules owner",
+  risk_audit: "Risk and audit",
+};
 const roles = (value: unknown) => {
   const names = list(value).map((role) =>
     (typeof role === "string" && Object.hasOwn(ROLE_WORDS, role)
       ? ROLE_WORDS[role as Role].name
-      : text(role)
+      : (GONE[text(role)] ?? text(role))
     ).toLowerCase(),
   );
   return `${several(names)} role${names.length === 1 ? "" : "s"}`;

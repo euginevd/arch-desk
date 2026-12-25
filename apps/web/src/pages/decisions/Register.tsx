@@ -11,7 +11,7 @@ import {
   Skeleton,
 } from "@arch-desk/ui";
 import { useCallback, useEffect, useState } from "react";
-import type { DecisionRow, DecisionsApi, Me, Named, RegisterFilter } from "../../api";
+import type { DecisionRow, DecisionsApi, Named, RegisterFilter } from "../../api";
 import { href } from "../../route";
 import { useLoaded } from "../../use-loaded";
 import { day } from "../../when";
@@ -30,7 +30,7 @@ const OUTCOMES = Object.entries(RESULT).map(([id, { label }]) => ({ id, name: la
 const TYPING_MS = 250;
 
 /** One record. A draft opens its review page for whoever can sign it. The rest open their trail. */
-function Row({ decision, signs }: { decision: DecisionRow; signs: boolean }) {
+function Row({ decision }: { decision: DecisionRow }) {
   const { record, team, sentBack, origin } = decision;
   const { signature, status } = record;
   const old = status === "superseded";
@@ -41,9 +41,7 @@ function Row({ decision, signs }: { decision: DecisionRow; signs: boolean }) {
         <a
           className="row-link"
           href={
-            status === "draft" && signs
-              ? href("designs", record.designId)
-              : href("decisions", record.id)
+            status === "draft" ? href("designs", record.designId) : href("decisions", record.id)
           }
         >
           {record.designName}
@@ -111,7 +109,6 @@ const Pick = ({ label, any, options, value = "", onChange }: PickProps) => (
 
 interface RegisterProps {
   api: Pick<DecisionsApi, "list" | "filters">;
-  me: Me;
   /** The page keeps it, because the export takes the same one. */
   filter: RegisterFilter;
   onFilter: (change: (now: RegisterFilter) => RegisterFilter) => void;
@@ -120,10 +117,9 @@ interface RegisterProps {
 }
 
 /**
- * The one register of decisions, for the Reviewer and the Admin portals. It only reads. What a
- * person sees in it, and whether a draft opens to be signed, comes from what they may do.
+ * The one register of decisions. It only reads. A draft opens to be signed.
  */
-export function Register({ api, me, filter, onFilter, version = 0 }: RegisterProps) {
+export function Register({ api, filter, onFilter, version = 0 }: RegisterProps) {
   const [words, setWords] = useState(filter.q ?? "");
   const [narrowing, setNarrowing] = useState(false);
   const {
@@ -153,9 +149,6 @@ export function Register({ api, me, filter, onFilter, version = 0 }: RegisterPro
   const pick = (change: RegisterFilter) => {
     onFilter((now) => ({ ...now, ...change }));
   };
-  const signs = me.can.includes("decisions.decide");
-  // Drafts aren't for everyone, so nobody sees a tab that's always empty for them.
-  const tabs = signs ? TABS : TABS.filter(({ id }) => id !== "draft" && id !== "sent-back");
   const more = [
     { key: "system", label: "Design", any: "Any design", options: facts?.systems },
     { key: "team", label: "AI team", any: "Any AI team", options: facts?.teams },
@@ -180,7 +173,7 @@ export function Register({ api, me, filter, onFilter, version = 0 }: RegisterPro
       {!empty && (
         <div className="register-filters">
           <div className="register-tabs" role="group" aria-label="Record status">
-            {tabs.map(({ id, label, counts }) => (
+            {TABS.map(({ id, label, counts }) => (
               <button
                 key={id}
                 type="button"
@@ -202,7 +195,7 @@ export function Register({ api, me, filter, onFilter, version = 0 }: RegisterPro
           <Pick
             label="Outcome"
             any="Any outcome"
-            options={signs ? OUTCOMES : OUTCOMES.filter(({ id }) => id !== "send-back")}
+            options={OUTCOMES}
             value={filter.outcome}
             onChange={(outcome) => {
               pick({ outcome });
@@ -266,7 +259,7 @@ export function Register({ api, me, filter, onFilter, version = 0 }: RegisterPro
             </thead>
             <tbody>
               {rows.map((each) => (
-                <Row key={each.record.id} decision={each} signs={signs} />
+                <Row key={each.record.id} decision={each} />
               ))}
             </tbody>
           </table>
@@ -289,22 +282,12 @@ export function Register({ api, me, filter, onFilter, version = 0 }: RegisterPro
         <EmptyState
           title="No decisions yet."
           action={
-            signs ? (
-              <ButtonLink variant="secondary" href={href("designs")}>
-                Open Reviews
-              </ButtonLink>
-            ) : (
-              me.can.includes("people.manage") && (
-                <ButtonLink variant="secondary" href={href("settings", "people")}>
-                  Check who can sign
-                </ButtonLink>
-              )
-            )
+            <ButtonLink variant="secondary" href={href("designs")}>
+              Open Reviews
+            </ButtonLink>
           }
         >
-          {signs
-            ? "Each decision shows here once the AI review has drafted it."
-            : "Each decision shows here once a reviewer has signed it."}
+          Each decision shows here once the AI review has drafted it.
         </EmptyState>
       )}
     </section>

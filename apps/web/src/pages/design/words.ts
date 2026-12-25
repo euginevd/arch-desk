@@ -51,7 +51,6 @@ export interface May {
   /** Add a finding the agents didn't raise, while nobody has decided. */
   add: boolean;
   /** Say what it should come to, for whoever decides. Not for someone who can decide. */
-  recommend: boolean;
   ask: boolean;
   /** Write to whoever is on the other side of the design. Signed or not. */
   write: boolean;
@@ -88,7 +87,6 @@ export function mayDo(page: ReviewedDesign, me: Me): May {
       (status === "stopped" || (!page.review && !page.missing.length)),
     decide: open && can("decisions.decide"),
     add: open && can("findings.add"),
-    recommend: open && can("decisions.recommend") && !can("decisions.decide"),
     mark: latest && can("findings.mark"),
     ask: latest && can("findings.ask"),
     write: latest && can("conversation.write"),

@@ -30,8 +30,8 @@ export interface Control {
   problem?: { title: string; says: string };
   /** Instead of On or Off. */
   state?: string;
-  /** Where to put it right, and who does when this person can't open it. */
-  fix?: { to: string; says: string; who?: string };
+  /** Where to put it right. */
+  fix?: { to: string; says: string };
 }
 
 const SIGN_IN: Record<Security["signIn"], Pick<Control, "says" | "look" | "state" | "problem">> = {
@@ -189,7 +189,6 @@ export function controlsOf(facts: Security): Control[] {
         fix: {
           to: href("settings", "workspace"),
           says: "Set how long to keep designs",
-          who: "An admin sets one in Workspace",
         },
       }),
     },

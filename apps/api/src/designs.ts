@@ -1388,26 +1388,6 @@ export function designs(db: Db) {
         return finding.id;
       }),
 
-    /** Says what a draft should come to. Saying it again replaces it. It changes nothing else. */
-    recommend: (
-      orgId: string,
-      id: string,
-      input: { result: DesignResult; note: string; byId: string; revision?: number },
-    ): Promise<void> =>
-      db.transaction(async (tx) => {
-        const row = await takeDraft(tx, orgId, id, input.byId, input.revision);
-        await tx.query(
-          `INSERT INTO decision_recommendations (decision_id, person_id, org_id, result, note)
-           VALUES ($1, $2, $3, $4, $5)
-           ON CONFLICT (decision_id, person_id) DO UPDATE
-             SET result = EXCLUDED.result, note = EXCLUDED.note, recommended_at = now()`,
-          [id, input.byId, orgId, input.result, secret(input.note)],
-        );
-        await audit(tx, input.byId, orgId, "decision.recommend", {
-          ...{ decision: id, design: row.design_id, result: input.result },
-        });
-      }),
-
     /** What reviewers recommended on a decision, the first one first. */
     async recommendations(decisionId: string): Promise<Recommendation[]> {
       const { rows } = await db.query<{

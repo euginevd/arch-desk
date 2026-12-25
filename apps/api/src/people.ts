@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Db } from "./db.ts";
 import { passkeyData } from "./passkeys.ts";
-import { OLD_ROLES, type Role } from "./roles.ts";
+import type { Role } from "./roles.ts";
 
 // Who can use the workspace, their roles and their project teams. Every change is logged in the
 // same transaction that makes it.
@@ -49,7 +49,6 @@ export type Refusal =
   | "team-exists"
   | "work-login"
   | "own-roles"
-  | "old-role"
   // Only from a work login.
   | "no-role"
   | "email-taken"
@@ -155,15 +154,6 @@ export function people(db: Db) {
     throw new PeopleRefused(
       "own-roles",
       "You can't change your own roles or remove yourself. Ask another admin.",
-    );
-  };
-
-  /** Nobody is newly given one of the roles from before there were four. */
-  const notOld = (given: readonly Role[]) => {
-    if (!given.some((role) => OLD_ROLES.has(role))) return;
-    throw new PeopleRefused(
-      "old-role",
-      "That role isn't given to anyone now. Pick one of the four.",
     );
   };
 
@@ -308,7 +298,6 @@ export function people(db: Db) {
       who: { name: string; email: string } & Access,
       byId: string,
     ): Promise<{ person: PersonRow; token: string; expiresAt: Date }> {
-      notOld(who.roles);
       return locked(orgId, async (tx) => {
         const known = await tx.query<{ id: string; active: boolean }>(
           `SELECT id, EXISTS (SELECT 1 FROM person_roles r WHERE r.person_id = p.id) AS active
@@ -355,7 +344,6 @@ export function people(db: Db) {
           await keepAdministrator(tx, orgId, id);
         }
         if (!same) notTheirOwn(id, byId);
-        notOld(added(access.roles, before.roles));
         await setAccess(tx, orgId, id, access);
         const given = added(access.roles, before.roles);
         const taken = added(before.roles, access.roles);

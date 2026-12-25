@@ -218,9 +218,7 @@ export const barFor = (portal: PortalId, me: Me) =>
 /** Where a portal opens for this person: the first thing on its menu. */
 export function firstPage(portal: PortalId, me: Me): string {
   const [bar, section] = [barFor(portal, me)[0]?.id, sectionsIn(portal, me)[0]?.pages[0]?.at[0]];
-  // Whoever opens no designs has their work in Governance.
-  const first = me.can.includes("designs.read") ? (bar ?? section) : (section ?? bar);
-  return first ?? PORTALS[portal].page;
+  return bar ?? section ?? PORTALS[portal].page;
 }
 
 /** The Admin portal's pages that share one address. admin.ts puts each on the menu. */

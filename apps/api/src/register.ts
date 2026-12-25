@@ -2,7 +2,6 @@ import type { DecisionRecord, DesignResult, RecordStatus } from "@arch-desk/sche
 import { agentLabel } from "./board.ts";
 import { partLabels } from "./design-pack.ts";
 import type { Db } from "./db.ts";
-import { type Origin, ORIGIN_OF_RECORD, type OriginRow, toOrigin } from "./origin.ts";
 import { type Decision, type DecisionFilter, designs, type ExceptionView } from "./designs.ts";
 import type { ConditionView } from "./follow-up.ts";
 import { threatModels } from "./threat-models.ts";
@@ -12,19 +11,6 @@ import { threatModels } from "./threat-models.ts";
 
 /** The team of agents that reviewed it. Assurance Team's go-live decisions join these later. */
 export const REVIEWED_BY = "Architecture Team";
-
-/** One signed decision, short. */
-export interface RegisterRow {
-  id: string;
-  design: { id: string; name: string };
-  result: DesignResult;
-  status: RecordStatus;
-  signedBy: string;
-  signedAt: string;
-  projectTeam: string;
-  /** Set when the review was made in a coding agent, not here. */
-  origin: Origin | null;
-}
 
 /** Where a record is in its life. What was decided is its outcome, which is a column of its own. */
 const STATUS_LABEL: Record<RecordStatus, string> = {
@@ -218,41 +204,6 @@ export function register(db: Db) {
           rows.flatMap((row) => (row.by_id && row.by ? [{ id: row.by_id, name: row.by }] : [])),
         ),
       };
-    },
-
-    /** The last few that were signed. */
-    async signed(orgId: string, limit: number): Promise<RegisterRow[]> {
-      const { rows } = await db.query<{
-        id: string;
-        design_id: string;
-        design: string;
-        issued: string;
-        status: RecordStatus;
-        by: string;
-        decided_at: Date;
-        team: string;
-        origin: OriginRow | null;
-      }>(
-        `SELECT r.id, d.id AS design_id, d.name AS design, r.issued,
-                r.status, p.name AS by, r.decided_at, t.name AS team, ${ORIGIN_OF_RECORD}
-           FROM decision_records r
-           JOIN designs d ON d.id = r.design_id
-           JOIN project_teams t ON t.id = d.team_id
-           JOIN people p ON p.id = r.decided_by
-          WHERE r.org_id = $1 AND r.kind = 'design' AND r.issued IS NOT NULL
-          ORDER BY r.decided_at DESC, r.id DESC LIMIT $2`,
-        [orgId, limit],
-      );
-      return rows.map((row) => ({
-        id: row.id,
-        design: { id: row.design_id, name: row.design },
-        result: (JSON.parse(row.issued) as { result: DesignResult }).result,
-        status: row.status,
-        signedBy: row.by,
-        signedAt: new Date(row.decided_at).toISOString(),
-        projectTeam: row.team,
-        origin: toOrigin(row.origin),
-      }));
     },
 
     list: (orgId: string, filter: DecisionFilter) => store.decisions(orgId, filter),

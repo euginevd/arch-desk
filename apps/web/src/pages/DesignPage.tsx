@@ -38,7 +38,7 @@ import { UploadDesign } from "../components/UploadDesign";
 import { Notices } from "./design/Notices";
 import { ChangedSince } from "./design/ChangedSince";
 import { Precedents } from "./design/Precedents";
-import { Recommend, Recommendations } from "./design/Recommend";
+import { Recommendations } from "./design/Recommend";
 import { NewVersion } from "./design/NewVersion";
 import { SignForm } from "./design/SignForm";
 import { hasThreats, Threats } from "./design/ThreatModel";
@@ -435,7 +435,6 @@ function OneVersion(props: OneVersionProps) {
         })
       }
     >
-      {may.recommend && decision && <Recommend api={api} decision={decision} onDone={done} />}
       {may.decide && (
         <div className="decision-do decide">
           <ButtonLink href={href(base, id, "sign")}>

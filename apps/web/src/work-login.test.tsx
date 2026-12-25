@@ -124,7 +124,7 @@ describe("someone who has a passkey once single sign-on is on", () => {
 
   it("is told before they have to, and can't add another", async () => {
     at("passkeys");
-    openApp(someone("risk_audit", { mustMove: true }), {
+    openApp(someone("lead_reviewer", { mustMove: true }), {
       session: { ...fakePasskeys(), signInOptions: () => Promise.resolve({ workLogin: true }) },
     });
     expect(await screen.findByText(/Only the backup admin uses a passkey now/)).toBeVisible();
@@ -192,7 +192,7 @@ describe("someone with a work login", () => {
 
   it("can be moved to from a passkey, through a one-time link", async () => {
     at("passkeys");
-    openApp(someone("risk_audit"), {
+    openApp(someone("lead_reviewer"), {
       session: { ...fakePasskeys(), signInOptions: () => Promise.resolve({ workLogin: true }) },
     });
     await userEvent.click(await screen.findByRole("button", { name: "Move to your work login" }));

@@ -6,12 +6,10 @@ import { conversation, type TeamAsks } from "./conversation.ts";
 import type { Db } from "./db.ts";
 import { type DesignSummary, designs, type ExceptionView, type Handed } from "./designs.ts";
 import { type ConditionView, followUp, type Pattern, SOON_DAYS } from "./follow-up.ts";
-import { register, type RegisterRow } from "./register.ts";
 import { type GoLiveRow, goLivePages } from "./go-live-pages.ts";
-import { can, reviews, type Worker } from "./roles.ts";
+import { can, signs, type Worker } from "./roles.ts";
 import { type AdministratorHome, administratorHome } from "./running.ts";
 import { teamsSeen } from "./work.ts";
-import { rules, type RulesVersionSummary } from "./rules.ts";
 
 // Home, for each role a person has (docs/experience.md 2.1). One request, so it's one moment in
 // time. A role the person doesn't have is null.
@@ -70,10 +68,7 @@ export interface ToSign extends DesignSummary {
 export interface Home {
   projectTeam: { waiting: TeamTask[]; designs: DesignSummary[] } | null;
   namedArchitect: {
-    /**
-     * Drafts this person can sign, or can recommend on when they only review and haven't yet. One
-     * they submitted isn't here.
-     */
+    /** Drafts this person can sign. One they submitted isn't here. */
     toSign: ToSign[];
     /** Reviews that stopped part way. A reviewer can carry each one on. */
     stopped: DesignSummary[];
@@ -95,9 +90,6 @@ export interface Home {
       signedThisMonth: number;
     };
   } | null;
-  /** Versions loaded from Git that are newer than the one in use. */
-  rulesOwner: { waiting: RulesVersionSummary[] } | null;
-  riskAudit: { newlySigned: RegisterRow[] } | null;
   administrator: AdministratorHome | null;
   /** For project teams and reviewers. Empty for anyone else. */
   justFinished: JustFinished[];
@@ -107,7 +99,6 @@ const DAY_MS = 86_400_000;
 /** How far back "just finished" looks, and how many it shows. */
 const RECENT_DAYS = 14;
 const RECENT = 10;
-const NEWLY_SIGNED = 10;
 const LEVELS: Finding["level"][] = ["high", "medium", "low"];
 
 const count = (n: number, noun: string) => `${String(n)} ${noun}${n === 1 ? "" : "s"}`;
@@ -383,12 +374,8 @@ export function home(db: Db, practice = false, writing: string | null = null) {
         [orgId],
       ),
       db.query<{ design_id: string }>(
-        `SELECT design_id FROM design_versions WHERE org_id = $1 AND submitted_by = $2
-         UNION
-         SELECT k.design_id FROM decision_recommendations r
-           JOIN decision_records k ON k.id = r.decision_id AND k.status = 'draft'
-          WHERE $3 AND r.org_id = $1 AND r.person_id = $2`,
-        [orgId, worker.id, !can(worker.roles, "decisions.decide")],
+        "SELECT design_id FROM design_versions WHERE org_id = $1 AND submitted_by = $2",
+        [orgId, worker.id],
       ),
       asking(worker),
       after.conditions(orgId),
@@ -424,24 +411,20 @@ export function home(db: Db, practice = false, writing: string | null = null) {
   return async (worker: Worker): Promise<Home> => {
     const { orgId, roles, teams } = worker;
     const has = (role: Worker["roles"][number]) => roles.includes(role);
-    const reviewing = reviews(worker);
+    const reviewing = signs(worker);
     const sees = reviewing || has("project_team");
     const teamIds = teams.map((team) => team.id);
     const all = sees ? await store.list(orgId, teamsSeen(worker)) : [];
     const own = all.filter((each) => teamIds.includes(each.team.id));
     const live =
       sees && worker.features.includes("assurance-team") ? await goLivePages(db).rows(worker) : [];
-    const [waiting, conditions, architect, versions, signed, administrator, finished] =
-      await Promise.all([
-        has("project_team") ? teamTasks(orgId, own, teamIds) : null,
-        has("project_team") ? conditionTasks(orgId, own) : [],
-        reviewing ? architectHome(worker, all, live) : null,
-        has("rules_owner") ? rules(db).versions(orgId) : null,
-        has("risk_audit") ? register(db).signed(orgId, NEWLY_SIGNED) : null,
-        can(roles, "overview.read") ? administratorHome(db, orgId, practice, writing) : null,
-        sees ? justFinished(orgId, teamsSeen(worker)) : [],
-      ]);
-    const inUse = versions?.find((each) => each.status === "published")?.number ?? 0;
+    const [waiting, conditions, architect, administrator, finished] = await Promise.all([
+      has("project_team") ? teamTasks(orgId, own, teamIds) : null,
+      has("project_team") ? conditionTasks(orgId, own) : [],
+      reviewing ? architectHome(worker, all, live) : null,
+      can(roles, "overview.read") ? administratorHome(db, orgId, practice, writing) : null,
+      sees ? justFinished(orgId, teamsSeen(worker)) : [],
+    ]);
     return {
       projectTeam: waiting && {
         waiting: [...waiting, ...conditions, ...goLiveTasks(live, own)].sort(
@@ -450,12 +433,6 @@ export function home(db: Db, practice = false, writing: string | null = null) {
         designs: own,
       },
       namedArchitect: architect,
-      rulesOwner: versions && {
-        waiting: versions.filter(
-          (each) => each.number > inUse && (each.status === "draft" || each.status === "broken"),
-        ),
-      },
-      riskAudit: signed && { newlySigned: signed },
       administrator,
       justFinished: finished,
     };

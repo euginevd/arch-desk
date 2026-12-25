@@ -1,4 +1,4 @@
-// The reviewer: reads a design, adds a finding and recommends a decision. Only an approver decides.
+// A reviewer adds a finding of their own to a design another one may decide.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
@@ -8,6 +8,7 @@ import { memoryStore } from "./files.ts";
 import type { Home } from "./home.ts";
 import { testDb } from "./testing.ts";
 import { workCaller } from "./testing-work.ts";
+import { secret } from "./vault.ts";
 
 const SEEDED = loadConfig({
   ENVIRONMENT: "local",
@@ -31,8 +32,6 @@ afterEach(() => db.close());
 
 const page = async (who: string) => (await call<DesignPage>(who, "GET", "/designs/D-0006")).body;
 const decisionId = async () => (await page(ALEX)).decision?.id ?? "";
-const toDo = async (who: string) =>
-  (await call<Home>(who, "GET", "/home")).body.namedArchitect?.toSign ?? [];
 
 /** A rule the review used, and a finding that breaks it. */
 async function finding(strength: "must" | "should", over: object = {}) {
@@ -92,48 +91,20 @@ describe("a reviewer", () => {
     }
   });
 
-  it("recommends a decision, which the approver sees and the team doesn't", async () => {
+  it("still sees what a reviewing architect recommended, and the team doesn't", async () => {
     const id = await decisionId();
-    expect((await toDo(NOAH)).map((each) => each.id)).toContain("D-0006");
-    const at = `/decisions/${id}/recommendation`;
     const said = { result: "approve-with-conditions", note: "Fine once references are masked." };
-    expect((await call(NOAH, "PUT", at, { ...said, revision: 99 })).status).toBe(409);
-    expect((await call(NOAH, "PUT", at, { ...said, result: "send-back" })).status).toBe(204);
-    expect((await call(NOAH, "PUT", at, said)).status).toBe(204);
-    const theirs = [
+    await db.query(
+      `INSERT INTO decision_recommendations (decision_id, person_id, org_id, result, note)
+       VALUES ($1, 'p-noah', 'health-assist', $2, $3)`,
+      [id, said.result, secret(said.note)],
+    );
+    expect((await page(ALEX)).decision?.recommendations).toEqual([
       { ...said, by: "Noah Williams", mine: false, at: expect.any(String) as string },
-    ];
-    expect((await page(ALEX)).decision?.recommendations).toEqual(theirs);
+    ]);
     expect((await page(SAM)).decision).toMatchObject({ says: null, recommendations: [] });
-    // It's off the reviewer's list, and still on the approver's, who hears what was said.
-    expect((await toDo(NOAH)).map((each) => each.id)).not.toContain("D-0006");
-    const waiting = (await toDo(ALEX)).find((each) => each.id === "D-0006");
+    const { namedArchitect } = (await call<Home>(ALEX, "GET", "/home")).body;
+    const waiting = namedArchitect?.toSign.find((each) => each.id === "D-0006");
     expect(waiting?.draft?.recommended).toEqual([{ by: "Noah Williams", result: said.result }]);
-  });
-
-  it("can't sign, set conditions, accept a risk or send back", async () => {
-    const id = await decisionId();
-    const reasons = "Looks right.";
-    for (const [method, path, body] of [
-      ["POST", `/decisions/${id}/decide`, { result: "approve", reasons }],
-      ["POST", `/decisions/${id}/decide`, { result: "send-back", reasons }],
-      ["PUT", `/decisions/${id}/draft`, { revision: 1, conditions: [] }],
-      ["POST", `/decisions/${id}/findings/F-03/accept`, { reason: "Ok", endsOn: "2030-01-01" }],
-    ] as const) {
-      expect((await call(NOAH, method, path, body)).status).toBe(403);
-    }
-    expect((await page(ALEX)).decision?.status).toBe("draft");
-  });
-
-  it("isn't needed for the approver to decide", async () => {
-    const id = await decisionId();
-    const sent = await call(ALEX, "POST", `/decisions/${id}/decide`, {
-      ...{ result: "send-back", reasons: "Mask the references first." },
-    });
-    expect(sent.status).toBe(200);
-    const late = await call(NOAH, "PUT", `/decisions/${id}/recommendation`, {
-      ...{ result: "approve", note: "Fine." },
-    });
-    expect(late.status).toBe(409);
   });
 });

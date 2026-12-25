@@ -83,8 +83,6 @@ export const signed = aDesign({
 export const aHome = (over: Partial<Home> = {}): Home => ({
   projectTeam: null,
   namedArchitect: null,
-  rulesOwner: null,
-  riskAudit: null,
   administrator: null,
   justFinished: [],
   ...over,

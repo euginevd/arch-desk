@@ -596,13 +596,6 @@ export function createReview(call: Call) {
     },
 
     // The decision
-    /** What a reviewer thinks it should come to. The approver decides. */
-    recommend: async (
-      decision: string,
-      said: { result: z.infer<typeof ResultSchema>; note: string; revision: number },
-    ) => {
-      await call(at("/decisions", decision, "recommendation"), { method: "PUT", json: said });
-    },
     accept: async (decision: string, id: string, until: { reason: string; endsOn: string }) => {
       await call(at("/decisions", decision, "findings", id, "accept"), {
         method: "POST",

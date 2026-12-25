@@ -1,4 +1,4 @@
-/* What a reviewer recommends, and the form for it. */
+/* What reviewing architects recommended. */
 
 .recommended {
   padding: 16px 20px;
@@ -31,10 +31,4 @@
 
 .recommended + .sign-page {
   margin-top: 22px;
-}
-
-.recommend {
-  display: grid;
-  gap: 14px;
-  padding: 4px 22px 20px;
 }

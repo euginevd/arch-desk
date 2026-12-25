@@ -6,7 +6,7 @@ import { anAgent, theTeams } from "../test-utils/agents";
 import { at, openApp, someone } from "../test-utils/open";
 import { aBudget } from "../test-utils/rules-and-models";
 
-const JORDAN = someone("operator");
+const JORDAN = someone("administrator");
 const open = (path = "agents", list = theTeams(), budget = aBudget()) => {
   at(path);
   return {

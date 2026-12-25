@@ -1289,21 +1289,6 @@ describe("the threats", () => {
 });
 
 describe("reviewing it", () => {
-  const noah = someone("reviewer");
-
-  it("recommends a decision, and can't sign", async () => {
-    const recommend = vi.fn<ReviewApi["recommend"]>(() => Promise.resolve());
-    await openPage(noah, design(), { recommend });
-    expect(screen.queryByRole("link", { name: /Review and decide/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Accept until a date" })).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "Request changes" }));
-    type("Why", " Mask the references first. ");
-    press("Send to the approver");
-    await screen.findByText("Sent to the approver");
-    const said = { result: "send-back", note: "Mask the references first.", revision: 1 };
-    expect(recommend).toHaveBeenCalledWith("DR-0001", said);
-  });
-
   it("adds a finding, which is high when its standard is a must", async () => {
     const addFinding = vi.fn<ReviewApi["addFinding"]>(() => Promise.resolve());
     const standards = () =>
@@ -1311,7 +1296,7 @@ describe("reviewing it", () => {
         rules: [{ id: "STD-7", name: "Owners", strength: "must" }],
       } as unknown as Standards);
     at("designs/D-1");
-    openApp(noah, {
+    openApp(alex, {
       review: { open: () => Promise.resolve({ page: design(), tag: null }), addFinding },
       rules: { standards },
     });
@@ -1335,7 +1320,7 @@ describe("reviewing it", () => {
     );
   });
 
-  it("shows the approver what a reviewer said, here and while signing", async () => {
+  it("still shows what a reviewing architect said, here and while signing", async () => {
     const said = [
       {
         ...{ by: "Noah Williams", result: "approve" as const, note: "Good to go." },

@@ -1,6 +1,6 @@
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
-import { loadConfig } from "./config.ts";
+import { demoOn, loadConfig } from "./config.ts";
 import { migrate, postgres } from "./db.ts";
 import { databaseTls } from "./db-tls.ts";
 import { startDemo } from "./demo.ts";
@@ -25,7 +25,7 @@ const files = folderStore(config.FILES_DIR, vault);
 const db = postgres(config.DATABASE_URL, { vault, ssl: databaseTls(config) });
 
 // Bring the schema up to date before serving anything.
-const applied = await migrate(db);
+const applied = await migrate(db, demoOn(config));
 if (applied.length > 0) log("database-migrated", { says: applied.join(", ") });
 // This stops the server when what's here was sealed with a key it doesn't have.
 await checkDataKey(db, vault);

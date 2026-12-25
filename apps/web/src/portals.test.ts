@@ -17,15 +17,9 @@ it.each([
 it("gives each role its portal", () => {
   expect(ROLES.map((role) => [role, portalsOf(someone(role))])).toEqual([
     ["project_team", ["requester"]],
-    ["reviewer", ["architect"]],
     ["named_architect", ["architect"]],
     ["lead_reviewer", ["architect"]],
     ["administrator", ["admin"]],
-    // The old roles. A rules owner has the connection the rules come from too.
-    ["chief_architect", ["architect"]],
-    ["operator", ["admin"]],
-    ["rules_owner", ["architect", "admin"]],
-    ["risk_audit", ["architect"]],
   ]);
 });
 
@@ -37,7 +31,6 @@ it("offers demo people the server has, who can open that portal's first page", (
   const people = {
     "project-team": "project_team",
     "named-architect": "named_architect",
-    reviewer: "reviewer",
     "chief-architect": "lead_reviewer",
     administrator: "administrator",
   } as const;

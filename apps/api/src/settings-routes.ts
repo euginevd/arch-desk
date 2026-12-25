@@ -9,7 +9,7 @@ import { passkeyData } from "./passkeys.ts";
 import { people, PeopleRefused } from "./people.ts";
 import { KEEP_DAYS, retention } from "./retention.ts";
 import { csvCell } from "./register.ts";
-import { OLD_ROLES, ROLE_WORDS, ROLES } from "./roles.ts";
+import { ROLE_WORDS, ROLES } from "./roles.ts";
 import { fresh, json, check, type On, stale, type WorkContext } from "./work.ts";
 
 // Settings: the workspace's name and logo, its teams, its people and the audit log. The sections
@@ -177,7 +177,7 @@ export function settingsRoutes(on: On, db: Db, ssoOn: boolean) {
     c.json({
       people: await who.list(org(c)),
       teams: await who.teams(org(c)),
-      roles: ROLES.map((role) => ({ id: role, ...ROLE_WORDS[role], old: OLD_ROLES.has(role) })),
+      roles: ROLES.map((role) => ({ id: role, ...ROLE_WORDS[role] })),
       // With single sign-on: whose passkey is the backup. Everyone else uses their work login.
       ...(ssoOn ? { sso: { backup: await passkeyData(db).backup(org(c)) } } : {}),
     }),

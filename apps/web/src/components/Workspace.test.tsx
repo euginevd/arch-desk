@@ -30,12 +30,6 @@ const SEES: Record<Role, Sees> = {
     first: "requester",
     opens: ["requester", "requests"],
   },
-  reviewer: {
-    portal: "Reviewer portal",
-    menu: ["Home", "Reviews", "Decisions"],
-    first: "home",
-    opens: ["home", "designs", "decisions"],
-  },
   named_architect: {
     portal: "Reviewer portal",
     menu: ["Home", "Reviews", "Decisions", "Go-live"],
@@ -55,31 +49,6 @@ const SEES: Record<Role, Sees> = {
     first: "overview",
     opens: ["overview", "connections", "agents", "security"],
   },
-  // The old roles. Each still opens what it did.
-  rules_owner: {
-    portal: "Reviewer portal",
-    menu: ["Governance"],
-    first: "standards",
-    opens: ["standards", "connections"],
-  },
-  risk_audit: {
-    portal: "Reviewer portal",
-    menu: ["Decisions", "Governance"],
-    first: "governance",
-    opens: ["governance", "audit", "decisions"],
-  },
-  chief_architect: {
-    portal: "Reviewer portal",
-    menu: ["Decisions", "Governance"],
-    first: "governance",
-    opens: ["governance", "standards", "audit", "decisions"],
-  },
-  operator: {
-    portal: "Admin portal",
-    menu: ["Overview", "AI operations"],
-    first: "overview",
-    opens: ["overview", "agents", "security"],
-  },
 };
 /** Someone with every role, as the demo's Casey is. */
 const casey = () =>
@@ -98,16 +67,13 @@ describe("who sees what", () => {
     // The bar across the top. A page's own title is a header too, but not this one.
     expect(screen.getAllByRole("banner")[0]).toHaveTextContent(sees.portal);
     // One portal, so there's nothing to change to.
-    // An old rules owner has two: the rules, and the connection they come from.
-    if (role !== "rules_owner") {
-      expect(screen.queryByRole("button", { name: sees.portal })).toBeNull();
-    }
+    expect(screen.queryByRole("button", { name: sees.portal })).toBeNull();
     expect(menu()).toEqual(sees.menu);
     expect(screen.getByRole("link", { name: "Financial Group home" })).toHaveAttribute(
       "href",
       `#/${sees.first}`,
     );
-    if (["administrator", "operator"].includes(role)) return;
+    if (role === "administrator") return;
     go("settings");
     expect(screen.getByRole("heading", { name: "There's no page here" })).toHaveFocus();
   });
@@ -138,9 +104,8 @@ describe("who sees what", () => {
 
   it("adds up the roles of someone with more than one", () => {
     at("audit");
-    const both = holding("rules_owner", "risk_audit");
-    openApp(both);
-    expect(menu()).toEqual(["Decisions", "Governance"]);
+    openApp(holding("administrator", "lead_reviewer"));
+    expect(menu()).toEqual(SEES.lead_reviewer.menu);
   });
 
   it("hides Go-live while Assurance Team is off", () => {
@@ -203,33 +168,22 @@ describe("the way in", () => {
     expect(screen.queryByRole("heading", { name: "There's no page here" })).toBeNull();
   });
 
-  it("opens no design for someone who can't read one", () => {
-    for (const role of [
-      "rules_owner",
-      "risk_audit",
-      "chief_architect",
-      "administrator",
-      "operator",
-    ] as const) {
-      at("designs/D-0001");
-      const { unmount } = openApp(someone(role));
-      expect(screen.getByRole("heading", { name: "There's no page here" })).toBeVisible();
-      expect(screen.getByRole("link", { name: "Go to your first page" })).toHaveAttribute(
-        "href",
-        `#/${SEES[role].first}`,
-      );
-      expect(window.location.hash).toBe("#/designs/D-0001");
-      unmount();
-    }
+  it("opens no design for an admin", () => {
+    at("designs/D-0001");
+    openApp(someone("administrator"));
+    expect(screen.getByRole("heading", { name: "There's no page here" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Go to your first page" })).toHaveAttribute(
+      "href",
+      "#/overview",
+    );
+    expect(window.location.hash).toBe("#/designs/D-0001");
   });
 });
 
 describe("what used to be in Settings", () => {
   it.each([
-    ["rules_owner", "settings/rules", "Connections"],
     ["administrator", "settings/rules", "Connections"],
-    ["risk_audit", "settings/audit", "Audit log"],
-    ["chief_architect", "settings/audit", "Audit log"],
+    ["lead_reviewer", "settings/audit", "Audit log"],
   ] as const)("opens for %s from the old address, %s", (role, old, title) => {
     at(old);
     openApp(someone(role));
@@ -280,10 +234,9 @@ describe("someone with every role", () => {
 
 describe("each page", () => {
   const PAGES = ROLES.flatMap((role) =>
-    // An old rules owner's other page is in the Admin portal.
-    MENU.filter(
-      (page) => page.shows(someone(role)) && !(role === "rules_owner" && page.id === "connections"),
-    ).map((page) => [page.id, role, page.label] as const),
+    MENU.filter((page) => page.shows(someone(role))).map(
+      (page) => [page.id, role, page.label] as const,
+    ),
   );
   it.each(PAGES)("%s, for %s, has one title, and says where it is in the tab", (id, role, page) => {
     const me = someone(role);
@@ -406,7 +359,7 @@ describe("the menu under your name", () => {
     const user = userEvent.setup();
     const passkeys = fakePasskeys();
     at("passkeys");
-    openApp(someone("risk_audit"), { session: passkeys });
+    openApp(someone("lead_reviewer"), { session: passkeys });
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Mac, added 2026-12-05")).toBeInTheDocument();
     expect(within(table).getByText("Synced")).toBeInTheDocument();

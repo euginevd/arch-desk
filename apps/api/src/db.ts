@@ -78,8 +78,9 @@ const GOES_BACK = /^-- goes-back: yes$/m;
 /**
  * Applies each numbered migration once, in order, each in its own transaction. A database that a
  * newer version has changed stops this one, unless each change says this one can still run on it.
+ * `demo` is whether the demo is on. Its made-up people can be moved without asking an admin.
  */
-export async function migrate(db: Db): Promise<string[]> {
+export async function migrate(db: Db, demo = false): Promise<string[]> {
   await db.query(
     "CREATE TABLE IF NOT EXISTS schema_migrations (version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())",
   );
@@ -111,6 +112,7 @@ export async function migrate(db: Db): Promise<string[]> {
         [file],
       );
       if (already.length) return false;
+      await tx.query("SELECT set_config('arch_desk.demo', $1, true)", [demo ? "on" : "off"]);
       await tx.exec(sql);
       await tx.query("INSERT INTO schema_migrations (version, goes_back) VALUES ($1, $2)", [
         file,

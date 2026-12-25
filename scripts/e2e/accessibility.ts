@@ -102,12 +102,6 @@ const PEOPLE: Person[] = [
       ...SETTINGS.map((each) => `settings/${each}`),
     ],
   },
-  { name: "rules owner", account: "rules-owner", pages: ["standards", "standards/connection"] },
-  {
-    name: "risk and audit",
-    account: "risk-audit",
-    pages: ["audit", "decisions"],
-  },
   { name: "every role", account: "demo-user", pages: [], over: portalMenu },
 ];
 

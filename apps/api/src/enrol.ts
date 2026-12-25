@@ -10,7 +10,7 @@
  * on the server can run this, which is what makes the first passkey safe to add.
  */
 import { randomBytes } from "node:crypto";
-import { loadConfig } from "./config.ts";
+import { demoOn, loadConfig } from "./config.ts";
 import { readSecretFiles } from "./secret-files.ts";
 import { type Db, migrate, postgres } from "./db.ts";
 import { databaseTls } from "./db-tls.ts";
@@ -97,7 +97,7 @@ if (import.meta.main) {
     ssl: databaseTls(config),
   });
   try {
-    await migrate(db);
+    await migrate(db, demoOn(config));
     const made = await enrol(db, { email, name: arg("name"), company: arg("company") });
     if ("problem" in made) {
       console.error(made.problem);

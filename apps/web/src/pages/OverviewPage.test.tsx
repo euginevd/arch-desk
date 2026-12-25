@@ -38,11 +38,6 @@ function open(me: Me, home: Partial<Home>) {
   openApp(me, { home: { get }, ...guarded() });
   return { get, user: userEvent.setup() };
 }
-const rows = async (name: string) =>
-  within(await screen.findByRole("list", { name }))
-    .getAllByRole("link")
-    .map((row) => ({ to: row.getAttribute("href"), says: row.textContent }));
-
 describe("Overview", () => {
   const well: NonNullable<Home["administrator"]> = {
     people: 7,
@@ -94,14 +89,6 @@ describe("Overview", () => {
       .getAllByRole("listitem")
       .map((each) => each.textContent);
 
-  const openAs = (role: "operator") => {
-    at("overview");
-    return openApp(someone(role), {
-      home: { get: () => Promise.resolve(aHome({ administrator: well })) },
-      agents: { teams: () => Promise.resolve(theTeams()) },
-      ...guarded(),
-    });
-  };
   const stands = () => screen.getByRole("region", { name: "How things stand" });
   const needs = async (name = "Needs you") =>
     within(await screen.findByRole("list", { name }))
@@ -152,25 +139,6 @@ describe("Overview", () => {
     );
   });
 
-  it("links an old operator only to their own pages", async () => {
-    const links = () =>
-      screen.getAllByRole("link").flatMap((each) => each.getAttribute("href") ?? []);
-    openAs("operator");
-    expect((await rows("How the AI is doing")).map(({ to }) => to)).toEqual([
-      "#/security",
-      "#/security",
-      "#/agents/scores",
-      "#/agents/cost",
-    ]);
-    // Standards and backups are an admin's to put right.
-    expect(health().join()).not.toMatch(/Standards|Backups/);
-    expect(screen.queryByRole("list", { name: "Recent platform changes" })).toBeNull();
-    expect(await screen.findByRole("list", { name: "AI agent team" })).toBeVisible();
-    expect(links().filter((to) => /settings\/people|connections|audit|decisions/.test(to))).toEqual(
-      [],
-    );
-  });
-
   describe("for an admin", () => {
     const openAdmin = (over: Partial<typeof well>) => {
       open(JORDAN, { administrator: { ...well, ...over } });
@@ -202,21 +170,20 @@ describe("Overview", () => {
     });
   });
 
-  describe("for an old operator", () => {
-    const openOperator = (over: Partial<typeof well>, fakes: ReturnType<typeof guarded>) => {
+  describe("for an admin, on the AI", () => {
+    const openAI = (over: Partial<typeof well>, fakes: ReturnType<typeof guarded>) => {
       at("overview");
-      openApp(someone("operator"), {
+      openApp(JORDAN, {
         home: { get: () => Promise.resolve(aHome({ administrator: { ...well, ...over } })) },
         agents: { teams: () => Promise.resolve(theTeams()) },
         ...fakes,
       });
     };
 
-    it("leads with what's unsafe or unproven, and who can put it right", async () => {
-      openOperator(
+    it("leads with what's unsafe or unproven", async () => {
+      openAI(
         {
           model: { ...well.model, untested: ["Sonnet"] },
-          backups: { checkedAt: null, late: true },
         },
         guarded(
           {
@@ -230,7 +197,7 @@ describe("Overview", () => {
       expect(await needs()).toEqual([
         expect.stringMatching(/^One-click sign-in is on.*It's changed on the server/),
         expect.stringMatching(/^The web address isn't encrypted/),
-        expect.stringMatching(/^Designs are kept for good.*An admin sets one in Workspace/),
+        expect.stringMatching(/^Designs are kept for good/),
         expect.stringMatching(/^There's no monthly spending limit/),
         expect.stringMatching(/^Only 11 of 24 new attacks were stopped/),
       ]);
@@ -245,7 +212,6 @@ describe("Overview", () => {
       const [on, stopped] = await figures("How the AI is doing");
       expect(on).toBe("Protections on14 of 184 to look at");
       expect(stopped).toContain("11 of 24");
-      expect(screen.queryByText(/backup/i)).toBeNull();
     });
 
     it.each([
@@ -253,17 +219,17 @@ describe("Overview", () => {
       [{ right: 2, wrong: 1, builtIn: 0 }, "Not enough yet1 wrong of 3 marked. It needs 10"],
       [{ right: 0, wrong: 0, builtIn: 2 }, "Not enough yet2 marked, all from built-in checks"],
     ])("gives a share of findings marked wrong only with enough to go on", async (marks, says) => {
-      openOperator({ marks: { ...marks, days: 180, needs: 10 } }, guarded());
+      openAI({ marks: { ...marks, days: 180, needs: 10 } }, guarded());
       expect((await figures("How the AI is doing"))[2]).toContain(says);
     });
 
     it("says when the protections can't be read, and still shows the rest", async () => {
-      openOperator(
+      openAI(
         {},
         { ...guarded(), gate: { get: () => Promise.reject(new ApiError(500, "It's down.")) } },
       );
       expect(await screen.findByRole("alert")).toHaveTextContent("It's down.");
-      expect(health()).toHaveLength(4);
+      expect(health()).toHaveLength(6);
     });
   });
 

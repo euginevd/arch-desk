@@ -16,7 +16,6 @@ export function OverviewPage({ api, me }: PageProps) {
   const { data: teams } = useLoaded(api.agents.teams);
   const { data: safe, error: unsafe } = useLoaded(api.settings.security);
   const { data: gate, error: noGate } = useLoaded(api.gate.get);
-  /** An old operator opens only some of what this links to. */
   const open = (to: string) => reach(me, to);
   const facts = home?.administrator;
   const handled = (alert: string) => api.home.handled(alert).then(reload);
@@ -34,7 +33,6 @@ export function OverviewPage({ api, me }: PageProps) {
           gate={gate}
           error={unsafe ?? noGate}
           reach={open}
-          admin={me.can.includes("people.manage")}
           onHandled={handled}
         />
       ) : (

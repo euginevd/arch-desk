@@ -93,39 +93,18 @@ describe("a real install", () => {
     await fresh.close();
   });
 
-  it("moves a demo with the old roles to the four, once, and never adds Grace again", async () => {
+  it("adds Grace to a demo from before they were in it, once", async () => {
     const older = pglite();
-    await migrate(older);
+    await migrate(older, true);
     await startDemo(DEMO, older, memoryStore());
-    const holds = (who: string, role: string) =>
-      older.query("INSERT INTO person_roles (person_id, org_id, role) VALUES ($1, $2, $3)", [
-        ...[who, ORG, role],
-      ]);
-    await older.query("DELETE FROM person_roles WHERE person_id = 'p-grace'");
-    await older.query(
-      "INSERT INTO people (id, name, email) VALUES ('p-omar', 'Omar Haddad', 'omar@financialgroup.example')",
-    );
-    await holds("p-grace", "chief_architect");
-    await holds("p-omar", "operator");
-    await holds("p-jordan", "operator");
-    const roles = async () =>
-      (
-        await older.query<{ who: string }>(
-          "SELECT person_id || ' ' || role AS who FROM person_roles ORDER BY 1",
-        )
-      ).rows.map((row) => row.who);
-    const four = [
-      ...["p-alex named_architect", "p-grace lead_reviewer"],
-      ...["p-jordan administrator", "p-tom project_team"],
-    ];
+    const grace = "FROM person_roles WHERE person_id = 'p-grace'";
+    await older.query(`DELETE ${grace}`);
+    // Someone removed them, so they stay out.
     await startDemo(DEMO, older, memoryStore());
-    expect(await roles()).toEqual(four);
-    // What he did stays under his name.
-    expect((await older.query("SELECT 1 FROM people WHERE id = 'p-omar'")).rows).toHaveLength(1);
-    // What someone changes after that stays.
-    await older.query("DELETE FROM person_roles WHERE person_id = 'p-grace'");
+    expect((await older.query(`SELECT role ${grace}`)).rows).toEqual([]);
+    await older.query("DELETE FROM people WHERE id = 'p-grace'");
     await startDemo(DEMO, older, memoryStore());
-    expect(await roles()).toEqual(four.filter((each) => !each.startsWith("p-grace")));
+    expect((await older.query(`SELECT role ${grace}`)).rows).toEqual([{ role: "lead_reviewer" }]);
     await older.close();
   });
 
@@ -266,7 +245,6 @@ describe("the demo's data", () => {
       "sent-back",
     ]);
     expect(tom.justFinished.length).toBeGreaterThan(0);
-    expect((await homeOf("p-sam")).riskAudit?.newlySigned).toHaveLength(6);
     const { next, entries } = (
       await call<{ next: number; entries: { what: string }[] }>("p-sam", "GET", "/audit")
     ).body;
@@ -644,8 +622,6 @@ describe("resetting the demo", () => {
 
   it("waits for work that's running, and never touches a real install", async () => {
     const files = memoryStore();
-    // The seeded people include an operator, and moving him on would write to the log.
-    await db.query("DELETE FROM person_roles WHERE role = 'operator'");
     await startDemo(DEMO, db, files);
     await expect(resetDemo({ ...DEMO, DEMO: false }, db, files, BY)).rejects.toThrow(/Only a demo/);
     await db.query("INSERT INTO organisations (id, name) VALUES ('acme', 'Acme')");

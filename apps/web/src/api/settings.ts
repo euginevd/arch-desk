@@ -58,8 +58,6 @@ export const PeopleSchema = z.object({
       id: z.string(),
       name: z.string(),
       does: z.string(),
-      /** From before there were four. Whoever has it keeps it, and nobody new gets it. */
-      old: z.boolean().optional(),
     }),
   ),
   /** Single sign-on is on, and whose passkey is the backup. */

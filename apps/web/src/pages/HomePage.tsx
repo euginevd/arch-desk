@@ -44,13 +44,12 @@ export function HomePage({ api, me, onAsk }: PageProps) {
   const work = home?.namedArchitect;
   // Home is shared by the three products, and shows only the ones that are on.
   const architecture = me.features.includes("architecture-team");
-  const signs = me.can.includes("decisions.decide");
   // A team can write at any time. Agents at work are worth a closer look.
   usePoll(reload, Boolean(work), work?.figures.underWay ? POLL_MS : 30_000);
   return (
     <div className="desk-home">
       <div className="desk-top">
-        <PageHeader {...greeting(me.name)} line={work && architecture && lineFor(work, signs)} />
+        <PageHeader {...greeting(me.name)} line={work && architecture && lineFor(work)} />
         {onAsk && <AskBox prompt="Ask about any design or past decision" onAsk={onAsk} />}
       </div>
       {error ? (
@@ -63,7 +62,7 @@ export function HomePage({ api, me, onAsk }: PageProps) {
       ) : (
         work &&
         (architecture ? (
-          <Waiting work={work} signs={signs} />
+          <Waiting work={work} />
         ) : (
           <div className="desk-cols desk-alone">
             <section className="desk-card" aria-labelledby="queue">
@@ -78,36 +77,35 @@ export function HomePage({ api, me, onAsk }: PageProps) {
 }
 
 /** "12 designs need you: 11 awaiting your decision, 1 interrupted review." The parts add up. */
-function lineFor({ toSign, stopped }: Work, signs: boolean): string {
+function lineFor({ toSign, stopped }: Work): string {
   const waiting = toSign.length + stopped.length;
-  const what = signs ? "decision" : "review";
-  if (!waiting) return `No designs are awaiting your ${what}.`;
+  if (!waiting) return `No designs are awaiting your decision.`;
   if (!stopped.length) {
-    return `${count(waiting, "design")} ${waiting === 1 ? "is" : "are"} awaiting your ${what}.`;
+    return `${count(waiting, "design")} ${waiting === 1 ? "is" : "are"} awaiting your decision.`;
   }
   const parts = [
-    ...(toSign.length ? [`${String(toSign.length)} awaiting your ${what}`] : []),
+    ...(toSign.length ? [`${String(toSign.length)} awaiting your decision`] : []),
     count(stopped.length, "interrupted review"),
   ];
   return `${count(waiting, "design")} ${waiting === 1 ? "needs" : "need"} you: ${parts.join(" and ")}.`;
 }
 
-function Waiting({ work, signs }: { work: Work; signs: boolean }) {
+function Waiting({ work }: { work: Work }) {
   const [next, ...rest] = work.toSign;
   const queue = [...rest, ...work.stopped];
-  const others = [...(signs ? evidenceRows(work) : []), ...messageRows(work), ...goLiveRows(work)];
-  const dates = signs ? datesOf(work) : [];
+  const others = [...evidenceRows(work), ...messageRows(work), ...goLiveRows(work)];
+  const dates = datesOf(work);
   // A card is only here while it has something to show.
   const queues = queue.length > 0 || others.length > 0;
   const beside = dates.length > 0 || work.pattern !== null;
   return (
     <>
       {next ? (
-        <Priority design={next} others={rest} messages={work.messages} signs={signs} />
+        <Priority design={next} others={rest} messages={work.messages} />
       ) : (
         <section className="priority clear" aria-label="Priority review">
           <div className="priority-main">
-            <h2>Nothing needs your {signs ? "decision" : "review"} right now.</h2>
+            <h2>Nothing needs your decision right now.</h2>
             <p>A design shows here once the AI review has finished.</p>
           </div>
         </section>
@@ -131,7 +129,7 @@ function Waiting({ work, signs }: { work: Work; signs: boolean }) {
                 </div>
                 <a href={href("designs")}>View all reviews</a>
               </div>
-              {queue.length > 0 && <Queue designs={queue.slice(0, QUEUE)} signs={signs} />}
+              {queue.length > 0 && <Queue designs={queue.slice(0, QUEUE)} />}
               {others.length > 0 && (
                 <>
                   {queue.length > 0 && <h3>Also waiting on you</h3>}
@@ -157,12 +155,10 @@ function Priority({
   design,
   others,
   messages,
-  signs,
 }: {
   design: ToSign;
   others: readonly DesignSummary[];
   messages: Work["messages"];
-  signs: boolean;
 }) {
   const { id, draft, team, name, version, openFindings } = design;
   const message = messages.find((each) => each.design.id === id);
@@ -215,12 +211,12 @@ function Priority({
         )}
         <div className="priority-go">
           <ButtonLink href={href("designs", id)}>
-            {signs ? "Review and decide" : "Review and recommend"}
+            Review and decide
             <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
           </ButtonLink>
           <span>
             <User size={17} strokeWidth={1.75} aria-hidden="true" />
-            Awaiting your {signs ? "decision" : "review"}
+            Awaiting your decision
           </span>
           {openFindings > 0 && (
             <span>
@@ -337,7 +333,7 @@ function Serious({ id, open }: { id: string; open: Draft["open"] }) {
 }
 
 /** The designs after the first. Only ones this person has to act on. */
-function Queue({ designs, signs }: { designs: readonly DesignSummary[]; signs: boolean }) {
+function Queue({ designs }: { designs: readonly DesignSummary[] }) {
   return (
     <table className="rows-table queue" aria-labelledby="queue">
       <thead>
@@ -365,7 +361,7 @@ function Queue({ designs, signs }: { designs: readonly DesignSummary[]; signs: b
                 {interrupted ? (
                   <Badge>Review interrupted</Badge>
                 ) : (
-                  <Badge tone="warn">Awaiting your {signs ? "decision" : "review"}</Badge>
+                  <Badge tone="warn">Awaiting your decision</Badge>
                 )}
               </td>
               <td>{interrupted ? each.stuck?.reason : findingsOf(each)}</td>

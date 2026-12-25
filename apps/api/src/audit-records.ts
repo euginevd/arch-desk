@@ -1,5 +1,5 @@
 import type { Db } from "./db.ts";
-import { reviews, can, type Worker } from "./roles.ts";
+import { can, signs, type Worker } from "./roles.ts";
 import { decisionsSeen } from "./work.ts";
 
 // The record behind each audit entry, so the log can link to it. An entry names one only when this
@@ -29,13 +29,11 @@ export async function auditRecords(
   ];
   const [decisions, exceptions] = await Promise.all([
     can(roles, "decisions.read")
-      ? db.query<{ id: string; design_id: string; version: number }>(
-          `SELECT r.id, r.design_id, v.design_version AS version
-             FROM decision_records r JOIN design_reviews v ON v.id = r.review_id
-            WHERE r.org_id = $1 AND r.kind = 'design'
-              AND (r.id = ANY($2::text[]) OR r.design_id = ANY($3::text[]))
-              AND ($4::text[] IS NULL OR r.status = ANY($4::text[]))`,
-          [orgId, named("decision"), named("design"), decisionsSeen(worker) ?? null],
+      ? db.query<{ id: string }>(
+          `SELECT id FROM decision_records
+            WHERE org_id = $1 AND kind = 'design' AND id = ANY($2::text[])
+              AND ($3::text[] IS NULL OR status = ANY($3::text[]))`,
+          [orgId, named("decision"), decisionsSeen(worker) ?? null],
         )
       : { rows: [] },
     // Renewing one makes a new record, and that's the one that opens.
@@ -59,17 +57,10 @@ export async function auditRecords(
     const exception = latest && { kind: "exception" as const, id: latest.id };
     if (exception && action.startsWith("exception.")) return exception;
     const design = text(detail.design);
-    const decision =
-      decisions.rows.find((each) => each.id === detail.decision) ??
-      // The decision that came of the version it's about, for someone who can't open the design.
-      (design && !reviews(worker)
-        ? decisions.rows.find(
-            (each) => each.design_id === design && each.version === Number(detail.version),
-          )
-        : undefined);
+    const decision = decisions.rows.find((each) => each.id === detail.decision);
     if (decision) return { kind: "decision", id: decision.id };
     if (exception) return exception;
-    return design && reviews(worker) ? { kind: "design", id: design } : null;
+    return design && signs(worker) ? { kind: "design", id: design } : null;
   };
   return new Map(
     rows.flatMap(({ id, action, detail }) => {

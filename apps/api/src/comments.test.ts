@@ -101,9 +101,7 @@ describe("comments", () => {
         expect(await app.call("p-ana", method, at, sends), at).toMatchObject({
           ...{ status: 404, body: { error: "No such design." } },
         });
-        for (const who of ["p-mei", "p-sam", "p-jordan"]) {
-          expect((await app.call(who, method, at, sends)).status, `${who} ${at}`).toBe(403);
-        }
+        expect((await app.call("p-jordan", method, at, sends)).status, at).toBe(403);
       }
     }
     // A comment is only reached through its own design.

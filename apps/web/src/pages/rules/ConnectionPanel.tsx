@@ -9,10 +9,9 @@ interface ConnectionPanelProps {
   inUse: number | null;
   me: Me;
   onSync: () => Promise<void>;
-  /** Uploads again, or connects a repo that lost its access. Null when they can't, or already are. */
+  /** Uploads again, or connects a repo that lost its access. Null when they already are. */
   onChange: (() => void) | null;
-  /** Null for someone who can't connect a repo. */
-  onRemove: (() => Promise<void>) | null;
+  onRemove: () => Promise<void>;
 }
 
 /** The repo that's connected, and Sync now. */
@@ -72,7 +71,7 @@ export function ConnectionPanel({
         )}
         {onChange && uploaded && <Button onClick={onChange}>Upload again</Button>}
         {onChange && access === "none" && <Button onClick={onChange}>Connect GitHub</Button>}
-        {onRemove && !uploaded && (
+        {!uploaded && (
           <Button
             variant="secondary"
             onClick={() => {
@@ -83,7 +82,7 @@ export function ConnectionPanel({
           </Button>
         )}
       </div>
-      {removing && onRemove && (
+      {removing && (
         <Dialog
           title="Remove the connection?"
           onClose={() => {

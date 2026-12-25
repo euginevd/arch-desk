@@ -139,35 +139,6 @@ export const HomeSchema = z.object({
       }),
     })
     .nullable(),
-  rulesOwner: z
-    .object({
-      waiting: z.array(
-        z.object({
-          number: z.number(),
-          repo: z.string(),
-          status: z.string(),
-          ruleCount: z.number(),
-          problems: z.array(z.string()),
-          loadedBy: z.string(),
-          loadedAt: z.string(),
-        }),
-      ),
-    })
-    .nullable(),
-  riskAudit: z
-    .object({
-      newlySigned: z.array(
-        z.object({
-          id: z.string(),
-          design: DesignSchema,
-          result: z.enum(["approve", "approve-with-conditions", "send-back", "reject"]),
-          signedBy: z.string(),
-          signedAt: z.string(),
-          projectTeam: z.string(),
-        }),
-      ),
-    })
-    .nullable(),
   administrator: z
     .object({
       people: z.number(),
