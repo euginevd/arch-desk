@@ -84,7 +84,7 @@ describe("a plan to sign", () => {
   it("needs a reason, then signs it and says who did", async () => {
     const decide = vi.fn<PortfolioApi["decide"]>(() => Promise.resolve(signed()));
     const { server } = await open({}, { decide });
-    const button = aside().getByRole("button", { name: "Sign as Alex Reid" });
+    const button = aside().getByRole("button", { name: "Sign as Alex" });
     expect(button).toBeDisabled();
     reasons("Your reasons", "  The old one can't wait.  ");
     server.plan = signed();
@@ -95,7 +95,7 @@ describe("a plan to sign", () => {
         reasons: "The old one can't wait.",
       });
     });
-    expect(await aside().findByText(/Signed by Alex Reid/)).toBeVisible();
+    expect(await aside().findByText(/Signed by Alex/)).toBeVisible();
     expect(aside().getByRole("heading", { name: "This is the plan." })).toHaveFocus();
     expect(aside().queryByRole("radio")).toBeNull();
   });
@@ -206,7 +206,7 @@ describe("an earlier plan", () => {
         id: "PP-0001",
         status: "superseded" as const,
         askedAt: "2026-11-01T01:00:00.000Z",
-        decidedBy: "Alex Reid",
+        decidedBy: "Alex",
         decidedAt: "2026-11-02T01:00:00.000Z",
       },
     ];

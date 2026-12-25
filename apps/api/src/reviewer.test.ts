@@ -63,7 +63,7 @@ describe("a reviewer", () => {
     expect(added.status).toBe(201);
     const { review, decision } = await page(ALEX);
     expect(review?.findings.find((each) => each.id === added.body.finding)).toMatchObject({
-      ...{ status: "open", level: "medium", raisedBy: [], addedBy: { name: "Noah Williams" } },
+      ...{ status: "open", level: "medium", raisedBy: [], addedBy: { name: "Noah" } },
     });
     // Its fix is suggested as a condition, and a page opened before can't be signed.
     expect(decision?.says?.conditions).toHaveLength((before?.says?.conditions.length ?? 0) + 1);
@@ -100,11 +100,11 @@ describe("a reviewer", () => {
       [id, said.result, secret(said.note)],
     );
     expect((await page(ALEX)).decision?.recommendations).toEqual([
-      { ...said, by: "Noah Williams", mine: false, at: expect.any(String) as string },
+      { ...said, by: "Noah", mine: false, at: expect.any(String) as string },
     ]);
     expect((await page(SAM)).decision).toMatchObject({ says: null, recommendations: [] });
     const { namedArchitect } = (await call<Home>(ALEX, "GET", "/home")).body;
     const waiting = namedArchitect?.toSign.find((each) => each.id === "D-0006");
-    expect(waiting?.draft?.recommended).toEqual([{ by: "Noah Williams", result: said.result }]);
+    expect(waiting?.draft?.recommended).toEqual([{ by: "Noah", result: said.result }]);
   });
 });

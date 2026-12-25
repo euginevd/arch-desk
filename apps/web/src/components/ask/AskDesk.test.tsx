@@ -331,13 +331,13 @@ describe("a card to confirm", () => {
 
     const reasons = within(card).getByLabelText("Your reasons, kept in the signed record");
     await user.clear(reasons);
-    expect(within(card).getByRole("button", { name: "Sign as Alex Reid" })).toBeDisabled();
+    expect(within(card).getByRole("button", { name: "Sign as Alex" })).toBeDisabled();
     await user.type(reasons, "I checked the limit.");
-    await user.click(within(card).getByRole("button", { name: "Sign as Alex Reid" }));
+    await user.click(within(card).getByRole("button", { name: "Sign as Alex" }));
     expect(confirm).toHaveBeenCalledExactlyOnceWith(SIGN, "I checked the limit.");
     expect(settle).toHaveBeenCalledWith("q-1", "done");
     expect(await screen.findByText("Signed")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Sign as Alex Reid" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sign as Alex" })).toBeNull();
   });
 
   it("changes nothing when it's cancelled", async () => {
@@ -367,9 +367,9 @@ describe("a card to confirm", () => {
       },
     });
     await ask(user, "Sign it");
-    await user.click(await screen.findByRole("button", { name: "Sign as Alex Reid" }));
+    await user.click(await screen.findByRole("button", { name: "Sign as Alex" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("This draft changed.");
-    expect(screen.getByRole("button", { name: "Sign as Alex Reid" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Sign as Alex" })).toBeEnabled();
     expect(settle).not.toHaveBeenCalled();
   });
 
@@ -382,7 +382,7 @@ describe("a card to confirm", () => {
       },
     });
     await ask(user, "Sign it");
-    await user.click(await screen.findByRole("button", { name: "Sign as Alex Reid" }));
+    await user.click(await screen.findByRole("button", { name: "Sign as Alex" }));
     expect(await screen.findByText("Signed")).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -583,14 +583,14 @@ describe("a page that asks", () => {
         }),
       };
       await user.click(screen.getByRole("button", { name: "Ask it, 1" }));
-      await screen.findByRole("button", { name: "Sign as Alex Reid" });
+      await screen.findByRole("button", { name: "Sign as Alex" });
       await user.click(screen.getByRole("button", { name: "Ask it, 1" }));
       expect(asks.mock.calls).toEqual([
         [{ question: "What is stuck?", page: "designs" }],
         [{ question: "What is stuck?", page: "designs" }],
       ]);
       // Confirming something reads the page behind again.
-      await user.click(await screen.findByRole("button", { name: "Sign as Alex Reid" }));
+      await user.click(await screen.findByRole("button", { name: "Sign as Alex" }));
       await waitFor(() => {
         expect(screen.getByRole("button", { name: "Ask it, 2" })).toBeVisible();
       });

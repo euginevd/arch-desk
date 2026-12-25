@@ -105,9 +105,9 @@ These aren't part of the decision. A demo has one made-up person for each role, 
 
 | Demo user | Role |
 | --- | --- |
-| Sam Rivera | Requester |
-| Alex Reid | Reviewer |
-| Grace Lim | Lead Reviewer |
-| Jordan Lee | Admin |
+| Sam | Requester |
+| Alex | Reviewer |
+| Grace | Lead Reviewer |
+| Jordan | Admin |
 
 Anyone who opens a demo can sign in as anyone in it, so it holds made-up data only. The server won't start with the demo and SSO both on.

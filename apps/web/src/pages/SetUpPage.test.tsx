@@ -12,7 +12,7 @@ import { SetUpPage } from "./SetUpPage";
 const NEW = someone("administrator", { setUp: false, named: false });
 const NAMED = { ...NEW, named: true };
 const connection = (repo: string) => ({
-  ...{ repo, branch: "main", access: "app" as const, connectedBy: "Jordan Lee" },
+  ...{ repo, branch: "main", access: "app" as const, connectedBy: "Jordan" },
   ...{ connectedAt: "2026-12-24T00:00:00Z", lastSyncedAt: null, lastTriedAt: null },
   lastProblem: null,
 });

@@ -24,7 +24,7 @@ const comment = (over: Partial<DesignComment> = {}): DesignComment => ({
   resolved: null,
   notes: [
     {
-      ...{ id: "n-1", by: "Alex Reid", side: "architect", mine: false, unread: true },
+      ...{ id: "n-1", by: "Alex", side: "architect", mine: false, unread: true },
       ...{ words: "Can we mask it?", at: "2026-12-20T01:00:00.000Z" },
     },
   ],
@@ -119,7 +119,7 @@ describe("comments on a design", () => {
     const api = await openPage(sam, [comment()]);
     tab(/^(Full design|Design)$/);
     const card = await within(data()).findByRole("article", { name: `Comment on: ${QUOTE}` });
-    expect(card).toHaveTextContent("Alex Reid");
+    expect(card).toHaveTextContent("Alex");
     await waitFor(() => {
       expect(api.readComments).toHaveBeenCalledWith("D-1", "n-1");
     });
@@ -136,14 +136,14 @@ describe("comments on a design", () => {
   });
 
   it("hide once resolved, until they're asked for", async () => {
-    const resolved = { by: "Sam Rivera", at: "2026-12-20T02:00:00.000Z" };
+    const resolved = { by: "Sam", at: "2026-12-20T02:00:00.000Z" };
     const api = await openPage(alex, [comment({ resolved })]);
     tab(/^(Full design|Design)$/);
     const show = await screen.findByRole("button", { name: "Show 1 resolved comment" });
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
     fireEvent.click(show);
     const card = screen.getByRole("article");
-    expect(card).toHaveTextContent("Resolved by Sam Rivera");
+    expect(card).toHaveTextContent("Resolved by Sam");
     expect(within(card).queryByRole("button", { name: "Reply" })).not.toBeInTheDocument();
     press("Open again", card);
     await waitFor(() => {
@@ -184,7 +184,7 @@ describe("comments on a design", () => {
   });
 
   it("open at the one the address names, even when it's resolved", async () => {
-    const resolved = { by: "Sam Rivera", at: "2026-12-20T02:00:00.000Z" };
+    const resolved = { by: "Sam", at: "2026-12-20T02:00:00.000Z" };
     await openPage(alex, [comment({ resolved })], {}, design(), "designs/D-1/comments/c-1");
     const card = await screen.findByRole("article");
     await waitFor(() => {

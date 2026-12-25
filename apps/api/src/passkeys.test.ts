@@ -72,7 +72,7 @@ describe("passkey sign-in", () => {
     const t = await setUp();
     const link = (await t.keys.enrol(ALEX, null)).token;
     expect(await t.json(await t.call("/enrol/check", { token: link }))).toMatchObject({
-      name: "Alex Reid",
+      name: "Alex",
     });
     const { res, key } = await t.enrol(undefined, link);
     expect(res.status).toBe(200);
@@ -84,7 +84,7 @@ describe("passkey sign-in", () => {
     const signed = await t.signIn(key);
     expect(signed.status).toBe(200);
     const me = await t.call("/me", undefined, { cookie: t.cookieOf(signed) });
-    expect(await t.json(me)).toMatchObject({ name: "Alex Reid", roles: ["named_architect"] });
+    expect(await t.json(me)).toMatchObject({ name: "Alex", roles: ["named_architect"] });
 
     const list = (await t.json(
       await t.call("/passkeys", undefined, { cookie: t.cookieOf(signed) }),

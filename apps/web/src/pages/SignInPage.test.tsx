@@ -13,12 +13,12 @@ vi.mock("@simplewebauthn/browser", async (load) => ({
 }));
 
 const PEOPLE: TestAccount[] = [
-  { key: "project-team", label: "Solution architect", name: "Sam Rivera", company: "Acme Bank" },
-  { key: "named-architect", label: "Lead architect", name: "Alex Reid", company: "Acme Bank" },
+  { key: "project-team", label: "Solution architect", name: "Sam", company: "Acme Bank" },
+  { key: "named-architect", label: "Lead architect", name: "Alex", company: "Acme Bank" },
   {
     key: "administrator",
     label: "Application admin",
-    name: "Jordan Lee",
+    name: "Jordan",
     company: "Acme Bank",
   },
 ];

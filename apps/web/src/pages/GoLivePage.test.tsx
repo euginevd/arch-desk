@@ -158,7 +158,7 @@ describe("the reviewer's side of a review", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: /The design itself is wrong/ }));
     await userEvent.type(screen.getByLabelText("What's wrong with it"), "It sets no limit.");
     await userEvent.type(screen.getByLabelText(/Your reasons/), "It needs a person.");
-    await press("Sign as Alex Reid");
+    await press("Sign as Alex");
     expect(api.sign).toHaveBeenCalledWith("r-1", {
       ...{ result: "no-go", conditions: [], reasons: "It needs a person." },
       designWrong: "It sets no limit.",
@@ -269,7 +269,7 @@ describe("the project team's part", () => {
             signoff: {
               ...{ result: "no-go", reasons: "It needs a person.", conditions: [] },
               ...{ designWrong: "It sets no limit.", packSha256: "a".repeat(64) },
-              ...{ signedBy: { id: "p-alex", name: "Alex Reid" }, signedAt: "2026-12-22" },
+              ...{ signedBy: { id: "p-alex", name: "Alex" }, signedAt: "2026-12-22" },
             },
           },
         }),
@@ -286,7 +286,7 @@ describe("the project team's part", () => {
 
 it("shows which decision replaced which, and leaves the old one as it was", async () => {
   const decision = {
-    ...{ signedBy: "Alex Reid", signedAt: "2026-12-10T00:00:00.000Z" },
+    ...{ signedBy: "Alex", signedAt: "2026-12-10T00:00:00.000Z" },
   };
   await open(
     aGoLivePage(aStage("live", null, "Live"), {

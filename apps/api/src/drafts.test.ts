@@ -650,7 +650,7 @@ describe("resolving the findings", () => {
     const passed = await call("POST", `${path}/F-01/pass`, { to: CASEY, question });
     expect(item(passed.body, "F-01")).toMatchObject({ is: "passed", passed: { answer: null } });
     const asks = (await app.call<Asked[]>(CASEY, "GET", "/asks")).body;
-    expect(asks).toMatchObject([{ question, by: "Sam Rivera", design: "Alert triage" }]);
+    expect(asks).toMatchObject([{ question, by: "Sam", design: "Alert triage" }]);
     const to = `/asks/${asks[0]?.id ?? ""}`;
     expect((await app.call(SAM, "PUT", to, { answer: "Me" })).status).toBe(404);
     expect((await app.call(CASEY, "PUT", to, { answer: "Head of risk" })).status).toBe(204);

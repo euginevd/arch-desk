@@ -7,10 +7,10 @@ import { Workspace } from "../components/Workspace";
 import { useRoute } from "../route";
 
 const NAMES: Record<Role, string> = {
-  project_team: "Sam Rivera",
-  named_architect: "Alex Reid",
-  lead_reviewer: "Grace Lim",
-  administrator: "Jordan Lee",
+  project_team: "Sam",
+  named_architect: "Alex",
+  lead_reviewer: "Grace",
+  administrator: "Jordan",
 };
 
 /** Someone with this role. What they can do comes from the server's own list. */

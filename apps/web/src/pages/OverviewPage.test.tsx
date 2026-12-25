@@ -76,9 +76,9 @@ describe("Overview", () => {
     ],
     budget: { spentUsd: 4, monthlyUsd: 50, state: "ok" },
     away: { count: 0, days: 90 },
-    platform: [{ id: 3, at: daysAgo(1), by: "Mei Tanaka", what: "Added Tom Baker" }],
+    platform: [{ id: 3, at: daysAgo(1), by: "Mei", what: "Added Tom Baker" }],
     changes: [
-      { id: 2, at: daysAgo(1), by: "Mei Tanaka", what: "Published version 2" },
+      { id: 2, at: daysAgo(1), by: "Mei", what: "Published version 2" },
       { id: 1, at: daysAgo(1), by: null, what: "Started" },
     ],
   };

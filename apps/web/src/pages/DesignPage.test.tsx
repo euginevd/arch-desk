@@ -300,7 +300,7 @@ describe("a finding", () => {
             claim: {
               version: 1,
               note: "It runs at home.",
-              by: "Sam Rivera",
+              by: "Sam",
               at: "2026-12-21T01:00:00Z",
               checked: false,
             },
@@ -309,7 +309,7 @@ describe("a finding", () => {
       }),
     });
     fireEvent.submit(screen.getByRole("form", { name: "Mark as fixed" }));
-    expect(await screen.findByText(/Sam Rivera marked it fixed on version 1/)).toBeInTheDocument();
+    expect(await screen.findByText(/Sam marked it fixed on version 1/)).toBeInTheDocument();
     expect(claimFixed).toHaveBeenCalledWith("r-1", "F-01", "It runs at home.");
     expect(within(panel).getByText("Open")).toBeInTheDocument();
     press("Take it back");
@@ -325,7 +325,7 @@ describe("a finding", () => {
     const claim = {
       version: 1,
       note: "Done.",
-      by: "Sam Rivera",
+      by: "Sam",
       at: "2026-12-21T01:00:00Z",
       checked: true,
     };
@@ -369,17 +369,17 @@ describe("a finding", () => {
       status: "accepted",
       exception: {
         id: "EX-0001",
-        acceptedBy: { id: "p-alex", name: "Alex Reid" },
+        acceptedBy: { id: "p-alex", name: "Alex" },
         endsOn: "2027-03-31",
         reason: "The March release fixes it.",
         state: "ended",
       },
-      mark: { right: true, note: "Good catch.", by: "Alex Reid", at: "2026-12-21T01:00:00Z" },
+      mark: { right: true, note: "Good catch.", by: "Alex", at: "2026-12-21T01:00:00Z" },
     });
     await openPage(alex, design({ review: review({ findings: [settled] }) }));
     const panel = await openFinding(/Accepted Customer data/);
-    expect(panel).toHaveTextContent("By Alex Reid, until 31 Mar 2027 (ended)");
-    expect(panel).toHaveTextContent("Right, by Alex Reid");
+    expect(panel).toHaveTextContent("By Alex, until 31 Mar 2027 (ended)");
+    expect(panel).toHaveTextContent("Right, by Alex");
     expect(within(panel).queryByRole("button", { name: /Accept/ })).not.toBeInTheDocument();
   });
 });
@@ -393,7 +393,7 @@ describe("asking an agent", () => {
     status: "waiting" as const,
     answer: null,
     problem: null,
-    askedBy: "Sam Rivera",
+    askedBy: "Sam",
     askedAt: "2026-12-21T01:00:00Z",
     endedAt: null,
     ...over,
@@ -488,7 +488,7 @@ describe("a missed problem", () => {
     };
     server.page = design({
       review: review({
-        misses: [{ ...miss, id: "M-0001", by: "Alex Reid", at: "2026-12-21T01:00:00Z" }],
+        misses: [{ ...miss, id: "M-0001", by: "Alex", at: "2026-12-21T01:00:00Z" }],
       }),
     });
     fireEvent.submit(screen.getByRole("form", { name: "A missed problem" }));
@@ -516,7 +516,7 @@ describe("the decision", () => {
       SIGN,
     );
     type("Your reasons", "Good enough.");
-    const sign = screen.getByRole("button", { name: "Sign as Alex Reid" });
+    const sign = screen.getByRole("button", { name: "Sign as Alex" });
     expect(sign).toBeDisabled();
     expect(sign).toHaveAccessibleDescription(`It can't be signed yet. ${HIGH_OPEN}`);
     fireEvent.click(screen.getByRole("radio", { name: /Request changes/ }));
@@ -540,7 +540,7 @@ describe("the decision", () => {
       SIGN,
     );
     fireEvent.click(screen.getByRole("radio", { name: /^Reject/ }));
-    const sign = screen.getByRole("button", { name: "Reject and sign as Alex Reid" });
+    const sign = screen.getByRole("button", { name: "Reject and sign as Alex" });
     expect(sign).toBeDisabled();
     expect(screen.queryByText(HIGH_OPEN)).toBeNull();
     type("Why it shouldn't go ahead", "We already have one of these.");
@@ -556,7 +556,7 @@ describe("the decision", () => {
   });
 
   it("shows the team a rejected design and why, with no revised design to submit", async () => {
-    const decided = { by: "Alex Reid", at: "2026-12-21T01:00:00Z", reasons: "We have one." };
+    const decided = { by: "Alex", at: "2026-12-21T01:00:00Z", reasons: "We have one." };
     await openPage(
       sam,
       design({
@@ -567,7 +567,7 @@ describe("the decision", () => {
       "requests/D-1",
     );
     const verdict = await screen.findByRole("complementary");
-    expect(verdict).toHaveTextContent("Rejected by Alex Reid");
+    expect(verdict).toHaveTextContent("Rejected by Alex");
     expect(verdict).toHaveTextContent("We have one.");
     expect(screen.queryByRole("button", { name: /revised design|Address/ })).toBeNull();
   });
@@ -581,7 +581,7 @@ describe("the decision", () => {
         review: review({ status: "signed" }),
         decision: decision({
           status: "signed",
-          decided: { by: "Alex Reid", at: "2026-12-21T01:00:00Z", reasons: "Fine." },
+          decided: { by: "Alex", at: "2026-12-21T01:00:00Z", reasons: "Fine." },
         }),
       }),
       {},
@@ -611,7 +611,7 @@ describe("the decision", () => {
     type("Still open, F-02", "Nobody owns the store yet");
     type("A shared store (chosen)", "Cheaper too.");
     press("Remove condition 1");
-    expect(screen.getByRole("button", { name: "Sign as Alex Reid" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Sign as Alex" })).toBeDisabled();
     press("Add a condition");
     type("Condition 1", "Name the owner");
     type("Who owns it", "Head of data");
@@ -631,10 +631,10 @@ describe("the decision", () => {
           openPoints: [],
           tradeOffs: [],
         },
-        decided: { by: "Alex Reid", at: "2026-12-22T01:00:00Z", reasons: "The model is at home." },
+        decided: { by: "Alex", at: "2026-12-22T01:00:00Z", reasons: "The model is at home." },
       }),
     });
-    press("Sign as Alex Reid");
+    press("Sign as Alex");
     expect(await screen.findByRole("link", { name: "Download the evidence pack" })).toHaveAttribute(
       "href",
       "/api/work/decisions/DR-0001/pack",
@@ -652,7 +652,7 @@ describe("the decision", () => {
       conditions,
       revision: 2,
     });
-    expect(screen.getByText(/Signed by Alex Reid/)).toHaveTextContent("which superseded DR-0000");
+    expect(screen.getByText(/Signed by Alex/)).toHaveTextContent("which superseded DR-0000");
     expect(screen.queryByRole("button", { name: /sign/i })).not.toBeInTheDocument();
   });
 
@@ -711,7 +711,7 @@ describe("the decision", () => {
     const decide = vi.fn(() => Promise.reject(new ApiError(403, "Sign in again to do this.")));
     await openPage(alex, design(), { decide }, SIGN);
     type("Your reasons", "Fine.");
-    press("Sign as Alex Reid");
+    press("Sign as Alex");
     expect(await screen.findByRole("alert")).toHaveTextContent("Sign in again to do this.");
     const back = screen.getByRole("link", { name: "Back to the brief" });
     fireEvent.click(back);
@@ -736,7 +736,7 @@ describe("the decision", () => {
             status: "accepted",
             exception: {
               id: "E-0001",
-              acceptedBy: { id: "p-alex", name: "Alex Reid" },
+              acceptedBy: { id: "p-alex", name: "Alex" },
               endsOn: "2027-03-31",
               reason: "The March release fixes it.",
               state: "current",
@@ -799,7 +799,7 @@ describe("the brief", () => {
         decisionId: "DR-0009",
         design: { id: "D-9", name: "Policy search" },
         result: "approve-with-conditions" as const,
-        by: "Priya Natarajan",
+        by: "Priya",
         at: "2026-12-01T01:00:00Z",
         finding: "Names leave the country",
         rule: "STD-901",
@@ -854,7 +854,7 @@ describe("versions", () => {
       decision: decision({
         status: "sent-back",
         decided: {
-          by: "Alex Reid",
+          by: "Alex",
           at: "2026-12-22T01:00:00Z",
           reasons: "Keep the names at home.",
         },
@@ -877,7 +877,7 @@ describe("versions", () => {
     expect(screen.getByRole("heading", { name: "Your turn." })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ask the agents why" })).not.toBeInTheDocument();
     press("Reply to Alex");
-    expect(await screen.findByRole("textbox", { name: /Reply to Alex Reid/ })).toHaveFocus();
+    expect(await screen.findByRole("textbox", { name: /Reply to Alex/ })).toHaveFocus();
   });
 
   it("takes the next one as files too", async () => {
@@ -942,7 +942,7 @@ describe("versions", () => {
       "#/requests/D-1/1",
     );
     expect(screen.getByRole("list", { name: "What happened" })).toHaveTextContent(
-      "Version 2 submitted by Sam Rivera",
+      "Version 2 submitted by Sam",
     );
   });
 });
@@ -989,7 +989,7 @@ describe("the evidence", () => {
     const claim = {
       version: 1,
       note: "It runs at home.",
-      by: "Sam Rivera",
+      by: "Sam",
       at: "2026-12-21T01:00:00Z",
       checked: false,
     };
@@ -1004,7 +1004,7 @@ describe("the evidence", () => {
             status: "answered" as const,
             answer: "No region is named.",
             problem: null,
-            askedBy: "Alex Reid",
+            askedBy: "Alex",
             askedAt: "2026-12-21T02:00:00Z",
             endedAt: null,
           },
@@ -1022,8 +1022,8 @@ describe("the evidence", () => {
     await screen.findByText("No region is named.");
     const said = within(screen.getByRole("list", { name: "Messages" })).getAllByRole("listitem");
     expect(said.map((each) => each.textContent)).toEqual([
-      expect.stringContaining("Sam Rivera marked it fixed on version 1"),
-      expect.stringContaining("Alex Reid asked the security reviewer"),
+      expect.stringContaining("Sam marked it fixed on version 1"),
+      expect.stringContaining("Alex asked the security reviewer"),
       expect.stringContaining("Security reviewer answered"),
     ]);
     expect(questions).toHaveBeenCalledTimes(1);
@@ -1049,7 +1049,7 @@ describe("the evidence", () => {
 
 describe("writing to each other", () => {
   const wrote = (over: Partial<Wrote> = {}): Wrote => ({
-    ...{ id: "m-1", by: "Alex Reid", side: "architect", mine: false, unread: true },
+    ...{ id: "m-1", by: "Alex", side: "architect", mine: false, unread: true },
     ...{ words: "Who owns it?", at: "2026-12-21T01:00:00Z" },
     finding: { id: "F-01", title: "Customer data goes overseas", version: 1 },
     ...over,
@@ -1062,7 +1062,7 @@ describe("writing to each other", () => {
   it("opens at a message, oldest first, and marks them read", async () => {
     const readMessages = vi.fn(() => Promise.resolve());
     const mine = wrote({
-      ...{ id: "m-2", by: "Sam Rivera", side: "team", mine: true, unread: false },
+      ...{ id: "m-2", by: "Sam", side: "team", mine: true, unread: false },
       ...{ words: "The Head of data.", at: "2026-12-21T02:00:00Z", finding: null },
     });
     await openPage(
@@ -1077,7 +1077,7 @@ describe("writing to each other", () => {
       "true",
     );
     expect(said()).toEqual([
-      expect.stringMatching(/Alex Reid as the reviewer.*About F-01: Customer data.*Who owns it/),
+      expect.stringMatching(/Alex as the reviewer.*About F-01: Customer data.*Who owns it/),
       expect.stringMatching(/You for Claims.*The Head of data\./),
     ]);
     expect(screen.getAllByRole("listitem").find((each) => each === document.activeElement)).toBe(
@@ -1098,13 +1098,13 @@ describe("writing to each other", () => {
     });
     await openPage(alex, design(), { messages: () => Promise.resolve([...list]), write });
     press("Write to the team", await openFinding());
-    const box = await screen.findByLabelText("Write to Sam Rivera and the team");
+    const box = await screen.findByLabelText("Write to Sam and the team");
     expect(box).toHaveFocus();
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
-    type("Write to Sam Rivera and the team", "Who owns it?");
+    type("Write to Sam and the team", "Who owns it?");
     tab("History");
     tab("Messages");
-    expect(screen.getByLabelText("Write to Sam Rivera and the team")).toHaveValue("Who owns it?");
+    expect(screen.getByLabelText("Write to Sam and the team")).toHaveValue("Who owns it?");
     press("Send");
     await waitFor(() => {
       expect(said()).toHaveLength(1);
@@ -1113,7 +1113,7 @@ describe("writing to each other", () => {
       words: "Who owns it?",
       about: { review: "r-1", finding: "F-01" },
     });
-    expect(screen.getByLabelText("Write to Sam Rivera and the team")).toHaveValue("");
+    expect(screen.getByLabelText("Write to Sam and the team")).toHaveValue("");
     expect(screen.queryByRole("button", { name: "Not about F-01" })).toBeNull();
   });
 
@@ -1143,7 +1143,7 @@ describe("writing to each other", () => {
   });
 
   it("can still be done once it's signed, and says it changes nothing", async () => {
-    const decided = { by: "Alex Reid", at: "2026-12-21T01:00:00Z", reasons: "Fine." };
+    const decided = { by: "Alex", at: "2026-12-21T01:00:00Z", reasons: "Fine." };
     const page = design({
       review: review({ status: "signed" }),
       decision: decision({ status: "signed", decided }),
@@ -1326,7 +1326,7 @@ describe("reviewing it", () => {
   it("still shows what a reviewing architect said, here and while signing", async () => {
     const said = [
       {
-        ...{ by: "Noah Williams", result: "approve" as const, note: "Good to go." },
+        ...{ by: "Noah", result: "approve" as const, note: "Good to go." },
         ...{ at: "2026-12-22T00:00:00Z", mine: false },
       },
     ];
@@ -1334,7 +1334,7 @@ describe("reviewing it", () => {
     for (const path of ["designs/D-1", SIGN]) {
       const { unmount } = await openPage(alex, page, {}, path);
       const box = screen.getByRole("region", { name: "What reviewers say" });
-      expect(box).toHaveTextContent("Noah Williams recommends approving it");
+      expect(box).toHaveTextContent("Noah recommends approving it");
       expect(box).toHaveTextContent("Good to go.");
       unmount();
     }
@@ -1343,10 +1343,10 @@ describe("reviewing it", () => {
   it("names the person who added a finding, and asks no agent about it", async () => {
     const added = {
       ...finding(),
-      ...{ raisedBy: [], reasons: [], addedBy: { id: "p-noah", name: "Noah Williams" } },
+      ...{ raisedBy: [], reasons: [], addedBy: { id: "p-noah", name: "Noah" } },
     };
     await openPage(alex, design({ review: review({ findings: [added] }) }));
-    expect(screen.getByText("Added by Noah Williams")).toBeVisible();
+    expect(screen.getByText("Added by Noah")).toBeVisible();
     press("See more");
     const panel = screen.getByRole("dialog");
     expect(within(panel).queryByRole("button", { name: "Ask why" })).toBeNull();

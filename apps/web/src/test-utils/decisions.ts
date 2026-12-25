@@ -10,8 +10,8 @@ import type {
   Trail,
 } from "../api";
 
-const PRIYA = { id: "p-priya", name: "Priya Natarajan" };
-const ALEX = { id: "p-alex", name: "Alex Reid" };
+const PRIYA = { id: "p-priya", name: "Priya" };
+const ALEX = { id: "p-alex", name: "Alex" };
 const CLAIMS = { id: "claims", name: "Claims" };
 
 export const aRow = (
@@ -36,7 +36,7 @@ export const aRow = (
   team: "Claims",
   sentBack:
     status === "sent-back"
-      ? { by: "Alex Reid", at: "2026-12-11T01:00:00Z", reasons: "Fix F-01 first." }
+      ? { by: "Alex", at: "2026-12-11T01:00:00Z", reasons: "Fix F-01 first." }
       : null,
   origin: null,
   ...over,
@@ -69,11 +69,11 @@ export const aCondition = (over: Partial<ConditionRow> = {}): ConditionRow => ({
   decisionId: "DR-0002",
   n: 1,
   text: "Move the evidence store to its own account.",
-  owner: "Sam Rivera",
+  owner: "Sam",
   dueOn: "2027-01-10",
   design: { id: "D-0001", name: "Policy search" },
   team: "Claims",
-  signedBy: "Alex Reid",
+  signedBy: "Alex",
   state: "later",
   daysLeft: 18,
   done: null,
@@ -92,7 +92,7 @@ export const aTrail = (over: Partial<Trail> = {}): Trail => ({
     version: 2,
     sha256: "e".repeat(64),
     projectTeam: "Claims",
-    submittedBy: "Sam Rivera",
+    submittedBy: "Sam",
     submittedAt: "2026-12-17T01:00:00Z",
   },
   rules: { source: "example-org/rules", version: 3, commit: "b".repeat(40) },
@@ -110,9 +110,9 @@ export const aTrail = (over: Partial<Trail> = {}): Trail => ({
     },
   ],
   draft: { by: "chief-architect@1.1.0", at: "2026-12-17T02:00:00Z" },
-  edits: [{ revision: 2, by: "Alex Reid", at: "2026-12-18T00:30:00Z", parts: ["summary"] }],
+  edits: [{ revision: 2, by: "Alex", at: "2026-12-18T00:30:00Z", parts: ["summary"] }],
   signed: {
-    by: "Alex Reid",
+    by: "Alex",
     at: "2026-12-18T01:00:00Z",
     reasons: "The design does its job.",
     result: "approve",
@@ -151,7 +151,7 @@ export const aCheckedReview = (over: Partial<CheckedReview> = {}): CheckedReview
 export const aProgress = (over: Partial<DesignProgress> = {}): DesignProgress => ({
   ...{ id: "D-0009", name: "Claims portal", team: "Claims", version: 1 },
   status: { key: "decision", says: "Awaiting decision" },
-  who: "Waiting for Alex Reid to decide.",
+  who: "Waiting for Alex to decide.",
   ...{ since: "2026-12-23T01:00:00Z", days: 1, stuck: null },
   ...{ answerIn: 4, dueOn: "2026-12-30", sentBack: null },
   ...over,
@@ -190,7 +190,7 @@ export const fakeDecisions = (over: Partial<DecisionsApi> = {}) => ({
     Promise.resolve([
       { ...ALEX, teams: [] },
       { ...PRIYA, teams: [] },
-      { id: "p-tom", name: "Sam Rivera", teams: ["Claims"] },
+      { id: "p-tom", name: "Sam", teams: ["Claims"] },
     ]),
   ),
   ownCondition: vi.fn<DecisionsApi["ownCondition"]>(() => Promise.resolve()),

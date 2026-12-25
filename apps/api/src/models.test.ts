@@ -259,7 +259,7 @@ describe("the AI model", () => {
 describe("the monthly budget", () => {
   it("warns at 80%, and counts only this month's spending", async () => {
     expect(await budget()).toMatchObject({ monthlyUsd: null, state: "none", message: null });
-    expect((await setBudget(100)).body).toMatchObject({ state: "ok", setBy: "Jordan Lee" });
+    expect((await setBudget(100)).body).toMatchObject({ state: "ok", setBy: "Jordan" });
     await spend(79);
     expect(await budget()).toMatchObject({ state: "ok", spentUsd: 79 });
     await spend(1);

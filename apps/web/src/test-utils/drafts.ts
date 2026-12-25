@@ -18,7 +18,7 @@ export const aSection = (over: Partial<DraftSection> = {}): DraftSection => ({
 export const aDraft = (over: Partial<Draft> = {}): Draft => ({
   id: "a",
   name: "AML alert triage",
-  team: { id: "claims", name: "Claims", architect: "Alex Reid" },
+  team: { id: "claims", name: "Claims", architect: "Alex" },
   aiSystem: true,
   design: null,
   files: [],
@@ -27,7 +27,7 @@ export const aDraft = (over: Partial<Draft> = {}): Draft => ({
   sections: [aSection()],
   resolve: [],
   people: [],
-  sharing: { mine: true, by: { id: "p-tom", name: "Sam Rivera" }, with: [], others: [] },
+  sharing: { mine: true, by: { id: "p-tom", name: "Sam" }, with: [], others: [] },
   rewrite: null,
   reused: null,
   check: null,
@@ -84,7 +84,7 @@ export const anAsk: Asked = {
   id: "q1",
   title: "No owner",
   question: "Who owns the case store?",
-  by: "Casey Morgan",
+  by: "Casey",
   design: "AML alert triage",
   at: "2026-12-20T01:00:00.000Z",
 };

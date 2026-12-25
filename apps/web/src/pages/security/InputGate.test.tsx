@@ -10,7 +10,7 @@ const gate: Gate = {
   kept: 1,
   events: [
     {
-      ...{ at: new Date().toISOString(), by: "Sam Rivera", place: "upload", kind: "instruction" },
+      ...{ at: new Date().toISOString(), by: "Sam", place: "upload", kind: "instruction" },
       ...{ aim: "injection", hidden: true, outcome: "stopped" },
     },
     {
@@ -38,7 +38,7 @@ describe("the first gate", () => {
     const recent = screen.getByRole("region", { name: "Stopped lately" });
     expect(recent).toHaveTextContent("3 in the last 30 days, and 1 kept");
     const [first, second] = within(recent).getAllByRole("listitem");
-    expect(first).toHaveTextContent("Words aimed at the AI, hiddenSam Rivera, in an upload");
+    expect(first).toHaveTextContent("Words aimed at the AI, hiddenSam, in an upload");
     expect(second).toHaveTextContent("Someone who has left");
     expect(second).toHaveTextContent("Kept as a false alarm");
     const gaps = screen.getByRole("region", { name: "What this doesn't show" });

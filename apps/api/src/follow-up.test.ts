@@ -50,7 +50,7 @@ describe("conditions", () => {
     // No owner, then no evidence.
     expect((await done()).status).toBe(409);
     const owners = (await call<Candidate[]>("p-alex", "GET", "/owners")).body;
-    expect(owners.find((each) => each.id === "p-tom")).toMatchObject({ name: "Sam Rivera" });
+    expect(owners.find((each) => each.id === "p-tom")).toMatchObject({ name: "Sam" });
     expect((await call("p-alex", "PUT", `${at}/owner`, { person: "p-nobody" })).status).toBe(404);
     expect((await call("p-alex", "PUT", `${at}/owner`, { person: "p-tom" })).status).toBe(204);
     expect((await done()).status).toBe(409);
@@ -72,22 +72,22 @@ describe("conditions", () => {
     ).body;
     expect(own.map((each) => each.evidence.map(({ kind, by }) => [kind, by]))).toEqual([
       [
-        ["evidence", "Sam Rivera"],
-        ["more", "Alex Reid"],
-        ["evidence", "Sam Rivera"],
+        ["evidence", "Sam"],
+        ["more", "Alex"],
+        ["evidence", "Sam"],
       ],
     ]);
     expect((await done()).status).toBe(204);
     expect((await done()).status).toBe(409);
     expect((await give("p-tom", "Again.")).status).toBe(409);
     expect((await conditions()).at(-1)).toMatchObject({
-      ...{ state: "done", accountable: { name: "Sam Rivera" } },
-      done: { by: "Alex Reid", proof },
+      ...{ state: "done", accountable: { name: "Sam" } },
+      done: { by: "Alex", proof },
     });
     const csv = (await call("p-alex", "GET", "/decisions/export")).text;
-    expect(csv).toContain("Owner: Sam Rivera (Project lead).");
+    expect(csv).toContain("Owner: Sam (Project lead).");
     expect(csv).toContain("Evidence: CHG-1204; CHG-1204.");
-    expect(csv).toContain("confirmed by Alex Reid");
+    expect(csv).toContain("confirmed by Alex");
     for (const table of ["conditions_done", "condition_evidence", "accountable_owners"]) {
       await expect(db.query(`DELETE FROM ${table}`)).rejects.toThrow(/only ever added/);
     }
@@ -133,8 +133,8 @@ describe("evidence the team owes", () => {
       (await asked("p-tom")).find((each) => each.design.id === theirs?.design.id),
     ).toMatchObject({
       title: "Add more evidence for 1 condition",
-      detail: "Alex Reid needs more: Which test?",
-      from: "Alex Reid",
+      detail: "Alex needs more: Which test?",
+      from: "Alex",
     });
     await give();
     expect(await asked("p-tom")).toHaveLength(1);

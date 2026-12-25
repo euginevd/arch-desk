@@ -83,7 +83,7 @@ describe("handing over a design", () => {
     const { id } = await drafted();
     const has = async () =>
       (await app.call<DesignPage>("p-alex", "GET", `/designs/${id}`)).body.team.architect;
-    expect(await has()).toBe("Alex Reid");
+    expect(await has()).toBe("Alex");
     const choices = async (person: string) =>
       (await app.call<{ id: string }[]>(person, "GET", `/designs/${id}/reviewers`)).body.map(
         (each) => each.id,
@@ -101,15 +101,15 @@ describe("handing over a design", () => {
     expect((await hand("p-alex", "D-999", "p-priya")).status).toBe(404);
 
     expect((await hand("p-alex", id, "p-priya")).status).toBe(200);
-    expect(await has()).toBe("Priya Natarajan");
+    expect(await has()).toBe("Priya");
     expect(await waiting()).toEqual(["p-priya handed-over"]);
     // It's not Alex's to give any more. A lead reviewer can still move it.
     expect((await hand("p-alex", id, "p-alex")).status).toBe(403);
     expect((await hand("p-grace", id, "p-alex")).status).toBe(200);
     const page = (await app.call<DesignPage>("p-alex", "GET", `/designs/${id}`)).body;
     expect(page.handovers).toMatchObject([
-      { from: "Alex Reid", to: "Priya Natarajan", by: "Alex Reid" },
-      { from: "Priya Natarajan", to: "Alex Reid", by: "Grace Lim" },
+      { from: "Alex", to: "Priya", by: "Alex" },
+      { from: "Priya", to: "Alex", by: "Grace" },
     ]);
     const { rows } = await db.query("SELECT detail FROM audit_log WHERE action='design.hand-over'");
     expect(rows).toHaveLength(2);
@@ -128,7 +128,7 @@ describe("handing over a design", () => {
     await hand("p-alex", id, "p-priya");
     await db.query("DELETE FROM person_roles WHERE person_id = 'p-priya'");
     const page = (await app.call<DesignPage>("p-alex", "GET", `/designs/${id}`)).body;
-    expect(page.team.architect).toBe("Alex Reid");
+    expect(page.team.architect).toBe("Alex");
   });
 });
 
@@ -200,9 +200,9 @@ describe("an email", () => {
     await say("p-alex", id);
     await go();
     expect(sent.map(({ to, subject }) => [to.name, subject])).toEqual([
-      ["Alex Reid", "Ready for your decision: Case summaries"],
-      ["Alex Reid", "New message: Case summaries"],
-      ["Sam Rivera", "New message: Case summaries"],
+      ["Alex", "Ready for your decision: Case summaries"],
+      ["Alex", "New message: Case summaries"],
+      ["Sam", "New message: Case summaries"],
     ]);
     const words = JSON.stringify(sent);
     for (const secret of ["zebra", good.finding.title, "It works."])
@@ -281,7 +281,7 @@ describe("what leaves the server", () => {
       ...{ unsent: "demo", onlyTo: null },
       emails: [
         {
-          to: { name: "Alex Reid" },
+          to: { name: "Alex" },
           letter: { subject: "Ready for your decision: Case summaries" },
         },
       ],
@@ -320,7 +320,7 @@ describe("what leaves the server", () => {
     await new Promise<void>((done) => stand.listen(0, "127.0.0.1", done));
     const address = stand.address();
     const port = String(typeof address === "object" && address ? address.port : 0);
-    const to = { name: "Alex Reid", email: "alex@financialgroup.example" };
+    const to = { name: "Alex", email: "alex@financialgroup.example" };
     const mail = mailFrom(
       load({
         ...{ LOCAL_SIGN_IN: "true", MAIL_HOST: "127.0.0.1", MAIL_PORT: port },
@@ -330,7 +330,7 @@ describe("what leaves the server", () => {
     if (typeof mail === "string") throw new Error(mail);
     await mail.send({ to, subject: "Hello", text: "Words." });
     expect(got).toContain("RCPT TO:<me@example.org>");
-    expect(got).toContain("This was for Alex Reid.");
+    expect(got).toContain("This was for Alex.");
     expect(got).not.toContain(to.email);
     await new Promise((done) => stand.close(done));
   });

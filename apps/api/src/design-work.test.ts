@@ -337,7 +337,7 @@ describe("asking an agent", () => {
           status: "answered",
           answer: "Use a model at home. F-01 is now fixed.",
           answeredBy: architect("security-architect").ref,
-          askedBy: "Sam Rivera",
+          askedBy: "Sam",
         },
       ],
       left: MAX_QUESTIONS - 1,
@@ -421,7 +421,7 @@ describe("editing a draft", () => {
     expect(trail.body).toMatchObject({
       edits: [
         {
-          by: "Alex Reid",
+          by: "Alex",
           parts: ["summary", "conditions", "open points"],
           before: { summary: good.decision.summary },
         },
@@ -455,7 +455,7 @@ describe("a condition's owner", () => {
       "/conditions",
     );
     const owners = body.map((each) => each.accountable?.name ?? null);
-    expect(new Set(owners)).toEqual(new Set(["Sam Rivera", null]));
+    expect(new Set(owners)).toEqual(new Set(["Sam", null]));
   });
 });
 
@@ -480,7 +480,7 @@ describe("the register", () => {
     expect((await app.call("p-alex", "GET", "/decisions?status=nope")).status).toBe(400);
     expect((await app.call("p-alex", "GET", "/decisions/filters")).body).toMatchObject({
       counts: { all: 3, draft: 1, "sent-back": 1, signed: 1, superseded: 0 },
-      signers: [{ id: "p-alex", name: "Alex Reid" }],
+      signers: [{ id: "p-alex", name: "Alex" }],
     });
 
     for (const query of ["", "?status=draft,signed"]) {
@@ -492,7 +492,7 @@ describe("the register", () => {
         "record,design,design id,design version,business domain,outcome,record status,signatory,signed on,rationale,conditions,exceptions,superseded by,standards version,AI team,agents,reviewed in,note,record SHA-256,evidence pack SHA-256",
       );
       expect(lines[1]).toMatch(
-        /^DR-\d+,"'=HYPERLINK\(""http:\/\/x"",""y""\)",D-\d+,1,[^,]+,Approved with conditions,Signed,Alex Reid,\d{4}-\d\d-\d\d,/,
+        /^DR-\d+,"'=HYPERLINK\(""http:\/\/x"",""y""\)",D-\d+,1,[^,]+,Approved with conditions,Signed,Alex,\d{4}-\d\d-\d\d,/,
       );
       // Why, what's still owed and by whom, and the prints that show nothing was changed.
       expect(lines[1]).toMatch(/1\. .+ Owner: .+\. Due: \d{4}-\d\d-\d\d\. Outstanding\./);
@@ -534,7 +534,7 @@ describe("the register", () => {
       expect.objectContaining({
         id: one.decision,
         system: "One",
-        signedBy: "Alex Reid",
+        signedBy: "Alex",
         inForce: true,
       }),
     ]);
@@ -606,7 +606,7 @@ describe("exceptions", () => {
     expect((await ask(exception)).status).toBe(409);
     const waiting = (await app.call<Home>("p-tom", "GET", "/home")).body.projectTeam?.waiting;
     expect(waiting?.filter((each) => each.kind === "fix-asked")).toMatchObject([
-      { kind: "fix-asked", from: "Alex Reid", detail: "Before March, please." },
+      { kind: "fix-asked", from: "Alex", detail: "Before March, please." },
     ]);
     expect((await app.call<Home>("p-ana", "GET", "/home")).body.projectTeam?.waiting).toEqual([]);
     const own = (person: string) =>
@@ -617,7 +617,7 @@ describe("exceptions", () => {
     expect((await own("p-tom")).status).toBe(204);
     await app.call("p-alex", "POST", `/exceptions/${exception}/extend`, { reason: "It slipped." });
     expect(await all()).toMatchObject([
-      { extends: exception, fixAsked: { by: "Alex Reid", note: "Before March, please." } },
+      { extends: exception, fixAsked: { by: "Alex", note: "Before March, please." } },
     ]);
   });
 
@@ -631,7 +631,7 @@ describe("exceptions", () => {
     expect((await close()).status).toBe(204);
     expect((await close()).status).toBe(409);
     expect(await all()).toMatchObject([
-      { state: "closed", closed: { by: "Alex Reid", reason: "Each has a login." } },
+      { state: "closed", closed: { by: "Alex", reason: "Each has a login." } },
     ]);
     const csv = (await app.call("p-alex", "GET", "/decisions/export")).text;
     expect(csv).toContain("Risk owner: not named.");
@@ -671,7 +671,7 @@ describe("feedback on the agents", () => {
       (await app.call<DesignPage>(person, "GET", `/designs/${id}`)).body.review?.findings[0];
     expect(await page("p-alex")).toMatchObject({
       status: "open",
-      mark: { right: false, by: "Alex Reid" },
+      mark: { right: false, by: "Alex" },
     });
     expect((await page("p-tom"))?.mark).toBeNull();
     expect((await mark({ right: true })).status).toBe(204);
@@ -721,7 +721,7 @@ describe("feedback on the agents", () => {
     expect((await record({ rule: "STD-999" })).status).toBe(409);
     // Its words are in a part the enterprise reviewer is never given.
     expect((await record({ agent: "enterprise-architect" })).status).toBe(409);
-    expect(await record({})).toMatchObject({ status: 201, body: { rule: null, by: "Alex Reid" } });
+    expect(await record({})).toMatchObject({ status: 201, body: { rule: null, by: "Alex" } });
     expect((await app.call("p-alex", "GET", "/misses")).body).toHaveLength(1);
   });
 });

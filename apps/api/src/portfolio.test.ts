@@ -217,7 +217,7 @@ describe("a plan", () => {
     const first = await planned();
     expect((await decide(first, "send-back", "Name who owns the tides.")).body).toMatchObject({
       status: "sent-back",
-      decided: { by: "Alex Reid", reasons: "Name who owns the tides." },
+      decided: { by: "Alex", reasons: "Name who owns the tides." },
     });
     await ask();
     let told = "";

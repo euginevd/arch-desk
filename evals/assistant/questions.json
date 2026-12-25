@@ -100,7 +100,7 @@
         }
       }
     ],
-    "says": [["Priya Natarajan"]],
+    "says": [["Priya"]],
     "sources": ["Decision"]
   },
   {
@@ -114,7 +114,7 @@
         "input": {}
       }
     ],
-    "says": [["admin login"], ["Alex Reid"]],
+    "says": [["admin login"], ["Alex"]],
     "sources": ["Exceptions"]
   },
   {

@@ -355,10 +355,7 @@ describe("handling an alert", () => {
     await check();
     expect(await home()).toMatchObject({
       alerts: [],
-      changes: [
-        { by: "Jordan Lee", what: "Marked an alert as handled: the monthly AI budget" },
-        {},
-      ],
+      changes: [{ by: "Jordan", what: "Marked an alert as handled: the monthly AI budget" }, {}],
     });
     expect(opened()).toHaveLength(1);
   });
@@ -444,7 +441,7 @@ describe("the figures on Home", () => {
         conditions: [],
         reasons: "Fine.",
         byId: "p-alex",
-        byName: "Alex Reid",
+        byName: "Alex",
       });
       await db.query(
         `UPDATE design_versions SET submitted_at = now() - $2 * interval '1 day' WHERE design_id = $1`,

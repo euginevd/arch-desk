@@ -41,7 +41,7 @@ const LEE: Account = {
 /** Shares an email with Sam, who's already here. */
 const SAM: Account = {
   oid: "aaaaaaaa-0000-0000-0000-000000000003",
-  name: "Sam Rivera",
+  name: "Sam",
   username: "sam@financialgroup.example",
   roles: ["administrator"],
 };
@@ -620,7 +620,7 @@ describe("someone who's already here", () => {
     expect(await b.signIn(SAM, "/sso/start", { token })).toBe("/sign-in#/signed-in");
     expect(await idOf(SAM)).toBe("p-tom");
     // They're the same person here, with the provider's roles, and the passkey is gone.
-    expect(await b.me()).toMatchObject({ name: "Sam Rivera", roles: ["administrator"] });
+    expect(await b.me()).toMatchObject({ name: "Sam", roles: ["administrator"] });
     expect((await db.query("SELECT 1 FROM passkeys")).rows).toHaveLength(0);
     expect((await b.send("/sso/start", { body: { token } })).status).toBe(404);
     expect((await log()).find((each) => each.action === "person.link")).toMatchObject({
@@ -793,7 +793,7 @@ describe("passkeys once single sign-on is on", () => {
     const all = await check();
     expect(all).toHaveLength(3);
     expect(all[0]).toMatchObject({ kind: "backup-admin", title: "The backup admin signed in" });
-    expect(all[0]?.detail).toContain("Jordan Lee");
+    expect(all[0]?.detail).toContain("Jordan");
 
     // Nobody looked for a month: it's still there. Handled: it's gone, and stays gone.
     await db.query("ALTER TABLE audit_log DISABLE TRIGGER USER");

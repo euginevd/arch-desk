@@ -429,7 +429,7 @@ describe("the roles", () => {
     expect((await t.call("p-alex", "POST", path, back)).status).toBe(200);
     expect(await seen()).toMatchObject({
       status: { key: "changes" },
-      sentBack: { by: "Alex Reid", reasons },
+      sentBack: { by: "Alex", reasons },
     });
   });
 

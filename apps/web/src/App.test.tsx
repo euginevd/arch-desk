@@ -30,7 +30,7 @@ const PEOPLE: Record<string, Me> = {
 };
 const ACCOUNTS = TEST_ACCOUNTS.map(({ key, label }) => ({
   ...{ key, label },
-  name: PEOPLE[key]?.name ?? "Casey Morgan",
+  name: PEOPLE[key]?.name ?? "Casey",
   company: "Acme Bank",
 }));
 let session: Me | null;
@@ -184,13 +184,13 @@ describe("signing in", () => {
     session = SAM;
     window.history.replaceState(null, "", "/admin");
     render(<App />);
-    expect(await screen.findByText(/Sam Rivera is signed in now/)).toBeVisible();
+    expect(await screen.findByText(/Sam is signed in now/)).toBeVisible();
     expect(screen.getByText("Admin portal")).toBeVisible();
     await user.click(await screen.findByRole("button", { name: /^Continue as Jordan/ }));
     await screen.findByRole("navigation", { name: "Main" });
     expect(address()).toBe("/admin");
-    expect(screen.getByRole("button", { name: /Jordan Lee/ })).toBeVisible();
-    expect(screen.queryByText(/Sam Rivera/)).toBeNull();
+    expect(screen.getByRole("button", { name: /Jordan/ })).toBeVisible();
+    expect(screen.queryByText(/Sam/)).toBeNull();
   });
 
   it("shows the server's reason when a demo sign-in fails", async () => {
@@ -279,9 +279,9 @@ describe("a change that needs a recent sign-in", () => {
     fresh = false;
     window.history.replaceState(null, "", "/#/settings/people");
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Change Sam Rivera" }));
+    await user.click(await screen.findByRole("button", { name: "Change Sam" }));
     await user.click(screen.getByRole("button", { name: "Remove from arch-desk" }));
-    await user.click(screen.getByRole("button", { name: "Remove Sam Rivera" }));
+    await user.click(screen.getByRole("button", { name: "Remove Sam" }));
     await screen.findByRole("dialog", { name: "Sign in again" });
     expect(removed).toEqual([]);
     return user;
@@ -290,14 +290,14 @@ describe("a change that needs a recent sign-in", () => {
   it("asks for one, then carries on by itself", async () => {
     const user = await removeSam();
     await user.click(screen.getByRole("button", { name: "Use your passkey" }));
-    expect(await screen.findByText("Sam Rivera is removed.")).toBeVisible();
+    expect(await screen.findByText("Sam is removed.")).toBeVisible();
     expect(removed).toEqual(["p-tom"]);
   });
 
   it("takes the demo account in the demo", async () => {
     const user = await removeSam();
     await user.click(await screen.findByRole("button", { name: /^Continue as / }));
-    expect(await screen.findByText("Sam Rivera is removed.")).toBeVisible();
+    expect(await screen.findByText("Sam is removed.")).toBeVisible();
   });
 
   it("changes nothing when it's cancelled, or the prompt is closed", async () => {

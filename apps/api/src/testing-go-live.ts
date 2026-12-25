@@ -78,7 +78,7 @@ export async function signDesign(
   await store.sign(ORG, decisionId, {
     ...{ result: "approve" as const, conditions: [], reasons: "It's sound." },
     byId: over.signerId ?? "p-alex",
-    byName: "Alex Reid",
+    byName: "Alex",
   });
   return { designId: at.id, decisionId };
 }

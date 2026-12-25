@@ -90,9 +90,9 @@ There's one web app with three portals. In the demo, a made-up person has each r
 
 | Portal | Its menu | Demo person |
 | --- | --- | --- |
-| **Requester:** send a design in and see where it's up to | Home, Designs | Sam Rivera, solution architect |
-| **Reviewer:** read what the agents found, then sign or send back | Home, Reviews, Decisions. A lead reviewer also has Governance | Alex Reid, enterprise security architect. Grace Lim, enterprise architect, is the lead reviewer |
-| **Admin:** run the platform and the AI, and see how the agents do and what they cost | Overview, Platform, AI operations | Jordan Lee, application admin |
+| **Requester:** send a design in and see where it's up to | Home, Designs | Sam, solution architect |
+| **Reviewer:** read what the agents found, then sign or send back | Home, Reviews, Decisions. A lead reviewer also has Governance | Alex, enterprise security architect. Grace, enterprise architect, is the lead reviewer |
+| **Admin:** run the platform and the AI, and see how the agents do and what they cost | Overview, Platform, AI operations | Jordan, application admin |
 
 It starts with no designs, so every one you see has been through the whole path. This is one a reviewer has signed: the decision on the right, and what the agents found on the left, each with the words it quotes and the rule it rests on.
 

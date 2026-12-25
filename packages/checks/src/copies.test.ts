@@ -16,21 +16,21 @@ const DESIGN = documentIn(
   "AML agents",
   [
     ["Version", "2"],
-    ["Author", "Sam Rivera"],
+    ["Author", "Sam"],
   ],
   "## Summary\n\nIt sorts alerts.",
 );
 const FACTS = {
   ...{ design: "D-0008", name: "AML agents", version: 2, status: "Approved with conditions" },
-  approvedBy: "Alex Reid, 23 December 2026",
+  approvedBy: "Alex, 23 December 2026",
   conditions: ["1. Test recovery (Sam, by 2027-02-01)"],
 };
 
 it("says which version a copy is and who approved it, and can be told apart when it's back", () => {
   const copy = copyOf(DESIGN, FACTS);
   expect(copy.match(/\| Version \|/g)).toHaveLength(1);
-  expect(copy).toContain("| Approved by | Alex Reid, 23 December 2026 |");
-  expect(copy).toContain("| Author | Sam Rivera |");
+  expect(copy).toContain("| Approved by | Alex, 23 December 2026 |");
+  expect(copy).toContain("| Author | Sam |");
   expect(referenceIn(copy)).toEqual({ design: "D-0008", version: 2 });
   // Through Word too.
   const word = readDesignFile("SD AML agents v2.docx", wordFile(copy)).text;

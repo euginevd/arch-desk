@@ -105,7 +105,7 @@ export const plan = (over: Partial<PortfolioPlan> = {}): PortfolioPlan => ({
       ],
     },
   },
-  askedBy: "Alex Reid",
+  askedBy: "Alex",
   askedAt: "2026-12-01T01:00:00.000Z",
   decided: null,
   replaces: null,
@@ -121,7 +121,7 @@ export const signed = (over: Partial<PortfolioPlan> = {}): PortfolioPlan =>
   plan({
     status: "signed",
     decided: {
-      by: "Alex Reid",
+      by: "Alex",
       at: "2026-12-02T01:00:00.000Z",
       reasons: "The old one can't wait.",
     },
