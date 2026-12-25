@@ -10,11 +10,11 @@ import {
 } from "./references/controls.ts";
 import { type PhaseOptions, type PhaseOutcome, type Phase, runPhase } from "./review.ts";
 
-// Checks (docs/analysts.md 2, step 4). The compliance analyst matches each finding and change to the
+// Checks (docs/analysts.md 2, step 4). The lead analyst matches each finding and change to the
 // checked control table. Code then works out from the retests and the approvals whether each
 // control is met, partly met or not met.
 
-/** A finding as the compliance analyst and the assessment see it. */
+/** A finding as the lead analyst and the assessment see it. */
 export interface ControlFinding {
   id: string;
   test: string;
@@ -33,7 +33,7 @@ export interface ControlProposal {
   status: "proposed" | "approved" | "rejected";
 }
 
-/** One control the compliance analyst matched, and what it's about. */
+/** One control the lead analyst matched, and what it's about. */
 export interface ControlMapping {
   control: string;
   findings: string[];
@@ -151,11 +151,12 @@ export interface MatchInput {
   proposals: readonly ControlProposal[];
 }
 
-/** Asks the compliance analyst for the matches, inside a phase. */
+/** Asks the lead analyst for the matches, inside a phase. */
 export async function askForMatches(phase: Phase, input: MatchInput): Promise<ControlMapping[]> {
   const findings = input.findings.filter((each) => each.status !== "false_positive");
   const approved = input.proposals.filter((each) => each.status === "approved");
-  const { answer, by } = await phase.ask("compliance-analyst", "matching the controls", {
+  const { answer, by } = await phase.ask("lead-analyst", "matching the controls", {
+    job: "match-controls",
     input: {
       findings: findings.map(({ id, test, title, status, retest }) => ({
         ...{ id, test, title, status },

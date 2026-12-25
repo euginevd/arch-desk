@@ -18,6 +18,8 @@ const PLACES = [
   ["architect", "Reviewer"],
 ] as const;
 type Place = (typeof PLACES)[number][0];
+/** Retired: only a review they worked on still shows them. */
+const RETIRED: readonly Place[] = ["compliance-analyst", "risk-analyst"];
 
 /** The whole review plays in about this long, however many steps it has. */
 const PLAY_MS = 14_000;
@@ -35,7 +37,7 @@ interface Scene {
   outcome: string | null;
 }
 
-/** One scene for each thing that happened. Null when an agent isn't one of today's analysts. */
+/** One scene for each thing that happened. Null when an agent has no place in the picture. */
 function scenesOf(events: readonly ReviewEvent[]): Scene[] | null {
   const scenes: Scene[] = [];
   for (const event of events) {
@@ -67,12 +69,15 @@ export function Walk({ events, live }: { events: readonly ReviewEvent[]; live: b
   }, [playing, frame, end]);
   const now = scenes[Math.min(frame, end)];
   if (!now) return null;
+  const places = PLACES.filter(
+    ([id]) => !RETIRED.includes(id) || scenes.some((scene) => scene.at === id),
+  );
   const testing = now.at === "test-analyst" && now.outcome !== null;
   return (
     <div className={classes("gl-walk", (live || playing) && "moving")}>
       {/* Only a picture: the words are in the list under it, for a screen reader too. */}
       <ol aria-hidden="true">
-        {PLACES.map(([id, name]) => (
+        {places.map(([id, name]) => (
           <li
             key={id}
             className={classes(

@@ -6,8 +6,13 @@ import type { Sub, Team } from "./trace.ts";
 // records its agent's own version, so two reviews can be compared.
 
 export const METHOD = {
-  version: "1.1.0",
+  version: "1.2.0",
   changelog: [
+    {
+      version: "1.2.0",
+      date: "2026-12-25",
+      note: "The lead analyst matches the controls and checks the suppliers. The compliance and risk analysts are retired.",
+    },
     {
       version: "1.1.0",
       date: "2026-12-24",
@@ -28,11 +33,12 @@ export const METHOD = {
 
 /** Where each analyst works in the method, and the color of its team. */
 const PLACE: Record<Analyst, { steps: Sub[]; teams: Team[] }> = {
-  "lead-analyst": { steps: ["scope", "sign-off"], teams: ["white"] },
+  "lead-analyst": {
+    steps: ["scope", "map-controls", "check-suppliers", "sign-off"],
+    teams: ["white"],
+  },
   "test-analyst": { steps: ["threat-model", "test", "retest"], teams: ["red", "purple"] },
   "remediation-analyst": { steps: ["fix", "guardrail"], teams: ["green"] },
-  "compliance-analyst": { steps: ["map-controls"], teams: ["white"] },
-  "risk-analyst": { steps: ["check-suppliers"], teams: ["white"] },
 };
 
 export const analystLabel = (name: Analyst) => {

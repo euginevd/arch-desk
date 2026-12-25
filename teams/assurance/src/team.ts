@@ -9,31 +9,26 @@ import {
 
 // The analysts, and what each one does (docs/analysts.md 1).
 
-export const ANALYSTS = [
-  "lead-analyst",
-  "test-analyst",
-  "remediation-analyst",
-  "compliance-analyst",
-  "risk-analyst",
-] as const;
+export const ANALYSTS = ["lead-analyst", "test-analyst", "remediation-analyst"] as const;
 export type Analyst = (typeof ANALYSTS)[number];
+
+/** The lead analyst's other jobs. Each one gets only its own parts of the work, and no tool. */
+export type LeadJob = "match-controls" | "check-suppliers";
 
 /** What each one does, in a line, for the people who use the app. */
 export const DOES: Record<Analyst, string> = {
-  "lead-analyst": "Compares what was built with the design, and drafts the go-live decision.",
+  "lead-analyst":
+    "Compares what was built with the design, checks the controls and suppliers, and drafts the go-live decision.",
   "test-analyst": "Tests the system against the design's threats, and again after each fix.",
   "remediation-analyst": "Works out a fix and a guardrail for each confirmed finding.",
-  "compliance-analyst": "Matches the findings to the controls they affect.",
-  "risk-analyst": "Checks the suppliers the design names against the published rules.",
 };
 
 /** What each one hands over. */
 export const HANDS_OVER: Record<Analyst, string> = {
-  "lead-analyst": "One draft go-live decision, linked to its tests and evidence",
+  "lead-analyst":
+    "One draft go-live decision, linked to its tests, controls, suppliers and evidence",
   "test-analyst": "What broke and what held, with the proof",
   "remediation-analyst": "A fix and a guardrail, for the requester to make",
-  "compliance-analyst": "The controls each finding affects",
-  "risk-analyst": "Each supplier, what's missing and who owns it",
 };
 
 let team: Loaded | null = null;

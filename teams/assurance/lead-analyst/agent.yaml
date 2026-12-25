@@ -1,5 +1,5 @@
 name: lead-analyst
-version: 2.0.0
+version: 2.1.0
 model: claude-sonnet-5-6
 tools:
   - list_files
@@ -14,3 +14,23 @@ limits:
   outputTokens: 12000
   totalTokens: 400000
   minutes: 6
+jobs:
+  match-controls:
+    reads:
+      - findings
+      - changes
+      - controls
+    limits:
+      steps: 4
+      outputTokens: 12000
+      totalTokens: 400000
+      minutes: 6
+  check-suppliers:
+    reads:
+      - design
+      - rules
+    limits:
+      steps: 4
+      outputTokens: 12000
+      totalTokens: 400000
+      minutes: 6

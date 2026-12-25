@@ -176,7 +176,7 @@ If testing shows the design was wrong, the system doesn't go live and the design
 | Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is there as code |
 | Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, for designs and AI systems |
 | Checks | Plain code checks, starting at intake | Built |
-| Teams | The agents, with a switch for each add-on team | The switches, the five AI reviewers, and Assurance Team's five analysts |
+| Teams | The agents, with a switch for each add-on team | The switches, the five AI reviewers, and Assurance Team's three analysts |
 | Skills | Package the agents and checks for a coding agent | Built for three. The command and files are tested in Claude Code only ([skills](skills/README.md)) |
 | Assistant | Ask the desk answers questions, and gets an action ready for the person to confirm | Built |
 
@@ -201,15 +201,13 @@ Architecture Team's five AI reviewers check each design. None of them has a tool
 | Security reviewer | Trust boundaries, threats and controls | The diagram, the data and its rules |
 | Chief reviewer | Hands out the work, joins the answers and drafts the decision record | The design, every finding and the rules they name |
 
-Assurance Team's five do the go-live review:
+Assurance Team's three do the go-live review:
 
 | Analyst | Responsibility | Tools |
 | --- | --- | --- |
-| Lead analyst | Maps what was built, compares it with the signed design and drafts the go-live decision | Reads files in one repository, at one commit |
+| Lead analyst | Maps what was built and compares it with the signed design. Then matches findings to a checked table of controls, checks the suppliers against the published rules, and drafts the go-live decision | Reads files in one repository, at one commit. It has none when it checks controls and suppliers |
 | Test analyst | Chooses the tests from the design's threats, runs them, and runs them again after each fix | Runs a test from the fixed list, on the approved endpoint |
 | Remediation analyst | Drafts a fix and a guardrail for each confirmed finding | Reads files in the same repository |
-| Compliance analyst | Matches findings to a checked table of controls | None: it picks from the table |
-| Risk analyst | Checks the suppliers the signed design names against the published rules | None: it reads the design and the rules |
 
 </details>
 
@@ -382,7 +380,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 
 | State | What |
 | --- | --- |
-| Built and tested | The go-live review of an AI system, from scope to a signed decision: five analysts, passkeys, the audit log and the evidence pack |
+| Built and tested | The go-live review of an AI system, from scope to a signed decision: three analysts, passkeys, the audit log and the evidence pack |
 | Switched on | GitHub runs the type check, lint, tests and both scripted full runs on every pull request and push to `main`. On Windows, seven tests fail, five of them because it blocks links |
 | Built and tested | The review of any design by five AI reviewers, from intake to a signature, against the organisation's own rules, with four roles in three portals, Ask the desk and a demo |
 | Built, and tested in one coding agent | The same review as skills. It hasn't been tested in Codex or Grok Build |

@@ -40,7 +40,7 @@ export interface GoLiveFacts {
   findings: readonly GoLiveFact[];
   proposals: readonly ControlProposal[];
   untested: PlanScope["untested"];
-  /** Null until the risk analyst has checked them, or when nobody could. */
+  /** Null until the lead analyst has checked them, or when nobody could. */
   suppliers: SupplierCheck | null;
 }
 

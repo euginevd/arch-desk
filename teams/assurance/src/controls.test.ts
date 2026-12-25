@@ -61,7 +61,7 @@ const MATCHES = [
   match("ETSI EN 304 223 5.2.5-2", []),
 ];
 
-/** The compliance analyst hands in each answer in turn, until one is taken. */
+/** The lead analyst hands in each answer in turn, until one is taken. */
 async function map(answers: unknown[] = [MATCHES], findings = FINDINGS) {
   const events: ReviewEvent[] = [];
   const told: string[] = [];
@@ -107,7 +107,7 @@ describe("matchControls", () => {
     const steps = events.flatMap((e) => (e.kind === "step" ? [e.step] : []));
     expect(steps[0]).toMatchObject({
       ...{ method: "prove", sub: "map-controls", team: "white" },
-      agent: "compliance-analyst",
+      agent: "lead-analyst",
       tags: ["ISM-2157"],
     });
   });

@@ -16,5 +16,13 @@
   },
   "design-reviewer": {
     "1.0.0": "d4a73562358b16a28b119166eab791f36b6efd2bdf9a4e8c2c1a8ae81926bf26"
+  },
+  "compliance-analyst": {
+    "1.0.0": "4aafaecba051e78df10fc9a53f0049b0d8393b2d53c25fe83161335c965fd8da",
+    "2.0.0": "70f004daf56c8607968b234b5746e772d8e2e0ab1b98899c70e97cfa01d2daf9"
+  },
+  "risk-analyst": {
+    "1.0.0": "38ef5e09861334b428c93d31a7e495573d0065096b298aea6c1efa718e79856c",
+    "2.0.0": "877d64c569520d17d7708de53cca7dc344202f98b1b121051370c3b3213f7320"
   }
 }

@@ -30,7 +30,6 @@ There are three teams of agents: Architecture, Assurance and Portfolio. Each is 
 
 - A team can't rely on another one being switched on.
 - A new team needs a lead, a reason for each specialist and a page of its own.
-- Assurance Team still has five agents. Its risk and compliance work moves to its lead next.
 
 ## Review
 

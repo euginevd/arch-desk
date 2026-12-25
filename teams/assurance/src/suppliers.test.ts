@@ -32,7 +32,7 @@ const PRINT = {
   gaps: [{ rule: "STD-942", missing: "There's no tested way to leave." }],
 };
 
-/** The risk analyst hands in each answer in turn, until one is taken. */
+/** The lead analyst hands in each answer in turn, until one is taken. */
 async function check(
   answers: unknown[],
   { text = TEXT, rules = [RULE] }: { text?: string | null; rules?: Rule[] } = {},
@@ -71,7 +71,7 @@ const facts = (suppliers: SupplierCheck | null): GoLiveFacts => ({
   } as unknown as GoLiveFacts["proposed"],
 });
 
-describe("the risk analyst", () => {
+describe("checking the suppliers", () => {
   it("lists each supplier as a step, with what's missing and the rule that asks for it", async () => {
     const { outcome, events } = await check([[TIDEWATER, PRINT]]);
     expect(outcome).toMatchObject({
@@ -86,7 +86,7 @@ describe("the risk analyst", () => {
     });
     const steps = events.flatMap((e) => (e.kind === "step" ? [e.step] : []));
     expect(steps[1]).toMatchObject({
-      ...{ agent: "risk-analyst", sub: "check-suppliers", tags: ["STD-942"] },
+      ...{ agent: "lead-analyst", sub: "check-suppliers", tags: ["STD-942"] },
       result: "It prints the letters. Missing: There's no tested way to leave (STD-942).",
     });
   });

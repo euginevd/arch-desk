@@ -3,8 +3,9 @@ import { fileURLToPath } from "node:url";
 import { type Agent, loadKept } from "@arch-desk/engine";
 import { analyst, ANALYSTS, DOES } from "./team.ts";
 
-// The six agents that ran go-live reviews before the analysts. They never run again. Reviews
-// saved back then name them, so each one's files stay readable, exactly as they were released.
+// The agents that don't work on go-live reviews any more: the six from before the analysts, and the
+// two analysts whose work the lead took over. They never run again. Saved reviews name them, so each
+// one's files stay readable, exactly as they were released.
 
 const FOLDER = fileURLToPath(new URL("../retired/", import.meta.url));
 
@@ -16,6 +17,8 @@ const DID: Record<string, string> = {
   fixer: "Drafted a fix and a guardrail for each confirmed finding.",
   "compliance-mapper": "Matched findings and fixes to the checked control table.",
   "design-reviewer": "Reviewed a system that had a repository and no test endpoint.",
+  "compliance-analyst": "Matched the findings to the controls they affect.",
+  "risk-analyst": "Checked the suppliers the design names against the published rules.",
 };
 export const RETIRED = Object.keys(DID);
 

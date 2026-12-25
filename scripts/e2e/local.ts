@@ -2,7 +2,7 @@
  * npm run e2e:local [-- --runs 2] [--browser]
  *
  * The whole review (e2e/drive.ts), model-free: the API in-process on a fresh in-memory Postgres,
- * the five analysts played by stand-ins, and a stand-in system with its weaknesses planted. The
+ * the three analysts played by stand-ins, and a stand-in system with its weaknesses planted. The
  * design is one of the demo's, and a fake GitHub serves the repository. Every
  * run starts from nothing and tears it all down. CI runs this on every pull request.
  *

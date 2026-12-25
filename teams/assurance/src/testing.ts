@@ -1,4 +1,4 @@
-// Stand-ins for the five analysts' models, for tests: each answers from a function, so a whole
+// Stand-ins for the three analysts' models, for tests: each answers from a function, so a whole
 // go-live review runs with no key and the same way every time. The systems it tests are the local
 // stand-ins, with their weaknesses planted.
 import type {
@@ -21,7 +21,7 @@ import type { ApprovedDesign } from "./design-threats.ts";
 import { CLAIMS_ASSISTANT_MAP } from "./sample-map.ts";
 import type { SystemMap } from "./system-map.ts";
 import type { ProfileId } from "./targets.ts";
-import type { Analyst } from "./team.ts";
+import type { Analyst, LeadJob } from "./team.ts";
 
 export { CLAIMS_ASSISTANT_MAP, CLAIMS_ASSISTANT_THREATS } from "./sample-map.ts";
 export { startStub } from "./stand-ins/claims-assistant.ts";
@@ -319,22 +319,29 @@ const matcher: Play = (given) => {
 /** The stand-ins' designs name no suppliers. A test that needs one plays this part itself. */
 const supplierChecker: Play = () => submit({ suppliers: [] } satisfies SuppliersAnswer);
 
-const PLAYS: Record<Analyst, Play> = {
+/** An analyst, or one of the lead's other jobs. */
+type Part = Analyst | LeadJob;
+const PLAYS: Record<Part, Play> = {
   "lead-analyst": lead,
   "test-analyst": tester,
   "remediation-analyst": fixer,
-  "compliance-analyst": matcher,
-  "risk-analyst": supplierChecker,
+  "match-controls": matcher,
+  "check-suppliers": supplierChecker,
 };
 
-/** The whole team. Name an analyst to play its part another way. */
+/** The whole team. Name an analyst, or one of the lead's jobs, to play it another way. */
 export function standInAnalysts(
-  over: Partial<Record<Analyst, Play>> = {},
+  over: Partial<Record<Part, Play>> = {},
   how: { delayMs?: number } = {},
 ) {
   const models = new Map<string, LanguageModel>();
   return (agent: Agent): LanguageModel => {
-    const name = agent.name as Analyst;
+    // Only the job that needs them is ever given the table of controls, or the rules.
+    const name: Part = agent.reads.includes("controls")
+      ? "match-controls"
+      : agent.reads.includes("rules")
+        ? "check-suppliers"
+        : (agent.name as Analyst);
     const model = models.get(name) ?? playing(over[name] ?? PLAYS[name], agent.model, how);
     models.set(name, model);
     return model;
