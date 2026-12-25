@@ -9,10 +9,10 @@ arch-desk as a new project at Reef Financial Group, told as one story from the f
 
 | Phase | When | Who said yes |
 | --- | --- | --- |
-| [1. Initiate](#1-initiate) | 1 to 5 February 2027 | Grace Lim, sponsor |
-| [2. Business case](#2-business-case) | 8 to 19 February | Alex Reid, for the architecture review board, then Margot Tierney, for the investment committee |
-| [3. Mobilise](#3-mobilise) | 22 February to 4 March | Grace Lim, sponsor, and Ingrid Solano, head of finance |
-| [4. Design](#4-design) | 5 March to 1 April | Alex Reid, for the review board |
+| [1. Initiate](#1-initiate) | 1 to 5 February 2027 | Grace, sponsor |
+| [2. Business case](#2-business-case) | 8 to 19 February | Alex, for the architecture review board, then Margot, for the investment committee |
+| [3. Mobilise](#3-mobilise) | 22 February to 4 March | Grace, sponsor, and Ingrid, head of finance |
+| [4. Design](#4-design) | 5 March to 1 April | Alex, for the review board |
 | [5. Build and test](#5-build-and-test) | From 6 April, about 16 weeks | Not finished |
 | [6. Transition](#6-transition) | About 4 weeks after the build | Nobody yet |
 | [7. Operate](#7-operate) | From go-live, year after year | Not started |
@@ -26,7 +26,7 @@ arch-desk as a new project at Reef Financial Group, told as one story from the f
 | --- | --- |
 | **Inputs** | A problem: designs wait in a queue, and the answer can depend on who reviews them |
 | **Activities** | Talk to the architects, and write one paragraph on what's needed and why |
-| **Roles** | Grace Lim, enterprise architect: the sponsor. She owns the money and the result<br>The architects: say where their time goes |
+| **Roles** | Grace, enterprise architect: the sponsor. She owns the money and the result<br>The architects: say where their time goes |
 | **Outputs** | Demand DMND0010427 |
 | **Gate** | Grace backs the idea, so it goes on to a business case. Nothing is signed or spent yet |
 
@@ -38,7 +38,7 @@ arch-desk as a new project at Reef Financial Group, told as one story from the f
 | --- | --- |
 | **Inputs** | The demand |
 | **Activities** | Write up what's needed, work out what it costs, settle buy or build, and ask for the money |
-| **Roles** | Grace: writes the case and presents it<br>Alex Reid, enterprise security architect: chairs the architecture review board<br>Margot Tierney: chairs the investment committee<br>The committee's secretary: writes the minutes |
+| **Roles** | Grace: writes the case and presents it<br>Alex, enterprise security architect: chairs the architecture review board<br>Margot: chairs the investment committee<br>The committee's secretary: writes the minutes |
 | **Outputs** | The signed [business requirements](business.md)<br>[Decision 001](../decisions/001-build-or-buy.md), to build<br>A budget of A$560,000 over three years |
 | **Gate** | The architecture review board agrees to build on 18 February<br>The investment committee approves the money on 19 February |
 
@@ -61,7 +61,7 @@ arch-desk as a new project at Reef Financial Group, told as one story from the f
 | --- | --- |
 | **Inputs** | The approved demand and budget |
 | **Activities** | Name a project manager, open the cost code, bring in the team, and plan the work |
-| **Roles** | Ravi Menon, delivery director: runs the project management office (PMO), and picks the project manager<br>Petra Novak, project manager: the plan, team, dates and risks<br>Ingrid Solano, head of finance: the money<br>Team managers and procurement: the people<br>Grace: signs the plan |
+| **Roles** | Marcus, delivery director: runs the project management office (PMO), and picks the project manager<br>Petra, project manager: the plan, team, dates and risks<br>Ingrid, head of finance: the money<br>Team managers and procurement: the people<br>Grace: signs the plan |
 | **Outputs** | The project plan and list of risks<br>The team<br>Cost code GRP-2714 |
 | **Gate** | The head of finance releases the money for the design, on 24 February<br>The sponsor signs the project plan, on 4 March |
 
@@ -70,23 +70,23 @@ Who answers to whom:
 ```mermaid
 flowchart BT
   eng["In-house engineers"] --> tm["Their team managers"]
-  eng -. "daily work" .-> petra["Petra Novak, project manager"]
+  eng -. "daily work" .-> petra["Petra, project manager"]
   con["Contractors"] -. "for the contract" .-> petra
-  petra --> ravi["Ravi Menon, delivery director"]
-  petra -. "the project" .-> grace["Grace Lim, sponsor"]
+  petra --> marcus["Marcus, delivery director"]
+  petra -. "the project" .-> grace["Grace, sponsor"]
   grace -. "money and result" .-> ic["Investment committee"]
   grace --> cio["Chief information officer"]
-  ravi --> cio
+  marcus --> cio
   cio --> ceo["Group chief executive"]
 ```
 
-A solid line is who someone reports to. A dotted line is who they answer to for this project. Reef's [accountability page](https://github.com/euginevd/reef-architecture/blob/main/compliance/accountability.md) sets the chief information officer's line. It doesn't cover Grace's or Ravi's, so those follow what's usual in a large company, for this example only.
+A solid line is who someone reports to. A dotted line is who they answer to for this project. Reef's [accountability page](https://github.com/euginevd/reef-architecture/blob/main/compliance/accountability.md) sets the chief information officer's line. It doesn't cover Grace's or Marcus's, so those follow what's usual in a large company, for this example only.
 
 
 <details>
 <summary>How it went</summary>
 
-- **Project manager:** the demand reaches the PMO, and at its weekly intake meeting Ravi picks Petra. The PMO turns the demand into a project and sets how it reports.
+- **Project manager:** the demand reaches the PMO, and at its weekly intake meeting Marcus picks Petra. The PMO turns the demand into a project and sets how it reports.
 - **Cost code:** Grace owns it, and people's time and invoices are charged to it. The A$60,000 a year to run goes in her yearly budget.
 - **Team:** Petra lists the skills she needs. Team managers release their engineers for set dates. Procurement runs a small tender between three firms for two senior developers, about A$152,000.
 - **Buying:** Petra raises a purchase requisition, and Grace approves it. It becomes a purchase order, and finance pays an invoice only when it matches the order and the work is done. Claude, sign-in and code storage come through suppliers Reef already uses.
@@ -112,7 +112,7 @@ The architecture review board checks designs. Some companies call it a design au
 | --- | --- |
 | **Inputs** | The business requirements<br>The plan<br>The choice to build |
 | **Activities** | Agree the detailed requirements, draw the design, compare options, try the risky parts, and have it checked |
-| **Roles** | Sam Rivera, solution architect: owns the design and pulls the pack together<br>Imogen Hale, solution security architect: writes the threat model with Sam<br>Hugo Lindqvist, cloud security architect: signs the threat model<br>Leila Brandt, privacy officer: signs the privacy assessment<br>Noor Whitfield, model owner: presents the AI assessment<br>Owen Takahashi, supplier relationship owner: fills in the supplier check<br>Farid Nolan, chief risk officer: signs the AI and supplier checks<br>Alex: chairs the review board |
+| **Roles** | Sam, solution architect: owns the design and pulls the pack together<br>Imogen, solution security architect: writes the threat model with Sam<br>Hugo, cloud security architect: signs the threat model<br>Leila, privacy officer: signs the privacy assessment<br>Noor, model owner: presents the AI assessment<br>Owen, supplier relationship owner: fills in the supplier check<br>Farid, chief risk officer: signs the AI and supplier checks<br>Alex: chairs the review board |
 | **Outputs** | One signed design pack:<br>the [solution design](design.md), with its diagrams<br>the [decision records](../decisions/README.md) for the big choices<br>the [threat model](../threat-model.md)<br>the [privacy](privacy.md), [AI](impact.md) and [supplier](supplier.md) checks<br>the signed requirements log |
 | **Gate** | The architecture review board signs the design on 1 April: go, with the three conditions below<br>The same day it signs GEX-13, so the build can start off the landing zone. It's good until 30 September |
 
@@ -120,9 +120,9 @@ Three must-fix conditions, which have to close before go-live:
 
 | Condition | Owner | Due |
 | --- | --- | --- |
-| Claude runs in Sydney and Melbourne, through Amazon Bedrock, and passes the same tests there | Sam Rivera | 30 April 2027 |
-| The kill switch is tested, and people carry on by hand | Noor Whitfield | 14 May 2027 |
-| arch-desk moves onto Reef's landing zone. Until then it holds made-up designs only, under [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), the exception for running off it | Grace Lim | 16 July 2027 |
+| Claude runs in Sydney and Melbourne, through Amazon Bedrock, and passes the same tests there | Sam | 30 April 2027 |
+| The kill switch is tested, and people carry on by hand | Noor | 14 May 2027 |
+| arch-desk moves onto Reef's landing zone. Until then it holds made-up designs only, under [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), the exception for running off it | Grace | 16 July 2027 |
 
 
 <details>
@@ -164,7 +164,7 @@ Three must-fix conditions, which have to close before go-live:
 4. **The answer:** go, go with conditions, or not yet. Alex sums up.
 5. **Write it down:** the minutes, and each condition with an owner and a date.
 
-Tess Moroney, the head of cloud, and Hugo are there too. arch-desk goes to the board like any other design, because it can't review itself. Once it's live, later projects go through arch-desk first. When the reviewer signs there, arch-desk makes an evidence pack: the design, the findings and the decision in one file. This project ends its design phase with the signed design pack only.
+Tess, the head of cloud, and Hugo are there too. arch-desk goes to the board like any other design, because it can't review itself. Once it's live, later projects go through arch-desk first. When the reviewer signs there, arch-desk makes an evidence pack: the design, the findings and the decision in one file. This project ends its design phase with the signed design pack only.
 
 </details>
 

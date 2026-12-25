@@ -1,9 +1,9 @@
 # Business requirements document
 
 - **Number:** Not known yet
-- **Owner:** Grace Lim, enterprise architect
+- **Owner:** Grace, enterprise architect
 - **Status:** Accepted
-- **Signed by:** Grace Lim, 12 February 2027
+- **Signed by:** Grace, 12 February 2027
 - **Good until:** The need changes
 - **Project:** arch-desk
 - **Company:** Group
@@ -16,7 +16,7 @@
 
 ### Need
 
-Reef Financial Group runs a bank, a travel insurance business and a health fund, and every new design goes to the same small group of architects. Designs wait in a queue, and the answer can depend on who reviews it. Grace Lim, the enterprise architect, asked for a faster, more consistent way to review designs, with a person still signing every decision.
+Reef Financial Group runs a bank, a travel insurance business and a health fund, and every new design goes to the same small group of architects. Designs wait in a queue, and the answer can depend on who reviews it. Grace, the enterprise architect, asked for a faster, more consistent way to review designs, with a person still signing every decision.
 
 Most of the architects' review time goes on reading, checking and writing up, and a year later the reasons for a decision are hard to find ([Context 2](../context.md#2-drivers)).
 
@@ -99,9 +99,9 @@ Two others came up, and weren't compared in full:
 
 ### Who agreed
 
-- **The requirements:** Grace Lim, business owner, 12 February 2027.
-- **Building it:** Alex Reid, for the architecture review board, 18 February 2027.
-- **The money:** Margot Tierney, for the investment committee, 19 February 2027.
+- **The requirements:** Grace, business owner, 12 February 2027.
+- **Building it:** Alex, for the architecture review board, 18 February 2027.
+- **The money:** Margot, for the investment committee, 19 February 2027.
 
 ## Part 2. Scoring the answers
 
