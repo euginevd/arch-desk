@@ -195,7 +195,7 @@ Tess, the head of cloud, and Hugo are there too. arch-desk goes to the board lik
 
 **How one change gets in:** a developer picks up an issue, makes the change on a branch and opens a pull request. The pipeline runs the tests and looks for leaked secrets and known holes. Someone else reads it and says yes. It goes to dev by itself, then to test once it works there. Until the landing zone opens, both are containers kept apart from each other. Nobody changes a cloud account by hand.
 
-**The next model:** Sonnet 5.5 could end from [28 September 2027](https://github.com/euginevd/reef-architecture/blob/main/docs/costs.md#31-published-dates), about a month after go-live. Amazon gives six months' notice, and none has come. The team still tests the next one now, so it can switch without a rush.
+**The next model:** Sonnet 5.5 could end from [28 September 2027](https://github.com/euginevd/reef-architecture/blob/main/docs/costs.md#31-published-dates), about a month after go-live. That's the earliest it could end, not a set date. The team tests the next one now, so it can switch without a rush.
 
 **Kinds of testing:**
 
