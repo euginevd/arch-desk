@@ -1,6 +1,6 @@
 # 0069. Show nothing as finished early
 
-**Status:** Superseded by [0091](../0091-web-app.md), 25 December 2026. Accepted 24 December 2026.
+**Status:** Superseded by [014](../014-web-app.md), 25 December 2026. Accepted 24 December 2026.
 
 ## Decision
 

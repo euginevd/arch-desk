@@ -1,6 +1,6 @@
 # 0065. Let a reviewer reject a design
 
-**Status:** Superseded by [0084](../0084-sign-off.md), 25 December 2026. Accepted 24 December 2026.
+**Status:** Superseded by [010](../010-sign-off.md), 25 December 2026. Accepted 24 December 2026.
 
 ## Decision
 

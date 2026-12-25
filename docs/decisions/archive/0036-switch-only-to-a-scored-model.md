@@ -1,6 +1,6 @@
 # 0036. Switch only to a scored model
 
-**Status:** Superseded by [0089](../0089-ai-models.md), 25 December 2026. Accepted 23 December 2026.
+**Status:** Superseded by [009](../009-ai-models.md), 25 December 2026. Accepted 23 December 2026.
 
 ## Decision
 

@@ -1,6 +1,6 @@
 # 0015. Give Portfolio Team five planners
 
-**Status:** Superseded by [0082](../0082-teams.md), 25 December 2026. Accepted 23 December 2026.
+**Status:** Superseded by [007](../007-teams.md), 25 December 2026. Accepted 23 December 2026.
 
 ## Decision
 

@@ -1,6 +1,6 @@
 # 0049. Check everything before the AI reads it
 
-**Status:** Superseded by [0088](../0088-input-checks.md), 25 December 2026. Accepted 23 December 2026. The details below are *proposed*
+**Status:** Superseded by [011](../011-input-checks.md), 25 December 2026. Accepted 23 December 2026. The details below are *proposed*
 
 ## Decision
 

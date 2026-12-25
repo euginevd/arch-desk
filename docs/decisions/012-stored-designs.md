@@ -1,8 +1,6 @@
-# 0087. Stored designs
+# 012. Stored designs
 
 **Status:** Accepted, 25 December 2026
-
-Replaces [0051](archive/0051-search-designs-in-memory.md) and [0064](archive/0064-encrypt-designs-when-stored.md).
 
 ## Context
 

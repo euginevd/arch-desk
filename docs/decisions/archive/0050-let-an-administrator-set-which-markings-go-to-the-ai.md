@@ -1,6 +1,6 @@
 # 0050. Let the operator set which markings go to the AI
 
-**Status:** Superseded by [0088](../0088-input-checks.md), 25 December 2026. Accepted 23 December 2026. The operator has set it, not an administrator, since the roles were split on 24 December 2026
+**Status:** Superseded by [011](../011-input-checks.md), 25 December 2026. Accepted 23 December 2026. The operator has set it, not an administrator, since the roles were split on 24 December 2026
 
 ## Decision
 

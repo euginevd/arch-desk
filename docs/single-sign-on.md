@@ -69,7 +69,7 @@ The server won't start with only some of them. It never logs the secret or the k
 
 ## How it behaves
 
-Who can sign in, their roles, and how to cut someone off are in [0092](decisions/0092-identity.md). With single sign-on:
+Who can sign in, their roles, and how to cut someone off are in [004](decisions/004-identity.md). With single sign-on:
 
 - **No role:** they're told to ask for one, and nobody is added.
 - **People shows it.** Each person's line says when their roles come from their work login. Those roles can't be changed there.

@@ -10,11 +10,11 @@
 
 *A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/go-live.md). It's for the last step of the [journey](README.md#go-live).*
 
-**Today's answer: not yet.** The first review hasn't been held, and most of the approvals below are missing.
+**The answer so far: not yet.** Most of the approvals below are still missing.
 
 ## Built as approved
 
-Not known yet. Nothing has been approved to compare it with.
+Not known yet. The [solution design](design.md) has to be signed first.
 
 ## Must-fix conditions
 

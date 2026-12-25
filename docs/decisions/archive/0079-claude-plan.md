@@ -1,8 +1,8 @@
 # 0079. Claude plan
 
-**Status:** Accepted, 25 December 2026
+**Status:** Superseded by [009](../009-ai-models.md), 25 December 2026. Accepted 25 December 2026.
 
-Replaces [0077](archive/0077-run-tests-on-the-owners-plan.md), which covered test runs only.
+Replaces [0077](0077-run-tests-on-the-owners-plan.md), which covered test runs only.
 
 ## Context
 

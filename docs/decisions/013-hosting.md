@@ -1,12 +1,10 @@
-# 0090. Hosting
+# 013. Hosting
 
 **Status:** Accepted, 25 December 2026
 
-Replaces [0023](archive/0023-run-self-hosted-on-any-cloud.md), [0024](archive/0024-give-the-engine-its-own-container.md) and [0054](archive/0054-run-three-containers.md).
-
 ## Context
 
-arch-desk ran in six containers, which was a lot to start, watch and pay for. Organisations already have a cloud, and it isn't always the same one.
+Every container is one more thing to start, watch and pay for. Organisations already have a cloud, and it isn't always the same one.
 
 ## Risks
 
@@ -29,7 +27,7 @@ arch-desk runs in three containers:
 ## Rationale
 
 - There are fewer things to start, watch, update and pay for.
-- app stays apart because it reads documents nobody has checked, and holds the AI model's key.
+- app stays apart because it reads documents nobody has checked, and is the only one that calls the AI model.
 - The organisation already has a cloud, so it's their choice.
 
 ## Implications
@@ -37,7 +35,7 @@ arch-desk runs in three containers:
 - If web stops, the All portals page and all three portals stop with it.
 - If db stops, so do the backups, though there's nothing new to back up then.
 - If memory runs short, the backup stops before the database does.
-- The repo has no reference setup for a cloud, so each organisation writes its own.
+- Each organisation writes the setup for its own cloud.
 
 ## Review
 

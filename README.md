@@ -391,6 +391,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | Built, and tested in one coding agent | The same review as skills. It hasn't been tested in Codex or Grok Build |
 | Built and tested | Running it: sealed designs, limits, alerts, budgets, daily backups that are restored to test them, and going back a release ([requirements](docs/requirements.md)) |
 | Built, not tried for real | Single sign-on with Microsoft Entra ID, tested against a stand-in. Publishing signed containers, written and not run yet |
+| Not connected yet | Claude in Sydney and Melbourne, through Amazon Bedrock. Today a model is reached straight from Anthropic, so use made-up designs only |
 | Built, not scored yet | Portfolio Team: five planners that look across every system |
 | Not yet measured | How well the go-live review's agents do on a real model, and what a run costs |
 | Not deployed | It runs locally only. A push doesn't deploy anything |

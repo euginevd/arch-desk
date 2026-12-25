@@ -1,6 +1,6 @@
 # 0047. Give templates versions
 
-**Status:** Superseded by [0086](../0086-solution-designs.md), 25 December 2026. Accepted 23 December 2026. How a design moves to a newer one is *proposed*
+**Status:** Superseded by [005](../005-solution-designs.md), 25 December 2026. Accepted 23 December 2026. How a design moves to a newer one is *proposed*
 
 ## Decision
 

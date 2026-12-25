@@ -1,6 +1,6 @@
 # 0039. Connect the skills with one command
 
-**Status:** Superseded by [0085](../0085-standards.md), 25 December 2026. Accepted 23 December 2026.
+**Status:** Superseded by [006](../006-standards.md), 25 December 2026. Accepted 23 December 2026.
 
 ## Decision
 

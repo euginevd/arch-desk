@@ -1,6 +1,6 @@
 # 0041. Keep each rule in one short file
 
-**Status:** Superseded by [0085](../0085-standards.md), 25 December 2026. Accepted 23 December 2026.
+**Status:** Superseded by [006](../006-standards.md), 25 December 2026. Accepted 23 December 2026.
 
 ## Decision
 

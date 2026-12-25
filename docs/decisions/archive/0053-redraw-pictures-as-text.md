@@ -1,6 +1,6 @@
 # 0053. Redraw pictures as text
 
-**Status:** Superseded by [0086](../0086-solution-designs.md), 25 December 2026. Accepted in outline 23 December 2026. The details below are for the owner to review.
+**Status:** Superseded by [005](../005-solution-designs.md), 25 December 2026. Accepted in outline 23 December 2026. The details below are for the owner to review.
 
 ## Decision
 

@@ -1,6 +1,6 @@
 # 0076. Pick the cheapest model that passes
 
-**Status:** Superseded by [0089](../0089-ai-models.md), 25 December 2026. Accepted 25 December 2026.
+**Status:** Superseded by [009](../009-ai-models.md), 25 December 2026. Accepted 25 December 2026.
 
 Builds on [0036](0036-switch-only-to-a-scored-model.md) and [0044](0044-set-starting-targets-and-pass-marks.md).
 

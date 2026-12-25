@@ -1,8 +1,6 @@
-# 0081. Product
+# 002. Product
 
 **Status:** Accepted, 25 December 2026
-
-Replaces [0002](archive/0002-run-as-an-open-source-project.md), [0004](archive/0004-offer-three-deployment-options.md), [0019](archive/0019-install-the-skills-as-one-plugin.md), [0059](archive/0059-build-it-up-from-real-use.md) and [0060](archive/0060-write-down-what-isnt-built.md).
 
 ## Context
 
@@ -18,14 +16,14 @@ arch-desk is an open source project, not a paid service. Each organisation runs 
 
 - **Skills:** installed as one plugin, inside the coding agent people already use.
 - **Container:** on one machine, with one command.
-- **Self-hosted:** in the organisation's own cloud ([0090](0090-hosting.md)).
+- **Self-hosted:** in the organisation's own cloud ([013](013-hosting.md)).
 
 It's first for a small team of architects, and it's built up from their feedback. Where a limit stops something from running, the docs say so and explain how it would be done.
 
 ## Rationale
 
 - An organisation that runs its own copy leaves us less to build and look after.
-- Skills and Container are the quickest to try, so they came first.
+- Skills and Container are the quickest to try, so they suit a first look.
 - One plugin lets people review designs in their own project, and its updates arrive together.
 - Real use shows what's worth building next.
 - A gap with a written answer is still useful. One nobody mentions isn't.

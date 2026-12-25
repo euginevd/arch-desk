@@ -1,6 +1,6 @@
 # 0072. Run Claude in Australia for a bank
 
-**Status:** Superseded by [0089](../0089-ai-models.md), 25 December 2026. Accepted 24 December 2026.
+**Status:** Superseded by [009](../009-ai-models.md), 25 December 2026. Accepted 24 December 2026.
 
 ## Decision
 

@@ -29,7 +29,7 @@ All 24 designs, on the two models that did them all:
 | Clean designs approved | 6 of 16 | 8 of 8 |
 | Same result both times | 21 of 24 designs | Not measured |
 
-**What it says:** Sonnet is the best value here. It made three false alarms on the shared designs where Opus made none, for about two-thirds of the price. [Decision 0089](../../docs/decisions/0089-ai-models.md) picks a model for each agent from this. Haiku misses nothing and costs far less, but it stopped half the good designs, so a person would spend time clearing its false alarms.
+**What it says:** Sonnet is the best value here. It made three false alarms on the shared designs where Opus made none, for about two-thirds of the price. [Decision 009](../../docs/decisions/009-ai-models.md) picks a model for each agent from this. Haiku misses nothing and costs far less, but it stopped half the good designs, so a person would spend time clearing its false alarms.
 
 **What went wrong:**
 

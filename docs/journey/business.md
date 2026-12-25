@@ -77,8 +77,6 @@ Two others came up, and weren't compared in full:
 - **[SAP LeanIX](https://help.sap.com/docs/leanix/ea/ai-assisted-architecture-guidance):** its AI guidance looks at the list of applications an organisation runs, not at one new design.
 - **[A sample from Amazon Web Services](https://github.com/aws-samples/sample-intelligent-architecture-review):** free code that checks a design document against an organisation's own standards. It's a demonstration, not a product with support, but it's the closest thing to a head start.
 
-**Late:** [PRI-003](https://github.com/euginevd/reef-architecture/blob/main/principles/pri-003-buy-first.md) asks for this before anything is built. arch-desk was built first.
-
 **Open for the review board:**
 
 - Is it worth waiting for ArchitectureAI, or looking again before go-live?

@@ -1,6 +1,6 @@
 # 0054. Run three containers: web, app and db
 
-**Status:** Superseded by [0090](../0090-hosting.md), 25 December 2026. Accepted 23 December 2026.
+**Status:** Superseded by [013](../013-hosting.md), 25 December 2026. Accepted 23 December 2026.
 
 ## Decision
 

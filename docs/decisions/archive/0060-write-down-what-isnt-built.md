@@ -1,6 +1,6 @@
 # 0060. Write down what isn't built
 
-**Status:** Superseded by [0081](../0081-product.md), 25 December 2026. Accepted 24 December 2026.
+**Status:** Superseded by [002](../002-product.md), 25 December 2026. Accepted 24 December 2026.
 
 ## Decision
 

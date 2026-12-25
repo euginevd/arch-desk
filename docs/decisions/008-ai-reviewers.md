@@ -1,8 +1,6 @@
-# 0083. AI reviewers
+# 008. AI reviewers
 
 **Status:** Accepted, 25 December 2026
-
-Replaces [0006](archive/0006-keep-the-four-ai-reviewers-apart.md), [0009](archive/0009-limit-what-an-ai-reviewer-can-do.md), [0010](archive/0010-enforce-tools-and-limits-in-code.md), [0011](archive/0011-label-evidence-as-quoted-or-worked-out.md), [0012](archive/0012-pass-work-through-one-review-record.md), [0013](archive/0013-stop-a-review-when-an-agent-fails-twice.md), [0017](archive/0017-let-the-chief-reviewer-draft-the-record.md), [0018](archive/0018-keep-agents-in-versioned-markdown-files.md) and [0068](archive/0068-call-only-people-architects.md).
 
 ## Context
 
@@ -29,7 +27,7 @@ The Enterprise, Domain, Solution and Security reviewers check a design separatel
 - A rule in a prompt can be ignored, and one in code can't.
 - The person signing knows which findings to check first.
 - Code can check every step, and the trail is complete.
-- Nobody mistakes an AI review for the decision of the architect who's accountable.
+- Nobody mistakes an AI review for the decision of the person who's accountable.
 
 ## Alternatives
 

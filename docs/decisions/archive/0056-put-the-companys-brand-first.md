@@ -1,6 +1,6 @@
 # 0056. Put the company's brand first
 
-**Status:** Superseded by [0091](../0091-web-app.md), 25 December 2026. Accepted 24 December 2026. The small name beside the portal's was taken out the same day
+**Status:** Superseded by [014](../014-web-app.md), 25 December 2026. Accepted 24 December 2026. The small name beside the portal's was taken out the same day
 
 Replaces [0032](0032-use-arch-desk-as-the-only-brand.md).
 

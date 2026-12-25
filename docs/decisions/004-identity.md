@@ -1,12 +1,10 @@
-# 0092. Identity
+# 004. Identity
 
 **Status:** Accepted, 25 December 2026
 
-Replaces [0070](archive/0070-use-five-roles.md). The portals are in [0080](0080-portals.md).
-
 ## Context
 
-A signed decision is only worth something if we know who signed it. This is the one place for who gets into arch-desk, how they prove who they are, and what they can do. It describes the target, and the [README](../../README.md#status-and-limitations) says what's built.
+A signed decision is only worth something if we know who signed it. This is the one place for who gets into arch-desk, how they prove who they are, and what they can do.
 
 ## Risks
 
@@ -72,11 +70,10 @@ These always hold:
 
 ### 6. Apps and AI agents
 
-- **AI reviewers:** have no login and can never sign.
+- **AI reviewers:** have no login.
 - **The assistant:** has only the access of the person using it, and does nothing until they confirm.
 - **Other systems:** none can sign in. Monitoring can read figures only, with its own token.
 - **GitHub:** read-only, with a short-lived token for one repo at a time.
-- **Database:** arch-desk signs in to it as an ordinary user, never as its administrator.
 
 ## Rationale
 
@@ -98,7 +95,7 @@ Staff use a login they already have, so access follows the company's own joining
 
 ## Review
 
-Look at this again once SSO has run on a real Entra tenant, or if an organisation uses another provider.
+Look at this again after the first install with SSO, or if an organisation uses another provider.
 
 Setup is in [Single sign-on](../single-sign-on.md). The exact permissions are in `apps/api/src/roles.ts`.
 

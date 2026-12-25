@@ -5,7 +5,7 @@ import type { LanguageModelV4, LanguageModelV4CallOptions } from "@ai-sdk/provid
 import type { LanguageModel } from "@arch-desk/engine";
 
 // Work on the owner's own Claude plan, through Claude Code, so it doesn't use API credit: test runs,
-// and writing help in a demo (docs/decisions/0079). The app's reviews always use an API key. It lives
+// and writing help in a demo (docs/decisions/009). The app's reviews always use an API key. It lives
 // here and not in the engine, so only the worker's demo code and a test run can reach it.
 //
 // Each call starts Claude Code with no tools, no settings and an empty home folder that's deleted

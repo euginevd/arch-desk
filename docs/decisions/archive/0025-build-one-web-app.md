@@ -1,6 +1,6 @@
 # 0025. Build one web app
 
-**Status:** Superseded by [0080](../0080-portals.md), 25 December 2026
+**Status:** Superseded by [003](../003-portals.md), 25 December 2026
 
 ## Decision
 

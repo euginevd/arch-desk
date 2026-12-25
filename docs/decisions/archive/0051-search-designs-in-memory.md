@@ -1,6 +1,6 @@
 # 0051. Search designs in memory
 
-**Status:** Superseded by [0087](../0087-stored-designs.md), 25 December 2026. Accepted 23 December 2026.
+**Status:** Superseded by [012](../012-stored-designs.md), 25 December 2026. Accepted 23 December 2026.
 
 ## Decision
 

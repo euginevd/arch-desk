@@ -1,6 +1,6 @@
 # 0057. Connect standards from the app
 
-**Status:** Superseded by [0085](../0085-standards.md), 25 December 2026. Accepted 24 December 2026.
+**Status:** Superseded by [006](../006-standards.md), 25 December 2026. Accepted 24 December 2026.
 
 ## Decision
 

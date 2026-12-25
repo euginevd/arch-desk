@@ -1,8 +1,6 @@
-# 0086. Solution designs
+# 005. Solution designs
 
 **Status:** Accepted, 25 December 2026
-
-Replaces [0007](archive/0007-require-four-things-in-every-design.md), [0047](archive/0047-give-templates-versions.md), [0048](archive/0048-build-comments-into-the-app.md), [0052](archive/0052-keep-one-source-for-each-design.md), [0053](archive/0053-redraw-pictures-as-text.md), [0061](archive/0061-rewrite-every-upload-into-one-template.md), [0062](archive/0062-ask-one-question-at-a-time.md) and [0063](archive/0063-download-now-and-publish-later.md).
 
 ## Context
 
@@ -20,9 +18,9 @@ Every design becomes one standard solution design, kept as Markdown. Everything 
 - **Uploads:** Desk rewrites one into the template. The requester approves it before it's sent, and the upload stays attached.
 - **Gaps:** filled one question at a time, starting from what's already there.
 - **Diagrams:** kept as Mermaid text. Desk redraws a picture only when asked, and a person checks it before it goes in.
-- **Templates:** each has a version. A design is checked against the version it was written in, and a signed one stays on it until it's revised. How it moves to a newer one is *proposed*.
+- **Templates:** each has a version. A design is checked against the version it was written in, and a signed one stays on it until it's revised.
 - **Comments:** on exact words, kept beside the design and never in it.
-- **Downloads:** an approved design comes as PDF, Word or Markdown. Publishing to Confluence, SharePoint or Notion isn't being built, and shows as not connected.
+- **Downloads:** an approved design comes as PDF, Word or Markdown. It isn't published to Confluence, SharePoint or Notion.
 
 ## Rationale
 
@@ -40,7 +38,6 @@ Every design becomes one standard solution design, kept as Markdown. Everything 
 
 - A fact the design doesn't give is shown as missing, not guessed.
 - Only flowcharts are drawn. Any other Mermaid diagram shows as its code.
-- Redrawing a picture hasn't been tried with a real model.
 
 ## Review
 

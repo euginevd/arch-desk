@@ -1,6 +1,6 @@
 # 0007. Require four things in every design
 
-**Status:** Superseded by [0086](../0086-solution-designs.md), 25 December 2026. Accepted 23 December 2026.
+**Status:** Superseded by [005](../005-solution-designs.md), 25 December 2026. Accepted 23 December 2026.
 
 ## Decision
 

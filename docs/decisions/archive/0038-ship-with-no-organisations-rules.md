@@ -1,6 +1,6 @@
 # 0038. Ship with no organisation's rules
 
-**Status:** Superseded by [0085](../0085-standards.md), 25 December 2026. Accepted 23 December 2026.
+**Status:** Superseded by [006](../006-standards.md), 25 December 2026. Accepted 23 December 2026.
 
 ## Decision
 

@@ -1,6 +1,6 @@
 # 0019. Install the skills as one plugin
 
-**Status:** Superseded by [0081](../0081-product.md), 25 December 2026. Accepted 23 December 2026.
+**Status:** Superseded by [002](../002-product.md), 25 December 2026. Accepted 23 December 2026.
 
 ## Decision
 

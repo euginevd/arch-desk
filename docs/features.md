@@ -1,6 +1,6 @@
 # Features
 
-An admin switches features on and off in Platform, Features. It's the only place they're switched in the app ([0078](decisions/0078-switch-every-feature-in-one-place.md)).
+An admin switches features on and off in Platform, Features. It's the only place they're switched in the app ([015](decisions/015-features.md)).
 
 A feature that's off leaves the menus and its pages, and the server refuses it. What it saved is kept.
 

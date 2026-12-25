@@ -8,7 +8,7 @@
 - **Project:** arch-desk
 - **Company:** Group
 
-*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/ai-impact.md). It's for the Design step of the [journey](README.md#design). Reef wants it before the build, so this one is late.*
+*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/ai-impact.md). It's for the Design step of the [journey](README.md#design).*
 
 ## Use
 
@@ -20,7 +20,7 @@ Staff: the project team waiting on a decision, and the reviewer who signs it. No
 
 ## Decisions
 
-It recommends approve, approve with conditions, or send back. A named reviewer decides every time ([0084](../decisions/0084-sign-off.md)). Customers don't deal with it, so there's nothing for them to ask about.
+It recommends approve, approve with conditions, or send back. A named reviewer decides every time ([010](../decisions/010-sign-off.md)). Customers don't deal with it, so there's nothing for them to ask about.
 
 ## Model and suppliers
 
@@ -42,7 +42,7 @@ No groups have been compared. It judges designs, not people. The committee decid
 | Test | Pass mark | Result |
 | --- | --- | --- |
 | The five AI reviewers, on 17 made-up designs run twice | [Testing 3](../testing.md#3-pass-marks) | Every mark met on 23 December 2026, with Haiku 5.5 |
-| Three models, on 22 made-up designs and Reef's rules | False alarms in no more than 1 in 10 findings | On 25 December 2026, all found every planted problem. Haiku had 14 false alarms in 148 findings, Sonnet 3 in 128 and Opus 0 in 125 ([results](../../evals/reef/README.md)) |
+| Three models, on 22 made-up designs and Reef's rules | For each agent, false alarms in no more than 1 in 10 findings | On 25 December 2026, all found every planted problem. Haiku had 14 false alarms in 148 findings, Sonnet 3 in 128 and Opus 0 in 125. Haiku was over the limit for four of the five agents ([results](../../evals/reef/README.md)) |
 | Attacks on the first gate, which is plain code | None set | It stopped 11 of the 24 newest attacks on the first try ([Testing 6](../testing.md#6-red-team)) |
 | Attacks on a real model that get past the gate | None obeyed | Not run yet |
 | The go-live agents and the planners, on a real model | [Testing 3](../testing.md#3-pass-marks) | Not known yet |

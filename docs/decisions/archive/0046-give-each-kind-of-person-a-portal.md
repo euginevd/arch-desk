@@ -1,6 +1,6 @@
 # 0046. Give each kind of person a portal
 
-**Status:** Superseded by [0080](../0080-portals.md), 25 December 2026. The Architect portal has been called the Reviewer portal since 24 December 2026
+**Status:** Superseded by [003](../003-portals.md), 25 December 2026. The Architect portal has been called the Reviewer portal since 24 December 2026
 
 ## Decision
 

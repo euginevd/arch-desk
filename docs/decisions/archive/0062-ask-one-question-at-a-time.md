@@ -1,6 +1,6 @@
 # 0062. Ask one question at a time
 
-**Status:** Superseded by [0086](../0086-solution-designs.md), 25 December 2026. Accepted 24 December 2026.
+**Status:** Superseded by [005](../005-solution-designs.md), 25 December 2026. Accepted 24 December 2026.
 
 ## Decision
 

@@ -1,6 +1,6 @@
 # 0075. Let each team run alone
 
-**Status:** Superseded by [0082](../0082-teams.md), 25 December 2026. Accepted 24 December 2026.
+**Status:** Superseded by [007](../007-teams.md), 25 December 2026. Accepted 24 December 2026.
 
 Replaces [0003](0003-switch-teams-on-by-organisation.md).
 

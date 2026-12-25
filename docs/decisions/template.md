@@ -1,4 +1,4 @@
-# NNNN. Topic in a word or two
+# NNN. Topic in a word or two
 
 **Status:** Accepted, D Month YYYY
 
