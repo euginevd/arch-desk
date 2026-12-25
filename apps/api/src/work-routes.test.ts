@@ -269,6 +269,7 @@ describe("the roles", () => {
     "DELETE /settings/people/:id": ["administrator"],
     "POST /settings/people/:id/link": ["administrator"],
     "POST /settings/project-teams": ["administrator"],
+    "PUT /settings/project-teams/:id/reviewer": ["administrator"],
     // Ask the desk. What it may read is held to the person's roles, tool by tool (desk.test.ts).
     "GET /desk": [...ROLES],
     "GET /desk/conversations/:id": [...ROLES],
