@@ -1,16 +1,16 @@
 # Privacy impact assessment
 
 - **Number:** Not known yet
-- **Owner:** Grace Lim, enterprise architect
+- **Owner:** Grace (enterprise architect)
 - **Status:** Accepted
-- **Signed by:** Leila Brandt, privacy officer, 23 March 2027, with conditions
+- **Signed by:** Leila (privacy officer), 23 March 2027, with conditions
 - **Good until:** 22 March 2028
 - **Project:** arch-desk
 - **Company:** Group
 
 *Made up: Reef, its people, the dates and the approvals are all part of a worked example.*
 
-*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/privacy-impact.md). It's for the Design step of the [journey](README.md#design). One is needed, because arch-desk keeps staff details.*
+*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/privacy-impact.md). It's for the Design phase of the [journey](README.md#4-design). One is needed, because arch-desk keeps staff details.*
 
 ## Purpose
 
@@ -47,17 +47,19 @@ None about a person. The agents suggest a decision about a design, and a reviewe
 | What | How long |
 | --- | --- |
 | Designs, messages and comments | As long as the organisation sets, from 30 days to 10 years. With no limit set, they're kept for good |
-| Questions to the assistant | No limit yet |
-| Name and email | For good, even after someone is removed, so old records still show who signed |
+| Questions to the assistant | 90 days |
+| Name and email | 7 years after someone is removed, the same as Reef's security logs. A name stays longer on a signed decision that's still kept |
 | Signed records and the audit log | For good. Reef's own limit is not known yet |
 | Backups | 30 days, unless the setting is changed |
 
+arch-desk doesn't delete names, emails or the assistant's questions by itself yet, so that has to be built before go-live.
+
 ## Risks
 
-- **Details kept longer than needed:** set a limit for designs. Names, emails and the assistant's questions have none, so that part is left.
+- **Details kept longer than needed:** everything about a person has a limit, once the deleting is built. Reef still sets one for designs.
 - **Names sent to the AI inside a design:** the check before the AI helps, but doesn't look for plain names. They stay in Australia once Amazon Bedrock is connected, and real designs wait until then.
 - **Someone reads what they shouldn't:** roles are checked on every request, and designs and messages are encrypted.
 
 ## Who agreed
 
-Leila Brandt, privacy officer, on 23 March 2027. Before go-live, Reef sets a limit for designs and for the assistant's questions, and writes a privacy notice for staff.
+Leila (privacy officer), on 23 March 2027. Before go-live, Reef sets a limit for designs, arch-desk deletes names, emails and the assistant's questions on time, and staff get a privacy notice.

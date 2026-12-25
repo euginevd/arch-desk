@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="370" viewBox="0 0 900 370" role="img" aria-labelledby="t d" font-family="Geist, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title id="t">arch-desk’s eight phases, and where it’s up to</title><desc id="d">Initiate, Business case, Mobilise and Design are done. Build and test is under way. Transition, Operate and Retire come later. Each box shows what comes out, and who says yes.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0B6B74"/></marker></defs>
+<rect width="900" height="370" fill="#F6F7F5"/>
+<text x="28" y="44" font-size="26" font-weight="700" fill="#111716">arch-desk’s eight phases, and where it’s up to</text>
+<text x="28" y="70" font-size="15" fill="#46524F">Each box shows what comes out, and who says yes</text>
+<rect x="28" y="94" width="194" height="86" rx="10" fill="#DDEBEA" stroke="#0B6B74" stroke-width="1.25"/>
+<text x="125.0" y="123" font-size="17" font-weight="600" fill="#111716" text-anchor="middle">1. Initiate</text>
+<text x="125.0" y="145" font-size="13" font-weight="400" fill="#111716" text-anchor="middle">A request</text>
+<text x="125.0" y="164" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">Sponsor</text>
+<path d="M222 137H245" fill="none" stroke="#0B6B74" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="245" y="94" width="194" height="86" rx="10" fill="#DDEBEA" stroke="#0B6B74" stroke-width="1.25"/>
+<text x="342.0" y="123" font-size="17" font-weight="600" fill="#111716" text-anchor="middle">2. Business case</text>
+<text x="342.0" y="145" font-size="13" font-weight="400" fill="#111716" text-anchor="middle">Signed needs, a budget</text>
+<text x="342.0" y="164" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">Review board, then committee</text>
+<path d="M439 137H462" fill="none" stroke="#0B6B74" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="462" y="94" width="194" height="86" rx="10" fill="#DDEBEA" stroke="#0B6B74" stroke-width="1.25"/>
+<text x="559.0" y="123" font-size="17" font-weight="600" fill="#111716" text-anchor="middle">3. Mobilise</text>
+<text x="559.0" y="145" font-size="13" font-weight="400" fill="#111716" text-anchor="middle">A plan and a team</text>
+<text x="559.0" y="164" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">Sponsor and finance</text>
+<path d="M656 137H679" fill="none" stroke="#0B6B74" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="679" y="94" width="194" height="86" rx="10" fill="#DDEBEA" stroke="#0B6B74" stroke-width="1.25"/>
+<text x="776.0" y="123" font-size="17" font-weight="600" fill="#111716" text-anchor="middle">4. Design</text>
+<text x="776.0" y="145" font-size="13" font-weight="400" fill="#111716" text-anchor="middle">A signed design pack</text>
+<text x="776.0" y="164" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">Architecture review board</text>
+<rect x="28" y="224" width="194" height="86" rx="10" fill="#FFFFFF" stroke="#0B6B74" stroke-width="3"/>
+<text x="125.0" y="253" font-size="17" font-weight="600" fill="#111716" text-anchor="middle">5. Build and test</text>
+<text x="125.0" y="275" font-size="13" font-weight="400" fill="#111716" text-anchor="middle">A tested system</text>
+<text x="125.0" y="294" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">Sponsor</text>
+<path d="M222 267H245" fill="none" stroke="#0B6B74" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="245" y="224" width="194" height="86" rx="10" fill="#FFFFFF" stroke="#8FA09C" stroke-width="1.25" stroke-dasharray="5 4"/>
+<text x="342.0" y="253" font-size="17" font-weight="600" fill="#111716" text-anchor="middle">6. Transition</text>
+<text x="342.0" y="275" font-size="13" font-weight="400" fill="#111716" text-anchor="middle">A live system</text>
+<text x="342.0" y="294" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">Review and change boards</text>
+<path d="M439 267H462" fill="none" stroke="#0B6B74" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="462" y="224" width="194" height="86" rx="10" fill="#FFFFFF" stroke="#8FA09C" stroke-width="1.25" stroke-dasharray="5 4"/>
+<text x="559.0" y="253" font-size="17" font-weight="600" fill="#111716" text-anchor="middle">7. Operate</text>
+<text x="559.0" y="275" font-size="13" font-weight="400" fill="#111716" text-anchor="middle">Yearly reviews</text>
+<text x="559.0" y="294" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">System’s owner</text>
+<path d="M656 267H679" fill="none" stroke="#0B6B74" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="679" y="224" width="194" height="86" rx="10" fill="#FFFFFF" stroke="#8FA09C" stroke-width="1.25" stroke-dasharray="5 4"/>
+<text x="776.0" y="253" font-size="17" font-weight="600" fill="#111716" text-anchor="middle">8. Retire</text>
+<text x="776.0" y="275" font-size="13" font-weight="400" fill="#111716" text-anchor="middle">Proof it’s gone</text>
+<text x="776.0" y="294" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">Owner, then change board</text>
+<path d="M776 180V202H125V224" fill="none" stroke="#0B6B74" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="28" y="332" width="16" height="16" rx="4" fill="#DDEBEA" stroke="#0B6B74"/>
+<text x="52" y="345" font-size="13" fill="#46524F">Done</text>
+<rect x="110" y="332" width="16" height="16" rx="4" fill="#FFFFFF" stroke="#0B6B74" stroke-width="3"/>
+<text x="134" y="345" font-size="13" fill="#46524F">Under way</text>
+<rect x="222" y="332" width="16" height="16" rx="4" fill="#FFFFFF" stroke="#8FA09C" stroke-dasharray="4 3"/>
+<text x="246" y="345" font-size="13" fill="#46524F">Later</text>
+</svg>
