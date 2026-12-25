@@ -2,7 +2,7 @@
 
 arch-desk as a new project at Reef Financial Group, from the first request to go-live. Reef is made up, so **every approval and board review here is an example, and none has been held or signed**.
 
-The steps are in the order Reef asks for. arch-desk was really built first, so some of its papers came late, and each step says where it's up to. The process itself is in reef-architecture: [approvals](https://github.com/euginevd/reef-architecture/blob/main/docs/approvals.md), [suppliers](https://github.com/euginevd/reef-architecture/blob/main/docs/suppliers.md), [design reviews](https://github.com/euginevd/reef-architecture/blob/main/docs/assurance.md#4-design-reviews) and [templates](https://github.com/euginevd/reef-architecture/blob/main/templates/README.md).
+The steps are in the order Reef asks for. arch-desk was really built first, so some of its papers came late, and each step says where it's up to. The pages describe the design Reef would run, with Claude in Sydney and Melbourne. Today's demo sends designs straight to Anthropic, so it's for made-up ones only. The process itself is in reef-architecture: [approvals](https://github.com/euginevd/reef-architecture/blob/main/docs/approvals.md), [suppliers](https://github.com/euginevd/reef-architecture/blob/main/docs/suppliers.md), [design reviews](https://github.com/euginevd/reef-architecture/blob/main/docs/assurance.md#4-design-reviews) and [templates](https://github.com/euginevd/reef-architecture/blob/main/templates/README.md).
 
 ## Need
 
@@ -24,7 +24,7 @@ The steps are in the order Reef asks for. arch-desk was really built first, so s
 - **Who:** the enterprise architect compares, and the architecture review board agrees. The chief risk officer signs the supplier check.
 - **Decides:** whether a bought product does the job, and whether the AI model's supplier is safe to use.
 - **Leaves behind:** the [comparison](business.md#buy-or-build), the [supplier check on Anthropic](supplier.md) and a decision record.
-- **Now:** neither product can do the job today, though one may fit once it's on sale. The supplier check is a draft with two gaps. The decision record isn't written yet.
+- **Now:** neither product can do the job today, though one may fit once it's on sale. The supplier check is a draft. The decision record isn't written yet.
 
 ## Design
 
@@ -43,7 +43,7 @@ The steps are in the order Reef asks for. arch-desk was really built first, so s
 - **Decides:** go, go with conditions, or not yet.
 - **Leaves behind:** a signed review, with an owner and a date for each condition.
 - **Now:** not held. These are open for it:
-  - **AI model:** designs go to the United States, and [STD-001](https://github.com/euginevd/reef-architecture/blob/main/standards/std-001-residency.md) keeps Confidential data in Australia.
+  - **AI model:** the design has Claude in Sydney and Melbourne, through Amazon Bedrock, as [STD-001](https://github.com/euginevd/reef-architecture/blob/main/standards/std-001-residency.md) asks. It isn't connected yet.
   - **Hosting:** it runs off Reef's landing zone, and the exception, [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), is a draft.
   - **Build or buy:** the comparison came after the build, and no exception covers that yet.
 

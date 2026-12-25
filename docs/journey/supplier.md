@@ -8,7 +8,9 @@
 - **Project:** arch-desk
 - **Company:** Group
 
-*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/supplier.md). It's for the Build or buy step of the [journey](README.md#build-or-buy). The supplier is Anthropic, because arch-desk calls its Claude models directly.*
+*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/supplier.md). It's for the Build or buy step of the [journey](README.md#build-or-buy). The supplier is Anthropic, whose Claude models arch-desk uses.*
+
+*Reef would reach Claude through Amazon Bedrock, in Sydney and Melbourne. That isn't connected yet, and today's demo calls Anthropic directly. This page checks the direct service. Amazon Web Services is already on Reef's [register](https://github.com/euginevd/reef-architecture/blob/main/risk/service-providers.md#sup-01), and its own check isn't dated there.*
 
 *From Anthropic's public pages, read on 25 December 2026. Nobody contacted Anthropic. "Not stated" means the pages linked here don't say.*
 
@@ -22,8 +24,9 @@ No. None of Reef's critical operations relies on arch-desk, and people can revie
 
 ## Data
 
-- **What:** the text of designs, and questions to the assistant. Confidential.
-- **Where:** stored in the United States. Processing can be held there, or left to run anywhere. There's no Australian choice ([data residency](https://platform.claude.com/docs/en/manage-claude/data-residency)).
+- **What:** the text of designs, and questions to the assistant. Confidential at Reef, and made up in the demo.
+- **At Reef:** processed in Sydney and Melbourne, through Amazon Bedrock.
+- **Direct:** stored in the United States. Processing can be held there, or left to run anywhere. There's no Australian choice ([data residency](https://platform.claude.com/docs/en/manage-claude/data-residency)).
 - **How long:** deleted within 30 days. What's flagged as misuse can be kept for up to 2 years ([retention](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data)). An agreement to keep nothing is available on request.
 
 ## Security
@@ -56,10 +59,13 @@ Reef already uses Claude Code, and its approved AI models include Claude through
 
 ## Exit plan
 
-- **Where:** Claude through Amazon Web Services in Australia. It isn't built ([Architecture 6](../architecture.md#6-models)). It would fix where the data goes, but the models would still be Anthropic's.
+- **Where:** not known yet. Moving to Amazon Bedrock changes who runs the models, but they're still Anthropic's. Leaving Claude means another model that passes the same tests ([Architecture 6](../architecture.md#6-models)).
 - **How long:** not known yet. Anthropic gives at least [60 days' notice](https://platform.claude.com/docs/en/about-claude/model-deprecations) before it retires a model.
 - **Last rehearsed:** not known yet. No rehearsal is recorded.
 
 ## Result
 
-Not decided yet. Two things stand in the way of real designs: the data leaves Australia, which [STD-001](https://github.com/euginevd/reef-architecture/blob/main/standards/std-001-residency.md) doesn't allow, and incident notice takes twice as long as Reef asks. Made-up designs aren't affected.
+Not decided yet.
+
+- **Direct service:** made-up designs only. The data leaves Australia, which [STD-001](https://github.com/euginevd/reef-architecture/blob/main/standards/std-001-residency.md) doesn't allow, and incident notice takes twice as long as Reef asks.
+- **Through Amazon Bedrock:** this is what Reef would use. Amazon's contract terms are not known yet, and need the same check.

@@ -30,7 +30,7 @@ A design could also name people. Before the AI reads one, code looks for things 
 
 1. An admin types in the name and email, or they come from the work login.
 2. They stay in arch-desk's own database and its encrypted backups.
-3. The text of a design, and questions to the assistant, go to Anthropic in the United States ([supplier check](supplier.md)). So any name inside them goes too. Messages between people never do.
+3. The text of a design, and questions to the assistant, go to Claude in Sydney and Melbourne, through Amazon Bedrock. So any name inside them goes too. That isn't connected yet: the demo sends them to Anthropic in the United States, so it's for made-up designs ([supplier check](supplier.md)). Messages between people never do.
 
 ## Telling people
 
@@ -53,7 +53,7 @@ None about a person. The agents suggest a decision about a design, and a reviewe
 ## Risks
 
 - **Details kept longer than needed:** set a limit for designs. Names, emails and the assistant's questions have none, so that part is left.
-- **Names sent overseas inside a design:** the check before the AI helps, but doesn't look for plain names. This is left until the AI runs in Australia.
+- **Names sent to the AI inside a design:** the check before the AI helps, but doesn't look for plain names. They stay in Australia once Amazon Bedrock is connected, and real designs wait until then.
 - **Someone reads what they shouldn't:** roles are checked on every request, and designs and messages are encrypted.
 
 ## Who agreed

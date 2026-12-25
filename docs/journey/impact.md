@@ -24,13 +24,14 @@ It recommends approve, approve with conditions, or send back. A named reviewer d
 
 ## Model and suppliers
 
-- **Model:** Claude Haiku 5.5 or Sonnet 5.6, named in each agent's file.
-- **Where it runs:** Anthropic's own service, which has no Australian choice ([supplier check](supplier.md)).
-- **Approved:** no. Reef's [list](https://github.com/euginevd/reef-architecture/blob/main/docs/technology.md#2-ai-models) allows Haiku 5.5 through Amazon Web Services in Australia only, and Sonnet 5.6 isn't on it.
+- **Model:** Claude Sonnet, for every agent.
+- **Where it runs:** Amazon Bedrock, in Sydney and Melbourne. It isn't connected yet. The demo goes straight to Anthropic.
+- **Behind it:** Amazon Web Services, then Anthropic ([supplier check](supplier.md)).
+- **Approved:** not yet. Reef's [list](https://github.com/euginevd/reef-architecture/blob/main/docs/technology.md#2-ai-models) allows Sonnet 5.5 this way, but the committee hasn't rated it. The demo's agents use Haiku 5.5 and Sonnet 5.6.
 
 ## Data
 
-Designs, and questions people ask the assistant. The highest class is Confidential. Anthropic's [terms](https://www.anthropic.com/legal/commercial-terms) say it may not train on them. An operator has to confirm what Anthropic keeps before a real design is sent.
+Designs, and questions people ask the assistant. The highest class is Confidential. To join Reef's list, a model's provider can't train on what it's sent. For the demo, Anthropic's [terms](https://www.anthropic.com/legal/commercial-terms) say the same.
 
 ## Fairness
 
@@ -58,7 +59,7 @@ More is in the [threat model](../threat-model.md).
 
 ## Watching
 
-arch-desk raises an alert when people mark an agent wrong more than usual, a review fails or the budget runs low ([Monitoring](../monitoring.md)). An operator steps in. Nothing is sent outside the app yet, so someone has to look.
+arch-desk raises an alert when people mark an agent wrong more than usual, a review fails or the budget runs low ([Monitoring](../monitoring.md)). An admin steps in. Nothing is sent outside the app yet, so someone has to look.
 
 ## Stopping
 

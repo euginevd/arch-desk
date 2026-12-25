@@ -28,7 +28,7 @@ Not known yet. The first review sets them. What's already open for it is in the 
 | Privacy impact assessment | [Draft](privacy.md). Not signed |
 | AI impact assessment, and the model risk committee's yes | [Draft](impact.md). The committee hasn't seen it |
 | Supplier risk assessment | [Draft](supplier.md). Not signed |
-| Exit plan, and when it was rehearsed | An idea only, in the [supplier check](supplier.md#exit-plan). Not rehearsed |
+| Exit plan, and when it was rehearsed | Not known yet ([supplier check](supplier.md#exit-plan)). Not rehearsed |
 | Kill switch, and when it was last tested | [There is one](impact.md#stopping). The last test is not known yet |
 | Residual risk, and who accepted it | Not known yet |
 | Exceptions, all in date | No. [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), for running off the landing zone, is a draft |
@@ -36,7 +36,7 @@ Not known yet. The first review sets them. What's already open for it is in the 
 ## Tests
 
 - **Speed, size, tracing and access:** measured on 23 December 2026 ([Requirements](../requirements.md)). A person still has to check access with a screen reader.
-- **Location:** partly met. The AI model doesn't run in Australia.
+- **Location:** partly met. The design has the AI model in Sydney and Melbourne, and it isn't connected yet.
 - **AI:** in the [AI impact assessment](impact.md#tests).
 - **Single sign-on:** tested against a stand-in, not a real tenant.
 - **Recovery:** each daily backup is restored to test it. A restore on another computer isn't recorded.

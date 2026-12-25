@@ -56,7 +56,7 @@ Recovery tier: Standard, from Reef's [entry for arch-desk](https://github.com/eu
 
 ### Buy or build
 
-**Result:** neither product can do this job today. ArchitectureAI may fit, but it isn't on sale yet. Seezo doesn't fit, because it reviews security only. arch-desk doesn't meet every must have yet either: its AI model doesn't run in Australia.
+**Result:** neither product can do this job today. ArchitectureAI may fit, but it isn't on sale yet. Seezo doesn't fit, because it reviews security only. arch-desk is designed to meet every must have, but it isn't finished: its AI model isn't connected in Australia yet.
 
 This is a desk comparison of public pages, read on 25 December 2026. Nobody contacted a vendor or tried a product. "Not stated" means the pages linked here don't say, not that the product can't do it.
 
@@ -66,11 +66,11 @@ This is a desk comparison of public pages, read on 25 December 2026. Nobody cont
 | 2. Reef's own rules | Yes, its security ones | Yes | Yes |
 | 3. A person signs | Not stated | A person accepts or rejects each finding. Signing isn't stated | Yes |
 | 4. Locked record | Citations and a history of each run. Locked isn't stated | Planned for the first release | Yes |
-| 5. Sydney and Melbourne only | Not stated | One home region is planned. Australia isn't stated | Designs, yes. The AI model, no ([Requirements](../requirements.md#location)) |
+| 5. Sydney and Melbourne only | Not stated | One home region is planned. Australia isn't stated | By design, through Amazon Bedrock. Not connected yet ([Requirements](../requirements.md#location)) |
 | 6. Entra ID sign-in | Not stated | Single sign-on is planned. Entra ID isn't stated | Built, not tried on a real tenant |
 | Price | US$75,000 a year for 500 scans | Free while it's tested. After that, not stated | A$60,000 a year to run |
 | Can Reef use it now? | Yes, it's on sale | No, there's a waitlist | Not yet, it's being built |
-| **Fits?** | **No** | **May fit, once it's on sale** | **Not yet, because of 5** |
+| **Fits?** | **No** | **May fit, once it's on sale** | **Yes by design, once 5 is connected** |
 
 Two others came up, and weren't compared in full:
 
