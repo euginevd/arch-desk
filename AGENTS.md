@@ -34,7 +34,8 @@ arch-desk uses AI agents to review architecture designs against an organisation'
 - A failing test means fixing the code. Change a test only when it's wrong, and say why in the pull request.
 - A changed agent needs a new version: `npm run agent:release`. A test fails without one. It also needs a score: `npm run evals:score -- --final` with a key, then `npm run evals:gate`.
 - Keep the docs matching the code, in the same pull request.
-- A new decision starts from [docs/decisions/template.md](docs/decisions/template.md), and its name is its topic in a word or two. When one replaces another, mark the old one Superseded and move it to `docs/decisions/archive/` in the same pull request.
+- A new decision starts from [docs/decisions/template.md](docs/decisions/template.md), and its name is its topic in a word or two. It says what we want, and the build follows it. If the build has to differ, update the decision.
+- Make a small edit to a decision in place. For a design change, write a new decision that supersedes the old one, and delete the old one in the same pull request. Git keeps it.
 - Check every reference to a framework, standard or regulation against its source before it goes in. Don't cite from memory.
 - Don't name security tool vendors or competing products. Describe what they do.
 

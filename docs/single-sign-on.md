@@ -33,7 +33,7 @@ In the [Microsoft Entra admin center](https://entra.microsoft.com), as at least 
    | Lead reviewer | `lead_reviewer` |
    | Admin | `administrator` |
 
-   What each one can do is in [0092](decisions/0092-identity.md). Already have app roles from an older version? See [the older roles](#the-older-roles).
+   What each one can do is in [004](decisions/004-identity.md). Already have app roles from an older version? See [the older roles](#the-older-roles).
 
 5. **Add the optional claims**, under Token configuration. The token type is **ID**:
 
@@ -97,14 +97,13 @@ The server won't start with only some of them. It never logs the secret or the k
 
 ## How it behaves
 
-The rules for signing in are in [0092](decisions/0092-identity.md). With single sign-on:
+Who can sign in, their roles, and how to cut someone off are in [004](decisions/004-identity.md). With single sign-on:
 
-- **Roles come from Entra.** Someone with a work login gets exactly the roles in their token. To cut them off now, take their role away in Entra, then remove them in Settings.
-- **No role, no access.** They're told to ask for one, and nobody is added.
-- **Multi-factor every time.** The token has to show it (`mfa` in `amr`), or the sign-in is refused and nobody is added. Passkeys already need a fingerprint, face or PIN.
+- **No role:** they're told to ask for one, and nobody is added.
+- **Multi-factor every time.** The token has to show it (`mfa` in `amr`), or the sign-in is refused and nobody is added.
 - **People shows it.** Each person's line says when their roles come from their work login. Those roles can't be changed there.
-- **Project teams are set in arch-desk.** Someone new with the project team role starts on no team, and sees no designs. An admin adds them to one.
-- **Only the backup admin has a passkey.** Anyone else's would keep working after their account is turned off. One admin always keeps one, for when Entra is down, and arch-desk refuses to move or remove them.
+- **Teams are set in arch-desk.** Someone new with the Requester role starts on no team, and sees no designs. An admin adds them to one.
+- **Only the backup admin has a passkey.** arch-desk refuses to move or remove them.
 - **Every backup sign-in opens an alert,** for an admin to check it was needed ([Monitoring](monitoring.md)).
 - **To hand the backup on,** add the next person as an admin and send them the link. If they already use a work login, remove them first. Once they add a passkey they're the backup, and the last one moves to their work login. Whoever got theirs most recently is the backup, and People says who it is.
 - **Signing asks again.** Entra asks for the fresh sign-in in a new window, and arch-desk checks the time in the new token. Without `auth_time`, nobody with a work login can sign.

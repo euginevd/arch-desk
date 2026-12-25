@@ -24,7 +24,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 ## 1. Sign-in
 
 - **Three doors:** each portal has its own sign-in page, and the All portals page links to all three. **All portals**, on each sign-in page and in the menu under a name, goes back to the All portals page. In a demo, each portal there also has a "Try it as" line, such as "Try it as Sam", that names who to sign in as.
-- **Who can sign in, and how:** [0092](decisions/0092-identity.md).
+- **Who can sign in, and how:** [004](decisions/004-identity.md).
 - **Same layout, own story:** the three pages share one layout, card and set of sizes. Each has its own moving picture: Sam's design on its way to a decision, Alex making one, and Jordan acting on a low score. A picture never shows a step as done before it is. With reduced motion set on the device, it stays on the last moment.
 - **AI and people:** in the pictures an AI reviewer is a dark tile called a reviewer, and a person is a light circle with their role.
 - **The demo video:** the middle of the All portals page has a place for one. Put the video's file name in the `demo-video` setting at the top of `apps/home/index.html`, and a picture and a play button take over from the animation. Until then the animation stays.
@@ -32,7 +32,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 
 ## 2. Portals and menus
 
-The three portals and their addresses are in [0080](decisions/0080-portals.md), and who gets which is in [0092](decisions/0092-identity.md). These are their menus today:
+The three portals and their addresses are in [003](decisions/003-portals.md), and who gets which is in [004](decisions/004-identity.md). These are their menus today:
 
 | Portal | Menu |
 | --- | --- |
@@ -122,7 +122,7 @@ Platform and AI operations are the admin's, in the Admin portal. Governance is t
 - **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Evaluated". Only an evaluated one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.
 - **Agents:** who does what in a review, with the human reviewer's decision in its own box. Each agent shows what its evaluation measured, on what, when and for which version, then its permissions, its limits, what its last step in a review really used, and what changed in each version. Only an admin can read an agent's instructions.
 - **Evaluations:** the same measures for every agent, side by side. "Not evaluated" means no run is recorded. Beside them is how many of its findings reviewers marked wrong on real designs in the last 180 days. It counts only findings an AI model raised, never the built-in checks', and shows a share only once an agent has 10 marks.
-- **Model choice:** which model suits each agent, a scorecard of false alarms by agent and model, and when that's looked at again ([0089](decisions/0089-ai-models.md)). It's advice. The AI model page sets one model for all five agents, so a mix can't be set in the app yet.
+- **Model choice:** which model suits each agent, a scorecard of false alarms by agent and model, and when that's looked at again ([009](decisions/009-ai-models.md)). It's advice. The AI model page sets one model for all five agents, so a mix can't be set in the app yet.
 - **Cost:** what was spent this month, by agent and by kind of work, and what a finished review cost on average.
 
 Links to the old addresses still work.
@@ -133,7 +133,7 @@ Ask the desk opens from every page. It's a copy of the assistant in the travel-c
 
 - **Start:** suggested questions for the page you're on, and your earlier ones.
 - **Answer:** a card shows each step as it works. Then comes the answer, with numbered sources and one next question.
-- **Confirm:** nothing is signed or sent until the person confirms it on a card. Signing still needs the fresh sign-in ([0092](decisions/0092-identity.md)).
+- **Confirm:** nothing is signed or sent until the person confirms it on a card. Signing still needs the fresh sign-in ([004](decisions/004-identity.md)).
 - **Access:** it can see and do only what that person could.
 
 The screen to copy is `apps/dashboard/src/components/Copilot.tsx`, and decision 0024 there explains the confirm card. *Proposed:* it runs on arch-desk's own server and database, not the ones travel-claims uses.
@@ -166,7 +166,7 @@ One document is required, the solution design. Anything that supports it is opti
 - **The top of the page:** Submit for review is the one main button, and it says what's still needed. The private check, sharing, downloads and deleting are under "More".
 - **Supporting documents:** a small optional step once the design is in. Their words go with the design under their own headings, and its sections stay as they are.
 - **What changed:** what moved, what was reworded and what was left out, with the reason. It stays shut unless a part was left out that nobody chose to. The person's own words show beside Desk's, and a part that was left out can go back in.
-- **Pictures:** a PNG, JPEG or SVG of a diagram, or one inside a Word file. Desk redraws it when asked, shows the drawing with the picture and says what it wasn't sure about. It goes in the design as text once the person says it matches ([0086](decisions/0086-solution-designs.md)). Pictures inside a PDF aren't pulled out, so there's a button to add one. Old Windows drawings in a Word file (EMF and WMF) can't be opened, and the page says to save them as PNG.
+- **Pictures:** a PNG, JPEG or SVG of a diagram, or one inside a Word file. Desk redraws it when asked, shows the drawing with the picture and says what it wasn't sure about. It goes in the design as text once the person says it matches ([005](decisions/005-solution-designs.md)). Pictures inside a PDF aren't pulled out, so there's a button to add one. Old Windows drawings in a Word file (EMF and WMF) can't be opened, and the page says to save them as PNG.
 - **Correct:** nothing is sent until the person says they've read it and it's correct. The audit log keeps who said so, when, and the fingerprint of that version. From then on it's the official design, and the file they uploaded stays attached as the original.
 - **Private check:** before sending, the person can ask what the AI reviewers are likely to raise. One agent reads the draft against the published standards, and code checks that each standard and each quote is real. Only that person sees the answer, and it goes when the draft does. The full review still happens.
 - **Start from a signed one:** an empty draft can take its words from a signed design the person can already open. Every section has to be checked again, and exceptions stay behind.

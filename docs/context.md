@@ -92,7 +92,7 @@ Top risks, each with its answer:
 
 ## 3. People
 
-Who uses arch-desk, their roles and how they sign in are in [0092](decisions/0092-identity.md).
+Who uses arch-desk, their roles and how they sign in are in [004](decisions/004-identity.md).
 
 ## 4. Constraints
 

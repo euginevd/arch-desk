@@ -26,6 +26,8 @@ Most of a reviewer's time goes on reading, checking and writing up, not on judge
 
 **Today it does two jobs:** it reviews any design with five AI reviewers, for a reviewer to sign, and it reviews an AI system before go-live. People use it in the web app, or as a skill in their coding agent. [Status](#status-and-limitations) says what's built and what's still planned.
 
+**The whole story:** [Journey](docs/journey/README.md) follows arch-desk as a new project at Reef, from the first request to go-live.
+
 ## How a review works
 
 Every design goes through the same five steps.
@@ -90,7 +92,7 @@ There's one web app with three portals. In the demo, a made-up person has each r
 | --- | --- | --- |
 | **Requester:** send a design in and see where it's up to | Home, Designs | Sam Rivera, solution architect |
 | **Reviewer:** read what the agents found, then sign or send back | Home, Reviews, Decisions. A lead reviewer also has Governance | Alex Reid, enterprise security architect. Grace Lim, enterprise architect, is the lead reviewer |
-| **Admin:** run the platform and the AI, and see how the agents do and what they cost | Overview, Platform, AI operations | Jordan Lee, platform admin |
+| **Admin:** run the platform and the AI, and see how the agents do and what they cost | Overview, Platform, AI operations | Jordan Lee, application admin |
 
 It starts with no designs, so every one you see has been through the whole path. This is one a reviewer has signed: the decision on the right, and what the agents found on the left, each with the words it quotes and the rule it rests on.
 
@@ -388,6 +390,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | Built, and tested in one coding agent | The same review as skills. It hasn't been tested in Codex or Grok Build |
 | Built and tested | Running it: sealed designs, limits, alerts, budgets, daily backups that are restored to test them, and going back a release ([requirements](docs/requirements.md)) |
 | Built, not tried for real | Email about designs, tested against a stand-in mail server. Single sign-on with Microsoft Entra ID, tested against a stand-in. Publishing signed containers, written and not run yet |
+| Not connected yet | Claude in Sydney and Melbourne, through Amazon Bedrock. Today a model is reached straight from Anthropic, so use made-up designs only |
 | Built, not scored yet | Portfolio Team: five planners that look across every system |
 | Not yet measured | How well the go-live review's agents do on a real model, and what a run costs |
 | Not deployed | It runs locally only. A push doesn't deploy anything |

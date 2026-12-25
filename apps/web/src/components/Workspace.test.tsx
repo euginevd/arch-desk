@@ -275,18 +275,18 @@ describe("the menu under your name", () => {
     at("home");
     openApp(
       someone("administrator", {
-        job: "Platform admin",
+        job: "Application admin",
         logo: "/api/work/workspace/logo?v=1",
       }),
     );
     // The company is on the left already, so the name on the right has the job under it.
     const who = screen.getByRole("button", { name: /Jordan Lee/ });
-    expect(who).toHaveTextContent("Platform admin");
+    expect(who).toHaveTextContent("Application admin");
     expect(who).not.toHaveTextContent("Financial Group");
     // The company's name and the portal's are enough here.
     expect(screen.queryByText("arch-desk", { selector: ".topbar *" })).toBeNull();
     const { user, box } = await openMenu();
-    for (const words of ["Jordan Lee", "Platform admin", "Financial Group"]) {
+    for (const words of ["Jordan Lee", "Application admin", "Financial Group"]) {
       expect(within(box).getByText(words)).toBeVisible();
     }
     expect(box.querySelector("img")).toHaveAttribute("src", "/api/work/workspace/logo?v=1");

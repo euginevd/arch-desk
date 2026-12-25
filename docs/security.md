@@ -17,7 +17,7 @@ What has to be protected, most important first:
 
 ## 2. Access
 
-Who can sign in, how, and what each role can see and do are in [0092](decisions/0092-identity.md). A portal only sets what the menu shows ([Experience 2](experience.md#2-portals-and-menus)).
+Who can sign in, how, and what each role can see and do are in [004](decisions/004-identity.md). A portal only sets what the menu shows ([Experience 2](experience.md#2-portals-and-menus)).
 
 ## 3. Threats
 
@@ -43,7 +43,7 @@ Who can sign in, how, and what each role can see and do are in [0092](decisions/
 All three are built. [Start](start.md) and [Backups](backups.md) say how to look after the keys.
 
 - **Encryption:** designs and records are encrypted when stored and when sent. In Self-hosted, the organisation can use its own key.
-- **Search:** the server opens only the designs a person may see, searches them in memory and keeps nothing. There's no readable search copy ([0087](decisions/0087-stored-designs.md)).
+- **Search:** the server opens only the designs a person may see, searches them in memory and keeps nothing. There's no readable search copy ([012](decisions/012-stored-designs.md)).
 - **Logs:** they hold IDs, never the text of a design.
 - **Messages:** what a reviewer and a team write to each other is encrypted too, comments and the words they quote included, and never goes to a model. The audit log and the evidence pack say that a message was written, not what it said.
 - **Email:** it has the design's name, what happened and a link. The design's words, its findings and what people wrote are never in it ([Email](email.md)).

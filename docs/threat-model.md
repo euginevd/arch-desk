@@ -40,8 +40,8 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### Someone other than the reviewer drives a review or signs it off
 
-- Each route checks the person's role in code, from one table (`apps/api/src/roles.ts`). Sessions last 8 hours, in an http-only, SameSite=Strict cookie. Signing out ends the session on the server, so a copy stops working. Making someone a new sign-in link ends all of theirs (`apps/api/src/session.ts`).
-- People sign in with a passkey (`apps/api/src/passkeys.ts`). Signing off needs a sign-in from the last 10 minutes, or the API answers 403 with `sign-in-again`.
+- Each route checks the person's role in code, from one table (`apps/api/src/roles.ts`). Roles, sign-in and sessions are in [004](decisions/004-identity.md). The session is in an http-only, SameSite=Strict cookie, and a copy stops working once its owner signs out. Making someone a new sign-in link ends all of their sessions (`apps/api/src/session.ts`).
+- Signing off without a fresh sign-in gets a 403 with `sign-in-again` (`apps/api/src/work.ts`).
 - A work login is refused unless its token shows multi-factor authentication. With `SSO_SIGN_CONTEXT` set, signing also needs a phishing-resistant method (`apps/api/src/work-logins.ts`).
 - With single sign-on, only the backup admin's passkey signs anyone in. Anyone else's only starts the move to their work login (`apps/api/src/passkeys.ts`).
 - Nobody can change their own roles, so an admin can't make themselves a reviewer (`apps/api/src/people.ts`).

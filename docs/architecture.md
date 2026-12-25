@@ -126,7 +126,7 @@ All three can also install skills from a plugin. One skills folder in the repo f
 | Exceptions | Database | Each has the reviewer who approved it, someone else who owns the risk, and an end date. Renewing one makes a new record |
 | Audit log | Database | Entries can be added, never changed or deleted. Only resetting a demo clears it |
 
-A design's Markdown is its only source. Its key facts, drawings and downloads are made from it ([0086](decisions/0086-solution-designs.md)). Its words are sealed, so the server searches them in memory and keeps no index ([0087](decisions/0087-stored-designs.md)).
+A design's Markdown is its only source. Its key facts, drawings and downloads are made from it ([005](decisions/005-solution-designs.md)). Its words are sealed, so the server searches them in memory and keeps no index ([012](decisions/012-stored-designs.md)).
 
 The database is PostgreSQL. It, the evidence pack, the lock and the audit log are today's.
 
@@ -195,7 +195,7 @@ How that works:
 
 ### 5.3 Search at a large bank
 
-This isn't built. It's the design to use once there are a few thousand designs, or many people searching at once ([0087](decisions/0087-stored-designs.md)).
+This isn't built. It's the design to use once there are a few thousand designs, or many people searching at once ([012](decisions/012-stored-designs.md)).
 
 1. **Encrypt the whole database** with a key in the bank's own key store. The database can then read the words, and the disks and backups stay unreadable.
 2. **Keep a search copy of the words** in the same PostgreSQL database: full-text search for exact words, and pgvector for meaning. Each section of a design is one row.
@@ -213,7 +213,7 @@ Today every agent uses Claude, set in one place. The engine reaches it through a
 - **Default:** the model named in each agent's file.
 - **An organisation's own choice:** picked from a list, which can include a model in its own cloud.
 - **A new model:** it can join the list, but nobody can switch to it until every agent has an accuracy score on it. A new model is a major change ([3.1](#31-versions)).
-- **Claude on Amazon Bedrock in Australia:** not built. It takes an AWS account, a new connection in the engine beside the Anthropic one, and only model names that start with `au.`, which keep the work in Sydney and Melbourne. The accuracy tests run again before anyone switches ([0089](decisions/0089-ai-models.md)).
+- **Claude on Amazon Bedrock in Australia:** not built. It takes an AWS account, a new connection in the engine beside the Anthropic one, and only model names that start with `au.`, which keep the work in Sydney and Melbourne. The accuracy tests run again before anyone switches ([009](decisions/009-ai-models.md)).
 - **Skills:** the coding agent's own model does the work, so the draft names the model it ran on.
 
 ## 7. Deployment
@@ -223,7 +223,7 @@ The last two options run the same containers. Only the settings change.
 | Option | What runs | Records | Sign-in |
 | --- | --- | --- | --- |
 | Skills | Agents and checks only | Files | None |
-| Container | Three containers on one machine: web, app and db ([0090](decisions/0090-hosting.md)) | Its own database | Passkey, or single sign-on |
+| Container | Three containers on one machine: web, app and db ([013](decisions/013-hosting.md)) | Its own database | Passkey, or single sign-on |
 | Self-hosted | The same, on the organisation's own container service | The cloud's managed database | Single sign-on |
 
 Today Docker starts the whole app with one command.

@@ -1,4 +1,4 @@
-# NNNN. Topic in a word or two
+# NNN. Topic in a word or two
 
 **Status:** Accepted, D Month YYYY
 
@@ -12,7 +12,7 @@ The business risk this deals with, in a line or two.
 
 ## Decision
 
-What we'll do.
+What we want. The build follows it, and if the build has to differ, update this.
 
 ## Rationale
 
@@ -29,4 +29,4 @@ Why this one won.
 
 ## Review
 
-What would make us look at this again.
+What would make us look at this again. Make small edits here. A design change gets a new decision that supersedes this one.
