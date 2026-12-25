@@ -21,7 +21,7 @@ export const MeSchema = z.object({
   logo: z.string().nullable(),
   roles: z.array(z.string()),
   teams: z.array(z.object({ id: z.string(), name: z.string() })),
-  /** The add-on teams that are switched on. */
+  /** Every feature that's on, by the ids in apps/api/src/features.ts. */
   features: z.array(z.string()),
   /** What their roles let them do, by the names in apps/api/src/roles.ts. */
   can: z.array(z.string()),
@@ -29,6 +29,8 @@ export const MeSchema = z.object({
   setUp: z.boolean().optional(),
   /** This install is a demo: anyone can sign in, and everything in it is made up. */
   demo: z.boolean().optional(),
+  /** Features can be switched in the app, and not only in its settings file. */
+  featuresPage: z.boolean().optional(),
   /** This demo can be taken back to its first day. */
   resets: z.boolean().optional(),
   /** They sign in with their work login, and their roles come from it. Else, a passkey. */

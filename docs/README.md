@@ -20,6 +20,7 @@ One page for each part of the finished app. The [README](../README.md#status-and
 | [Roadmap](roadmap.md) | The three stages, and what each team can do in them |
 | [Architecture](architecture.md) | The teams, the parts, the records, the rules, the models and where it runs |
 | [Experience](experience.md) | How people use it, screen by screen, and in a coding agent |
+| [Features](features.md) | Every feature that can be switched on or off, and how |
 | [AI reviewers](ai-reviewers.md) | Architecture Team, which reviews designs |
 | [Analysts](analysts.md) | Assurance Team, which tests AI systems before go-live |
 | [Planners](planners.md) | Portfolio Team, which plans across every system |

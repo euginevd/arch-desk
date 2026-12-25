@@ -95,6 +95,8 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   };
   const desk = useDesk(api.desk, [route.page, ...route.path].join("/"), onChanged);
 
+  const asks = me.features.includes("ask-the-desk");
+
   // A quiet count beside Designs: the ones that need this person, as Home and Designs count them.
   const inbox = !closed && portal === "requester" && me.can.includes("messages.read");
   const { unread, look } = useUnread(api.messages.list, inbox);
@@ -130,8 +132,12 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             <QuickSearch
               pages={searchable}
               designs={me.can.includes("designs.read") ? api.designs.list : undefined}
-              inside={me.can.includes("designs.read") ? api.designs.search : undefined}
-              onAsk={me.can.includes("designs.read") ? desk.onAsk : undefined}
+              inside={
+                me.can.includes("designs.read") && me.features.includes("design-search")
+                  ? api.designs.search
+                  : undefined
+              }
+              onAsk={asks && me.can.includes("designs.read") ? desk.onAsk : undefined}
             />
           )
         }
@@ -165,7 +171,9 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
         }
         // Both of these have the chat on the page, and so does a draft, so a second way in isn't needed.
         assistant={
-          !closed && !["requester", "home"].includes(route.page) && <AskDeskButton desk={desk} />
+          asks &&
+          !closed &&
+          !["requester", "home"].includes(route.page) && <AskDeskButton desk={desk} />
         }
         user={
           <PersonMenu
@@ -192,7 +200,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             path={route.path}
             refresh={refresh}
             unread={unread}
-            onAsk={desk.onAsk}
+            onAsk={asks ? desk.onAsk : undefined}
             onRead={look}
           />
         ) : (
@@ -207,7 +215,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             }
           />
         )}
-        {desk.open && <AskDesk desk={desk} name={me.name} starters={starters(me, route)} />}
+        {asks && desk.open && <AskDesk desk={desk} name={me.name} starters={starters(me, route)} />}
       </AppShell>
     </>
   );

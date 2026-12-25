@@ -1,21 +1,14 @@
-import type { Db } from "./db.ts";
+import type { Feature } from "./features.ts";
 
 // The three teams, what each agent does, and each one's switch. The wording is the
 // mock-up's.
-
-/** What an organisation can switch on. A row in org_features means it's on. */
-export const FEATURES = ["architecture-team", "assurance-team", "portfolio-team"] as const;
-export type Feature = (typeof FEATURES)[number];
-
-export const isFeature = (value: string): value is Feature =>
-  FEATURES.some((each) => each === value);
 
 export interface Team {
   id: string;
   name: string;
   does: string;
   /** Its switch. At least one of the three stays on. */
-  feature: Feature;
+  feature: Extract<Feature, `${string}-team`>;
   /** What to know before switching it on. */
   note: string | null;
   /** `planned`: it has a place in the team, and no code yet. */
@@ -72,36 +65,3 @@ export const TEAMS: readonly Team[] = [
     ],
   },
 ];
-
-export async function hasFeature(db: Db, orgId: string, feature: Feature): Promise<boolean> {
-  const { rows } = await db.query("SELECT 1 FROM org_features WHERE org_id = $1 AND feature = $2", [
-    orgId,
-    feature,
-  ]);
-  return rows.length > 0;
-}
-
-/** Switches a team on or off, and logs it. Nothing happens when it's already that way. */
-export async function setFeature(
-  db: Db,
-  change: { orgId: string; feature: Feature; on: boolean; byId: string },
-): Promise<void> {
-  await db.transaction(async (tx) => {
-    const { rows } = change.on
-      ? await tx.query(
-          `INSERT INTO org_features (org_id, feature) VALUES ($1, $2)
-           ON CONFLICT DO NOTHING RETURNING feature`,
-          [change.orgId, change.feature],
-        )
-      : await tx.query(
-          "DELETE FROM org_features WHERE org_id = $1 AND feature = $2 RETURNING feature",
-          [change.orgId, change.feature],
-        );
-    if (rows.length === 0) return;
-    await tx.query(
-      `INSERT INTO audit_log (actor_id, org_id, action, detail)
-       VALUES ($1, $2, 'module.switch', $3::jsonb)`,
-      [change.byId, change.orgId, JSON.stringify({ feature: change.feature, on: change.on })],
-    );
-  });
-}

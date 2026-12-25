@@ -10,7 +10,7 @@ interface ResolveListProps {
   drafts: DraftsApi;
   busy: boolean;
   run: (work: () => Promise<Draft>) => Promise<boolean>;
-  onAsk: (question: string) => void;
+  onAsk: ((question: string) => void) | undefined;
 }
 
 const says = (item: ToResolve): ReactNode => {
@@ -129,15 +129,17 @@ function Item({ item, draft, drafts, busy, run, onAsk }: ResolveListProps & { it
       >
         Not known yet
       </LinkButton>
-      <LinkButton
-        onClick={() => {
-          onAsk(
-            `Explain finding ${item.id} on ${draft.name} (${draft.design?.id ?? ""}) in plain words, and what I'd need to find out.`,
-          );
-        }}
-      >
-        Explain it
-      </LinkButton>
+      {onAsk && (
+        <LinkButton
+          onClick={() => {
+            onAsk(
+              `Explain finding ${item.id} on ${draft.name} (${draft.design?.id ?? ""}) in plain words, and what I'd need to find out.`,
+            );
+          }}
+        >
+          Explain it
+        </LinkButton>
+      )}
       {item.is !== "todo" && (
         <LinkButton
           disabled={busy}

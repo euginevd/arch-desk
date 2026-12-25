@@ -51,7 +51,7 @@ export function HomePage({ api, me, onAsk }: PageProps) {
     <div className="desk-home">
       <div className="desk-top">
         <PageHeader {...greeting(me.name)} line={work && architecture && lineFor(work, signs)} />
-        <AskBox prompt="Ask about any design or past decision" onAsk={onAsk} />
+        {onAsk && <AskBox prompt="Ask about any design or past decision" onAsk={onAsk} />}
       </div>
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>

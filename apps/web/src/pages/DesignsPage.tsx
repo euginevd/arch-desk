@@ -114,7 +114,8 @@ function AllDesigns({ api, me }: PageProps) {
         title="Reviews"
         line="What you're assessing and deciding, the most urgent first."
         actions={
-          me.can.includes("reviews.load") && (
+          me.can.includes("reviews.load") &&
+          me.features.includes("saved-reviews") && (
             <Button
               variant="secondary"
               title="Bring in a review that a coding agent finished outside arch-desk"

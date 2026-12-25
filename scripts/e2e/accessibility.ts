@@ -41,7 +41,7 @@ const FIRST: Partial<Record<string, string>> = {
   home: "/reviewer",
   overview: "/admin",
 };
-const SETTINGS = ["workspace", "teams", "people", "model"];
+const SETTINGS = ["workspace", "features", "people", "model"];
 
 interface Person {
   /** For the lines this prints. */

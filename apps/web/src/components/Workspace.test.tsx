@@ -103,7 +103,7 @@ describe("who sees what", () => {
   it("lists every page of the Admin portal's sections, and marks the one that's open", () => {
     at("overview");
     openApp(holding("administrator", "chief_architect", "operator"), {
-      settings: { teams: loading, copyPrompt: loading },
+      settings: { features: loading },
     });
     const pages = (section: string) => {
       const main = screen.getByRole("navigation", { name: "Main" });
@@ -115,7 +115,7 @@ describe("who sees what", () => {
       return links.map((link) => link.textContent);
     };
     expect(pages("Platform")).toEqual([
-      ...["Products", "People and roles", "Connections", "Workspace"],
+      ...["Features", "People and roles", "Connections", "Workspace"],
     ]);
     expect(pages("AI operations")).toEqual([
       ...["Agents", "AI model", "Evaluations", "Model choice", "Security", "Cost"],
@@ -280,7 +280,6 @@ describe("each page", () => {
     openApp(me, {
       decisions: fakeDecisions(),
       templates: { list: loading },
-      settings: { copyPrompt: loading },
     });
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(document.title).toBe(`${label} · ${SEES[role].portal}`);

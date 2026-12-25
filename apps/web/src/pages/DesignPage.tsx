@@ -14,7 +14,7 @@ import {
   Toast,
 } from "@arch-desk/ui";
 import { ArrowLeft, ArrowRight, MessageSquare, Undo2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Api, DesignFinding, DraftsApi, Me, ReviewApi, ReviewedDesign } from "../api";
 import { Stages } from "../components/Stages";
 import { badgeOf, stagesOf } from "../design-words";
@@ -57,6 +57,13 @@ function firstTab({ review }: ReviewedDesign, architect: boolean): Tab {
 /** The agents haven't all finished, so there's nothing to decide yet. */
 const unfinished = ({ review }: ReviewedDesign) =>
   ["queued", "running", "stopped"].includes(review?.status ?? "");
+
+/** The design without what belongs to a feature that's off. It's still saved. */
+const onlyOn = (page: ReviewedDesign, features: readonly string[]): ReviewedDesign => ({
+  ...page,
+  ...(!features.includes("threat-models") && { threatModel: null }),
+  ...(!features.includes("comments") && { comments: 0 }),
+});
 
 /** How many messages there are: written, asked, answered, marked fixed and decided. */
 const saidOn = ({ review, decision, messages, comments }: ReviewedDesign) =>
@@ -132,7 +139,8 @@ function OneVersion(props: OneVersionProps) {
     onAsk,
     onRead,
   } = props;
-  const { page, error, reload } = useDesign(api, id, version);
+  const { page: found, error, reload } = useDesign(api, id, version);
+  const page = useMemo(() => found && onlyOn(found, me.features), [found, me.features]);
   const [picked, setPicked] = useState<Tab | null>(
     linked === "messages" ? "messages" : linked === "comments" ? "design" : null,
   );
@@ -232,14 +240,14 @@ function OneVersion(props: OneVersionProps) {
     may.mark &&
     !page.textDeleted &&
     ["drafted", "sent-back", "signed", "rejected"].includes(review?.status ?? "");
-  const found = review?.findings.length ?? 0;
+  const findings = review?.findings.length ?? 0;
   const messages = saidOn(page);
   const threats = hasThreats(page);
   const modelled = page.threatModel?.kept?.threats.length ?? 0;
   const tabs: { id: Tab; label: string; count?: number }[] = [
     architect
       ? { id: "brief", label: "Brief" }
-      : { id: "findings", label: "Findings", count: found },
+      : { id: "findings", label: "Findings", count: findings },
     ...(threats ? [{ id: "threats" as const, label: "Threats", count: modelled }] : []),
     { id: "design", label: architect ? "Full design" : "Design" },
     // An architect sees the agents at work in the brief, and what each one did in the history.
@@ -391,7 +399,7 @@ function OneVersion(props: OneVersionProps) {
           : undefined
       }
       onAsk={
-        me.can.includes("desk.ask")
+        onAsk && me.can.includes("desk.ask")
           ? () => {
               onAsk(`Why does ${page.name} (${page.id}) stand where it does?`);
             }

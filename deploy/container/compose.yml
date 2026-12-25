@@ -126,6 +126,10 @@ services:
       PRACTICE_ANSWERS: ${PRACTICE_ANSWERS:-false}
       # With that on, a model still writes for the people who submit designs. It needs the key.
       WRITING_HELP: ${WRITING_HELP:-false}
+      # Features fixed on or off, and whether admins have the page for the rest.
+      FEATURES_ON: ${FEATURES_ON:-}
+      FEATURES_OFF: ${FEATURES_OFF:-}
+      FEATURES_PAGE: ${FEATURES_PAGE:-true}
       # Whether there's a token for the owner's Claude plan. The token itself only goes to app.
       PLAN_READY: ${CLAUDE_CODE_OAUTH_TOKEN:+true}
       LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
@@ -210,7 +214,7 @@ services:
       WRITING_HELP: ${WRITING_HELP:-false}
       # Without a key, reviews can't start and the web app says why.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      # Only a demo's test runs use this, once it's turned on in Platform, Demo.
+      # Only a demo's test runs use this, once it's turned on in Platform, Features.
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
       ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-10}

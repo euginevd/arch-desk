@@ -37,7 +37,7 @@ To change to someone else, open the menu under your name at the top right, choos
 
 Everything after that comes from people using it. Sam uploads a design, the reviewers read it, Alex decides, and Grace sees the record.
 
-**Start again** when you want a clean slate: as Jordan, open Platform, Demo, and choose **Reset the demo**. Everything in it goes, the audit log and the rules connection included, and setup starts again. Only your GitHub app stays, so you connect the repo again without setting it up. Only a demo has this page.
+**Start again** when you want a clean slate: as Jordan, open Platform, Features, and choose **Reset the demo**. Everything in it goes, the audit log and the rules connection included, and setup starts again. Only your GitHub app stays, so you connect the repo again without setting it up. Only a demo has this button.
 
 There's nothing else to fill in. The keys are made on your computer the first time, and kept in a Docker volume that only these containers read.
 

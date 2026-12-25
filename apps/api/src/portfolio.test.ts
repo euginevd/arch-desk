@@ -14,7 +14,7 @@ import { type Answers, standInPlanners } from "@arch-desk/portfolio/testing";
 import type { System } from "@arch-desk/schemas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { recordsBy } from "./agent-records.ts";
-import { setFeature } from "./catalogue.ts";
+import { setFeature } from "./features.ts";
 import type { Db } from "./db.ts";
 import { DEMO_RULES } from "./demo-data.ts";
 import { loadDemoWork } from "./demo.ts";

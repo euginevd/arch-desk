@@ -562,7 +562,7 @@ describe("a page that asks", () => {
         <button
           type="button"
           onClick={() => {
-            onAsk("What is stuck?");
+            onAsk?.("What is stuck?");
           }}
         >
           Ask it, {n}

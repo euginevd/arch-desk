@@ -681,9 +681,7 @@ describe("the templates", () => {
     expect((await app.call(SAM, "GET", `${at}/markdown`)).text).toContain("## Summary");
     expect((await app.call(SAM, "GET", `${at}/word`)).text.startsWith("PK")).toBe(true);
     expect((await app.call(SAM, "GET", "/templates/nope/word")).status).toBe(404);
-    const off = await app.call("p-jordan", "PUT", "/settings/templates", { copyPrompt: false });
-    expect(off.body).toEqual({ copyPrompt: false });
-    expect((await app.call("p-jordan", "GET", "/settings/templates")).body).toEqual(off.body);
+    await app.call("p-jordan", "PUT", "/settings/features/copy-prompt", { on: false });
     expect((await list()).every((each) => each.prompt === null)).toBe(true);
   });
 });

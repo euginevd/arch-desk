@@ -1,0 +1,101 @@
+/* Platform, Features: every switch, in three columns. */
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 24px;
+  padding: 14px var(--card-inset, 6px) 6px;
+}
+
+.features > div {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+}
+
+.feature-switch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.feature {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line-2);
+}
+
+.feature > span:first-child {
+  min-width: 0;
+}
+
+.feature b {
+  display: block;
+  font-size: var(--text-control);
+  font-weight: 600;
+}
+
+.feature small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.feature small.feature-cant {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.feature > .button {
+  flex: none;
+}
+
+.feature-list > :last-child {
+  padding-bottom: 0;
+}
+
+.panel-head + .feature-list > :first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.feature-team + .feature-list {
+  margin-top: 14px;
+}
+
+.feature-team > p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 8px;
+}
+
+.feature-team summary {
+  width: fit-content;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.feature-team details p {
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.feature-team li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: var(--text-control);
+}
+
+.feature-team small {
+  display: block;
+  color: var(--ink-2);
+}

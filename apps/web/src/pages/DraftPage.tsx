@@ -94,6 +94,7 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
   if (!draft) return <Loading>Opening your draft…</Loading>;
   const { sections } = draft;
   const { mine } = draft.sharing;
+  const checks = me.features.includes("private-check");
   /** Marked "not known yet" or never answered: a high one holds up the signature, not the sending. */
   const holds = draft.resolve.filter((each) => each.level === "high" && each.is !== "done").length;
   const gaps = gapsOf(draft);
@@ -211,25 +212,27 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
           <More>
             {mine && (
               <>
-                <li>
-                  <button
-                    type="button"
-                    disabled={
-                      !draft.asking.open ||
-                      !started ||
-                      draft.found.length > 0 ||
-                      change.busy ||
-                      writing
-                    }
-                    onClick={() => void run(() => drafts.check(id))}
-                  >
-                    <Eye {...ICON} />
-                    <span>
-                      {checking ? "Checking…" : "Private check"}
-                      <small>What the reviewers may raise. Only you see it.</small>
-                    </span>
-                  </button>
-                </li>
+                {checks && (
+                  <li>
+                    <button
+                      type="button"
+                      disabled={
+                        !draft.asking.open ||
+                        !started ||
+                        draft.found.length > 0 ||
+                        change.busy ||
+                        writing
+                      }
+                      onClick={() => void run(() => drafts.check(id))}
+                    >
+                      <Eye {...ICON} />
+                      <span>
+                        {checking ? "Checking…" : "Private check"}
+                        <small>What the reviewers may raise. Only you see it.</small>
+                      </span>
+                    </button>
+                  </li>
+                )}
                 <li>
                   <button
                     type="button"
@@ -374,7 +377,7 @@ function Open({ api, me, id, onAsk }: PageProps & { id: string }) {
                   onPick={(heading, use) => void run(() => drafts.choose(id, heading, use))}
                 />
               )}
-              {draft.check && draft.found.length === 0 && (
+              {checks && draft.check && draft.found.length === 0 && (
                 <PrivateCheck
                   check={draft.check}
                   busy={change.busy || writing}

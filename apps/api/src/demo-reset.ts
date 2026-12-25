@@ -12,6 +12,7 @@ import { DEMO_ORG, startEmpty } from "./seed.ts";
 const KEPT = [
   "schema_migrations",
   "data_keys",
+  "feature_locks",
   "engine_status",
   "heartbeats",
   "daily_jobs",

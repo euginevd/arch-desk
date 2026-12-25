@@ -1,5 +1,6 @@
 import type { JobHandler } from "@arch-desk/api/loop";
-import { modelTests, testsOnPlan } from "@arch-desk/api/model-tests";
+import { hasFeature } from "@arch-desk/api/features";
+import { modelTests } from "@arch-desk/api/model-tests";
 import type { Json, LanguageModel } from "@arch-desk/engine";
 import {
   FINAL_RUNS,
@@ -42,7 +43,7 @@ export function modelTest(opts: ModelTestOptions): JobHandler {
       // What was answered before a stop or a crash, by review and step. An answer from another
       // version of an agent, a rule or a design has another key, so it's never used again.
       const saved = await context.store.load();
-      const onPlan = await testsOnPlan(context.db, job.orgId);
+      const onPlan = await hasFeature(context.db, job.orgId, "tests-on-plan");
       // Once the plan can't take any more, no other review starts.
       const over = new AbortController();
       try {

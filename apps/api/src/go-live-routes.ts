@@ -34,7 +34,6 @@ import { type Method, type On, param, type WorkContext } from "./work.ts";
 
 const StartReviewSchema = z.object({ system: z.string().min(1).max(100) });
 const DesignSchema = z.object({ design: z.string().min(1).max(100) });
-const TEAM_OFF = "Assurance Team is switched off.";
 
 export interface GoLiveDeps {
   db: Db;
@@ -81,11 +80,7 @@ export function goLiveRoutes(on: On, deps: GoLiveDeps) {
     action: Action,
     work: (c: WorkContext) => Promise<Response>,
   ) => {
-    on(method, `/testing${path}`, action, async (c) =>
-      c.get("worker").features.includes("assurance-team")
-        ? work(c)
-        : c.json({ error: TEAM_OFF, reason: "team-off" }, 409),
-    );
+    on(method, `/testing${path}`, action, work);
   };
 
   const pages = goLivePages(deps.db);

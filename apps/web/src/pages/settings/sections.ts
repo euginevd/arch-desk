@@ -1,10 +1,9 @@
 import type { ComponentType } from "react";
 import type { Me } from "../../api";
 import type { PageProps } from "../../menu";
-import { DemoSection } from "./DemoSection";
+import { FeaturesSection } from "./FeaturesSection";
 import { ModelSection } from "./ModelSection";
 import { PeopleSection } from "./PeopleSection";
-import { TeamsSection } from "./TeamsSection";
 import { WorkspaceSection } from "./WorkspaceSection";
 
 export interface Section {
@@ -16,17 +15,18 @@ export interface Section {
   /** The action that shows it.  */
   needs: string;
   Section: ComponentType<PageProps>;
-  /** Only in a demo that can be reset. */
-  demo?: true;
+  /** Only where features can be switched in the app. */
+  switches?: true;
 }
 
 const SECTIONS: readonly Section[] = [
   {
-    id: "teams",
-    label: "Products",
-    line: "What's switched on, and how ready each one is.",
+    id: "features",
+    label: "Features",
+    line: "What's on for everyone here. Turn one off and nobody can see or use it. What it saved is kept.",
     needs: "teams.manage",
-    Section: TeamsSection,
+    Section: FeaturesSection,
+    switches: true,
   },
   {
     id: "people",
@@ -43,14 +43,6 @@ const SECTIONS: readonly Section[] = [
     Section: WorkspaceSection,
   },
   {
-    id: "demo",
-    label: "Demo",
-    line: "Tools for testing and demos. Only a demo has this page.",
-    needs: "workspace.manage",
-    Section: DemoSection,
-    demo: true,
-  },
-  {
     id: "model",
     label: "AI model",
     line: "The AI model the agents are set to use. Each review records what answered it.",
@@ -61,4 +53,6 @@ const SECTIONS: readonly Section[] = [
 
 /** The sections this person can open. */
 export const sectionsFor = (me: Me): Section[] =>
-  SECTIONS.filter((section) => me.can.includes(section.needs) && (!section.demo || me.resets));
+  SECTIONS.filter(
+    (section) => me.can.includes(section.needs) && (!section.switches || me.featuresPage),
+  );

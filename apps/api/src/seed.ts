@@ -81,7 +81,7 @@ export async function startEmpty(db: Db, company: string = DEMO_ORG.name): Promi
       [DEMO_ORG.id, company],
     );
     if (!rows.length) return false;
-    // The other two products are switched on in Admin.
+    // The other two teams are switched on in Platform, Features.
     await tx.query(
       "INSERT INTO org_features (org_id, feature) VALUES ($1, 'architecture-team') ON CONFLICT DO NOTHING",
       [DEMO_ORG.id],

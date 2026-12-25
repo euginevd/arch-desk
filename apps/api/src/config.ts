@@ -2,6 +2,7 @@ import { DEFAULT_MODEL, HOSTS_ENV } from "@arch-desk/engine";
 import { z } from "zod";
 import { DATA_KEY_ENV, dataKeyProblem } from "./data-key-env.ts";
 import { TLS_ENV, tlsProblem } from "./db-tls.ts";
+import { type Feature, FEATURES, isFeature } from "./features.ts";
 
 // Everything the API reads from its environment, checked once at start. A bad value stops the
 // API before it serves anything, rather than failing on the first request.
@@ -9,6 +10,21 @@ const flag = z
   .enum(["true", "false", ""])
   .default("false")
   .transform((value) => value === "true");
+
+const featureIds = z
+  .string()
+  .default("")
+  .transform((value, ctx): Feature[] =>
+    value
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean)
+      .flatMap((id) => {
+        if (isFeature(id)) return [id];
+        ctx.addIssue(`${id} isn't a feature. They are: ${FEATURES.join(", ")}.`);
+        return [];
+      }),
+  );
 
 // An empty value (as docker compose passes an unset variable) counts as not set.
 const optional = z
@@ -42,6 +58,15 @@ const EnvSchema = z
     // The engine has a token for someone's own Claude plan, for test runs in a demo. The token itself
     // never comes here.
     PLAN_READY: flag,
+    // Features fixed on or off for the whole install, by id and split by commas (features.ts). Nobody
+    // can change those in the app.
+    FEATURES_ON: featureIds,
+    FEATURES_OFF: featureIds,
+    // Platform, Features, where an admin switches the rest. "false" takes the page and its routes away.
+    FEATURES_PAGE: z
+      .enum(["true", "false", ""])
+      .default("true")
+      .transform((value) => value !== "false"),
     // For the automated checks only: adds made-up designs at every stage. Never on a database people use.
     SEED_DEMO: flag,
     // The company the demo is for: the name beside each person's.
@@ -122,6 +147,14 @@ const EnvSchema = z
   .refine((env) => !env.SEED_DEMO || (!env.DEMO && env.ENVIRONMENT === "local"), {
     message: "SEED_DEMO=true is only for automated checks: ENVIRONMENT=local, with DEMO off",
     path: ["SEED_DEMO"],
+  })
+  .refine((env) => !env.FEATURES_ON.some((each) => env.FEATURES_OFF.includes(each)), {
+    message: "A feature can't be in both FEATURES_ON and FEATURES_OFF",
+    path: ["FEATURES_OFF"],
+  })
+  .refine((env) => !env.FEATURES_ON.includes("tests-on-plan") || (env.DEMO && env.PLAN_READY), {
+    message: "tests-on-plan is only for a demo, with CLAUDE_CODE_OAUTH_TOKEN set",
+    path: ["FEATURES_ON"],
   })
   .superRefine((env, wrong) => {
     const problem = singleSignOnProblem(env);

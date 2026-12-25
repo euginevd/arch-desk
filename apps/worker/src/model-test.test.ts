@@ -150,10 +150,13 @@ describe("a test on the owner's Claude plan", () => {
     const { call } = workApp(db, null, "", DEMO);
     const ask = () => call(ADMIN, "POST", `/models/${SONNET}/test`, { confirm: true });
     expect(await ask()).toMatchObject({ status: 409, body: { reason: "practice" } });
-    expect((await call(ADMIN, "PUT", "/settings/demo/tests", { onPlan: true })).status).toBe(403);
-    expect(await call("p-jordan", "PUT", "/settings/demo/tests", { onPlan: true })).toMatchObject({
+    expect(
+      (await call(ADMIN, "PUT", "/settings/features/tests-on-plan", { on: true })).status,
+    ).toBe(403);
+    expect(
+      await call("p-jordan", "PUT", "/settings/features/tests-on-plan", { on: true }),
+    ).toMatchObject({
       status: 200,
-      body: { onPlan: true, ready: true },
     });
     const { body } = await ask();
     const { loop, reach } = both((id) => answering(quiet, id));
@@ -168,7 +171,7 @@ describe("a test on the owner's Claude plan", () => {
 
   it("stops at the plan's limit, says why, and never turns to the API key", async () => {
     const { call } = workApp(db, null, "", DEMO);
-    await call("p-jordan", "PUT", "/settings/demo/tests", { onPlan: true });
+    await call("p-jordan", "PUT", "/settings/features/tests-on-plan", { on: true });
     const { body } = await call(ADMIN, "POST", `/models/${SONNET}/test`, { confirm: true });
     const { loop, reach } = both((id, onStopped) =>
       answering(() => {
@@ -186,7 +189,8 @@ describe("a test on the owner's Claude plan", () => {
   });
 
   it("isn't there in a real install", async () => {
-    expect((await call("p-jordan", "GET", "/settings/demo/tests")).status).toBe(404);
+    const flip = call("p-jordan", "PUT", "/settings/features/tests-on-plan", { on: true });
+    expect((await flip).status).toBe(404);
   });
 });
 

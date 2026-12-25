@@ -2,7 +2,7 @@ import type { Tone } from "@arch-desk/ui";
 import type { Team } from "../../api";
 
 /**
- * How ready a product is, from what's built and what was evaluated. Being switched on isn't part
+ * How ready a team is, from what's built and what was evaluated. Being switched on isn't part
  * of it, and nothing here says "ready": that's for a person to decide.
  */
 export function readinessOf({ built, evaluated }: Team): {

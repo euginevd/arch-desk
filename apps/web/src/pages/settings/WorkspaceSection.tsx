@@ -3,7 +3,6 @@ import { useState } from "react";
 import { LogoPicker } from "../../components/LogoPicker";
 import type { PageProps } from "../../menu";
 import { useChange } from "../../use-loaded";
-import { CopyPrompt } from "./CopyPrompt";
 import { KeepDesigns } from "./KeepDesigns";
 import { ThisInstall } from "./ThisInstall";
 
@@ -57,7 +56,6 @@ export function WorkspaceSection({ api, me, refresh }: PageProps) {
       </Panel>
       {me.can.includes("overview.read") && <ThisInstall api={api.home} me={me} />}
       <KeepDesigns api={api.settings} />
-      <CopyPrompt api={api.settings} />
     </>
   );
 }

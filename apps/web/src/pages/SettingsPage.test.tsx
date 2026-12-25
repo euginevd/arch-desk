@@ -2,7 +2,7 @@ import { SIGN_IN } from "../local";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, type People, type SettingsApi, type Team } from "../api";
+import { ApiError, type People, type SettingsApi } from "../api";
 import { at, openApp, someone } from "../test-utils/open";
 import { tidyLogo } from "../tidy-logo";
 
@@ -12,12 +12,10 @@ vi.mock("../tidy-logo", () => ({ tidyLogo: vi.fn() }));
 const JORDAN = someone("administrator");
 const LINK = { token: "t".repeat(43), expiresAt: "2026-12-24T01:00:00.000Z" };
 let people: People;
-let teams: Team[];
 
-const copyPrompt = () => Promise.resolve({ copyPrompt: true });
 const open = (path: string, settings: Partial<SettingsApi>, me = JORDAN) => {
   at(`settings/${path}`);
-  return { user: userEvent.setup(), ...openApp(me, { settings: { copyPrompt, ...settings } }) };
+  return { user: userEvent.setup(), ...openApp(me, { settings }) };
 };
 
 beforeEach(() => {
@@ -52,33 +50,6 @@ beforeEach(() => {
       { id: "operator", name: "Operator", does: "Runs the AI" },
     ],
   };
-  teams = [
-    {
-      id: "architecture-team",
-      name: "Architecture Team",
-      does: "Reviews every design.",
-      note: null,
-      agents: [{ name: "Chief reviewer", does: "Joins the answers.", planned: false }],
-      on: true,
-      built: { got: 1, of: 1 },
-      evaluated: { got: 1, of: 1 },
-      active: 0,
-    },
-    {
-      id: "assurance-team",
-      name: "Assurance Team",
-      does: "Tests what was built.",
-      note: "Built later.",
-      agents: [
-        { name: "Test analyst", does: "Runs the tests.", planned: false },
-        { name: "Risk analyst", does: "Checks suppliers.", planned: true },
-      ],
-      on: true,
-      built: { got: 1, of: 2 },
-      evaluated: { got: 0, of: 1 },
-      active: 0,
-    },
-  ];
 });
 
 describe("Workspace", () => {
@@ -116,65 +87,6 @@ describe("Workspace", () => {
     const { user } = open("workspace", { removeLogo }, { ...JORDAN, logo: "/logo" });
     await user.click(screen.getByRole("button", { name: "Remove" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("It didn't work.");
-  });
-
-  it("has the switch for copying the prompt", async () => {
-    const letCopyPrompt = vi.fn((on: boolean) => Promise.resolve({ copyPrompt: on }));
-    const { user } = open("workspace", { letCopyPrompt });
-    const flip = await screen.findByRole("switch", { name: /copy the solution design prompt/ });
-    expect(flip).toBeChecked();
-    await user.click(flip);
-    expect(letCopyPrompt).toHaveBeenCalledWith(false);
-    await waitFor(() => {
-      expect(flip).not.toBeChecked();
-    });
-  });
-});
-
-describe("Teams and agents", () => {
-  it("shows each team's agents, and a switch for each", async () => {
-    const switchTeam = vi.fn((id: string, on: boolean) =>
-      Promise.resolve(teams.map((team) => (team.id === id ? { ...team, on } : team))),
-    );
-    const { user, onMe } = open("teams", { teams: () => Promise.resolve(teams), switchTeam });
-    const core = await screen.findByRole("region", { name: "Architecture Team" });
-    expect(within(core).getByText("Joins the answers.")).toBeVisible();
-    expect(within(core).getByRole("switch")).toBeChecked();
-    const flip = screen.getByRole("switch", { name: "Assurance Team" });
-    expect(flip).toBeChecked();
-    await user.click(flip);
-    // Nothing changes until it's confirmed.
-    expect(switchTeam).not.toHaveBeenCalled();
-    const dialog = within(screen.getByRole("dialog", { name: "Disable Assurance Team?" }));
-    expect(dialog.getByText(/The server refuses it/)).toBeVisible();
-    expect(dialog.getByText(/audit log with your name/)).toBeVisible();
-    await user.click(dialog.getByRole("button", { name: "Disable it" }));
-    expect(switchTeam).toHaveBeenCalledWith("assurance-team", false);
-    await waitFor(() => {
-      expect(flip).not.toBeChecked();
-    });
-    expect(onMe).toHaveBeenCalled();
-  });
-
-  it("keeps being switched on apart from being ready", async () => {
-    open("teams", { teams: () => Promise.resolve(teams) });
-    const assurance = await screen.findByRole("region", { name: "Assurance Team" });
-    expect(within(assurance).getByText("Enabled")).toBeVisible();
-    const ready = within(assurance).getByRole("region", { name: /How ready/ });
-    expect(ready).toHaveTextContent("Partially implementedNot evaluated");
-    expect(ready).toHaveTextContent("1 of 2 agents are built, and none has been evaluated.");
-    expect(within(assurance).getByText("Planned")).toBeVisible();
-  });
-
-  it("says why a team can't be switched off", async () => {
-    const { user } = open("teams", {
-      teams: () => Promise.resolve(teams),
-      switchTeam: () => Promise.reject(new ApiError(409, "A go-live review is running.")),
-    });
-    await user.click(await screen.findByRole("switch", { name: "Assurance Team" }));
-    await user.click(screen.getByRole("button", { name: "Disable it" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("A go-live review is running.");
-    expect(screen.getByRole("switch", { name: "Assurance Team" })).toBeChecked();
   });
 });
 
