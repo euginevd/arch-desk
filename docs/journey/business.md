@@ -10,7 +10,7 @@
 
 *Made up: Reef, its people, the dates and the approvals are all part of a worked example.*
 
-*A worked example for Reef Financial Group, which is made up. It uses the headings in Reef's [template](https://github.com/euginevd/reef-architecture/blob/main/templates/requirements.md). It's for the Need step of the [journey](README.md#need).*
+*A worked example for Reef Financial Group, which is made up. It uses the headings in Reef's [template](https://github.com/euginevd/reef-architecture/blob/main/templates/requirements.md). It's for the Business case phase of the [journey](README.md#2-business-case).*
 
 ## Part 1. What's needed
 
@@ -105,4 +105,4 @@ Two others came up, and weren't compared in full:
 
 ## Part 2. Scoring the answers
 
-Skipped. No product is being bought, so there were no answers to score. The [contractors](README.md#buying) go through their own small tender.
+Skipped. No product is being bought, so there were no answers to score. The [contractors](README.md#3-mobilise) go through their own small tender.

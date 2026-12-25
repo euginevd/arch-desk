@@ -10,7 +10,7 @@
 
 *Made up: Reef, its people, the dates and the approvals are all part of a worked example.*
 
-*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/solution-design.md). It's for the Design step of the [journey](README.md#design), and describes the finished design.*
+*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/solution-design.md). It's for the Design phase of the [journey](README.md#4-design), and describes the finished design.*
 
 ## Summary
 
@@ -22,12 +22,14 @@ Reviewing designs by hand is slow and uneven ([the need](business.md#need)). arc
 flowchart LR
   people["Reef staff"] -->|"designs, decisions"| web
   entra["Microsoft Entra ID"] -->|"who they are, their role"| web
-  subgraph desk["arch-desk, in Reef's cloud"]
+  subgraph desk["arch-desk's own accounts, on Reef's landing zone"]
     web["web: portals and server"] <--> db[("Database and files")]
     app["app: AI review engine"] <--> db
   end
   rules["reef-architecture on GitHub"] -->|"rules, read only"| web
-  app <-->|"design text, findings"| claude["Claude on Amazon Bedrock, Sydney and Melbourne"]
+  desk -->|"logs, alerts"| logs["Reef's log archive and security team"]
+  db -->|"locked copy"| backup["Backup account"]
+  app <-->|"private path: design text, findings"| claude["Claude on Amazon Bedrock, Sydney and Melbourne"]
 ```
 
 ## Data
@@ -36,7 +38,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | Designs, messages and comments | Confidential | The team that sent it | After the time Reef sets, from 30 days to 10 years |
 | Signed decisions and the audit log | Confidential | Enterprise architect | Never by the app |
-| Staff names, emails and roles | Confidential | Enterprise architect | Not known yet ([privacy](privacy.md#keeping-and-deleting)) |
+| Staff names, emails and roles | Confidential | Enterprise architect | 7 years after someone is removed ([privacy](privacy.md#keeping-and-deleting)) |
 
 All of it stays in Australia: in the database, its files and its backups.
 
@@ -44,18 +46,27 @@ All of it stays in Australia: in the database, its files and its backups.
 
 - **Microsoft Entra ID:** staff sign-in and roles.
 - **GitHub:** read-only access to reef-architecture, for the rules and the list of systems.
-- **Amazon Bedrock:** Claude Sonnet, for every agent ([009](../decisions/009-ai-models.md)). The supplier check is [here](supplier.md).
+- **Amazon Bedrock:** Claude Sonnet, for every agent ([009](../decisions/009-ai-models.md)). It starts on Sonnet 5.5, the newest one Amazon can keep in Australia. The supplier check is [here](supplier.md).
 
 ## Hosting
 
-Two containers in Reef's cloud, web and app, with a managed database ([013](../decisions/013-hosting.md)). Which cloud account, and how test is kept apart from live, are not known yet. A bad release goes back to the version before ([Releases](../releases.md#2-go-back)).
+On Reef's landing zone, in Amazon Web Services, on its [web app blueprint](https://github.com/euginevd/reef-architecture/blob/main/blueprints/web-app.md) with the AI part switched on.
+
+- **Accounts:** `arch-dev`, `arch-test` and `arch-prod`, owned by the group and kept apart from each other.
+- **What runs:** two containers, web and app, with a managed PostgreSQL database ([013](../decisions/013-hosting.md)).
+- **Way in:** private. Staff reach it through Reef's central edge, and it has no public address of its own ([STD-019](https://github.com/euginevd/reef-architecture/blob/main/standards/std-019-private.md)).
+- **Logs:** security logs go to Reef's log archive, locked for seven years, and alerts go to Microsoft Sentinel, where the security team works ([STD-038](https://github.com/euginevd/reef-architecture/blob/main/standards/std-038-immutable-logging.md)).
+- **Backups:** daily, with a locked copy in a separate account that nobody can delete early, admins included ([STD-041](https://github.com/euginevd/reef-architecture/blob/main/standards/std-041-immutable-backups.md)).
+- **Changes:** only through the pipeline. A bad release goes back to the version before ([Releases](../releases.md#2-go-back)).
+
+This is the finished design. Today arch-desk runs in its own containers, off the landing zone ([Exceptions](#exceptions)).
 
 ## Security
 
 - **Who gets in:** staff only, by single sign-on with multi-factor, in one of four roles ([004](../decisions/004-identity.md)).
 - **Protection:** designs are encrypted before they reach the database ([012](../decisions/012-stored-designs.md)), and checked before the AI reads them ([011](../decisions/011-input-checks.md)).
 - **Logged:** each sign-in, change and signature.
-- **What could go wrong:** the [threat model](../threat-model.md).
+- **What could go wrong:** the [threat model](../threat-model.md). Hugo Lindqvist, the cloud security architect, signed it on 25 March 2027, before the build. The chief information security officer named Hugo to do it.
 
 ## Availability
 
@@ -69,13 +80,22 @@ About A$380,000 to build and A$60,000 a year to run, so about A$560,000 over thr
 
 ## Rules it meets
 
-- **Blueprint and patterns:** not known yet.
+- **Blueprint and patterns:** [Web app](https://github.com/euginevd/reef-architecture/blob/main/blueprints/web-app.md) with its AI part, and [PAT-004](https://github.com/euginevd/reef-architecture/blob/main/patterns/pat-004-zero-trust.md) for staff sign-in.
 - **[STD-001](https://github.com/euginevd/reef-architecture/blob/main/standards/std-001-residency.md), data in Australia:** the database, backups and AI model all stay there.
 - **[STD-031](https://github.com/euginevd/reef-architecture/blob/main/standards/std-031-agent-evaluation.md), agents tested first:** scores and attack tests, in the [AI impact assessment](impact.md#tests).
 - **[STD-035](https://github.com/euginevd/reef-architecture/blob/main/standards/std-035-kill-switch.md), a kill switch:** in the [AI impact assessment](impact.md#stopping).
 - **[STD-042](https://github.com/euginevd/reef-architecture/blob/main/standards/std-042-supplier-risk.md), suppliers checked first:** the [supplier check](supplier.md).
 
 The first review checks the full list.
+
+The laws it answers to ([PRI-009](https://github.com/euginevd/reef-architecture/blob/main/principles/pri-009-compliant.md)):
+
+| Law | What meets it | Where the proof is |
+| --- | --- | --- |
+| [Privacy Act](https://github.com/euginevd/reef-architecture/blob/main/compliance/obligations.md#obl-11), for staff details | Little is kept, for a set time, and only staff with a role get in | [Privacy assessment](privacy.md) |
+| [Privacy Act](https://github.com/euginevd/reef-architecture/blob/main/compliance/obligations.md#obl-13), for a data breach | A runbook that keeps the evidence and says who to tell | [A leak or a break-in](../incidents/leak-or-break-in.md) |
+| [CPS 234](https://github.com/euginevd/reef-architecture/blob/main/compliance/obligations.md#obl-06), the bank regulator's security rule | Controls that match the threats, at suppliers too | [Threat model](../threat-model.md) and [supplier check](supplier.md) |
+| [CPS 230](https://github.com/euginevd/reef-architecture/blob/main/compliance/obligations.md#obl-03), its rule on suppliers | Both suppliers checked, with a way to leave | [Supplier check](supplier.md) |
 
 ## Simpler option
 
@@ -96,4 +116,4 @@ This assumes Reef keeps its rules in Git, and that staff have an Entra licence t
 
 ## Exceptions
 
-One. It runs off Reef's landing zone, and the exception for that, [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), is a draft. The first review made it a [condition](README.md#first-review).
+One. It runs off Reef's landing zone, and the exception for that, [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), is a draft. The first review made it a [condition](README.md#4-design).

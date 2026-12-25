@@ -16,7 +16,7 @@ One page for each part of the finished app. The [README](../README.md#status-and
 
 | Page | What it holds |
 | --- | --- |
-| [Journey](journey/README.md) | arch-desk as a new project at Reef, from the first request to go-live, with Reef's forms filled in |
+| [Journey](journey/README.md) | arch-desk as a new project at Reef, from the first idea to switching it off, with Reef's forms filled in |
 | [Context](context.md) | What arch-desk is for, what's in and out, and where it sits |
 | [Roadmap](roadmap.md) | The three stages, and what each team can do in them |
 | [Architecture](architecture.md) | The teams, the parts, the records, the rules, the models and where it runs |

@@ -1,43 +1,54 @@
 # Journey
 
-arch-desk as a new project at Reef Financial Group, told as one story from the idea to running it. **Reef, its people, the dates, the record numbers and the approvals are all made up. This is a worked example, and nobody real has signed anything.**
+arch-desk as a new project at Reef Financial Group, told as one story from the first idea to switching it off. **Reef, its people, the dates, the record numbers and the approvals are all made up. This is a worked example, and nobody real has signed anything.**
 
-The rules behind it are Reef's: [approvals](https://github.com/euginevd/reef-architecture/blob/main/docs/approvals.md), [suppliers](https://github.com/euginevd/reef-architecture/blob/main/docs/suppliers.md) and [design reviews](https://github.com/euginevd/reef-architecture/blob/main/docs/assurance.md#4-design-reviews). Where Reef doesn't say, it follows what's usual in a large Australian company.
+It follows Reef's [delivery lifecycle](https://github.com/euginevd/reef-architecture/blob/main/docs/lifecycle.md), and its rules for [approvals](https://github.com/euginevd/reef-architecture/blob/main/docs/approvals.md), [suppliers](https://github.com/euginevd/reef-architecture/blob/main/docs/suppliers.md) and [design reviews](https://github.com/euginevd/reef-architecture/blob/main/docs/assurance.md#4-design-reviews). Where Reef doesn't say, it follows what's usual in a large Australian company.
 
-| Step | Who said yes | When |
-| --- | --- | --- |
-| [Need](#need) | Grace Lim, enterprise architect | 12 February 2027 |
-| [Approval](#approval) | Margot Tierney, investment committee's chair | 19 February 2027 |
-| [Funding and team](#funding-and-team) | Ingrid Solano, head of finance | 24 February 2027 |
-| [Build or buy](#build-or-buy) | Alex Reid, enterprise security architect | 4 March 2027 |
-| [Buying](#buying) | Farid Nolan, chief risk officer, for the AI supplier | 5 March 2027 |
-| [Design](#design) | Leila Brandt, privacy officer, and Farid Nolan | 24 March 2027 |
-| [First review](#first-review) | Alex Reid | 1 April 2027 |
-| [Build](#build) | Not finished | |
-| [Go-live](#go-live) | Nobody yet | |
-| [Running](#running) | Not started | |
+What comes out of one phase goes into the next.
 
-## Need
+| Phase | When | What comes out | Who said yes |
+| --- | --- | --- | --- |
+| [1. Initiate](#1-initiate) | 1 to 5 February 2027 | The request | Grace Lim, enterprise architect |
+| [2. Business case](#2-business-case) | 8 to 19 February | [Business requirements](business.md), and the budget | Margot Tierney, investment committee's chair |
+| [3. Mobilise](#3-mobilise) | 22 February to 4 March | The plan, team and cost code, and the [choice to build](../decisions/001-build-or-buy.md) | Ingrid Solano, head of finance, and Alex Reid, enterprise security architect |
+| [4. Design](#4-design) | 5 March to 1 April | [Solution design](design.md), and its checks | Alex Reid, for the review board |
+| [5. Build and test](#5-build-and-test) | From 6 April, about 16 weeks | The tested system | Not finished |
+| [6. Transition](#6-transition) | After the build, about 4 weeks | [Go-live checklist](golive.md) | Nobody yet |
+| [7. Operate](#7-operate) | From go-live, year after year | Yearly reviews | Not started |
+| [8. Retire](#8-retire) | When it's replaced, about 3 months | Proof that it's gone | Not started |
 
+## 1. Initiate
+
+*1 to 5 February 2027. Tracked as a demand in ServiceNow, which is its record for a new idea that needs money.*
+
+- **In:** a problem. Designs wait in a queue, and the answer can depend on who reviews them.
 - **Who:** Grace Lim, the enterprise architect. She's the sponsor, so she owns the money and the result.
-- **What happens:** designs wait in a queue, and the answer can depend on who reviews them. On 1 February Grace raises a demand in ServiceNow, which is its record for a new idea that needs money. There's no meeting yet. She talks to the architects, writes up what's needed, and compares buying with building.
-- **Written down:** demand DMND0010427, and the [business requirements](business.md), signed on 12 February.
+- **What happens:** Grace raises the demand and talks to the architects. There's no formal meeting yet.
+- **Out:** demand DMND0010427, with one paragraph on what's needed and why.
 
-## Approval
+## 2. Business case
 
-- **Who:** the investment committee, chaired by Margot Tierney. It takes Reef's full path, because the whole group would rely on arch-desk.
-- **What happens:** Grace sends a two-page paper a week ahead. On the day she has 20 minutes: five slides, then questions, mostly about why Reef shouldn't just buy something. Margot sums up. The committee approves A$560,000 over three years, and releases only the design money until the first review says go.
-- **Written down:** the secretary's minutes. The demand moves to Approved, and goes to the project management office (PMO).
+*8 to 19 February 2027. Tracked in the same demand, which moves to Approved.*
 
-## Funding and team
+- **In:** the demand.
+- **Who:** Grace, then the investment committee, chaired by Margot Tierney. It takes Reef's full path, because the whole group would rely on arch-desk.
+- **What happens:** Grace writes up what's needed, what it costs and whether Reef could just buy it, and signs that on 12 February, the day she sends the committee a two-page paper. On 19 February she has 20 minutes: five slides, then questions, mostly about buying. Margot sums up. The committee approves A$560,000 over three years, and releases only the design money until the first review says go.
+- **Out:** the signed [business requirements](business.md), the approved budget and the secretary's minutes.
 
+## 3. Mobilise
+
+*22 February to 4 March 2027. Tracked as project PRJ0010112 in ServiceNow, with the money in the finance system.*
+
+- **In:** the approved demand and the budget.
 - **Who:** Ingrid Solano, the head of finance, Marcus Oyelaran, the delivery director, and Petra Novak, the project manager.
 - **What happens:**
-  - **Money:** finance opens cost code GRP-2714 and loads the budget. Grace owns the code, and people's time and invoices are charged to it. The A$380,000 to build is project money. The A$60,000 a year to run goes in Grace's yearly budget.
-  - **Project manager:** the approved demand reaches the PMO in ServiceNow. At its weekly intake meeting, Marcus, who runs the PMO, picks Petra. The PMO turns the demand into project PRJ0010112 and sets how it reports.
-  - **Team:** Petra lists the skills she needs. Team managers release their engineers for set dates, and procurement brings in contractors for the gaps: two senior developers.
-  - **Meetings:** Grace and Petra catch up every week. Petra reports monthly, and the PMO checks the money, dates and risks before the small steering committee meets.
-- **Written down:** the budget in the finance system, and the plan, risks, monthly reports and steering minutes under the project in ServiceNow.
+  - **Project manager:** the demand reaches the project management office (PMO). At its weekly intake meeting, Marcus, who runs it, picks Petra. The PMO turns the demand into a project.
+  - **Money:** on 24 February finance opens cost code GRP-2714 and loads the budget. Grace owns the code, and people's time and invoices are charged to it. The A$60,000 a year to run goes in her yearly budget.
+  - **Team:** Petra lists the skills she needs. Team managers release their engineers for set dates. Procurement runs a small tender between three firms for two senior developers, about A$152,000.
+  - **Buying:** Petra raises a purchase requisition against the cost code, and Grace approves it. It becomes a purchase order, and finance pays an invoice only when it matches the order and the work is done. Claude, sign-in and code storage come through suppliers Reef already uses.
+  - **Build or buy:** on 4 March the architecture review board asks whether to wait for ArchitectureAI, the closest product, and decides not to, because it has no release date. Alex Reid, the enterprise security architect, chairs, because Grace asked and nobody approves their own request.
+  - **Meetings:** from here Grace and Petra catch up every week. Petra reports monthly, and the PMO checks the money, dates and risks before the small steering committee meets.
+- **Out:** the plan, the team, the cost code, the list of project risks, and [decision 001](../decisions/001-build-or-buy.md), to build.
 
 Who answers to whom:
 
@@ -64,33 +75,24 @@ The money comes in three parts ([the sums](business.md#worth-it)):
 | Build and test | A$257,000 | After the first review says go |
 | Allowance for surprises | A$63,000 | Only if the steering committee agrees |
 
-## Build or buy
+## 4. Design
 
-- **Who:** the architecture review board, which meets every two weeks. Alex Reid, the enterprise security architect, chairs this one, because nobody approves their own request and Grace asked.
-- **What happens:** Grace presents the comparison. The board asks whether to wait for ArchitectureAI, the closest product, and decides not to, because it has no release date. The answer is to build.
-- **Written down:** the board's minutes, the [comparison](business.md#buy-or-build) and [decision 001](../decisions/001-build-or-buy.md) in this repo.
+*5 March to 1 April 2027. Tracked in the project plan, with every requirement in one log.*
 
-## Buying
-
-- **Who:** procurement runs the contracts. Owen Takahashi, who looks after the AI supplier, fills in its risk check, and Farid Nolan, the chief risk officer, signs it.
-- **What happens:** even a build buys some things. Every supplier's risk check is signed before its contract.
-  - **Contractors:** procurement runs a small tender between three firms for the two developers, about A$152,000.
-  - **Cloud and AI:** Claude runs through Amazon Bedrock, so Reef pays Amazon Web Services, which it already uses. Anthropic, which makes Claude, gets its own check.
-  - **Sign-in and code:** Microsoft Entra ID and GitHub are already in place.
-  - **Paying:** Petra raises a purchase requisition against the cost code, and Grace approves it. It becomes a purchase order, and finance pays an invoice only when it matches the order and the work is done. The developers' order waits for the first review.
-- **Written down:** the [supplier check](supplier.md), the signed contracts, and the orders and invoices in the finance system.
-
-## Design
-
+- **In:** the business requirements, the plan and the choice to build.
 - **Who:** Sam Rivera, the solution architect, with the solution security architect.
-- **What happens:** Sam draws the design and works through it with the cloud, security and data teams in short workshops. Leila Brandt, the privacy officer, reads the privacy assessment and signs it on 23 March, with no meeting. The next day the model risk committee holds its monthly meeting. Noor Whitfield, the model owner, presents the AI assessment, and Farid, who chairs, signs it for the build only.
-- **Written down:** the [solution design](design.md) and its [decisions](../decisions/README.md), the [threat model](../threat-model.md), the [privacy assessment](privacy.md) and the [AI assessment](impact.md).
 
-## First review
+| When | What happens |
+| --- | --- |
+| 5 March | Sam sends a short questionnaire: goals, users, data, the systems it touches, and limits. Grace's team fills it in. The same day, Farid Nolan, the chief risk officer, signs the [supplier check](supplier.md) |
+| 9 March | Kickoff. Sam goes through the answers with everyone who has a say |
+| 10 to 12 March | Three workshops, of an hour or two each: how people will use it, data and systems, then security and running it. Anyone who can't come gets a one-on-one, or fills in the template |
+| 15 March | It all lands in the requirements log, and Grace and the team leads sign it off. Only then does Sam start drawing |
+| 18 March | The review board takes an early look at the high-level design. It's advice, not a yes |
+| 18 to 25 March | Sam works out the detailed design, with the checks beside it. Leila Brandt, the privacy officer, signs the [privacy assessment](privacy.md) on 23 March. Noor Whitfield, the model owner, takes the [AI assessment](impact.md) to the model risk committee on 24 March, and Farid signs it for the build only. Hugo Lindqvist, the cloud security architect, signs the [threat model](design.md#security) on 25 March. The design then goes to the board |
+| 1 April | First review. Sam presents the design in about ten slides, and the board works through Reef's questions. Most of the time goes on where Claude runs, and how to switch it off. Alex sums up: go, with three must-fix conditions |
 
-- **Who:** the architecture review board again, with Alex in the chair. Tess Moroney, the head of cloud, and Hugo Lindqvist, the cloud security architect, are there too.
-- **What happens:** the design goes out a week ahead. Sam presents it in about ten slides, and the board works through Reef's review questions. Most of the time goes on where Claude runs, and on how to switch it off. Alex sums up: go, with three must-fix conditions.
-- **Written down:** the board's minutes, and the conditions below. Reviews like this will be signed in arch-desk itself once it's live.
+- **Out:** the signed requirements log, the signed [solution design](design.md) and its [decisions](../decisions/README.md), the four checks above, and these conditions:
 
 | Condition | Owner | Due |
 | --- | --- | --- |
@@ -98,26 +100,50 @@ The money comes in three parts ([the sums](business.md#worth-it)):
 | The kill switch is tested, and people carry on by hand | Noor Whitfield | 14 May 2027 |
 | arch-desk moves to Reef's landing zone, or [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), the exception for running off it, is signed | Grace Lim | 30 June 2027 |
 
-## Build
+## 5. Build and test
 
+*From 6 April 2027, for about 16 weeks. That's the developers' 80 days each. Tracked as issues on the team's board, with the money and dates in ServiceNow. It isn't finished.*
+
+- **In:** the signed design, its three conditions, and the build money, which finance releases after the first review.
 - **Who:** Petra runs it, Sam looks after the design, and the team builds.
-- **What happens:** finance releases the build money and the contractors start. The team works in two-week blocks and shows Grace something working at the end of each one. The steering committee sees the spending every month. A change to the design goes back to the review board.
-- **Written down:** the code, its tests, the [plan](../../PLAN.md) and the [measured results](../requirements.md).
-- **Still needed:** the three conditions above. [Status](../../README.md#status-and-limitations) says what works today.
 
-## Go-live
+| When | What it looks like |
+| --- | --- |
+| Day one | The contractors get their logins. The team asks the platform team for three accounts, `arch-dev`, `arch-test` and `arch-prod`. The repo is set up so every change needs its tests to pass and a second person's yes |
+| Weeks 1 and 2 | An almost empty app goes all the way to dev: someone signs in with their work login and sees a page. Every later change takes the same road |
+| Weeks 3 to 12 | Two-week blocks. Each one ends with Grace trying something that works: sending in a design, then the AI reviewers, then signing. The first two conditions fall due along the way: Claude in Australia by 30 April, and the kill switch by 14 May |
+| Weeks 13 to 16 | Testing in `arch-test`, with made-up designs: how accurate the AI is, attacks on it, speed, and a restore from backup. Grace's team tries it, and she accepts the results |
 
-This hasn't happened, so it's how it will run.
+- **Along the way:** the steering committee sees the spending every month. A change to the design goes back to the review board.
+- **Out:** the code and its tests, the test results, and the support guides.
+- **So far:** [Status](../../README.md#status-and-limitations) says what works today, and [Requirements](../requirements.md) has what's been measured. The three conditions are still open.
 
-- **Who:** the model risk committee, the architecture review board with Alex in the chair, then the change advisory board.
-- **What happens:** Petra sends the [checklist](golive.md) a week ahead, with proof for each answer. The model risk committee decides whether arch-desk can be used. The review board checks it was built as approved, and nothing goes live while a must-fix condition is open. Petra then raises a normal change in ServiceNow, and the change advisory board asks when it goes in, who's watching and how to go back.
-- **Written down:** the signed checklist, both sets of minutes, and the approved change request.
-- **Still needed:** everything the checklist marks as not signed, not tested or not known yet.
+## 6. Transition
 
-## Running
+*About 4 weeks after the build. Tracked as a normal change in ServiceNow. It hasn't started, so this is how it will run.*
 
-This hasn't started either.
+- **In:** the tested system, its results and the support guides.
+- **Who:** the support team, the model risk committee, the review board with Alex in the chair, then the change advisory board.
+- **What happens:**
+  - **Handover:** the support team works beside the builders for two weeks. Architects and project teams get a short training session.
+  - **Second review:** Petra sends the [checklist](golive.md) a week ahead, with proof for each answer. The model risk committee decides whether arch-desk can be used. The board checks it was built as approved, and nothing goes live while a must-fix condition is open.
+  - **Go-live:** the change advisory board asks when it goes in, who's watching and how to go back. One team starts, then everyone.
+- **Out:** the signed checklist, the approved change, and a live system with an owner and a support team.
 
+## 7. Operate
+
+*From go-live, year after year. Tracked as incidents and changes in ServiceNow. It hasn't started.*
+
+- **In:** the live system.
 - **Who:** Grace stays the owner. The support team isn't named yet.
-- **What happens:** the project closes, and running costs move to Grace's yearly budget. Faults come in as ServiceNow incidents, and changes go back through the change advisory board. A new version of Claude needs the team's own tests first. The model risk committee and the supplier checks both come round every year. About six months in, Grace tells the investment committee whether reviews got faster.
-- **Written down:** the incidents and changes in ServiceNow, and the new sign-offs beside the old ones.
+- **What happens:** the project closes, and running costs move to Grace's yearly budget. Faults come in as incidents, and changes go back through the change advisory board. A new version of Claude needs the team's own tests first. Access is reviewed every quarter. The AI and supplier checks come round every year. About six months in, Grace tells the investment committee whether reviews got faster.
+- **Out:** the incidents and changes, the new sign-offs beside the old ones, and a yearly choice to keep it, replace it or retire it.
+
+## 8. Retire
+
+*About 3 months, once Reef chooses to stop using it. Tracked as a small project in ServiceNow. No date is set.*
+
+- **In:** the choice to retire it, such as when a product on sale does the whole job.
+- **Who:** Grace decides, and the change advisory board approves the switch-off.
+- **What happens:** new designs go to whatever replaces it, and reviews already open are finished. Signed decisions move to Reef's archive, where people can still read them. Then access, keys and the three accounts are closed, and the contracts end.
+- **Out:** proof that the data and access are gone, the system marked as retired in Reef's register, and what was learnt.
