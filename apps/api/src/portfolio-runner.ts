@@ -2,7 +2,7 @@ import { type Agent, type LanguageModel, metered } from "@arch-desk/engine";
 import { planPortfolio } from "@arch-desk/portfolio";
 import type { Task } from "@arch-desk/schemas";
 import { usedSince } from "./budget.ts";
-import { hasFeature } from "./catalogue.ts";
+import { hasFeature } from "./features.ts";
 import type { JobHandler } from "./loop.ts";
 import { planInput, portfolio } from "./portfolio.ts";
 

@@ -17,11 +17,20 @@ const newest = (comments: readonly DesignComment[]) => {
  * The comments up to the version shown, kept up to date, and what a person can do with them. Seeing
  * them is reading them.
  */
-export function useComments(api: ReviewApi, page: ReviewedDesign, onRead: () => void) {
+export function useComments(
+  api: ReviewApi,
+  page: ReviewedDesign,
+  onRead: () => void,
+  /** The feature is on. While it's off there are none to see. */
+  on: boolean,
+) {
   const { id, shown } = page;
-  const load = useCallback(() => api.comments(id, shown), [api, id, shown]);
+  const load = useCallback(
+    () => (on ? api.comments(id, shown) : Promise.resolve([])),
+    [api, id, shown, on],
+  );
   const { data: list, error, reload } = useLoaded(load);
-  usePoll(reload, list !== null, EVERY_MS);
+  usePoll(reload, on && list !== null, EVERY_MS);
 
   const last = list ? newest(list) : undefined;
   useEffect(() => {

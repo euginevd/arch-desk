@@ -1,6 +1,6 @@
 import { CHECKERS, draftFrom, findingsFrom, planner, ROADMAP } from "@arch-desk/portfolio";
 import type { Task } from "@arch-desk/schemas";
-import { setFeature } from "./catalogue.ts";
+import { setFeature } from "./features.ts";
 import type { Db } from "./db.ts";
 import { DEMO_RULES, DEMO_RULES_SOURCE, OLD_RULES_SOURCES } from "./demo-data.ts";
 import { demoSystems, type PlannersSaid, theLastPlan, thePlan } from "./demo-portfolio-data.ts";

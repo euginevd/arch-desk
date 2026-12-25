@@ -21,7 +21,7 @@ import type { JobHandler } from "./loop.ts";
 import type { FileStore } from "./files.ts";
 import { modelChoice } from "./model-choice.ts";
 import { modelTests } from "./model-tests.ts";
-import { hasFeature } from "./catalogue.ts";
+import { hasFeature } from "./features.ts";
 import { inventory } from "./inventory.ts";
 import { rules } from "./rules.ts";
 

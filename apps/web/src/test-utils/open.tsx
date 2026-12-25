@@ -1,6 +1,7 @@
 import { act, render } from "@testing-library/react";
 import { vi } from "vitest";
 import { allowed, type Role, ROLE_WORDS } from "../../../api/src/roles";
+import { FEATURES } from "../../../api/src/features";
 import type { Api, Me } from "../api";
 import { Workspace } from "../components/Workspace";
 import { useRoute } from "../route";
@@ -27,7 +28,9 @@ export function someone(role: Role, over: Partial<Me> = {}): Me {
     logo: null,
     roles: [role],
     teams: role === "project_team" ? [{ id: "claims", name: "Claims" }] : [],
-    features: ["architecture-team", "assurance-team"],
+    // Everything but the team a new workspace starts without.
+    features: FEATURES.filter((each) => !["portfolio-team", "tests-on-plan"].includes(each)),
+    featuresPage: true,
     can: allowed([role]),
     workLogin: false,
     ...over,

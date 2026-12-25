@@ -379,7 +379,9 @@ export function GovernancePage({ api, me }: PageProps) {
         )}
         {readsRules && <Rules data={rules.data} error={rules.error} />}
       </div>
-      <AuditorPack signed={signed.data} error={signed.error} />
+      {me.features.includes("auditor-pack") && (
+        <AuditorPack signed={signed.data} error={signed.error} />
+      )}
     </div>
   );
 }

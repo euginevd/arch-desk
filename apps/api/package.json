@@ -30,6 +30,7 @@
     "./portfolio": "./src/portfolio.ts",
     "./portfolio-runner": "./src/portfolio-runner.ts",
     "./model-choice": "./src/model-choice.ts",
+    "./features": "./src/features.ts",
     "./model-tests": "./src/model-tests.ts",
     "./prepare": "./src/prepare.ts",
     "./questions": "./src/questions.ts",

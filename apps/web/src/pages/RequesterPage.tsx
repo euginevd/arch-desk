@@ -65,7 +65,7 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
     const wants = DRAFT.exec(question);
     if (wants && me.teams.length) draft(wants[1] ? question : undefined);
     else if (UPLOAD.test(question) && me.teams.length) setSending([]);
-    else onAsk(question);
+    else onAsk?.(question);
   };
   return (
     <div className="hello">
@@ -113,7 +113,7 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
         <AskBox
           large
           prompt="Describe a solution, ask an architecture question or attach a design…"
-          onAsk={ask}
+          onAsk={onAsk && ask}
           onUpload={() => {
             setSending([]);
           }}
@@ -122,17 +122,19 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
           }}
           onFiles={setSending}
         />
-        <Ideas
-          ideas={[
-            "Which standards cover customer data?",
-            latest ? "Where's my latest design up to?" : "Which standards apply to AI agents?",
-            "What's our standard for cloud hosting?",
-          ]}
-          onAsk={onAsk}
-        />
+        {onAsk && (
+          <Ideas
+            ideas={[
+              "Which standards cover customer data?",
+              latest ? "Where's my latest design up to?" : "Which standards apply to AI agents?",
+              "What's our standard for cloud hosting?",
+            ]}
+            onAsk={onAsk}
+          />
+        )}
         {work && drafts && <Mine work={work} drafts={drafts} said={first?.design.id} />}
       </section>
-      <Templates api={api.templates} />
+      {me.features.includes("templates") && <Templates api={api.templates} />}
       {sending && (
         <UploadDesign
           api={api.drafts}

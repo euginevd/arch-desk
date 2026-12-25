@@ -3,6 +3,7 @@ import { createApp } from "./app.ts";
 import { VERSION } from "./version.ts";
 import { WORK } from "./audiences.ts";
 import { loadConfig } from "./config.ts";
+import { FEATURES } from "./features.ts";
 import { signSession } from "./session.ts";
 import { testDb } from "./testing.ts";
 
@@ -72,7 +73,9 @@ describe("demo sign-in", () => {
       named: false,
       roles: ["project_team"],
       teams: [{ id: "claims", name: "Financial crime" }],
-      features: ["architecture-team", "assurance-team"],
+      // Everything but what starts off (features.ts), and the demo has the second team on.
+      features: FEATURES.filter((each) => !["portfolio-team", "tests-on-plan"].includes(each)),
+      featuresPage: true,
       can: [
         "home.read",
         "messages.read",

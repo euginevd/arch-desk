@@ -5,7 +5,7 @@ import { nothingWrong, standInTeam } from "@arch-desk/architecture/testing";
 import * as good from "@arch-desk/schemas/samples";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Budget, saveUsage } from "./budget.ts";
-import { setFeature } from "./catalogue.ts";
+import { setFeature } from "./features.ts";
 import type { Db } from "./db.ts";
 import { designReview } from "./design-runner.ts";
 import { DESIGN_REVIEW, designs } from "./designs.ts";

@@ -4,8 +4,8 @@ import { type DragEvent, useId, useRef, useState } from "react";
 import "./AskBox.css";
 
 interface AskBoxProps {
-  /** Opens the assistant with this question. The box only passes it on. */
-  onAsk: (question: string) => void;
+  /** Opens the assistant with this question. Without it, the box only starts a design. */
+  onAsk: ((question: string) => void) | undefined;
   /** What the box says while it's empty. */
   prompt: string;
   /** The two ways to start a solution design. They take the place of the two below. */
@@ -29,7 +29,7 @@ export function AskBox({ onAsk, prompt, onUpload, onDraft, onFiles, onRepo, larg
       box.current?.focus();
       return;
     }
-    onAsk(words.trim());
+    onAsk?.(words.trim());
     setQuestion("");
   }
   const drag = (event: DragEvent, on: boolean) => {
@@ -65,27 +65,32 @@ export function AskBox({ onAsk, prompt, onUpload, onDraft, onFiles, onRepo, larg
           if (files.length) onFiles?.(files);
         }}
       >
-        <label className="visually-hidden" htmlFor={id}>
-          {prompt}
-        </label>
-        {!large && <AssistantMark size={22} />}
-        <textarea
-          rows={1}
-          id={id}
-          ref={box}
-          placeholder={prompt}
-          maxLength={2000}
-          value={question}
-          onChange={(event) => {
-            setQuestion(event.target.value);
-          }}
-          onKeyDown={(event) => {
-            // Enter asks, and Shift and Enter starts a new line.
-            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-            event.preventDefault();
-            ask(question);
-          }}
-        />
+        {onAsk && (
+          <>
+            <label className="visually-hidden" htmlFor={id}>
+              {prompt}
+            </label>
+            {!large && <AssistantMark size={22} />}
+            <textarea
+              rows={1}
+              id={id}
+              ref={box}
+              placeholder={prompt}
+              maxLength={2000}
+              value={question}
+              onChange={(event) => {
+                setQuestion(event.target.value);
+              }}
+              onKeyDown={(event) => {
+                // Enter asks, and Shift and Enter starts a new line.
+                if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing)
+                  return;
+                event.preventDefault();
+                ask(question);
+              }}
+            />
+          </>
+        )}
         <div className="ask-tools">
           {onUpload && (
             <Button className="ask-new" onClick={onUpload}>
@@ -116,9 +121,11 @@ export function AskBox({ onAsk, prompt, onUpload, onDraft, onFiles, onRepo, larg
               Link a repo
             </Button>
           )}
-          <Button type="submit" aria-label="Ask" className="ask-send">
-            <ArrowUp size={19} strokeWidth={2} aria-hidden="true" />
-          </Button>
+          {onAsk && (
+            <Button type="submit" aria-label="Ask" className="ask-send">
+              <ArrowUp size={19} strokeWidth={2} aria-hidden="true" />
+            </Button>
+          )}
         </div>
       </form>
     </>

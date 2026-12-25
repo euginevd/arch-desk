@@ -240,7 +240,7 @@ describe("the Assurance Team switch", () => {
   it("answers nothing about go-live while the team is off, and carries on once it's back", async () => {
     const t = await setUp();
     const flip = (on: boolean) =>
-      t.call("p-jordan", "PUT", "/settings/teams/assurance-team", { on });
+      t.call("p-jordan", "PUT", "/settings/features/assurance-team", { on });
     const { id } = (await t.start()).body;
     // A review that's queued or running has to end first: with the team off nobody could stop it.
     const busy = await flip(false);

@@ -1,11 +1,11 @@
 import { Button, Dialog } from "@arch-desk/ui";
-import type { Team } from "../../api";
+import type { Feature, Team } from "../../api";
 import { readinessOf } from "./readiness";
 
 const count = (n: number, noun: string) => `${String(n)} ${noun}${n === 1 ? "" : "s"}`;
 const isAre = (n: number) => (n === 1 ? "is" : "are");
 
-/** What happens to work that's under way, from how each product's own code treats being off. */
+/** What happens to work that's under way, from how each team's own code treats being off. */
 const WORK: Record<string, (active: number) => string> = {
   "architecture-team": (n) =>
     n
@@ -27,34 +27,36 @@ const RECORDS: Record<string, string> = {
 };
 const KEPT = "Everything is kept. Its pages can't be opened until this is on again.";
 
-/** Asks before a product goes on or off, and says what changes. The audit log keeps who did it. */
+/** Asks before a team goes on or off, and says what changes. The audit log keeps who did it. */
 export function SwitchDialog({
+  feature,
   team,
   busy,
   onSwitch,
   onClose,
 }: {
+  feature: Feature;
   team: Team;
   busy: boolean;
   onSwitch: () => void;
   onClose: () => void;
 }) {
-  const facts = team.on
+  const facts = feature.on
     ? [
-        { label: "Work under way", says: WORK[team.id]?.(team.active) ?? "" },
+        { label: "Work under way", says: WORK[feature.id]?.(team.active) ?? "" },
         {
           label: "New work",
           says: "The server refuses it. It isn't only taken off the menus.",
         },
         {
           label: "Scheduled jobs",
-          says: "Alerts, backups and deleting old designs carry on. They aren't part of a product.",
+          says: "Alerts, backups and deleting old designs carry on. They aren't part of a team.",
         },
         {
           label: "Permissions",
           says: "Nobody's roles change. What they allow here is refused while this is off.",
         },
-        { label: "Records", says: RECORDS[team.id] ?? KEPT },
+        { label: "Records", says: RECORDS[feature.id] ?? KEPT },
       ]
     : [
         {
@@ -69,12 +71,12 @@ export function SwitchDialog({
       ];
   return (
     <Dialog
-      title={`${team.on ? "Disable" : "Enable"} ${team.name}?`}
+      title={`${feature.on ? "Disable" : "Enable"} ${feature.name}?`}
       onClose={onClose}
       actions={
         <>
           <Button onClick={onSwitch} disabled={busy}>
-            {team.on ? "Disable it" : "Enable it"}
+            {feature.on ? "Disable it" : "Enable it"}
           </Button>
           <Button variant="secondary" onClick={onClose} data-autofocus>
             Cancel

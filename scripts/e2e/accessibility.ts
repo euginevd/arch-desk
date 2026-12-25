@@ -35,7 +35,7 @@ const API_PORT = Number(process.env.E2E_API_PORT ?? 8134);
 const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 5234);
 const WEB = `http://localhost:${String(WEB_PORT)}`;
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
-const SETTINGS = ["workspace", "teams", "people", "model"];
+const SETTINGS = ["workspace", "features", "people", "model"];
 
 interface Person {
   /** For the lines this prints. */

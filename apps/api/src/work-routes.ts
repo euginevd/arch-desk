@@ -31,7 +31,8 @@ import { gateRoutes } from "./gate.ts";
 import { home } from "./home.ts";
 import { failureOf, log, traceFromId, traceOf } from "./log.ts";
 import { addressKey, callerAddress, LimitReached, spend } from "./limits.ts";
-import { testsOnPlan } from "./model-tests.ts";
+import { featureFor, featureOf } from "./features.ts";
+import { featureRoutes } from "./feature-routes.ts";
 import { modelsRoutes } from "./models-routes.ts";
 import { ownPasskeyRoutes, publicPasskeyRoutes } from "./passkeys.ts";
 import { portfolioRoutes } from "./portfolio-routes.ts";
@@ -185,17 +186,29 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   });
   routes.get("/me", async (c) => c.json(await about(c.get("worker"))));
 
-  // With Architecture off, what's there can still be read, and nothing new starts.
-  const off = ({ features }: Worker, action: Action) =>
-    ARCHITECTURE.has(action) && !features.includes("architecture-team");
+  /** The feature this needs that's off, or null. With Architecture off, what's there can be read. */
+  const offFor = ({ features }: Worker, method: Method, path: string, action: Action) => {
+    const own = featureFor(method, path);
+    if (own && !features.includes(own.id)) return own;
+    return ARCHITECTURE.has(action) && !features.includes("architecture-team")
+      ? featureOf("architecture-team")
+      : null;
+  };
 
   const on: On = (method, path, action, work) => {
     listed.push({ method, path, action });
     routes.on(method, path, async (c) => {
       const started = Date.now();
+      const off = offFor(c.get("worker"), method, path, action);
       const response = can(c.get("worker").roles, action)
-        ? off(c.get("worker"), action)
-          ? c.json({ error: "Architecture is switched off.", reason: "team-off" }, 409)
+        ? off
+          ? c.json(
+              {
+                error: `${off.name} is switched off.`,
+                reason: off.id.endsWith("-team") ? "team-off" : "feature-off",
+              },
+              409,
+            )
           : await work(c)
         : c.json({ error: "Your role can't do this." }, 403);
       if (method !== "GET") {
@@ -269,36 +282,9 @@ export function workRoutes(config: Config, deps: WorkDeps) {
       log("demo-reset");
       return c.body(null, 204);
     });
-
-    // What pays for a test run: the API key, or the owner's own Claude plan. Reviews never use a plan.
-    const testing = async (orgId: string) => ({
-      onPlan: await testsOnPlan(deps.db, orgId),
-      ready: config.PLAN_READY,
-    });
-    on("GET", "/settings/demo/tests", "workspace.manage", async (c) =>
-      c.json(await testing(c.get("worker").orgId)),
-    );
-    on("PUT", "/settings/demo/tests", "workspace.manage", async (c) => {
-      const { orgId, id: byId } = c.get("worker");
-      const { onPlan } = check(z.strictObject({ onPlan: z.boolean() }), await json(c));
-      if (onPlan && !config.PLAN_READY) {
-        return c.json({ error: "Add CLAUDE_CODE_OAUTH_TOKEN to .env first." }, 409);
-      }
-      await deps.db.transaction(async (tx) => {
-        const { rows } = await tx.query(
-          `UPDATE organisations SET tests_on_plan = $2
-            WHERE id = $1 AND tests_on_plan <> $2 RETURNING id`,
-          [orgId, onPlan],
-        );
-        if (!rows.length) return;
-        await tx.query(
-          "INSERT INTO audit_log (actor_id, org_id, action, detail) VALUES ($1, $2, 'demo.tests', $3::jsonb)",
-          [byId, orgId, JSON.stringify({ onPlan })],
-        );
-      });
-      return c.json(await testing(orgId));
-    });
   }
+  // Its page can go too, from the settings file.
+  if (config.FEATURES_PAGE) featureRoutes(on, deps.db, config);
   securityRoutes(on, config, { ...deps, writing });
   gateRoutes(on, deps.db);
   goLiveRoutes(on, deps.goLive);
@@ -361,6 +347,8 @@ const me = (
   workLogin,
   /** Anyone can sign in as anyone here, so every page says it's a demo. */
   demo: config.LOCAL_SIGN_IN,
+  /** An admin can switch features on and off in the app. */
+  featuresPage: config.FEATURES_PAGE,
   /** An admin can take this demo back to its first day. */
   resets: config.DEMO,
   /** The release this server runs. */

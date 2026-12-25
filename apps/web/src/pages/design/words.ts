@@ -55,6 +55,8 @@ export interface May {
   ask: boolean;
   /** Write to whoever is on the other side of the design. Signed or not. */
   write: boolean;
+  /** Comments on the design's words are switched on. */
+  comments: boolean;
   pack: boolean;
 }
 
@@ -90,6 +92,7 @@ export function mayDo(page: ReviewedDesign, me: Me): May {
     mark: latest && can("findings.mark"),
     ask: latest && can("findings.ask"),
     write: latest && can("conversation.write"),
+    comments: me.features.includes("comments"),
     pack: can("decisions.read"),
   };
 }

@@ -79,6 +79,6 @@ A test run can use your Claude plan instead of API credit ([0077](decisions/0077
 
 1. Run `claude setup-token`, and put what it gives you in `.env` as `CLAUDE_CODE_OAUTH_TOKEN`.
 2. From the command line: `npm run evals:score -- --on plan --only room-booking`. `EVALS_ON=plan` in `.env` makes it the usual way.
-3. In a demo: start arch-desk again with `docker compose up --build`, turn the switch on in Platform, Demo, then run an evaluation on the AI model page.
+3. In a demo: start arch-desk again with `docker compose up --build`, turn the switch on in Platform, Features, then run an evaluation on the AI model page.
 
 A score run this way says so on the Evaluations page. Keep the token out of a demo other people use.

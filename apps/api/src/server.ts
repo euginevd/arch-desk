@@ -6,6 +6,7 @@ import { databaseTls } from "./db-tls.ts";
 import { startDemo } from "./demo.ts";
 import { folderStore } from "./files.ts";
 import { startAgents } from "./agent-versions.ts";
+import { lockFeatures } from "./features.ts";
 import { failureOf, log } from "./log.ts";
 import { everyDay } from "./retention.ts";
 import { pages } from "./pages.ts";
@@ -31,6 +32,7 @@ await checkDataKey(db, vault);
 if (!vault) {
   log("server-no-data-key", { says: "Designs and records are stored as they are, not sealed" });
 }
+await lockFeatures(db, config);
 // This stops the server when the demo is on and the data is real.
 await startDemo(config, db, files);
 
