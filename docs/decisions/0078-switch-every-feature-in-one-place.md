@@ -1,6 +1,6 @@
 # 0078. Switch every feature in one place
 
-**Status:** proposed, 25 December 2026
+**Status:** agreed, 25 December 2026
 
 Extends [0003](0003-switch-teams-on-by-organisation.md), which gave each team a switch.
 
