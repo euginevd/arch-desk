@@ -3,7 +3,7 @@ import { z } from "zod";
 import recorded from "../comparison.json" with { type: "json" };
 
 // How the models compared on one set of designs, and which one that recommends for each agent
-// (docs/decisions/0076). It's advice for a person choosing a model, and never lets the app use one:
+// (docs/decisions/0089). It's advice for a person choosing a model, and never lets the app use one:
 // scores.ts does that. A test in evals/ checks its numbers against the scores they came from.
 
 const Part = z.strictObject({ got: z.number().int().min(0), of: z.number().int().min(0) });

@@ -69,13 +69,13 @@ The server won't start with only some of them. It never logs the secret or the k
 
 ## How it behaves
 
-- **Roles come from Entra.** Someone with a work login gets exactly the roles in their token. A change counts from their next sign-in, and a session lasts 8 hours at most. To cut someone off now, take their role away in Entra, then remove them in Settings.
+The rules for signing in are in [0092](decisions/0092-identity.md). With single sign-on:
+
+- **Roles come from Entra.** Someone with a work login gets exactly the roles in their token. To cut them off now, take their role away in Entra, then remove them in Settings.
 - **No role, no access.** They're told to ask for one, and nobody is added.
 - **People shows it.** Each person's line says when their roles come from their work login. Those roles can't be changed there.
 - **Project teams are set in arch-desk.** Someone new with the project team role starts on no team, and sees no designs. An admin adds them to one.
-- **One way in each.** Someone with a work login has no passkey, because a passkey would keep working after their account is turned off.
-- **One admin always keeps a passkey.** arch-desk refuses to move or remove the last one.
-- **Signing asks again.** It needs a sign-in from the last 10 minutes. Entra asks for it in a new window, and arch-desk checks the time in the new token. Without `auth_time`, nobody with a work login can sign.
+- **Signing asks again.** Entra asks for the fresh sign-in in a new window, and arch-desk checks the time in the new token. Without `auth_time`, nobody with a work login can sign.
 
 ### Someone who's already in arch-desk
 

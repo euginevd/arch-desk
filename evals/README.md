@@ -63,7 +63,7 @@ Four have `heldBack: true`: one is clean, and the others cover all four reviewer
 
 ## 5. Score the agents
 
-Scoring uses a real model, so it needs `ANTHROPIC_API_KEY` in `.env` and costs money. It prints what it used. `-- --on plan` runs it on your own Claude plan instead ([Testing 8](../docs/testing.md#8-testing-on-your-own-claude-plan)).
+Scoring uses a real model, so it needs `ANTHROPIC_API_KEY` in `.env` and costs money. It prints what it used. `-- --on plan` runs it on your own Claude plan instead ([Testing 8](../docs/testing.md#8-using-your-own-claude-plan)).
 
 | Command | What it does |
 | --- | --- |
