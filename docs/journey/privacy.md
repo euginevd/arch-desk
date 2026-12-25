@@ -1,0 +1,61 @@
+# Privacy impact assessment
+
+- **Number:** Not known yet
+- **Owner:** Reef's enterprise architect
+- **Status:** Draft
+- **Signed by:** Nobody yet. The privacy officer signs it
+- **Good until:** Not known yet
+- **Project:** arch-desk
+- **Company:** Group
+
+*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/privacy-impact.md). It's for the Design step of the [journey](README.md#design). One is needed, because arch-desk keeps staff details.*
+
+## Purpose
+
+To know who sent a design, who reviewed it and who signed. A signed decision is worth nothing without a name.
+
+## Personal data
+
+All of it is about staff, and none of it is sensitive information.
+
+- **Who they are:** name, work email, roles and project teams.
+- **How they sign in:** each passkey's public key, name and last use. With a work login, their user name and ID there. arch-desk never gets a fingerprint or a face.
+- **What they did:** the audit log, with each sign-in, change and signature.
+- **What they wrote:** designs, messages, comments, evidence and questions to the assistant.
+- **Network address:** only a scrambled form, to limit repeated tries.
+
+A design could also name people. Before the AI reads one, code looks for things like tax file numbers, dates of birth and home addresses. It can miss some.
+
+## How it moves
+
+1. An admin types in the name and email, or they come from the work login.
+2. They stay in arch-desk's own database and its encrypted backups.
+3. The text of a design, and questions to the assistant, go to Claude in Sydney and Melbourne, through Amazon Bedrock. So any name inside them goes too. That isn't connected yet: the demo sends them to Anthropic in the United States, so it's for made-up designs ([supplier check](supplier.md)). Messages between people never do.
+
+## Telling people
+
+Not known yet. arch-desk has no privacy notice. With a work login, a name and email are corrected at the next sign-in. With a passkey, there's no way to fix them in the app. There's no way to ask for a copy either.
+
+## Decisions made by computer
+
+None about a person. The agents suggest a decision about a design, and a reviewer can overrule it.
+
+## Keeping and deleting
+
+| What | How long |
+| --- | --- |
+| Designs, messages and comments | As long as the organisation sets, from 30 days to 10 years. With no limit set, they're kept for good |
+| Questions to the assistant | No limit yet |
+| Name and email | For good, even after someone is removed, so old records still show who signed |
+| Signed records and the audit log | For good. Reef's own limit is not known yet |
+| Backups | 30 days, unless the setting is changed |
+
+## Risks
+
+- **Details kept longer than needed:** set a limit for designs. Names, emails and the assistant's questions have none, so that part is left.
+- **Names sent to the AI inside a design:** the check before the AI helps, but doesn't look for plain names. They stay in Australia once Amazon Bedrock is connected, and real designs wait until then.
+- **Someone reads what they shouldn't:** roles are checked on every request, and designs and messages are encrypted.
+
+## Who agreed
+
+Nobody yet.
