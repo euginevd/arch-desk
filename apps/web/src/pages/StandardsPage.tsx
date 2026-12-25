@@ -79,7 +79,7 @@ function InUse({ api, me, path, onVersions }: PageProps & { onVersions: () => vo
       )}
       {data &&
         (data.inUse ? (
-          <RuleList key={data.inUse.number} rules={data.rules} open={rule} />
+          <RuleList key={data.inUse.number} rules={data.rules} />
         ) : (
           <NoRules
             repo={data.repo}

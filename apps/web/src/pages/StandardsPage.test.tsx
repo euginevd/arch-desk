@@ -98,12 +98,12 @@ describe("Standards", () => {
       "Findings",
     ]);
     // The most findings lead, then what's been reviewed most.
-    // Principles, standards, patterns, always in that order. This version has no principles.
+    // Everything, then principles, standards and patterns, always in that order. This version has no principles.
     expect(screen.getAllByRole("tab").map((each) => each.textContent)).toEqual([
-      ...["Principles0", "Standards2", "Patterns1"],
+      ...["All3", "Principles0", "Standards2", "Patterns1"],
     ]);
-    expect(names()).toEqual(["Windows are shut", "Rule STD-950"]);
-    const [, most, never] = screen.getAllByRole("row");
+    expect(names()).toEqual(["Windows are shut", "Approved lock", "Rule STD-950"]);
+    const [, most, , never] = screen.getAllByRole("row");
     expect(most).toHaveTextContent(
       "Assessed in 3 of 4 reviews1 compliant, 2 non-compliant, 1 not assessed",
     );

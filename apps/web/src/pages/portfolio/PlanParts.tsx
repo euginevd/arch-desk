@@ -26,6 +26,14 @@ function pointParts({ kind, text }: PlanOpenPoint): [string, string] {
     : ["Not known", text.replace(/ \([A-Z][A-Z0-9-]*\)/g, "")];
 }
 
+/** How many systems a gap names. The Systems tab flags every one. */
+const NAMED = 3;
+function named(where: string) {
+  const systems = where.split(", ");
+  const more = systems.length - NAMED;
+  return more > 1 ? `${systems.slice(0, NAMED).join(", ")} and ${String(more)} more` : where;
+}
+
 function OpenPoints({ points }: { points: readonly PlanOpenPoint[] }) {
   return (
     <section aria-labelledby="plan-open">
@@ -40,7 +48,7 @@ function OpenPoints({ points }: { points: readonly PlanOpenPoint[] }) {
                 <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
                 {what}
               </dt>
-              <dd>{where}</dd>
+              <dd>{point.kind === "gap" && what !== "Not known" ? named(where) : where}</dd>
             </div>
           );
         })}

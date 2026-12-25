@@ -8,8 +8,6 @@ import "../../review-words.css";
 
 interface RuleListProps {
   rules: readonly RuleRow[];
-  /** The rule open beside the list, so its tab is the one that shows. */
-  open: string | undefined;
 }
 
 /** How many a row names before it counts the rest. The rule's own page has them all. */
@@ -107,13 +105,8 @@ const Pick = ({ label, any, options, value, onChange }: PickProps) => (
 const same = (names: readonly string[]) => names.map((name) => ({ id: name, name }));
 
 /** Every rule in use, and how designs measure up to it. The ones with the most findings lead. */
-export function RuleList({ rules, open }: RuleListProps) {
-  const [type, setType] = useState<Rule["type"]>(
-    () =>
-      rules.find((rule) => rule.id === open)?.type ??
-      TYPES.find((each) => rules.some((rule) => rule.type === each)) ??
-      "principle",
-  );
+export function RuleList({ rules }: RuleListProps) {
+  const [type, setType] = useState<Rule["type"] | "all">("all");
   const [search, setSearch] = useState("");
   const [domain, setDomain] = useState("");
   const [owner, setOwner] = useState("");
@@ -137,12 +130,15 @@ export function RuleList({ rules, open }: RuleListProps) {
         b.findings - a.findings ||
         b.supplied - a.supplied,
     );
-  const shown = found.filter((rule) => rule.type === type);
-  const tabs = TYPES.map((id) => ({
-    id,
-    label: TYPE[id].many,
-    badge: String(found.filter((rule) => rule.type === id).length),
-  }));
+  const shown = type === "all" ? found : found.filter((rule) => rule.type === type);
+  const tabs = [
+    { id: "all" as const, label: "All", badge: String(found.length) },
+    ...TYPES.map((id) => ({
+      id,
+      label: TYPE[id].many,
+      badge: String(found.filter((rule) => rule.type === id).length),
+    })),
+  ];
 
   return (
     <div className="rules-view">
@@ -198,9 +194,11 @@ export function RuleList({ rules, open }: RuleListProps) {
           </div>
         ) : (
           <p className="rules-none">
-            {rules.some((rule) => rule.type === type)
-              ? `No ${TYPE[type].one.toLowerCase()} matches that.`
-              : `This version has no ${TYPE[type].many.toLowerCase()}.`}
+            {type === "all"
+              ? "No rule matches that."
+              : rules.some((rule) => rule.type === type)
+                ? `No ${TYPE[type].one.toLowerCase()} matches that.`
+                : `This version has no ${TYPE[type].many.toLowerCase()}.`}
           </p>
         )}
       </TabPanel>

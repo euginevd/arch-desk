@@ -1,0 +1,36 @@
+/* What a reviewer does next, once they've finished with a design. */
+
+.next-for-you {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.next-for-you h2 {
+  font-size: var(--text-h2);
+}
+
+.next-for-you p b,
+.next-for-you p small {
+  display: block;
+}
+
+.next-for-you small,
+.next-for-you > a:last-child {
+  font-size: var(--text-small);
+}
+
+.next-for-you small {
+  color: var(--ink-2);
+}
+
+/* At the top of the go-live decision, which has a border of its own. */
+.decision > .next-for-you {
+  flex: none;
+  border-width: 0 0 1px;
+  border-radius: 0;
+}

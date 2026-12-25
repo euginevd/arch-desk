@@ -141,7 +141,7 @@ function OnePlan({
               )
             }
           />
-          <dl className="design-facts">
+          <dl className="design-facts plan-facts">
             {plan && (
               <div>
                 <dt>Plan</dt>

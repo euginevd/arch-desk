@@ -138,7 +138,10 @@ export function Decision({
   const signed = rejected || decision?.status === "signed" || decision?.status === "superseded";
   // Nothing is met when it goes back, so its conditions wait on the signing step.
   const says = decision?.says;
-  const conditions = says && says.result !== "send-back" && !rejected ? says.conditions : [];
+  // Sent back, the draft's own conditions were never anyone's decision.
+  const back = decision?.status === "sent-back" || review?.status === "sent-back";
+  const conditions =
+    says && says.result !== "send-back" && !rejected && !back ? says.conditions : [];
   const theirs = may.newVersion && !signed;
   /** Whether anything is theirs to do, or it's only waiting on someone else. */
   const owes =
@@ -148,8 +151,6 @@ export function Decision({
     says?.result === "send-back" ||
     !!review?.findings.some((each) => each.status === "open" && !each.provisional);
   const todo = theirs && owes;
-  /** The reasons above say what to change, so there may be no list. */
-  const back = review?.status === "sent-back";
   /** Who asked, when it's this person's to change. */
   const asker = back && theirs ? decision?.decided?.by.split(" ")[0] : undefined;
   return (

@@ -238,3 +238,10 @@
   grid-column: 1 / -1;
   margin: 0;
 }
+
+/* The way to the rest of a long register. */
+.register-rest {
+  padding: 12px 20px;
+  border-top: 1px solid var(--line-2);
+  font-size: var(--text-small);
+}

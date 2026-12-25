@@ -49,7 +49,7 @@ This is how they work:
 - **Search:** finds a page or a design, and words inside a design, from every page of the Reviewer and Admin portals. A requester has a filter on Designs instead. Anyone can ask the assistant a question across the designs they may see, such as which ones hold data overseas.
 - **Sections:** Platform, AI operations and Governance each have a second bar with their pages ([2.5](#25-sections)).
 - **The menu under a person's name** is the same in every portal: who they are, their job and company, then Architecture library and All portals, then Manage passkeys, a switch for emails about designs, and Sign out. Signing out goes back to that portal's own sign-in page. The arrow keys move through it and Escape closes it. **All portals** only goes to the All portals page. Opening another portal there still needs a sign-in as someone who works in it.
-- **Architecture library** is in the menu under a person's name, and at the bottom of a standard's page. It lists the principles, standards, patterns, blueprints and roadmap in use, in that order, then the templates in a group of their own. Each group is folded, and one search covers them all. Blueprints and the roadmap open beside the list to read, and a group with nothing in it doesn't show. Nobody changes anything there.
+- **Architecture library** is in the menu under a person's name, and at the bottom of a standard's page. It lists the principles, standards, patterns, blueprints and roadmap in use, in that order, then the templates in a group of their own. Every group is open while there are 30 or fewer things in the library, and folded after that. One search covers them all. Blueprints and the roadmap open beside the list to read, and a group with nothing in it doesn't show. Nobody changes anything there.
 - **When Architecture Team is off:** links to a design or a past decision still open it. Home is shared by the three teams and shows only what belongs to the ones that are on.
 - **Go-live for a project team:** it has no menu item. Its design's page opens its part, and Home says when it's waiting on the team ([5](#5-go-live)).
 
@@ -57,7 +57,7 @@ This is how they work:
 
 | Page | What it shows |
 | --- | --- |
-| Home, for a reviewer or a lead reviewer | The priority review: why it comes first, what the Chief reviewer recommends, the design's own context, the key findings, what the AI review covered (or that only the built-in checks ran) and when the decision is due. Then the review queue, which holds only the other designs that need this person. Beside it, approval conditions and exceptions by date, and a standard that several designs have missed lately, linked to each finding. A card with nothing to show isn't there |
+| Home, for a reviewer or a lead reviewer | The priority review: why it comes first, what the Chief reviewer recommends, the design's own context, the key findings, what the AI review covered (or that only the built-in checks ran) and when the decision is due. With no design to decide, a go-live that waits on them leads instead. Then the review queue, which holds only the other designs that need this person. Beside it, approval conditions and exceptions by date, and a standard that several designs have missed lately, linked to each finding. A card with nothing to show isn't there |
 | Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one and one to draft one. The first finding or task that needs them and the latest message from a person, with a link to all of them, their latest three designs, and the templates |
 | Overview, for an admin | Whether the AI is safe, can be trusted and what it costs, and whether anything on the platform is broken. **Needs you** lists what to put right: a failed sync, a late backup, people who haven't been active for 90 days, a protection that's off, weak results against new attacks, an agent below its quality threshold and a model nobody has evaluated. Four figures: protections on, new attacks stopped, findings reviewers marked wrong, and spend this month. Then platform health, the agents, their three latest steps, by the design's id, and the two latest changes to people, settings, connections and rules. No designs |
 
@@ -80,7 +80,7 @@ Governance has an Overview of its own ([2.5](#25-sections)).
 It's on the Reviewer portal's menu. An admin has no decisions.
 
 - **Conditions:** what each design was signed on the promise of, the nearest date first. Each has an accountable owner, a named person, beside the role the record gives. A condition that names one person here is theirs as soon as it's signed. The project team adds the evidence on the design's own page. A reviewer reads it, then confirms the condition is met or asks for more, so nobody closes one on their own word. All of it is kept beside the signed record, which stays as it was. They're followed up here because no ticket system is connected.
-- **Register:** every decision. The outcome (approved, approved with conditions, changes requested or rejected) and the record's status (awaiting signature, signed, superseded, or closed) are two columns. Filters cover both, and the design, business domain, signatory and agent version.
+- **Register:** every decision, six at first with a link to show the rest. The outcome (approved, approved with conditions, changes requested or rejected) and the record's status (awaiting signature, signed, superseded, or closed) are two columns. Filters cover both, and the design, business domain, signatory and agent version.
 - **Trail:** one record shows the design, the rules version, the findings, who drafted it and who signed. An old record and the one that superseded it link to each other.
 - **Exceptions:** the ones that expire within a month come next, each with its standard, who approved it and who owns the risk. The risk owner is a named person, and never the one who approved it. The reviewer asks for the fix, closes it with what shows the gap is gone, or renews it by 30 days, which makes a new record and needs a risk owner.
 - **Export:** the signed decisions as a comma-separated values (CSV) file. Each has its outcome, reasons and signatory, its conditions with their owners and evidence, its exceptions with their approvers and risk owners, and the fingerprints of the record and its evidence pack. Drafts are left out, and each export is in the audit log. The evidence itself, for a whole period, is the auditor pack ([2.5](#25-sections)).
@@ -90,7 +90,7 @@ It's on the Reviewer portal's menu. An admin has no decisions.
 Rules is under Governance, in the Reviewer portal. Everyone else reads the same rules in the Architecture library.
 
 - **Standards source:** the Git repo, the version in use with its exact commit, who published it, the last sync that worked, and how the last one went. "Synced" is only said of a sync that worked. The repo and the commit open in Git.
-- **Find:** three tabs, always in the order Principles, Standards, Patterns, then a search box, and filters for the domain, owner and assessment outcome. A rule's file doesn't name a domain, so code works it out from the rule's words, as the library does.
+- **Find:** four tabs, always in the order All, Principles, Standards, Patterns, then a search box, and filters for the domain, owner and assessment outcome. A rule's file doesn't name a domain, so code works it out from the rule's words, as the library does.
 - **Each rule:** its owner, its review coverage and its findings. Coverage keeps apart the reviews that were given the rule and the ones where a reviewer answered on it: compliant, non-compliant, unclear from the design, or not assessed. Findings are the different ones that aren't fixed, this month and in all. In two designs or more, the rule says "Recurring". Someone who can read exceptions also sees which designs have one and when each ends, and each opens its record. Closed and replaced ones aren't shown.
 - **Open one:** a side panel shows the rule in plain words, why it's there, whether it's a must or a should, and an example that passes and one that fails. It also shows the exact file in Git, the open reviews that use it and, for anyone who can read decisions, each finding with its record and the version of the standards that review used. Changes are made in Git, not here.
 - **New version:** arch-desk loads it from Git and shows what was added, changed or removed. A lead reviewer checks it, then publishes it.
@@ -187,7 +187,7 @@ How a design is reviewed, then each agent by its full name, with its icon, score
 
 ### 2.10 Security and Audit
 
-- **Security:** what an agent can reach and what stops it, and what shows that each control is on. Anything that's off, or worth a look, comes first. The first gate has its own part: how it scores against our own attacks, what it stopped lately, and what isn't tested.
+- **Security:** what an agent can reach and what stops it, and what shows that each control is on. Anything that's off, or worth a look, comes first, with a link to put it right. Each protection that's on takes one line, and opens to say what it does. The first gate has its own part: how it scores against our own attacks, what it stopped lately, and what isn't tested.
 - **Audit:** who did what, and when. Filters cover the kind of entry and the person, and it exports as a CSV file. Nothing in it can be edited or deleted.
 
 ### 2.11 Portfolio
@@ -208,6 +208,7 @@ One page takes a design from start to signature. A reviewer sees it as a brief f
 - **Beside it:** what the Chief reviewer suggests, and how the same gap was decided in other designs.
 - **Hand over:** a reviewer gives a design they have to another reviewer, and a lead reviewer can move any design. It only goes to someone who can sign it, and never once it's decided. History lists each handover.
 - **Full design, Messages and History** are the other tabs. What each agent did is in History.
+- **Next for you:** once a reviewer signs, sends back or hands over a design, or signs a go-live, the page offers the next thing that needs them.
 - **Signing** is a step of its own: approve, approve with conditions, request changes, or reject. Rejecting is for a design that shouldn't go ahead at all. It needs a reason and a signature like an approval, open findings don't hold it up, and the design takes no new version, unless an earlier one is still approved. The record shows beside it as it will read, and fills in as they decide.
 
 

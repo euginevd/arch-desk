@@ -28,6 +28,9 @@ interface DecisionProps {
   act: (work: () => Promise<unknown>, words: string) => Promise<boolean>;
   onOpen: (finding: GoLiveFinding) => void;
   onConnect: () => void;
+  onSigned: () => void;
+  /** What needs them next, once they've signed. */
+  next?: ReactNode;
 }
 
 /** Whose words these are: an agent, the person who signed, or the people it's waiting on. */
@@ -125,6 +128,7 @@ export function Decision(props: DecisionProps) {
   const back = page.latest && page.stage.key !== "running" ? page.review?.review.reason : null;
   return (
     <aside className="decision" aria-labelledby="verdict">
+      {props.next}
       <div className="decision-says">
         {by}
         <h2 id="verdict" tabIndex={-1}>
@@ -144,7 +148,7 @@ export function Decision(props: DecisionProps) {
 }
 
 function cardFor(props: DecisionProps): Card {
-  const { api, page, me, may, busy, requester, act, onOpen, onConnect } = props;
+  const { api, page, me, may, busy, requester, act, onOpen, onConnect, onSigned } = props;
   const { stage, system, design, review: body, waiting, latest } = page;
   const review = body?.review;
   const working = body?.working ?? null;
@@ -426,6 +430,7 @@ function cardFor(props: DecisionProps): Card {
             onSign={async (decision) => {
               await api.sign(id, decision);
               await act(() => Promise.resolve(), `Signed the go-live decision for ${design.name}`);
+              onSigned();
               document.getElementById("verdict")?.focus();
             }}
           />

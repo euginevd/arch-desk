@@ -16,6 +16,7 @@ import {
 import { ArrowLeft, ArrowRight, MessageSquare, Undo2, UserRoundPen } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { Api, DesignFinding, DraftsApi, Me, ReviewApi, ReviewedDesign } from "../api";
+import { NextForYou } from "../components/NextForYou";
 import { Stages } from "../components/Stages";
 import { badgeOf, stagesOf } from "../design-words";
 import type { PageProps } from "../menu";
@@ -94,6 +95,7 @@ export function DesignPage({ api, me, path, onAsk, onRead }: PageProps) {
         standards: api.rules.standards,
         decisions: api.decisions,
         drafts: api.drafts,
+        home: api.home.get,
         me,
         id,
         version,
@@ -112,6 +114,7 @@ interface OneVersionProps {
   standards: Api["rules"]["standards"];
   decisions: Api["decisions"];
   drafts: DraftsApi;
+  home: Api["home"]["get"];
   me: Me;
   id: string;
   version: number | null;
@@ -131,6 +134,7 @@ function OneVersion(props: OneVersionProps) {
     standards,
     decisions,
     drafts,
+    home,
     me,
     id,
     version,
@@ -150,6 +154,8 @@ function OneVersion(props: OneVersionProps) {
   // Kept here, so what someone has written isn't lost when they look at another tab.
   const [writing, setWriting] = useState<Writing>({ words: "", about: null });
   const [said, setSaid] = useState<string | null>(null);
+  /** They've signed it, sent it back or handed it over on this visit. */
+  const [over, setOver] = useState(false);
   const change = useChange();
   // Opened once, from the first answer that has it.
   const [follow, setFollow] = useState(linked);
@@ -503,7 +509,16 @@ function OneVersion(props: OneVersionProps) {
       {doing === "miss" && review && (
         <MissDialog api={api} page={page} reviewId={review.id} onClose={close} onDone={finish} />
       )}
-      {doing === "hand-over" && <HandOver {...{ api, page }} onClose={close} onDone={finish} />}
+      {doing === "hand-over" && (
+        <HandOver
+          {...{ api, page }}
+          onClose={close}
+          onDone={async (words) => {
+            await finish(words);
+            setOver(true);
+          }}
+        />
+      )}
       {doing === "add" && decision && (
         <AddFinding
           {...{ api, standards, page, decisionId: decision.id }}
@@ -543,6 +558,7 @@ function OneVersion(props: OneVersionProps) {
           reload={reload}
           onDecided={async (words) => {
             await done(words);
+            setOver(true);
             go(base, id);
           }}
         />
@@ -612,6 +628,7 @@ function OneVersion(props: OneVersionProps) {
             </div>
           </div>
           <div className="desk-beside">
+            {over && !may.decide && <NextForYou home={home} after={id} />}
             {verdict}
             {decision && <Recommendations list={decision.recommendations} />}
             {brief && <Precedents list={brief.precedents} />}
