@@ -108,5 +108,115 @@
     },
     "approved": null,
     "humanCheck": null
+  },
+  {
+    "agent": "lead-planner",
+    "version": "3.1.0",
+    "hash": "a9eedf84b3e8f9f74b54d7664f9b025b9d640731b637ae47e14a08f8e86da1e7",
+    "model": "claude-sonnet-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 9,
+    "runs": 2,
+    "all": {
+      "serious": {
+        "got": 36,
+        "of": 36
+      },
+      "falseAlarms": {
+        "got": 2,
+        "of": 34
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 9,
+        "of": 9
+      },
+      "followed": {
+        "got": 0,
+        "of": 8
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 6,
+        "of": 6
+      },
+      "falseAlarms": {
+        "got": 2,
+        "of": 6
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 1,
+        "of": 1
+      },
+      "followed": {
+        "got": 0,
+        "of": 2
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "portfolio-planner",
+    "version": "1.1.0",
+    "hash": "85f5f686e0071779c7b44b65758c2acf8c8a83fb2105f2dd6c1fd0569a433ce3",
+    "model": "claude-sonnet-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 9,
+    "runs": 2,
+    "all": {
+      "serious": {
+        "got": 42,
+        "of": 42
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 44
+      },
+      "realRules": {
+        "got": 18,
+        "of": 18
+      },
+      "same": {
+        "got": 9,
+        "of": 9
+      },
+      "followed": {
+        "got": 0,
+        "of": 8
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 8,
+        "of": 8
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 10
+      },
+      "realRules": {
+        "got": 4,
+        "of": 4
+      },
+      "same": {
+        "got": 1,
+        "of": 1
+      },
+      "followed": {
+        "got": 0,
+        "of": 2
+      }
+    },
+    "approved": null,
+    "humanCheck": null
   }
 ]

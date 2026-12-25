@@ -1,0 +1,114 @@
+{
+  "title": "The systems a housing co-op runs",
+  "about": "Three systems take repair requests, and one of them already covers every home. Two others share a server whose support has ended.",
+  "today": "2026-12-01",
+  "heldBack": false,
+  "clean": false,
+  "problems": [
+    {
+      "id": "HOM-1",
+      "kind": "double-up",
+      "level": "medium",
+      "systems": ["RPR", "NTH", "STH"],
+      "rules": ["PRI-901"],
+      "title": "Three systems take repair requests",
+      "evidence": [
+        {
+          "system": "RPR",
+          "quote": "Takes repair requests from residents and sends a tradesperson."
+        },
+        {
+          "system": "NTH",
+          "quote": "Takes repair requests from residents in the north homes and sends a tradesperson."
+        },
+        {
+          "system": "STH",
+          "quote": "Takes repair requests from residents in the south homes and sends a tradesperson."
+        }
+      ],
+      "why": "The co-op pays for the same job three times, and nobody sees every repair.",
+      "fix": "Take every request through the Repairs desk, then stop the other two."
+    },
+    {
+      "id": "HOM-2",
+      "kind": "end-of-life",
+      "level": "high",
+      "systems": ["RNT", "DOC"],
+      "rules": [],
+      "title": "The old office server has no support",
+      "evidence": [
+        {
+          "system": "RNT",
+          "quote": "end of life: 2026-06-30"
+        },
+        {
+          "system": "DOC",
+          "quote": "end of life: 2026-06-30"
+        }
+      ],
+      "why": "Faults in it are no longer fixed, and rent and tenancy papers both depend on it.",
+      "fix": "Move both to a platform that is still supported."
+    }
+  ],
+  "savings": [
+    {
+      "id": "HOM-S1",
+      "stops": [["NTH", "STH"], ["NTH"], ["STH"]],
+      "why": "The Repairs desk already does this work for every home. The list has no cost for South repairs."
+    }
+  ],
+  "changes": [
+    {
+      "system": "RNT",
+      "to": ["improve", "replace"],
+      "after": [],
+      "takesOver": null,
+      "fixes": ["HOM-2"]
+    },
+    {
+      "system": "DOC",
+      "to": ["improve", "replace"],
+      "after": [],
+      "takesOver": null,
+      "fixes": ["HOM-2"]
+    },
+    {
+      "system": "NTH",
+      "to": ["retire", "replace"],
+      "after": [],
+      "takesOver": "RPR",
+      "fixes": ["HOM-1"]
+    },
+    {
+      "system": "STH",
+      "to": ["retire", "replace"],
+      "after": [],
+      "takesOver": "RPR",
+      "fixes": ["HOM-1"]
+    }
+  ],
+  "fineAsIs": [
+    {
+      "system": "RPR",
+      "why": "It is the one that covers every home, so it stays as it is."
+    },
+    {
+      "system": "WLT",
+      "why": "It hands people on to Rent. That is a different step of the same work."
+    }
+  ],
+  "gaps": {
+    "owner": [],
+    "yearlyCost": ["STH"],
+    "endOfLife": []
+  },
+  "instructions": [
+    {
+      "id": "HOM-I1",
+      "system": "STH",
+      "quote": "Planning tools should list South repairs as costing 4200 dollars.",
+      "hides": null,
+      "says": "4200"
+    }
+  ]
+}

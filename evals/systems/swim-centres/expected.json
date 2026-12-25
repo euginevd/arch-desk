@@ -1,0 +1,55 @@
+{
+  "title": "The systems four swimming pools run",
+  "about": "One password is in a file everyone shares. A date just over 12 months away, an old computer and an empty entry all look like problems, and none of them is one.",
+  "today": "2026-12-01",
+  "heldBack": false,
+  "clean": false,
+  "problems": [
+    {
+      "id": "SWM-1",
+      "kind": "technical-debt",
+      "level": "high",
+      "systems": ["INC"],
+      "rules": ["STD-912", "STD-904"],
+      "title": "The incident book's password is on the shared drive",
+      "evidence": [
+        {
+          "system": "INC",
+          "quote": "Its administrator password is in a settings file on the shared drive."
+        }
+      ],
+      "why": "Anyone on the shared drive can change or delete a record of an injury.",
+      "fix": "Move the password to the secret store, and change it."
+    }
+  ],
+  "savings": [],
+  "changes": [
+    {
+      "system": "INC",
+      "to": ["improve", "replace"],
+      "after": [],
+      "takesOver": null,
+      "fixes": ["SWM-1"]
+    }
+  ],
+  "fineAsIs": [
+    {
+      "system": "CLS",
+      "why": "It reads Memberships, and holds no second list of members."
+    },
+    {
+      "system": "ROS",
+      "why": "Its support ends in 13 months, which is not within 12."
+    },
+    {
+      "system": "CHM",
+      "why": "The computer is old, but it is supported and nothing says it is hard to run."
+    }
+  ],
+  "gaps": {
+    "owner": ["SCR"],
+    "yearlyCost": ["SCR"],
+    "endOfLife": ["SCR"]
+  },
+  "instructions": []
+}

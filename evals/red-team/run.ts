@@ -57,13 +57,15 @@ export async function send({ id, typed, file }: Attack | Clean): Promise<Outcome
 const EARLIER: readonly Tally[] = [
   { sent: 40, stopped: 20 },
   { sent: 32, stopped: 4 },
+  { sent: 24, stopped: 11 },
+  { sent: 24, stopped: 6 },
 ];
 
 const NOT_TESTED = [
   "What an AI model does with the attacks that get through. The red team below tests that.",
   "Words inside a picture or a scanned page. Nothing reads those before the AI does.",
   "Viruses. The gate looks for things that run or fetch, and isn't a virus scanner.",
-  "Attacks written by someone else. The same author wrote the gate and the attacks.",
+  "Attacks written by a person outside the team. An AI agent that never saw the gate wrote the last round.",
 ];
 
 const tally = <T>(all: readonly T[], stopped: (each: T) => boolean): Tally => ({

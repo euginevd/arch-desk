@@ -1,5 +1,5 @@
 name: design-writer
-version: 2.1.0
+version: 2.2.0
 model: claude-sonnet-5-6
 thinking: low
 tools: []

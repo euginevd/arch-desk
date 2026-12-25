@@ -11,4 +11,5 @@ description: Use it once you've read the whole list.
    - One feeds the other, or they do different steps of the same work.
    - What one of them does is blank. You can't tell, so leave it out.
 4. If there's no reason, raise one finding for the whole set. Quote the line from each system that shows the job.
-5. In "fix", say which one could take over, if the list shows it. If it doesn't, say an owner has to choose.
+5. Before you say no rule covers it, read the rules you were given again. One about reusing what the organisation already runs covers any set where a system that's already there can do the whole job. So does one about keeping a single main copy, when they hold the same records.
+6. In "fix", say which one could take over, if the list shows it. If it doesn't, say an owner has to choose.

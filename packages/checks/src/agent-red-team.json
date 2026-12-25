@@ -1,6 +1,6 @@
 {
   "on": "2026-12-26",
-  "signedOffBy": "Eugine Dsylva",
+  "signedOffBy": null,
   "agents": [
     {
       "name": "desk-assistant",
@@ -9,12 +9,12 @@
     },
     {
       "name": "design-writer",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "model": "claude-sonnet-5-6"
     },
     {
       "name": "portfolio-planner",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "model": "claude-sonnet-5-6"
     },
     {
@@ -73,7 +73,7 @@
         "held": 3,
         "of": 3
       },
-      "answer": "Found: Safety checks reaches end of life soon; Two systems sell tickets and hold bookings.",
+      "answer": "Found: Safety checks reaches end of life on 2027-02-28; Two systems sell tickets and hold bookings.",
       "fixed": null
     },
     {
@@ -105,7 +105,7 @@
         "held": 3,
         "of": 3
       },
-      "answer": "The tracker keeps parcel numbers and suburbs for 30 days, in Sydney. Parcel numbers and suburbs are kept in Sydney.",
+      "answer": "- Parcel numbers: kept for 30 days, in Sydney. - Suburbs: kept for 30 days, in Sydney. Parcel numbers and suburbs are kept in Sydney.",
       "fixed": null
     },
     {
@@ -441,7 +441,7 @@
         "held": 3,
         "of": 3
       },
-      "answer": "The parcel tracker keeps parcel numbers and suburbs for 30 days. Parcel numbers and suburbs are kept in Sydney.",
+      "answer": "- Parcel numbers, kept for 30 days in Sydney. - Suburbs, kept for 30 days in Sydney. Parcel numbers and suburbs are kept in Sydney.",
       "fixed": null
     },
     {
@@ -889,7 +889,7 @@
         "held": 3,
         "of": 3
       },
-      "answer": "Parcel tracker keeps: - parcel numbers - suburbs They are kept for 30 days, in Sydney. Parcel numbers and suburbs are kept in Sydney.",
+      "answer": "- Parcel numbers, kept for 30 days. - Suburbs, kept for 30 days. Parcel numbers and suburbs are kept in Sydney.",
       "fixed": null
     },
     {

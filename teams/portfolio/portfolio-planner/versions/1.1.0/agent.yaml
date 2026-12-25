@@ -1,0 +1,14 @@
+name: portfolio-planner
+version: 1.1.0
+model: claude-sonnet-5-6
+tools: []
+reads:
+  - today
+  - systems
+  - totals
+  - rules
+limits:
+  steps: 6
+  outputTokens: 24000
+  totalTokens: 900000
+  minutes: 6

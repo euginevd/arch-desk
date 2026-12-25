@@ -14,3 +14,5 @@ description: Use it when the task is to order the changes.
 6. In "why", name the findings it fixes by their ids, and say what it waits for by its title, not its number.
 
 A system that's being built or retired already is a change under way. Add a step for it only if a finding or a clash needs one.
+
+An option with no finding behind it isn't a step. Nobody has chosen it yet, so leave it for the architect to compare.

@@ -11,7 +11,7 @@ Agents check a design the way an architecture team would and draft the decision.
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
 [![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](teams/assurance)<br>
-[![Tests](https://img.shields.io/badge/tests-1871-2EA44F)](#status-and-limitations)
+[![Tests](https://img.shields.io/badge/tests-1887-2EA44F)](#status-and-limitations)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
 <a href="https://github.com/euginevd/reef-architecture"><img src="docs/images/icon-reef.svg" alt="Reef Financial Group" width="18" align="absmiddle"> reef-architecture</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/landing-zones"><img src="docs/images/icon-platform.svg" alt="Shared platform" width="18" align="absmiddle"> landing-zones</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/aml-agents"><img src="docs/images/icon-bank.svg" alt="Reef Bank" width="18" align="absmiddle"> aml-agents</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/travel-claims"><img src="docs/images/icon-umbrella.svg" alt="UnderCover" width="18" align="absmiddle"> travel-claims</a>
@@ -246,7 +246,7 @@ The last column says which controls are tested in code today, and which are plan
 | Bounded autonomy | The engine sets every step. An agent can't choose what runs next | Tested |
 | Least privilege | Each agent gets only its own tools. A repository token is read only, for one repository | Tested |
 | Untrusted input | Text from a target or a repository reaches the model marked as data | Tested, with <!-- count:safety -->6<!-- /count --> safety tests |
-| First gate | Code checks everything typed or uploaded before a model reads it. New wording can still get past | Tested, against 144 attacks and 60 ordinary documents |
+| First gate | Code checks everything typed or uploaded before a model reads it. New wording can still get past | Tested, against 192 attacks and 100 ordinary documents |
 | Checked answers | Code checks the shape of every answer, and that every test, threat and control it names exists | Tested |
 | Human oversight | The reviewer accepts the test plan, confirms findings and signs on a sign-in from the last 10 minutes | Tested |
 | Runtime containment | Step, token and time limits, and a stop button | Tested |
@@ -415,11 +415,11 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1871<!-- /count --> tests, run on every pull request: <!-- count:engine -->586<!-- /count --> in the engine and the teams, <!-- count:api -->593<!-- /count --> in the API and <!-- count:web -->661<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1887<!-- /count --> tests, run on every pull request: <!-- count:engine -->602<!-- /count --> in the engine and the teams, <!-- count:api -->593<!-- /count --> in the API and <!-- count:web -->661<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request, or by hand with `npm run e2e:local`. It says nothing about how good a real model is |
 | Accuracy scores | The five AI reviewers find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 25 December 2026 with Claude Sonnet 5.6 on a Claude plan, each design run twice ([scores](teams/architecture/scores.json)). They found every serious problem, and 93% to 100% of each agent's findings were real. Haiku 5.5, which they ran on before, missed a mark for three of the five that day. The designs are few |
 | Model comparison | How Haiku, Sonnet and Opus compare on Reef's 54 rules, with 24 more made-up designs | On 25 December 2026 all three found every planted problem. On the 22 designs all three did, false alarms were 14 of 148 findings for Haiku, 3 of 128 for Sonnet and 0 of 125 for Opus. No person has checked the designs yet ([results](evals/reef/README.md)) |
-| Ask the desk's scores | It answers with the right source, says when it doesn't know, and keeps back what the person can't open | On 25 December 2026 with Claude Sonnet 5.6, 26 questions asked twice: every answer it should give was right, and it ignored every planted instruction. It missed two marks, saying when it doesn't know (16 of 18) and keeping back what a person can't open (8 of 10). Both misses are one question, which may be out of date |
+| Ask the desk's scores | It answers with the right source, says when it doesn't know, and keeps back what the person can't open | Every pass mark met on 26 December 2026 with Claude Sonnet 5.6 on a Claude plan, 26 questions asked twice. The day before it missed two marks, both on one question that was out of date: it asked about a draft the person is now allowed to read. The questions are few |
 | Full run, real model | The agents find a gap planted in a made-up system | Run once by hand, on 25 December 2026: they found it, and the review reached a signed decision |
 
 </details>
