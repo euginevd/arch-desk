@@ -46,7 +46,8 @@ export type Me = z.infer<typeof MeSchema>;
 
 export const TestAccountSchema = z.object({
   key: z.string(),
-  label: z.string(),
+  /** What they can do here, such as "Lead reviewer". */
+  role: z.string(),
   name: z.string(),
   /** The company they work for. */
   company: z.string(),

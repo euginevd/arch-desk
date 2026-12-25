@@ -31,13 +31,12 @@ it("offers demo people the server has, who can open that portal's first page", (
   const people = {
     "project-team": "project_team",
     "named-architect": "named_architect",
-    "second-architect": "named_architect",
     "chief-architect": "lead_reviewer",
     administrator: "administrator",
   } as const;
   for (const id of PORTAL_IDS) {
     const { demo, page } = PORTALS[id];
-    expect(demo).toHaveLength(id === "architect" ? 3 : 1);
+    expect(demo).toHaveLength(id === "architect" ? 2 : 1);
     for (const key of demo) {
       expect(TEST_ACCOUNTS.map((account) => account.key)).toContain(key);
       const me = someone(people[key]);

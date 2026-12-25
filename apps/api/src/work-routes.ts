@@ -154,9 +154,11 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     };
     routes.get("/test-accounts", async (c) => {
       const people = await Promise.all(
-        TEST_ACCOUNTS.map(async ({ key, label, personId }) => {
+        TEST_ACCOUNTS.map(async ({ key, personId }) => {
           const worker = await starter(personId);
-          return worker ? [{ key, label, name: worker.name, company: worker.orgName }] : [];
+          return worker
+            ? [{ key, role: rolesOf(worker.roles), name: worker.name, company: worker.orgName }]
+            : [];
         }),
       );
       return c.json(people.flat());
@@ -338,10 +340,12 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   return { routes, listed };
 }
 
+const rolesOf = (roles: readonly Role[]) => roles.map((role) => ROLE_WORDS[role].name).join(", ");
+
 /** What someone does here, for under their name. It's only words: their roles decide what they can do. */
 const jobOf = (id: string, roles: readonly Role[], config: Config) =>
   (config.LOCAL_SIGN_IN && TEST_ACCOUNTS.find((each) => each.personId === id)?.label) ||
-  roles.map((role) => ROLE_WORDS[role].name).join(", ");
+  rolesOf(roles);
 
 /** What the web app knows about the person. `can` decides what it shows, and never what's allowed. */
 const me = (
