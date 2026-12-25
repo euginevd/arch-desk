@@ -19,7 +19,7 @@ import {
   type Team,
   withPicks,
 } from "@arch-desk/engine";
-import { Line, Paragraph } from "@arch-desk/schemas";
+import { type Finding, Line, Paragraph, type Rule } from "@arch-desk/schemas";
 import { z } from "zod";
 import type { Db } from "./db.ts";
 import { APP_AGENTS } from "./desk-agent.ts";
@@ -166,6 +166,67 @@ export const checkSchema = (given: { document: string; rules: readonly string[] 
       .max(8),
   });
 
+type RunOn = { model: LanguageModel; signal?: AbortSignal };
+
+/** Asks the design writer for these sections. The evaluation asks it here too, so it scores the same thing. */
+export function askToWrite(
+  given: {
+    wanted: readonly SectionId[];
+    /** The wanted ones they've agreed to already, which can only be added to. */
+    accepted?: readonly SectionId[];
+    document: string;
+    said: string | null;
+    earlier?: readonly { said: string | null; thenAsked: string | null }[];
+    drafted?: readonly { id: SectionId; text: string }[];
+  },
+  { model, signal }: RunOn,
+) {
+  const { wanted, accepted = [], document, said, earlier = [], drafted = [] } = given;
+  return runAgent({
+    ...{ agent: designWriter(), model, signal },
+    input: {
+      wanted: OUTLINE.filter((each) => wanted.includes(each.id)).map(({ id, heading, guide }) => ({
+        ...{ id, heading, guide },
+        ...(accepted.includes(id) && { accepted: true }),
+      })),
+      document: document || "Nothing yet.",
+      said: said ?? "Nothing. Use the document.",
+      ...{ earlier, drafted },
+    },
+    output: writtenSchema({
+      ...{ wanted, said },
+      words: [document, ...earlier.map((each) => each.said), said].join("\n\n"),
+      drafted: drafted.map((each) => each.text).join("\n\n"),
+    }),
+  });
+}
+
+/** Asks for the change that would settle a finding, or the question that has to be answered first. */
+export function askToFix(
+  given: {
+    finding: Pick<Finding, "title" | "why" | "where" | "evidence" | "fix">;
+    rule: Pick<Rule, "name" | "text" | "passes" | "fails"> | null;
+    document: string;
+    said: string;
+  },
+  { model, signal }: RunOn,
+) {
+  const { finding, rule, document, said } = given;
+  const { title, why, where, evidence, fix } = finding;
+  return runAgent({
+    ...{ agent: writerSetTo("answer-a-finding"), model, signal },
+    input: {
+      finding: { title, why, where, evidence, suggested: fix },
+      standard: rule
+        ? { name: rule.name, says: rule.text, meetsIt: rule.passes, doesNot: rule.fails }
+        : "Not in use any more.",
+      document,
+      said: said || "Nothing yet.",
+    },
+    output: fixSchema({ document, said }),
+  });
+}
+
 export interface TurnRow {
   id: string;
   draft_id: string;
@@ -272,26 +333,10 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
     const said = turn.said ?? "";
     let run;
     try {
-      run = await runAgent({
-        agent,
-        model: context.meter(opts.modelFor(agent), agent.name),
-        signal: context.signal,
-        input: {
-          finding: {
-            title: finding.title,
-            why: finding.why,
-            where: finding.where,
-            evidence: finding.evidence,
-            suggested: finding.fix,
-          },
-          standard: rule
-            ? { name: rule.name, says: rule.text, meetsIt: rule.passes, doesNot: rule.fails }
-            : "Not in use any more.",
-          document: fixedIn(draft),
-          said: said || "Nothing yet.",
-        },
-        output: fixSchema({ document: fixedIn(draft), said }),
-      });
+      run = await askToFix(
+        { finding, rule, document: fixedIn(draft), said },
+        { model: context.meter(opts.modelFor(agent), agent.name), signal: context.signal },
+      );
     } catch (error) {
       if (!(error instanceof ModelRefused)) throw error;
       await failed(error.message);
@@ -444,29 +489,10 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
       const agent = designWriter();
       let run;
       try {
-        run = await runAgent({
-          agent,
-          model: context.meter(opts.modelFor(agent), agent.name),
-          signal: context.signal,
-          input: {
-            wanted: OUTLINE.filter((each) => wanted.includes(each.id)).map(
-              ({ id, heading, guide }) => ({
-                ...{ id, heading, guide },
-                ...(accepted.includes(id) && { accepted: true }),
-              }),
-            ),
-            document: document || "Nothing yet.",
-            said: turn.said ?? "Nothing. Use the document.",
-            earlier: said,
-            drafted: guesses,
-          },
-          output: writtenSchema({
-            wanted,
-            words: [document, ...said.map((each) => each.said), turn.said].join("\n\n"),
-            said: turn.said,
-            drafted: guesses.map((each) => each.text).join("\n\n"),
-          }),
-        });
+        run = await askToWrite(
+          { wanted, accepted, document, said: turn.said, earlier: said, drafted: guesses },
+          { model: context.meter(opts.modelFor(agent), agent.name), signal: context.signal },
+        );
       } catch (error) {
         if (!(error instanceof ModelRefused)) throw error;
         await failed(error.message);

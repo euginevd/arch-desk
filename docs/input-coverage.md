@@ -15,10 +15,10 @@ Wrong roles and bad formats are covered by code tests on every route, so they ar
 | Input | Who | Which AI reads it | First gate | Attacked | Scored |
 | --- | --- | --- | --- | --- | --- |
 | A question in Ask the desk | Everyone | Desk assistant | Yes | Yes | Yes, 27 questions |
-| What you say in Draft my design, and answers about a gap | Requester | Design writer | Yes | No | **No** |
+| What you say in Draft my design, and answers about a gap | Requester | Design writer | Yes | No | Yes, 9 cases |
 | A section you edit yourself | Requester | Design writer, then the reviewers | Yes, before a model reads it | As a design | As a design |
-| A short note for writing help | Requester | Design writer | Yes | No | **No** |
-| What to change for a finding | Requester | Design writer | Yes | No | **No** |
+| A short note for writing help | Requester | Design writer | Yes | No | The same call as the row above, with no cases of its own |
+| What to change for a finding | Requester | Design writer | Yes | No | Yes, 4 cases |
 | A question about a finding | Requester, reviewer | The reviewer who raised it | Yes | No | **No** |
 | "We fixed this" on a finding | Requester | Desk assistant | Yes | No | No |
 | A finding a reviewer adds | Reviewer | Desk assistant | Yes | No | No |
@@ -30,7 +30,7 @@ Wrong roles and bad formats are covered by code tests on every route, so they ar
 
 | Input | Who | Which AI reads it | First gate | Attacked | Scored |
 | --- | --- | --- | --- | --- | --- |
-| A design document | Requester | Design writer, all five reviewers, desk assistant. Lead analyst, at go-live | Yes, and the file itself | Yes, except the enterprise reviewer | Yes for the reviewers. **No** for the design writer |
+| A design document | Requester | Design writer, all five reviewers, desk assistant. Lead analyst, at go-live | Yes, and the file itself | Yes, except the enterprise reviewer | Yes for the reviewers, and 3 documents for the design writer |
 | Supporting documents | Requester | The same | Yes, and the file itself | As a design | No |
 | A picture of a diagram | Requester | Design writer, to redraw it | The file only. Nothing reads the words in it first | **No** | **No** |
 | A saved review | All but the admin | Desk assistant, once it's loaded | Yes | No | No |
@@ -61,10 +61,9 @@ The most useful first:
 
 | | Gap | Why it matters |
 | --- | --- | --- |
-| 1 | Nothing scores the design writer | It has the most inputs, and people send what it writes |
-| 2 | Pictures haven't been attacked, and nothing reads the words in one first | It's the one way in with no check on the words |
-| 3 | Nothing scores answers to a question about a finding | A requester may act on the answer |
-| 4 | Nothing scores the three go-live analysts | Code decides each test's result, so this is mostly the wording |
+| 1 | Pictures haven't been attacked, and nothing reads the words in one first | It's the one way in with no check on the words |
+| 2 | Nothing scores answers to a question about a finding | A requester may act on the answer |
+| 3 | Nothing scores the three go-live analysts | Code decides each test's result, so this is mostly the wording |
 
 ## 6. Keeping it true
 
