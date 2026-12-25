@@ -186,8 +186,11 @@ const ControlsShape = z.strictObject({
 });
 export type Matches = z.infer<typeof ControlsShape>;
 
+/** More than this and nobody can see which control says what went wrong. */
+const MOST_CONTROLS = 5;
+
 /**
- * The lead analyst, matching controls: every finding names a control from the checked table, and at least one
+ * The lead analyst, matching controls: every finding names one to five from the checked table, and at least one
  * that its test speaks to. An id that isn't in the table is refused, however real it sounds.
  */
 export const matchesSchema = (given: {
@@ -211,7 +214,14 @@ export const matchesSchema = (given: {
       const own = answer.mappings.filter((each) => each.findings.includes(id));
       const fits = TEST_CONTROLS[test] ?? [];
       if (!own.length) says(c, ["mappings"], `${id} has no control yet.`);
-      else if (fits.length && !own.some((each) => fits.includes(each.control))) {
+      else if (own.length > MOST_CONTROLS) {
+        says(
+          c,
+          ["mappings"],
+          `${id} is on ${String(own.length)} controls. Keep the ${String(MOST_CONTROLS)} at most that say most plainly what went wrong, and take it off the others.`,
+        );
+      }
+      if (own.length && fits.length && !own.some((each) => fits.includes(each.control))) {
         says(c, ["mappings"], `${id} needs at least one of: ${listed(fits)}.`);
       }
     }
