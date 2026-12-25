@@ -137,7 +137,8 @@ export function healthOf({
       ...(engine.running && model.practice && model.writingHelp
         ? {
             detail: `${model.writingHelp}, for writing only`,
-            ...{ tone: "warn", says: "Writing help only" },
+            // Somebody chose this, and it works, so it's nothing to fix.
+            ...{ tone: "neutral", says: "Writing help only" },
           }
         : (model.practice && !model.writingHelp) || (engine.running && !engine.hasModel)
           ? { detail: `Configured for ${names}`, tone: "warn", says: "Not connected" }
@@ -237,22 +238,24 @@ export function Standing({
   const others = checks.filter(
     ({ name, tone }) => (tone === "warn" || tone === "bad") && name !== "AI model",
   );
-  const fine = !next?.blocks && !model.practice && others.length === 0;
+  // Built-in checks answering reviews while a model helps people write is a choice, not a fault.
+  const chosen = model.practice && Boolean(model.writingHelp);
+  const fine = !next?.blocks && (!model.practice || chosen) && others.length === 0;
   const Icon = next?.blocks ? TriangleAlert : fine ? CircleCheck : CircleAlert;
   const says = next?.blocks
     ? next.title
     : [
         "Platform operational",
-        ...(model.practice
-          ? [model.writingHelp ? "AI model on writing help only" : "AI model not connected"]
-          : []),
+        ...(model.practice && !chosen ? ["AI model not connected"] : []),
         ...others.map(({ name, says: state }) => `${name.toLowerCase()} ${state.toLowerCase()}`),
       ].join(" · ");
   const why = next?.blocks
     ? `${next.sub}. Next: ${lower(next.why)}.`
-    : model.practice
-      ? `${model.writingHelp ? `${model.writingHelp} helps people write their designs. ` : ""}Built-in rule checks are answering reviews. Model-powered reviews are unavailable.`
-      : `Reviews are model-powered, on ${model.names.join(", ")}${inUse ? `, against standards version ${String(inUse.number)}` : ""}.`;
+    : chosen
+      ? `Built-in rule checks answer reviews, not an AI model. ${model.writingHelp ?? ""} helps people write their designs.`
+      : model.practice
+        ? "Built-in rule checks are answering reviews. Model-powered reviews are unavailable."
+        : `Reviews are model-powered, on ${model.names.join(", ")}${inUse ? `, against standards version ${String(inUse.number)}` : ""}.`;
   return (
     <section
       className={`ov-standing ${next?.blocks ? "stopped" : fine ? "fine" : "partly"}`}
@@ -262,7 +265,8 @@ export function Standing({
       <div>
         <h2>{says}</h2>
         <p>
-          {why} {well} of {checks.length} health checks are good.
+          {why} {well} of {chosen ? `${String(checks.length - 1)} other` : checks.length} health
+          checks are good.
         </p>
       </div>
       {next?.blocks ? (

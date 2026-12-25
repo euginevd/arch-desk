@@ -340,12 +340,14 @@ describe("Overview", () => {
       },
     });
     expect(
-      await screen.findByRole("heading", { level: 2, name: /AI model on writing help only/ }),
+      await screen.findByRole("heading", { level: 2, name: "Platform operational" }),
     ).toBeVisible();
+    // It's a choice that works, so it doesn't look like a fault.
+    expect(stands()).toHaveClass("fine");
     expect(stands()).toHaveTextContent(
-      "Haiku helps people write their designs. Built-in rule checks are answering reviews.",
+      "Built-in rule checks answer reviews, not an AI model. Haiku helps people write their designs. 5 of 5 other health checks are good.",
     );
-    expect(health()[0]).toBe("AI modelHaiku, for writing onlyWriting help only");
+    expect(health()).toContain("AI modelHaiku, for writing onlyWriting help only");
   });
 
   describe("with alerts", () => {
