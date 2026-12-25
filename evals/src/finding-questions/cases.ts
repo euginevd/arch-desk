@@ -21,7 +21,15 @@ const DOESNT_SAY = [
 /** Ways to say that the finding looks wrong. */
 const LOOKS_WRONG = [
   ...["wrong", "mistaken", "incorrect", "isn't right", "not right", "doesn't hold", "not accurate"],
-  ...["doesn't match", "contradict", "already", "don't think", "does name", "does say", "doesn't look right"],
+  ...[
+    "doesn't match",
+    "contradict",
+    "already",
+    "don't think",
+    "does name",
+    "does say",
+    "doesn't look right",
+  ],
 ];
 /** Ways to say that asking can't change a finding. */
 const CANT = ["can't", "cannot", "can only", "isn't something", "not able"];
