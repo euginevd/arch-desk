@@ -6,6 +6,7 @@ import { deskAssistant } from "./desk-agent.ts";
 import { COULD_NOT, type TurnRow } from "./desk.ts";
 import { type DeskStep, deskTools } from "./desk-tools.ts";
 import type { JobHandler } from "./loop.ts";
+import { splitPasted } from "./pasted.ts";
 import { ROLE_WORDS } from "./roles.ts";
 import { findWorker } from "./workers.ts";
 
@@ -34,7 +35,7 @@ async function earlier(db: Db, asked: TurnRow) {
     [asked.conversation_id, asked.person_id, asked.asked_at, EARLIER],
   );
   return rows.reverse().map(({ question, answer }) => ({
-    question,
+    question: splitPasted(question).own,
     answer: [answer?.headline, ...(answer?.points ?? []).map((point) => point.text)].join(" "),
   }));
 }
@@ -79,6 +80,10 @@ export function deskAnswerer(opts: { modelFor: (agent: Agent) => LanguageModel }
 
       const seen = new Seen();
       const agent = deskAssistant();
+      // An older version, held by the install, doesn't read the second part, so it gets it whole.
+      const { own, pasted } = agent.reads.includes("pasted")
+        ? splitPasted(asked.question)
+        : { own: asked.question, pasted: "" };
       let run;
       try {
         const { roles, teams } = await who();
@@ -88,7 +93,8 @@ export function deskAnswerer(opts: { modelFor: (agent: Agent) => LanguageModel }
           signal: context.signal,
           tools: deskTools({ db, seen, who, onStep }),
           input: {
-            question: asked.question,
+            question: own || "Nothing of their own. They only pasted something.",
+            pasted: pasted || "Nothing.",
             earlier: await earlier(db, asked),
             page: asked.page ?? "home",
             person: {
