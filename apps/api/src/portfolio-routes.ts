@@ -1,4 +1,12 @@
-import { DOES, endingSoon, PLANNERS } from "@arch-desk/portfolio";
+import {
+  CHECKER,
+  endingSoon,
+  isPlanStep,
+  LEAD,
+  PLAN_STEPS,
+  type Planner,
+  RETIRED,
+} from "@arch-desk/portfolio";
 import { gapsIn, type System } from "@arch-desk/schemas";
 import { z } from "zod";
 import { titleOf } from "./accuracy.ts";
@@ -53,22 +61,26 @@ const systemsView = (systems: readonly System[], today: string) => {
   return systems.map((each) => systemView(each, ending));
 };
 
-/** Each planner's part in the plan, in the order they work. The lead's is its first and its last. */
+const PART: Record<string, { name: Planner; does: string }> = {
+  check: { name: CHECKER, does: "Checks owners, double-ups, old technology and costs." },
+  order: { name: LEAD, does: "Puts the changes in order." },
+  draft: { name: LEAD, does: "Writes the plan." },
+};
+
+/**
+ * Each planner's part in the plan, in the order they work. A plan from before there were two
+ * planners shows the ones that worked on it.
+ */
 function plannersIn(plan: Plan) {
-  const steps = ["scope", ...PLANNERS.filter((name) => name !== "lead-planner"), "draft"];
-  return steps.map((step) => {
-    const name = PLANNERS.find((each) => each === step) ?? "lead-planner";
+  const old = plan.tasks.some((task) => !isPlanStep(task.step));
+  return (old ? plan.tasks.map((task) => task.step) : PLAN_STEPS).map((step) => {
     const task = plan.tasks.find((each) => each.step === step);
+    const name = PART[step]?.name ?? (step in RETIRED ? step : LEAD);
     return {
       step,
       name,
       title: titleOf(name),
-      does:
-        step === "scope"
-          ? "Hands out the work."
-          : step === "draft"
-            ? "Writes the plan."
-            : DOES[name],
+      does: PART[step]?.does ?? RETIRED[step] ?? "Hands out the work.",
       ref: task?.agent ?? null,
       status: task?.status ?? "waiting",
       problem: task?.problem ?? null,

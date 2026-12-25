@@ -13,37 +13,23 @@ import {
 import type { PlanDraft, Task } from "@arch-desk/schemas";
 import type { z } from "zod";
 import {
-  type Costs,
-  costsSchema,
-  type Findings,
-  findingsSchema,
+  type Found,
+  foundSchema,
   type Join,
   joinSchema,
   type Roadmap,
   roadmapSchema,
-  type Scope,
-  scopeSchema,
 } from "./answers.ts";
 import { draftFrom, findingsFrom } from "./draft.ts";
 import {
   checkInput,
   type Checks,
-  complete,
   draftInput,
   foundText,
   orderInput,
-  scopeInput,
   totalsText,
 } from "./handout.ts";
-import {
-  type Checker,
-  CHECKERS,
-  LEAD,
-  planner,
-  type Planner,
-  type PlanInput,
-  ROADMAP,
-} from "./team.ts";
+import { CHECKER, LEAD, planner, type PlanInput } from "./team.ts";
 
 // One portfolio plan, from the list to the draft (docs/planners.md 2). The list has already been
 // gathered by plain code. Each step's answer is saved as it lands, so a restart loses one step.
@@ -83,39 +69,26 @@ interface Saved<T> {
 }
 
 const LIMITS: readonly Refusal[] = ["step-limit", "output-limit", "token-limit", "time-limit"];
-export const SCOPE = "scope";
+export const CHECK = "check";
+export const ORDER = "order";
 export const DRAFT = "draft";
 const WHAT: Record<string, string> = {
-  [SCOPE]: "handing out the work",
+  [CHECK]: "checking the list",
+  [ORDER]: "putting the changes in order",
   [DRAFT]: "writing the plan",
 };
-/** Every step, in order. The three checkers run side by side. */
-export const PLAN_STEPS = [SCOPE, ...CHECKERS, ROADMAP, DRAFT] as const;
-const agentOf = (step: string) =>
-  planner(step === SCOPE || step === DRAFT ? LEAD : (step as Planner));
-
-/** One checker's look at the whole list. The scoring uses it too, so both run the same thing. */
-export function checkList(given: {
-  agent: Agent;
-  name: Checker;
-  input: PlanInput;
-  brief: { rules: readonly string[]; focus: string };
-  model: LanguageModel;
-  signal?: AbortSignal;
-}): Promise<AgentRun<Findings | Costs>> {
-  const { agent, name, input, brief, model, signal } = given;
-  // Only what it was given counts, so a rule kept from it can't be cited.
-  const own = { ...input, rules: input.rules.filter((rule) => brief.rules.includes(rule.id)) };
-  const output: z.ZodType<Findings | Costs> =
-    name === "cost-planner"
-      ? costsSchema(own, totalsText(input))
-      : // "Within 12 months" is in its brief, so it may say it back.
-        findingsSchema(name, own, checkInput(name, input, brief).today as string);
-  return runAgent({ agent, model, signal, input: checkInput(name, input, brief), output });
-}
+/** Every step, in order. */
+export const PLAN_STEPS = [CHECK, ORDER, DRAFT] as const;
+/** False for a step from before there were two planners. */
+export const isPlanStep = (step: string): boolean =>
+  (PLAN_STEPS as readonly string[]).includes(step);
+const agentOf = (step: string) => planner(step === CHECK ? CHECKER : LEAD);
 
 export async function planPortfolio(input: PlanInput, opts: PlanOptions): Promise<PlanOutcome> {
-  const tasks = new Map<string, Task>(opts.tasks?.map((task) => [task.step, task]));
+  // A plan that stopped before there were two planners starts again, so its old steps are dropped.
+  const tasks = new Map<string, Task>(
+    opts.tasks?.filter((task) => isPlanStep(task.step)).map((task) => [task.step, task]),
+  );
   let telling = Promise.resolve();
   const tell = () => {
     const now = [...tasks.values()];
@@ -140,6 +113,7 @@ export async function planPortfolio(input: PlanInput, opts: PlanOptions): Promis
   for (const step of PLAN_STEPS) change(step, {});
   // A worker can stop after a step is saved and before its progress is, so the steps are read first.
   for (const [step, result] of Object.entries(await opts.store.load())) {
+    if (!isPlanStep(step)) continue;
     const { agent, at } = result as unknown as Saved<unknown>;
     change(step, { status: "done", agent, finishedAt: at, problem: null });
   }
@@ -203,28 +177,18 @@ export async function planPortfolio(input: PlanInput, opts: PlanOptions): Promis
       await tell();
     },
     steps: [
-      step(SCOPE, async (agent, { signal }): Promise<AgentRun<Scope>> => {
-        const run = await ask(agent, scopeInput(input), scopeSchema(input), signal);
-        return run.ok ? { ...run, answer: complete(run.answer.planners, input) } : run;
+      step(CHECK, (agent, { signal }) => {
+        const given = checkInput(input);
+        // "Within 12 months" is in what it's given, so it may say it back.
+        return ask(agent, given, foundSchema(input, `${given.today}\n${given.totals}`), signal);
       }),
-      {
-        parallel: CHECKERS.map((name) =>
-          step(name, (agent, { results, signal }) => {
-            const brief = answerIn<Scope>(results, SCOPE).answer.find(
-              (each) => each.agent === name,
-            );
-            if (!brief) throw new Error(`There's no brief for the ${name}.`);
-            return checkList({ agent, name, input, brief, model: opts.modelFor(agent), signal });
-          }),
-        ),
-      },
-      step(ROADMAP, (agent, { results, signal }) => {
+      step(ORDER, (agent, { results, signal }) => {
         const { findings, found } = foundIn(results, input);
         return ask(agent, orderInput(input, found), roadmapSchema(input, findings, found), signal);
       }),
       step(DRAFT, (agent, { results, signal }) => {
         const { found } = foundIn(results, input);
-        const { answer: roadmap } = answerIn<Roadmap>(results, ROADMAP);
+        const { answer: roadmap } = answerIn<Roadmap>(results, ORDER);
         const given = `${found}\n${totalsText(input)}`;
         return ask(
           agent,
@@ -258,7 +222,7 @@ export async function planPortfolio(input: PlanInput, opts: PlanOptions): Promis
       input,
       checks,
       findings,
-      roadmap: answerIn<Roadmap>(outcome.results, ROADMAP).answer,
+      roadmap: answerIn<Roadmap>(outcome.results, ORDER).answer,
       join: join.answer,
       draftedBy: join.agent,
       at: join.at,
@@ -272,13 +236,9 @@ function answerIn<T>(results: StepContext["results"], step: string): Saved<T> {
   return saved;
 }
 
-/** What the three handed over, as the steps saved it, and as the next planners read it. */
+/** What the portfolio planner handed over, as the step saved it, and as the lead reads it. */
 function foundIn(results: StepContext["results"], input: PlanInput) {
-  const checks: Checks = {
-    application: answerIn<Findings>(results, "application-planner"),
-    technology: answerIn<Findings>(results, "technology-planner"),
-    cost: answerIn<Costs>(results, "cost-planner"),
-  };
+  const checks: Checks = answerIn<Found>(results, CHECK);
   const findings = findingsFrom(checks, input);
   return { checks, findings, found: foundText(findings, checks) };
 }

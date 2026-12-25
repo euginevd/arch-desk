@@ -7,7 +7,6 @@
   "problems": [
     {
       "id": "FER-1",
-      "agent": "application-planner",
       "kind": "double-up",
       "level": "medium",
       "systems": ["TIX", "GRP"],
@@ -28,7 +27,6 @@
     },
     {
       "id": "FER-2",
-      "agent": "technology-planner",
       "kind": "end-of-life",
       "level": "medium",
       "systems": ["SAF"],
@@ -45,7 +43,6 @@
     },
     {
       "id": "FER-3",
-      "agent": "technology-planner",
       "kind": "technical-debt",
       "level": "medium",
       "systems": ["SAF"],

@@ -62,8 +62,7 @@ function headline(plan: PortfolioPlan | null, ready: boolean): { title: string; 
       return ready
         ? {
             title: "No plan yet.",
-            reason:
-              "Five planners read the list, say what's missing, and put the changes in order.",
+            reason: "Two planners read the list, say what's missing, and put the changes in order.",
           }
         : { title: "Nothing to plan yet.", reason: "A plan needs a list of systems first." };
     case "queued":

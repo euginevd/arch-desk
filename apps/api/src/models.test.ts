@@ -18,6 +18,10 @@ import { workCaller } from "./testing-work.ts";
 
 // As if the release came with no scores, so each test decides what's been tested.
 vi.mock("@arch-desk/architecture", async (real) => ({ ...(await real<object>()), SCORES: [] }));
+vi.mock("@arch-desk/portfolio", async (real) => ({
+  ...(await real<object>()),
+  PLANNER_SCORES: [],
+}));
 
 const ORG = "financial-group";
 const ADMIN = "p-jordan";
@@ -131,10 +135,7 @@ describe("the Agents page", () => {
     const planners = (await teams())[2];
     expect(planners).toMatchObject({ state: "on" });
     expect(planners?.agents.map((agent) => [agent.name, agent.score])).toEqual(
-      ["lead", "application", "technology", "cost", "roadmap"].map((name) => [
-        `${name}-planner`,
-        null,
-      ]),
+      ["lead", "portfolio"].map((name) => [`${name}-planner`, null]),
     );
 
     await db.query("DELETE FROM org_features WHERE org_id = $1", [ORG]);

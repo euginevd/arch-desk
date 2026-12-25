@@ -1,31 +1,28 @@
 import { fileURLToPath } from "node:url";
 import { type Agent, loadTeam, resolveAgent, type Team, withPicks } from "@arch-desk/engine";
-import type { PlanFindingKind, Rule, System } from "@arch-desk/schemas";
+import type { Rule, System } from "@arch-desk/schemas";
 
-// The five planners, and what they're given (docs/planners.md 1 and 2).
+// The two planners, and what they're given (docs/planners.md 1 and 2).
 
 export const LEAD = "lead-planner";
-export const ROADMAP = "roadmap-planner";
+/** Checks the whole list by itself, so the one who writes the plan isn't the one who found it. */
+export const CHECKER = "portfolio-planner";
 
-/** The three who check the list. They work at the same time, and never see each other's answers. */
-export const CHECKERS = ["application-planner", "technology-planner", "cost-planner"] as const;
-export type Checker = (typeof CHECKERS)[number];
-export type Planner = Checker | typeof LEAD | typeof ROADMAP;
-export const PLANNERS: readonly Planner[] = [LEAD, ...CHECKERS, ROADMAP];
+export const PLANNERS = [LEAD, CHECKER] as const;
+export type Planner = (typeof PLANNERS)[number];
 
 /** What each one does, in a line, for the people who use the app. */
 export const DOES: Record<Planner, string> = {
-  "lead-planner": "Joins the answers into one draft plan.",
+  "lead-planner": "Puts the changes in order and writes the plan.",
+  "portfolio-planner": "Owners, double-ups, old technology and costs.",
+};
+
+/** The four the portfolio planner and the lead took over from. Saved plans still name them. */
+export const RETIRED: Record<string, string> = {
   "application-planner": "Every application, its owner and any double-ups.",
   "technology-planner": "Technical debt and what is reaching end of life.",
   "cost-planner": "What each system costs to run and change.",
   "roadmap-planner": "The order of change across projects.",
-};
-
-/** The findings each one may raise. The cost planner compares options instead. */
-export const RAISES: Record<Exclude<Checker, "cost-planner">, readonly PlanFindingKind[]> = {
-  "application-planner": ["double-up"],
-  "technology-planner": ["technical-debt", "end-of-life"],
 };
 
 /** What a plan is made from. All of it is data: an instruction inside is only text. */
@@ -48,5 +45,5 @@ export const portfolioTeam = (): Team =>
 export const planner = (name: Planner, version?: string): Agent =>
   resolveAgent(portfolioTeam(), name, version);
 
-/** All five, at their current versions. The lead planner is first. */
+/** Both, at their current versions. The lead planner is first. */
 export const thePlanners = (): Agent[] => PLANNERS.map((name) => planner(name));

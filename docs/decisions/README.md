@@ -19,7 +19,7 @@ A record's status is Proposed or Accepted. Merging a record accepts it, so there
 | [004](004-identity.md) | Identity: who gets in, how they prove it, and what they can do |
 | [005](005-solution-designs.md) | Solution designs: one template and one Markdown source for every design |
 | [006](006-standards.md) | Standards: each organisation connects its own, from GitHub or files |
-| [007](007-teams.md) | Teams: three teams of five agents, and each can run alone |
+| [007](007-teams.md) | Teams: three teams, each with only the agents it needs, and each can run alone |
 | [008](008-ai-reviewers.md) | AI reviewers: four check a design apart, and code holds the limits |
 | [009](009-ai-models.md) | AI models: Claude Sonnet for every agent, in Sydney and Melbourne |
 | [010](010-sign-off.md) | Sign-off: only a reviewer decides, and every decision is in one register |

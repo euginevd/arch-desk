@@ -180,11 +180,17 @@ describe("making a plan", () => {
     const carryOn = vi.fn(() => Promise.resolve());
     await open(
       {
-        plan: plan({ status: "stopped", draft: null, gaps: ["The cost planner failed twice."] }),
+        plan: plan({
+          status: "stopped",
+          draft: null,
+          gaps: ["The portfolio planner failed twice while checking the list."],
+        }),
       },
       { carryOn },
     );
-    expect(aside().getByText("The cost planner failed twice.")).toBeVisible();
+    expect(
+      aside().getByText("The portfolio planner failed twice while checking the list."),
+    ).toBeVisible();
     fireEvent.click(aside().getByRole("button", { name: "Carry on" }));
     await waitFor(() => {
       expect(carryOn).toHaveBeenCalledWith("PP-0002");

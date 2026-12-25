@@ -2,7 +2,7 @@
   "name": "@arch-desk/portfolio",
   "private": true,
   "version": "0.1.0",
-  "description": "Portfolio Team: five planners read the list of every system, and draft the plan for what changes next.",
+  "description": "Portfolio Team: two planners read the list of every system, and draft the plan for what changes next.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

@@ -6,7 +6,7 @@ import { hasFeature } from "./features.ts";
 import type { JobHandler } from "./loop.ts";
 import { planInput, portfolio } from "./portfolio.ts";
 
-// Makes a portfolio plan as a job: the five planners' workflow, with each one's progress saved as it
+// Makes a portfolio plan as a job: the two planners' workflow, with each one's progress saved as it
 // happens, and the draft saved in the same transaction that ends the job.
 
 /** What one plan may use. Each planner has its own limits as well, in its agent.yaml. */

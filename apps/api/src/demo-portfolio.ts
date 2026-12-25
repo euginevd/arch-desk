@@ -1,4 +1,4 @@
-import { CHECKERS, draftFrom, findingsFrom, planner, ROADMAP } from "@arch-desk/portfolio";
+import { CHECKER, draftFrom, findingsFrom, LEAD, PLAN_STEPS, planner } from "@arch-desk/portfolio";
 import type { Task } from "@arch-desk/schemas";
 import { setFeature } from "./features.ts";
 import type { Db } from "./db.ts";
@@ -87,13 +87,8 @@ async function drafted(
   const plan = await store.plan(ORG, id);
   if (!plan) throw new Error("The demo's plan wasn't saved");
   const input = await planInput(tx, plan);
-  const { application, technology, cost, roadmap, join } = said(input.systems);
-  const ref = (name: Parameters<typeof planner>[0]) => planner(name).ref;
-  const checks = {
-    application: { agent: ref("application-planner"), answer: application },
-    technology: { agent: ref("technology-planner"), answer: technology },
-    cost: { agent: ref("cost-planner"), answer: cost },
-  };
+  const { found, roadmap, join } = said(input.systems);
+  const checks = { agent: planner(CHECKER).ref, answer: found };
   const at = new Date().toISOString();
   const draft = draftFrom({
     input,
@@ -101,12 +96,12 @@ async function drafted(
     findings: findingsFrom(checks, input),
     roadmap,
     join,
-    draftedBy: ref("lead-planner"),
+    draftedBy: planner(LEAD).ref,
     at,
   });
-  const tasks = (["scope", ...CHECKERS, ROADMAP, "draft"] as const).map((step): Task => ({
+  const tasks = PLAN_STEPS.map((step): Task => ({
     step,
-    agent: ref(step === "scope" || step === "draft" ? "lead-planner" : step),
+    agent: planner(step === "check" ? CHECKER : LEAD).ref,
     model: NO_MODEL,
     status: "done",
     attempts: 1,

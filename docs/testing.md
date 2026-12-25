@@ -19,7 +19,7 @@ What's called built is in the repo now. The rest is *proposed*, apart from what'
 
 ## 2. Test designs
 
-The test designs are in [evals/](../evals/README.md), with a page for a person to check them on. Portfolio Team's agents get [made-up lists of systems](../evals/README.md#7-score-the-planners) there instead, built the same way. They have no scores yet.
+The test designs are in [evals/](../evals/README.md), with a page for a person to check them on. Portfolio Team's agents get [made-up lists of systems](../evals/README.md#7-score-the-planners) there instead, built the same way. Both agents miss one mark, the same result each time ([Planners 6](planners.md#6-accuracy)).
 
 - **With problems:** each one lists the problems planted in it, which agent should find them and their level ([AI reviewers 4.1](ai-reviewers.md#41-levels)).
 - **Clean:** some have no problems, to catch false alarms.

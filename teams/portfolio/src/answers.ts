@@ -8,14 +8,13 @@ import {
   PLAN_CHANGES,
   PLAN_RESULTS,
   type PlanFinding,
-  RuleIdSchema,
   type System,
   SystemCodeSchema,
 } from "@arch-desk/schemas";
 import { z } from "zod";
 import { strangeFigures } from "./figures.ts";
 import { endingSoon, entry, running } from "./list.ts";
-import { type Checker, CHECKERS, type PlanInput, RAISES } from "./team.ts";
+import type { PlanInput } from "./team.ts";
 
 // The shape of each handoff, with the checks code makes before the next step sees it. Every system
 // named has to be in the list, every quote has to be in that system's own entry, and every figure
@@ -73,81 +72,50 @@ function checks(input: PlanInput, also = "") {
   };
 }
 
-// ---------- Hand out ----------
-
-/** What the lead planner hands out: the rules each one needs, and where to look first. */
-export type Scope = { agent: Checker; rules: string[]; focus: string }[];
-
-export function scopeSchema(input: PlanInput) {
-  const known = input.rules.map((rule) => rule.id);
-  const { figures } = checks(input);
-  return z
-    .strictObject({
-      planners: z
-        .array(
-          z.strictObject({
-            agent: z.enum(CHECKERS),
-            rules: z.array(RuleIdSchema),
-            focus: Paragraph,
-          }),
-        )
-        .length(CHECKERS.length),
-    })
-    .superRefine(({ planners }, c) => {
-      const say = saying(c);
-      const missing = without(
-        CHECKERS,
-        planners.map((each) => each.agent),
-      );
-      if (missing.length)
-        say(["planners"], `Brief each of the three once. Missing: ${list(missing)}.`);
-      planners.forEach((each, i) => {
-        const unknown = without(each.rules, known);
-        if (unknown.length)
-          say(["planners", i, "rules"], `There's no such rule: ${list(unknown)}.`);
-        figures(say, ["planners", i, "focus"], each.focus, []);
-      });
-    });
-}
-
 // ---------- Check ----------
 
-const Checked = Paragraph.describe("What you checked, in a sentence or two.");
+const blankIn = (field: string) =>
+  Codes.describe(`The code of every system where ${field} is blank. Leave out retired ones.`);
 
-/** What the application and technology planners hand in. */
-export const FindingsSchema = z.strictObject({
-  gaps: Codes.describe(
-    "The code of every system where your field is blank. Leave out retired ones.",
-  ),
+/** What the portfolio planner hands in. */
+export const FoundSchema = z.strictObject({
+  noOwner: blankIn("the owner"),
+  noEndOfLife: blankIn("the end of life"),
   findings: z.array(NewPlanFindingSchema).max(60),
-  checked: Checked,
+  costs: z.array(
+    z.strictObject({
+      system: SystemCodeSchema,
+      yearly: z.number().nullable().describe("The figure in the list, or null when it's blank."),
+    }),
+  ),
+  /** Code adds up what each one saves, so there's no figure to give. */
+  options: z
+    .array(z.strictObject({ title: Line, stops: Codes.min(1).max(20), why: Paragraph }))
+    .max(12),
+  checked: Paragraph.describe("What you checked, in a sentence or two."),
 });
-export type Findings = z.infer<typeof FindingsSchema>;
+export type Found = z.infer<typeof FoundSchema>;
 
-export function findingsSchema(
-  name: keyof typeof RAISES,
-  input: PlanInput,
-  also = "",
-): z.ZodType<Findings> {
+export function foundSchema(input: PlanInput, also: string): z.ZodType<Found> {
   const { byCode, live, systems, figures } = checks(input, also);
-  const field = name === "application-planner" ? "owner" : "endOfLife";
-  const blank = live.filter((code) => byCode.get(code)?.[field] === null);
   const rules = new Set(input.rules.map((rule) => rule.id));
-  return FindingsSchema.superRefine((answer, c) => {
+  return FoundSchema.superRefine((answer, c) => {
     const say = saying(c);
-    if (!same(answer.gaps, blank)) {
-      const [left, extra] = [without(blank, answer.gaps), without(answer.gaps, blank)];
+    for (const [key, field] of [
+      ["noOwner", "owner"],
+      ["noEndOfLife", "endOfLife"],
+    ] as const) {
+      const blank = live.filter((code) => byCode.get(code)?.[field] === null);
+      if (same(answer[key], blank)) continue;
+      const [left, extra] = [without(blank, answer[key]), without(answer[key], blank)];
       say(
-        ["gaps"],
+        [key],
         `${left.length ? `These are blank in the list too: ${list(left)}. ` : ""}${extra.length ? `These aren't blank: ${list(extra)}. ` : ""}Name each blank one once.`,
       );
     }
     answer.findings.forEach((finding, i) => {
       const at = (key: string) => ["findings", i, key];
       systems(say, at("systems"), finding.systems);
-      if (!RAISES[name].includes(finding.kind)) {
-        say(at("kind"), `You only raise ${RAISES[name].join(" and ")}. Leave this one out.`);
-      }
       if (finding.rule !== null && !rules.has(finding.rule)) {
         say(
           at("rule"),
@@ -188,44 +156,19 @@ export function findingsSchema(
       .filter((each) => each.kind === "double-up")
       .map((each) => [...each.systems].sort().join(" and "));
     if (repeated(pairs).length) say(["findings"], `Raised twice: ${list(repeated(pairs))}.`);
-    if (name === "technology-planner") {
-      const raised = answer.findings
-        .filter((each) => each.kind === "end-of-life")
-        .flatMap((each) => each.systems);
-      const missed = without(
-        endingSoon(input.systems, input.today).map((each) => each.code),
-        raised,
+    const raised = answer.findings
+      .filter((each) => each.kind === "end-of-life")
+      .flatMap((each) => each.systems);
+    const missed = without(
+      endingSoon(input.systems, input.today).map((each) => each.code),
+      raised,
+    );
+    if (missed.length) {
+      say(
+        ["findings"],
+        `Support for these has ended, or ends within 12 months, so raise each one: ${list(missed)}.`,
       );
-      if (missed.length) {
-        say(
-          ["findings"],
-          `Support for these has ended, or ends within 12 months, so raise each one: ${list(missed)}.`,
-        );
-      }
     }
-    figures(say, ["checked"], answer.checked, []);
-  });
-}
-
-export const CostsSchema = z.strictObject({
-  costs: z.array(
-    z.strictObject({
-      system: SystemCodeSchema,
-      yearly: z.number().nullable().describe("The figure in the list, or null when it's blank."),
-    }),
-  ),
-  /** Code adds up what each one saves, so there's no figure to give. */
-  options: z
-    .array(z.strictObject({ title: Line, stops: Codes.min(1).max(20), why: Paragraph }))
-    .max(12),
-  checked: Checked,
-});
-export type Costs = z.infer<typeof CostsSchema>;
-
-export function costsSchema(input: PlanInput, totals: string): z.ZodType<Costs> {
-  const { byCode, live, systems, figures } = checks(input, totals);
-  return CostsSchema.superRefine((answer, c) => {
-    const say = saying(c);
     const given = answer.costs.map((each) => each.system);
     if (!same(given, live)) {
       say(

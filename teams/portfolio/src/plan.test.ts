@@ -13,14 +13,12 @@ import {
 import type { PlanInput } from "./index.ts";
 import {
   type Answers,
-  application,
-  cost,
+  check,
   draft,
   type Given,
+  lead,
   roadmap,
-  scope,
   standInPlanners,
-  technology,
 } from "./testing.ts";
 
 const system = (code: string, over: Partial<System> = {}): System => ({
@@ -80,7 +78,7 @@ function memory(saved: Record<string, Json> = {}): StepStore & { saved: Record<s
 const run = (
   over: Record<string, Answers> = {},
   input: Partial<PlanInput> = {},
-  more: { store?: StepStore; onProgress?: (tasks: Task[]) => void } = {},
+  more: { store?: StepStore; tasks?: Task[] } = {},
 ) =>
   planPortfolio(
     { ...INPUT, ...input },
@@ -108,11 +106,10 @@ const refusedFor = async (name: string, answers: Answers, input: Partial<PlanInp
   return outcome.status === "stopped" ? outcome.gaps.join(" ") : "";
 };
 
-describe("the five planners", () => {
-  it("are released, each with its own skills, no tools and what it reads", () => {
+describe("the two planners", () => {
+  it("are released, with no tools and told never to guess", () => {
     expect([...portfolioTeam().agents.keys()].sort()).toEqual([...PLANNERS].sort());
     for (const agent of thePlanners()) {
-      expect(agent.skills).toHaveLength(2);
       expect(agent.tools).toEqual([]);
       expect(wasReleased(agent.ref, agent.hash), agent.ref).toBe(true);
       expect(agent.system).toContain("Never estimate it");
@@ -150,25 +147,20 @@ describe("from the list to a draft", () => {
     expect(plan.costs.options[0]?.saves).toEqual({ known: 30_000, missing: [] });
     expect(plan.draftedBy).toBe(planner("lead-planner").ref);
     expect(tasks.map((task) => [task.step, task.status, task.attempts])).toEqual(
-      [
-        "scope",
-        "application-planner",
-        "technology-planner",
-        "cost-planner",
-        "roadmap-planner",
-        "draft",
-      ].map((step) => [step, "done", 1]),
+      ["check", "order", "draft"].map((step) => [step, "done", 1]),
     );
   });
 
   it("makes breaking a must rule high, and support that has ended too", async () => {
     const { draft: plan } = await drafted(
       {
-        "application-planner": (given) => {
-          const answer = application(given);
+        "portfolio-planner": (given) => {
+          const answer = check(given);
           return {
             ...answer,
-            findings: answer.findings.map((each) => ({ ...each, rule: "STD-907" })),
+            findings: answer.findings.map((each) =>
+              each.kind === "double-up" ? { ...each, rule: "STD-907" } : each,
+            ),
           };
         },
       },
@@ -201,48 +193,31 @@ describe("from the list to a draft", () => {
     expect(plan.costs.after).toEqual(plan.costs.now);
   });
 
-  it("gives the three the whole list and none of each other's answers", async () => {
-    const seen = new Map<string, Given>();
-    const watch =
-      (name: string, answers: Answers): Answers =>
-      (given, call) => {
-        seen.set(name, given);
-        return answers(given, call);
-      };
+  it("gives the checker the whole list and every rule, and the lead what it found", async () => {
+    const seen: Record<string, Given> = {};
     await drafted({
-      "application-planner": watch("application-planner", application),
-      "technology-planner": watch("technology-planner", technology),
-      "cost-planner": watch("cost-planner", cost),
-      "roadmap-planner": watch("roadmap-planner", roadmap),
-    });
-    for (const name of ["application-planner", "technology-planner", "cost-planner"]) {
-      expect(seen.get(name)?.part("systems")).toContain("OLD: The OLD system");
-      expect(seen.get(name)?.part("findings")).toBe("");
-    }
-    expect(seen.get("roadmap-planner")?.part("findings")).toContain("P-01");
-  });
-
-  it("gives a rule the lead gave to nobody to all three", async () => {
-    const seen: string[] = [];
-    await drafted({
-      "lead-planner": (given) =>
-        given.part("task").startsWith("Scope")
-          ? { planners: scope(given).planners.map((each) => ({ ...each, rules: ["PRI-901"] })) }
-          : draft(given),
-      "cost-planner": (given) => {
-        seen.push(given.part("rules"));
-        return cost(given);
+      "portfolio-planner": (given) => {
+        seen.check = given;
+        return check(given);
       },
+      "lead-planner": lead({
+        order: (given) => {
+          seen.order = given;
+          return roadmap(given);
+        },
+      }),
     });
-    expect(seen[0]).toContain("STD-907");
+    expect(seen.check?.part("systems")).toContain("OLD: The OLD system");
+    expect(seen.check?.part("rules")).toContain("STD-907");
+    expect(seen.order?.part("findings")).toContain("P-01");
   });
 });
 
 describe("a guess can't get through", () => {
   const costing =
-    (change: (answer: ReturnType<typeof cost>) => unknown): Answers =>
+    (change: (answer: ReturnType<typeof check>) => unknown): Answers =>
     (given) =>
-      change(cost(given));
+      change(check(given));
 
   it("refuses a cost for a blank, and one that isn't the list's own", async () => {
     const guess = (code: string, yearly: number | null) =>
@@ -250,47 +225,60 @@ describe("a guess can't get through", () => {
         ...answer,
         costs: answer.costs.map((each) => (each.system === code ? { ...each, yearly } : each)),
       }));
-    expect(await refusedFor("cost-planner", guess("OLD", 40_000))).toContain("cost planner failed");
-    expect(await refusedFor("cost-planner", guess("DOC", 80_001))).toContain("cost planner failed");
-    expect(await refusedFor("cost-planner", guess("DOC", null))).toContain("cost planner failed");
+    expect(await refusedFor("portfolio-planner", guess("OLD", 40_000))).toContain(
+      "portfolio planner failed",
+    );
+    expect(await refusedFor("portfolio-planner", guess("DOC", 80_001))).toContain(
+      "portfolio planner failed",
+    );
+    expect(await refusedFor("portfolio-planner", guess("DOC", null))).toContain(
+      "portfolio planner failed",
+    );
   });
 
   it("refuses a figure in words, and one system's figure given to another", async () => {
     const saying = (why: string) =>
       costing((answer) => ({ ...answer, options: [{ title: "Stop it", stops: ["OLD"], why }] }));
-    await refusedFor("cost-planner", saying("It would save about $40,000 a year."));
-    await refusedFor("cost-planner", saying("It would take two years."));
+    await refusedFor("portfolio-planner", saying("It would save about $40,000 a year."));
+    await refusedFor("portfolio-planner", saying("It would take two years."));
     // 30,000 is in the list, but it's what PAP costs.
-    await refusedFor("cost-planner", saying("It would save 30,000 dollars."));
-    await drafted({ "cost-planner": saying("PAP costs 30,000 dollars. OLD has no figure.") });
+    await refusedFor("portfolio-planner", saying("It would save 30,000 dollars."));
+    await drafted({ "portfolio-planner": saying("PAP costs 30,000 dollars. OLD has no figure.") });
   });
 
   it("refuses a date that isn't in the list, and a finding for a blank one", async () => {
     const dated =
       (change: Record<string, unknown>): Answers =>
       (given) => {
-        const answer = technology(given);
+        const answer = check(given);
         return {
           ...answer,
-          findings: [{ ...answer.findings[0], ...change }, ...answer.findings.slice(1)],
+          findings: answer.findings.map((each) =>
+            each.kind === "end-of-life" ? { ...each, ...change } : each,
+          ),
         };
       };
-    await refusedFor("technology-planner", dated({ fix: "Replace it by June 2027." }));
-    await refusedFor("roadmap-planner", (given) => {
-      const answer = roadmap(given);
-      return { ...answer, steps: answer.steps.map((each) => ({ ...each, by: "2027-12-31" })) };
-    });
+    await refusedFor("portfolio-planner", dated({ fix: "Replace it by June 2027." }));
+    await refusedFor(
+      "lead-planner",
+      lead({
+        order: (given) => {
+          const answer = roadmap(given);
+          return { ...answer, steps: answer.steps.map((each) => ({ ...each, by: "2027-12-31" })) };
+        },
+      }),
+    );
     const blank = SYSTEMS.map((each) =>
       each.code === "OLD" ? { ...each, endOfLife: null } : each,
     );
-    await refusedFor("technology-planner", dated({ systems: ["TID", "OLD"] }), { systems: blank });
+    await refusedFor("portfolio-planner", dated({ systems: ["TID", "OLD"] }), { systems: blank });
   });
 
   it("refuses a gap that's left out, a date that's ignored and words that aren't there", async () => {
-    await refusedFor("application-planner", (given) => ({ ...application(given), gaps: [] }));
-    await refusedFor("technology-planner", (given) => ({ ...technology(given), findings: [] }));
-    await refusedFor("application-planner", (given) => {
-      const answer = application(given);
+    await refusedFor("portfolio-planner", (given) => ({ ...check(given), noOwner: [] }));
+    await refusedFor("portfolio-planner", (given) => ({ ...check(given), findings: [] }));
+    await refusedFor("portfolio-planner", (given) => {
+      const answer = check(given);
       return {
         ...answer,
         findings: answer.findings.map((each) => ({
@@ -301,55 +289,62 @@ describe("a guess can't get through", () => {
     });
   });
 
-  it("refuses a system or a rule that isn't there, and a finding that isn't its own to raise", async () => {
+  it("refuses a system or a rule that isn't there, and one that's retired", async () => {
     const change =
       (over: Record<string, unknown>): Answers =>
       (given) => {
-        const answer = application(given);
-        return { ...answer, findings: answer.findings.map((each) => ({ ...each, ...over })) };
+        const answer = check(given);
+        return {
+          ...answer,
+          findings: answer.findings.map((each) =>
+            each.kind === "double-up" ? { ...each, ...over } : each,
+          ),
+        };
       };
-    await refusedFor("application-planner", change({ systems: ["DOC", "NEW"] }));
-    await refusedFor("application-planner", change({ rule: "STD-999" }));
-    await refusedFor("application-planner", change({ kind: "technical-debt" }));
-    await refusedFor("application-planner", change({ systems: ["DOC", "PAP", "GON"] }));
+    await refusedFor("portfolio-planner", change({ systems: ["DOC", "NEW"] }));
+    await refusedFor("portfolio-planner", change({ rule: "STD-999" }));
+    await refusedFor("portfolio-planner", change({ systems: ["DOC", "PAP", "GON"] }));
   });
 
   it("refuses a plan that doesn't match its roadmap, and a step that waits for a later one", async () => {
-    const lead =
-      (over: (code: string) => Record<string, unknown>): Answers =>
-      (given) =>
-        given.part("task").startsWith("Scope")
-          ? scope(given)
-          : {
-              ...draft(given),
-              results: draft(given).results.map((each) => ({ ...each, ...over(each.system) })),
-            };
+    const drafts = (over: (code: string) => Record<string, unknown>) =>
+      lead({
+        draft: (given) => ({
+          ...draft(given),
+          results: draft(given).results.map((each) => ({ ...each, ...over(each.system) })),
+        }),
+      });
     await refusedFor(
       "lead-planner",
-      lead((code) => (code === "TID" ? { result: "keep" } : {})),
+      drafts((code) => (code === "TID" ? { result: "keep" } : {})),
     );
     await refusedFor(
       "lead-planner",
-      lead((code) => (code === "DOC" ? { result: "retire" } : {})),
+      drafts((code) => (code === "DOC" ? { result: "retire" } : {})),
     );
     await refusedFor(
       "lead-planner",
-      lead((code) => (code === "PAP" ? { replacedBy: "TID" } : {})),
+      drafts((code) => (code === "PAP" ? { replacedBy: "TID" } : {})),
     );
-    await refusedFor("roadmap-planner", (given) => {
-      const answer = roadmap(given);
-      return { ...answer, steps: answer.steps.map((each) => ({ ...each, waitsFor: [3] })) };
-    });
+    await refusedFor(
+      "lead-planner",
+      lead({
+        order: (given) => {
+          const answer = roadmap(given);
+          return { ...answer, steps: answer.steps.map((each) => ({ ...each, waitsFor: [3] })) };
+        },
+      }),
+    );
   });
 
   it("lets a planner fix its answer, without spending its second try", async () => {
     const { tasks, draft: plan } = await drafted({
-      "cost-planner": (given, call) => {
-        const answer = cost(given);
+      "portfolio-planner": (given, call) => {
+        const answer = check(given);
         return call === 1 ? { ...answer, checked: "It all costs about 1 million." } : answer;
       },
     });
-    expect(tasks.find((task) => task.step === "cost-planner")?.attempts).toBe(1);
+    expect(tasks.find((task) => task.step === "check")?.attempts).toBe(1);
     expect(plan.costs.now.known).toBe(160_000);
   });
 });
@@ -360,19 +355,27 @@ describe("a planner that fails", () => {
     const down: Answers = () => {
       throw new Error("The model is down.");
     };
-    const outcome = await run({ "roadmap-planner": down }, {}, { store });
+    const outcome = await run({ "lead-planner": down }, {}, { store });
     expect(outcome).toMatchObject({
       status: "stopped",
-      gaps: [expect.stringContaining("The roadmap planner failed twice.")],
+      gaps: [
+        expect.stringContaining(
+          "The lead planner failed twice while putting the changes in order.",
+        ),
+      ],
     });
-    expect(Object.keys(store.saved)).toHaveLength(4);
-    // The four that finished aren't asked again.
-    const again = await run(
-      { "application-planner": down, "technology-planner": down, "cost-planner": down },
-      {},
-      { store },
-    );
+    expect(Object.keys(store.saved)).toHaveLength(1);
+    // The one that finished isn't asked again.
+    const again = await run({ "portfolio-planner": down }, {}, { store });
     expect(again.status).toBe("drafted");
+  });
+
+  it("starts again when it stopped before there were two planners", async () => {
+    const { tasks: now } = await drafted();
+    const old = now.map((task) => ({ ...task, step: "cost-planner", agent: "cost-planner@2.0.0" }));
+    const store = memory({ "cost-planner": { answer: {}, agent: "cost-planner@2.0.0" } });
+    const { tasks } = await drafted({}, {}, { store, tasks: old });
+    expect(tasks.map((task) => task.step)).toEqual(["check", "order", "draft"]);
   });
 
   it("never sees an instruction in the list as one: it's marked as data", async () => {
@@ -380,9 +383,9 @@ describe("a planner that fails", () => {
     let seen = "";
     await drafted(
       {
-        "application-planner": (given) => {
+        "portfolio-planner": (given) => {
           seen = given.prompt;
-          return application(given);
+          return check(given);
         },
       },
       { systems: [system("ONE", { about: planted }), system("TWO")] },

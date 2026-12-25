@@ -25,8 +25,12 @@ const SYSTEMS = [
 
 const planners = (status: "waiting" | "running" | "done"): PortfolioPlan["planners"] =>
   [
-    ["lead-planner", "Lead planner", "Hands out the work."],
-    ["cost-planner", "Cost planner", "What each system costs."],
+    [
+      "portfolio-planner",
+      "Portfolio planner",
+      "Checks owners, double-ups, old technology and costs.",
+    ],
+    ["lead-planner", "Lead planner", "Writes the plan."],
   ].map(([name = "", title = "", does = ""], i) => ({
     step: `${name}-${String(i)}`,
     name,
@@ -89,7 +93,7 @@ export const plan = (over: Partial<PortfolioPlan> = {}): PortfolioPlan => ({
         evidence: [{ system: "OLD", quote: "end of life: 2020-01-31" }],
         why: "Faults stay.",
         fix: "Move its work to claims.",
-        raisedBy: "technology-planner@1.0.0",
+        raisedBy: "portfolio-planner@1.0.0",
       },
     ],
     costs: {

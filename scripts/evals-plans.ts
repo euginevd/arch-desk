@@ -1,7 +1,7 @@
 /**
  * npm run evals:plans [-- --final] [--runs 2] [--only library-group] [--model <id>] [--on api-key|plan]
  *
- * Scores the five planners on the made-up lists of systems with a real model. It costs money
+ * Scores the two planners on the made-up lists of systems with a real model. It costs money
  * on an API key, and none on your own Claude plan: --on says which, as in evals:score.
  *
  * Without --final it leaves out the held-back list and records nothing. With --final it runs every

@@ -1,16 +1,15 @@
 // The portfolio plan through the API as the web app uses it, with stand-ins for the planners' models
 // (ARC-49 and ARC-50). Every system, person and figure is made up.
 import {
-  costsSchema,
   findingsFrom,
-  findingsSchema,
+  foundSchema,
   foundText,
   joinSchema,
   planner,
   roadmapSchema,
   totalsText,
 } from "@arch-desk/portfolio";
-import { type Answers, standInPlanners } from "@arch-desk/portfolio/testing";
+import { type Answers, lead, standInPlanners } from "@arch-desk/portfolio/testing";
 import type { System } from "@arch-desk/schemas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { recordsBy } from "./agent-records.ts";
@@ -199,7 +198,7 @@ describe("a plan", () => {
     expect(await see(first)).toMatchObject({ status: "superseded", replacedBy: second });
     await expect(db.query("UPDATE portfolio_plans SET reasons = 'x'")).rejects.toThrow(/locked/);
     // A version of a planner that turns out bad leads back to what it worked on.
-    const { signed: records } = await recordsBy(db, planner("cost-planner").ref);
+    const { signed: records } = await recordsBy(db, planner("portfolio-planner").ref);
     expect(records.map((each) => [each.id, each.kind, each.inForce]).sort()).toEqual([
       [first, "portfolio", false],
       [second, "portfolio", true],
@@ -222,10 +221,12 @@ describe("a plan", () => {
     await ask();
     let told = "";
     await work({
-      "roadmap-planner": (given) => {
-        told = given.part("past-decisions");
-        return { steps: [], clashes: [] };
-      },
+      "lead-planner": lead({
+        order: (given) => {
+          told = given.part("past-decisions");
+          return { steps: [], clashes: [] };
+        },
+      }),
     });
     expect(told).toBe(`${first} was sent back. Name who owns the tides.`);
   });
@@ -235,18 +236,20 @@ describe("a plan", () => {
     const { body } = await ask();
     let asked = 0;
     await work({
-      "application-planner": () => {
+      "lead-planner": () => {
         asked++;
         return null;
       },
     });
     const stopped = await see(body.id);
     expect(stopped).toMatchObject({ status: "stopped", draft: null });
-    expect(stopped.gaps[0]).toContain("The application planner failed twice.");
+    expect(stopped.gaps[0]).toContain(
+      "The lead planner failed twice while putting the changes in order.",
+    );
     expect(asked).toBeGreaterThan(1);
     expect((await call(ALEX, "POST", `/portfolio/plans/${body.id}/carry-on`)).status).toBe(204);
     await work({
-      "cost-planner": () => {
+      "portfolio-planner": () => {
         throw new Error("It was asked again");
       },
     });
@@ -308,15 +311,9 @@ describe("the demo's plan", () => {
     const input = { systems, problems: [], rules: DEMO_RULES, today };
     for (const said of [thePlan(systems), theLastPlan(systems)]) {
       const wrong: ({ issues: object[] } | undefined)[] = [
-        findingsSchema("application-planner", input).safeParse(said.application).error,
-        findingsSchema("technology-planner", input).safeParse(said.technology).error,
-        costsSchema(input, totalsText(input)).safeParse(said.cost).error,
+        foundSchema(input, totalsText(input)).safeParse(said.found).error,
       ];
-      const checks = {
-        application: { agent: planner("application-planner").ref, answer: said.application },
-        technology: { agent: planner("technology-planner").ref, answer: said.technology },
-        cost: { agent: planner("cost-planner").ref, answer: said.cost },
-      };
+      const checks = { agent: planner("portfolio-planner").ref, answer: said.found };
       const findings = findingsFrom(checks, input);
       const words = foundText(findings, checks);
       wrong.push(

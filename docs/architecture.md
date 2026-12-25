@@ -6,7 +6,7 @@ arch-desk is one app that runs three teams of agents.
 
 ## 1. Teams
 
-Every team has the same shape: a lead and four specialists, with the reviewer to sign. No job sits in two teams.
+Every team has a lead, the specialists it needs, and the reviewer to sign. An agent is separate only when it needs its own tools or has to give an independent view ([007](decisions/007-teams.md)). No job sits in two teams.
 
 ![One team reviews designs, one tests what was built, one plans across it all. The three teams and their agents](images/teams.svg)
 

@@ -1,4 +1,4 @@
-import type { Costs, Findings, Join, Roadmap } from "@arch-desk/portfolio";
+import type { Found, Join, Roadmap } from "@arch-desk/portfolio";
 import { running } from "@arch-desk/portfolio";
 import type { System } from "@arch-desk/schemas";
 
@@ -107,9 +107,7 @@ const blank = (systems: readonly System[], field: "owner" | "endOfLife") =>
     .map((each) => each.code);
 
 export interface PlannersSaid {
-  application: Findings;
-  technology: Findings;
-  cost: Costs;
+  found: Found;
   roadmap: Roadmap;
   join: Join;
 }
@@ -134,94 +132,80 @@ const joined = (
 });
 
 /** What every plan finds. The two plans differ in what they do about it. */
-const found = (
-  systems: readonly System[],
-): Pick<PlannersSaid, "application" | "technology" | "cost"> => {
+const found = (systems: readonly System[]): Found => {
   const [phones, policy] = [dateOf(systems, "PHN"), dateOf(systems, "COR")];
   return {
-    application: {
-      gaps: blank(systems, "owner"),
-      findings: [
-        {
-          kind: "double-up",
-          title: "Two systems keep documents",
-          systems: ["ARC", "DOC"],
-          rule: null,
-          evidence: [
-            { system: "ARC", quote: "Keeps scanned letters and finds them again." },
-            { system: "DOC", quote: "Keeps documents and finds them again." },
-          ],
-          why: "Both keep documents and search them, and only one is used by every team.",
-          fix: "Move the letters into the document store, then retire the archive.",
-        },
-      ],
-      checked: "Every owner, and what each system does.",
-    },
-    technology: {
-      gaps: blank(systems, "endOfLife"),
-      findings: [
-        {
-          kind: "end-of-life",
-          title: "The phones are out of support",
-          systems: ["PHN"],
-          rule: null,
-          evidence: [{ system: "PHN", quote: `end of life: ${phones}` }],
-          why: "A fault in the phones won't be fixed by the supplier now.",
-          fix: "Choose a new phone system, and move the contact centre to it.",
-        },
-        {
-          kind: "end-of-life",
-          title: "Core banking's support is about to end",
-          systems: ["COR"],
-          rule: null,
-          evidence: [{ system: "COR", quote: `end of life: ${policy}` }],
-          why: "Lending, payments and the banking app all depend on it.",
-          fix: "Move it to a version that's still supported.",
-        },
-        {
-          kind: "technical-debt",
-          title: "Interest rates sit behind one shared login",
-          systems: ["RTE"],
-          rule: "STD-903",
-          evidence: [{ system: "RTE", quote: "The team opens it with one shared login." }],
-          why: "Nobody can tell who changed a rate that every customer pays.",
-          fix: "Hold the rates in core banking, where each person signs in as themselves.",
-        },
-        {
-          kind: "technical-debt",
-          title: "Payments call core banking one at a time",
-          systems: ["PAY"],
-          rule: "PAT-901",
-          evidence: [
-            { system: "PAY", quote: "It calls core banking for each one, one at a time." },
-          ],
-          why: "When core banking is slow, nothing is paid that night.",
-          fix: "Take account changes from the shared queue.",
-        },
-        {
-          kind: "technical-debt",
-          title: "Rates are typed into the reports by hand",
-          systems: ["RPT"],
-          rule: null,
-          evidence: [{ system: "RPT", quote: "Someone types the interest rates in by hand." }],
-          why: "One slip puts a wrong rate in every report.",
-          fix: "Read the rates from where they're held.",
-        },
-      ],
-      checked: "Every end-of-life date, and what each system runs on.",
-    },
-    cost: {
-      costs: running(systems).map(({ code, yearlyCost }) => ({ system: code, yearly: yearlyCost })),
-      options: [
-        {
-          title: "Stop paying for the letter archive",
-          stops: ["ARC"],
-          why: "The document store already does this work.",
-        },
-      ],
-      checked:
-        "Every yearly cost in the list. Overnight payments and the interest rates have none.",
-    },
+    noOwner: blank(systems, "owner"),
+    noEndOfLife: blank(systems, "endOfLife"),
+    findings: [
+      {
+        kind: "double-up",
+        title: "Two systems keep documents",
+        systems: ["ARC", "DOC"],
+        rule: null,
+        evidence: [
+          { system: "ARC", quote: "Keeps scanned letters and finds them again." },
+          { system: "DOC", quote: "Keeps documents and finds them again." },
+        ],
+        why: "Both keep documents and search them, and only one is used by every team.",
+        fix: "Move the letters into the document store, then retire the archive.",
+      },
+      {
+        kind: "end-of-life",
+        title: "The phones are out of support",
+        systems: ["PHN"],
+        rule: null,
+        evidence: [{ system: "PHN", quote: `end of life: ${phones}` }],
+        why: "A fault in the phones won't be fixed by the supplier now.",
+        fix: "Choose a new phone system, and move the contact centre to it.",
+      },
+      {
+        kind: "end-of-life",
+        title: "Core banking's support is about to end",
+        systems: ["COR"],
+        rule: null,
+        evidence: [{ system: "COR", quote: `end of life: ${policy}` }],
+        why: "Lending, payments and the banking app all depend on it.",
+        fix: "Move it to a version that's still supported.",
+      },
+      {
+        kind: "technical-debt",
+        title: "Interest rates sit behind one shared login",
+        systems: ["RTE"],
+        rule: "STD-903",
+        evidence: [{ system: "RTE", quote: "The team opens it with one shared login." }],
+        why: "Nobody can tell who changed a rate that every customer pays.",
+        fix: "Hold the rates in core banking, where each person signs in as themselves.",
+      },
+      {
+        kind: "technical-debt",
+        title: "Payments call core banking one at a time",
+        systems: ["PAY"],
+        rule: "PAT-901",
+        evidence: [{ system: "PAY", quote: "It calls core banking for each one, one at a time." }],
+        why: "When core banking is slow, nothing is paid that night.",
+        fix: "Take account changes from the shared queue.",
+      },
+      {
+        kind: "technical-debt",
+        title: "Rates are typed into the reports by hand",
+        systems: ["RPT"],
+        rule: null,
+        evidence: [{ system: "RPT", quote: "Someone types the interest rates in by hand." }],
+        why: "One slip puts a wrong rate in every report.",
+        fix: "Read the rates from where they're held.",
+      },
+    ],
+    costs: running(systems).map(({ code, yearlyCost }) => ({ system: code, yearly: yearlyCost })),
+    options: [
+      {
+        title: "Stop paying for the letter archive",
+        stops: ["ARC"],
+        why: "The document store already does this work.",
+      },
+    ],
+    checked:
+      "Every owner, date and cost, and what each system does. Overnight payments and the interest rates have no cost.",
   };
 };
 
@@ -254,7 +238,7 @@ const ARCHIVE_RESULT = {
 
 /** The plan that waits for a decision. */
 export const thePlan = (systems: readonly System[]): PlannersSaid => ({
-  ...found(systems),
+  found: found(systems),
   roadmap: {
     steps: [
       PHONES(systems),
@@ -331,7 +315,7 @@ export const thePlan = (systems: readonly System[]): PlannersSaid => ({
       disagreements: [
         {
           systems: ["RTE"],
-          text: "The technology planner wants the interest rates sheet gone. The cost planner can't say what that saves, because the list has no cost for it.",
+          text: "The findings call for the interest rates sheet to go. Nobody can say what that saves, because the list has no cost for it.",
         },
       ],
     },
@@ -340,9 +324,8 @@ export const thePlan = (systems: readonly System[]): PlannersSaid => ({
 
 /** The one before it, signed. It only dealt with what couldn't wait. */
 export const theLastPlan = (systems: readonly System[]): PlannersSaid => {
-  const said = found(systems);
   return {
-    ...said,
+    found: found(systems),
     roadmap: {
       steps: [
         PHONES(systems),

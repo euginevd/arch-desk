@@ -137,7 +137,7 @@ function Crew({ from, lead, leader, others }: CrewProps) {
         <Decides />
       </div>
       <Fan to={others.length} />
-      <div className="ag-four">{others}</div>
+      <div className="ag-others">{others}</div>
       <ul className="ag-key" aria-label="What the lines mean">
         <li className="out">Delegates each its part</li>
         <li className="returns">Returns findings to the {leader.toLowerCase()}</li>

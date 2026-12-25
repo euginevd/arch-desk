@@ -220,12 +220,12 @@ describe("an agent reaches something it shouldn't", () => {
 
   it("gives no agent a tool that takes an address, and refuses one it wasn't given", async () => {
     // The reviewers have no tools at all, and the test analyst names a test from a fixed list.
-    // The six retired agents are here too: kept to be read, and nothing runs them.
+    // The retired agents are here too: kept to be read, and nothing runs them.
     const yaml = readdirSync(`${root}teams`, { recursive: true, encoding: "utf8" })
       .map(slashed)
       .filter((path) => path.endsWith("/agent.yaml") && !/versions|node_modules/.test(path))
       .map((path) => readFileSync(`${root}teams/${path}`, "utf8"));
-    expect(yaml).toHaveLength(21);
+    expect(yaml).toHaveLength(26);
     const tools = [
       ...yaml.flatMap((text) => [
         ...(/^tools:\n((?: {2}- .+\n)+)/m.exec(text)?.[1] ?? "").matchAll(/- (\w+)/g),

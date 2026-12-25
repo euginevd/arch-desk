@@ -58,7 +58,7 @@ There are no dates. A stage starts once the one before it works.
 
 1. **First:** design review by Architecture Team, as skills and as a container.
 2. **Next:** Assurance Team, which tests what was built, and threat modelling.
-3. **Later:** Portfolio Team, which is built and not scored yet.
+3. **Later:** Portfolio Team, which is built.
 
 These have no steps yet: traceability, impact assessment, health check, reporting, third-party risk, pull request reviews, tool links and rule imports.
 
@@ -156,6 +156,6 @@ One GitHub issue for each step holds what to build and its "Done when". Steps ru
 | Step | What it does |
 | --- | --- |
 | [ARC-47](https://github.com/euginevd/arch-desk/issues/117) | Load the list of systems (done) |
-| [ARC-48](https://github.com/euginevd/arch-desk/issues/118) | Build the application, technology and cost planners (built, no accuracy score yet) |
-| [ARC-49](https://github.com/euginevd/arch-desk/issues/119) | Build the roadmap and lead planners (done) |
+| [ARC-48](https://github.com/euginevd/arch-desk/issues/118) | Build the application, technology and cost planners (built, and now one portfolio planner) |
+| [ARC-49](https://github.com/euginevd/arch-desk/issues/119) | Build the roadmap and lead planners (done, and now one lead planner) |
 | [ARC-50](https://github.com/euginevd/arch-desk/issues/120) | Add the Portfolio page and signing (done) |
