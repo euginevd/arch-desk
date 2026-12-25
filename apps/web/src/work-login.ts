@@ -27,6 +27,10 @@ const PROBLEMS: Record<string, string> = {
     "That was a different person's sign-in. Use the one you're signed in to arch-desk with.",
   "not-recent":
     "Your organisation's sign-in didn't show that you signed in just now, so it can't be used to sign. If it keeps happening, tell whoever runs arch-desk.",
+  "no-mfa":
+    "Your organisation's sign-in didn't show that you used multi-factor authentication, so arch-desk can't let you in. Set it up with your organisation, then try again. If you already use it, tell whoever runs arch-desk.",
+  "not-strong":
+    "Signing needs a stronger sign-in, such as a passkey or security key, and your organisation's sign-in didn't show one. Ask whoever looks after your work login to set one up.",
 };
 export const signInProblem = (code = ""): string =>
   (Object.hasOwn(PROBLEMS, code) ? PROBLEMS[code] : undefined) ??

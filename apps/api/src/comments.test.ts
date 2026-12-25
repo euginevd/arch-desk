@@ -84,7 +84,7 @@ describe("comments", () => {
     expect(page.text).not.toContain("Which region?");
   });
 
-  it("are for the design's own team and the architects, and nobody else", async () => {
+  it("are for the design's own team and the reviewers, and nobody else", async () => {
     const [id, other] = [await submit(), await submit("Another")];
     const made = (await comment("p-alex", id)).body.id;
     const note = (await list("p-alex", id))[0]?.notes[0]?.id;
@@ -101,9 +101,7 @@ describe("comments", () => {
         expect(await app.call("p-ana", method, at, sends), at).toMatchObject({
           ...{ status: 404, body: { error: "No such design." } },
         });
-        for (const who of ["p-mei", "p-sam", "p-jordan"]) {
-          expect((await app.call(who, method, at, sends)).status, `${who} ${at}`).toBe(403);
-        }
+        expect((await app.call("p-jordan", method, at, sends)).status, at).toBe(403);
       }
     }
     // A comment is only reached through its own design.

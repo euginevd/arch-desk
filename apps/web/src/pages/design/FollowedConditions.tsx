@@ -95,7 +95,7 @@ export function FollowedConditions(props: FollowedConditionsProps) {
           }}
           onDone={() => {
             setGiving(null);
-            onDone("Evidence submitted. An architect reads it next.");
+            onDone("Evidence submitted. A reviewer reads it next.");
             reload().catch(() => undefined);
           }}
         />

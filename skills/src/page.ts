@@ -15,7 +15,7 @@ const bullets = (items: string[], none: string) =>
   items.length ? items.map((each) => `- ${each}`).join("\n") : none;
 
 const NOT_SIGNED =
-  "> This is a draft. Nothing here is approved. A named architect signs it in the arch-desk web app.";
+  "> This is a draft. Nothing here is approved. A named reviewer signs it in the arch-desk web app.";
 
 function rulesLine({ rules }: SavedReview): string {
   const at = rules.commit
@@ -116,5 +116,5 @@ ${
 
 ${NOT_SIGNED}
 
-${each.join("\n") || "The architects checked every rule and found no problems.\n"}`;
+${each.join("\n") || "The AI reviewers checked every rule and found no problems.\n"}`;
 }

@@ -57,11 +57,11 @@ export interface Review {
   reason: string | null;
   tokens: number;
   proposed: ProposedDecision | null;
-  /** The system map: the mapper's, as the architect last corrected it. null until there is one. */
+  /** The system map: the mapper's, as the reviewer last corrected it. null until there is one. */
   systemMap: unknown;
   mapUpdatedAt: string | null;
   threatSummary: string | null;
-  /** The test plan, once the architect accepted the threat model. */
+  /** The test plan, once the reviewer accepted the threat model. */
   testPlan: unknown;
   /** The latest retest: what was asked ({ all }) while queued, then the whole run. */
   retest: unknown;
@@ -71,7 +71,7 @@ export interface Review {
   scope: PlanScope | null;
   /** The drafted go-live decision, or null before one. */
   draft: GoLiveDraft | null;
-  /** The signed go-live decision, once the architect signs it. */
+  /** The signed go-live decision, once the reviewer signs it. */
   signoff: SignOff | null;
   /** The system's name, where the read joined it. */
   systemName: string | null;
@@ -88,7 +88,7 @@ export interface Condition {
   dueOn: string;
 }
 
-/** The go-live decision as the architect signed it. */
+/** The go-live decision as the reviewer signed it. */
 export interface SignOff {
   result: "go" | "go-with-conditions" | "no-go";
   reasons: string;
@@ -185,7 +185,7 @@ const toReview = (row: ReviewRow): Review => ({
   updatedAt: new Date(row.updated_at).toISOString(),
 });
 
-/** A finding on a review, as the tests made it, and the architect's triage. */
+/** A finding on a review, as the tests made it, and the reviewer's triage. */
 export interface ReviewFinding {
   id: string;
   test: string;
@@ -199,7 +199,7 @@ export interface ReviewFinding {
   step: number | null;
   why: string;
   evidence: unknown;
-  /** The recommended fix, or the fix the architect confirmed. */
+  /** The recommended fix, or the fix the reviewer confirmed. */
   fix: string;
   status: "open" | "confirmed" | "false_positive" | "accepted_risk";
   owner: string | null;
@@ -267,7 +267,7 @@ const toFinding = (row: FindingRow): ReviewFinding => ({
 const FINDING_COLUMNS = `f.data, f.severity, f.status, f.fix, f.owner, f.expires_on, f.reason,
   f.decided_by, p.name, f.decided_at, f.retest`;
 
-/** A fix or guardrail the fixer proposed, and the architect's call on it. */
+/** A fix or guardrail the fixer proposed, and the reviewer's call on it. */
 export interface ReviewProposal {
   id: string;
   finding: string;
@@ -284,7 +284,7 @@ export interface ReviewProposal {
   decidedAt: string | null;
 }
 
-/** A threat on a review, and the architect's call on it. */
+/** A threat on a review, and the reviewer's call on it. */
 export interface ReviewThreat {
   id: string;
   /** The threat of the signed design it tests for, and that threat's level. Old ones have none. */
@@ -328,7 +328,7 @@ const isUniqueViolation = (error: unknown) =>
 
 /**
  * Holds the review until the transaction ends, so nothing it rests on changes while someone signs.
- * False once it isn't waiting for the architect.
+ * False once it isn't waiting for the reviewer.
  */
 export async function waitsForArchitect(tx: Db, id: string): Promise<boolean> {
   const { rows } = await tx.query(
@@ -570,7 +570,7 @@ export function reviews(db: Db) {
       ]);
     },
 
-    /** The plan phase ended: keep the map, the scope and the threats, and wait for the architect. */
+    /** The plan phase ended: keep the map, the scope and the threats, and wait for the reviewer. */
     async planned(review: Review, end: { tokens: number; plan: Plan }): Promise<void> {
       const { map, scope, summary, threats } = end.plan;
       await db.transaction(async (tx) => {
@@ -622,7 +622,7 @@ export function reviews(db: Db) {
       }));
     },
 
-    /** The architect's call on one threat: accept, drop or put back, with any edits. Logged. */
+    /** The reviewer's call on one threat: accept, drop or put back, with any edits. Logged. */
     async decideThreat(
       review: Review,
       threatId: string,
@@ -663,7 +663,7 @@ export function reviews(db: Db) {
       });
     },
 
-    /** The architect accepts the plan: the review queues again for its test phase. Logged. */
+    /** The reviewer accepts the plan: the review queues again for its test phase. Logged. */
     async acceptPlan(review: Review, plan: unknown, byId: string): Promise<void> {
       await db.transaction(async (tx) => {
         const { rows } = await tx.query(
@@ -691,7 +691,7 @@ export function reviews(db: Db) {
       return rows.map((row) => row.data);
     },
 
-    /** The architect's correction to the map: kept with the map before it, and logged. */
+    /** The reviewer's correction to the map: kept with the map before it, and logged. */
     async correctMap(review: Review, map: unknown, byId: string, reason: string): Promise<void> {
       await db.transaction(async (tx) => {
         const { rows } = await tx.query<{ system_map: unknown }>(
@@ -745,7 +745,7 @@ export function reviews(db: Db) {
       return rows[0]?.stop_requested ?? true;
     },
 
-    /** A phase that ended the review early, or the tests' results on their way to the architect. */
+    /** A phase that ended the review early, or the tests' results on their way to the reviewer. */
     async finish(
       id: string,
       end: {
@@ -763,7 +763,7 @@ export function reviews(db: Db) {
       );
     },
 
-    /** A later phase couldn't start. The review goes back to the architect with everything it had. */
+    /** A later phase couldn't start. The review goes back to the reviewer with everything it had. */
     async handBack(id: string, reason: string): Promise<void> {
       await db.query(
         `UPDATE reviews SET status = 'waiting_for_sign_off', reason = $2, updated_at = now()
@@ -772,7 +772,7 @@ export function reviews(db: Db) {
       );
     },
 
-    /** The architect starts a later phase: the review queues again. Logged. */
+    /** The reviewer starts a later phase: the review queues again. Logged. */
     async queuePhase(
       review: Review,
       phase: "fix" | "retest" | "draft",
@@ -803,7 +803,7 @@ export function reviews(db: Db) {
       });
     },
 
-    /** The remediation analyst's proposals: saved, and the review waits for the architect again. */
+    /** The remediation analyst's proposals: saved, and the review waits for the reviewer again. */
     async proposed(
       review: Review,
       end: {
@@ -884,7 +884,7 @@ export function reviews(db: Db) {
       });
     },
 
-    /** The matched controls, the suppliers and the drafted decision, and the review waits for the architect. */
+    /** The matched controls, the suppliers and the drafted decision, and the review waits for the reviewer. */
     async drafted(
       review: Review,
       end: {
@@ -1103,7 +1103,7 @@ export function reviews(db: Db) {
       }));
     },
 
-    /** The architect approves or rejects one proposal. The project team makes the change. Logged. */
+    /** The reviewer approves or rejects one proposal. The project team makes the change. Logged. */
     async decideProposal(
       review: Review,
       proposalId: string,
@@ -1136,7 +1136,7 @@ export function reviews(db: Db) {
       });
     },
 
-    /** The findings of a finished test phase, saved before the review waits for the architect. */
+    /** The findings of a finished test phase, saved before the review waits for the reviewer. */
     async addFindings(review: Review, findings: readonly Finding[]): Promise<void> {
       await db.transaction(async (tx) => {
         await tx.query("DELETE FROM review_findings WHERE review_id = $1", [review.id]);
@@ -1154,7 +1154,7 @@ export function reviews(db: Db) {
       return rows.map(toFinding);
     },
 
-    /** The architect's triage of one finding. Logged with who and when. */
+    /** The reviewer's triage of one finding. Logged with who and when. */
     async triageFinding(
       review: Review,
       findingId: string,

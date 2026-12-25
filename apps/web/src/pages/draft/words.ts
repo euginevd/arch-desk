@@ -3,7 +3,7 @@ import type { Draft, DraftSection, DraftsApi } from "../../api";
 /** Saves the person's word on a section. Answers whether it worked. */
 export type Say = (section: string, what: Parameters<DraftsApi["write"]>[2]) => Promise<boolean>;
 
-/** They've said nobody knows it yet. It can go in, and the architect sees it. */
+/** They've said nobody knows it yet. It can go in, and the reviewer sees it. */
 export const isUnknown = (section: DraftSection) =>
   section.text?.startsWith("Not known yet.") ?? false;
 

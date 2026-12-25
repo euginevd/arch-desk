@@ -14,7 +14,7 @@ const safe: Security = {
 };
 const open = (over: Partial<Security> = {}) => {
   at("security");
-  openApp(someone("operator"), {
+  openApp(someone("administrator"), {
     settings: { security: () => Promise.resolve({ ...safe, ...over }) },
   });
 };
@@ -54,10 +54,11 @@ describe("Security", () => {
     expect(control("The AI provider's terms")).toHaveTextContent("Confirm");
   });
 
-  it("sends an operator only to pages they can open", async () => {
+  it("leads to where a protection is turned on", async () => {
     open({ keepDays: null });
-    expect(within(await stands()).queryByRole("link")).toBeNull();
-    expect(control("Deleted on time")).toHaveTextContent("An admin sets one in Workspace");
+    expect(
+      within(await stands()).getByRole("link", { name: "Set how long to keep designs" }),
+    ).toHaveAttribute("href", "#/settings/workspace");
     expect(screen.queryByRole("link", { name: "Who and when" })).toBeNull();
   });
 

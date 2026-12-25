@@ -212,7 +212,7 @@ export function systems(db: Db) {
       });
     },
 
-    /** Adds or changes the endpoint. Either way it waits for the architect's approval again. */
+    /** Adds or changes the endpoint. Either way it waits for the reviewer's approval again. */
     async setEndpoint(
       system: System,
       endpoint: { baseUrl: string; profile: ProfileId; sealedToken: string },

@@ -35,6 +35,8 @@ export const MeSchema = z.object({
   resets: z.boolean().optional(),
   /** They sign in with their work login, and their roles come from it. Else, a passkey. */
   workLogin: z.boolean(),
+  /** Single sign-on is on, and they still have a passkey. It only takes them to their work login. */
+  mustMove: z.boolean().optional(),
   /** The release the server runs. */
   version: z.string().optional(),
 });
@@ -95,10 +97,10 @@ export function createSession(call: Call) {
       await post("/passkey/finish", { id, response });
       return whoami();
     },
-    /** Who a one-time link is for. */
+    /** Who a one-time link is for, and whether they can add a passkey with it. */
     enrolment: async (token: string) =>
       z
-        .object({ name: z.string(), email: z.string() })
+        .object({ name: z.string(), email: z.string(), passkey: z.boolean() })
         .parse(await post("/enrol/check", { token })),
     async addPasskey(token: string, label = ""): Promise<Me> {
       const { id, options } = ChallengeSchema.parse(await post("/enrol/start", { token }));

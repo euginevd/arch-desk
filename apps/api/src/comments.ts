@@ -5,7 +5,7 @@ import { DesignRefused, designs, TEXT_GONE } from "./designs.ts";
 import type { Worker } from "./roles.ts";
 import { secret } from "./vault.ts";
 
-// Comments on exact words in a design, between a named architect and the project team. Like a
+// Comments on exact words in a design, between a reviewer and the project team. Like a
 // message (conversation.ts), a comment is only for people: no agent or model is ever given it, and it
 // changes neither a finding nor a decision. It's kept apart from the design, whose words never change
 // for one. Where it sits in the version being looked at is worked out each time (place.ts).
@@ -297,7 +297,7 @@ export function comments(db: Db) {
       );
     },
 
-    /** What architects wrote on this person's teams' designs that they haven't read, newest first. */
+    /** What reviewers wrote on this person's teams' designs that they haven't read, newest first. */
     async unread({ orgId, id, teams }: Who, most: number): Promise<Said[]> {
       const { rows } = await db.query<SaidRow>(
         `${SAID}
@@ -311,7 +311,7 @@ export function comments(db: Db) {
       return rows.map(toSaid);
     },
 
-    /** Open comments whose last words are a team's, and this architect hasn't read, oldest first. */
+    /** Open comments whose last words are a team's, and this reviewer hasn't read, oldest first. */
     async waiting({ orgId, id, teams }: Who): Promise<Said[]> {
       const { rows } = await db.query<SaidRow>(
         `${SAID}

@@ -14,7 +14,7 @@ import {
 import { SystemCodeSchema, SystemSchema } from "./system.ts";
 
 // The portfolio plan (docs/planners.md 4): what happens to every system, in what order, and what's
-// still missing. A named architect signs one for the whole organisation.
+// still missing. A reviewer signs one for the whole organisation.
 
 export const PLAN_RESULTS = ["keep", "improve", "replace", "retire"] as const;
 export type PlanResult = (typeof PLAN_RESULTS)[number];

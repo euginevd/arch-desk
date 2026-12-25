@@ -10,7 +10,7 @@
  * on the server can run this, which is what makes the first passkey safe to add.
  */
 import { randomBytes } from "node:crypto";
-import { loadConfig } from "./config.ts";
+import { demoOn, loadConfig } from "./config.ts";
 import { readSecretFiles } from "./secret-files.ts";
 import { type Db, migrate, postgres } from "./db.ts";
 import { databaseTls } from "./db-tls.ts";
@@ -67,8 +67,8 @@ export async function enrol(
        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name`,
       [id, name, email],
     );
-    // The first person runs all of it. They can hand the other two roles on in People and roles.
-    const roles = ["chief_architect", "administrator", "operator"];
+    // The first person is an admin and nothing more. They add the reviewers in People and roles.
+    const roles = ["administrator"];
     await tx.query(
       `INSERT INTO person_roles (person_id, org_id, role)
        SELECT $1, $2, unnest($3::text[]) ON CONFLICT DO NOTHING`,
@@ -97,7 +97,7 @@ if (import.meta.main) {
     ssl: databaseTls(config),
   });
   try {
-    await migrate(db);
+    await migrate(db, demoOn(config));
     const made = await enrol(db, { email, name: arg("name"), company: arg("company") });
     if ("problem" in made) {
       console.error(made.problem);

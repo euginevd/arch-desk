@@ -7,6 +7,8 @@ interface PersonDialogProps {
   api: SettingsApi;
   /** Who to change, or null to add someone. */
   person: Person | null;
+  /** They're changing themselves. The server refuses their roles, so those are only shown. */
+  own?: boolean;
   teams: People["teams"];
   roles: People["roles"];
   onClose: () => void;
@@ -18,7 +20,8 @@ const toggled = (list: readonly string[], id: string) =>
   list.includes(id) ? list.filter((each) => each !== id) : [...list, id];
 
 /** Adds someone, or changes what they can do. The server decides what's allowed, and says why. */
-export function PersonDialog({ api, person, teams, roles, onClose, onDone }: PersonDialogProps) {
+export function PersonDialog(props: PersonDialogProps) {
+  const { api, person, own = false, teams, roles, onClose, onDone } = props;
   const form = useId();
   const [name, setName] = useState(person?.name ?? "");
   const [email, setEmail] = useState(person?.email ?? "");
@@ -151,6 +154,11 @@ export function PersonDialog({ api, person, teams, roles, onClose, onDone }: Per
         )}
         <fieldset className="checks">
           <legend>Roles</legend>
+          {own && !person?.workLogin && (
+            <p className="muted small">
+              You can't change your own roles or remove yourself. Ask another admin.
+            </p>
+          )}
           {person?.workLogin && (
             <p className="muted small">
               These come from their work login. Change them in your organisation's directory. It
@@ -162,7 +170,7 @@ export function PersonDialog({ api, person, teams, roles, onClose, onDone }: Per
               <input
                 type="checkbox"
                 checked={picked.includes(role.id)}
-                disabled={person?.workLogin}
+                disabled={own || person?.workLogin}
                 onChange={() => {
                   setPicked(toggled(picked, role.id));
                 }}
@@ -228,15 +236,17 @@ export function PersonDialog({ api, person, teams, roles, onClose, onDone }: Per
                 {person.joined ? "Reset their sign-in" : "Make a new sign-in link"}
               </LinkButton>
             )}
-            <LinkButton
-              disabled={busy}
-              onClick={() => {
-                setError(null);
-                setRemoving(true);
-              }}
-            >
-              Remove from arch-desk
-            </LinkButton>
+            {!own && (
+              <LinkButton
+                disabled={busy}
+                onClick={() => {
+                  setError(null);
+                  setRemoving(true);
+                }}
+              >
+                Remove from arch-desk
+              </LinkButton>
+            )}
             {person.joined && !person.workLogin && (
               <span className="muted small">
                 A reset makes a new link, and their old passkeys stop working.

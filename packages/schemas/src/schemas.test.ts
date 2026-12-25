@@ -192,7 +192,7 @@ for (const c of cases) {
   });
 }
 
-describe("what an architect hands back", () => {
+describe("what a reviewer hands back", () => {
   const { title, rule, where, evidence, level, why, fix } = good.finding;
   const found = { title, rule, where, evidence, level, why, fix };
   it("has findings, or says it checked and found none", () => {

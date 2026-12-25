@@ -123,7 +123,7 @@ All three can also install skills from a plugin. One skills folder in the repo f
 | List of systems | Files in the rules repo's systems/ folder, except its README, plus every signed design | Each portfolio plan names the version it used |
 | The review record, with its findings and draft | Database | Can change until the record is signed |
 | Signed decisions and plans | Database, with an evidence pack to download | Locked once signed. Only its status, and a link to the record that replaces it, can be added. The pack's fingerprint shows if a copy was changed. A plan has no pack yet |
-| Exceptions | Database | Each has the architect who approved it, someone else who owns the risk, and an end date. Renewing one makes a new record |
+| Exceptions | Database | Each has the reviewer who approved it, someone else who owns the risk, and an end date. Renewing one makes a new record |
 | Audit log | Database | Entries can be added, never changed or deleted. Only resetting a demo clears it |
 
 A design's Markdown is its only source. Its key facts, drawings and downloads are made from it ([005](decisions/005-solution-designs.md)). Its words are sealed, so the server searches them in memory and keeps no index ([012](decisions/012-stored-designs.md)).
@@ -154,7 +154,7 @@ Fails: customer notes go to an AI model in another country.
 ```
 
 - **Must or should:** this decides how serious it is to break the rule ([AI reviewers 4.1](ai-reviewers.md#41-levels)).
-- **Why:** one short line on what the rule is for, so an architect can judge an exception.
+- **Why:** one short line on what the rule is for, so a reviewer can judge an exception.
 - **ID:** it never changes, and is never used twice.
 - **Folders:** principles/, standards/ and patterns/, at the top of the rules repo. Those three are all it needs to start.
 - **To read, not to check against:** Markdown files in blueprints/, and docs/roadmap.md, load with the same version and show in the Architecture library. No AI reviewer is given them. One that can't be read is left out, and never holds up the rules. A version loaded before arch-desk read them has none until the next sync or upload.
@@ -186,7 +186,7 @@ How that works:
 2. On GitHub, they give arch-desk read-only access to the one repo with the standards. Nobody types its name: arch-desk asks GitHub which one it was. On GitHub that's an app that can only read files, and a private repo works the same way. A public repo needs it too. The app's key is a secret ([Security 1](security.md#1-assets)).
 3. arch-desk reads the repo and checks every rule file. After that, Sync now reads it again.
    Or they upload files, folders or zips, which load the same way. There's nothing to sync, so a change is another upload.
-4. A rules owner looks at the version and publishes it. Reviews use it from then on.
+4. A lead reviewer looks at the version and publishes it. Reviews use it from then on.
 
 **With no rules connected:**
 

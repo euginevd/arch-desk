@@ -38,7 +38,7 @@ import { UploadDesign } from "../components/UploadDesign";
 import { Notices } from "./design/Notices";
 import { ChangedSince } from "./design/ChangedSince";
 import { Precedents } from "./design/Precedents";
-import { Recommend, Recommendations } from "./design/Recommend";
+import { Recommendations } from "./design/Recommend";
 import { NewVersion } from "./design/NewVersion";
 import { SignForm } from "./design/SignForm";
 import { hasThreats, Threats } from "./design/ThreatModel";
@@ -77,7 +77,7 @@ const saidOn = ({ review, decision, messages, comments }: ReviewedDesign) =>
  * #/designs/<id>/1 is version 1, to read. A finding after either opens it: #/designs/<id>/F-01.
  * #/designs/<id>/messages opens what's been said, at one message when it names one, and
  * #/designs/<id>/comments/<comment> opens the design at that comment. The requester's is the same
- * page, at #/requests/<id>. A named architect decides at #/designs/<id>/sign.
+ * page, at #/requests/<id>. A reviewer decides at #/designs/<id>/sign.
  */
 export function DesignPage({ api, me, path, onAsk, onRead }: PageProps) {
   const [id = "", ...rest] = path;
@@ -250,7 +250,7 @@ function OneVersion(props: OneVersionProps) {
       : { id: "findings", label: "Findings", count: findings },
     ...(threats ? [{ id: "threats" as const, label: "Threats", count: modelled }] : []),
     { id: "design", label: architect ? "Full design" : "Design" },
-    // An architect sees the agents at work in the brief, and what each one did in the history.
+    // A reviewer sees the agents at work in the brief, and what each one did in the history.
     ...(architect ? [] : [{ id: "agents" as const, label: "Agents' work" }]),
     { id: "messages", label: "Messages", count: messages },
     { id: "history", label: "History" },
@@ -435,7 +435,6 @@ function OneVersion(props: OneVersionProps) {
         })
       }
     >
-      {may.recommend && decision && <Recommend api={api} decision={decision} onDone={done} />}
       {may.decide && (
         <div className="decision-do decide">
           <ButtonLink href={href(base, id, "sign")}>

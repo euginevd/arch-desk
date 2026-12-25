@@ -95,11 +95,6 @@
   min-width: 0;
 }
 
-/* An admin's: what needs doing and what changed, one above the other, beside the health checks. */
-.ov-platform > .ov-health {
-  grid-row: span 2;
-}
-
 .ov-agents {
   display: grid;
   flex: 1;
@@ -332,10 +327,6 @@
 @media (width <= 1100px) {
   .ov-team {
     grid-template: none / minmax(0, 1fr);
-  }
-
-  .ov-platform > .ov-health {
-    grid-row: auto;
   }
 
   .ov-agents {

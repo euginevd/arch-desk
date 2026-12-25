@@ -80,7 +80,7 @@ describe("the fix phase", () => {
       ["fix", "fix", "green", "remediation-analyst"],
       ["prevent", "guardrail", "green", "remediation-analyst"],
     ]);
-    expect(steps[0]?.result).toContain("Waits for the architect's approval.");
+    expect(steps[0]?.result).toContain("Waits for the reviewer's approval.");
     expect(opened).toEqual(["src/tools.py"]);
   });
 

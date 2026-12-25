@@ -32,7 +32,7 @@ const MAP = ["team", "versions"];
 /** The agents with their versions, and a page each for their evaluations and cost. #/agents/<name> opens one. */
 export function AgentsPage({ api, me, path }: PageProps) {
   const { data: teams, error } = useLoaded(api.agents.teams);
-  // What it costs is the operator's to see.
+  // What it costs is an admin's to see.
   const views = VIEWS.filter(
     ({ id }) =>
       (id !== "cost" || me.can.includes("models.budget")) &&

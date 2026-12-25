@@ -42,7 +42,7 @@ export const ScoreSchema = z.strictObject({
   heldBack: MeasuresSchema,
   /** Who released it although it scored lower than the version before, and why. */
   approved: z.strictObject({ by: z.string().min(1), why: Paragraph }).nullable(),
-  /** An architect's check of its drafts on real work. A major version needs one. */
+  /** A reviewer's check of its drafts on real work. A major version needs one. */
   humanCheck: z.strictObject({ by: z.string().min(1), on: DateSchema }).nullable(),
 });
 export type Score = z.infer<typeof ScoreSchema>;
@@ -235,7 +235,7 @@ export function gate(
       );
     }
     if (minor === 0 && patch === 0 && (major ?? 0) > 0 && !own.humanCheck) {
-      waiting.push(`${ref} is a major version, so an architect checks its drafts on real work.`);
+      waiting.push(`${ref} is a major version, so a reviewer checks its drafts on real work.`);
     }
   }
   return { problems, waiting };

@@ -6,7 +6,7 @@ import { rules } from "./rules.ts";
 import { today } from "./today.ts";
 import { secret } from "./vault.ts";
 
-// What a named architect needs beyond one design (docs/experience.md 3): the conditions they set,
+// What a reviewer needs beyond one design (docs/experience.md 3): the conditions they set,
 // how the same gap was decided before, the gaps that keep coming back, and what changed since the
 // version before. All of it is worked out from what's saved. No model is called.
 
@@ -31,7 +31,7 @@ export interface ConditionView extends Condition {
   daysLeft: number;
   /** Who answers for it being met. The record's own `owner` can be a role, such as "Project lead". */
   accountable: { id: string; name: string } | null;
-  /** What's been said about it since, oldest first: evidence, or an architect asking for more. */
+  /** What's been said about it since, oldest first: evidence, or a reviewer asking for more. */
   evidence: ConditionSaid[];
   /** Who confirmed it, and what they saw. */
   done: { by: string; at: string; proof: string } | null;

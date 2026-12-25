@@ -1,4 +1,4 @@
-/* What an architect wrote to this person's teams that they haven't read, newest first. */
+/* What a reviewer wrote to this person's teams that they haven't read, newest first. */
 import { z } from "zod";
 import type { Call } from "./client";
 

@@ -238,18 +238,30 @@ describe("a work login", () => {
     await b.signIn(LEE);
     expect(await b.me()).toMatchObject({ teams: [{ id: "claims" }] });
 
-    setRoles(LEE, ["rules_owner"]);
+    setRoles(LEE, ["lead_reviewer"]);
     // Until then, nothing changes.
     expect(await b.me()).toMatchObject({ roles: ["project_team"] });
     await b.signIn(LEE);
     // The project teams went with the role that needs them.
-    expect(await b.me()).toMatchObject({ roles: ["rules_owner"], teams: [] });
+    expect(await b.me()).toMatchObject({ roles: ["lead_reviewer"], teams: [] });
 
     setRoles(LEE, undefined);
     expect(await b.signIn(LEE)).toBe("/sign-in#/sign-in/no-role");
     expect(await b.me()).toBeNull();
     const last = (await log()).filter((each) => each.action === "person.roles").at(-1);
-    expect(last).toMatchObject({ actor_id: null, detail: { given: [], taken: ["rules_owner"] } });
+    expect(last).toMatchObject({ actor_id: null, detail: { given: [], taken: ["lead_reviewer"] } });
+  });
+
+  it("lets nobody in on a role that's gone, until it's changed there", async () => {
+    const b = browser();
+    for (const role of ["reviewer", "chief_architect", "operator", "rules_owner", "risk_audit"]) {
+      setRoles(LEE, [role]);
+      expect(await b.signIn(LEE), role).toBe("/sign-in#/sign-in/no-role");
+      expect(await b.me()).toBeNull();
+    }
+    setRoles(LEE, ["chief_architect", "named_architect"]);
+    await b.signIn(LEE);
+    expect(await b.me()).toMatchObject({ roles: ["named_architect"] });
   });
 
   it("knows a person by their id there, whatever happens to their name and email", async () => {
@@ -417,6 +429,90 @@ describe("what comes back from the provider", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.now() + 60_000);
     expect(await b.signIn(NOOR)).toBe("/sign-in#/signed-in");
+  });
+});
+
+describe("multi-factor authentication", () => {
+  it.each([
+    ["doesn't say how they signed in", undefined],
+    ["shows a password alone", ["pwd"]],
+    ["shows a sign-in at another provider", ["fed"]],
+  ])("is refused when the token %s, and nobody is added", async (_, amr) => {
+    provider.twist({ claims: { amr } });
+    const b = browser();
+    expect(await b.signIn(NOOR)).toBe("/sign-in#/sign-in/no-mfa");
+    expect(await b.me()).toBeNull();
+    expect(await idOf(NOOR)).toBeUndefined();
+    expect(await refusals()).toEqual(["no-mfa"]);
+    expect(JSON.stringify(logged.mock.calls)).toContain("multi-factor");
+  });
+
+  it("is checked at every sign-in, and leaves a one-time link unused", async () => {
+    const b = browser();
+    await b.signIn(NOOR);
+    const before = b.jar.get(WORK.cookie);
+    provider.twist({ claims: { amr: ["pwd"] } });
+    expect(await b.signIn(NOOR, "/sso/again")).toBe("/sign-in#/signed-in-again/no-mfa");
+    expect(b.jar.get(WORK.cookie)).toBe(before);
+    const { token } = await passkeyData(db).enrol({ id: "p-sam", orgId: "health-assist" }, null);
+    expect(await browser().signIn(SAM, "/sso/start", { token })).toBe("/sign-in#/sign-in/no-mfa");
+    expect(await passkeyData(db).enrolment(token)).toBeTruthy();
+  });
+});
+
+describe("a stronger sign-in to sign with", () => {
+  const strong = () => browser({ ...provider.env, SSO_SIGN_CONTEXT: "C1" });
+  const signing = async (b: ReturnType<typeof browser>) =>
+    (await b.send("/settings/project-teams", { body: { name: `T${String(Math.random())}` } }))
+      .status;
+  beforeEach(() => {
+    setRoles(NOOR, ["administrator"]);
+  });
+
+  it("asks for the context, and only then lets them sign", async () => {
+    const b = strong();
+    await b.signIn(NOOR);
+    expect(provider.asked.at(-1)?.has("claims")).toBe(false);
+    // They signed in a second ago, with two factors. That's enough to look around.
+    expect((await b.me())?.roles).toEqual(["administrator"]);
+    expect(await signing(b)).toBe(403);
+    expect(await b.signIn(NOOR, "/sso/again")).toBe("/sign-in#/signed-in-again/ok");
+    expect(JSON.parse(provider.asked.at(-1)?.get("claims") ?? "")).toEqual({
+      id_token: { acrs: { essential: true, value: "c1" } },
+    });
+    expect(await signing(b)).toBe(201);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 11 * 60_000);
+    expect(await signing(b)).toBe(403);
+  });
+
+  it.each([undefined, [], ["c2", "c11"], "c11"])("refuses a token with acrs %s", async (acrs) => {
+    const b = strong();
+    await b.signIn(NOOR);
+    provider.twist({ claims: { acrs } });
+    expect(await b.signIn(NOOR, "/sso/again")).toBe("/sign-in#/signed-in-again/not-strong");
+    expect(await signing(b)).toBe(403);
+    expect(await refusals()).toEqual(["not-strong"]);
+  });
+
+  it("takes the context as a word on its own, and forgets it when the setting changes", async () => {
+    const b = strong();
+    await b.signIn(NOOR);
+    provider.twist({ claims: { acrs: "c1" } });
+    expect(await b.signIn(NOOR, "/sso/again")).toBe("/sign-in#/signed-in-again/ok");
+    expect(await signing(b)).toBe(201);
+    const other = browser({ ...provider.env, SSO_SIGN_CONTEXT: "c2" });
+    other.jar.set(WORK.cookie, b.jar.get(WORK.cookie) ?? "");
+    expect(await signing(other)).toBe(403);
+  });
+
+  it("isn't asked of someone with a passkey, or when it isn't set", async () => {
+    expect(await signing(await asPerson("p-jordan", strong()))).toBe(201);
+    const b = browser();
+    await b.signIn(NOOR);
+    expect(await signing(b)).toBe(201);
+    await b.start("/sso/again");
+    expect(new URL((await b.start("/sso/again")).url).searchParams.has("claims")).toBe(false);
   });
 });
 
@@ -595,13 +691,105 @@ describe("someone who's already here", () => {
       headers: { Origin: ORIGIN, Cookie: `${WORK.cookie}=${jordan.jar.get(WORK.cookie) ?? ""}` },
     });
     const added = await jordan.send("/settings/people", {
-      body: { name: "Lee Park", email: LEE.username, roles: ["rules_owner"], teams: [] },
+      body: { name: "Lee Park", email: LEE.username, roles: ["named_architect"], teams: [] },
     });
     expect(added.status).toBe(201);
     expect(await added.json()).toMatchObject({
-      person: { id, workLogin: false, joined: false, roles: ["rules_owner"] },
+      person: { id, workLogin: false, joined: false, roles: ["named_architect"] },
     });
     expect(await b.signIn(LEE)).toBe("/sign-in#/sign-in/email-taken");
+  });
+});
+
+describe("passkeys once single sign-on is on", () => {
+  const keys = () => passkeyData(db);
+  type Browser = ReturnType<typeof browser>;
+  const addKey = async (b: Browser, token: string, key = softPasskey(ORIGIN)) => {
+    const start = await b.send("/enrol/start", { body: { token } });
+    if (start.status !== 200) return { status: start.status, key };
+    const { id, options } = await b.json(start);
+    const body = { token, id, response: key.create(options) };
+    return { status: (await b.send("/enrol/finish", { body })).status, key };
+  };
+  const linkFor = async (id: string) =>
+    (await keys().enrol({ id, orgId: "health-assist" }, null)).token;
+  /** Someone who added a passkey before single sign-on was on. */
+  const before = async (id: string) => (await addKey(browser({}), await linkFor(id))).key;
+  const useKey = async (b: Browser, key: ReturnType<typeof softPasskey>) => {
+    const { id, options } = await b.json(await b.send("/passkey/start", { body: {} }));
+    return b.send("/passkey/finish", { body: { id, response: key.get(options, {}) } });
+  };
+  const mayAdd = async (id: string) => {
+    const b = browser();
+    const token = await linkFor(id);
+    const { passkey } = (await b.json(await b.send("/enrol/check", { body: { token } }))) as {
+      passkey: boolean;
+    };
+    expect((await addKey(b, token)).status).toBe(passkey ? 200 : 409);
+    return passkey;
+  };
+
+  it("takes someone with a passkey to their work login, and lets nobody be locked out", async () => {
+    await before("p-jordan");
+    const key = await before("p-tom");
+    const b = browser();
+    const answer = await useKey(b, key);
+    expect(answer.status).toBe(409);
+    const { reason, token } = (await b.json(answer)) as { reason: string; token: string };
+    expect(reason).toBe("use-work-login");
+    expect(await b.me()).toBeNull();
+    // Turning up without a role changes nothing: their passkey still gets them back here.
+    expect(await b.signIn(NOBODY, "/sso/start", { token })).toBe("/sign-in#/sign-in/no-role");
+    expect((await useKey(b, key)).status).toBe(409);
+    expect(await keys().list("p-tom")).toHaveLength(1);
+    expect(await b.signIn(NOOR, "/sso/start", { token })).toBe("/sign-in#/signed-in");
+    expect(await idOf(NOOR)).toBe("p-tom");
+    expect(await keys().list("p-tom")).toHaveLength(0);
+    // With single sign-on off again, whoever hasn't moved is where they were.
+    const other = await before("p-alex");
+    expect((await useKey(browser(), other)).status).toBe(409);
+    expect((await useKey(browser({}), other)).status).toBe(200);
+  });
+
+  it("leaves a session that was open, and says they'll have to move", async () => {
+    await before("p-jordan");
+    await before("p-tom");
+    expect(await (await asPerson("p-tom")).me()).toMatchObject({ mustMove: true });
+    expect(await (await asPerson("p-jordan")).me()).not.toHaveProperty("mustMove");
+    expect(await (await asPerson("p-tom", browser({}))).me()).not.toHaveProperty("mustMove");
+  });
+
+  it("lets the backup admin in, and add another device", async () => {
+    const key = await before("p-jordan");
+    expect((await useKey(browser(), key)).status).toBe(200);
+    expect(await mayAdd("p-jordan")).toBe(true);
+    // They can't move while nobody else could get in, even with a link sent to another admin.
+    await linkFor("p-casey");
+    expect(await browser().signIn(SAM, "/sso/start", { token: await linkFor("p-jordan") })).toBe(
+      "/sign-in#/sign-in/last-administrator",
+    );
+  });
+
+  it("lets nobody else add one, whoever sends the link", async () => {
+    await before("p-jordan");
+    for (const id of ["p-tom", "p-alex", "p-grace"]) expect(await mayAdd(id)).toBe(false);
+  });
+
+  it("hands the backup to the next admin who adds one, and the last one moves", async () => {
+    const old = await before("p-jordan");
+    // The clock in the test database has to move between the two.
+    await db.query("UPDATE passkeys SET created_at = created_at - interval '1 day'");
+    expect(await mayAdd("p-casey")).toBe(true);
+    const casey = await asPerson("p-casey");
+    expect(await casey.json(await casey.send("/settings/people"))).toMatchObject({
+      sso: { backup: "p-casey" },
+    });
+    expect((await useKey(browser(), old)).status).toBe(409);
+    expect(await mayAdd("p-jordan")).toBe(false);
+  });
+
+  it("gives a first admin their passkey when there are none", async () => {
+    expect(await mayAdd("p-jordan")).toBe(true);
   });
 });
 
@@ -626,6 +814,14 @@ describe("the settings", () => {
     expect(wrong({ SSO_CLIENT_CERT: "x", SSO_CLIENT_KEY: "y" })).toThrow(/not both/);
     expect(wrong({ SSO_ISSUER: "http://login.example" })).toThrow(/https/);
     expect(wrong({ SSO_ISSUER: "http://127.0.0.1.login.example" })).toThrow(/https/);
+    expect(load({ ...right, SSO_SIGN_CONTEXT: "c25" }).SSO_SIGN_CONTEXT).toBe("c25");
+    for (const id of ["c0", "c100", "mfa"]) {
+      expect(wrong({ SSO_SIGN_CONTEXT: id })).toThrow(/SSO_SIGN_CONTEXT/);
+    }
+    expect(
+      wrong({ SSO_SIGN_CONTEXT: "c1", SSO_TENANT_ID: "", SSO_ISSUER: "https://login.example" }),
+    ).toThrow(/Entra/);
+    expect(() => load({ SSO_SIGN_CONTEXT: "c1" })).toThrow(/SSO_CLIENT_ID/);
     expect(wrong({ DEMO: "true" })).toThrow(/demo has no single sign-on/);
     expect(wrong({ LOCAL_SIGN_IN: "true" })).toThrow(/demo has no single sign-on/);
     try {

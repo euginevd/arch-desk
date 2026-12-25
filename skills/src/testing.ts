@@ -95,7 +95,7 @@ const problem = (over: Partial<NewFinding>): NewFinding => ({
   ...over,
 });
 
-/** Two architects find the same problem, one finds another, and one finds none. */
+/** Two reviewers find the same problem, one finds another, and one finds none. */
 export const standIns = (rules: readonly Rule[]): Record<string, Answers> => ({
   [CHIEF]: (given) => (given.part("task").startsWith("Plan") ? planFor(rules) : joinByRule(given)),
   "enterprise-architect": () => ({

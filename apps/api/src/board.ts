@@ -72,7 +72,7 @@ export interface Place {
   days: number;
   /** Why it isn't moving, or null. "slow" means more than two days in one place. */
   stuck: { kind: "intake" | "stopped" | "slow"; reason: string } | null;
-  /** Working days left for a named architect to answer. Below zero once it's late. null when it isn't with one. */
+  /** Working days left for a reviewer to answer. Below zero once it's late. null when it isn't with one. */
   answerIn: number | null;
   /** The day that answer is due, as 2026-12-30. */
   dueOn: string | null;
@@ -82,7 +82,7 @@ export interface Place {
 export interface PlaceFacts {
   missing: readonly Part[];
   submittedAt: string;
-  /** The named architect who looks after the team, when there is one. */
+  /** The reviewer who looks after the team, when there is one. */
   architect?: string | null;
   review: {
     status: ReviewStatus;
@@ -100,7 +100,7 @@ export interface PlaceFacts {
 const DAY_MS = 86_400_000;
 /** A card turns amber after this long in one place. */
 const SLOW_MS = 2 * DAY_MS;
-/** A named architect answers within this many working days of the draft. */
+/** A reviewer answers within this many working days of the draft. */
 export const ANSWER_DAYS = 5;
 
 /** The date in Sydney, where the desk works, as midnight UTC. */

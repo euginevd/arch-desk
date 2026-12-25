@@ -228,6 +228,22 @@ describe("people and roles", () => {
     expect(one("p-alex")).toMatchObject({ lastActive: null, away: true });
   });
 
+  it("has only the four roles, and still names the old ones in the log", async () => {
+    const { roles } = (await call("GET", "/settings/people")).body as { roles: { name: string }[] };
+    expect(roles.map((each) => each.name)).toEqual([
+      ...["Requester", "Reviewer", "Lead Reviewer", "Admin"],
+    ]);
+    const old = { roles: ["chief_architect"] };
+    expect((await call("PUT", "/settings/people/p-tom", old)).status).toBe(400);
+    await db.query(
+      `INSERT INTO audit_log (org_id, action, detail)
+       VALUES ('health-assist', 'person.roles', '{"person":"p-tom","given":[],"taken":["rules_owner","operator"]}')`,
+    );
+    expect(await latest()).toMatchObject({
+      what: "Took away Sam Rivera's rules owner and operator roles",
+    });
+  });
+
   it("changes roles and teams at once, and says what changed", async () => {
     const team = await call("POST", "/settings/project-teams", { name: "Pricing" });
     expect(team.status).toBe(201);
@@ -237,21 +253,21 @@ describe("people and roles", () => {
     expect(twice.status).toBe(409);
 
     const changed = await call("PUT", "/settings/people/p-tom", {
-      roles: ["project_team", "rules_owner"],
+      roles: ["named_architect", "project_team"],
       teams: [id],
     });
-    expect(changed.body).toMatchObject({ roles: ["project_team", "rules_owner"], teams: [id] });
+    expect(changed.body).toMatchObject({ roles: ["project_team", "named_architect"], teams: [id] });
     expect(await findWorker(db, "p-tom")).toMatchObject({
-      roles: ["project_team", "rules_owner"],
+      roles: ["named_architect", "project_team"],
       teams: [{ id, name: "Pricing" }],
     });
     expect((await log()).entries.slice(0, 2).map((each) => each.what)).toEqual([
       "Moved Sam Rivera from Financial crime to Pricing",
-      "Gave Sam Rivera the rules owner role",
+      "Gave Sam Rivera the reviewer role",
     ]);
-    await call("PUT", "/settings/people/p-tom", { roles: ["risk_audit"], teams: [id] });
+    await call("PUT", "/settings/people/p-tom", { roles: ["administrator"], teams: [id] });
     expect(await latest()).toMatchObject({
-      what: "Gave Sam Rivera the risk and audit role and took away their requester and rules owner roles",
+      what: "Gave Sam Rivera the admin role and took away their requester and reviewer roles",
     });
 
     expect((await call("PUT", "/settings/people/p-tom", { roles: [] })).status).toBe(400);
@@ -262,12 +278,26 @@ describe("people and roles", () => {
     });
     expect(noTeam.status).toBe(404);
     // A refused change leaves everything as it was.
-    expect(await findWorker(db, "p-tom")).toMatchObject({ roles: ["risk_audit"] });
+    expect(await findWorker(db, "p-tom")).toMatchObject({ roles: ["administrator"] });
+  });
+
+  it("never lets an admin change their own roles, or remove themselves", async () => {
+    const refused = { status: 409, body: { reason: "own-roles" } };
+    const own = "/settings/people/p-jordan";
+    // Casey is another admin, so it isn't that they're the last one.
+    const more = { roles: ["administrator", "named_architect"] };
+    expect(await call("PUT", own, more)).toMatchObject(refused);
+    expect(await call("PUT", own, { roles: ["project_team"] })).toMatchObject(refused);
+    expect(await call("DELETE", own)).toMatchObject(refused);
+    expect(await findWorker(db, "p-jordan")).toMatchObject({ roles: ["administrator"] });
+    // Saving with nothing changed is fine, and another admin can do it.
+    expect((await call("PUT", own, { roles: ["administrator"] })).status).toBe(200);
+    expect((await call("PUT", own, more, "p-casey")).status).toBe(200);
   });
 
   it("never leaves the workspace without an administrator", async () => {
     const refused = { status: 409, body: { reason: "last-administrator" } };
-    const less = { roles: ["risk_audit"] };
+    const less = { roles: ["named_architect"] };
     // The demo user has every role, so there are two to start with.
     expect((await call("DELETE", "/settings/people/p-casey")).status).toBe(204);
     expect(await call("PUT", "/settings/people/p-jordan", less)).toMatchObject(refused);
@@ -327,7 +357,7 @@ describe("people and roles", () => {
 
     await db.query("INSERT INTO organisations (id, name) VALUES ('other-org', 'Other')");
     await db.query("INSERT INTO people (id, name, email) VALUES ('p-o', 'O', 'o@other.example')");
-    await db.query("INSERT INTO person_roles VALUES ('p-o', 'other-org', 'chief_architect')");
+    await db.query("INSERT INTO person_roles VALUES ('p-o', 'other-org', 'lead_reviewer')");
     await db.query(
       "INSERT INTO project_teams (id, org_id, name) VALUES ('theirs', 'other-org', 'T')",
     );
@@ -457,7 +487,7 @@ describe("moving to one app", () => {
         ('known', 'Known', 'known@example.org', true);
       INSERT INTO memberships (person_id, org_id, role) VALUES
         ('admin', 'a-org', 'customer_member'), ('admin', 'b-org', 'customer_admin');
-      INSERT INTO person_roles (person_id, org_id, role) VALUES ('known', 'a-org', 'risk_audit');
+      INSERT INTO person_roles (person_id, org_id, role) VALUES ('known', 'a-org', 'named_architect');
       INSERT INTO org_features (org_id, feature) VALUES
         ('b-org', 'assurance-team'), ('b-org', 'trust-page');`);
     await run(files.slice(at));
@@ -467,10 +497,8 @@ describe("moving to one app", () => {
     expect(rows).toEqual([
       { who: "admin", org: "b-org", role: "project_team" },
       { who: "boss", org: "b-org", role: "administrator" },
-      { who: "boss", org: "b-org", role: "chief_architect" },
-      { who: "boss", org: "b-org", role: "named_architect" },
-      { who: "boss", org: "b-org", role: "operator" },
-      { who: "known", org: "a-org", role: "risk_audit" },
+      { who: "boss", org: "b-org", role: "lead_reviewer" },
+      { who: "known", org: "a-org", role: "named_architect" },
     ]);
     expect((await old.query("SELECT DISTINCT feature FROM org_features ORDER BY 1")).rows).toEqual([
       { feature: "architecture-team" },

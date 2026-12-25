@@ -54,7 +54,7 @@ export type Alert = z.infer<typeof AlertSchema>;
 const Average = z.number().nullable();
 const UptimeSchema = z.object({ percent: Average, since: z.string().nullable() });
 
-/** A team whose last message no architect has answered, and this person hasn't opened. */
+/** A team whose last message no reviewer has answered, and this person hasn't opened. */
 export const TeamAsksSchema = z.object({
   id: z.string(),
   design: DesignSchema,
@@ -128,7 +128,7 @@ export const HomeSchema = z.object({
       conditions: z.array(ConditionSchema),
       /** The rule the most designs have broken lately. */
       pattern: PatternSchema.nullable(),
-      /** Systems on their way to going live that wait for a named architect. */
+      /** Systems on their way to going live that wait for a reviewer. */
       goLive: z.array(GoLiveRowSchema),
       figures: z.object({
         underWay: z.number(),
@@ -137,35 +137,6 @@ export const HomeSchema = z.object({
         exceptionsEnding: z.number(),
         signedThisMonth: z.number(),
       }),
-    })
-    .nullable(),
-  rulesOwner: z
-    .object({
-      waiting: z.array(
-        z.object({
-          number: z.number(),
-          repo: z.string(),
-          status: z.string(),
-          ruleCount: z.number(),
-          problems: z.array(z.string()),
-          loadedBy: z.string(),
-          loadedAt: z.string(),
-        }),
-      ),
-    })
-    .nullable(),
-  riskAudit: z
-    .object({
-      newlySigned: z.array(
-        z.object({
-          id: z.string(),
-          design: DesignSchema,
-          result: z.enum(["approve", "approve-with-conditions", "send-back", "reject"]),
-          signedBy: z.string(),
-          signedAt: z.string(),
-          projectTeam: z.string(),
-        }),
-      ),
     })
     .nullable(),
   administrator: z

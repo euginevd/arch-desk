@@ -1,7 +1,7 @@
 import { Button, Dialog, ErrorNotice } from "@arch-desk/ui";
 import { Building2, KeyRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { Me, SessionApi, TestAccount } from "../api";
+import { ApiError, type Me, type SessionApi, type TestAccount } from "../api";
 import { passkeyProblem } from "../passkey-problem";
 import { signInElsewhere } from "../work-login";
 
@@ -52,7 +52,11 @@ export function SignInAgain({ api, me, onSignedIn, onClose }: SignInAgainProps) 
     try {
       onSignedIn(await work());
     } catch (caught) {
-      setError(passkeyProblem(caught));
+      setError(
+        caught instanceof ApiError && caught.token
+          ? "arch-desk uses your work login now. Sign out, then sign in with your passkey once more. It takes you to your work login."
+          : passkeyProblem(caught),
+      );
       setBusy(false);
     }
   }

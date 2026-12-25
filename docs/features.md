@@ -18,7 +18,7 @@ A feature that's off leaves the menus and its pages, and the server refuses it. 
 | **Portfolio Team.** Plans the enterprise and its future state. | `portfolio-team` | Portfolio | Off |
 | **Ask the desk.** The assistant that answers questions about designs and standards. | `ask-the-desk` | Across the app | On |
 | **Search inside designs.** Search looks at a design's words, not only its name. | `design-search` | Across the app | On |
-| **Model evaluations.** Operators test an AI model from the app before they switch to it. | `model-evaluations` | AI operations | On |
+| **Model evaluations.** Admins test an AI model from the app before they switch to it. | `model-evaluations` | AI operations | On |
 | **Model choice.** The page that compares AI models, and says which suits each agent. | `model-choice` | AI operations | On |
 | **Use my Claude subscription for test runs.** Evaluations count towards your plan's limits and use no API credit. Design reviews never use it. | `tests-on-plan` | Testing, in a demo | Off |
 
@@ -42,4 +42,4 @@ Add it to the list in `apps/api/src/features.ts` with its routes, and hide what 
 
 ## What has no switch
 
-Signing in, roles, the audit log, the checks on what's sent in, and a person signing every decision.
+Signing in, the multi-factor check on it, roles, nobody changing their own, the audit log, the checks on what's sent in, and a person signing every decision.

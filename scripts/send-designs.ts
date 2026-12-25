@@ -56,8 +56,8 @@ if (values.rules) {
     version: { number: number; ruleCount?: number; problems?: unknown[]; status: string };
   }>("POST", "/rules/sync", {});
   if (version.status !== "published") {
-    const mei = await as("rules-owner");
-    await mei("POST", `/rules/versions/${String(version.number)}/publish`, {});
+    const grace = await as("chief-architect");
+    await grace("POST", `/rules/versions/${String(version.number)}/publish`, {});
   }
   console.log(`Rules: ${values.rules}, version ${String(version.number)} here`);
 }

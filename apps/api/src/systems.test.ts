@@ -1,5 +1,5 @@
 // AI systems and their sources (#47): a GitHub repository read through the app installed on it,
-// and a test endpoint whose token is sealed and never shown again. The architect approves each
+// and a test endpoint whose token is sealed and never shown again. The reviewer approves each
 // endpoint; a project team can add one, and it waits for them.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
@@ -89,7 +89,7 @@ const endpoint = (baseUrl = "http://127.0.0.1:8000") => ({
   token: TOKEN,
 });
 
-describe("adding health-assist as the architect", () => {
+describe("adding health-assist as the reviewer", () => {
   it("adds a system, connects the repo and the endpoint, and approves the endpoint", async () => {
     const t = await setUp();
     const { designId } = await signDesign(t.db, "health-assist-v0", { name: "Health Assist" });
@@ -247,7 +247,7 @@ describe("refusals", () => {
     expect((await put({ ...endpoint(), token: "" })).status).toBe(400);
   });
 
-  it("is the architect's alone to approve", async () => {
+  it("is the reviewer's alone to approve", async () => {
     const t = await setUp();
     await t.request(`${IVY}/endpoint`, { method: "PUT", body: endpoint(), cookie: t.architect });
     const asTeam = await t.request(`${IVY}/endpoint/approve`, {
@@ -308,7 +308,7 @@ describe("the token", () => {
 });
 
 describe("a project team's systems", () => {
-  it("lets a project team add a system and an endpoint, which waits for the architect", async () => {
+  it("lets a project team add a system and an endpoint, which waits for the reviewer", async () => {
     const t = await setUp();
     const { designId } = await signDesign(t.db);
     const added = await t.request("/api/work/testing/systems", {
@@ -327,7 +327,7 @@ describe("a project team's systems", () => {
       status: "pending",
       addedBy: "Sam Rivera",
     });
-    // The architect sees it waiting, and approves it.
+    // The reviewer sees it waiting, and approves it.
     const seen = await t.request(`/api/work/testing/designs/${designId}`, { cookie: t.architect });
     expect(seen.json() as GoLivePage).toMatchObject({
       stage: { key: "approve-endpoint", waitingOn: "architect" },

@@ -4,7 +4,7 @@
  *   docker compose exec web node src/agent-records.ts security-architect@1.1.0
  *   docker compose exec web node src/agent-records.ts security-architect@1.1.0 --csv
  *
- * For when a version turns out to be bad, so the architects who signed can look again
+ * For when a version turns out to be bad, so the reviewers who signed can look again
  * (docs/incidents/bad-agent-version.md). It covers design decisions, go-live decisions,
  * portfolio plans and reviews made in a coding agent. It only reads.
  */

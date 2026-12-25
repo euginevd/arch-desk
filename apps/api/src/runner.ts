@@ -121,7 +121,7 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
       return;
     }
 
-    /** Can't begin this phase. Findings that are there already are kept, for the architect. */
+    /** Can't begin this phase. Findings that are there already are kept, for the reviewer. */
     const cantBegin = (reason: string) =>
       review.phase === "plan" || review.phase === "test"
         ? job.finish({ status: "failed", error: reason }, (tx) => reviews(tx).fail(review, reason))
@@ -320,7 +320,7 @@ export function goLiveReview(opts: GoLiveOptions): JobHandler {
       troubleOf({ status, reason }),
     );
 
-  /** A later phase ended, well or not. The review goes back to the architect either way. */
+  /** A later phase ended, well or not. The review goes back to the reviewer either way. */
   const back = (
     job: JobContext,
     review: Review,
@@ -355,7 +355,7 @@ const stepsIn = (saved: readonly unknown[]): Step[] =>
     return step.success ? [step.data] : [];
   });
 
-/** The map as the architect left it. */
+/** The map as the reviewer left it. */
 export function mapOf(review: Review): SystemMap | null {
   const checked = review.systemMap ? parseMap(review.systemMap) : null;
   return checked?.ok ? checked.map : null;

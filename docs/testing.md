@@ -15,7 +15,7 @@ What's called built is in the repo now. The rest is *proposed*, apart from what'
 | Security tests | Planted instructions and the wrong role are both refused | Every pull request | Partly built |
 | Red team | How much of what's thrown at the first gate gets past it | Every pull request. With a real model, by hand | Built. The real-model part hasn't been run |
 | Accuracy scores | Each agent finds the problems we know are there | Every major or minor agent version, and every new model | Built. The first scores are recorded |
-| Human check | Architects agree with the draft on real work | Every major version | New |
+| Human check | Reviewers agree with the draft on real work | Every major version | New |
 
 ## 2. Test designs
 
@@ -71,7 +71,7 @@ A real-model test runs when something changes, and not by the calendar. Real use
 | A serious problem gets missed | Add a made-up design with the same problem, then test that agent | A few dollars |
 | Every quarter | Add harder designs, once every model gets full marks on the old ones | A person's time |
 
-Only the first row is enforced in code. The rest is for the operator to do.
+Only the first row is enforced in code. The rest is for whoever runs it to do.
 
 ## 8. Using your own Claude plan
 

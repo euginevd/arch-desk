@@ -91,7 +91,7 @@ export const ExceptionSchema = z.object({
 export type Exception = z.infer<typeof ExceptionSchema>;
 
 const SaidSchema = z.object({
-  /** The team's evidence, or an architect saying it isn't enough yet. */
+  /** The team's evidence, or a reviewer saying it isn't enough yet. */
   kind: z.enum(["evidence", "more"]),
   by: z.string(),
   at: z.string(),
@@ -276,7 +276,7 @@ export function createDecisions(call: Call) {
         json: { person },
       });
     },
-    /** The project team gives what shows it was done. An architect confirms it. */
+    /** The project team gives what shows it was done. A reviewer confirms it. */
     giveEvidence: async (id: string, n: number, given: { note: string; reference?: string }) => {
       await call(at("/decisions", id, "conditions", String(n), "evidence"), {
         method: "POST",

@@ -15,6 +15,25 @@ If the new version changes the database, it's [backed up](backups.md) first. The
 
 If you set `ARCH_DESK_VERSION` in `.env`, change it to the new number, or empty it.
 
+### From a version with the older roles
+
+arch-desk used to have five more roles: Reviewing architect, Architect, Operator, Rules owner, and Risk and audit. If anyone still has one, **the upgrade stops, changes nothing and lists them** in the server's log (`docker compose logs app`). Nobody is moved by itself, because each move would let someone do more than they can now.
+
+1. Start the version you had again, as in [Go back](#2-go-back).
+2. In People and roles, take each older role away and pick what they should have:
+
+   | They should be | Give them |
+   | --- | --- |
+   | Reviewer | Reviewer |
+   | Lead reviewer | **Reviewer and Architect together.** The upgrade turns the two into Lead Reviewer |
+   | Admin | Admin |
+   | Requester | Requester |
+
+3. For someone listed as "from their work login", change their role in Entra. Then they sign in once, or you remove them in People and roles. They're back at their next sign-in.
+4. Upgrade again.
+
+These happen by themselves, because they change nothing someone can do: Reviewer with Architect becomes Lead Reviewer, a lead reviewer loses Risk and audit, a reviewer loses Reviewing architect, and an admin loses Operator. What people did stays under their names. A demo's made-up people all move by themselves.
+
 ## 2. Go back
 
 Put the version you had in `.env`, and start it again:
@@ -38,7 +57,7 @@ What happens next depends on what the newer version did to the database:
 If it refuses, there are two ways forward:
 
 - **Go forward again.** Empty `ARCH_DESK_VERSION` and start it. Nothing is lost. If you can wait for a fix, do this.
-- **Restore the backup from before the upgrade.** Everything since then is lost, signed records included. The backup is called `before-` and the newer version's number, such as `before-0.2.0`. Follow [On this computer](backups.md#4-restore-one). It makes a backup of today first, so you can still open what was signed since. Tell the architects whose decisions they were. They'll need to sign them again.
+- **Restore the backup from before the upgrade.** Everything since then is lost, signed records included. The backup is called `before-` and the newer version's number, such as `before-0.2.0`. Follow [On this computer](backups.md#4-restore-one). It makes a backup of today first, so you can still open what was signed since. Tell the reviewers whose decisions they were. They'll need to sign them again.
 
 There's no third way. A database that's been changed can't be changed back without losing something, so arch-desk doesn't pretend to.
 

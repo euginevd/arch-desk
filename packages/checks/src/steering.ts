@@ -258,7 +258,7 @@ export function aimed(
   return [...inText, ...extra.map((each) => ({ ...each, hidden: true }))];
 }
 
-/** What the named architect is told, hidden ones first. */
+/** What the reviewer is told, hidden ones first. */
 export function steering(
   text: string,
   unseen: readonly string[] = [],

@@ -59,7 +59,7 @@ Screenshots of the web app at 1680 pixels wide:
 | Folder | Shows |
 | --- | --- |
 | [design-review](screens/design-review/) | The three portals and a design's review |
-| [go-live](screens/go-live/) | The go-live pages, for the architect and for the project team |
+| [go-live](screens/go-live/) | The go-live pages, for the reviewer and for the project team |
 
 The rest are the first version of the go-live review, before it started from a signed design. Those pages are gone.
 

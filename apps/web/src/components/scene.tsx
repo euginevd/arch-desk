@@ -8,7 +8,7 @@ import { fade } from "./scene-clock";
 // What the sign-in pictures are made of. They're only pictures, so screen readers skip them.
 // Nothing in one shows as done before it is: each part is worked out from where the story is up to.
 
-/** The AI reviewers, in the order every picture has them. "Architect" is only for people. */
+/** The AI reviewers, in the order every picture has them. A person is always shown as a light circle with their role. */
 export const REVIEWERS = TEAMS.architecture.agents;
 export type Reviewer = (typeof REVIEWERS)[number][0];
 

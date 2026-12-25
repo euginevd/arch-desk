@@ -278,10 +278,6 @@ describe("what it can read", () => {
     const { decision, id } = await drafted();
     const roles: Record<string, [person: string, can: string[]]> = {
       project_team: ["p-tom", ["list_designs", "list_key_facts", "list_rules", "go_live_reviews"]],
-      reviewer: [
-        "p-noah",
-        ["list_designs", "list_key_facts", "find_decisions", "list_exceptions", "list_rules"],
-      ],
       named_architect: [
         "p-alex",
         [
@@ -289,14 +285,14 @@ describe("what it can read", () => {
           ...["list_rules", "go_live_reviews"],
         ],
       ],
-      rules_owner: ["p-mei", ["list_rules"]],
-      risk_audit: ["p-sam", ["find_decisions", "list_exceptions", "read_audit_log"]],
-      chief_architect: [
+      lead_reviewer: [
         "p-grace",
-        ["find_decisions", "list_exceptions", "list_rules", "read_audit_log"],
+        [
+          ...["list_designs", "list_key_facts", "find_decisions", "list_exceptions"],
+          ...["list_rules", "go_live_reviews", "read_audit_log"],
+        ],
       ],
       administrator: ["p-jordan", ["list_rules"]],
-      operator: ["p-omar", ["list_rules"]],
     } satisfies Record<Role, [string, string[]]>;
     for (const [role, [person, can]] of Object.entries(roles)) {
       for (const tool of [
@@ -307,9 +303,7 @@ describe("what it can read", () => {
         expect(!said.includes("notAllowed"), `${tool}, ${role}`).toBe(can.includes(tool));
       }
     }
-    // A draft is the architect's until it's decided.
-    expect(await look("p-sam", "open_decision", { decision })).toContain("notFound");
-    expect(await look("p-sam", "find_decisions", { words: "" })).not.toContain(decision);
+    // A draft is the reviewers' until it's decided.
     expect(await look("p-tom", "open_design", { design: id })).not.toContain("It works.");
     expect(await look("p-alex", "open_decision", { decision })).toContain("It works.");
   });
@@ -569,8 +563,6 @@ describe("a card to confirm", () => {
     });
     await app.call("p-alex", "POST", `/exceptions/${exception}/ask-fix`, {});
     expect((await ask("p-alex", "Ask for the fix", play)).turn.status).toBe("failed");
-    // Risk and audit reads the same list, and can't ask for anything.
-    expect(await look("p-sam", "list_exceptions")).toContain('"canPrepare":[]');
   });
 
   it("is dropped once the person moves on", async () => {

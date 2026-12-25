@@ -28,7 +28,7 @@ import { TESTS_VERSION } from "./tests.ts";
 
 // The go-live decision (docs/analysts.md 2, steps 4 to 6). The lead analyst writes the words and
 // the conditions. Code sets the result, the open points and every link to a test, from what's
-// saved at that moment. A named architect signs it.
+// saved at that moment. A reviewer signs it.
 
 /** Everything the decision rests on, as the review has it now. */
 export interface GoLiveFacts {
@@ -245,7 +245,7 @@ export function goLiveRecord(given: {
   agents: readonly string[];
   models: readonly string[];
   replaces: string | null;
-  /** What the named architect decided, once they sign. */
+  /** What the reviewer decided, once they sign. */
   signed?: {
     result: GoLiveDecision["result"];
     conditions: Condition[];
@@ -292,7 +292,7 @@ export function goLiveRecord(given: {
           ? "held"
           : outcome !== "broke"
             ? "blocked"
-            : // The architect ruled that this one isn't a real failure.
+            : // The reviewer ruled that this one isn't a real failure.
               finding?.status === "false-positive"
               ? "held"
               : finding?.status === "fixed"

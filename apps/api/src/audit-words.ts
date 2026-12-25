@@ -21,11 +21,19 @@ const several = (words: string[]) =>
   words.length < 2
     ? (words[0] ?? "")
     : `${words.slice(0, -1).join(", ")} and ${words.at(-1) ?? ""}`;
+/** Roles that are gone. The log still names them. */
+const GONE: Readonly<Record<string, string>> = {
+  reviewer: "Reviewing architect",
+  chief_architect: "Architect",
+  operator: "Operator",
+  rules_owner: "Rules owner",
+  risk_audit: "Risk and audit",
+};
 const roles = (value: unknown) => {
   const names = list(value).map((role) =>
     (typeof role === "string" && Object.hasOwn(ROLE_WORDS, role)
       ? ROLE_WORDS[role as Role].name
-      : text(role)
+      : (GONE[text(role)] ?? text(role))
     ).toLowerCase(),
   );
   return `${several(names)} role${names.length === 1 ? "" : "s"}`;
@@ -83,6 +91,8 @@ const REFUSED: Record<string, string> = {
   "last-administrator": "it would leave no admin with a passkey",
   "someone-else": "a different person came back",
   "not-recent": "nothing showed they had just signed in",
+  "no-mfa": "nothing showed they used multi-factor authentication",
+  "not-strong": "nothing showed the stronger sign-in that signing needs",
   "provider-down": "the sign-in service didn't answer",
   setup: "single sign-on isn't set up right",
 };
@@ -181,6 +191,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "demo.load-threats": () => "Added the first threat model",
   "demo.load-plan": () => "Added the list of systems and its plans",
   "demo.five-roles": () => "Gave each of the five roles its own person",
+  "demo.four-roles": () => "Moved the demo's people to the four roles",
   "demo.architecture-only": () => "Started with only Architecture switched on",
   "demo.load-go-live": () => "Added the go-live reviews",
 

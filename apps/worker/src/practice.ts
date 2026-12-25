@@ -33,7 +33,7 @@ interface Sign {
   by: string;
   /** Words that show the problem. The sentence they're in is the evidence. */
   bad: RegExp;
-  /** Words anywhere in what the architect read that answer it. */
+  /** Words anywhere in what the reviewer read that answer it. */
   answered?: RegExp;
   /** Which rule it breaks: the first whose name fits. */
   rule: RegExp;
@@ -122,7 +122,7 @@ function rulesGiven(given: Given) {
   }));
 }
 
-/** What one architect finds: each sign in the parts it reads, against the rules it was given. */
+/** What one reviewer finds: each sign in the parts it reads, against the rules it was given. */
 function reviewed(agent: string, given: Given): unknown {
   const text = PARTS.map(given.part).join("\n");
   const rules = rulesGiven(given);

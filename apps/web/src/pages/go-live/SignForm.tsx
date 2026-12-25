@@ -14,7 +14,7 @@ interface SignFormProps {
 
 const RESULTS: readonly GoLiveResult[] = ["go", "go-with-conditions", "no-go"];
 
-/** Where a named architect makes the go-live decision. The evidence limits what it can be. */
+/** Where a reviewer makes the go-live decision. The evidence limits what it can be. */
 export function SignForm({ working, draft, name, onSign }: SignFormProps) {
   const { allowed, cantSign, untested } = working;
   const [result, setResult] = useState<GoLiveResult>(allowed[0] ?? "no-go");

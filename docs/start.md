@@ -28,8 +28,8 @@ The last line is the one that starts it. It downloads the images, makes the keys
 | Portal | Open | Then press |
 | --- | --- | --- |
 | Requester, to send designs in | <http://localhost:5173/requester> | **Continue as Sam** |
-| Reviewer, to decide and sign | <http://localhost:5173/reviewer> | **Continue as Alex** |
-| Admin, to run arch-desk | <http://localhost:5173/admin> | **Continue as Jordan** to run the platform, **Grace** for governance or **Omar** for the AI |
+| Reviewer, to decide and sign | <http://localhost:5173/reviewer> | **Continue as Alex**, or **Grace** to look after the rules and records too |
+| Admin, to run arch-desk | <http://localhost:5173/admin> | **Continue as Jordan** |
 
 To change to someone else, open the menu under your name at the top right, choose **All portals**, then open another portal and sign in there.
 
@@ -57,7 +57,7 @@ docker compose exec web node src/enrol.ts --email you@example.com --name "Your N
 docker compose run --rm setup keys
 ```
 
-5. In the Admin portal, follow the three setup steps. Then add your people in Platform, People and roles.
+5. In the Admin portal, follow the three setup steps. Then add your people in Platform, People and roles. You're only the admin, so give someone the lead reviewer role, to sign designs and publish the rules after that.
 
 To run reviews, put `ANTHROPIC_API_KEY` in `.env` and run step 2 again. Reviews cost money. Until there's a key, the app works and says why it can't start one.
 

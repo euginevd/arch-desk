@@ -11,6 +11,7 @@ const ErrorSchema = z.object({
   reason: z.string().optional(),
   installUrl: z.string().optional(),
   problems: z.array(z.string()).optional(),
+  token: z.string().optional(),
 });
 
 interface Details {
@@ -20,22 +21,26 @@ interface Details {
   installUrl?: string | undefined;
   /** What's wrong with something long, line by line. */
   problems?: string[] | undefined;
+  /** A one-time link's token, to move from a passkey to a work login. */
+  token?: string | undefined;
 }
 
 export class ApiError extends Error {
   readonly reason: string | undefined;
   readonly installUrl: string | undefined;
   readonly problems: string[];
+  readonly token: string | undefined;
   constructor(
     readonly status: number,
     message: string,
-    { reason, installUrl, problems = [] }: Details = {},
+    { reason, installUrl, problems = [], token }: Details = {},
   ) {
     super(message);
     this.name = "ApiError";
     this.reason = reason;
     this.installUrl = installUrl;
     this.problems = problems;
+    this.token = token;
   }
 }
 
@@ -93,6 +98,7 @@ export const request: Call = async (path, { method = "GET", json, body, seen } =
     reason: data?.reason,
     installUrl: data?.installUrl?.startsWith("https://github.com/") ? data.installUrl : undefined,
     problems: data?.problems,
+    token: data?.token,
   });
 };
 

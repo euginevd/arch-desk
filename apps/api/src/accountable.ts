@@ -4,7 +4,7 @@ import { followUp } from "./follow-up.ts";
 import { secret } from "./vault.ts";
 
 // Who answers for what's still owed on a signed decision, and what shows it was done
-// (docs/experience.md 2.3). The project team gives the evidence and a named architect confirms it,
+// (docs/experience.md 2.3). The project team gives the evidence and a reviewer confirms it,
 // so nobody closes a condition on their own word. None of it changes the signed record.
 
 /** Someone who can be named as an owner. */

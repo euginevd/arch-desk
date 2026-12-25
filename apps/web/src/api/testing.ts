@@ -223,7 +223,7 @@ const SupplierCheckSchema = z.object({
 });
 export type SupplierCheck = z.infer<typeof SupplierCheckSchema>;
 
-/** The decision as the architect signed it. */
+/** The decision as the reviewer signed it. */
 const SignOffSchema = z.object({
   result: ResultSchema,
   reasons: z.string(),
@@ -280,7 +280,7 @@ export const stepIn = (event: ReviewEvent) =>
   event.kind === "step" ? (StepSchema.safeParse(event.data).data ?? null) : null;
 
 const TestResultSchema = z.object({ title: z.string(), outcome: z.string() });
-/** The architect's side of a review. A project team never gets it. */
+/** The reviewer's side of a review. A project team never gets it. */
 const WorkingSchema = z.object({
   proposed: z
     .object({
@@ -423,7 +423,7 @@ export function createTesting(call: Call) {
     removeEndpoint: (id: string) => system("DELETE", systemAt(id, "/endpoint")),
     approveEndpoint: (id: string) => system("POST", systemAt(id, "/endpoint/approve")),
 
-    // A named architect's calls on one review
+    // A reviewer's calls on one review
     start: (systemId: string) => change("POST", `${BASE}/reviews`, { system: systemId }),
     stop: (id: string) => change("POST", reviewAt(id, "/stop")),
     decideThreat: (

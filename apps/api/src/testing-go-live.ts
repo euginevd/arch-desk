@@ -6,7 +6,7 @@ import { DESIGN_REVIEW, designs, sha256 } from "./designs.ts";
 import { cancel } from "./jobs.ts";
 import { sampleRules } from "./testing-designs.ts";
 
-// For tests: a design an architect signed, with the security findings a go-live review's tests come
+// For tests: a design a reviewer signed, with the security findings a go-live review's tests come
 // from. It goes through the same code as a real one, so the record is a real record.
 
 const ORG = "health-assist";

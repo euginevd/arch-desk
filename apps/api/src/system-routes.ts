@@ -8,7 +8,7 @@ import type { GitHubFor } from "./github-app.ts";
 import type { System, Systems } from "./systems.ts";
 
 // Connecting what a review reads: the system's repository and its test endpoint. The project team or
-// a named architect connects one, and only a named architect approves an endpoint.
+// a reviewer connects one, and only a reviewer approves an endpoint.
 
 /** A repository as owner/name, or its GitHub address. */
 export const RepoNameSchema = z

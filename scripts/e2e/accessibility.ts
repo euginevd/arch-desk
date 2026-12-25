@@ -90,28 +90,17 @@ const PEOPLE: Person[] = [
     },
   },
   {
-    name: "chief architect",
+    name: "lead reviewer",
     account: "chief-architect",
-    pages: ["governance", "standards", "decisions", "audit"],
+    pages: ["home", "designs", "governance", "standards", "decisions", "audit"],
   },
   {
     name: "admin",
     door: { path: "/admin", button: /^Continue as Jordan/ },
     pages: [
-      ...["overview", "standards/connection"],
-      ...SETTINGS.filter((each) => each !== "model").map((each) => `settings/${each}`),
+      ...["overview", "standards/connection", "agents", "agents/models", "security"],
+      ...SETTINGS.map((each) => `settings/${each}`),
     ],
-  },
-  {
-    name: "operator",
-    account: "operator",
-    pages: ["overview", "agents", "agents/models", "security", "settings/model"],
-  },
-  { name: "rules owner", account: "rules-owner", pages: ["standards", "standards/connection"] },
-  {
-    name: "risk and audit",
-    account: "risk-audit",
-    pages: ["audit", "decisions"],
   },
   { name: "every role", account: "demo-user", pages: [], over: portalMenu },
 ];

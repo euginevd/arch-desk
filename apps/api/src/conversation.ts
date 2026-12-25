@@ -4,7 +4,7 @@ import { DesignRefused } from "./designs.ts";
 import type { Worker } from "./roles.ts";
 import { secret } from "./vault.ts";
 
-// What a named architect and a project team write to each other on a design. It's only for people:
+// What a reviewer and a project team write to each other on a design. It's only for people:
 // no agent or model is ever given it, and it changes neither a finding nor a decision. A message is
 // never edited, and goes when the organisation's limit on keeping designs says so (retention.ts).
 
@@ -28,7 +28,7 @@ export interface Said {
   finding: { id: string; title: string; version: number } | null;
 }
 
-/** A team's message that no architect has answered. */
+/** A team's message that no reviewer has answered. */
 export interface TeamAsks {
   /** The newest one. */
   id: string;
@@ -147,8 +147,8 @@ export function conversation(db: Db) {
     },
 
     /**
-     * Teams waiting on an architect, oldest first: the last message on the design is the team's. An
-     * answer takes it off every architect's list, and opening it takes it off this one's.
+     * Teams waiting on a reviewer, oldest first: the last message on the design is the team's. An
+     * answer takes it off every reviewer's list, and opening it takes it off this one's.
      */
     async waiting({
       orgId,

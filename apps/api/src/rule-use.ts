@@ -3,7 +3,7 @@ import type { Brief, RecordStatus } from "@arch-desk/schemas";
 import type { Db } from "./db.ts";
 import type { Handed, ReviewStatus } from "./designs.ts";
 
-// How reviews have gone against each rule. A review used a rule once an architect was handed it,
+// How reviews have gone against each rule. A review used a rule once a reviewer was handed it,
 // and a rule was broken in a review whose findings name it and aren't fixed.
 
 export interface OpenReview {

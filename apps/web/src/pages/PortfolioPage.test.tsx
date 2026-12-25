@@ -36,7 +36,7 @@ const reasons = (label: string, text: string) => {
 };
 
 describe("who sees it", () => {
-  it("is on the architect's menu when the team is on", async () => {
+  it("is on the reviewer's menu when the team is on", async () => {
     await open({});
     expect(screen.getByRole("link", { name: "Portfolio" })).toBeVisible();
   });

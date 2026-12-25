@@ -19,7 +19,7 @@ import type {
   RulesVersion,
   Task,
 } from "@arch-desk/schemas";
-import type { Config } from "./config.ts";
+import { type Config, demoOn } from "./config.ts";
 import { conversation } from "./conversation.ts";
 import type { Db } from "./db.ts";
 import * as made from "./demo-data.ts";
@@ -31,7 +31,7 @@ import { cancel } from "./jobs.ts";
 import { log } from "./log.ts";
 import { people } from "./people.ts";
 import { rules } from "./rules.ts";
-import { DEMO_ORG, giveFiveRoles, OLD_DEMO_ORG, seedDemo, startEmpty } from "./seed.ts";
+import { addGrace, DEMO_ORG, OLD_DEMO_ORG, seedDemo, startEmpty } from "./seed.ts";
 import { keepThreatModel } from "./threat-model-jobs.ts";
 import { today } from "./today.ts";
 
@@ -62,7 +62,7 @@ export async function startDemo(
   db: Db,
   files: FileStore,
 ): Promise<void> {
-  if (!config.LOCAL_SIGN_IN && !config.SEED_DEMO) return;
+  if (!demoOn(config)) return;
   const { rows } = await db.query(
     "SELECT 1 FROM organisations WHERE id <> $1 AND NOT (id = $2 AND name = $3) LIMIT 1",
     [ORG, OLD_DEMO_ORG.id, OLD_DEMO_ORG.name],
@@ -76,7 +76,7 @@ export async function startDemo(
   if (!config.SEED_DEMO) {
     if (!config.DEMO) return;
     if (await startEmpty(db, config.DEMO_COMPANY)) log("demo-started-empty");
-    if (await giveFiveRoles(db)) log("demo-five-roles");
+    if (await addGrace(db)) log("demo-lead-reviewer-added");
     return;
   }
   await seedDemo(db, config.DEMO_COMPANY);
@@ -463,7 +463,7 @@ async function load(
   await loadAml(tx, files, inUse);
 }
 
-/** The lead example: sent back once, then finished, and waiting for a named architect to sign. */
+/** The lead example: sent back once, then finished, and waiting for a reviewer to sign. */
 async function loadAml(tx: Db, files: FileStore, inUse: InUse): Promise<void> {
   const { store, submission, draft } = demoDesigns(tx, files, inUse);
   const { first: sent } = made.AML_AGENTS;
@@ -484,7 +484,7 @@ async function loadAml(tx: Db, files: FileStore, inUse: InUse): Promise<void> {
     fixed: made.AML_AGENTS.fixed,
     conditions: conditions.map(({ days, ...each }) => ({ ...each, dueOn: inDays(days) })),
   });
-  // The architect has asked about one finding, and the team has answered.
+  // The reviewer has asked about one finding, and the team has answered.
   const { rows } = await tx.query<{ review_id: string }>(
     "SELECT review_id FROM decision_records WHERE id = $1",
     [waits],
@@ -520,7 +520,7 @@ export async function rulesInUse(tx: Db): Promise<InUse | null> {
   return store.inUse(ORG);
 }
 
-/** The finding as an architect hands it over, against the rule in use that's about the same thing. */
+/** The finding as a reviewer hands it over, against the rule in use that's about the same thing. */
 function asNew(from: made.DemoFinding, { rules: all }: InUse): NewFinding {
   const { rule, quote, title, where, level, why, fix } = from;
   const own = made.DEMO_RULES.find((each) => each.id === rule.id);

@@ -7,7 +7,7 @@ import { at, holding, openApp, someone } from "../test-utils/open";
 import { aCoverage, aRule } from "../test-utils/rules-and-models";
 import { quarters } from "./governance/periods";
 
-const GRACE = someone("chief_architect");
+const GRACE = someone("lead_reviewer");
 const row = (id: string, findings: number) => ({
   ...aRule(id),
   exceptions: [],
@@ -103,7 +103,7 @@ describe("Governance", () => {
   it("gives the next step before anything is signed", async () => {
     open(
       { conditions: none, exceptions: none, signed: none },
-      holding("chief_architect", "administrator"),
+      holding("lead_reviewer", "administrator"),
       [],
     );
     expect(await screen.findByRole("link", { name: "Check who can sign" })).toHaveAttribute(
@@ -115,13 +115,6 @@ describe("Governance", () => {
     expect(screen.queryByRole("link", { name: /^Download/ })).toBeNull();
   });
 
-  it("shows risk and audit no rules, because they can't open one", async () => {
-    open({}, someone("risk_audit"));
-    expect(await screen.findByRole("list", { name: "To follow up" })).toBeVisible();
-    expect(screen.queryByRole("region", { name: /^Rules designs/ })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Check who can sign" })).toBeNull();
-  });
-
   it("claims nothing when a list won't load", async () => {
     open({ conditions: () => Promise.reject(new ApiError(500, "No answer.")) });
     expect(await screen.findByRole("alert")).toHaveTextContent("No answer.");
@@ -130,7 +123,7 @@ describe("Governance", () => {
   });
 });
 
-describe("for a chief architect", () => {
+describe("for a lead reviewer", () => {
   it("shows designs that are stuck, then sent back, then moving", async () => {
     open({
       conditions: none,
@@ -157,18 +150,9 @@ describe("for a chief architect", () => {
     expect(second).toHaveTextContent("Alex Reid: Name an owner.");
     expect(second).toHaveTextContent("Sent back");
     expect(third).toHaveTextContent("Awaiting decision");
-    // They can't open one, so there's no link that would fail.
-    expect(within(list).queryByRole("link")).toBeNull();
+    expect(within(list).getAllByRole("link")[0]).toHaveAttribute("href", "#/designs/D-0010");
     expect(screen.getByText("1 design is stuck.")).toBeVisible();
     expect(screen.getByText("Needs attention")).toBeVisible();
-  });
-
-  it("doesn't ask for them on behalf of risk and audit", async () => {
-    const progress = vi.fn<DecisionsApi["progress"]>(none);
-    open({ progress }, someone("risk_audit"));
-    expect(await screen.findByRole("list", { name: "Recent decisions" })).toBeVisible();
-    expect(screen.queryByText("Designs in progress")).toBeNull();
-    expect(progress).not.toHaveBeenCalled();
   });
 
   const inUse = {

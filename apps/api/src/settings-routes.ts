@@ -5,6 +5,7 @@ import { auditRecords } from "./audit-records.ts";
 import { auditAll, type AuditFilter, auditFilters, auditKinds, auditPage } from "./audit-words.ts";
 import type { Db } from "./db.ts";
 import { spend } from "./limits.ts";
+import { passkeyData } from "./passkeys.ts";
 import { people, PeopleRefused } from "./people.ts";
 import { KEEP_DAYS, retention } from "./retention.ts";
 import { csvCell } from "./register.ts";
@@ -66,7 +67,7 @@ export function pictureType(bytes: Uint8Array): string | null {
   return null;
 }
 
-export function settingsRoutes(on: On, db: Db) {
+export function settingsRoutes(on: On, db: Db, ssoOn: boolean) {
   const who = people(db);
   const keeps = retention(db);
   const org = (c: WorkContext) => c.get("worker").orgId;
@@ -177,6 +178,8 @@ export function settingsRoutes(on: On, db: Db) {
       people: await who.list(org(c)),
       teams: await who.teams(org(c)),
       roles: ROLES.map((role) => ({ id: role, ...ROLE_WORDS[role] })),
+      // With single sign-on: whose passkey is the backup. Everyone else uses their work login.
+      ...(ssoOn ? { sso: { backup: await passkeyData(db).backup(org(c)) } } : {}),
     }),
   );
   change("POST", "/settings/people", async (c) =>

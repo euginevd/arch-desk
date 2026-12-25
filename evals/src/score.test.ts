@@ -52,7 +52,7 @@ const saved = (from: RaisedFinding, id: string): Finding => {
     exceptionId: null,
   };
 };
-/** A review where every architect found exactly what was planted for it. */
+/** A review where every reviewer found exactly what was planted for it. */
 const perfect = (slug: string, at = 0): ReviewedVersion => {
   const { design, version } = pick(slug, at);
   return {
@@ -233,7 +233,7 @@ describe("the release gate", () => {
     all: full,
     heldBack: full,
     approved: null,
-    humanCheck: { by: "An architect", on: "2026-12-23" },
+    humanCheck: { by: "A reviewer", on: "2026-12-23" },
     ...over,
   });
   const worse = { ...full, serious: { got: 9, of: 10 } };
@@ -263,10 +263,10 @@ describe("the release gate", () => {
     const both = (approved: Score["approved"]) =>
       gate([agent("1.1.0")], [score("1.0.0"), score("1.1.0", { all: worse, approved })]).problems;
     expect(both(null)).toEqual([expect.stringContaining("90%, down from 100%")]);
-    expect(both({ by: "An architect", why: "It's twice as fast." })).toEqual([]);
+    expect(both({ by: "A reviewer", why: "It's twice as fast." })).toEqual([]);
   });
 
-  it("says when a major version still needs an architect's check", () => {
+  it("says when a major version still needs a reviewer's check", () => {
     const { problems, waiting } = gate([agent("2.0.0")], [score("2.0.0", { humanCheck: null })]);
     expect(problems).toEqual([]);
     expect(waiting).toHaveLength(1);

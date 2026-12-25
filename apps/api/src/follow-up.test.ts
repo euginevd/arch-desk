@@ -32,7 +32,7 @@ afterEach(() => db.close());
 const conditions = async () => (await call<ConditionView[]>("p-alex", "GET", "/conditions")).body;
 
 describe("conditions", () => {
-  it("close on the team's evidence and an architect's word, with a named owner", async () => {
+  it("close on the team's evidence and a reviewer's word, with a named owner", async () => {
     const [first, ...rest] = await conditions();
     expect(first).toMatchObject({
       ...{ design: { name: "Branch roster" }, state: "soon", accountable: null, evidence: [] },
@@ -102,7 +102,7 @@ describe("evidence the team owes", () => {
       (each) => each.kind === "condition",
     );
 
-  it("is on Home when it's due soon, or when an architect asks for more", async () => {
+  it("is on Home when it's due soon, or when a reviewer asks for more", async () => {
     const [soon, ...rest] = await conditions();
     const theirs = rest.find((each) => each.design.name === "Card order tracker");
     // Sam's isn't due for a while, so it can wait.

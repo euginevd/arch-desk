@@ -48,6 +48,8 @@ const config = loadConfig({
   SESSION_KEY: "s".repeat(64),
   WEB_ORIGINS: WEB,
   ...provider.env,
+  // Signing asks for this too, so the whole trip is tried with it on.
+  SSO_SIGN_CONTEXT: "c1",
 });
 const db = await testDb();
 const files = memoryStore();

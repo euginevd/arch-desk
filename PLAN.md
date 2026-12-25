@@ -1,6 +1,6 @@
 # Plan
 
-arch-desk uses artificial intelligence (AI) agents to review architecture designs the way an architecture team would. The agents check each design against the organisation's own rules and draft the decision. A named architect signs it. When the design is an AI system, a second team of agents tests what was built before it goes live. A third team plans across every system the organisation runs.
+arch-desk uses artificial intelligence (AI) agents to review architecture designs the way an architecture team would. The agents check each design against the organisation's own rules and draft the decision. A named reviewer signs it. When the design is an AI system, a second team of agents tests what was built before it goes live. A third team plans across every system the organisation runs.
 
 This page says what's built today, what's still planned and the order of work.
 
@@ -13,7 +13,7 @@ This page says what's built today, what's still planned and the order of work.
 | Rules | The organisation's own, read from its GitHub repo or uploaded as files, and published in the web app | Rules from Confluence or SharePoint |
 | Decision | A drafted decision record for each design. Go, go with conditions or no-go for an AI system. A plan for the whole organisation. Signed records are locked | |
 | Sign-in | Passkeys, five roles checked by the server, and a demo with one-click sign-in. Single sign-on with Microsoft Entra ID, as code | A try on a real tenant |
-| Web app | One app with a portal for project teams, one for architects and one for administrators, with Ask the desk, a Portfolio page and a demo | |
+| Web app | One app with a portal for project teams, one for reviewers and one for administrators, with Ask the desk, a Portfolio page and a demo | |
 | Coding agents | The same design review as skills, tested in Claude Code | |
 | Engine | Its own container, with 10 reviews side by side | More kinds of review |
 | Where it runs | One machine, with Docker, daily tested backups and a version to go back to | The organisation's own cloud too |
@@ -29,14 +29,14 @@ This page says what's built today, what's still planned and the order of work.
 
 ## 3. Goals
 
-- **Faster reviews:** the architect opens a design that's already read, checked and written up.
+- **Faster reviews:** the reviewer opens a design that's already read, checked and written up.
 - **One standard:** every design is checked against the same rules in the same way.
 - **Proof for auditors:** they can trace a decision to a rule, the evidence and the person who signed.
 - **Room to grow:** new agents and teams are added without rebuilding the core.
 
 ## 4. Limits every part follows
 
-- **Always a person:** what an agent writes stays marked as a draft until the architect signs.
+- **Always a person:** what an agent writes stays marked as a draft until the reviewer signs.
 - **Rules are loaded:** each organisation connects its own, and arch-desk ships with none. Every review names the version it used.
 - **Code checks first:** plain code tests what has a fixed answer, such as a missing section. Agents handle the judgement.
 - **Made-up data only:** the repo holds no real customer data, companies or designs.
@@ -45,7 +45,7 @@ This page says what's built today, what's still planned and the order of work.
 
 | Risk | Answer |
 | --- | --- |
-| A wrong finding gets trusted | Each finding shows its place in the design and the rule it breaks, so the architect can check it |
+| A wrong finding gets trusted | Each finding shows its place in the design and the rule it breaks, so the reviewer can check it |
 | Someone signs without reading | Open findings and disagreements come first in the draft |
 | A design carries planted instructions | The agents treat everything in a design as something to review, never as an instruction |
 | A confidential design leaks | The organisation chooses which AI model its designs are sent to |

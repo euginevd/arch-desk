@@ -6,7 +6,7 @@ import { controlsOf } from "../security/controls";
 import { AlertDialog } from "./AlertDialog";
 import { Health } from "./Health";
 import { type Need, NeedsYou, platformNeeds, workNeeds } from "./Needs";
-import { PlatformChanges } from "./PlatformAdmin";
+import { PlatformChanges } from "./PlatformChanges";
 import { type Facts, Figures, healthOf, type Measure, measuresOf, Standing, toDo } from "./Running";
 import { AgentTeam, AgentWork } from "./TeamAtWork";
 import "./overview.css";
@@ -15,8 +15,6 @@ type Reach = (to: string) => string | undefined;
 
 /** Fewer new attacks stopped than this share, and it's something to look at. */
 const STOPS_ENOUGH = 0.8;
-/** The admin's parts of the platform. An operator can't put them right. */
-const ADMINS = ["Standards source", "Backups"];
 
 /** Each protection that's off, in the words of what's wrong, and who can turn it on. */
 const unsafe = (safe: Security, reach: Reach): Need[] =>
@@ -26,13 +24,7 @@ const unsafe = (safe: Security, reach: Reach): Need[] =>
           {
             key: name,
             title: problem.title,
-            says: `${problem.says} ${
-              fix
-                ? reach(fix.to)
-                  ? ""
-                  : `${fix.who ?? "An admin can change it"}.`
-                : "It's changed on the server."
-            }`.trim(),
+            says: `${problem.says} ${fix ? "" : "It's changed on the server."}`.trim(),
             to: fix && reach(fix.to) ? fix.to : reach(href("security")),
             tone: "warn",
             badge: state ?? "Off",
@@ -136,19 +128,15 @@ interface OperatorProps {
   /** Why the protections couldn't be read. */
   error: string | null;
   reach: Reach;
-  /** This person runs the platform too, so an admin's parts are here as well. */
-  admin: boolean;
   onHandled: (id: string) => Promise<unknown>;
 }
 
-/** An operator's Overview: what's unsafe, whether the AI can be trusted, and what it costs. */
+/** The Admin portal's Overview: what's unsafe, whether the AI can be trusted, and what it costs. */
 export function Operator(props: OperatorProps) {
-  const { facts, agents, safe, gate, error, reach, admin, onHandled } = props;
+  const { facts, agents, safe, gate, error, reach, onHandled } = props;
   const [alert, setAlert] = useState<Alert | null>(null);
   const next = toDo(facts, setAlert).find((each) => each.blocks);
-  const checks = healthOf(facts)
-    .filter(({ name }) => admin || !ADMINS.includes(name))
-    .map(({ to, ...each }) => ({ ...each, to: to && reach(to) }));
+  const checks = healthOf(facts).map(({ to, ...each }) => ({ ...each, to: to && reach(to) }));
   const work = workNeeds(facts, reach, setAlert);
   // A model nobody evaluated can wait. Nobody can switch to it until then.
   const later = work.filter((each) => each.badge === "Not evaluated");
@@ -156,7 +144,7 @@ export function Operator(props: OperatorProps) {
     ...work.filter((each) => !later.includes(each)),
     ...(safe ? unsafe(safe, reach) : []),
     ...(gate ? unproven(gate, agents ?? []) : []),
-    ...(admin ? platformNeeds(facts, reach) : []),
+    ...platformNeeds(facts, reach),
     ...later,
   ];
   return (
@@ -174,7 +162,7 @@ export function Operator(props: OperatorProps) {
         <Health checks={checks} />
         <AgentTeam agents={agents} facts={facts} />
         <AgentWork facts={facts} />
-        {admin && <PlatformChanges facts={facts} />}
+        <PlatformChanges facts={facts} />
       </div>
       {alert && (
         <AlertDialog

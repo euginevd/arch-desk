@@ -42,6 +42,6 @@ Restore the first that passes. Everything after it is lost, so write down the ti
 
 ## 5. Afterwards
 
-1. Tell the architects what was lost, and which decisions need signing again.
+1. Tell the reviewers what was lost, and which decisions need signing again.
 2. Find out why nobody knew. The daily test should have caught it, so check `docker compose logs db` and who looks at the last backup on the Admin portal's Home.
 3. Do the [three-monthly restore](../backups.md#5-every-three-months) this week.

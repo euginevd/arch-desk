@@ -13,7 +13,7 @@ import { save, versionOf } from "./save.ts";
 import { HOW_TO_CONNECT, Refused, type World } from "./say.ts";
 
 // The command a coding agent runs. It prints plain words for the agent to act on, and never the
-// design's own: those reach only the architects, marked as data.
+// design's own: those reach only the reviewers, marked as data.
 
 const HELP = `arch-desk reviews a design against your organisation's rules, and drafts the decision.
 
@@ -85,7 +85,7 @@ async function show(now: Now, run: Run, made: Made, world: World): Promise<numbe
       `Drafted result: ${DESIGN_RESULT_LABEL[review.draft.result]}`,
       `Open findings: ${count("high")} high, ${count("medium")} medium, ${count("low")} low`,
       `Saved in ${at}: decision-record.md, findings.md and review.json`,
-      "A named architect signs it in the arch-desk web app, which loads review.json.",
+      "A named reviewer signs it in the arch-desk web app, which loads review.json.",
     ].join("\n"),
   );
   return 0;

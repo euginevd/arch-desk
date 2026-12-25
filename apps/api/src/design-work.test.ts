@@ -120,7 +120,7 @@ describe("the board", () => {
     expect(home.justFinished).toMatchObject([{ agent: "intake" }]);
   });
 
-  it("counts a stopped review as stuck, and a slow one, on the architect's Home", async () => {
+  it("counts a stopped review as stuck, and a slow one, on the reviewer's Home", async () => {
     const one = await drafted();
     await past(db, 3);
     const two = await designs(db).submit(
@@ -177,23 +177,11 @@ describe("the board", () => {
 });
 
 describe("Home for the other roles", () => {
-  it("shows a rules owner new versions, and an administrator no designs", async () => {
+  it("shows an admin no designs", async () => {
     await drafted();
-    await db.query(
-      `INSERT INTO rules_versions (org_id, number, repo_full_name, branch, commit_sha, status, rules, loaded_by)
-       VALUES ($1, 4, 'example-org/rules', 'main', $2, 'draft', '[]', 'p-mei')`,
-      [ORG, "c".repeat(40)],
-    );
-    expect((await app.call<Home>("p-mei", "GET", "/home")).body).toMatchObject({
-      rulesOwner: { waiting: [{ number: 4, status: "draft" }] },
-      namedArchitect: null,
-      justFinished: [],
-    });
     expect((await app.call<Home>("p-jordan", "GET", "/home")).body).toEqual({
       projectTeam: null,
       namedArchitect: null,
-      rulesOwner: null,
-      riskAudit: null,
       administrator: {
         people: expect.any(Number) as number,
         away: { count: 0, days: 90 },
@@ -489,17 +477,10 @@ describe("the register", () => {
     expect(await ids("p-alex", "?q=ROOM")).toEqual([two.decision]);
     expect(await ids("p-alex", "?projectTeam=rooms")).toEqual([]);
     expect(await ids("p-alex", "?team=assurance")).toEqual([]);
-    expect(await ids("p-sam", "?status=draft,sent-back,signed")).toEqual([one.decision]);
-    expect(await ids("p-sam", "?status=draft")).toEqual([]);
-    expect((await app.call("p-sam", "GET", "/decisions?status=nope")).status).toBe(400);
-    expect((await app.call("p-sam", "GET", `/decisions/${two.decision}/trail`)).status).toBe(404);
-    expect((await app.call("p-sam", "GET", `/decisions/${two.decision}/pack`)).status).toBe(404);
+    expect((await app.call("p-alex", "GET", "/decisions?status=nope")).status).toBe(400);
     expect((await app.call("p-alex", "GET", "/decisions/filters")).body).toMatchObject({
       counts: { all: 3, draft: 1, "sent-back": 1, signed: 1, superseded: 0 },
       signers: [{ id: "p-alex", name: "Alex Reid" }],
-    });
-    expect((await app.call("p-sam", "GET", "/decisions/filters")).body).toMatchObject({
-      counts: { all: 1, draft: 0 },
     });
 
     for (const query of ["", "?status=draft,signed"]) {
@@ -679,7 +660,7 @@ describe("exceptions", () => {
 });
 
 describe("feedback on the agents", () => {
-  it("marks a finding right or wrong, even after signing, and only architects see it", async () => {
+  it("marks a finding right or wrong, even after signing, and only reviewers see it", async () => {
     const { id, decision, review } = await drafted([medium]);
     await sign(decision);
     const mark = (body: object) =>

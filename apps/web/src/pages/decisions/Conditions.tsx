@@ -142,7 +142,7 @@ interface ReviewProps {
 }
 
 /**
- * Who answers for it, the evidence, and an architect's answer to that. It closes only with a named
+ * Who answers for it, the evidence, and a reviewer's answer to that. It closes only with a named
  * owner and evidence someone else gave. The signed record stays as it was.
  */
 function Review({ api, condition, onClose, onChanged }: ReviewProps) {
