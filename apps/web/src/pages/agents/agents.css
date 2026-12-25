@@ -593,7 +593,82 @@
   text-align: right;
 }
 
+/* ---------- Model choice ---------- */
+
+.ev-main {
+  padding: 26px 28px 14px;
+}
+
+.ev-verdict {
+  font: 400 1.7rem/1.25 var(--font-head);
+}
+
+.ev-basis {
+  margin: 8px 0 18px;
+  color: var(--ink-2);
+}
+
+.ev-card :is(th, td):not(:first-child) {
+  width: 23%;
+  padding-inline: 16px;
+}
+
+.table.ev-card :is(th, td) {
+  vertical-align: middle;
+}
+
+.ev-card td b {
+  margin-right: 10px;
+  color: var(--ink);
+  font: 400 1.3rem/1.2 var(--font-head);
+}
+
+.ev-card td span {
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.ev-card td svg {
+  vertical-align: -2px;
+}
+
+.ev-card td.ev-pick {
+  background: var(--acc-tint);
+}
+
+.ev-card td.ev-pick span {
+  color: var(--acc-d);
+  font-weight: 500;
+}
+
+.ev-card td .ev-over {
+  color: var(--warn);
+}
+
+.ev-card tfoot tr:last-child > * {
+  border-bottom: 0;
+}
+
+.ev-rules {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.ev-rules p {
+  color: var(--ink-2);
+}
+
+/* A tall screen has room, so the page fills it. */
+@media (width > 1100px) and (height >= 1100px) {
+  .table.ev-card :is(tbody, tfoot) :is(th, td) {
+    padding-block: 28px;
+  }
+}
+
 @media (width <= 1100px) {
+  .ev-rules,
   .ag-team,
   .ag-spend {
     grid-template-columns: minmax(0, 1fr);
@@ -601,6 +676,10 @@
 }
 
 @media (width <= 760px) {
+  .ev-card.stacks :is(th, td):not(:first-child) {
+    width: auto;
+  }
+
   .ag-top,
   .ag-four {
     grid-template-columns: minmax(0, 1fr);

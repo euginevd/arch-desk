@@ -58,3 +58,17 @@ The attacks are in `evals/red-team/`. They're all made up, and only ever sent to
 - **A real model:** `npm run red-team:model` sends attacks past the gate to the two agents that read a requester's words, and sees if either one obeys. It costs money, so it only lists them until you add `--spend`. It hasn't been run.
 
 The score doesn't cover viruses, words inside pictures, or attacks written by someone else.
+
+## 7. When to test again
+
+A real-model test runs when something changes, and not by the calendar. Real use is watched all the time.
+
+| When | What to do | Rough cost |
+| --- | --- | --- |
+| An agent's new major or minor version | Score it on the 17 main designs before it's released | Under US$7 on Sonnet |
+| A new AI model | Compare it on the main designs and [Reef's](../evals/reef/README.md), then pick again by [0076](decisions/0076-pick-the-cheapest-model-that-passes.md) | US$2 to US$25 |
+| Every month | Read the findings reviewers marked wrong. With at least 30 marked, over 1 in 10 wrong means the agent is due a new test | None |
+| A serious problem gets missed | Add a made-up design with the same problem, then test that agent | A few dollars |
+| Every quarter | Add harder designs, once every model gets full marks on the old ones | A person's time |
+
+Only the first row is enforced in code. The rest is for the operator to do.

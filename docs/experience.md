@@ -112,7 +112,7 @@ Each section belongs to one role: Platform to the admin, AI operations to the op
 | Section | Its pages |
 | --- | --- |
 | Platform | Products, People and roles, Connections, Workspace, and Demo in a demo |
-| AI operations | Agents, AI model, Evaluations, Security, Cost |
+| AI operations | Agents, AI model, Evaluations, Model choice, Security, Cost |
 | Governance | Overview, Rules, Decision log, Audit log |
 
 - **Products:** Architecture Team, Assurance Team and Portfolio Team each show whether they're enabled, and apart from that how ready they are: built or partly built, evaluated or not. An agent that isn't built says "Planned". Before a switch, it says what happens to work under way, new work, scheduled jobs, permissions and records. One always stays on, the server refuses new work for one that's off, and the audit log keeps who switched it.
@@ -128,6 +128,7 @@ Each section belongs to one role: Platform to the admin, AI operations to the op
 - **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Evaluated". Only an evaluated one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.
 - **Agents:** who does what in a review, with the human architect's decision in its own box. Each agent shows what its evaluation measured, on what, when and for which version, then its permissions, its limits, what its last step in a review really used, and what changed in each version. Only an operator can read an agent's instructions.
 - **Evaluations:** the same measures for every agent, side by side. "Not evaluated" means no run is recorded. Beside them is how many of its findings reviewers marked wrong on real designs in the last 180 days. It counts only findings an AI model raised, never the built-in checks', and shows a share only once an agent has 10 marks.
+- **Model choice:** which model suits each agent, a scorecard of false alarms by agent and model, and when that's looked at again ([0076](decisions/0076-pick-the-cheapest-model-that-passes.md)). It's advice. The AI model page sets one model for all five agents, so a mix can't be set in the app yet.
 - **Cost:** what was spent this month, by agent and by kind of work, and what a finished review cost on average.
 
 Links to the old addresses still work.

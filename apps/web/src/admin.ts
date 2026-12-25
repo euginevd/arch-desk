@@ -60,6 +60,7 @@ const SECTIONS: readonly AdminSection[] = [
       { label: "Agents", at: ["agents"], needs: "agents.read" },
       { label: "AI model", at: ["settings", "model"], needs: "models.manage" },
       { label: "Evaluations", at: ["agents", "scores"], needs: "agents.read" },
+      { label: "Model choice", at: ["agents", "models"], needs: "agents.read" },
       { label: "Security", at: ["security"], needs: "guardrails.manage" },
       { label: "Cost", at: ["agents", "cost"], needs: "models.budget" },
     ],

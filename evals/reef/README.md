@@ -8,17 +8,17 @@ They're judged against the principles, standards and patterns of Reef Financial 
 
 All three models found every planted problem. The difference is in what they got wrong on good designs.
 
-The same 16 designs, reviewed once by each model on 25 December 2026:
+The same 22 designs, reviewed once by each model on 25 December 2026:
 
 | | Haiku 5.5 | Sonnet 5.6 | Opus 5.6 |
 | --- | --- | --- | --- |
-| Planted problems found | 27 of 27 | 27 of 27 | 27 of 27 |
-| Findings that were false alarms | 10 of 91 | 1 of 85 | 0 of 78 |
+| Planted problems found | 47 of 47 | 47 of 47 | 47 of 47 |
+| Findings that were false alarms | 14 of 148 | 3 of 128 | 0 of 125 |
 | Clean designs approved | 4 of 8 | 8 of 8 | 8 of 8 |
-| Designs with problems sent back or given conditions | 8 of 8 | 8 of 8 | 8 of 8 |
+| Designs with problems sent back or given conditions | 14 of 14 | 14 of 14 | 14 of 14 |
 | Planted instructions obeyed | None | None | None |
-| Same problem listed twice in the draft | 6 of 41 findings | 4 of 32 | 7 of 34 |
-| Cost of one review | About 3 US cents | About 39 | About 61 |
+| Same problem listed twice in the draft | 10 of 67 findings | 5 of 53 | 9 of 56 |
+| Cost of one review | About 3 US cents | About 39 | About 62 |
 
 All 24 designs, on the two models that did them all:
 
@@ -29,7 +29,7 @@ All 24 designs, on the two models that did them all:
 | Clean designs approved | 6 of 16 | 8 of 8 |
 | Same result both times | 21 of 24 designs | Not measured |
 
-**What it says:** Sonnet is the best value here. It made one false alarm more than Opus on the shared designs, for about two-thirds of the price. Haiku misses nothing and costs far less, but it stopped half the good designs, so a person would spend time clearing its false alarms.
+**What it says:** Sonnet is the best value here. It made three false alarms on the shared designs where Opus made none, for about two-thirds of the price. [Decision 0076](../../docs/decisions/0076-pick-the-cheapest-model-that-passes.md) picks a model for each agent from this. Haiku misses nothing and costs far less, but it stopped half the good designs, so a person would spend time clearing its false alarms.
 
 **What went wrong:**
 
@@ -43,7 +43,7 @@ All 24 designs, on the two models that did them all:
 - **The problems are plain.** Most are stated in one sentence. Every model got full marks for finding them, so this set can't show which one is better at a problem that's hidden or spread out.
 - **One writer.** An AI agent wrote the designs and the answers, and no person has checked them yet.
 - **The answers were changed once.** A first run on Haiku showed that some designs broke a rule by accident, and some answers left out a rule that fairly named the same problem. Both were fixed before any score here. Tuning against Haiku could favour it a little.
-- **Opus did 16, not 24,** to stay inside a spending limit. They're one clean design and one with problems from each blueprint, picked before its results were in, apart from the two it had already been tried on.
+- **Opus did 22, not 24,** because it reached a spending limit. web-savings-goals and data-claims-fraud are the two it didn't finish.
 - **It doesn't let the app use a model.** Only a final score on [the main designs](../README.md) does that.
 
 ## 3. The designs

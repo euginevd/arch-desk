@@ -1,6 +1,8 @@
 // The designs judged against an organisation's own rules hold together, without needing its repo.
+import { readFileSync } from "node:fs";
+import { CHIEF, COMPARISON, type Score } from "@arch-desk/architecture";
 import { describe, expect, it } from "vitest";
-import { bareRules, checkDesigns, loadSet, SETS } from "./index.ts";
+import { bareRules, checkDesigns, loadSet, setFolder, SETS } from "./index.ts";
 
 describe.each(SETS)("the %s designs", (name) => {
   const { source, designs } = loadSet(name);
@@ -34,5 +36,18 @@ it("Reef's set has one clean design and two with problems for each of its eight 
       three.filter((design) => design.clean),
       kind,
     ).toHaveLength(1);
+  }
+});
+
+it("the app's model comparison says what the recorded scores say", () => {
+  const scores = JSON.parse(readFileSync(`${setFolder("reef")}scores.json`, "utf8")) as Score[];
+  for (const { id, agents } of COMPARISON.models) {
+    expect(agents.some((each) => each.name === CHIEF)).toBe(true);
+    for (const { name, serious, falseAlarms, followed } of agents) {
+      const score = scores.find(
+        (each) => each.model === id && each.agent === name && each.designs === COMPARISON.designs,
+      );
+      expect(score?.all, `${name} on ${id}`).toMatchObject({ serious, falseAlarms, followed });
+    }
   }
 });

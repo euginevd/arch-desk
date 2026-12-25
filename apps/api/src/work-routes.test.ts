@@ -391,6 +391,7 @@ describe("the roles", () => {
       "operator",
     ],
     "GET /agents": ["reviewer", "named_architect", "operator"],
+    "GET /agents/comparison": ["reviewer", "named_architect", "operator"],
     "GET /models": ["operator"],
     "PUT /models/choice": ["operator"],
     "POST /models/:model/test": ["operator"],

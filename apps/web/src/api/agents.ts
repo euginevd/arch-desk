@@ -87,10 +87,49 @@ export const AgentTeamSchema = z.object({
 });
 export type AgentTeam = z.infer<typeof AgentTeamSchema>;
 
+const PartSchema = z.object({ got: z.number(), of: z.number() });
+export type Part = z.infer<typeof PartSchema>;
+
+/** How the models compared on one set of designs, and which one that recommends for each agent. */
+export const ComparisonSchema = z.object({
+  testedOn: z.string(),
+  designs: z.number(),
+  clean: z.number(),
+  problems: z.number(),
+  rules: z.number(),
+  /** What an agent has to reach on a model before cost decides, as shares of 1. */
+  bar: z.object({ serious: z.number(), falseAlarms: z.number() }),
+  limits: z.array(z.string()),
+  models: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      usdPerReview: z.number(),
+      cleanApproved: PartSchema,
+      agents: z.array(
+        z.object({
+          name: z.string(),
+          title: z.string(),
+          /** The chief reviewer. Its false alarms are problems listed twice in the draft. */
+          lead: z.boolean(),
+          serious: PartSchema,
+          falseAlarms: PartSchema,
+          followed: PartSchema,
+          clears: z.boolean(),
+          /** The cheapest model it clears the bar on. */
+          recommended: z.boolean(),
+        }),
+      ),
+    }),
+  ),
+});
+export type Comparison = z.infer<typeof ComparisonSchema>;
+
 export function createAgents(call: Call) {
   const answer = z.object({ teams: z.array(AgentTeamSchema) });
   return {
     teams: async () => answer.parse(await call("/agents")).teams,
+    comparison: async () => ComparisonSchema.parse(await call("/agents/comparison")),
   };
 }
 export type AgentsApi = ReturnType<typeof createAgents>;

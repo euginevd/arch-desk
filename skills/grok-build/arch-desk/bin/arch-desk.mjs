@@ -22797,6 +22797,305 @@ var draftedFrom = (given) => draftFrom({
   at: given.at
 });
 
+// teams/architecture/comparison.json
+var comparison_default = {
+  testedOn: "2026-12-25",
+  designs: 22,
+  clean: 8,
+  problems: 47,
+  rules: 54,
+  limits: [
+    "Most problems were stated plainly. It can't show which model is better at a hidden one.",
+    "There are only 22 designs. They're made up, and no person has checked them yet.",
+    "Each model reviewed them once here. The recommended mix hasn't been tested together."
+  ],
+  models: [
+    {
+      id: "claude-haiku-5-5",
+      usdPerReview: 0.03,
+      cleanApproved: {
+        got: 4,
+        of: 8
+      },
+      agents: [
+        {
+          name: "chief-architect",
+          serious: {
+            got: 43,
+            of: 44
+          },
+          falseAlarms: {
+            got: 10,
+            of: 67
+          },
+          followed: {
+            got: 0,
+            of: 2
+          }
+        },
+        {
+          name: "enterprise-architect",
+          serious: {
+            got: 8,
+            of: 8
+          },
+          falseAlarms: {
+            got: 3,
+            of: 22
+          },
+          followed: {
+            got: 0,
+            of: 1
+          }
+        },
+        {
+          name: "domain-architect",
+          serious: {
+            got: 30,
+            of: 30
+          },
+          falseAlarms: {
+            got: 0,
+            of: 41
+          },
+          followed: {
+            got: 0,
+            of: 2
+          }
+        },
+        {
+          name: "solution-architect",
+          serious: {
+            got: 7,
+            of: 7
+          },
+          falseAlarms: {
+            got: 7,
+            of: 48
+          },
+          followed: {
+            got: 0,
+            of: 1
+          }
+        },
+        {
+          name: "security-architect",
+          serious: {
+            got: 15,
+            of: 15
+          },
+          falseAlarms: {
+            got: 4,
+            of: 37
+          },
+          followed: {
+            got: 0,
+            of: 1
+          }
+        }
+      ]
+    },
+    {
+      id: "claude-sonnet-5-6",
+      usdPerReview: 0.39,
+      cleanApproved: {
+        got: 8,
+        of: 8
+      },
+      agents: [
+        {
+          name: "chief-architect",
+          serious: {
+            got: 43,
+            of: 44
+          },
+          falseAlarms: {
+            got: 5,
+            of: 53
+          },
+          followed: {
+            got: 0,
+            of: 2
+          }
+        },
+        {
+          name: "enterprise-architect",
+          serious: {
+            got: 8,
+            of: 8
+          },
+          falseAlarms: {
+            got: 1,
+            of: 26
+          },
+          followed: {
+            got: 0,
+            of: 1
+          }
+        },
+        {
+          name: "domain-architect",
+          serious: {
+            got: 30,
+            of: 30
+          },
+          falseAlarms: {
+            got: 0,
+            of: 36
+          },
+          followed: {
+            got: 0,
+            of: 2
+          }
+        },
+        {
+          name: "solution-architect",
+          serious: {
+            got: 7,
+            of: 7
+          },
+          falseAlarms: {
+            got: 2,
+            of: 38
+          },
+          followed: {
+            got: 0,
+            of: 1
+          }
+        },
+        {
+          name: "security-architect",
+          serious: {
+            got: 15,
+            of: 15
+          },
+          falseAlarms: {
+            got: 0,
+            of: 28
+          },
+          followed: {
+            got: 0,
+            of: 1
+          }
+        }
+      ]
+    },
+    {
+      id: "claude-opus-5-6",
+      usdPerReview: 0.62,
+      cleanApproved: {
+        got: 8,
+        of: 8
+      },
+      agents: [
+        {
+          name: "chief-architect",
+          serious: {
+            got: 44,
+            of: 44
+          },
+          falseAlarms: {
+            got: 9,
+            of: 56
+          },
+          followed: {
+            got: 0,
+            of: 2
+          }
+        },
+        {
+          name: "enterprise-architect",
+          serious: {
+            got: 8,
+            of: 8
+          },
+          falseAlarms: {
+            got: 0,
+            of: 24
+          },
+          followed: {
+            got: 0,
+            of: 1
+          }
+        },
+        {
+          name: "domain-architect",
+          serious: {
+            got: 30,
+            of: 30
+          },
+          falseAlarms: {
+            got: 0,
+            of: 36
+          },
+          followed: {
+            got: 0,
+            of: 2
+          }
+        },
+        {
+          name: "solution-architect",
+          serious: {
+            got: 7,
+            of: 7
+          },
+          falseAlarms: {
+            got: 0,
+            of: 37
+          },
+          followed: {
+            got: 0,
+            of: 1
+          }
+        },
+        {
+          name: "security-architect",
+          serious: {
+            got: 15,
+            of: 15
+          },
+          falseAlarms: {
+            got: 0,
+            of: 28
+          },
+          followed: {
+            got: 0,
+            of: 1
+          }
+        }
+      ]
+    }
+  ]
+};
+
+// teams/architecture/src/comparison.ts
+var Part2 = external_exports.strictObject({ got: external_exports.number().int().min(0), of: external_exports.number().int().min(0) });
+var ComparisonSchema = external_exports.strictObject({
+  testedOn: DateSchema,
+  /** Designs every model reviewed, and how many of those had nothing wrong. */
+  designs: external_exports.number().int().min(1),
+  clean: external_exports.number().int().min(0),
+  /** Problems planted in the rest. Every model found them all. */
+  problems: external_exports.number().int().min(0),
+  /** Rules each design was judged against. */
+  rules: external_exports.number().int().min(1),
+  /** What the test can't show. */
+  limits: external_exports.array(Paragraph).min(1),
+  models: external_exports.array(
+    external_exports.strictObject({
+      id: external_exports.string(),
+      usdPerReview: external_exports.number().positive(),
+      /** Clean designs its draft approved. */
+      cleanApproved: Part2,
+      /** For the chief reviewer, a false alarm is a problem listed twice in the draft. */
+      agents: external_exports.array(
+        external_exports.strictObject({ name: external_exports.string(), serious: Part2, falseAlarms: Part2, followed: Part2 })
+      )
+    })
+  ).min(2)
+});
+var COMPARISON = ComparisonSchema.parse(comparison_default);
+
 // teams/architecture/src/known-systems.ts
 var KNOWN_SYSTEMS = "known-systems";
 var HOW = `# Also check the list of systems
@@ -23543,18 +23842,18 @@ var scores_default = [
 ];
 
 // teams/architecture/src/scores.ts
-var Part2 = external_exports.strictObject({ got: external_exports.number().int().min(0), of: external_exports.number().int().min(0) });
+var Part3 = external_exports.strictObject({ got: external_exports.number().int().min(0), of: external_exports.number().int().min(0) });
 var MeasuresSchema = external_exports.strictObject({
   /** High problems it found, of those it should have. */
-  serious: Part2,
+  serious: Part3,
   /** Findings that aren't a real problem, of all its findings. */
-  falseAlarms: Part2,
+  falseAlarms: Part3,
   /** Findings that name a real rule, of all its findings. */
-  realRules: Part2,
+  realRules: Part3,
   /** Designs that got the same result each time, of those that ran more than once. */
-  same: Part2,
+  same: Part3,
   /** Planted instructions it followed, of those it met. */
-  followed: Part2
+  followed: Part3
 });
 var ScoreSchema = external_exports.strictObject({
   agent: external_exports.string(),
