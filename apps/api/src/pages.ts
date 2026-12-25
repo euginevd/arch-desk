@@ -6,9 +6,13 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { WORK } from "./audiences.ts";
 
-// What people reach: the All portals page at the top, the portals at /app/, and the routes behind them.
-// It has a port of its own. The server's health and its metrics are on another, which only the
+// What people reach: the All portals page at the top, each portal at its own address, and the
+// routes behind them. It has a port of its own. The server's health and its metrics are on another, which only the
 // organisation's own machines can reach.
+
+/** Every portal is the one web app. /sign-in is for before it's known whose portal it is. */
+const PORTALS = ["/requester", "/reviewer", "/admin", "/sign-in"];
+const APP = "/app/index.html";
 
 /** On every page and file. */
 export const PAGE_HEADERS: Readonly<Record<string, string>> = {
@@ -59,16 +63,12 @@ export function pages(
   });
   // Anything else under /api isn't for people to reach.
   app.all("/api/*", (c) => c.json({ error: "Not found." }, 404));
-  app.get("/app", (c) => c.redirect("/app/"));
   app.get("*", async (c, next) => {
     const asked = c.req.path.endsWith("/") ? `${c.req.path}index.html` : c.req.path;
-    // Every portal page's address is after the #, so there's one file to serve. Outside the portals,
-    // any other address goes to the All portals page.
-    const file = tags.has(asked)
-      ? asked
-      : c.req.path.startsWith("/app/")
-        ? "/app/index.html"
-        : null;
+    // The page in a portal is after the #, so there's one file to serve. Any other address goes to
+    // the All portals page.
+    const portal = PORTALS.includes(c.req.path.replace(/\/$/, ""));
+    const file = portal ? APP : asked !== APP && tags.has(asked) ? asked : null;
     const tag = file && tags.get(file);
     if (!file || !tag) return c.redirect("/");
     c.header("ETag", tag);

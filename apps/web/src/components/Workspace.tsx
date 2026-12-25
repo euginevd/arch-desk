@@ -7,7 +7,7 @@ import { barFor, firstPage, MENU, pageFor, PASSKEYS } from "../menu";
 import { NotReady } from "../pages/home/NotReady";
 import { SetUpPage } from "../pages/SetUpPage";
 import { href, type Route } from "../route";
-import { PORTAL_IDS, type PortalId, PORTALS, portalsOf } from "../portals";
+import { PORTAL_IDS, type PortalId, portalOn, PORTALS, portalsOf } from "../portals";
 import { useNeeding } from "../use-needing";
 import { useUnread } from "../use-unread";
 import { AskDesk, AskDeskButton } from "./ask/AskDesk";
@@ -43,7 +43,10 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   const page = pageFor(route.page, me);
   const portals = portalsOf(me);
   // A page in more than one portal stays in the one that's open.
-  const [picked, setPicked] = useState<PortalId>(portals[0] ?? "architect");
+  const [picked, setPicked] = useState<PortalId>(() => {
+    const here = portalOn(window.location.pathname);
+    return here && portals.includes(here) ? here : (portals[0] ?? "architect");
+  });
   const portal = !page || page.portals.includes(picked) ? picked : (page.portals[0] ?? picked);
   if (portal !== picked) setPicked(portal);
   // Nothing can be reviewed before the standards are published, so until then there's only setup, for
@@ -71,6 +74,14 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   useEffect(() => {
     if (instead) window.location.replace(instead);
   }, [instead]);
+  // The portal that's open is in the address, whichever link opened the page.
+  const first = route.page === PORTALS[portal].page && route.path.length === 0;
+  useEffect(() => {
+    if (instead) return;
+    const { pathname, search, hash } = window.location;
+    const tidy = PORTALS[portal].path + (first ? "" : hash);
+    if (pathname + search + hash !== tidy) window.history.replaceState(null, "", tidy);
+  }, [instead, portal, first, route]);
   const refresh = useCallback(async () => {
     onMe(await api.session.me());
   }, [api, onMe]);
@@ -162,7 +173,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             me={me}
             onSignedOut={() => {
               // Back to this portal's own sign-in page, whatever page they were on.
-              window.location.replace(href(PORTALS[portal].page));
+              window.history.replaceState(null, "", PORTALS[portal].path);
               onSignedOut();
             }}
           />

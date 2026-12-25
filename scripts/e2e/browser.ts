@@ -151,7 +151,7 @@ export async function clickThrough(
     );
 
     // A design that was wrong goes back to its team, and nothing tests it again as it is.
-    await page.goto(`${web}/app/#/go-live`);
+    await page.goto(`${web}/reviewer#/go-live`);
     await main.getByText("Staff guide helper").click();
     await decision.getByRole("radio", { name: "No-go" }).check();
     await decision.getByRole("checkbox", { name: /The design itself is wrong/ }).check();
@@ -164,7 +164,7 @@ export async function clickThrough(
     check(true, "sends a wrong design back for a new version");
 
     // Once a new version went live, the first decision stays, and says what replaced it.
-    await page.goto(`${web}/app/#/go-live`);
+    await page.goto(`${web}/reviewer#/go-live`);
     await main.getByText("Rewards shop assistant").click();
     await main.getByRole("tab", { name: "History" }).click();
     await main.getByText(/Replaced by GL-\d+/).waitFor(long);
@@ -179,7 +179,7 @@ export async function clickThrough(
     const admin = await (await browser.newContext()).newPage();
     await signIn(admin, "administrator");
     check(await menuIs(admin, "Overview,Platform"), "an admin's menu is their own");
-    await admin.goto(`${web}/app/#/settings/workspace`);
+    await admin.goto(`${web}/admin#/settings/workspace`);
     await admin.getByRole("textbox", { name: "Company name" }).fill("Harbour Health");
     await admin.getByRole("button", { name: "Save" }).first().click();
     await admin.locator(".logo-name", { hasText: "Harbour Health" }).waitFor();
@@ -187,7 +187,7 @@ export async function clickThrough(
     // The audit log is the chief architect's.
     const chief = await (await browser.newContext()).newPage();
     await signIn(chief, "chief-architect");
-    await chief.goto(`${web}/app/#/audit`);
+    await chief.goto(`${web}/admin#/audit`);
     await chief
       .getByText(/Harbour Health/)
       .nth(1)

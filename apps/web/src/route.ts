@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
+import { portalOn, PORTALS } from "./portals";
 
-// Every page's address is after the #: #/designs/<id>. The server only ever sees
-// "/app/".
+// The portal is the path and its page is after the #: /reviewer#/designs/<id>. The server only sees
+// the path. A portal's first page is the path alone: /reviewer.
 
 export interface Route {
   /** The first part: which page. */
@@ -16,7 +17,7 @@ const MOVED: Partial<Record<string, readonly [page: string, ...path: string[]]>>
   rules: ["connections"],
 };
 
-export function parseRoute(hash: string): Route {
+export function parseRoute(hash: string, pathname = ""): Route {
   const [page = "", ...path] = hash
     .replace(/^#?\/*/, "")
     .split("/")
@@ -28,10 +29,11 @@ export function parseRoute(hash: string): Route {
   // The templates are in the library, for everyone.
   if (page === "templates") return { page: "library", path: [] };
   if (moved) return { page: moved[0], path: moved.slice(1) };
-  return { page: page || "home", path };
+  const portal = portalOn(pathname);
+  return { page: page || (portal ? PORTALS[portal].page : "home"), path };
 }
 
-/** The address of a page, for a link. */
+/** The address of a page, for a link. Its portal comes in front once it's open (Workspace). */
 export const href = (...parts: string[]): string =>
   `#/${parts.map((part) => encodeURIComponent(part)).join("/")}`;
 
@@ -45,5 +47,10 @@ const listen = (changed: () => void) => {
     window.removeEventListener("hashchange", changed);
   };
 };
-export const useRoute = (): Route =>
-  parseRoute(useSyncExternalStore(listen, () => window.location.hash));
+export function useRoute(): Route {
+  const pathname = useSyncExternalStore(listen, () => window.location.pathname);
+  return parseRoute(
+    useSyncExternalStore(listen, () => window.location.hash),
+    pathname,
+  );
+}

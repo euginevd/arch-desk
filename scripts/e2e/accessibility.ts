@@ -35,13 +35,19 @@ const API_PORT = Number(process.env.E2E_API_PORT ?? 8134);
 const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 5234);
 const WEB = `http://localhost:${String(WEB_PORT)}`;
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
+/** A portal's first page has the portal's own address. */
+const FIRST: Partial<Record<string, string>> = {
+  requester: "/requester",
+  home: "/reviewer",
+  overview: "/admin",
+};
 const SETTINGS = ["workspace", "teams", "people", "model"];
 
 interface Person {
   /** For the lines this prints. */
   name: string;
   /** Their portal's sign-in page, and the button on it. */
-  door?: { page: string; button: RegExp };
+  door?: { path: string; button: RegExp };
   /** Someone with no button there: the demo account to sign in as. */
   account?: string;
   /** Their pages. A design's or a decision's is found from the server, which only lists theirs. */
@@ -53,7 +59,7 @@ interface Person {
 const PEOPLE: Person[] = [
   {
     name: "requester",
-    door: { page: "requester", button: /^Continue as Sam/ },
+    door: { path: "/requester", button: /^Continue as Sam/ },
     pages: [
       "requester",
       "requests",
@@ -67,7 +73,7 @@ const PEOPLE: Person[] = [
   },
   {
     name: "architect",
-    door: { page: "home", button: /^Continue as Alex/ },
+    door: { path: "/reviewer", button: /^Continue as Alex/ },
     pages: [
       ...["home", "designs", "decisions", "standards"],
       ...["go-live", "go-live/D-0008", "go-live/D-0009", "portfolio", "portfolio/PP-0001"],
@@ -90,7 +96,7 @@ const PEOPLE: Person[] = [
   },
   {
     name: "admin",
-    door: { page: "overview", button: /^Continue as Jordan/ },
+    door: { path: "/admin", button: /^Continue as Jordan/ },
     pages: [
       ...["overview", "standards/connection"],
       ...SETTINGS.filter((each) => each !== "model").map((each) => `settings/${each}`),
@@ -240,7 +246,7 @@ async function look(page: Page, where: string) {
 
 /** A requester's upload, and a draft that has just been started. */
 async function starting(page: Page) {
-  await page.goto(`${WEB}/app/#/requester`);
+  await page.goto(`${WEB}/requester`);
   await page.getByRole("button", { name: "Upload solution design" }).click();
   await page.getByRole("dialog", { name: "Upload solution design" }).waitFor();
   await axe(page, "upload (laptop)");
@@ -253,7 +259,7 @@ async function starting(page: Page) {
   await axe(page, "draft, a question (laptop)");
 }
 async function search(page: Page) {
-  await page.goto(`${WEB}/app/#/home`);
+  await page.goto(`${WEB}/reviewer`);
   await page.getByRole("button", { name: "Search" }).click();
   await page.getByRole("dialog", { name: "Search" }).waitFor();
   await axe(page, "search (laptop)");
@@ -262,10 +268,10 @@ async function search(page: Page) {
 /** The design that waits for a signature: the form, each tab, and one finding open beside it. */
 async function signingAndDesk(page: Page) {
   await search(page);
-  await page.goto(`${WEB}/app/#/designs/D-0006/sign`);
+  await page.goto(`${WEB}/reviewer#/designs/D-0006/sign`);
   await page.getByRole("textbox", { name: "Your reasons" }).waitFor();
   await axe(page, "signing (laptop)");
-  await page.goto(`${WEB}/app/#/designs/D-0006`);
+  await page.goto(`${WEB}/reviewer#/designs/D-0006`);
   await page.getByRole("link", { name: "Review and decide" }).waitFor();
   const tabs = page.getByRole("main").getByRole("tab");
   for (const tab of await tabs.all()) {
@@ -286,7 +292,7 @@ async function signingAndDesk(page: Page) {
 async function threatModels(page: Page) {
   const open = async (design: string) => {
     await page.goto("about:blank");
-    await page.goto(`${WEB}/app/#/designs/${design}`);
+    await page.goto(`${WEB}/reviewer#/designs/${design}`);
     await page.getByRole("tab", { name: /^Threats/ }).click();
   };
   const everything = async (where: string) => {
@@ -308,7 +314,7 @@ async function threatModels(page: Page) {
 }
 /** The newest plan: each tab, and one change and one system open beside it. */
 async function thePlan(page: Page) {
-  await page.goto(`${WEB}/app/#/portfolio`);
+  await page.goto(`${WEB}/reviewer#/portfolio`);
   await page.getByRole("list", { name: "The changes, in order" }).waitFor();
   const tabs = page.getByRole("main").getByRole("tab");
   for (const tab of await tabs.all()) {
@@ -325,7 +331,7 @@ async function thePlan(page: Page) {
   }
 }
 async function portalMenu(page: Page) {
-  await page.goto(`${WEB}/app/#/home`);
+  await page.goto(`${WEB}/reviewer`);
   await page.getByRole("button", { name: "Reviewer portal" }).click();
   await page.getByRole("list", { name: "Portals" }).waitFor();
   await axe(page, "the portal menu (laptop)");
@@ -334,7 +340,7 @@ async function portalMenu(page: Page) {
 /** Signs in: at their portal's own page, checking that page too, or straight through the API. */
 async function signIn(page: Page, { name, door, account }: Person) {
   if (door) {
-    await page.goto(`${WEB}/app/#/${door.page}`);
+    await page.goto(`${WEB}${door.path}`);
     const button = page.getByRole("button", { name: door.button });
     await button.waitFor();
     await look(page, `sign-in, ${name}`);
@@ -369,13 +375,14 @@ try {
       // Only what's after the # changes, so a blank page comes between. Else this would look at the
       // last page, or at one that's still loading.
       await page.goto("about:blank");
-      await page.goto(`${WEB}/app/#/${each}`);
+      await page.goto(`${WEB}/reviewer#/${each}`);
       const title = page.locator("main h1").first();
       await title.waitFor();
       await page.waitForLoadState("networkidle");
       await page.waitForFunction(() => !document.querySelector("main .loading, main .skeleton"));
       // A page that sends them somewhere else, or isn't theirs, would pass without being looked at.
-      if (!page.url().endsWith(`#/${each}`) || /no page here/.test(await title.innerText())) {
+      const address = FIRST[each] ?? `#/${each}`;
+      if (!page.url().endsWith(address) || /no page here/.test(await title.innerText())) {
         problems.push(`${where}: didn't open`);
         continue;
       }

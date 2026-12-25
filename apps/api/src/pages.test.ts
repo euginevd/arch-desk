@@ -21,9 +21,11 @@ describe("the pages", () => {
   it.each([
     ["/", "The project"],
     ["/app.js", "1;"],
-    ["/app/", "The portals"],
+    ["/requester", "The portals"],
+    ["/reviewer", "The portals"],
+    ["/admin/", "The portals"],
+    ["/sign-in", "The portals"],
     ["/app/assets/main.js", "2;"],
-    ["/app/anything", "The portals"],
     ["/api/work/me", "the server"],
   ])("has %s", async (path, says) => {
     const response = await site.request(path);
@@ -39,7 +41,7 @@ describe("the pages", () => {
   });
 
   it.each([
-    ["/app", "/app/"],
+    ["/app/", "/"],
     ["/designs", "/"],
     ["/%2e%2e/%2e%2e/etc/passwd", "/"],
   ])("sends %s to %s", async (from, to) => {
@@ -49,7 +51,7 @@ describe("the pages", () => {
   });
 
   it("puts the headers on every page and file, and leaves the server's answers as they are", async () => {
-    for (const path of ["/", "/app/", "/app/assets/main.js", "/api/health", "/nowhere"]) {
+    for (const path of ["/", "/admin", "/app/assets/main.js", "/api/health", "/nowhere"]) {
       const { headers } = await site.request(path);
       for (const [name, value] of Object.entries(PAGE_HEADERS)) {
         expect(headers.get(name)).toBe(value);

@@ -1,4 +1,4 @@
-import { APP } from "../local";
+import { SIGN_IN } from "../local";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -221,7 +221,7 @@ describe("People and roles", () => {
     });
     const made = await screen.findByRole("dialog", { name: "A sign-in link for Noor Haddad" });
     expect(within(made).getByRole("textbox", { name: "Link" })).toHaveValue(
-      `http://localhost:3000${APP}#/enrol/${LINK.token}`,
+      `http://localhost:3000${SIGN_IN}#/enrol/${LINK.token}`,
     );
     await user.click(within(made).getByRole("button", { name: "Copy the link" }));
     expect(await within(made).findByText("Copied.")).toBeVisible();

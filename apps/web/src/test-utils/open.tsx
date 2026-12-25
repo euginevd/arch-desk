@@ -43,6 +43,9 @@ export function at(path: string): void {
   window.history.replaceState(null, "", `/#/${path}`);
 }
 
+/** What the address bar shows after the site: /reviewer#/designs. */
+export const address = (): string => window.location.pathname + window.location.hash;
+
 /** Follows a link once it's open. */
 export function go(path: string): void {
   act(() => {
