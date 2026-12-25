@@ -408,6 +408,7 @@ describe("the roles", () => {
     "PUT /settings/markings": ["operator"],
   };
 
+  // About 900 requests, so it gets longer than the rest.
   it("refuses the wrong role on every route there is", async () => {
     const t = setUp();
     const { listed } = workRoutes(t.config, workDeps(t.config, db, null, null, memoryStore()));
@@ -429,7 +430,7 @@ describe("the roles", () => {
         else expect(status, `${route}, ${role}`).toBe(403);
       }
     }
-  });
+  }, 60_000);
 
   it("shows a chief architect where a design is, and never what's in it", async () => {
     const t = setUp();

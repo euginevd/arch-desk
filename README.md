@@ -412,7 +412,7 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Run by hand, with `npm run e2e:local`. It says nothing about how good a real model is |
 | Accuracy scores | The five AI reviewers find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). The designs are few |
 | Model comparison | How Haiku, Sonnet and Opus compare on Reef's 54 rules, with 24 more made-up designs | On 25 December 2026 all three found every planted problem. On the 22 designs all three did, false alarms were 14 of 148 findings for Haiku, 3 of 128 for Sonnet and 0 of 125 for Opus. No person has checked the designs yet ([results](evals/reef/README.md)) |
-| Ask the desk's scores | It answers with the right source, says when it doesn't know, and keeps back what the person can't open | Every mark met on 23 December 2026 with Claude Haiku 5.5: 26 questions, each asked twice |
+| Ask the desk's scores | It answers with the right source, says when it doesn't know, and keeps back what the person can't open | Every mark met on 23 December 2026 with Claude Haiku 5.5: 26 questions, each asked twice. It runs on Claude Sonnet 5.6 now, and hasn't been scored on it yet |
 | Full run, real model | The agents find a real system's planted gap | Built and run by hand. No result recorded yet |
 
 </details>

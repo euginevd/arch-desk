@@ -86,7 +86,19 @@ it("hands the real model to the design writer alone, and only when it's switched
     expect(on(help, name)).toBe(PRACTICE);
   }
   expect(on(key, DESIGN_WRITER)).toBe(PRACTICE);
-  expect(() => loadConfig({ ...env, WRITING_HELP: "true" })).toThrow(/needs ANTHROPIC_API_KEY/);
+  // The owner's plan comes first, so nothing is spent on the key. Without either, it won't start.
+  const via = (over: object) => {
+    const model = writerFor(loadConfig({ ...env, ...over }))(designWriter());
+    return typeof model === "string" ? model : model.provider;
+  };
+  const plan = { WRITING_HELP: "true", CLAUDE_CODE_OAUTH_TOKEN: "not-a-token" };
+  expect(via({ ...plan, ...key })).toBe("claude-plan");
+  expect(via(plan)).toBe("claude-plan");
+  expect(on(plan, DESIGN_CHECKER)).toBe(PRACTICE);
+  expect(via(help)).not.toBe("claude-plan");
+  expect(() => loadConfig({ ...env, WRITING_HELP: "true" })).toThrow(
+    /needs CLAUDE_CODE_OAUTH_TOKEN/,
+  );
 });
 
 it("is only for a demo", () => {

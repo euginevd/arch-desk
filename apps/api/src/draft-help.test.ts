@@ -122,6 +122,7 @@ it("tells a limit from any other failure", () => {
     });
   expect(failed("Your credit balance is too low to access the Anthropic API.")).toBe(HELP_LIMIT);
   expect(failed("You have reached your specified API usage limits.")).toBe(HELP_LIMIT);
+  expect(failed("Your Claude plan's limit is reached.")).toBe(HELP_LIMIT);
   expect(failed("Connection refused")).toBe(HELP_COULD_NOT);
 });
 

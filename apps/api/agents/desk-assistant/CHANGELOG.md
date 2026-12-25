@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.0 (2026-12-25)
+
+Runs on Claude Sonnet 5.6, not Haiku 5.5. The owner chose Sonnet for every agent. Its words are the same, and it hasn't been scored on Sonnet yet.
+
 ## 2.0.0 (2026-12-23)
 
 Searches inside designs, and compares what each one says about its owner, hosting, data and systems.

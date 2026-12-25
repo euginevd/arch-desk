@@ -4,9 +4,9 @@ import { join } from "node:path";
 import type { LanguageModelV4, LanguageModelV4CallOptions } from "@ai-sdk/provider";
 import type { LanguageModel } from "@arch-desk/engine";
 
-// Test runs on the owner's own Claude plan, through Claude Code, so they don't use API credit. It's
-// for one person's own testing (docs/decisions/0077): the app's reviews always use an API key. It
-// lives here and not in the engine, so nothing but a test run can reach it.
+// Work on the owner's own Claude plan, through Claude Code, so it doesn't use API credit: test runs,
+// and writing help in a demo (docs/decisions/0079). The app's reviews always use an API key. It lives
+// here and not in the engine, so only the worker's demo code and a test run can reach it.
 //
 // Each call starts Claude Code with no tools, no settings and an empty home folder that's deleted
 // after. Of the environment it gets the token and the few names in PASSED, so no other key. Claude
@@ -58,7 +58,7 @@ const sdkQuery = async (): Promise<Query> => {
   try {
     return ((await import(name)) as { query: Query }).query;
   } catch {
-    throw new PlanStopped("Claude Code isn't installed here, so a test can't use a Claude plan.");
+    throw new PlanStopped("Claude Code isn't installed here, so nothing can use a Claude plan.");
   }
 };
 
@@ -95,7 +95,7 @@ function stopped({ type, error, rate_limit_info: limit }: Message): PlanStopped 
   if (type === "rate_limit_event" && limit) {
     // Past the plan's limits Anthropic can charge for extra use, and nobody agreed to that here.
     if (limit.isUsingOverage || limit.overageInUse) {
-      return new PlanStopped("Your Claude plan is into paid extra use, so the test stopped.");
+      return new PlanStopped("Your Claude plan is into paid extra use, so this stopped.");
     }
     if (limit.status === "rejected") {
       return new PlanStopped(`Your Claude plan's limit is reached.${at(limit.resetsAt)}`);

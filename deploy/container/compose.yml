@@ -124,7 +124,8 @@ services:
       # The whole install is a demo. An older .env has LOCAL_SIGN_IN instead.
       DEMO: ${DEMO:-false}
       PRACTICE_ANSWERS: ${PRACTICE_ANSWERS:-false}
-      # With that on, a model still writes for the people who submit designs. It needs the key.
+      # With that on, a model still writes for the people who submit designs. It needs
+      # CLAUDE_CODE_OAUTH_TOKEN, or the API key.
       WRITING_HELP: ${WRITING_HELP:-false}
       # Features fixed on or off, and whether admins have the page for the rest.
       FEATURES_ON: ${FEATURES_ON:-}
@@ -210,11 +211,12 @@ services:
       # In a demo, simple rules in code can answer instead of a model. It costs nothing.
       DEMO: ${DEMO:-false}
       PRACTICE_ANSWERS: ${PRACTICE_ANSWERS:-false}
-      # With that on, a model still writes for the people who submit designs. It needs the key.
+      # With that on, a model still writes for the people who submit designs. It needs
+      # CLAUDE_CODE_OAUTH_TOKEN, or the API key.
       WRITING_HELP: ${WRITING_HELP:-false}
       # Without a key, reviews can't start and the web app says why.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      # Only a demo's test runs use this, once it's turned on in Platform, Features.
+      # A demo's writing help uses this, and so do its test runs once Platform, Features says so.
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
       ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-10}
