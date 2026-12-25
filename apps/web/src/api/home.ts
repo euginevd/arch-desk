@@ -40,7 +40,7 @@ export type EndingException = z.infer<typeof EndingExceptionSchema>;
 
 export const AlertSchema = z.object({
   id: z.string(),
-  kind: z.enum(["queue", "review", "findings", "sign-ins", "budget"]),
+  kind: z.enum(["queue", "review", "findings", "sign-ins", "backup-admin", "budget"]),
   title: z.string(),
   detail: z.string(),
   todo: z.string(),

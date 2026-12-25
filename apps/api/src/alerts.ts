@@ -5,7 +5,7 @@ import type { Db } from "./db.ts";
 import type { Log } from "./log.ts";
 import { countFailedSignIns } from "./sign-in-failures.ts";
 
-// The five alerts (docs/operations.md 2). A check works out what's wrong now. Something new opens
+// The six alerts (docs/operations.md 2). A check works out what's wrong now. Something new opens
 // an alert, and an alert whose cause has gone is closed. docs/monitoring.md says what to do about
 // each one, so change both together.
 
@@ -34,6 +34,8 @@ export const RULES = {
     times: 3,
     usualDays: 7,
   },
+  /** How long a sign-in by the backup admin counts, once someone has handled its alert. */
+  backupDays: 7,
   // Spending uses WARN_AT in budget.ts, which Settings uses too.
 } as const;
 
@@ -46,7 +48,7 @@ const REVIEWS = ["design-review", "go-live-review", "portfolio-plan"];
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
-export type AlertKind = "queue" | "review" | "findings" | "sign-ins" | "budget";
+export type AlertKind = "queue" | "review" | "findings" | "sign-ins" | "backup-admin" | "budget";
 
 /** What each kind keeps: ids and counts, and never a design's words. */
 type Cause =
@@ -69,6 +71,8 @@ type Cause =
       detail: { agent: string; wrong: number; marks: number; usual: number };
     }
   | { kind: "sign-ins"; subject: "sign-ins"; detail: { failures: number; usual: number } }
+  /** One for each sign-in, by its entry in the audit log. */
+  | { kind: "backup-admin"; subject: string; detail: { person: string } }
   | {
       kind: "budget";
       subject: "near" | "reached";
@@ -188,6 +192,28 @@ async function signIns(db: Db, orgId: string): Promise<Cause[]> {
     : [{ kind: "sign-ins", subject: "sign-ins", detail: { failures: lastHour, usual } }];
 }
 
+/**
+ * With single sign-on, the backup admin's passkey is for when the provider is down, so each use of it
+ * is one to check. It stays until someone handles it.
+ */
+async function backupAdmin(db: Db, orgId: string): Promise<Cause[]> {
+  const { rows } = await db.query<{ id: string | number; person: string }>(
+    `SELECT l.id, l.actor_id AS person FROM audit_log l
+      WHERE l.org_id = $1 AND l.action = 'auth.sign_in' AND l.detail @> '{"backup": true}'
+        AND (l.at > now() - $2 * interval '1 day'
+             OR EXISTS (SELECT 1 FROM alerts a
+                         WHERE a.org_id = $1 AND a.kind = 'backup-admin' AND a.subject = l.id::text
+                           AND a.closed_at IS NULL AND a.handled_at IS NULL))
+      ORDER BY l.id`,
+    [orgId, RULES.backupDays],
+  );
+  return rows.map(({ id, person }) => ({
+    kind: "backup-admin",
+    subject: String(id),
+    detail: { person },
+  }));
+}
+
 async function spending(db: Db, orgId: string): Promise<Cause[]> {
   const { state, spentUsd, monthlyUsd } = await budgetOf(db, orgId);
   // Used up is a new alert, even when someone has handled the warning before it.
@@ -209,7 +235,7 @@ export async function checkAlerts(db: Db, orgId: string, log: Log): Promise<void
     );
     if (!held.length) return said;
     const causes: Cause[] = [];
-    for (const rule of [queue, reviews, findings, signIns, spending]) {
+    for (const rule of [queue, reviews, findings, signIns, backupAdmin, spending]) {
       causes.push(...(await rule(tx, orgId)));
     }
     const { rows: open } = await tx.query<{ id: string; kind: AlertKind; subject: string }>(
@@ -269,7 +295,7 @@ const money = (usd: number) => `US$${usd.toFixed(2)}`;
 const percent = (share: number) => `${String(Math.round(share * 100))}%`;
 const count = (n: number, noun: string) => `${String(n)} ${noun}${n === 1 ? "" : "s"}`;
 
-function inWords(cause: Cause): Pick<Alert, "title" | "detail" | "todo"> {
+function inWords(cause: Cause, person: string | null): Pick<Alert, "title" | "detail" | "todo"> {
   switch (cause.kind) {
     case "queue": {
       const { waiting, minutes } = cause.detail;
@@ -310,6 +336,12 @@ function inWords(cause: Cause): Pick<Alert, "title" | "detail" | "todo"> {
         todo: "Check the audit log for who and when",
       };
     }
+    case "backup-admin":
+      return {
+        title: "The backup admin signed in",
+        detail: `${person ?? "Someone"} signed in with the backup passkey, not a work login. It's only for when work logins are down.`,
+        todo: "Check with them that it was needed",
+      };
     case "budget": {
       const { spentUsd, monthlyUsd } = cause.detail;
       const amounts = `${money(spentUsd)} of ${money(monthlyUsd ?? 0)} is spent.`;
@@ -330,16 +362,17 @@ function inWords(cause: Cause): Pick<Alert, "title" | "detail" | "todo"> {
 
 /** What's open and not handled, newest first. */
 export async function openAlerts(db: Db, orgId: string): Promise<Alert[]> {
-  const { rows } = await db.query<Cause & { id: string; opened_at: Date }>(
-    `SELECT id, kind, subject, detail, opened_at FROM alerts
-      WHERE org_id = $1 AND closed_at IS NULL AND handled_at IS NULL
-      ORDER BY opened_at DESC, id`,
+  const { rows } = await db.query<Cause & { id: string; opened_at: Date; person: string | null }>(
+    `SELECT a.id, a.kind, a.subject, a.detail, a.opened_at, p.name AS person
+       FROM alerts a LEFT JOIN people p ON p.id = a.detail ->> 'person'
+      WHERE a.org_id = $1 AND a.closed_at IS NULL AND a.handled_at IS NULL
+      ORDER BY a.opened_at DESC, a.id`,
     [orgId],
   );
   return rows.map((row) => ({
     id: row.id,
     kind: row.kind,
-    ...inWords(row),
+    ...inWords(row, row.person),
     openedAt: new Date(row.opened_at).toISOString(),
     trace: row.kind === "review" ? row.detail.trace : null,
   }));

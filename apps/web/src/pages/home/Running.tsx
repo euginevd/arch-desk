@@ -17,6 +17,7 @@ const LABEL: Record<Alert["kind"], string> = {
   review: "Review",
   findings: "Findings",
   "sign-ins": "Sign-ins",
+  "backup-admin": "Backup admin",
   budget: "Budget",
 };
 

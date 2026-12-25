@@ -101,6 +101,7 @@ const ALERTS: Record<string, string> = {
   review: "a review that didn't finish",
   findings: "an agent that's wrong more than usual",
   "sign-ins": "a jump in failed sign-ins",
+  "backup-admin": "a sign-in by the backup admin",
   budget: "the monthly AI budget",
 };
 const result = (d: Detail) => RESULTS[text(d.result)] ?? text(d.result);
@@ -109,7 +110,11 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   // Signing in
   // Entries from before there was single sign-on name no method.
   "auth.sign_in": (d) =>
-    d.method === "work-login" ? "Signed in with their work login" : "Signed in with a passkey",
+    d.method === "work-login"
+      ? "Signed in with their work login"
+      : d.backup
+        ? "Signed in with a passkey, as the backup admin"
+        : "Signed in with a passkey",
   "auth.sign_in.refused": (d) =>
     d.method === "work-login"
       ? `Was refused a sign-in with a work login, because ${REFUSED[text(d.why)] ?? "it didn't check out"}`
