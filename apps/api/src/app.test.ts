@@ -44,7 +44,7 @@ describe("health", () => {
 });
 
 describe("demo sign-in", () => {
-  it("lists someone with every role, then one person for each role", async () => {
+  it("lists someone with every role, then the people a demo starts with", async () => {
     const list = (await (await app.request("/api/work/test-accounts")).json()) as {
       label: string;
       name: string;
@@ -52,8 +52,9 @@ describe("demo sign-in", () => {
     expect(list.map((each) => [each.label, each.name])).toEqual([
       ["Every role", "Casey Morgan"],
       ["Solution architect", "Sam Rivera"],
-      ["Lead architect", "Alex Reid"],
-      ["Chief architect", "Grace Lim"],
+      ["Enterprise security architect", "Alex Reid"],
+      ["Domain architect", "Priya Natarajan"],
+      ["Enterprise architect", "Grace Lim"],
       ["Platform admin", "Jordan Lee"],
     ]);
   });
@@ -67,6 +68,7 @@ describe("demo sign-in", () => {
       job: "Solution architect",
       logo: null,
       named: false,
+      emails: true,
       roles: ["project_team"],
       teams: [{ id: "claims", name: "Financial crime" }],
       // Everything but what starts off (features.ts), and the demo has the second team on.
@@ -92,6 +94,7 @@ describe("demo sign-in", () => {
         "own.workspace",
         "own.passkeys",
         "own.sign-in",
+        "own.emails",
       ],
       demo: true,
       resets: false,

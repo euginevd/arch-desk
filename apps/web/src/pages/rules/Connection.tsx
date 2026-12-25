@@ -17,7 +17,7 @@ const LATER = [
   { title: "Sources", names: ["Confluence", "SharePoint"] },
   { title: "Authentication", names: ["Okta", "Entra ID", "Other SAML or OIDC"] },
   { title: "Ticketing", names: ["Jira", "ServiceNow"] },
-  { title: "Notifications", names: ["Slack", "Teams", "Email"] },
+  { title: "Notifications", names: ["Slack", "Teams"] },
 ];
 
 /** What arch-desk is hooked up to. The standards' versions are in Rules. */

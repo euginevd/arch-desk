@@ -57,7 +57,7 @@ it("moves everyone in a demo to the nearest of the four, and keeps their names",
   expect(await roles()).toEqual([
     ...["p-alex named_architect", "p-grace lead_reviewer", "p-jordan administrator"],
     ...["p-kai administrator", "p-mei lead_reviewer", "p-nia lead_reviewer"],
-    ...["p-noah named_architect", "p-tom project_team"],
+    ...["p-noah named_architect", "p-priya named_architect", "p-tom project_team"],
   ]);
   expect((await db.query("SELECT 1 FROM people WHERE id = 'p-omar'")).rows).toHaveLength(1);
   const log = await db.query("SELECT 1 FROM audit_log WHERE action = 'demo.four-roles'");

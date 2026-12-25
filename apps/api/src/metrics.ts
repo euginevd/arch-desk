@@ -8,7 +8,9 @@ import { uptime } from "./uptime.ts";
 // Numbers for the organisation's own monitoring, in the common text format (docs/monitoring.md).
 // They're for the whole install. No name, id or word of a design is in them.
 
-const ALERT_KINDS: readonly AlertKind[] = ["queue", "review", "findings", "sign-ins", "budget"];
+const ALERT_KINDS: readonly AlertKind[] = [
+  ...(["queue", "review", "findings", "sign-ins", "backup-admin", "budget"] as const),
+];
 
 interface Sample {
   labels?: Record<string, string>;

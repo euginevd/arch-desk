@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 // the files (deploy/container/db/setup.sh).
 
 /** PGPASSWORD is the database's password, which the database client reads by itself. */
-const SECRETS = ["SESSION_KEY", "ENDPOINT_KEY", "DATA_KEY", "PGPASSWORD"] as const;
+const SECRETS = ["SESSION_KEY", "ENDPOINT_KEY", "DATA_KEY", "PGPASSWORD", "MAIL_PASSWORD"] as const;
 
 /** Reads each file into its setting. A setting that has a value already is left as it is. */
 export function readSecretFiles(env: Record<string, string | undefined> = process.env): void {

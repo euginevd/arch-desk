@@ -29,6 +29,7 @@ import { designSearch, type SearchAnswer } from "./design-search.ts";
 import { designView } from "./design-view.ts";
 import { progressOf } from "./design-progress.ts";
 import { DESIGN_REVIEW, DesignRefused, designs, type Submission, sha256 } from "./designs.ts";
+import { handovers } from "./handovers.ts";
 import { diagramIn, drawnIn } from "./drawn.ts";
 import { inTodaysWords } from "./old-words.ts";
 import { brandOf } from "./brand.ts";
@@ -332,6 +333,21 @@ export function designRoutes(on: On, deps: WorkDeps) {
     if (c.req.header("If-None-Match") === tag) return c.body(null, 304);
     const design = await view.open(worker, id, version);
     return design ? c.json(design) : noDesign(c);
+  });
+
+  // Giving a design to another reviewer.
+  const handing = handovers(deps.db);
+  on("GET", "/designs/:id/reviewers", "designs.hand-over", async (c) => {
+    const { orgId } = c.get("worker");
+    const id = param(c, "id");
+    if (!(await opensDesign(store, c.get("worker"), id))) {
+      return c.json({ error: "No such design." }, 404);
+    }
+    return c.json(await handing.choices(orgId, id));
+  });
+  on("POST", "/designs/:id/reviewer", "designs.hand-over", async (c) => {
+    const { to } = check(z.strictObject({ to: Words(100) }), await json(c));
+    return c.json(await handing.hand(c.get("worker"), param(c, "id"), to));
   });
 
   // What's different from the last version that was signed, or from the one before when none was, so

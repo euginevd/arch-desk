@@ -1,5 +1,5 @@
 import { Avatar, useEscape } from "@arch-desk/ui";
-import { KeyRound, LayoutGrid, LibraryBig, LogOut } from "lucide-react";
+import { KeyRound, LayoutGrid, LibraryBig, LogOut, Mail } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Me, SessionApi } from "../api";
@@ -19,6 +19,7 @@ interface PersonMenuProps {
 export function PersonMenu({ api, me, onSignedOut }: PersonMenuProps) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [emails, setEmails] = useState(me.emails);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -74,6 +75,14 @@ export function PersonMenu({ api, me, onSignedOut }: PersonMenuProps) {
       menu.removeEventListener("keydown", move);
     };
   }, [open]);
+
+  /** It shows the choice at once, and puts it back when the server doesn't take it. */
+  async function switchEmails() {
+    setEmails(!emails);
+    await api.setEmails(!emails).catch(() => {
+      setEmails(emails);
+    });
+  }
 
   async function signOut() {
     setBusy(true);
@@ -138,6 +147,19 @@ export function PersonMenu({ api, me, onSignedOut }: PersonMenuProps) {
                 <KeyRound {...ICON} />
                 {PASSKEYS.label}
               </a>
+            )}
+            {me.features.includes("emails") && me.can.includes("designs.read") && (
+              <button
+                data-row
+                type="button"
+                role="switch"
+                aria-checked={emails}
+                onClick={() => void switchEmails()}
+              >
+                <Mail {...ICON} />
+                Email me about designs
+                <small className="person-menu-now">{emails ? "On" : "Off"}</small>
+              </button>
             )}
             <button data-row type="button" disabled={busy} onClick={() => void signOut()}>
               <LogOut {...ICON} />

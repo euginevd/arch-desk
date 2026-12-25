@@ -415,7 +415,7 @@ describe("uptime", () => {
   });
 
   it("comes from the server's own watch, and from each engine's check-in", async () => {
-    const stop = startWatch(db, log);
+    const stop = startWatch(db, log, { mail: "no-server", origin: "https://desk.example.org" });
     await stop();
     await checkIn(db, { id: "w", hasModel: true });
     const { rows } = await db.query("SELECT part FROM heartbeats ORDER BY part");

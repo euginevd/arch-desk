@@ -192,9 +192,9 @@ describe("an agent reaches something it shouldn't", () => {
       })),
   );
 
-  it("has only four ways out of the server and the engine, each to a fixed or approved place", () => {
+  it("has only five ways out of the server and the engine, each to a fixed or approved place", () => {
     const out =
-      /(?<![\w.])fetch\(|globalThis\.fetch|\brequest as https?Request|from "node:(https?|http2|dgram|child_process|dns[^"]*)"|from "(undici|axios|got|ws)"|new (WebSocket|EventSource)\(|createAnthropic\(\{/;
+      /(?<![\w.])fetch\(|globalThis\.fetch|\brequest as https?Request|from "node:(https?|http2|dgram|child_process|dns[^"]*)"|from "(undici|axios|got|ws|nodemailer)"|new (WebSocket|EventSource)\(|createAnthropic\(\{/;
     expect(
       sources
         .filter(({ text }) => out.test(text))
@@ -204,6 +204,8 @@ describe("an agent reaches something it shouldn't", () => {
       // GitHub, at one address from the settings: making the app, then reading a repo.
       "apps/api/src/github-app.ts",
       "apps/api/src/github.ts",
+      // The organisation's mail server, at the address in the settings. The server's only.
+      "apps/api/src/mail.ts",
       // The organisation's sign-in provider, at the address in the settings. The server's only.
       "apps/api/src/oidc.ts",
       // The model's provider, at one address in the code.

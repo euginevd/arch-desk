@@ -11,6 +11,7 @@ const GO: Record<Alert["kind"], { to: string; says: string } | null> = {
   review: null,
   findings: { to: href("agents"), says: "Open Agents" },
   "sign-ins": { to: href("security"), says: "Open Security" },
+  "backup-admin": { to: href("settings", "people"), says: "Open People and roles" },
   budget: { to: href("settings", "model"), says: "Open the budget" },
 };
 

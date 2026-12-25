@@ -76,6 +76,7 @@ export function refusalStatus(reason: DesignRefused["reason"]): 403 | 404 | 409 
     case "missing":
       return 404;
     case "own-design":
+    case "not-yours":
       return 403;
     case "too-many":
       return 429;

@@ -46,6 +46,7 @@ All three are built. [Start](start.md) and [Backups](backups.md) say how to look
 - **Search:** the server opens only the designs a person may see, searches them in memory and keeps nothing. There's no readable search copy ([0087](decisions/0087-stored-designs.md)).
 - **Logs:** they hold IDs, never the text of a design.
 - **Messages:** what a reviewer and a team write to each other is encrypted too, comments and the words they quote included, and never goes to a model. The audit log and the evidence pack say that a message was written, not what it said.
+- **Email:** it has the design's name, what happened and a link. The design's words, its findings and what people wrote are never in it ([Email](email.md)).
 - **Deletion:** the organisation sets how long uploaded designs are kept. Messages go after the same time, counted from the day each was written, but never while their design is being reviewed. The signed record stays, with a fingerprint of the design.
 
 ## 5. Higher rules
