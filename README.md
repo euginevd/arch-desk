@@ -385,7 +385,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | State | What |
 | --- | --- |
 | Built and tested | The go-live review of an AI system, from scope to a signed decision: five analysts, passkeys, the audit log and the evidence pack |
-| Built, switched off for now | GitHub running the type check, lint, tests and both scripted full runs on every pull request and push to `main`. Until it's back on, they're run by hand. On Windows, seven tests fail, five of them because it blocks links |
+| Switched on | GitHub runs the type check, lint, tests and both scripted full runs on every pull request and push to `main`. On Windows, seven tests fail, five of them because it blocks links |
 | Built and tested | The review of any design by five AI reviewers, from intake to a signature, against the organisation's own rules, with four roles in three portals, Ask the desk and a demo |
 | Built, and tested in one coding agent | The same review as skills. It hasn't been tested in Codex or Grok Build |
 | Built and tested | Running it: sealed designs, limits, alerts, budgets, daily backups that are restored to test them, and going back a release ([requirements](docs/requirements.md)) |
@@ -410,8 +410,8 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1830<!-- /count --> tests, run by hand before a merge: <!-- count:engine -->563<!-- /count --> in the engine and the teams, <!-- count:api -->580<!-- /count --> in the API and <!-- count:web -->657<!-- /count --> in the web app |
-| Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Run by hand, with `npm run e2e:local`. It says nothing about how good a real model is |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1830<!-- /count --> tests, run on every pull request: <!-- count:engine -->563<!-- /count --> in the engine and the teams, <!-- count:api -->580<!-- /count --> in the API and <!-- count:web -->657<!-- /count --> in the web app |
+| Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request, or by hand with `npm run e2e:local`. It says nothing about how good a real model is |
 | Accuracy scores | The five AI reviewers find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). The designs are few |
 | Model comparison | How Haiku, Sonnet and Opus compare on Reef's 54 rules, with 24 more made-up designs | On 25 December 2026 all three found every planted problem. On the 22 designs all three did, false alarms were 14 of 148 findings for Haiku, 3 of 128 for Sonnet and 0 of 125 for Opus. No person has checked the designs yet ([results](evals/reef/README.md)) |
 | Ask the desk's scores | It answers with the right source, says when it doesn't know, and keeps back what the person can't open | Every mark met on 23 December 2026 with Claude Haiku 5.5: 26 questions, each asked twice. It runs on Claude Sonnet 5.6 now, and hasn't been scored on it yet |
