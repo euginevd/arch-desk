@@ -2,7 +2,7 @@
 
 Each choice and why, so nobody undoes one by accident. There's one record for each, numbered from 0001. A new choice gets the next number, and a record that's replaced stays here, marked superseded.
 
-The owner agreed all of these from 22 to 24 December 2026, except 0076, which is still proposed. Smaller choices are marked *proposed* on the page they belong to.
+The owner agreed all of these from 22 to 25 December 2026. Smaller choices are marked *proposed* on the page they belong to.
 
 | Record | Decision |
 | --- | --- |

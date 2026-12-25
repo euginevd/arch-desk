@@ -1,6 +1,6 @@
 # 0076. Pick the cheapest model that passes
 
-**Status:** proposed, 25 December 2026
+**Status:** agreed, 25 December 2026
 
 Builds on [0036](0036-switch-only-to-a-scored-model.md) and [0044](0044-set-starting-targets-and-pass-marks.md).
 
