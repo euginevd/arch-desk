@@ -57,7 +57,14 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
                   {[
                     person.email,
                     ...person.teams.map((id) => `${teamName(id)} team`),
-                    ...(person.joined ? [] : ["no passkey yet"]),
+                    ...(person.joined ? [] : [data.sso ? "not signed in yet" : "no passkey yet"]),
+                    ...(data.sso && person.joined && !person.workLogin
+                      ? [
+                          person.id === data.sso.backup
+                            ? "backup admin, with a passkey"
+                            : "moves to their work login at their next sign-in",
+                        ]
+                      : []),
                     person.lastActive ? `last active ${day(person.lastActive)}` : "not active yet",
                     ...(person.workLogin ? ["roles from their work login"] : []),
                     ...(person.roles.includes("project_team") && !person.teams.length
@@ -103,6 +110,7 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
         <PersonDialog
           api={api.settings}
           person={editing === "new" ? null : editing}
+          own={editing !== "new" && editing.email === me.email}
           teams={data.teams}
           roles={data.roles.filter((role) => offered.includes(role) || held.includes(role.id))}
           onClose={() => {
@@ -113,7 +121,7 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
             setDone(words);
             if (made) setLink(made);
             await reload();
-            // Changing your own roles changes your own menu.
+            // Changing your own teams changes what you see.
             if (editing !== "new" && editing.email === me.email) await refresh();
           }}
         />

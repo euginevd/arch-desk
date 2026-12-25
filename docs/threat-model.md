@@ -42,6 +42,10 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 - Each route checks the person's role in code, from one table (`apps/api/src/roles.ts`). Sessions last 8 hours, in an http-only, SameSite=Strict cookie. Signing out ends the session on the server, so a copy stops working. Making someone a new sign-in link ends all of theirs (`apps/api/src/session.ts`).
 - People sign in with a passkey (`apps/api/src/passkeys.ts`). Signing off needs a sign-in from the last 10 minutes, or the API answers 403 with `sign-in-again`.
+- A work login is refused unless its token shows multi-factor authentication. With `SSO_SIGN_CONTEXT` set, signing also needs a phishing-resistant method (`apps/api/src/work-logins.ts`).
+- With single sign-on, only the backup admin's passkey signs anyone in. Anyone else's only starts the move to their work login (`apps/api/src/passkeys.ts`).
+- Nobody can change their own roles, so an admin can't make themselves a reviewer (`apps/api/src/people.ts`).
+- **Open:** an admin can still add a made-up second person and use that link. The audit log shows who added them.
 - Nobody can sign a design they submitted, or a go-live decision for one, or for a system they made a fix in (`apps/api/src/go-live-sign.ts`). Whoever loads a saved review counts as its submitter (`apps/api/src/saved-reviews.ts`).
 - The demo lets anyone pick a role, so the server won't start with it on a database that holds a real organisation (`apps/api/src/demo.ts`).
 - **Open:** a demo visitor can act as the admin. Run a public demo with no model key, or with a small budget.

@@ -42,4 +42,4 @@ Add it to the list in `apps/api/src/features.ts` with its routes, and hide what 
 
 ## What has no switch
 
-Signing in, roles, the audit log, the checks on what's sent in, and a person signing every decision.
+Signing in, the multi-factor check on it, roles, nobody changing their own, the audit log, the checks on what's sent in, and a person signing every decision.

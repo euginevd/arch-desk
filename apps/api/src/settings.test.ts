@@ -265,6 +265,20 @@ describe("people and roles", () => {
     expect(await findWorker(db, "p-tom")).toMatchObject({ roles: ["risk_audit"] });
   });
 
+  it("never lets an admin change their own roles, or remove themselves", async () => {
+    const refused = { status: 409, body: { reason: "own-roles" } };
+    const own = "/settings/people/p-jordan";
+    // Casey is another admin, so it isn't that they're the last one.
+    const more = { roles: ["administrator", "named_architect"] };
+    expect(await call("PUT", own, more)).toMatchObject(refused);
+    expect(await call("PUT", own, { roles: ["operator"] })).toMatchObject(refused);
+    expect(await call("DELETE", own)).toMatchObject(refused);
+    expect(await findWorker(db, "p-jordan")).toMatchObject({ roles: ["administrator"] });
+    // Saving with nothing changed is fine, and another admin can do it.
+    expect((await call("PUT", own, { roles: ["administrator"] })).status).toBe(200);
+    expect((await call("PUT", own, more, "p-casey")).status).toBe(200);
+  });
+
   it("never leaves the workspace without an administrator", async () => {
     const refused = { status: 409, body: { reason: "last-administrator" } };
     const less = { roles: ["risk_audit"] };

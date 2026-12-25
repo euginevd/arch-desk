@@ -160,6 +160,7 @@ services:
       SSO_CLIENT_CERT: ${SSO_CLIENT_CERT:-}
       SSO_CLIENT_KEY: ${SSO_CLIENT_KEY:-}
       SSO_ISSUER: ${SSO_ISSUER:-}
+      SSO_SIGN_CONTEXT: ${SSO_SIGN_CONTEXT:-}
       WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:${WEB_PORT:-5173},http://127.0.0.1:${WEB_PORT:-5173}}
       # Plain http on localhost: the browser won't keep a Secure cookie there in every browser.
       COOKIE_SECURE: ${COOKIE_SECURE:-false}

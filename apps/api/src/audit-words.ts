@@ -83,6 +83,8 @@ const REFUSED: Record<string, string> = {
   "last-administrator": "it would leave no admin with a passkey",
   "someone-else": "a different person came back",
   "not-recent": "nothing showed they had just signed in",
+  "no-mfa": "nothing showed they used multi-factor authentication",
+  "not-strong": "nothing showed the stronger sign-in that signing needs",
   "provider-down": "the sign-in service didn't answer",
   setup: "single sign-on isn't set up right",
 };

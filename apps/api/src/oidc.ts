@@ -39,6 +39,10 @@ export interface WorkIdentity {
   roles: string[];
   /** When they last proved who they are (Unix seconds), or null when the token doesn't say. */
   authTime: number | null;
+  /** Whether they used more than one factor, or null when the token doesn't say how they signed in. */
+  multiFactor: boolean | null;
+  /** The authentication contexts the token says they met, such as c1. */
+  contexts: string[];
 }
 
 export interface Provider {
@@ -47,7 +51,13 @@ export interface Provider {
     nonce: string;
     verifier: string;
     /** Makes them prove who they are now, even if they're already signed in there. */
-    again?: { username: string | null } | undefined;
+    again?:
+      | {
+          username: string | null;
+          /** The authentication context to meet, when the settings name one. */
+          context?: string | undefined;
+        }
+      | undefined;
     /** Lets them pick another account, when the one they're signed in with there didn't work. */
     choose?: boolean | undefined;
   }): Promise<string>;
@@ -78,6 +88,9 @@ const Claims = z.object({
   preferred_username: z.string().optional(),
   roles: z.array(z.string()).optional(),
   auth_time: z.number().int().positive().optional(),
+  // How they signed in (RFC 8176), and the contexts they met. Entra documents a list for both.
+  amr: z.array(z.string()).optional(),
+  acrs: z.union([z.array(z.string()), z.string().transform((one) => [one])]).optional(),
 });
 
 const PEM_BREAK = /\\n/g;
@@ -246,6 +259,14 @@ export function providerFrom(config: Config): Provider | null {
         // token is what counts.
         ...(again ? { prompt: "login", max_age: "0" } : choose ? { prompt: "select_account" } : {}),
         ...(again?.username ? { login_hint: again.username } : {}),
+        // Asked for in the ID token, because that's the one arch-desk reads.
+        ...(again?.context
+          ? {
+              claims: JSON.stringify({
+                id_token: { acrs: { essential: true, value: again.context } },
+              }),
+            }
+          : {}),
       };
       for (const [name, value] of Object.entries(ask)) url.searchParams.set(name, value);
       return url.href;
@@ -290,6 +311,8 @@ export function providerFrom(config: Config): Provider | null {
         username: claims.preferred_username?.slice(0, 200) ?? null,
         roles: claims.roles ?? [],
         authTime: claims.auth_time ?? null,
+        multiFactor: claims.amr ? claims.amr.includes("mfa") : null,
+        contexts: claims.acrs ?? [],
       };
     },
   };

@@ -54,6 +54,8 @@ export const PeopleSchema = z.object({
   people: z.array(PersonSchema),
   teams: z.array(ProjectTeamSchema),
   roles: z.array(z.object({ id: z.string(), name: z.string(), does: z.string() })),
+  /** Single sign-on is on, and whose passkey is the backup. */
+  sso: z.object({ backup: z.string().nullable() }).optional(),
 });
 export type People = z.infer<typeof PeopleSchema>;
 

@@ -14,6 +14,7 @@ const ClaimsSchema = z.object({
   sub: z.string().min(1),
   iat: z.number(),
   proved: z.number().optional(),
+  context: z.string().optional(),
 });
 
 const encoder = new TextEncoder();
@@ -21,14 +22,19 @@ const encoder = new TextEncoder();
 /**
  * `provedAt` is when they last proved who they are (Unix seconds), when that isn't now. Single
  * sign-on can let someone in on a sign-in from this morning, which isn't recent enough to sign with.
+ * `context` is the authentication context they met on the way, when signing asks for one.
  */
 export async function signSession(
   personId: string,
   audience: Audience,
   config: Config,
   provedAt?: number,
+  context?: string,
 ): Promise<string> {
-  return new SignJWT(provedAt === undefined ? {} : { proved: provedAt })
+  return new SignJWT({
+    ...(provedAt === undefined ? {} : { proved: provedAt }),
+    ...(context === undefined ? {} : { context }),
+  })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer(ISSUER)
     .setAudience(audience.id)
@@ -53,7 +59,7 @@ export async function readSessionClaims(
   token: string | undefined,
   audience: Audience,
   config: Config,
-): Promise<{ personId: string; signedInAt: number } | null> {
+): Promise<{ personId: string; signedInAt: number; context: string | null } | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, encoder.encode(audience.key(config)), {
@@ -62,7 +68,11 @@ export async function readSessionClaims(
       algorithms: ["HS256"],
     });
     const claims = ClaimsSchema.parse(payload);
-    return { personId: claims.sub, signedInAt: claims.proved ?? claims.iat };
+    return {
+      personId: claims.sub,
+      signedInAt: claims.proved ?? claims.iat,
+      context: claims.context ?? null,
+    };
   } catch {
     return null;
   }

@@ -67,7 +67,8 @@ export async function enrol(
        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name`,
       [id, name, email],
     );
-    // The first person runs all of it. They can hand the other two roles on in People and roles.
+    // The first person runs all of it. They give the other two roles to people in People and roles,
+    // and another admin takes them off this one: nobody changes their own.
     const roles = ["chief_architect", "administrator", "operator"];
     await tx.query(
       `INSERT INTO person_roles (person_id, org_id, role)

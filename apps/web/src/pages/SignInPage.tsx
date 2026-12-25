@@ -2,12 +2,12 @@ import { Avatar, Button, ErrorNotice, Field, Footer, Input, Loading, Logo } from
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { ArrowLeft, ArrowRight, Building2, KeyRound } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import { type Me, problem as inWords, type SessionApi, type TestAccount } from "../api";
+import { ApiError, type Me, problem as inWords, type SessionApi, type TestAccount } from "../api";
 import { SignInHero } from "../components/SignInHero";
 import { PROJECT_URL } from "../local";
 import { firstPage } from "../menu";
 import { portalAt, PORTALS, portalsOf } from "../portals";
-import { href, useRoute } from "../route";
+import { go, href, useRoute } from "../route";
 import { passkeyProblem } from "../passkey-problem";
 import { keepPlace, leave } from "../work-login";
 
@@ -30,7 +30,7 @@ export function SignInPage({ api, checking, problem, now, token, onSignedIn }: S
   const [error, setError] = useState<string | null>(null);
   const [demoPeople, setDemoPeople] = useState<TestAccount[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [enrolling, setEnrolling] = useState<{ name: string } | null>(null);
+  const [enrolling, setEnrolling] = useState<{ name: string; passkey: boolean } | null>(null);
   const [label, setLabel] = useState("");
   const [workLogin, setWorkLogin] = useState(false);
   const supported = browserSupportsWebAuthn();
@@ -92,7 +92,9 @@ export function SignInPage({ api, checking, problem, now, token, onSignedIn }: S
       onSignedIn(me);
     } catch (caught) {
       setBusy(null);
-      setError(words(caught));
+      // Single sign-on is on, so their passkey opens the page that moves them to their work login.
+      if (caught instanceof ApiError && caught.token) go("enrol", caught.token);
+      else setError(words(caught));
     }
   }
 
@@ -167,13 +169,20 @@ export function SignInPage({ api, checking, problem, now, token, onSignedIn }: S
                   </p>
                 )}
                 {workButton}
-                {workButton && enrolling && (
+                {enrolling && !enrolling.passkey && (
+                  <p className="fine">
+                    Hi {enrolling.name.split(" ")[0]}. arch-desk uses your work login now. Sign in
+                    with it once here to keep your history and your teams. Your roles then come from
+                    your organisation, and any passkey you have here stops working.
+                  </p>
+                )}
+                {workButton && enrolling?.passkey && (
                   <p className="fine">
                     With a work login, your roles come from your organisation, and any passkey you
                     have here stops working. If you'd rather use a passkey, add one below.
                   </p>
                 )}
-                {enrolling && token ? (
+                {enrolling && !enrolling.passkey ? null : enrolling && token ? (
                   <form
                     className="signin-form"
                     onSubmit={(event) => {

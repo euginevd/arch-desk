@@ -42,6 +42,8 @@ let holder: Me;
 let fresh: boolean;
 let down: boolean;
 let demoGone: boolean;
+/** Single sign-on is on, and theirs isn't the backup admin's passkey. */
+let moves: boolean;
 let removed: string[];
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -62,13 +64,15 @@ function serve(path: string, init?: RequestInit): Response {
   }
   if (route === "passkey") {
     if (what === "start") return json({ id: "c1", options: { challenge: "abc" } });
+    if (moves)
+      return json({ error: "Use your work login.", reason: "use-work-login", token: TOKEN }, 409);
     signIn(holder);
     return json({ ok: true });
   }
   if (route === "enrol") {
     if (body.token !== TOKEN)
       return json({ error: "This link has expired or has been used." }, 404);
-    if (what === "check") return json({ name: holder.name, email: holder.email });
+    if (what === "check") return json({ name: holder.name, email: holder.email, passkey: !moves });
     if (what === "start") return json({ id: "c2", options: { challenge: "x" } });
     signIn(holder);
     return json({ ok: true });
@@ -102,6 +106,7 @@ beforeEach(() => {
   fresh = true;
   down = false;
   demoGone = false;
+  moves = false;
   removed = [];
   vi.stubGlobal(
     "fetch",
@@ -237,6 +242,17 @@ describe("signing in", () => {
 });
 
 describe("a one-time link", () => {
+  it("opens by itself when a passkey only takes them to their work login", async () => {
+    moves = true;
+    render(<App />);
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Sign in with a passkey" }));
+    expect(await screen.findByText(/arch-desk uses your work login now/)).toBeVisible();
+    expect(window.location.hash).toBe(`#/enrol/${TOKEN}`);
+    expect(screen.queryByRole("button", { name: /passkey/ })).toBeNull();
+  });
+
   it("adds the first passkey, then leaves the address bar", async () => {
     const user = userEvent.setup();
     window.history.replaceState(null, "", `/sign-in#/enrol/${TOKEN}`);
