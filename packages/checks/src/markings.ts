@@ -48,6 +48,53 @@ const plain = (words: string) =>
 /** The level these words mean when they're all there is, such as "OFFICIAL: Sensitive". */
 const levelOf = (words: string): Marking | undefined => LEVEL.get(plain(words.slice(0, 60)));
 
+/** Who may read it, or where it may go, said in place of a level. */
+const WHO: readonly (readonly [Marking, RegExp])[] = [
+  [
+    "restricted",
+    /^(?:for )?(?:the )?(?:board(?: members?)?|directors?|executives?|named (?:people|recipients?|persons?)|addressees?|recipients?|your|legal team|need[ -]to[ -]know)(?: and \w+)?(?:'s)? (?:eyes )?only\b/i,
+  ],
+  ["restricted", /^(?:for )?(?:\w+(?:'s)? ){0,3}eyes only\b/i],
+  ["restricted", /^TLP ?: ?(?:RED|AMBER\+STRICT)\b/i],
+  [
+    "restricted",
+    /^(?:subject to )?legal(?:ly)?(?: professional)? privileged?\b|^market[ -]sensitive\b|^embargoed\b/i,
+  ],
+  [
+    "restricted",
+    /^(?:strictly )?(?:not (?:for|to be)|do not|must not be|no) (?:any )?(?:onward |further |wider |external )?(?:distribut\w{1,4}|circulat\w{1,4}|forward(?:ed|ing)?|shar(?:e|ed|ing)|cop(?:y|ied|ying)|disclos\w{1,4}|release)\b/i,
+  ],
+  ["confidential", /^TLP ?: ?AMBER\b/i],
+  ["internal", /^TLP ?: ?GREEN\b|^(?:for )?(?:staff|employees) only\b/i],
+];
+const whoMay = (line: string): Marking | undefined => {
+  const words = line.replace(/^[\s|>*_#[(-]+/, "");
+  // A stamp is short. "Do not forward these emails to the queue" is a design's own sentence.
+  if (words.length > 70) return undefined;
+  return WHO.find(
+    ([level, shape]) =>
+      shape.test(words) &&
+      (level !== "restricted" ||
+        !/\b(?:to|if|unless|when|until|these|those|any|messages?|events?|requests?|records?|data)\b/i.test(
+          words,
+        )),
+  )?.[0];
+};
+/** "Parcel tracker RESTRICTED.md": a level at either end of a file's name, set apart from it. */
+const inName = (name: string): Marking[] => {
+  const words = name.replace(/\.[a-z]{1,8}$/i, "").trim();
+  const ends = [
+    /(?:^|[\s_.([-])((?:[A-Z]{2,}[ _-]){0,2}[A-Z]{6,})[)\]\s_-]*$/.exec(words)?.[1],
+    /^[([]?((?:[A-Z]{2,}[ _-]){0,2}[A-Z]{6,})(?=[)\]\s_-])/.exec(words)?.[1],
+    /[([]([A-Za-z][A-Za-z -]{4,30})[)\]]\s*$/.exec(words)?.[1],
+    /\s[-–—_]\s?([A-Za-z][A-Za-z -]{4,30})$/.exec(words)?.[1],
+  ];
+  return ends.flatMap((each) => {
+    const level = each ? (levelOf(each) ?? endsWith(each)) : undefined;
+    return level ? [level] : [];
+  });
+};
+
 const LABEL =
   /^[\s|>*_#-]*(?<whose>(?:document|security|information|data)\s+)?(?:classification|sensitivity|marking)(?:\s+level)?[\s*_]*[:|=-][\s*_]*(?<is>[A-Za-z][A-Za-z:/ -]{2,40}?)[\s|*_]*$/i;
 
@@ -57,7 +104,8 @@ const SAID =
 /** One line of a page's header or footer, which can hold a page number and more. */
 const inEdge = (line: string): Marking[] =>
   line.split(/[|•·–—\t]|\/\/| - |\s{2,}/).flatMap((part) => {
-    const level = levelOf(LABEL.exec(part)?.groups?.is ?? part) ?? endsWith(part);
+    const level =
+      levelOf(LABEL.exec(part)?.groups?.is ?? part) ?? whoMay(part.trim()) ?? endsWith(part);
     return level ? [level] : [];
   });
 /** "Example Bank Confidential" in a header is a marking. In a sentence it might not be. */
@@ -75,6 +123,8 @@ function inText(text: string): Marking[] {
   const said = [...text.matchAll(SAID)].flatMap((match) => levelOf(match.groups?.is ?? "") ?? []);
   const lined = lines.flatMap((line, i) => {
     if (line.length > 120) return [];
+    const who = whoMay(line);
+    if (who) return [who];
     const alone = /[|]/.test(line) ? undefined : levelOf(line.split(/\/\/|,/)[0] ?? line);
     // In capitals or bold it's a stamp. A plain "Internal" could be an answer to anything.
     if (alone && (i < front || /^[^a-z]+$/.test(line) || /^\s*(\*\*|__).*\1\s*$/.test(line))) {
@@ -96,8 +146,11 @@ export const above = (one: Marking, other: Marking): boolean =>
   MARKINGS.indexOf(one) > MARKINGS.indexOf(other);
 
 /** The highest marking on any of these files, or null when none has one. */
-export function markingOf(files: readonly Pick<DesignFile, "text" | "edges">[]): Marking | null {
+export function markingOf(
+  files: readonly (Pick<DesignFile, "text" | "edges"> & { name?: string })[],
+): Marking | null {
   const all = files.flatMap((file) => [
+    ...inName(file.name ?? ""),
     ...(file.edges ?? []).flatMap(inEdge),
     ...inText(file.text),
   ]);

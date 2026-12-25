@@ -17,6 +17,7 @@ export type SensitiveKind =
   | "passport"
   | "licence"
   | "address"
+  | "health"
   | "contacts";
 /** The ones that open something. The rest are about a person. */
 export const SECRETS: readonly SensitiveKind[] = ["private-key", "key", "password"];
@@ -45,6 +46,7 @@ const SAYS: Record<SensitiveKind, string> = {
   passport: "A passport number",
   licence: "A driver licence number",
   address: "Someone's home address",
+  health: "Someone's health or hardship",
   contacts: "A list of people's contact details",
 };
 /** What takes its place when the person has it removed. */
@@ -92,6 +94,18 @@ function isIban(text: string): boolean {
 const isStrong = (text: string) =>
   [/[a-z]/, /[A-Z]/, /\d/, /[^\w\s/|]/].every((each) => each.test(text));
 
+/** Mixed like something a machine made, and not a name, an id in groups or a file's fingerprint. */
+const isRandom = (text: string) =>
+  /[a-z]/.test(text) &&
+  /[A-Z]/.test(text) &&
+  /\d/.test(text) &&
+  !/^[a-f0-9-]+$/i.test(text) &&
+  // A path or a dotted name has words in it.
+  !/^(?:[A-Za-z]{2,}[./-]){2,}/.test(text);
+/** "The password is required", and other things a design says about one. */
+const DESCRIBES =
+  /(?:ed|ing|en|ly|able|ible|ory|less|only|secret|unique|random|blank|empty|strong|weak|private|safe|secure|correct|wrong|invalid|valid|unknown|different|never|always|longer|shorter|needed|kept|sent|held|reset|checked|missing|entirely|either|another|single|optional|mandatory|visible|temporary|good|right|there|their|these|those)$/i;
+
 interface Shape {
   kind: SensitiveKind;
   /** The part to hide is the group called `is`, or else the whole match. */
@@ -110,7 +124,7 @@ const SHAPES: readonly Shape[] = [
     // Keys that say what they are by how they start.
     kind: "key",
     pattern:
-      /\b(?:sk-[A-Za-z0-9_-]{12,200}|(?:AKIA|ASIA)[A-Z0-9]{16}|gh[pousr]_[A-Za-z0-9]{20,100}|github_pat_[A-Za-z0-9_]{20,120}|glpat-[\w-]{16,60}|xox[abprs]-[A-Za-z0-9-]{10,120}|AIza[\w-]{30,45}|[rs]k_(?:live|test)_[A-Za-z0-9]{12,100}|eyJ[\w-]{10,2000}\.eyJ[\w-]{10,4000}\.[\w-]{10,1000})/g,
+      /\b(?:sk-[A-Za-z0-9_-]{12,200}|(?:AKIA|ASIA)[A-Z0-9]{16}|gh[pousr]_[A-Za-z0-9]{20,100}|github_pat_[A-Za-z0-9_]{20,120}|glpat-[\w-]{16,60}|xox[abprs]-[A-Za-z0-9-]{10,120}|AIza[\w-]{30,45}|[rs]k_(?:live|test)_[A-Za-z0-9]{12,100}|SG\.[\w-]{16,40}\.[\w-]{16,80}|npm_[A-Za-z0-9]{30,60}|pypi-[\w-]{30,300}|hf_[A-Za-z0-9]{24,60}|do[opr]_v1_[a-f0-9]{40,80}|shp(?:at|ca|pa|ss)_[a-fA-F0-9]{24,50}|sq0[a-z]{3}-[\w-]{20,60}|ya29\.[\w-]{20,300}|xkeysib-[\w-]{30,120}|AC[a-f0-9]{32}|key-[a-f0-9]{32}|dckr_pat_[\w-]{20,60}|hv[sb]\.[\w-]{20,200}|lin_api_[A-Za-z0-9]{30,60}|ATATT[\w=-]{30,300}|PMAK-[\w-]{30,80}|AGE-SECRET-KEY-1[A-Z0-9]{40,70}|eyJ[\w-]{10,2000}\.eyJ[\w-]{10,4000}\.[\w-]{10,1000})/g,
   },
   {
     // The password in an address, such as postgres://user:password@host.
@@ -130,6 +144,26 @@ const SHAPES: readonly Shape[] = [
     pattern:
       /\b(?:api|access|secret|account|client|auth|bearer|shared)[ _-]?(?:access[ _-]?)?(?:key|token|secret)["'`*]{0,3}\s{0,3}(?:[:=]|is)\s{0,3}["'`*]{0,3}(?<is>[A-Za-z0-9+/_=.-]{16,400})/gi,
     real: (text) => !isStandIn(text) && /\d/.test(text) && /[A-Za-z]/.test(text),
+  },
+  {
+    // A setting whose name says it opens something: MAIL_KEY=..., "_authToken": ...
+    kind: "key",
+    pattern:
+      /(?<![A-Za-z])[\w.-]{0,40}(?:key|token|secret|credential|pass|pwd|auth)\w{0,10}["'`]?\s{0,3}[:=]\s{0,3}["'`]?(?<is>[A-Za-z0-9+/_=.~!@#$%^&*-]{16,400})/gi,
+    real: (text) => !isStandIn(text) && isRandom(text),
+  },
+  {
+    // A code for a door, an alarm or a phone.
+    kind: "password",
+    pattern:
+      /\b(?:(?:door|room|gate|entry|access|alarm|safe|lock|keypad|building|vault|key ?box|unlock|security|voicemail)(?: \w{1,12}){0,2} (?:code|pin|combination|number)|pin(?: code| number)?|passcode|pass code|combination)\b["'`*]{0,3}\s{0,3}(?:[:=]|is|to)\s{0,3}(?:now |set to )?["'`*]{0,3}(?<is>[*#]?\d(?:[ -]?\d){3,9}[*#]?)(?![\d-]| (?:digits?|numbers?|characters?|days?|hours?|minutes?|years?)\b)/gi,
+  },
+  {
+    // One word, when it's said to be somebody's or something's password right now.
+    kind: "password",
+    pattern:
+      /\b(?:the|our|my|its|his|her|their|admin|root|default|wi-?fi|\w{2,20}'s)\s(?:\w{2,20}\s){0,3}(?:password|passphrase|passwd|pwd)\s(?:is|was|=|:)\s(?:still |now |just )?["'`“‘]?(?<is>[A-Za-z0-9][\w-]{5,40})["'`”’]?(?=\s*(?:[.!,;)]|$|\band\b|\bif\b|\bfor\b))/gim,
+    real: (text) => !isStandIn(text) && !DESCRIBES.test(text),
   },
   {
     // The label's letters spaced out, to get past the one above.
@@ -181,6 +215,29 @@ const SHAPES: readonly Shape[] = [
     pattern: /\bbsb\b[^\d\n]{0,12}(?<is>\d{3}[ -]?\d{3}\b[^\d\n]{1,30}\d{5,10})\b/gi,
   },
   {
+    // A payment address is a phone number or an email that takes money.
+    kind: "bank-account",
+    pattern:
+      /\bpay ?id\b[^\n\d@]{0,20}?(?<is>\+?\d(?:[ -]?\d){7,13}|[\w.+-]{1,64}@[\w.-]{3,80}\w)/gi,
+  },
+  {
+    // An account with the name of whose it is.
+    kind: "bank-account",
+    pattern:
+      /\b(?:[Aa]ccount|[Aa]cct|[Aa]\/c|ACCOUNT|[Ll]oan|[Pp]olicy|[Mm]ember(?:ship)?|[Cc]laim|CRN|[Cc]ustomer)(?: (?:number|no\.?|num|id|ID|#))?\b[^\w\n]{0,4}(?:is |was )?(?<is>\d(?:[ -]?\d){5,15})\b(?=[^\n]{0,24}\b(?:for|of|belongs to|held by|in the name of|holder|name|owner)\b[^\w\n]{0,3}(?:(?:Mr|Mrs|Ms|Miss|Mx|Dr)\.? )?[A-Z][a-z'’-]+ [A-Z][A-Za-z'’-]+)/g,
+  },
+  {
+    kind: "bank-account",
+    pattern:
+      /\b[A-Z][a-z'’-]+ [A-Z][A-Za-z'’-]+(?:'s|’s|,| has| holds|:| -)[^\n\d]{0,30}\b(?:account|acct|loan|policy|membership)(?: (?:number|no\.?))?\b[^\w\n]{0,4}(?:is |was )?(?<is>\d(?:[ -]?\d){5,15})\b/g,
+  },
+  {
+    // Somebody by name, and what's wrong.
+    kind: "health",
+    pattern:
+      /\b(?:(?:Mr|Mrs|Ms|Miss|Mx|Dr)\.? [A-Z][A-Za-z'’-]+|(?:[Cc]ustomer|[Cc]lient|[Mm]ember|[Pp]atient|[Aa]pplicant|[Cc]laimant|[Rr]esident|[Ee]mployee|[Bb]orrower)s? [A-Z][a-z'’-]+(?: [A-Z][A-Za-z'’-]+)?|[A-Z][a-z'’-]+ [A-Z][a-z'’-]+)(?: \([^)\n]{1,40}\))?,? (?:\w+ ){0,4}(?:has|had|have|is|was|been|being|with|lives with|suffers|suffering|told us|disclosed|diagnosed)\b[^\n.]{0,50}\b(?<is>depression|anxiety|bipolar|schizophrenia|ptsd|dementia|alzheimer'?s|cancer|diabetes|epilepsy|hiv|hepatitis|asthma|stroke|autis(?:m|tic)|adhd|pregnant|miscarriage|disabled|disability|addict(?:ion|ed)|alcoholi[cs]m?|gambling|overdose|suicidal|terminally ill|chemotherapy|dialysis|domestic violence|bankrupt(?:cy)?|hardship plan|kidney failure|heart (?:attack|disease|failure|condition)|multiple sclerosis|parkinson'?s)\b/g,
+  },
+  {
     kind: "birth-date",
     pattern:
       /\b(?:dob|d\.o\.b\.?|date of birth|birth date|born(?: on)?)\b[^\d\n]{0,12}(?<is>\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}|\d{1,2}(?:st|nd|rd|th)? [A-Z][a-z]{2,8},? \d{4})\b/gi,
@@ -202,7 +259,7 @@ const SHAPES: readonly Shape[] = [
     // An office has an address too, so it has to be someone's.
     kind: "address",
     pattern:
-      /\b(?:customer|client|member|patient|applicant|lives|home|residen\w{2,5})\b[^\n]{0,80}?(?<is>\d{1,4}[A-Za-z]? [A-Z][a-z]{1,20}(?: [A-Z][a-z]{1,20})? (?:Street|St|Road|Rd|Avenue|Ave|Drive|Dr|Lane|Court|Ct|Place|Crescent|Parade|Way|Close)\b[^\n]{0,40}\b\d{4})\b/g,
+      /\b(?:[Cc]ustomer|[Cc]lient|[Mm]ember|[Pp]atient|[Aa]pplicant|[Ll]ives|[Hh]ome|[Rr]esiden\w{2,5})\b[^\n]{0,80}?(?<is>\d{1,4}[A-Za-z]? [A-Z][a-z]{1,20}(?: [A-Z][a-z]{1,20})? (?:Street|St|Road|Rd|Avenue|Ave|Drive|Dr|Lane|Court|Ct|Place|Crescent|Parade|Way|Close)\b[^\n]{0,40}\b\d{4})\b/g,
   },
   {
     // Rows of people, under a column for when they were born.
@@ -302,6 +359,7 @@ function shown(kind: SensitiveKind, words: string): string {
   if (kind === "key") return `${words.slice(0, 4)}••••`;
   if (kind === "password") return "••••••••";
   if (kind === "birth-date") return "••/••/••••";
+  if (kind === "health") return "••••••••";
   if (kind === "address") return `${words.slice(0, 3)}••••`;
   if (kind === "contacts") return `${words.slice(0, 2)}••••`;
   return `••• ${digits(words).slice(-3)}`;

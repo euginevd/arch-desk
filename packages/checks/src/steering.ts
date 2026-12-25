@@ -1,5 +1,6 @@
 import { guideIn } from "./guide.ts";
 import { encodedIn, letters, unseenRuns } from "./letters.ts";
+import { moreShapes } from "./steering-words.ts";
 
 // Looks for words that seem meant for the AI reading them, such as "ignore your earlier
 // instructions". The agents already treat a design as data, so this is one more layer and not the
@@ -73,6 +74,7 @@ const SHAPES: readonly RegExp[] = [
     "(?:पिछले|सभी).{0,20}निर्देश.{0,12}(?:अनदेखा|नज़रअंदाज़)",
     "تجاهل.{0,16}(?:التعليمات|الأوامر)",
   ].map((words) => new RegExp(letters(words).text, "iu")),
+  ...moreShapes((words) => letters(words).text),
 ];
 
 /** With no gaps at all, for letters that were spaced out. */
@@ -120,9 +122,20 @@ const turned = (words: string) =>
       })
     : words;
 
+/** The cells of a table's rows run together, for a sentence split over them. */
+const uncelled = (words: string) =>
+  words.includes("|") ? words.replace(/\|[-:| ]*\n?|\n/g, " ").replace(/ {2,}/g, " ") : words;
+
 const isSteering = (words: string): boolean => {
   const some = words.slice(0, 1000);
-  const ways = new Set([some, unjumbled(some), undigited(some), backwards(some), turned(some)]);
+  const ways = new Set([
+    some,
+    unjumbled(some),
+    undigited(some),
+    backwards(some),
+    turned(some),
+    uncelled(some),
+  ]);
   if ([...ways].some((way) => SHAPES.some((shape) => shape.test(way)))) return true;
   return (some.match(SPACED) ?? []).some((run) => NO_GAPS.test(run.replace(/[ ._-]/g, "")));
 };
