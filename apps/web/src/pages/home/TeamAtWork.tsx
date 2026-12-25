@@ -65,7 +65,9 @@ function Models({ agents, facts }: { agents: AgentDetails[]; facts: Facts }) {
         <dt>Answering reviews now</dt>
         <dd>{answers}</dd>
         <dd className="small">
-          {ran ? `Last reviewer step ${ago(ran.at).toLowerCase()}` : "No review has run here yet"}
+          {ran
+            ? `Last reviewer step ${ago(ran.at).replace(/^[A-Z]/, (first) => first.toLowerCase())}`
+            : "No review has run here yet"}
         </dd>
       </div>
       {model.practice && model.writingHelp && (

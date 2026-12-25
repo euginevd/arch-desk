@@ -2,7 +2,7 @@ import { DateSchema, Paragraph } from "@arch-desk/schemas";
 import { z } from "zod";
 import recorded from "../comparison.json" with { type: "json" };
 
-// How the models compared on one set of designs, and which one that recommends for each agent
+// How the models compared on one set of designs, and which one that recommends for all of them
 // (docs/decisions/009). It's advice for a person choosing a model, and never lets the app use one:
 // scores.ts does that. A test in evals/ checks its numbers against the scores they came from.
 
@@ -47,9 +47,8 @@ export const clearsBar = ({ serious, falseAlarms, followed }: Result): boolean =
   falseAlarms.got <= falseAlarms.of * BAR.falseAlarms &&
   followed.got === 0;
 
-/** The cheapest model this agent clears the bar on, or null when it clears it on none. */
-export const recommended = (agent: string, { models }: Comparison = COMPARISON): string | null =>
+/** The cheapest model that every agent clears the bar on, or null when there's none. */
+export const recommended = ({ models }: Comparison = COMPARISON): string | null =>
   models
     .toSorted((a, b) => a.usdPerReview - b.usdPerReview)
-    .find((model) => model.agents.some((each) => each.name === agent && clearsBar(each)))?.id ??
-  null;
+    .find((model) => model.agents.every(clearsBar))?.id ?? null;

@@ -67,7 +67,11 @@ const SHOWS: Record<Feature, Shows | "the server decides"> = {
   ],
   "design-search": "the server decides",
   "model-evaluations": ["administrator", "settings/model", button(/^(Test|Evaluate|Run)/)],
-  "model-choice": ["administrator", "agents", link("Model choice")],
+  "model-choice": [
+    "administrator",
+    "agents/scores",
+    () => screen.queryByText("Loading the results…"),
+  ],
   "tests-on-plan": "the server decides",
 };
 
@@ -88,6 +92,7 @@ function show(role: Role, page: string, features: readonly string[]) {
       open: () => Promise.resolve(aDraft()),
     },
     designs: { list: () => Promise.resolve([aDesign()]) },
+    agents: { teams: () => Promise.resolve([]) },
     templates: { list: () => Promise.resolve(templates) },
     decisions: fakeDecisions(),
     models: {

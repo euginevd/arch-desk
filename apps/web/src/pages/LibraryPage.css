@@ -1,21 +1,31 @@
+/* One card for each kind. An open one takes the whole width. */
 .library {
-  border-top: 1px solid var(--line);
-}
-
-/* Templates are to fill in, so they sit apart from what there is to read. */
-.library-forms {
-  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 14px;
 }
 
 .library details {
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  transition: border-color 0.2s;
+}
+
+.library details:hover {
+  border-color: var(--line-3);
+}
+
+.library details[open] {
+  grid-column: 1 / -1;
 }
 
 .library summary {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 13px 6px;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: var(--radius-card);
   list-style: none;
   cursor: pointer;
 }
@@ -25,11 +35,19 @@
 }
 
 .library summary b {
-  font-weight: 500;
+  flex: 1;
+  font: 400 1.3rem/1.25 var(--font-head);
+}
+
+.library summary small {
+  font-family: var(--font-body);
+  line-height: 1.45;
 }
 
 .library summary span {
-  color: var(--ink-3);
+  color: var(--ink-2);
+  font: 400 1.7rem/1 var(--font-head);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .library summary svg {
@@ -44,7 +62,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 16px 32px;
-  padding: 4px 6px 22px 33px;
+  padding: 4px 22px 24px 53px;
 }
 
 .library small {
@@ -57,5 +75,19 @@
 @media (prefers-reduced-motion: reduce) {
   .library summary svg {
     transition: none;
+  }
+}
+
+@media (width <= 640px) {
+  .library {
+    gap: 10px;
+  }
+
+  .library summary {
+    padding: 14px 16px;
+  }
+
+  .library ul {
+    padding: 4px 16px 18px;
   }
 }

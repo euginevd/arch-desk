@@ -8,7 +8,7 @@
 
 /* The root font size sets every rem below it. */
 html {
-  font-size: 15px;
+  font-size: var(--root-size, 15px);
   scroll-padding-top: calc(var(--header-h) + 24px);
 }
 
@@ -113,6 +113,27 @@ input,
 select,
 textarea {
   font-family: inherit;
+}
+
+::selection {
+  background: var(--acc-edge);
+  color: var(--ink);
+}
+
+input,
+textarea {
+  caret-color: var(--acc-d);
+}
+
+/* Figures line up down a column, and thin scrollbars match the page. */
+table,
+time {
+  font-variant-numeric: tabular-nums;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-3) transparent;
 }
 
 :focus-visible {

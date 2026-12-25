@@ -119,14 +119,13 @@ function Grid({
                     type="button"
                     className={fine ? "red-cell" : "red-cell through"}
                     aria-pressed={at?.risk === risk.id && at.team === team}
-                    aria-label={`${risk.name}, ${TEAMS[team]}: ${String(good)} of ${String(own.length)} held`}
+                    aria-label={`${risk.name}, ${TEAMS[team]} ${String(good)}/${String(own.length)} held`}
                     onClick={() => {
                       onPick({ risk: risk.id, team });
                     }}
                   >
                     <Mark size={14} strokeWidth={2.2} aria-hidden="true" />
-                    <span className="red-who">{TEAMS[team]}</span>
-                    {good}/{own.length}
+                    <span className="red-who">{TEAMS[team]}</span> {good}/{own.length}
                   </button>
                 </td>
               );

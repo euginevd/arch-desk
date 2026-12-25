@@ -16,9 +16,10 @@ const EMAIL: Emails["emails"][number] = {
   letter: { subject: "Ready for your decision: Case summaries", text: "Hi Alex," },
 };
 const open = (emails: Emails) => {
+  // Its old address opens Workspace, which it's part of now.
   at("settings/emails");
   openApp(someone("administrator"), { settings: { emails: () => Promise.resolve(emails) } });
-  return screen.findByRole("heading", { name: "Sent emails", level: 1 });
+  return screen.findByRole("heading", { name: "Sent emails", level: 2 });
 };
 
 it("shows a demo's emails, each with its words", async () => {
@@ -33,7 +34,7 @@ it("shows only the reference outside a demo, and why one wasn't sent", async () 
     ...{ unsent: null, onlyTo: null },
     emails: [{ ...EMAIL, letter: null, why: "switched-off" }],
   });
-  const table = within(await screen.findByRole("table", { name: "Sent emails" }));
+  const table = within(await screen.findByRole("table", { name: "Every email" }));
   expect(table.getByText("D-0001")).toBeInTheDocument();
   expect(table.getByText("They turned emails off")).toBeInTheDocument();
 });

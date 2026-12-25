@@ -39,7 +39,7 @@ Only the server sends email, and no AI agent can.
 
 ## See what was sent
 
-**Sent emails**, under Platform in the Admin portal, lists the newest 100: who each was for, what it was about, when, and whether it was sent. An admin can't open designs, so it gives a design's reference and never its name. The list is kept for 90 days.
+**Sent emails**, at the bottom of Workspace under Platform in the Admin portal, lists the newest 100: who each was for, what it was about, when, and whether it was sent. An admin can't open designs, so it gives a design's reference and never its name. The list is kept for 90 days.
 
 An email that fails is tried five times over about an hour. After that it says **Failed**, and the log has an `email-failed` line with the reason's code.
 

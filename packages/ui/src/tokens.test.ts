@@ -43,7 +43,39 @@ const TEXT: Record<string, string[]> = {
   "acc-light": ["ink"],
 };
 
+/** The dark lead panel sets the colours again. Its own words also sit on its background, at both ends. */
+const panel = read("../styles/ink.css");
+const colours = (from: string) =>
+  [...from.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/g)].map(
+    ([, name = "", hex = ""]) => [name, hex] as const,
+  );
+
 describe("contrast", () => {
+  it("holds on the dark panel too", () => {
+    const light = new Map(tokens);
+    try {
+      for (const [name, hex] of [
+        ...colours(panel),
+        ["glow", "#14474b"],
+        ["foot", "#121a19"],
+      ] as const) {
+        tokens.set(name, hex);
+      }
+      const texts = ["ink", "ink-soft", "ink-2", "ink-3", "acc-d", "warn"];
+      const low = texts.flatMap((text) =>
+        ["bg", "glow", "foot"]
+          .filter((each) => ratio(text, each) < 4.5)
+          .map((each) => `${text} on ${each}`),
+      );
+      const badges = ["good", "warn", "bad", "info"].filter(
+        (each) => ratio(each, `${each}-tint`) < 4.5,
+      );
+      expect([...low, ...badges]).toEqual([]);
+    } finally {
+      for (const [name, hex] of light) tokens.set(name, hex);
+    }
+  });
+
   const pairs = Object.entries(TEXT).flatMap(([text, behind]) =>
     behind.map((each) => [text, each] as const),
   );

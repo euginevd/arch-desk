@@ -151,7 +151,7 @@ const LIST = [
   {
     id: "model-choice",
     name: "Model choice",
-    does: "The page that compares AI models, and says which suits each agent.",
+    does: "Compares the AI models in Evaluations, and says which one suits every AI reviewer.",
     group: "ai",
     starts: true,
     routes: ["GET /agents/comparison"],

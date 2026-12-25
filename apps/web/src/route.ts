@@ -17,6 +17,7 @@ const MOVED: Partial<Record<string, readonly [page: string, ...path: string[]]>>
   rules: ["connections"],
   teams: ["settings", "features"],
   demo: ["settings", "features"],
+  emails: ["settings", "workspace"],
 };
 
 export function parseRoute(hash: string, pathname = ""): Route {
@@ -27,6 +28,8 @@ export function parseRoute(hash: string, pathname = ""): Route {
   // Go-live's address before its reviews started from a design.
   if (page === "testing") return { page: "go-live", path: path[0] === "reviews" ? path : [] };
   const moved = page === "settings" ? MOVED[path[0] ?? ""] : undefined;
+  // Model choice is on the page with the evaluations it comes from.
+  if (page === "agents" && path[0] === "models") return { page, path: ["scores"] };
   if (page === "standards" && path[0] === "connection") return { page: "connections", path: [] };
   // The templates are in the library, for everyone.
   if (page === "templates") return { page: "library", path: [] };

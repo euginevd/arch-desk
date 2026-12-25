@@ -4,7 +4,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 400px;
   align-items: start;
-  gap: 48px;
+  gap: 24px;
   width: 100%;
   margin: 8px auto auto;
 }
@@ -23,11 +23,6 @@
   margin-top: 8px;
   color: var(--ink-2);
   font-size: 1.1rem;
-}
-
-/* The templates start level with the ask box's column, under the greeting. */
-.hello .templates {
-  margin-top: 64px;
 }
 
 .hello-news {

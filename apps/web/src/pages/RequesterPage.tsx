@@ -70,11 +70,35 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
   return (
     <div className="hello">
       <section className="hello-start">
-        <AssistantMark size={44} />
-        <h1>
-          Hi <em>{me.name.split(" ")[0]}.</em>
-        </h1>
-        <p className="hello-line">What are you designing?</p>
+        <div className="ink-panel">
+          <AssistantMark size={44} />
+          <h1>
+            Hi <em>{me.name.split(" ")[0]}.</em>
+          </h1>
+          <p className="hello-line">What are you designing?</p>
+          <AskBox
+            large
+            prompt="Describe a solution, ask an architecture question or attach a design…"
+            onAsk={onAsk && ask}
+            onUpload={() => {
+              setSending([]);
+            }}
+            onDraft={() => {
+              draft();
+            }}
+            onFiles={setSending}
+          />
+          {onAsk && (
+            <Ideas
+              ideas={[
+                "Which standards cover customer data?",
+                latest ? "Where's my latest design up to?" : "Which standards apply to AI agents?",
+                "What's our standard for cloud hosting?",
+              ]}
+              onAsk={onAsk}
+            />
+          )}
+        </div>
         {(error ?? start.error) && <ErrorNotice>{error ?? start.error}</ErrorNotice>}
         {!me.teams.length && (
           // As when someone's first sign-in is with their work login.
@@ -109,28 +133,6 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
               />
             ))}
           </section>
-        )}
-        <AskBox
-          large
-          prompt="Describe a solution, ask an architecture question or attach a design…"
-          onAsk={onAsk && ask}
-          onUpload={() => {
-            setSending([]);
-          }}
-          onDraft={() => {
-            draft();
-          }}
-          onFiles={setSending}
-        />
-        {onAsk && (
-          <Ideas
-            ideas={[
-              "Which standards cover customer data?",
-              latest ? "Where's my latest design up to?" : "Which standards apply to AI agents?",
-              "What's our standard for cloud hosting?",
-            ]}
-            onAsk={onAsk}
-          />
         )}
         {work && drafts && <Mine work={work} drafts={drafts} said={first?.design.id} />}
       </section>

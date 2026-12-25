@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Badge, Button, EmptyState, ErrorNotice, Loading, Notice, Table } from "@arch-desk/ui";
+import { Badge, Button, ErrorNotice, Loading, Notice, Table } from "@arch-desk/ui";
 import type { Email, Emails } from "../../api";
 import type { PageProps } from "../../menu";
 import { useLoaded } from "../../use-loaded";
@@ -27,8 +27,8 @@ const WHY: Record<NonNullable<Email["why"]>, string> = {
   "no-access": "They can't open the design now",
 };
 
-/** How many show at first. They fit one screen on a large monitor. */
-const FIRST = 13;
+/** How many show at first, under the rest of Workspace. */
+const FIRST = 4;
 
 /** What happens to an email on this server. */
 function Leaves({ unsent, onlyTo }: Pick<Emails, "unsent" | "onlyTo">) {
@@ -46,7 +46,7 @@ function Leaves({ unsent, onlyTo }: Pick<Emails, "unsent" | "onlyTo">) {
   return onlyTo ? <Notice tone="info">Every email goes to {onlyTo} instead.</Notice> : null;
 }
 
-/** Each email about a design, and how it went. #/settings/emails */
+/** Each email about a design, and how it went. It's the last part of #/settings/workspace. */
 export function EmailsSection({ api }: PageProps) {
   const { data, error } = useLoaded(api.settings.emails);
   const [all, setAll] = useState(false);
@@ -56,11 +56,12 @@ export function EmailsSection({ api }: PageProps) {
     <>
       <Leaves {...data} />
       {data.emails.length === 0 ? (
-        <EmptyState title="No emails yet.">
-          One is made when a design needs someone, or something is said or decided about it.
-        </EmptyState>
+        <p className="muted">
+          None yet. One is made when a design needs someone, or something is said or decided about
+          it.
+        </p>
       ) : (
-        <Table label="Sent emails" stacks className="emails">
+        <Table label="Every email" stacks className="emails">
           <thead>
             <tr>
               <th scope="col">To</th>

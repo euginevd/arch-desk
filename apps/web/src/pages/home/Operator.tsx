@@ -1,5 +1,5 @@
 import { ErrorNotice } from "@arch-desk/ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { AgentDetails, Alert, Gate, Security } from "../../api";
 import { href } from "../../route";
 import { controlsOf } from "../security/controls";
@@ -120,6 +120,8 @@ function figuresOf(facts: Facts, safe: Security | null, gate: Gate | null): Meas
 }
 
 interface OperatorProps {
+  /** The page's title, which leads the dark panel. */
+  header: ReactNode;
   facts: Facts;
   agents: AgentDetails[] | null;
   /** Null while they load. */
@@ -133,7 +135,7 @@ interface OperatorProps {
 
 /** The Admin portal's Overview: what's unsafe, whether the AI can be trusted, and what it costs. */
 export function Operator(props: OperatorProps) {
-  const { facts, agents, safe, gate, error, reach, onHandled } = props;
+  const { header, facts, agents, safe, gate, error, reach, onHandled } = props;
   const [alert, setAlert] = useState<Alert | null>(null);
   const next = toDo(facts, setAlert).find((each) => each.blocks);
   const checks = healthOf(facts).map(({ to, ...each }) => ({ ...each, to: to && reach(to) }));
@@ -149,22 +151,25 @@ export function Operator(props: OperatorProps) {
   ];
   return (
     <>
-      <Standing
-        next={next && { ...next, href: next.href && reach(next.href) }}
-        facts={facts}
-        checks={checks}
-        reach={reach}
-      />
-      <Figures label="How the AI is doing" of={figuresOf(facts, safe, gate)} />
+      <div className="ink-panel">
+        {header}
+        <Standing
+          next={next && { ...next, href: next.href && reach(next.href) }}
+          facts={facts}
+          checks={checks}
+          reach={reach}
+        />
+        <Figures label="How the AI is doing" of={figuresOf(facts, safe, gate)} />
+      </div>
       {error && <ErrorNotice>{error}</ErrorNotice>}
       <div className="ov-team ov-operator">
         <NeedsYou needs={(safe && gate) || error || next ? needs : null} />
         <Health checks={checks} />
-        <AgentTeam agents={agents} facts={facts} />
         <div className="ov-lately">
           <AgentWork facts={facts} />
           <PlatformChanges facts={facts} />
         </div>
+        <AgentTeam agents={agents} facts={facts} />
       </div>
       {alert && (
         <AlertDialog

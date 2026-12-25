@@ -255,3 +255,19 @@
   color: var(--ink-2);
   font-size: var(--text-label);
 }
+
+.rules-table .rules-more {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .rules-rows .rule-later {
+    display: none;
+  }
+
+  .rules-table .rules-more {
+    display: flex;
+    width: calc(100% - 32px);
+    margin: 14px 16px 16px;
+  }
+}

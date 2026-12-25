@@ -93,10 +93,10 @@ describe("who sees what", () => {
       return links.map((link) => link.textContent);
     };
     expect(pages("Platform")).toEqual([
-      ...["Features", "People and roles", "Connections", "Sent emails", "Workspace"],
+      ...["Features", "People and roles", "Connections", "Workspace"],
     ]);
     expect(pages("AI operations")).toEqual([
-      ...["Agents", "AI model", "Evaluations", "Model choice", "Security", "Cost"],
+      ...["Agents", "AI model", "Evaluations", "Security", "Cost"],
     ]);
     go("home");
     expect(pages("Governance")).toEqual([...["Overview", "Rules", "Audit log"]]);
@@ -124,7 +124,7 @@ describe("who sees what", () => {
 
   it("only asks about actions the server knows", async () => {
     const { sectionsFor } = await import("../pages/settings/sections");
-    expect(sectionsFor(casey())).toHaveLength(5);
+    expect(sectionsFor(casey())).toHaveLength(4);
     const features = ["architecture-team", "assurance-team", "portfolio-team"];
     const everyTeam = { ...casey(), features };
     expect(MENU.every((page) => page.shows(everyTeam))).toBe(true);

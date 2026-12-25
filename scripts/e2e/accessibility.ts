@@ -98,7 +98,7 @@ const PEOPLE: Person[] = [
     name: "admin",
     door: { path: "/admin", button: /^Continue as Jordan/ },
     pages: [
-      ...["overview", "standards/connection", "agents", "agents/models", "security"],
+      ...["overview", "standards/connection", "agents", "agents/scores", "security"],
       ...SETTINGS.map((each) => `settings/${each}`),
     ],
   },

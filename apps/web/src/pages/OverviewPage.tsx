@@ -22,11 +22,16 @@ export function OverviewPage({ api, me }: PageProps) {
   usePoll(reload, Boolean(facts), CHECKED_MS);
   return (
     <>
-      <PageHeader {...greeting(me.name)} />
+      {!(facts && !error) && (
+        <div className="ink-panel">
+          <PageHeader {...greeting(me.name)} />
+        </div>
+      )}
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>
       ) : facts ? (
         <Operator
+          header={<PageHeader {...greeting(me.name)} />}
           facts={facts}
           agents={teams && builtTeams(teams).flatMap((team) => team.agents)}
           safe={safe}
