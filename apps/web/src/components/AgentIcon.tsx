@@ -31,6 +31,8 @@ const ICONS: Partial<Record<string, LucideIcon>> = {
   "compliance-analyst": Scale,
   "risk-analyst": TriangleAlert,
   "lead-planner": MapIcon,
+  "portfolio-planner": LayoutGrid,
+  // These four only show on plans from before there were two planners.
   "application-planner": LayoutGrid,
   "technology-planner": Cpu,
   "cost-planner": Coins,

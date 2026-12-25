@@ -50,4 +50,4 @@ Links to the rest of the business and the Self-hosted option. Portfolio Team is 
 | Tool links | Connects to Jira, Confluence and Wiz | Teams keep working where they already are |
 | Rule imports | Loads rules from Confluence or SharePoint. GitHub and file upload, zips included, are built | Some organisations don't keep their rules in Git |
 | Self-hosted | Runs the containers in an organisation's own cloud. The reference setups for Azure, Amazon Web Services and Google Cloud are retired | Designs and records stay in an account the organisation controls |
-| Application portfolio | Portfolio Team lists every application with its owner, cost and technical debt, then plans the order of change ([built](planners.md), not scored yet) | Leaders can see what to keep, improve, replace or retire |
+| Application portfolio | Portfolio Team lists every application with its owner, cost and technical debt, then plans the order of change ([built](planners.md)) | Leaders can see what to keep, improve, replace or retire |

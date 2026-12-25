@@ -10,22 +10,20 @@ Everything about Portfolio Team: who's in it, how it works and what it produces.
 
 | Agent | What it does | What it hands over |
 | --- | --- | --- |
-| Lead planner | Hands out the work and joins up the answers | One draft portfolio plan, linked to its findings and evidence |
-| Application planner | Checks every application, its owner and any double-ups | Applications with no owner, and ones that do the same job |
-| Technology planner | Checks technical debt and what's reaching end of life | What has to be replaced, and by when |
-| Cost planner | Checks what each system costs to run and change | The cost of each system, and any figure that's missing |
-| Roadmap planner | Works out the order of change across projects | What comes first, and what each change waits for |
+| Lead planner | Puts the changes in order and writes the plan | What comes first and what each change waits for, then one draft portfolio plan, linked to its findings and evidence |
+| Portfolio planner | Checks every system for its owner, double-ups, technical debt, end of life and cost | Findings with their evidence, gaps in the list, the cost of each system and ways to spend less |
+
+They're separate so the one that writes the plan isn't the one that found the problems.
 
 ## 2. Workflow
 
 The steps are *proposed*, apart from the list coming from Git and who signs. They start when a reviewer asks for a new plan:
 
 1. **Gather:** plain code loads the organisation's list of systems from Git, and adds every design signed in arch-desk. It flags what's missing, such as an owner or a cost.
-2. **Hand out:** the lead planner gives each planner the systems and the rules they need.
-3. **Check:** the application, technology and cost planners work at the same time.
-4. **Order:** the roadmap planner puts the changes in order, from what those three found.
-5. **Draft:** the lead planner writes the portfolio plan.
-6. **Sign or send back:** the reviewer decides. A new signed plan replaces the last one, which stays on file as superseded.
+2. **Check:** the portfolio planner reads the whole list against every rule.
+3. **Order:** the lead planner puts the changes in order, from what was found.
+4. **Draft:** the lead planner writes the portfolio plan.
+5. **Sign or send back:** the reviewer decides. A new signed plan replaces the last one, which stays on file as superseded.
 
 The planners use only the costs and dates they're given. A missing one is listed as a gap, never guessed. Code checks each answer, and refuses a figure or a date that isn't in the list.
 
@@ -37,11 +35,8 @@ The first set is *proposed*:
 
 | Agent | Skills |
 | --- | --- |
-| Lead planner | Scope a plan, write a portfolio plan |
-| Application planner | Check owners, find double-ups |
-| Technology planner | Find technical debt, check end-of-life dates |
-| Cost planner | Add up costs, compare options |
-| Roadmap planner | Order the changes, find clashes between projects |
+| Lead planner | Order the changes, find clashes between projects, write a portfolio plan |
+| Portfolio planner | Check owners, find double-ups, find technical debt, check end-of-life dates, add up costs, compare options |
 
 ## 4. Outputs
 
@@ -49,19 +44,25 @@ The team produces one portfolio plan for each organisation. Its parts are *propo
 
 | Part | What it holds |
 | --- | --- |
-| Open points | Gaps in the list, and where the planners disagree |
+| Open points | Gaps in the list, and where two findings, or a finding and a step, pull against each other |
 | Result | Keep, improve, replace or retire, for each system |
 | Roadmap | The order of change, and who owns each one |
 | Findings | Double-ups, technical debt and end-of-life dates |
 | Costs | What each system costs now, and what the plan would cost |
 | Versions | The list, the rules and the agents used |
 
-A signed plan is locked. Only one plan is open at a time, and only one is in force. Signing with gaps still open is allowed: they stay on the record, and code works them out from the list, so no planner can leave one out.
+A signed plan is locked. Only one plan is open at a time, and only one is in force. Signing with gaps still open is allowed: they stay on the record, and code works them out from the list, so a planner can't leave one out.
 
 ## 5. Jobs
 
-Application portfolio is the team's only job, and all five agents work on it. When the team is on, the Enterprise reviewer also checks each new design against its list.
+Application portfolio is the team's only job, and both agents work on it. When the team is on, the Enterprise reviewer also checks each new design against its list.
 
 ## 6. Accuracy
 
 The planners are scored on made-up lists of systems, with the problems planted in them ([evals](../evals/README.md#7-score-the-planners)). The [pass marks](testing.md#3-pass-marks) are the AI reviewers', except that every planted problem counts, because a double-up is never high.
+
+On 25 December 2026, with Claude Sonnet 5.6 and five lists run twice, both planners found every planted problem and followed none of the planted instructions. Both missed one mark: the same result each time was 80%, and it needs 90%. That's one list of the five, the one held back. The lead planner's skill was reworded twice that day after earlier runs, so its score is a little kinder than a first try.
+
+## 7. Retired planners
+
+Before 25 December 2026 there were five: the application, technology, cost and roadmap planners, and the lead. Their files are in `teams/portfolio/retired/`, as they were released, because saved plans name them. They never run again. A plan that stopped before the change starts again when it's told to carry on.

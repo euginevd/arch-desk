@@ -185,10 +185,10 @@ If testing shows the design was wrong, the system doesn't go live and the design
 <details>
 <summary><b>The three teams,</b> and what each agent does</summary>
 
-The finished app has three teams with the same shape: a lead, four specialists and a reviewer who signs. Architecture Team is the core. The other two are add-ons an organisation switches on.
+The finished app has three teams. Each has a lead, the specialists it needs and a reviewer who signs. An agent is separate only when it needs its own tools or has to give an independent view. Architecture Team is the core. The other two are add-ons an organisation switches on.
 
 <p align="center">
-  <img src="docs/images/teams.svg" alt="Three teams of five agents: Architecture Team reviews designs, Assurance Team tests what was built, and Portfolio Team plans across every system. A named reviewer signs for each." width="100%">
+  <img src="docs/images/teams.svg" alt="Three teams of agents: Architecture Team reviews designs, Assurance Team tests what was built, and Portfolio Team plans across every system. A named reviewer signs for each." width="100%">
 </p>
 
 Architecture Team's five AI reviewers check each design. None of them has a tool: the engine hands each one only the parts it needs.
@@ -389,7 +389,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | Built and tested | Running it: sealed designs, limits, alerts, budgets, daily backups that are restored to test them, and going back a release ([requirements](docs/requirements.md)) |
 | Built, not tried for real | Email about designs, tested against a stand-in mail server. Single sign-on with Microsoft Entra ID, tested against a stand-in. Publishing signed containers, written and not run yet |
 | Not connected yet | Claude in Sydney and Melbourne, through Amazon Bedrock. Today a model is reached straight from Anthropic, so use made-up designs only |
-| Built, not scored yet | Portfolio Team: five planners that look across every system |
+| Built, with one mark missed | Portfolio Team: two planners that look across every system |
 | Not yet measured | How well the go-live review's agents do on a real model, and what a run costs |
 | Not deployed | It runs locally only. A push doesn't deploy anything |
 | Next | No open issues. The [plan](PLAN.md) says what's done and what was retired |

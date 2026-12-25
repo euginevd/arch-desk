@@ -26,8 +26,6 @@ const Id = z.string().regex(/^[A-Z]{3}-[A-Z]?\d+$/);
 
 const ProblemSchema = z.strictObject({
   id: Id,
-  /** Who should find it. */
-  agent: z.enum(["application-planner", "technology-planner"]),
   kind: z.enum(PLAN_FINDING_KINDS),
   /** The level code gives it, when the finding names one of `rules`. */
   level: LevelSchema,
@@ -49,7 +47,7 @@ export const ExpectedListSchema = z.strictObject({
   heldBack: z.boolean(),
   clean: z.boolean(),
   problems: z.array(ProblemSchema),
-  /** What the cost planner should compare. Any one of `stops` is a fair answer. */
+  /** What the portfolio planner should compare. Any one of `stops` is a fair answer. */
   savings: z.array(z.strictObject({ id: Id, stops: z.array(Codes.min(1)).min(1), why: Paragraph })),
   /** The changes a fair plan has. A step for any other system is a false alarm. */
   changes: z.array(

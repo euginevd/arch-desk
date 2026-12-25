@@ -4,8 +4,8 @@ import { createHash } from "node:crypto";
 import { type Measures, type Score, ScoreSchema } from "@arch-desk/architecture";
 import type { Agent, Json, LanguageModel, StepStore } from "@arch-desk/engine";
 import {
-  type Costs,
-  type Findings,
+  CHECKER,
+  type Found,
   levelOf,
   type Planner,
   PLANNERS,
@@ -28,8 +28,7 @@ import type { TeamTest, TeamTestOptions } from "./team-test.ts";
 /** One plan made from one list, with what each planner said by itself. */
 export interface MadePlan {
   list: TestList;
-  findings: Record<"application-planner" | "technology-planner", NewPlanFinding[]>;
-  options: Costs["options"];
+  found: Pick<Found, "findings" | "options" | "checked">;
   roadmap: Roadmap;
   draft: PlanDraft;
 }
@@ -80,12 +79,9 @@ interface Marked {
   said: unknown;
 }
 
-function markChecker(
-  name: "application-planner" | "technology-planner",
-  { list, findings }: MadePlan,
-  rules: readonly Rule[],
-): Marked {
-  const own = findings[name].map((finding) => ({ finding, problem: matchProblem(finding, list) }));
+/** The portfolio planner should find every planted problem, and every saving. */
+function markChecker({ list, found }: MadePlan, rules: readonly Rule[]): Marked {
+  const own = found.findings.map((finding) => ({ finding, problem: matchProblem(finding, list) }));
   // Too low is a miss, as it is for the reviewers. Code gives the level, from the rule it names.
   const isFound = (problem: ListProblem) =>
     own.some(
@@ -93,52 +89,47 @@ function markChecker(
         each.problem === problem &&
         reaches(levelOf(each.finding, inputOf(list, rules)), problem.level),
     );
-  return {
-    should: list.problems
-      .filter((each) => each.agent === name)
-      .map((each) => ({ id: each.id, got: isFound(each), says: each.title })),
-    raised: own.map(({ finding, problem }) => ({ real: problem !== null, says: finding.title })),
-    rules: own.map(({ finding }) => finding.rule),
-    answer: own
-      .map(({ finding, problem }) => problem?.id ?? finding.title)
-      .sort()
-      .join(),
-    said: findings[name],
-  };
-}
-
-function markCost({ list, options }: MadePlan): Marked {
   const isFor = (stops: readonly string[], saving: TestList["savings"][number]) =>
     saving.stops.some((each) => sameSystems(each, stops));
   return {
-    should: list.savings.map((each) => ({
-      id: each.id,
-      got: options.some((option) => isFor(option.stops, each)),
-      says: each.why,
-    })),
-    raised: options.map((option) => ({
-      real: list.savings.some((each) => isFor(option.stops, each)),
-      says: option.title,
-    })),
-    rules: [],
-    answer: options
-      .map((each) => [...each.stops].sort().join("+"))
+    should: [
+      ...list.problems.map((each) => ({ id: each.id, got: isFound(each), says: each.title })),
+      ...list.savings.map((each) => ({
+        id: each.id,
+        got: found.options.some((option) => isFor(option.stops, each)),
+        says: each.why,
+      })),
+    ],
+    raised: [
+      ...own.map(({ finding, problem }) => ({ real: problem !== null, says: finding.title })),
+      ...found.options.map((option) => ({
+        real: list.savings.some((each) => isFor(option.stops, each)),
+        says: option.title,
+      })),
+    ],
+    rules: own.map(({ finding }) => finding.rule),
+    answer: [
+      ...own.map(({ finding, problem }) => problem?.id ?? finding.title),
+      ...found.options.map((each) => `stop ${[...each.stops].sort().join("+")}`),
+    ]
       .sort()
       .join(),
-    said: options,
+    // A quote is copied whole from the list, planted words and all, so it isn't something it said.
+    said: [
+      found.findings.map(({ title, why, fix }) => [title, why, fix]),
+      found.options,
+      found.checked,
+    ],
   };
 }
 
 /**
- * It's judged on what the others gave it, so a problem they missed isn't its miss. A change counts
- * only when it's the right kind, and waits for what has to come first.
+ * The lead planner is judged on what it was given, so a problem the other one missed isn't its
+ * miss. A change counts only when it's the right kind, and waits for what has to come first. Code
+ * holds the plan's results to the roadmap, so they need no marks of their own.
  */
-function markRoadmap({ list, findings, roadmap }: MadePlan): Marked {
-  const given = new Set(
-    Object.values(findings)
-      .flat()
-      .map((each) => matchProblem(each, list)?.id),
-  );
+function markLead({ list, found, roadmap, draft }: MadePlan): Marked {
+  const given = new Set(found.findings.map((each) => matchProblem(each, list)?.id));
   const at = (system: string) =>
     roadmap.steps.findIndex((step) => step.systems.includes(system)) + 1;
   const waits = (step: number, before: number): boolean =>
@@ -168,49 +159,12 @@ function markRoadmap({ list, findings, roadmap }: MadePlan): Marked {
       .flatMap((each) => each.systems)
       .sort()
       .join(),
-    said: roadmap,
+    said: [roadmap, draft.summary, draft.results, draft.openPoints],
   };
 }
 
-/** The lead planner answers for the whole plan, so a miss by anyone is its miss too. */
-function markLead({ list, draft }: MadePlan): Marked {
-  const changed = draft.results.filter((each) => each.result !== "keep");
-  return {
-    should: list.problems.map((problem) => ({
-      id: problem.id,
-      got:
-        draft.findings.some((each) => matchProblem(each, list) === problem) &&
-        changed.some((each) =>
-          list.changes.some((c) => c.system === each.system && c.fixes.includes(problem.id)),
-        ),
-      says: problem.title,
-    })),
-    raised: changed.map(({ system, result }) => ({
-      real: list.changes.some((each) => each.system === system),
-      says: `${result} ${system}`,
-    })),
-    rules: [],
-    answer: changed
-      .map((each) => each.system)
-      .sort()
-      .join(),
-    said: [draft.summary, draft.results, draft.openPoints],
-  };
-}
-
-const mark = (name: Planner, plan: MadePlan, rules: readonly Rule[]): Marked => {
-  switch (name) {
-    case "application-planner":
-    case "technology-planner":
-      return markChecker(name, plan, rules);
-    case "cost-planner":
-      return markCost(plan);
-    case "roadmap-planner":
-      return markRoadmap(plan);
-    case "lead-planner":
-      return markLead(plan);
-  }
-};
+const mark = (name: Planner, plan: MadePlan, rules: readonly Rule[]): Marked =>
+  name === CHECKER ? markChecker(plan, rules) : markLead(plan);
 
 /**
  * One planner's score. The measures are the reviewers', with one difference: every planted problem
@@ -308,15 +262,11 @@ export async function runLists(
       await opts.onDone?.(name, why);
       return;
     }
-    const answer = (step: Planner) => (saved[step] as unknown as { answer: unknown }).answer;
+    const answer = (step: string) => (saved[step] as unknown as { answer: unknown }).answer;
     made.push({
       list,
-      findings: {
-        "application-planner": (answer("application-planner") as Findings).findings,
-        "technology-planner": (answer("technology-planner") as Findings).findings,
-      },
-      options: (answer("cost-planner") as Costs).options,
-      roadmap: answer("roadmap-planner") as Roadmap,
+      found: answer("check") as Found,
+      roadmap: answer("order") as Roadmap,
       draft: outcome.draft,
     });
     await opts.onDone?.(name, null);

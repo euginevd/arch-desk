@@ -11,7 +11,7 @@ import {
   SYSTEM_GAP_LABEL,
   SYSTEM_GAPS,
 } from "@arch-desk/schemas";
-import type { Costs, Join, Roadmap } from "./answers.ts";
+import type { Found, Join, Roadmap } from "./answers.ts";
 import type { Checks } from "./handout.ts";
 import { daysTo, running, SOON_DAYS, total } from "./list.ts";
 import type { PlanInput } from "./team.ts";
@@ -39,10 +39,8 @@ const numbered = (letter: string, i: number) => `${letter}-${String(i + 1).padSt
 /** Every finding with its number and level, the most serious first. */
 export function findingsFrom(checks: Checks, input: PlanInput): PlanFinding[] {
   const order = { high: 0, medium: 1, low: 2 };
-  return [checks.application, checks.technology]
-    .flatMap(({ agent, answer }) =>
-      answer.findings.map((each) => ({ ...each, raisedBy: agent, level: levelOf(each, input) })),
-    )
+  return checks.answer.findings
+    .map((each) => ({ ...each, raisedBy: checks.agent, level: levelOf(each, input) }))
     .sort((a, b) => order[a.level] - order[b.level])
     .map((each, i) => ({ ...each, id: numbered("P", i) }));
 }
@@ -87,7 +85,11 @@ export function gapsOf(input: PlanInput, join: Join, roadmap: Roadmap): PlanOpen
   ];
 }
 
-export function costsFrom(input: PlanInput, costs: Costs, join: Join): PlanCosts {
+export function costsFrom(
+  input: PlanInput,
+  { options }: Pick<Found, "options">,
+  join: Join,
+): PlanCosts {
   const live = running(input.systems);
   const pick = (codes: readonly string[]) => live.filter((each) => codes.includes(each.code));
   const results = new Map(join.results.map((each) => [each.system, each]));
@@ -104,7 +106,7 @@ export function costsFrom(input: PlanInput, costs: Costs, join: Join): PlanCosts
     now: total(live),
     // Nobody knows yet what an unnamed replacement costs, so it's missing, not free.
     after: { ...after, missing: [...after.missing, ...alone.map((each) => each.code)] },
-    options: costs.options.map((each) => ({ ...each, saves: total(pick(each.stops)) })),
+    options: options.map((each) => ({ ...each, saves: total(pick(each.stops)) })),
   };
 }
 
@@ -146,7 +148,7 @@ export function draftFrom(given: {
     results: join.results,
     roadmap: roadmapFrom(input, roadmap),
     findings,
-    costs: costsFrom(input, checks.cost.answer, join),
+    costs: costsFrom(input, checks.answer, join),
     draftedBy: given.draftedBy,
     draftedAt: given.at,
   };

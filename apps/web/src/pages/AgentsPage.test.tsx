@@ -35,7 +35,7 @@ describe("Agents", () => {
       ...{ id: "portfolio", name: "Portfolio Team", does: "Plans", state: "on" },
       agents: [
         anAgent("lead-planner", "Lead planner", null),
-        anAgent("cost-planner", "Cost planner", null),
+        anAgent("portfolio-planner", "Portfolio planner", null),
       ],
     };
     const { user } = open("agents", [...theTeams().slice(0, 2), planners]);
@@ -44,7 +44,7 @@ describe("Agents", () => {
     await user.click(screen.getByRole("tab", { name: "Portfolio Team" }));
     const plan = screen.getByRole("region", { name: "How every system is planned" });
     expect(within(plan).getAllByRole("link")).toHaveLength(2);
-    expect(plan).toHaveTextContent(/Asks for a plan.*Lead planner.*Cost planner/);
+    expect(plan).toHaveTextContent(/Asks for a plan.*Lead planner.*Portfolio planner/);
     expect(await aside("Lead planner")).toBeVisible();
   });
 

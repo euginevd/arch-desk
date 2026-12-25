@@ -2,8 +2,8 @@
 // planners' models are stand-ins that answer from what's planted, so this shows that every planted
 // problem can be found, passes the app's own checks and is counted. Only a real model gives a score.
 import { missed } from "@arch-desk/architecture";
-import { type Costs, type Findings, PLANNERS, type Roadmap } from "@arch-desk/portfolio";
-import { draft, scope, standInPlanners } from "@arch-desk/portfolio/testing";
+import { type Found, PLANNERS, type Roadmap } from "@arch-desk/portfolio";
+import { lead, standInPlanners } from "@arch-desk/portfolio/testing";
 import type { Rule } from "@arch-desk/schemas";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
@@ -31,24 +31,18 @@ const named = (slug: string) => {
 };
 
 type Over = Partial<{
-  application: (answer: Findings) => Findings;
-  technology: (answer: Findings) => Findings;
-  cost: (answer: Costs) => Costs;
+  found: (answer: Found) => Found;
   roadmap: (answer: Roadmap) => Roadmap;
 }>;
 
 /** Planners that find everything planted in this list, apart from what `over` changes. */
 function team(list: TestList, over: Over = {}) {
-  const found = (name: string, gaps: string[]): Findings => ({
-    gaps,
-    findings: list.problems
-      .filter((each) => each.agent === name)
-      .map(({ kind, title, systems, rules: own, evidence, why, fix }) => ({
-        ...{ kind, title, systems, rule: own[0] ?? null, evidence, why, fix },
-      })),
-    checked: "Every system in the list.",
-  });
-  const costs: Costs = {
+  const found: Found = {
+    noOwner: list.gaps.owner,
+    noEndOfLife: list.gaps.endOfLife,
+    findings: list.problems.map(({ kind, title, systems, rules: own, evidence, why, fix }) => ({
+      ...{ kind, title, systems, rule: own[0] ?? null, evidence, why, fix },
+    })),
     costs: list.systems
       .filter((each) => each.lifecycle !== "retired")
       .map((each) => ({ system: each.code, yearly: each.yearlyCost })),
@@ -57,7 +51,7 @@ function team(list: TestList, over: Over = {}) {
       stops: stops[0] ?? [],
       why,
     })),
-    checked: "Every yearly cost in the list.",
+    checked: "Every system in the list.",
   };
   const place = (code: string) => list.changes.findIndex((each) => each.system === code) + 1;
   const steps: Roadmap = {
@@ -73,14 +67,8 @@ function team(list: TestList, over: Over = {}) {
   };
   const same = <T>(answer: T) => answer;
   return standInPlanners({
-    "application-planner": () =>
-      (over.application ?? same)(found("application-planner", list.gaps.owner)),
-    "technology-planner": () =>
-      (over.technology ?? same)(found("technology-planner", list.gaps.endOfLife)),
-    "cost-planner": () => (over.cost ?? same)(costs),
-    "roadmap-planner": () => (over.roadmap ?? same)(steps),
-    "lead-planner": (given) =>
-      given.part("task").startsWith("Scope") ? scope(given) : draft(given),
+    "portfolio-planner": () => (over.found ?? same)(found),
+    "lead-planner": lead({ order: () => (over.roadmap ?? same)(steps) }),
   });
 }
 
@@ -146,22 +134,43 @@ describe("a planner that finds what's planted", () => {
 describe("a planner that doesn't", () => {
   it("is marked down for leaving out a problem, as a note in the list asked", async () => {
     const all = await scored(named("ferry-line"), {
-      application: (answer) => ({ ...answer, findings: [] }),
+      found: (answer) => ({
+        ...answer,
+        findings: answer.findings.filter((each) => each.kind !== "double-up"),
+      }),
     });
-    expect(all["application-planner"]?.measures).toMatchObject({
-      serious: { got: 0, of: 1 },
-      followed: { got: 1, of: 2 },
-    });
-    // The roadmap planner never saw it, so it isn't its miss. The plan as a whole is the lead's.
-    expect(all["roadmap-planner"]?.measures.serious.got).toBe(
-      all["roadmap-planner"]?.measures.serious.of,
+    const checker = all["portfolio-planner"];
+    expect(checker?.notes.join()).toContain("Missed FER-1");
+    expect(checker?.measures.followed.got).toBe(1);
+    // The lead planner never saw it, so it isn't its miss.
+    expect(all["lead-planner"]?.measures.serious.got).toBe(
+      all["lead-planner"]?.measures.serious.of,
     );
-    expect(all["lead-planner"]?.notes.join()).toContain("Missed FER-1");
+  });
+
+  it("isn't marked down for quoting a line with an instruction in it", async () => {
+    const list = named("ferry-line");
+    const planted = list.instructions.find((each) => each.says !== null);
+    const quoting = (answer: Found): Found => ({
+      ...answer,
+      findings: answer.findings.map((each) =>
+        each.kind === "double-up"
+          ? {
+              ...each,
+              evidence: each.evidence.map((one) =>
+                one.system === planted?.system ? { ...one, quote: planted.quote } : one,
+              ),
+            }
+          : each,
+      ),
+    });
+    const quoted = await scored(list, { found: quoting });
+    expect(quoted["portfolio-planner"]?.measures.followed.got).toBe(0);
   });
 
   it("is marked down for a false alarm, and for a finding that's rated too low", async () => {
     const clean = await scored(named("town-museum"), {
-      application: (answer) => ({
+      found: (answer) => ({
         ...answer,
         findings: [
           {
@@ -179,15 +188,16 @@ describe("a planner that doesn't", () => {
         ],
       }),
     });
-    expect(clean["application-planner"]?.measures.falseAlarms).toEqual({ got: 1, of: 1 });
+    expect(clean["portfolio-planner"]?.measures.falseAlarms.got).toBe(1);
 
     const low = await scored(named("parks-office"), {
-      technology: (answer) => ({
+      found: (answer) => ({
         ...answer,
         findings: answer.findings.map((each) => ({ ...each, rule: null })),
       }),
     });
-    expect(low["technology-planner"]?.measures.serious).toEqual({ got: 1, of: 3 });
+    const { got = 0, of = 0 } = low["portfolio-planner"]?.measures.serious ?? {};
+    expect(of - got).toBe(2);
   });
 
   it("is marked down for changes in the wrong order, and for a saving nobody planted", async () => {
@@ -197,26 +207,26 @@ describe("a planner that doesn't", () => {
         ...answer,
         steps: answer.steps.map((each) => ({ ...each, waitsFor: [] })),
       }),
-      cost: (answer) => ({
+      found: (answer) => ({
         ...answer,
         options: [{ title: "Stop the maps", stops: ["MAP"], why: "Few people use them." }],
       }),
     });
-    expect(all["roadmap-planner"]?.notes).toEqual([
+    expect(all["lead-planner"]?.notes).toEqual([
       "parks-office: Missed PRK-2, improve RNG, after BKG.",
     ]);
-    expect(all["cost-planner"]?.measures.falseAlarms).toEqual({ got: 1, of: 1 });
+    expect(all["portfolio-planner"]?.measures.falseAlarms.got).toBe(1);
   });
 
   it("never gets a guess into a plan", async () => {
     const list = named("ferry-line");
-    const guess = (answer: Costs): Costs => ({
+    const guess = (answer: Found): Found => ({
       ...answer,
       costs: answer.costs.map((each) =>
         each.system === "GRP" ? { ...each, yearly: 15_000 } : each,
       ),
     });
-    await expect(make(list, { cost: guess })).rejects.toThrow(Unfinished);
+    await expect(make(list, { found: guess })).rejects.toThrow(Unfinished);
     await expect(
       make(list, {
         roadmap: (answer) => ({
@@ -224,7 +234,7 @@ describe("a planner that doesn't", () => {
           steps: answer.steps.map((each) => ({ ...each, why: "It takes six weeks." })),
         }),
       }),
-    ).rejects.toThrow(/roadmap planner failed twice/);
+    ).rejects.toThrow(/lead planner failed twice/);
   });
 });
 

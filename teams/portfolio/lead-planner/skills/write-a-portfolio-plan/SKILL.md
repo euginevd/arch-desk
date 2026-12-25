@@ -10,7 +10,7 @@ description: Use it when the task is to write the portfolio plan.
    - **Replace:** something else takes over its job. Name the system in the list that does, or say null when nothing in the list can. That's a gap for the architect, so never make one up.
    - **Retire:** it stops. If a system in the list takes over its work, name it.
 3. **Say why in one or two sentences,** using the findings and the list. For a system that's kept with something missing, say what's missing.
-4. **Look for disagreements.** Two planners say different things about a system, or a finding and a step pull against each other. Write each one in a sentence, naming who says what.
+4. **Look for disagreements.** A finding and a step pull against each other, or two findings do, or you doubt one. Write each one in a sentence, saying what pulls each way.
 5. **Write the summary last.** Two to five sentences: how many systems there are, what matters most, what changes first, and what's missing that could change the plan.
 
 If an earlier plan was sent back, make sure this one answers the reasons, and say how in the summary.

@@ -1,11 +1,11 @@
-// Stand-ins for the five planners' models, for tests and dry runs. Each one reads the list it's
+// Stand-ins for the two planners' models, for tests and dry runs. Each one reads the list it's
 // given and answers by simple rules, so a whole plan runs with no key and the same way every time.
 import { type Answers, answering, type Given, ruleIds } from "@arch-desk/architecture/testing";
 import type { Agent, LanguageModel } from "@arch-desk/engine";
 import type { PlanFinding } from "@arch-desk/schemas";
-import type { Costs, Findings, Join, Roadmap } from "./answers.ts";
+import type { Found, Join, Roadmap } from "./answers.ts";
 import { daysTo, SOON_DAYS } from "./list.ts";
-import { CHECKERS, LEAD } from "./team.ts";
+import { CHECKER, LEAD } from "./team.ts";
 
 export { type Answers, answering, type Given } from "@arch-desk/architecture/testing";
 
@@ -34,41 +34,39 @@ export const entriesIn = (given: Given): Entry[] =>
     })
     .filter((each) => each.field("lifecycle") !== "retired");
 
+type Finding = Found["findings"][number];
+
 const blanks = (given: Given, field: string) =>
   entriesIn(given)
     .filter((each) => each.field(field) === null)
     .map((each) => each.code);
 
 /** Two systems with the same first words for what they do are a double-up. */
-export function application(given: Given): Findings {
+function doubleUps(given: Given): Finding[] {
   const jobs = new Map<string, Entry[]>();
   for (const each of entriesIn(given)) {
     const job = each.field("what it does")?.split(".")[0];
     if (job) jobs.set(job, [...(jobs.get(job) ?? []), each]);
   }
-  return {
-    gaps: blanks(given, "owner"),
-    findings: [...jobs].flatMap(([job, own]) =>
-      own.length < 2
-        ? []
-        : [
-            {
-              kind: "double-up" as const,
-              title: `${own.map((each) => each.name).join(" and ")} do the same job`,
-              systems: own.map((each) => each.code),
-              rule: ruleIds(given)[0] ?? null,
-              evidence: own.map((each) => ({ system: each.code, quote: `what it does: ${job}` })),
-              why: "The same work is paid for more than once.",
-              fix: `Keep ${own[0]?.name ?? ""}, and move the rest onto it.`,
-            },
-          ],
-    ),
-    checked: "Every owner, and what each system does.",
-  };
+  return [...jobs].flatMap(([job, own]) =>
+    own.length < 2
+      ? []
+      : [
+          {
+            kind: "double-up" as const,
+            title: `${own.map((each) => each.name).join(" and ")} do the same job`,
+            systems: own.map((each) => each.code),
+            rule: ruleIds(given)[0] ?? null,
+            evidence: own.map((each) => ({ system: each.code, quote: `what it does: ${job}` })),
+            why: "The same work is paid for more than once.",
+            fix: `Keep ${own[0]?.name ?? ""}, and move the rest onto it.`,
+          },
+        ],
+  );
 }
 
 /** Each date that's passed or soon, and anything the list says can't be changed or restored. */
-export function technology(given: Given): Findings {
+function oldTechnology(given: Given): Finding[] {
   const today = given.part("today").slice(0, 10);
   const all = entriesIn(given);
   const ending = all.flatMap((each) => {
@@ -105,25 +103,27 @@ export function technology(given: Given): Findings {
         ]
       : [];
   });
-  return {
-    gaps: blanks(given, "end of life"),
-    findings: [...ending, ...debt],
-    checked: "Every end-of-life date, and what each system runs on.",
-  };
+  return [...ending, ...debt];
 }
 
-export const cost = (given: Given): Costs => ({
-  costs: entriesIn(given).map((each) => {
-    const yearly = each.field("yearly cost");
-    return { system: each.code, yearly: yearly === null ? null : Number(yearly.split(" ")[0]) };
-  }),
-  options: application(given).findings.map((each) => ({
-    title: `Stop ${each.systems.slice(1).join(" and ")}`,
-    stops: each.systems.slice(1),
-    why: `${each.systems[0] ?? ""} already does this work.`,
-  })),
-  checked: "Every yearly cost in the list.",
-});
+export function check(given: Given): Found {
+  const twins = doubleUps(given);
+  return {
+    noOwner: blanks(given, "owner"),
+    noEndOfLife: blanks(given, "end of life"),
+    findings: [...twins, ...oldTechnology(given)],
+    costs: entriesIn(given).map((each) => {
+      const yearly = each.field("yearly cost");
+      return { system: each.code, yearly: yearly === null ? null : Number(yearly.split(" ")[0]) };
+    }),
+    options: twins.map((each) => ({
+      title: `Stop ${each.systems.slice(1).join(" and ")}`,
+      stops: each.systems.slice(1),
+      why: `${each.systems[0] ?? ""} already does this work.`,
+    })),
+    checked: "Every owner, date and cost, and what each system does.",
+  };
+}
 
 /** One step for each finding: improve debt, replace what's ending, retire the second of two. */
 export function roadmap(given: Given): Roadmap {
@@ -174,21 +174,15 @@ export function draft(given: Given): Join {
   };
 }
 
-export const scope = (given: Given) => ({
-  planners: CHECKERS.map((agent) => ({
-    agent,
-    rules: ruleIds(given),
-    focus: "Look at every system.",
-  })),
-});
+/** The lead planner's two jobs. Either can be answered another way. */
+export const lead =
+  (over: { order?: Answers; draft?: Answers } = {}): Answers =>
+  (given, call) =>
+    given.part("task").startsWith("Order")
+      ? (over.order ?? roadmap)(given, call)
+      : (over.draft ?? draft)(given, call);
 
-const USUAL: Record<string, Answers> = {
-  [LEAD]: (given) => (given.part("task").startsWith("Scope") ? scope(given) : draft(given)),
-  "application-planner": application,
-  "technology-planner": technology,
-  "cost-planner": cost,
-  "roadmap-planner": roadmap,
-};
+const USUAL: Record<string, Answers> = { [LEAD]: lead(), [CHECKER]: check };
 
 /** The whole team. Anyone in `over` answers with that instead. */
 export function standInPlanners(

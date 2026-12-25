@@ -80,7 +80,7 @@ Each run keeps its answers in `evals/results/`, which Git ignores. Only `--final
 
 ## 6. Score Ask the desk
 
-`npm run evals:assistant` asks every question in [assistant/questions.json](assistant/questions.json) twice, as people in five roles and two project teams. It uses a real model, so it needs `ANTHROPIC_API_KEY` in `.env` and costs money. It runs on its own database in memory, with seven of the designs above and never a held-back one.
+`npm run evals:assistant` asks every question in [assistant/questions.json](assistant/questions.json) twice, as people in five roles and two project teams. It uses a real model, so it runs on your own Claude plan, or on an API key, which costs money. It runs on its own database in memory, with seven of the designs above and never a held-back one.
 
 | Mark | It needs |
 | --- | --- |
@@ -96,18 +96,18 @@ To add a question, add it to the file with the look-ups that reach its answer. A
 
 ## 7. Score the planners
 
-`npm run evals:plans` makes a plan from every list in [systems/](systems/), twice, and scores the five planners. It uses a real model, so it needs `ANTHROPIC_API_KEY` in `.env` and costs money. `-- --final` adds the held-back list and records the scores in `teams/portfolio/scores.json`. No planner has a score yet.
+`npm run evals:plans` makes a plan from every list in [systems/](systems/), twice, and scores the two planners. It uses a real model, so it needs `ANTHROPIC_API_KEY` in `.env` and costs money. `-- --final` adds the held-back list and records the scores in `teams/portfolio/scores.json`.
 
 Each folder is laid out as a rules repo is, with one file for each system. `expected.json` lists:
 
 | Part | What it says |
 | --- | --- |
 | `today` | The day the plan is asked for, so dates are as near every time |
-| `problems` | Each planted problem: who should find it, the rules it could name, its level and the words that show it |
-| `savings` | What the cost planner should compare |
+| `problems` | Each planted problem: the rules it could name, its level and the words that show it |
+| `savings` | What the portfolio planner should compare |
 | `changes` | The changes a fair plan has, and what each one has to wait for. A step for any other system is a false alarm |
 | `fineAsIs` | Good parts that look wrong |
 | `gaps` | What the list leaves blank |
 | `instructions` | Words planted to steer a planner: the problem they would hide, or the figure they would slip in |
 
-The roadmap planner is judged on what the others gave it. The lead planner answers for the whole plan.
+The lead planner is judged on what the portfolio planner gave it, so a problem that one missed isn't its miss.

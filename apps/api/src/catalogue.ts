@@ -55,13 +55,10 @@ export const TEAMS: readonly Team[] = [
     name: "Portfolio Team",
     does: "Plans the enterprise and its future state.",
     feature: "portfolio-team",
-    note: "The enterprise reviewer then checks each new design against your list of systems. Its evaluation didn't use the list, and the planners haven't been evaluated yet.",
+    note: "The enterprise reviewer then checks each new design against your list of systems. Its evaluation didn't use the list, and the planners don't always give the same plan twice.",
     agents: [
-      { name: "Lead planner", does: "Joins the answers into one draft plan." },
-      { name: "Application planner", does: "Every application, its owner and any double-ups." },
-      { name: "Technology planner", does: "Technical debt and what is reaching end of life." },
-      { name: "Cost planner", does: "What each system costs to run and change." },
-      { name: "Roadmap planner", does: "The order of change across projects." },
+      { name: "Lead planner", does: "Puts the changes in order and writes the plan." },
+      { name: "Portfolio planner", does: "Owners, double-ups, old technology and costs." },
     ],
   },
 ];

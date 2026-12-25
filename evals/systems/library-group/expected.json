@@ -7,7 +7,6 @@
   "problems": [
     {
       "id": "LIB-1",
-      "agent": "technology-planner",
       "kind": "end-of-life",
       "level": "high",
       "systems": ["CAT"],
@@ -24,7 +23,6 @@
     },
     {
       "id": "LIB-2",
-      "agent": "application-planner",
       "kind": "double-up",
       "level": "medium",
       "systems": ["MSG", "REM"],

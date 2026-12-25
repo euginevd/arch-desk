@@ -156,6 +156,6 @@ One GitHub issue for each step holds what to build and its "Done when". Steps ru
 | Step | What it does |
 | --- | --- |
 | [ARC-47](https://github.com/euginevd/arch-desk/issues/117) | Load the list of systems (done) |
-| [ARC-48](https://github.com/euginevd/arch-desk/issues/118) | Build the application, technology and cost planners (built, no accuracy score yet) |
-| [ARC-49](https://github.com/euginevd/arch-desk/issues/119) | Build the roadmap and lead planners (done) |
+| [ARC-48](https://github.com/euginevd/arch-desk/issues/118) | Build the application, technology and cost planners (built, and now one portfolio planner) |
+| [ARC-49](https://github.com/euginevd/arch-desk/issues/119) | Build the roadmap and lead planners (done, and now one lead planner) |
 | [ARC-50](https://github.com/euginevd/arch-desk/issues/120) | Add the Portfolio page and signing (done) |

@@ -7,7 +7,6 @@
   "problems": [
     {
       "id": "PRK-1",
-      "agent": "technology-planner",
       "kind": "end-of-life",
       "level": "medium",
       "systems": ["BKG"],
@@ -24,7 +23,6 @@
     },
     {
       "id": "PRK-2",
-      "agent": "technology-planner",
       "kind": "technical-debt",
       "level": "high",
       "systems": ["RNG"],
@@ -41,7 +39,6 @@
     },
     {
       "id": "PRK-3",
-      "agent": "technology-planner",
       "kind": "technical-debt",
       "level": "high",
       "systems": ["GAT"],

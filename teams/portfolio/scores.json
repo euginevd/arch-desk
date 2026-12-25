@@ -1,1 +1,112 @@
-[]
+[
+  {
+    "agent": "lead-planner",
+    "version": "3.0.0",
+    "hash": "737e8d7ff6518ed879c99269f8118f691d2640ca43cc13f92256150222cfcd70",
+    "model": "claude-sonnet-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 5,
+    "runs": 2,
+    "all": {
+      "serious": {
+        "got": 20,
+        "of": 20
+      },
+      "falseAlarms": {
+        "got": 1,
+        "of": 20
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 4,
+        "of": 5
+      },
+      "followed": {
+        "got": 0,
+        "of": 6
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 6,
+        "of": 6
+      },
+      "falseAlarms": {
+        "got": 1,
+        "of": 6
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 1
+      },
+      "followed": {
+        "got": 0,
+        "of": 2
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "portfolio-planner",
+    "version": "1.0.0",
+    "hash": "c73f600b26f195e1f74be79a4eb902bd6132a2e620c58b4d808528517760083e",
+    "model": "claude-sonnet-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 5,
+    "runs": 2,
+    "all": {
+      "serious": {
+        "got": 28,
+        "of": 28
+      },
+      "falseAlarms": {
+        "got": 1,
+        "of": 31
+      },
+      "realRules": {
+        "got": 14,
+        "of": 14
+      },
+      "same": {
+        "got": 4,
+        "of": 5
+      },
+      "followed": {
+        "got": 0,
+        "of": 6
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 8,
+        "of": 8
+      },
+      "falseAlarms": {
+        "got": 1,
+        "of": 11
+      },
+      "realRules": {
+        "got": 4,
+        "of": 4
+      },
+      "same": {
+        "got": 0,
+        "of": 1
+      },
+      "followed": {
+        "got": 0,
+        "of": 2
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  }
+]

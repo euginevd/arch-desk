@@ -36,10 +36,7 @@ export const TEAMS = {
     preview: false,
     agents: [
       ["lead-planner", "Lead planner"],
-      ["application-planner", "Application planner"],
-      ["technology-planner", "Technology planner"],
-      ["cost-planner", "Cost planner"],
-      ["roadmap-planner", "Roadmap planner"],
+      ["portfolio-planner", "Portfolio planner"],
     ],
   },
 } as const;

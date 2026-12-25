@@ -14,13 +14,14 @@ Work falls between two teams, or people see products that don't matter to them.
 
 There are three teams of agents: Architecture, Assurance and Portfolio. Each is a product that can run alone.
 
-- **Shape:** every team has a lead and four specialists, with two-word names.
+- **Shape:** every team has a lead and only the specialists it needs, with two-word names. An agent is separate only when it needs its own tools, or has to give an independent view. Otherwise it's another job for an agent that's there.
 - **Switches:** each team can be on or off, and one always stays on ([015](015-features.md)).
-- **Portfolio Team:** a lead, and application, technology, cost and roadmap planners. Its list of systems comes with the organisation's rules ([006](006-standards.md)).
+- **Portfolio Team:** one planner checks every system, and the lead puts the changes in order and writes the plan. Its list of systems comes with the organisation's rules ([006](006-standards.md)).
 
 ## Rationale
 
-- With one shape, it's clear who does what, and a new team can copy the pattern.
+- Fewer agents cost less, and there's less to test, explain and keep up to date.
+- The one that writes a plan or a decision isn't the only one that looked for problems.
 - An organisation sees only what matters to it.
 - Someone has to look at every system at once, not one design at a time.
 - The rules are already connected and checked, so the list of systems needs no second connection.
@@ -28,10 +29,11 @@ There are three teams of agents: Architecture, Assurance and Portfolio. Each is 
 ## Implications
 
 - A team can't rely on another one being switched on.
-- A new team needs a lead, four specialists and a page of its own.
+- A new team needs a lead, a reason for each specialist and a page of its own.
+- Assurance Team still has five agents. Its risk and compliance work moves to its lead next.
 
 ## Review
 
-Look at this again if a job doesn't fit a lead and four specialists.
+Look at this again if one agent's scores fall because it has too many jobs.
 
 Each team's agents are in [AI reviewers](../ai-reviewers.md), [Analysts](../analysts.md) and [Planners](../planners.md).
