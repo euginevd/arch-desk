@@ -188,6 +188,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "design.confirm": (d) =>
     `Said design ${text(d.design)}, version ${text(d.version)}, is correct before it was reviewed`,
   "design.submit": (d) => `Submitted design ${text(d.design)}, version ${text(d.version)}`,
+  "demo.tests": (d) => `Set test runs to use ${d.onPlan ? "a Claude subscription" : "the API key"}`,
   "templates.copy-prompt": (d) => `Turned copying the template prompt ${d.on ? "on" : "off"}`,
   "decision.take-back": (d) =>
     `Took back design ${text(d.design)} to answer its findings, so ${text(d.decision)} was never signed`,

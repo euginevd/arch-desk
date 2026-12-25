@@ -39,6 +39,9 @@ const EnvSchema = z
     // With the one above on, a model still writes for the people who submit designs. Reviews don't
     // use it. Here it's only shown: the worker has the key.
     WRITING_HELP: flag,
+    // The engine has a token for someone's own Claude plan, for test runs in a demo. The token itself
+    // never comes here.
+    PLAN_READY: flag,
     // For the automated checks only: adds made-up designs at every stage. Never on a database people use.
     SEED_DEMO: flag,
     // The company the demo is for: the name beside each person's.

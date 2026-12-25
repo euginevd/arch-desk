@@ -33,6 +33,7 @@ import {
   MODELS,
   modelsFrom,
 } from "@arch-desk/engine";
+import { planModel, type PlanStopped } from "@arch-desk/evals";
 import { vaultFrom } from "@arch-desk/api/vault";
 import type { WorkerConfig } from "./config.ts";
 import { modelTest } from "./model-test.ts";
@@ -89,6 +90,7 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
           throw new ModelRefused(`Nothing connects to ${model}.`);
         return anthropic(model);
       },
+      ...planOf(config),
     }),
     [GO_LIVE_REVIEW]: goLiveReview({
       model: anthropic(config.REVIEW_MODEL),
@@ -104,6 +106,15 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
   };
 }
 
+/** The owner's own Claude plan, for a demo's test runs only. A real install never reaches one. */
+function planOf({ DEMO, CLAUDE_CODE_OAUTH_TOKEN: token }: WorkerConfig) {
+  if (!DEMO || !token) return {};
+  return {
+    plan: (model: string, onStopped: (why: PlanStopped) => void) =>
+      planModel({ token, model, onStopped }),
+  };
+}
+
 /** With WRITING_HELP, the design writer alone gets the real model. Everyone else stays on rules in code. */
 export function writerFor(config: WorkerConfig): (agent: Agent) => LanguageModel {
   const { WRITING_HELP: helps, ANTHROPIC_API_KEY: apiKey } = config;
@@ -113,8 +124,8 @@ export function writerFor(config: WorkerConfig): (agent: Agent) => LanguageModel
 }
 
 /**
- * The demo with no model for its reviews. Everything on a design's way to a signature is here. A go-live review and
- * a model's test need the real thing, so those wait.
+ * The demo with no model for its reviews. Everything on a design's way to a signature is here. A go-live
+ * review needs the real thing, so it waits. A model's test runs only on the owner's own Claude plan.
  */
 function practiceHandlers(config: WorkerConfig): JobHandlers {
   const modelsFor = () => practiceModel;
@@ -131,5 +142,11 @@ function practiceHandlers(config: WorkerConfig): JobHandlers {
     [DRAFT_HELP]: draftHelper({ modelFor: writer }),
     [DRAFT_PICTURE]: pictureReader({ modelFor: practiceModel }),
     [PORTFOLIO_PLAN]: portfolioPlan({ modelFor: practicePlanners() }),
+    [MODEL_TEST]: modelTest({
+      reach: () => {
+        throw new ModelRefused("This demo doesn't use an AI model for reviews.");
+      },
+      ...planOf(config),
+    }),
   };
 }

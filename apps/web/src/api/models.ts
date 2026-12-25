@@ -85,6 +85,8 @@ export const ModelsSchema = z.object({
   practice: z.boolean(),
   /** The model that still writes in a draft then, or null. */
   writingHelp: z.string().nullable().default(null),
+  /** Test runs use the owner's own Claude plan, so they cost no money here. */
+  testsOnPlan: z.boolean().default(false),
   /** The one being tested now. */
   testing: ModelTestSchema.nullable(),
 });

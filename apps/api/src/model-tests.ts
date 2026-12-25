@@ -16,6 +16,15 @@ export const MODEL_TEST = "model-test";
  */
 export const TYPICAL_TEST = { reviews: 36, input: 1_600_000, output: 900_000 } as const;
 
+/** Whether test runs here use the owner's own Claude plan. Only a demo can turn it on. */
+export async function testsOnPlan(db: Db, orgId: string): Promise<boolean> {
+  const { rows } = await db.query<{ on: boolean }>(
+    'SELECT tests_on_plan AS "on" FROM organisations WHERE id = $1',
+    [orgId],
+  );
+  return rows[0]?.on ?? false;
+}
+
 export interface ModelTest {
   id: string;
   model: string;

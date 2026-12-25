@@ -126,6 +126,8 @@ services:
       PRACTICE_ANSWERS: ${PRACTICE_ANSWERS:-false}
       # With that on, a model still writes for the people who submit designs. It needs the key.
       WRITING_HELP: ${WRITING_HELP:-false}
+      # Whether there's a token for the owner's Claude plan. The token itself only goes to app.
+      PLAN_READY: ${CLAUDE_CODE_OAUTH_TOKEN:+true}
       LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
       DEMO_COMPANY: ${DEMO_COMPANY:-Reef Financial Group}
       DATABASE_URL: postgresql://${POSTGRES_USER:-desk}@db:5432/${POSTGRES_DB:-desk}
@@ -187,6 +189,9 @@ services:
     build:
       context: ../..
       dockerfile: deploy/container/app/Dockerfile
+      args:
+        # A demo's image has Claude Code in it, for test runs on the owner's own plan.
+        DEMO: ${DEMO:-false}
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-local}
       DATABASE_URL: postgresql://${POSTGRES_USER:-desk}@db:5432/${POSTGRES_DB:-desk}
@@ -205,6 +210,8 @@ services:
       WRITING_HELP: ${WRITING_HELP:-false}
       # Without a key, reviews can't start and the web app says why.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Only a demo's test runs use this, once it's turned on in Platform, Demo.
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
       ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-10}
       # The most one design's review may use before it stops and says why.

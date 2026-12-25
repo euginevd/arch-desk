@@ -30,6 +30,8 @@ export const ScoreSchema = z.strictObject({
   hash: z.string().regex(/^[0-9a-f]{64}$/),
   model: z.string(),
   scoredOn: DateSchema,
+  /** Run on someone's own Claude plan. Left out: on an API key, the way the app itself runs. */
+  via: z.literal("plan").optional(),
   /** How many designs it was scored on. */
   designs: z.number().int().min(1),
   /** Times each design was reviewed. */

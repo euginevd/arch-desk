@@ -45,7 +45,7 @@ const SECTIONS: readonly Section[] = [
   {
     id: "demo",
     label: "Demo",
-    line: "Start again with a clean slate. Only a demo has this page.",
+    line: "Tools for testing and demos. Only a demo has this page.",
     needs: "workspace.manage",
     Section: DemoSection,
     demo: true,

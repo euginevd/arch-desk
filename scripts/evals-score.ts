@@ -1,12 +1,16 @@
 /**
  * npm run evals:score [-- --final] [--runs 2] [--only case-summary,outage-map] [--model <id>]
- *                            [--most 5] [--set reef --rules <folder> [--save]]
+ *                            [--most 5] [--set reef --rules <folder> [--save]] [--on api-key|plan]
  *
  * Scores the five AI reviewers on the test designs with a real model. It costs money: the end of the
  * run says how much. The key comes from .env or the environment.
  *
  * It stops once it has spent --most US dollars, 5 unless you say. Calls already under way then are
  * still charged, so it can go a little over. A run that stops this way records no score.
+ *
+ * --on plan runs it on your own Claude plan, through Claude Code, and uses no API credit. It counts
+ * towards the plan's limits, and stops at them. EVALS_ON in .env sets it for every run, and --on
+ * wins. The scores say which way they ran.
  *
  * Without --final it leaves out the held-back designs and records nothing, for working on an agent.
  * With --final it runs every design and writes each agent's score to teams/architecture/scores.json.
@@ -31,6 +35,9 @@ import {
   loadEvalRules,
   loadSet,
   loadSetRules,
+  PLAN_TOKEN,
+  planModel,
+  PlanStopped,
   setFolder,
   SETS,
   testTeam,
@@ -61,6 +68,7 @@ const { values } = parseArgs({
     set: { type: "string" },
     rules: { type: "string" },
     save: { type: "boolean", default: false },
+    on: { type: "string", default: process.env.EVALS_ON || "api-key" },
   },
 });
 const runs = Number(values.runs);
@@ -78,11 +86,20 @@ if (!(most > 0)) {
   console.error("--most takes an amount in US dollars, such as 5.");
   process.exit(1);
 }
-const apiKey = process.env.ANTHROPIC_API_KEY;
-if (!apiKey) {
-  console.error("Set ANTHROPIC_API_KEY in .env first.");
+if (values.on !== "api-key" && values.on !== "plan") {
+  console.error("--on and EVALS_ON take api-key or plan.");
   process.exit(1);
 }
+const onPlan = values.on === "plan";
+const secret = onPlan ? PLAN_TOKEN : "ANTHROPIC_API_KEY";
+const key = process.env[secret] ?? "";
+if (!key) {
+  console.error(
+    `Set ${secret} in .env first.${onPlan ? " Run claude setup-token to make one." : ""}`,
+  );
+  process.exit(1);
+}
+console.log(onPlan ? "On your Claude plan. No API credit is used.\n" : "On the API key.\n");
 
 const setName = SETS.find((each) => each === values.set);
 if (values.set && (!setName || !values.rules || values.final)) {
@@ -135,7 +152,9 @@ function sayCost() {
   console.log(
     total === null
       ? `There's no price for one of the models. It took ${minutes} minutes.`
-      : `About US$${total.toFixed(2)}, in ${minutes} minutes.`,
+      : onPlan
+        ? `On your Claude plan, in ${minutes} minutes. On an API key it would be about US$${total.toFixed(2)}.`
+        : `About US$${total.toFixed(2)}, in ${minutes} minutes.`,
   );
 }
 
@@ -145,14 +164,23 @@ const { all, scores } = await testTeam({
   rules,
   runs,
   model: values.model,
+  ...(onPlan && { via: "plan" as const }),
   atOnce: Number(values["at-once"]),
   modelFor: (agent) =>
     metered(
-      anthropicModel({
-        apiKey,
-        workspaceId: process.env.ANTHROPIC_WORKSPACE_ID || undefined,
-        model: modelOf(agent),
-      }),
+      onPlan
+        ? planModel({
+            token: key,
+            model: modelOf(agent),
+            onStopped: (why) => {
+              limit.abort(why);
+            },
+          })
+        : anthropicModel({
+            apiKey: key,
+            workspaceId: process.env.ANTHROPIC_WORKSPACE_ID || undefined,
+            model: modelOf(agent),
+          }),
       ({ model, input, output }) => {
         const was = spent.get(model) ?? { input: 0, output: 0, dollars: 0 };
         const cost = costOf(model, { input, output });
@@ -162,11 +190,11 @@ const { all, scores } = await testTeam({
           dollars: was.dollars === null || cost === null ? null : was.dollars + cost,
         });
         // With no price there's nothing to count, so it stops rather than spend blind.
-        if ((dollarsSpent() ?? Infinity) >= most) limit.abort();
+        if (!onPlan && (dollarsSpent() ?? Infinity) >= most) limit.abort();
       },
     ),
-  answers(key) {
-    const file = `${folder}${key}.json`;
+  answers(name) {
+    const file = `${folder}${name}.json`;
     mkdirSync(dirname(file), { recursive: true });
     const steps = (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {}) as Record<
       string,
@@ -185,7 +213,10 @@ const { all, scores } = await testTeam({
     console.log(problem ? `✗ ${name}: ${problem}` : `✓ ${name}`);
   },
 }).catch((error: unknown) => {
-  if (limit.signal.aborted) {
+  const { reason } = limit.signal as { reason: unknown };
+  if (reason instanceof PlanStopped) {
+    console.error(`\n${reason.message} What finished is kept, so run it again to carry on.`);
+  } else if (limit.signal.aborted) {
     console.error(`\nStopped at the limit of US$${String(most)}. What finished is kept.`);
   } else {
     console.error(error);
@@ -218,7 +249,10 @@ if (setName && values.save) {
   const file = `${setFolder(setName)}scores.json`;
   const was = (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : []) as Score[];
   const kept = was.filter(
-    (old) => !scores.some((now) => now.model === old.model && now.designs === old.designs),
+    (old) =>
+      !scores.some(
+        (now) => now.model === old.model && now.designs === old.designs && now.via === old.via,
+      ),
   );
   writeFileSync(file, `${JSON.stringify([...kept, ...scores], null, 2)}\n`);
   console.log(`\nSaved to evals/${setName}/scores.json.`);

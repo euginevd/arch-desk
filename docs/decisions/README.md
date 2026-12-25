@@ -82,3 +82,4 @@ The owner agreed all of these from 22 to 25 December 2026. Smaller choices are m
 | [0074](0074-start-a-new-install-empty.md) | Start a new install empty |
 | [0075](0075-let-each-team-run-alone.md) | Let each team run alone |
 | [0076](0076-pick-the-cheapest-model-that-passes.md) | Pick the cheapest model that passes |
+| [0077](0077-run-tests-on-the-owners-plan.md) | Let the owner run tests on their own Claude plan |

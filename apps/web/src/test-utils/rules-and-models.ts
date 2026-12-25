@@ -43,7 +43,7 @@ export const aVersion = (number: number, over: Partial<Version> = {}): Version =
 
 const all = { got: 20, of: 20, percent: 100 };
 export const aScore = (over: Partial<Score> = {}): Score => ({
-  ...{ version: "1.0.9", scoredOn: "2026-12-23", designs: 16, runs: 2 },
+  ...{ version: "1.0.9", scoredOn: "2026-12-23", designs: 16, runs: 2, onPlan: false },
   found: { got: 19, of: 20, percent: 95 },
   falseAlarms: { got: 1, of: 20, percent: 5 },
   ...{ realRules: all, sameAgain: all, followed: { got: 0, of: 0, percent: null } },

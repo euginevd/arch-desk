@@ -3,11 +3,22 @@ import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import type { PageProps } from "../../menu";
 import { useChange } from "../../use-loaded";
+import { DemoTests } from "./DemoTests";
 
 const WORD = "reset";
 
+/** What only a demo has: how its test runs are paid for, and a way back to its first day. */
+export function DemoSection(props: PageProps) {
+  return (
+    <>
+      <DemoTests api={props.api.settings} />
+      <Reset {...props} />
+    </>
+  );
+}
+
 /** Takes a demo back to its first day, for the next run through. */
-export function DemoSection({ api, refresh }: PageProps) {
+function Reset({ api, refresh }: PageProps) {
   const [asking, setAsking] = useState(false);
   const [typed, setTyped] = useState("");
   const { busy, error, run } = useChange();

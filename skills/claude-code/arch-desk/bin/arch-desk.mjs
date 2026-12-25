@@ -23862,6 +23862,8 @@ var ScoreSchema = external_exports.strictObject({
   hash: external_exports.string().regex(/^[0-9a-f]{64}$/),
   model: external_exports.string(),
   scoredOn: DateSchema,
+  /** Run on someone's own Claude plan. Left out: on an API key, the way the app itself runs. */
+  via: external_exports.literal("plan").optional(),
   /** How many designs it was scored on. */
   designs: external_exports.number().int().min(1),
   /** Times each design was reviewed. */
