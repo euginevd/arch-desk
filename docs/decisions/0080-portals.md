@@ -39,7 +39,6 @@ The groups do different work on the same designs and records. A portal each keep
 
 ## Implications
 
-- The rules are still in the Admin portal, until the app changes to match ([0092](0092-identity.md)).
 - A new page needs a portal, a place on its menu and a role that opens it.
 - Someone with two jobs changes portals to do both, from the menu at the top left.
 - All three portals share web, so if web stops, they all stop.

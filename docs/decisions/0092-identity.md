@@ -6,7 +6,7 @@ Replaces [0070](archive/0070-use-five-roles.md). The portals are in [0080](0080-
 
 ## Context
 
-A signed decision is only worth something if we know who signed it. This is the one place for who gets into arch-desk, how they prove who they are, and what they can do.
+A signed decision is only worth something if we know who signed it. This is the one place for who gets into arch-desk, how they prove who they are, and what they can do. It describes the target, and the [README](../../README.md#status-and-limitations) says what's built.
 
 ## Risks
 
@@ -20,10 +20,10 @@ A signed decision is only worth something if we know who signed it. This is the 
 
 There are no passwords. Each person has one way in.
 
-| Way in | Who it's for | Where it stands |
-| --- | --- | --- |
-| Passkey | Everyone today. Once the work login is on, only the backup admin | Built, and the main way in now |
-| Work login | All staff, by single sign-on (SSO) with Microsoft Entra ID | Built, but off. Not tried on a real tenant |
+| Way in | Who it's for |
+| --- | --- |
+| Work login | All staff, by single sign-on (SSO) with Microsoft Entra ID |
+| Passkey | The backup admin, and everyone in an install without SSO |
 
 - **First admin:** someone with a shell on the server makes a one-time link.
 - **Moving to a work login:** deletes the person's passkeys, because a passkey would keep working after their account is turned off.
@@ -35,9 +35,9 @@ Everyone uses multi-factor authentication (MFA), of a kind a fake site can't ste
 
 - **Passkey:** this is already two factors in one step, the device and a fingerprint, face or PIN. arch-desk refuses one without the second part.
 - **Work login:** Entra does the check, through a Conditional Access policy the organisation sets on arch-desk. It should ask for phishing-resistant MFA and a managed device, and block risky sign-ins.
-- **arch-desk checks it too:** a work login with no proof of MFA in its token is refused. *Not built yet.*
+- **arch-desk checks it too:** a work login with no proof of MFA in its token is refused.
 - **Signing a decision:** needs a sign-in from the last 10 minutes.
-- **Signing with a work login:** Entra has to show phishing-resistant MFA for that signature, through a Conditional Access authentication context. *Not built yet.*
+- **Signing with a work login:** Entra has to show phishing-resistant MFA for that signature, through a Conditional Access authentication context.
 
 ### 3. Roles
 
@@ -49,7 +49,7 @@ Everyone uses multi-factor authentication (MFA), of a kind a fake site can't ste
 These always hold:
 
 - Nobody signs their own design.
-- Nobody changes their own roles. *Not built yet.*
+- Nobody changes their own roles.
 - No role means no access. The server checks on every request.
 
 ### 4. Joining and leaving
@@ -92,8 +92,6 @@ Staff use a login they already have, so access follows the company's own joining
 
 ## Implications
 
-- **The app still has the five roles.** Until it changes, the architect publishes the rules and reads the audit log in the Admin portal, and the operator runs the AI. The demo still has a fifth person, Omar Haddad, as the operator.
-- Until arch-desk checks for MFA itself, an organisation that skips the Conditional Access policy can let a weaker sign-in through.
 - Conditional Access needs Entra ID P1, and blocking risky sign-ins needs P2.
 - A Lead Reviewer can publish a rule and sign designs against it. Both are in the audit log.
 - A real install needs at least two admins, so one person leaving doesn't lock everyone out.
