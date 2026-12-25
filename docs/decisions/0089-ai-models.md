@@ -18,7 +18,7 @@ Each agent gets the cheapest model that passes its test, and an operator can swi
 
 - **To pick a model:** it finds at least 9 in 10 serious problems, follows no planted instruction, and has false alarms in no more than 1 in 10 of its findings.
 - **To release an agent:** the marks in [Testing 3](../testing.md#3-pass-marks), which allow 1 in 5. They're starting points.
-- **Now:** Sonnet for the Chief, Enterprise, Solution and Security reviewers, and Haiku for the Domain reviewer. An agent moves up to Opus only when its own model falls short and Opus passes.
+- **Now:** Sonnet for every agent. Haiku passed for the Domain reviewer, but the owner chose one model throughout. An agent moves up to Opus only when its own model falls short and Opus passes.
 - **For a bank:** Claude on Amazon Bedrock in Australia. A local model has to work too. Neither is built.
 - **Help with writing:** a model can help a requester write while reviews still run on built-in checks. It's off on a new install, saves nothing itself, and its details are *proposed*.
 - **Keys:** a real install uses an API key. A demo can use the owner's own Claude plan for some work, but never for a review ([0079](0079-claude-plan.md)).
@@ -32,7 +32,8 @@ Each agent gets the cheapest model that passes its test, and an operator can swi
 ## Implications
 
 - Until Bedrock is connected, designs go straight to Anthropic, which has no Australian choice. Use only made-up ones.
-- The app sets one model for all five agents, so a mix is advice for now.
+- The five reviewers' files still name Haiku, so an operator has to switch them to Sonnet on the AI model page.
+- The other agents' files name Sonnet, and none has a score on it yet.
 - The 1 in 10 limit was set after seeing these results, so the next test is its first fair one.
 - Scores from a plan may not match an API key's. Use a key for the score a release ships with.
 
