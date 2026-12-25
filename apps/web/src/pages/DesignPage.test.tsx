@@ -1080,9 +1080,9 @@ describe("writing to each other", () => {
       expect.stringMatching(/Alex as the reviewer.*About F-01: Customer data.*Who owns it/),
       expect.stringMatching(/You for Claims.*The Head of data\./),
     ]);
-    expect(screen.getAllByRole("listitem").find((each) => each === document.activeElement)).toBe(
-      screen.getByText("Who owns it?").closest("li"),
-    );
+    await waitFor(() => {
+      expect(screen.getByText("Who owns it?").closest("li")).toHaveFocus();
+    });
     await waitFor(() => {
       expect(readMessages).toHaveBeenCalledExactlyOnceWith("D-1", "m-2");
     });
