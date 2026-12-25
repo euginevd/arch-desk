@@ -2,7 +2,7 @@
 import { quoteIsIn } from "@arch-desk/checks";
 import { type ReviewedDesign, textFor, threatModelSchema } from "@arch-desk/architecture";
 import { FindingSchema, RuleSchema } from "@arch-desk/schemas";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import type { Db } from "./db.ts";
@@ -122,6 +122,25 @@ describe("a real install", () => {
     // The same id under another name isn't it.
     await older.query("UPDATE organisations SET name = 'Bank' WHERE id = $1", [OLD_DEMO_ORG.id]);
     await expect(startDemo(DEMO, older, memoryStore())).rejects.toThrow(/real organisation/);
+    await older.close();
+  });
+
+  it("keeps an older demo's work when the install names its id, and still turns down the rest", async () => {
+    const older = pglite();
+    await migrate(older);
+    await older.query("INSERT INTO organisations (id, name) VALUES ('older-demo', 'Reef')");
+    await expect(startDemo(DEMO, older, memoryStore())).rejects.toThrow(/DEMO_ORG_ID/);
+    vi.stubEnv("DEMO_ORG_ID", "older-demo");
+    vi.resetModules();
+    const { startDemo: start } = await import("./demo.ts");
+    await start(DEMO, older, memoryStore());
+    expect((await older.query("SELECT id, name FROM organisations")).rows).toEqual([
+      { id: "older-demo", name: "Reef" },
+    ]);
+    await older.query("INSERT INTO organisations (id, name) VALUES ('real', 'A real one')");
+    await expect(start(DEMO, older, memoryStore())).rejects.toThrow(/real organisation/);
+    vi.unstubAllEnvs();
+    vi.resetModules();
     await older.close();
   });
 
