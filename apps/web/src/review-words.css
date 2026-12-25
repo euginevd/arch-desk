@@ -100,7 +100,8 @@
   outline-offset: -2px;
 }
 
-/* A button in a row sits above the link that covers it. */
+/* A button or another link in a row sits above the link that covers it. */
+.rows-table td a:not(.row-link),
 .rows-table .button {
   position: relative;
   z-index: 1;

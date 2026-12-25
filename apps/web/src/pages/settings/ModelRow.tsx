@@ -65,7 +65,7 @@ export function ModelRow({ model, connected, busy, onSwitch, onTest }: ModelRowP
               aria-label={`Switch to ${model.name}`}
               onClick={onSwitch}
             >
-              Switch to this
+              Switch
             </Button>
           )}
           {!model.tested && onTest && (
