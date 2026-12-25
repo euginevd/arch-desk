@@ -1,0 +1,71 @@
+# AI impact assessment
+
+- **Number:** Not known yet
+- **Owner:** The model owner. Reef hasn't named one
+- **Status:** Draft
+- **Signed by:** Nobody yet. The model risk committee signs it
+- **Good until:** Not known yet
+- **Project:** arch-desk
+- **Company:** Group
+
+*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/ai-impact.md). It's for the Design step of the [journey](README.md#design). Reef wants it before the build, so this one is late.*
+
+## Use
+
+AI agents read a design, check it against the organisation's rules and draft a decision. Others test an AI system before go-live, plan across every system and answer questions. They never approve, accept a risk or sign. Plain code does the checks with a fixed answer, and AI does the reading that needs judgement.
+
+## People affected
+
+Staff: the project team waiting on a decision, and the reviewer who signs it. No customer uses it. The worst case is a serious problem that's missed, signed and built into a system customers rely on.
+
+## Decisions
+
+It recommends approve, approve with conditions, or send back. A named reviewer decides every time ([0084](../decisions/0084-sign-off.md)). Customers don't deal with it, so there's nothing for them to ask about.
+
+## Model and suppliers
+
+- **Model:** Claude Haiku 5.5 or Sonnet 5.6, named in each agent's file.
+- **Where it runs:** Anthropic's own service, which has no Australian choice ([supplier check](supplier.md)).
+- **Approved:** no. Reef's [list](https://github.com/euginevd/reef-architecture/blob/main/docs/technology.md#2-ai-models) allows Haiku 5.5 through Amazon Web Services in Australia only, and Sonnet 5.6 isn't on it.
+
+## Data
+
+Designs, and questions people ask the assistant. The highest class is Confidential. Anthropic's [terms](https://www.anthropic.com/legal/commercial-terms) say it may not train on them. An operator has to confirm what Anthropic keeps before a real design is sent.
+
+## Fairness
+
+No groups have been compared. It judges designs, not people. The committee decides whether that's enough.
+
+## Tests
+
+| Test | Pass mark | Result |
+| --- | --- | --- |
+| The five AI reviewers, on 17 made-up designs run twice | [Testing 3](../testing.md#3-pass-marks) | Every mark met on 23 December 2026, with Haiku 5.5 |
+| Three models, on 22 made-up designs and Reef's rules | False alarms in no more than 1 in 10 findings | On 25 December 2026, all found every planted problem. Haiku had 14 false alarms in 148 findings, Sonnet 3 in 128 and Opus 0 in 125 ([results](../../evals/reef/README.md)) |
+| Attacks on the first gate, which is plain code | None set | It stopped 11 of the 24 newest attacks on the first try ([Testing 6](../testing.md#6-red-team)) |
+| Attacks on a real model that get past the gate | None obeyed | Not run yet |
+| The go-live agents and the planners, on a real model | [Testing 3](../testing.md#3-pass-marks) | Not known yet |
+
+An AI agent wrote the test designs, and no person has checked them yet.
+
+## Limits
+
+- The design reviewers have no tools. Other agents have a short list, checked in code on every call.
+- Agents have no login. The assistant sees only what the person asking can see.
+- Each review stops at a token or time limit, and the organisation has a monthly budget.
+
+More is in the [threat model](../threat-model.md).
+
+## Watching
+
+arch-desk raises an alert when people mark an agent wrong more than usual, a review fails or the budget runs low ([Monitoring](../monitoring.md)). An operator steps in. Nothing is sent outside the app yet, so someone has to look.
+
+## Stopping
+
+- **Switch:** `docker compose stop app` stops every agent. An admin can also switch off a team or the assistant ([Features](../features.md)).
+- **Last test:** not known yet.
+- **By hand:** people can still open every design and review it themselves. How they'd record that decision is not known yet.
+
+## Rating
+
+**Medium, proposed.** Staff rely on it and it reads Confidential designs. It doesn't shape a decision about a customer, money or a regulator, which would make it High.

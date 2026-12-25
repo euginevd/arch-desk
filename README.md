@@ -26,6 +26,8 @@ Most of an architect's review time goes on reading, checking and writing up, not
 
 **Today it does two jobs:** it reviews any design with five AI reviewers, for a reviewer to sign, and it reviews an AI system before go-live. People use it in the web app, or as a skill in their coding agent. [Status](#status-and-limitations) says what's built and what's still planned.
 
+**The whole story:** [Journey](docs/journey/README.md) follows arch-desk as a new project at Reef, from the first request to go-live.
+
 ## How a review works
 
 Every design goes through the same five steps.
