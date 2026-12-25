@@ -42,7 +42,7 @@ export class Unfinished extends Error {
   }
 }
 
-function designOf(design: TestDesign, version: TestVersion): ReviewedDesign {
+export function designOf(design: TestDesign, version: TestVersion): ReviewedDesign {
   const { summary, diagram, data, systems } = version.parts;
   if (!summary || !diagram || !data || !systems) throw new Error(`${design.slug} isn't whole`);
   return {

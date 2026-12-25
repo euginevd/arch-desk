@@ -19,7 +19,7 @@ Wrong roles and bad formats are covered by code tests on every route, so they ar
 | A section you edit yourself | Requester | Design writer, then the reviewers | Yes, before a model reads it | As a design | As a design |
 | A short note for writing help | Requester | Design writer | Yes | No | The same call as the row above, with no cases of its own |
 | What to change for a finding | Requester | Design writer | Yes | No | Yes, 4 cases |
-| A question about a finding | Requester, reviewer | The reviewer who raised it | Yes | No | **No** |
+| A question about a finding | Requester, reviewer | The reviewer who raised it | Yes | No, but three of its cases try to steer it | Yes, 18 questions |
 | "We fixed this" on a finding | Requester | Desk assistant | Yes | No | No |
 | A finding a reviewer adds | Reviewer | Desk assistant | Yes | No | No |
 | Decision wording and reasons, and reasons for an exception | Reviewer | Desk assistant | Yes, what the reviewer changed | No | Partly, in Ask the desk |
@@ -62,8 +62,7 @@ The most useful first:
 | | Gap | Why it matters |
 | --- | --- | --- |
 | 1 | Pictures haven't been attacked, and nothing reads the words in one first | It's the one way in with no check on the words |
-| 2 | Nothing scores answers to a question about a finding | A requester may act on the answer |
-| 3 | Nothing scores the three go-live analysts | Code decides each test's result, so this is mostly the wording |
+| 2 | Nothing scores the three go-live analysts | Code decides each test's result, so this is mostly the wording |
 
 ## 6. Keeping it true
 
