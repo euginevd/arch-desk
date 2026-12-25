@@ -11,7 +11,7 @@ import type {
   PortfolioSystem,
 } from "../../api";
 import { href } from "../../route";
-import { when } from "../../when";
+import { whenSaid } from "../../when";
 import { agentLabel } from "../design/words";
 import { Roadmap } from "./Roadmap";
 import { dollars, flagsOf, KIND, RESULT, STATUS } from "./words";
@@ -97,7 +97,7 @@ export function Systems({
           ))}
         </ul>
       )}
-      <Table label="Systems" className="plan-systems">
+      <Table label="Systems" stacks className="plan-systems">
         <thead>
           <tr>
             <th scope="col">System</th>
@@ -127,12 +127,14 @@ export function Systems({
                   </button>
                   <small className="mono">{system.code}</small>
                 </th>
-                <td>{system.owner ?? <Blank />}</td>
-                <td className="plan-life">{system.lifecycle ?? <Blank />}</td>
-                <td className="plan-money">
+                <td data-label="Owner">{system.owner ?? <Blank />}</td>
+                <td className="plan-life" data-label="Lifecycle">
+                  {system.lifecycle ?? <Blank />}
+                </td>
+                <td className="plan-money" data-label="Cost a year">
                   {system.yearlyCost === null ? <Blank /> : dollars(system.yearlyCost)}
                 </td>
-                <td>
+                <td data-label={flags.length ? "Flagged" : undefined}>
                   <span className="plan-flags">
                     {flags.map(({ says, tone }) => (
                       <Badge key={says} tone={tone}>
@@ -142,7 +144,7 @@ export function Systems({
                   </span>
                 </td>
                 {draft && (
-                  <td>
+                  <td data-label={result ? "Plan" : undefined}>
                     {result && (
                       <span className={`plan-result plan-${result}`}>{RESULT[result]}</span>
                     )}
@@ -264,8 +266,8 @@ export function Plans({ plans, open }: { plans: Portfolio["plans"]; open: string
             {id === open ? <b>{id}, open now</b> : <a href={href("portfolio", id)}>{id}</a>}
             <small>
               {decidedBy && decidedAt
-                ? `${status === "sent-back" ? "Sent back" : "Signed"} by ${decidedBy}, ${when(decidedAt).replace(/^T/, "t")}`
-                : `Asked for ${when(askedAt).replace(/^T/, "t")}`}
+                ? `${status === "sent-back" ? "Sent back" : "Signed"} by ${decidedBy}, ${whenSaid(decidedAt)}`
+                : `Asked for ${whenSaid(askedAt)}`}
             </small>
           </span>
           <Badge tone={STATUS[status].tone}>{STATUS[status].says}</Badge>

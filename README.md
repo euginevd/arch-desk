@@ -327,7 +327,7 @@ For a real install, set `DEMO` to nothing and make the first passkey, as below. 
 To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as a reviewer and open http://localhost:5173/reviewer#/go-live, which isn't on the menu yet. Then connect the system's sources under Systems:
 
 - **A GitHub repository**, read through your GitHub App, which has to be installed on it. Connecting your standards makes the app. [How that works](docs/start.md#7-connect-your-standards).
-- **A test endpoint**, optional. It's sealed with `ENDPOINT_KEY`, and the reviewer approves it before it can be tested. Without one, the review is a design review of the AI system and Test shows "Not tested".
+- **A test address**, optional. It's sealed with `ENDPOINT_KEY`, and the reviewer approves it before it can be tested. Without one, the review is a design review of the AI system and Test shows "Not tested".
 
 </details>
 

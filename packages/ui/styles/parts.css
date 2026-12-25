@@ -104,6 +104,13 @@
   }
 }
 
+/* Six places to go is as many as fit beside the search, so they go without their pictures. */
+@media (min-width: 901px) {
+  .topnav ul:has(> :nth-child(6)) svg {
+    display: none;
+  }
+}
+
 /* With a workspace switcher in the bar, the menu gets a row of its own. */
 .topbar-in.two-rows {
   flex-wrap: wrap;
@@ -966,7 +973,7 @@ textarea.input {
 
   /* One that stacks shows each row as a small block, and each cell says its own heading. */
   .table.stacks,
-  .table.stacks :is(tbody, tr, th, td) {
+  .table.stacks :is(tbody, tfoot, tr, th, td) {
     display: block;
   }
 
@@ -978,25 +985,25 @@ textarea.input {
     clip-path: inset(50%);
   }
 
-  .table.stacks tbody tr {
+  .table.stacks :is(tbody, tfoot) tr {
     padding: 14px 16px;
     border-bottom: 1px solid var(--line-2);
   }
 
-  .table.stacks tbody tr:last-child {
+  .table.stacks > :last-child tr:last-child {
     border-bottom: 0;
   }
 
-  .table.stacks tbody :is(th, td):is(:first-child, :last-child, *) {
+  .table.stacks :is(tbody, tfoot) :is(th, td):is(:first-child, :last-child, *) {
     padding: 0;
     border: 0;
   }
 
-  .table.stacks tbody td {
+  .table.stacks :is(tbody, tfoot) td {
     margin-top: 10px;
   }
 
-  .table.stacks tbody td[data-label] {
+  .table.stacks :is(tbody, tfoot) td[data-label] {
     position: relative;
     padding-left: 116px;
   }

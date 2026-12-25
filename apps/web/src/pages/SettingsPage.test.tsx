@@ -45,7 +45,7 @@ beforeEach(() => {
     teams: [{ id: "claims", name: "Claims" }],
     roles: [
       { id: "project_team", name: "Requester", does: "Submits designs" },
-      { id: "lead_reviewer", name: "Lead Reviewer", does: "Owns the rules" },
+      { id: "lead_reviewer", name: "Lead reviewer", does: "Owns the rules" },
       { id: "administrator", name: "Admin", does: "Manages people" },
     ],
   };

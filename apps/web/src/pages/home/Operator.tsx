@@ -161,8 +161,10 @@ export function Operator(props: OperatorProps) {
         <NeedsYou needs={(safe && gate) || error || next ? needs : null} />
         <Health checks={checks} />
         <AgentTeam agents={agents} facts={facts} />
-        <AgentWork facts={facts} />
-        <PlatformChanges facts={facts} />
+        <div className="ov-lately">
+          <AgentWork facts={facts} />
+          <PlatformChanges facts={facts} />
+        </div>
       </div>
       {alert && (
         <AlertDialog

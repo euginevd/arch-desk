@@ -132,6 +132,18 @@
   .rows-table tbody th {
     flex: 1 0 100%;
   }
+
+  .rows-table td.not-yet {
+    display: none;
+  }
+
+  /* A name or a date alone doesn't say what it is. */
+  .rows-table td[data-label]::before {
+    margin-right: 6px;
+    color: var(--ink-3);
+    font-size: var(--text-label);
+    content: attr(data-label);
+  }
 }
 
 /* What a row is about: a title, and a quieter line under it. */

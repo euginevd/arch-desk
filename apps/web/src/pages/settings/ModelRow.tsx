@@ -1,6 +1,6 @@
 import { Badge, Button } from "@arch-desk/ui";
 import type { Model, ModelTest } from "../../api";
-import { when } from "../../when";
+import { whenSaid } from "../../when";
 import { usd } from "./money";
 
 const STATE = {
@@ -25,7 +25,7 @@ function unfinished({ status, done, total, costUsd, askedAt, problem }: ModelTes
     `The last evaluation ${status === "failed" ? "failed" : "was stopped"}`,
     total > 0 && `after ${String(done)} of ${String(total)} reviews`,
     costUsd !== null && `and cost ${usd(costUsd)}`,
-    `(${when(askedAt)}).`,
+    `(${whenSaid(askedAt)}).`,
     problem,
   ]
     .filter(Boolean)

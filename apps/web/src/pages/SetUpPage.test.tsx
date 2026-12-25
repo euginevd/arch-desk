@@ -127,7 +127,7 @@ describe("a new install", () => {
     await user.type(screen.getByLabelText("Your GitHub organisation"), "acme");
     await user.click(screen.getByRole("button", { name: "Connect GitHub" }));
     expect(await screen.findByText("std-1.md has no owner")).toBeVisible();
-    expect(screen.getByText("1 file needs fixing first.")).toBeVisible();
+    expect(screen.getByText("1 thing needs fixing first.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Turn them on" })).toBeNull();
     // They can still go back and pick somewhere else.
     await user.click(screen.getByRole("button", { name: "Change where your standards are" }));

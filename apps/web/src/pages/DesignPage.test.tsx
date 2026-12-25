@@ -473,6 +473,9 @@ describe("a missed problem", () => {
     type("The design's exact words", "Analysts read a short summary.");
     type("Rule it breaks (optional)", "std-902");
     type("Why does it matter?", "A wrong one is acted on.");
+    fireEvent.change(screen.getByRole("combobox", { name: /^Who should have found it/ }), {
+      target: { value: "enterprise-architect" },
+    });
     const miss = {
       title: "Nobody checks the summaries",
       where: "Summary",

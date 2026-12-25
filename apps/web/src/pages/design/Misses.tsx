@@ -84,8 +84,11 @@ export function MissDialog({ api, page, reviewId, onClose, onDone }: MissDialogP
               <option value="low">Low</option>
             </Select>
           </Field>
-          <Field label="Who should have found it?">
-            <Select name="agent">
+          <Field label="Who should have found it?" hint="Each one reads only part of a design.">
+            <Select name="agent" required defaultValue="">
+              <option value="" disabled>
+                Choose a reviewer
+              </option>
               {agents.map((each) => (
                 <option key={each.name} value={each.name}>
                   {each.label}

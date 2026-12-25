@@ -685,7 +685,7 @@
   max-width: 88ch;
 }
 
-.design-part:has(.chart) .beside {
+.design-part:has(.chart) > :is(.beside, .design-margin) {
   grid-column: 1;
 }
 
@@ -702,8 +702,7 @@
   font-size: var(--text-h3);
 }
 
-.beside,
-.design-margin {
+.design-part > :is(.beside, .design-margin) {
   grid-column: 2;
   align-self: start;
 }
@@ -1288,8 +1287,7 @@
     gap: 10px;
   }
 
-  .beside,
-  .design-margin {
+  .design-part > :is(.beside, .design-margin) {
     grid-column: 1;
   }
 }

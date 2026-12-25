@@ -16,6 +16,21 @@ export const AgentName = ({ agent }: { agent: AgentDetails }) => (
   </a>
 );
 
+/** The agents a page has nothing to show for, folded onto one line. */
+export const Rest = ({ says, agents }: { says: string; agents: readonly AgentDetails[] }) =>
+  agents.length > 0 && (
+    <details className="ag-rest">
+      <summary>{says}</summary>
+      <ul>
+        {agents.map(({ name, title }) => (
+          <li key={name}>
+            <a href={href("agents", name)}>{title}</a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+
 const REAL = "Marked wrong by reviewers";
 
 /** The same measure for every agent, so they can be compared down the column. */
@@ -73,6 +88,9 @@ function Real({ marks, column }: { marks: AgentDetails["marks"]; column: string 
 /** How each agent did on designs with known problems, and what reviewers say on real ones. */
 export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
   const scored = agents.flatMap(({ score }) => score ?? []);
+  // With neither, a row would only say so six times.
+  const known = agents.filter(({ score, marks }) => score ?? marks);
+  const rest = agents.filter((agent) => !known.includes(agent));
   const newest = scored.toSorted((a, b) => b.scoredOn.localeCompare(a.scoredOn))[0];
   return (
     <>
@@ -89,7 +107,7 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
           </tr>
         </thead>
         <tbody>
-          {agents.map((agent) => {
+          {known.map((agent) => {
             const { score, title } = agent;
             return (
               <tr key={agent.name}>
@@ -150,6 +168,10 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
           })}
         </tbody>
       </Table>
+      <Rest
+        says={`${String(rest.length)} ${rest.length === 1 ? "agent" : "agents"} with no evaluation`}
+        agents={rest}
+      />
       {newest && (
         <p className="muted small ag-note">
           Evaluated {day(newest.scoredOn)} on {newest.designs} designs with known problems,{" "}

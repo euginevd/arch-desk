@@ -21,6 +21,9 @@ export function when(iso: string, now = new Date()): string {
   return `${dayOnly.format(date)}, ${timeOnly.format(date)}`;
 }
 
+/** The same inside a sentence: "today, 8:40 am". */
+export const whenSaid = (iso: string): string => when(iso).replace(/^T/, "t");
+
 /** "19 Dec 2026". A date with no time in it stays that date in every time zone. */
 export const day = (iso: string): string =>
   dayOnly.format(new Date(/^\d{4}-\d\d-\d\d$/.test(iso) ? `${iso}T00:00:00` : iso));

@@ -360,13 +360,19 @@ function Opening({ draft }: { draft: Draft }) {
       </p>
     );
   }
+  const open = resolve.filter((each) => each.is !== "done").length;
+  if (resolve.length > 0 && !open) {
+    return (
+      <p>Every finding is answered in your design. Read it through on the right, then submit it.</p>
+    );
+  }
   if (resolve.length > 0) {
     return (
       <>
         <p>
-          {resolve.length === 1
+          {open === 1
             ? "There's 1 finding to resolve"
-            : `There are ${String(resolve.length)} findings to resolve`}
+            : `There are ${String(open)} findings to resolve`}
           , most serious first. Open one on the right and I'll write the change into your design.
         </p>
         <p>Each one says what the standard wants and who to check with.</p>

@@ -456,6 +456,10 @@ describe("fix, make, retest", () => {
       expect(home.projectTeam?.waiting).toContainEqual(
         expect.objectContaining({ kind: "go-live", title: "Make 4 fixes" }),
       );
+      // The reviewer can decide before they're made, and then it's theirs to sign.
+      await t.act(t.id, "POST", "/draft");
+      await t.runner?.idle();
+      expect((await t.page()).stage.key).toBe("sign");
       await t.act(t.id, "POST", "/retest");
       await t.runner?.idle();
       body = await t.show(t.id);

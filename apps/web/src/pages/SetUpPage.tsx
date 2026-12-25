@@ -288,7 +288,7 @@ function Found({ api, version, reload, onAgain, onOn }: FoundProps) {
     return (
       <>
         <p>
-          <b>{count(version.problems.length, "file needs", "files need")} fixing first.</b> Fix{" "}
+          <b>{count(version.problems.length, "thing needs", "things need")} fixing first.</b> Fix{" "}
           {version.problems.length === 1 ? "it" : "them"} where you keep your standards, then{" "}
           {reload ? "read" : "upload"} them again.
         </p>

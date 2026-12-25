@@ -25,14 +25,14 @@ arch-desk used to have five more roles: Reviewing architect, Architect, Operator
    | They should be | Give them |
    | --- | --- |
    | Reviewer | Reviewer |
-   | Lead reviewer | **Reviewer and Architect together.** The upgrade turns the two into Lead Reviewer |
+   | Lead reviewer | **Reviewer and Architect together.** The upgrade turns the two into Lead reviewer |
    | Admin | Admin |
    | Requester | Requester |
 
 3. For someone listed as "from their work login", change their role in Entra. Then they sign in once, or you remove them in People and roles. They're back at their next sign-in.
 4. Upgrade again.
 
-These happen by themselves, because they change nothing someone can do: Reviewer with Architect becomes Lead Reviewer, a lead reviewer loses Risk and audit, a reviewer loses Reviewing architect, and an admin loses Operator. What people did stays under their names. A demo's made-up people all move by themselves.
+These happen by themselves, because they change nothing someone can do: Reviewer with Architect becomes Lead reviewer, a lead reviewer loses Risk and audit, a reviewer loses Reviewing architect, and an admin loses Operator. What people did stays under their names. A demo's made-up people all move by themselves.
 
 ## 2. Go back
 

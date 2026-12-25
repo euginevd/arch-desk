@@ -3,7 +3,7 @@ import { ArrowRight, CircleAlert, CircleCheck, TriangleAlert } from "lucide-reac
 import type { Alert, Home } from "../../api";
 import type { Work } from "../../components/WorkRows";
 import { href } from "../../route";
-import { ago, day, when } from "../../when";
+import { ago, day, whenSaid } from "../../when";
 import { usd } from "../settings/money";
 import "./overview.css";
 
@@ -168,7 +168,7 @@ export function healthOf({
       detail: rules
         ? [
             inUse ? `Version ${String(inUse.number)} in use` : "None published",
-            rules.lastSyncedAt ? `synced ${when(rules.lastSyncedAt)}` : "not synced yet",
+            rules.lastSyncedAt ? `synced ${whenSaid(rules.lastSyncedAt)}` : "not synced yet",
           ].join(", ")
         : "Nothing connected yet",
       ...(rules
@@ -207,7 +207,7 @@ export function healthOf({
     {
       name: "Backups",
       detail: backups.checkedAt
-        ? `Last restored cleanly ${when(backups.checkedAt)}`
+        ? `Last restored cleanly ${whenSaid(backups.checkedAt)}`
         : "None restored and checked yet",
       ...(backups.late
         ? { tone: "warn", says: backups.checkedAt ? "Late" : "Not verified" }

@@ -33,7 +33,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 14px;
-  margin: 14px 0 28px;
+  margin: 14px 0;
 }
 
 .sec-figures li {
@@ -64,7 +64,7 @@
 .sec-groups {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 28px;
+  gap: 14px;
   padding: 0 var(--card-inset, 6px) 6px;
 }
 
@@ -83,7 +83,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 12px;
-  padding: 12px 0;
+  padding: 9px 0;
   border-top: 1px solid var(--line-2);
 }
 
@@ -122,5 +122,14 @@
 
   .sec-top .button {
     grid-column: 1 / -1;
+  }
+
+  .sec-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .sec-figures li {
+    padding: 13px 14px;
   }
 }

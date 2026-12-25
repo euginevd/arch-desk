@@ -28,10 +28,11 @@ interface TestsTabProps {
 /** Each threat from the signed design, the tests that would show it, and how they went. */
 export function TestsTab({ body, working, busy, onDecide }: TestsTabProps) {
   const { threats, untested, proposed, tests } = working;
-  if (!threats.length && !untested.length) {
+  if (!threats.length && !untested.length && !proposed?.tests.length) {
     return (
       <EmptyState title="Nothing yet.">
-        The test analyst picks a test for each threat in the signed design.
+        The test analyst picks a test for each threat in the signed design. A design with none gets
+        the standard tests.
       </EmptyState>
     );
   }

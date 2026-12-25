@@ -1,16 +1,16 @@
 /* A reviewer's way in to one design: its header, the brief, and what sits beside it. */
 
+/* The title and what to do with the design, then its tabs under them, whatever its name's length. */
 .desk-head {
-  display: flex;
+  display: grid;
   flex: none;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 14px 24px;
-  margin-bottom: 20px;
+  justify-items: start;
+  gap: 14px;
+  margin-bottom: 18px;
 }
 
 .desk-head .page-head {
+  width: 100%;
   min-width: 0;
   margin: 0;
 }

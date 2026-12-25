@@ -62,10 +62,19 @@ export function ConnectDialog({ api, design, system: was, onClose, onDone }: Con
       setError(new ApiError(0, "Give an address, a repository, or both."));
       return;
     }
+    // What's connected already is filled in, and a reviewer approves an address again when it's sent.
+    const setsRepo = name !== "" && (name !== repo?.fullName || (ref || "main") !== repo.ref);
+    const setsEndpoint =
+      baseUrl !== "" &&
+      (token !== "" || baseUrl !== endpoint?.baseUrl || profile !== endpoint.profile);
+    if (!setsRepo && !setsEndpoint) {
+      setError(new ApiError(0, "Nothing has changed yet."));
+      return;
+    }
     void run(async (id) => {
-      if (name) setSystem(await api.connectRepo(id, name, ref || "main"));
-      if (baseUrl) setSystem(await api.setEndpoint(id, { baseUrl, profile, token }));
-      return baseUrl ? "Connected. A reviewer approves the address next" : "Connected";
+      if (setsRepo) setSystem(await api.connectRepo(id, name, ref || "main"));
+      if (setsEndpoint) setSystem(await api.setEndpoint(id, { baseUrl, profile, token }));
+      return setsEndpoint ? "Connected. A reviewer approves the address next" : "Connected";
     });
   };
   const remove = (what: "endpoint" | "repo") => {
@@ -99,7 +108,13 @@ export function ConnectDialog({ api, design, system: was, onClose, onDone }: Con
               </p>
             )}
             <Field label="Its address" hint="Never the one people use.">
-              <Input mono name="address" type="url" placeholder="https://test.example.org" />
+              <Input
+                mono
+                name="address"
+                type="url"
+                placeholder="https://test.example.org"
+                defaultValue={endpoint?.baseUrl}
+              />
             </Field>
             <div className="pair">
               <Field label="What kind of system">
@@ -111,7 +126,10 @@ export function ConnectDialog({ api, design, system: was, onClose, onDone }: Con
                   ))}
                 </Select>
               </Field>
-              <Field label="A test person's token">
+              <Field
+                label="A test person's token"
+                hint={endpoint ? "Give it again when you change anything here." : undefined}
+              >
                 <Input name="token" type="password" autoComplete="off" />
               </Field>
             </div>
@@ -134,10 +152,10 @@ export function ConnectDialog({ api, design, system: was, onClose, onDone }: Con
             )}
             <div className="pair">
               <Field label="GitHub repository">
-                <Input mono name="repo" placeholder="owner/name" />
+                <Input mono name="repo" placeholder="owner/name" defaultValue={repo?.fullName} />
               </Field>
               <Field label="Branch or tag">
-                <Input mono name="ref" placeholder="main" />
+                <Input mono name="ref" placeholder="main" defaultValue={repo?.ref} />
               </Field>
             </div>
           </fieldset>

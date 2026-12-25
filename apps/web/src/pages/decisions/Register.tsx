@@ -67,9 +67,13 @@ function Row({ decision }: { decision: DecisionRow }) {
           <span className="muted">Not decided</span>
         )}
       </td>
-      <td>{decided?.by ?? <NotYet />}</td>
-      <td>{decided ? day(decided.at) : <NotYet />}</td>
-      <td>{STATUS[status]}</td>
+      <td data-label="By" className={decided ? undefined : "not-yet"}>
+        {decided?.by ?? <NotYet />}
+      </td>
+      <td data-label="On" className={decided ? undefined : "not-yet"}>
+        {decided ? day(decided.at) : <NotYet />}
+      </td>
+      <td data-label="Record">{STATUS[status]}</td>
     </tr>
   );
 }

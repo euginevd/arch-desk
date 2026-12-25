@@ -10,7 +10,10 @@ function nextOf({ status, shown, version, team, dueOn }: ReviewedDesign) {
     case "incomplete":
       return { title: `Next: ${team.name} sends what's missing` };
     case "findings":
-      return { title: `Next: ${team.name} answers the findings` };
+      // Nobody has to wait for the answers: a reviewer can decide now.
+      return {
+        title: `Next: ${team.name} answers the findings, or ${team.architect ?? "a reviewer"} decides`,
+      };
     case "changes":
       return { title: `Next: ${team.name} sends a new version` };
     case "decision":

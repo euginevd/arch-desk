@@ -38,12 +38,14 @@ describe("Agents", () => {
         anAgent("cost-planner", "Cost planner", null),
       ],
     };
-    open("agents", [...theTeams().slice(0, 2), planners]);
+    const { user } = open("agents", [...theTeams().slice(0, 2), planners]);
     const design = await screen.findByRole("region", { name: "How a design is reviewed" });
+    expect(within(design).queryByRole("link", { name: /planner/ })).toBeNull();
+    await user.click(screen.getByRole("tab", { name: "Portfolio Team" }));
     const plan = screen.getByRole("region", { name: "How every system is planned" });
     expect(within(plan).getAllByRole("link")).toHaveLength(2);
     expect(plan).toHaveTextContent(/Asks for a plan.*Lead planner.*Cost planner/);
-    expect(within(design).queryByRole("link", { name: /planner/ })).toBeNull();
+    expect(await aside("Lead planner")).toBeVisible();
   });
 
   it("draws the risk analyst with the rest of Assurance Team", async () => {
@@ -55,7 +57,8 @@ describe("Agents", () => {
         anAgent("risk-analyst", "Risk analyst", null),
       ],
     };
-    open("agents", architecture ? [architecture, analysts] : []);
+    const { user } = open("agents", architecture ? [architecture, analysts] : []);
+    await user.click(await screen.findByRole("tab", { name: "Assurance Team" }));
     const built = await screen.findByRole("region", { name: "How a built system is tested" });
     expect(within(built).getAllByRole("link")).toHaveLength(2);
     expect(within(built).getByRole("link", { name: /^Risk analyst/ })).toBeVisible();
@@ -172,7 +175,9 @@ describe("Agents", () => {
     const list = await screen.findByRole("list", { name: "Spend by agent" });
     const [first, second] = within(list).getAllByRole("listitem");
     expect(first).toHaveTextContent("Domain reviewer2 callsUS$3.00");
-    expect(second).toHaveTextContent("No callsUS$0.00");
+    // The rest are folded onto one line.
+    expect(second).toBeUndefined();
+    expect(screen.getByText(/with no calls$/)).toBeVisible();
   });
 
   it("says when there's no such agent, or they won't load", async () => {

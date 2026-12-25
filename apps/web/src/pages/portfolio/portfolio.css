@@ -299,6 +299,12 @@
   white-space: nowrap;
 }
 
+@media (max-width: 760px) {
+  .plan-systems .plan-money {
+    text-align: left;
+  }
+}
+
 .plan-systems .gone :is(th button, td) {
   color: var(--ink-3);
 }

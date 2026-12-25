@@ -2,7 +2,7 @@ import { Button, ErrorNotice, Notice, Panel } from "@arch-desk/ui";
 import { useState } from "react";
 import type { Provider } from "../../api";
 import { useChange } from "../../use-loaded";
-import { day, when } from "../../when";
+import { day, whenSaid } from "../../when";
 
 interface ProviderPanelProps {
   provider: Provider;
@@ -43,7 +43,7 @@ export function ProviderPanel({ provider, onConfirm }: ProviderPanelProps) {
             </a>
           </span>
         ))}
-        .{confirmed && ` ${confirmed.by} confirmed this (${when(confirmed.at)}).`}
+        .{confirmed && ` ${confirmed.by} confirmed this (${whenSaid(confirmed.at)}).`}
       </p>
       {needed && onConfirm && (
         <form

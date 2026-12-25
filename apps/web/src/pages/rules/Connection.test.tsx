@@ -283,7 +283,7 @@ describe("an admin", () => {
     // The rest is named once, with nothing to press.
     const planned = screen.getByRole("heading", { name: "Planned" }).closest(".panel");
     expect(planned).toHaveTextContent("SourcesConfluence, SharePoint");
-    expect(planned).toHaveTextContent("AuthenticationOkta, Entra ID, Other SAML or OIDC");
+    expect(planned).toHaveTextContent("AuthenticationSAML");
     expect(planned).toHaveTextContent("TicketingJira, ServiceNow");
     expect(planned).toHaveTextContent("NotificationsSlack, Teams");
   });

@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Panel } from "@arch-desk/ui";
+import { Panel, TabPanel, Tabs } from "@arch-desk/ui";
+import { type ReactNode, useState } from "react";
 import type { AgentDetails } from "../../api";
 import { AgentFace } from "../../components/AgentFace";
 import { PersonIcon } from "../../components/PersonIcon";
@@ -146,12 +146,11 @@ function Crew({ from, lead, leader, others }: CrewProps) {
   );
 }
 
-/** Who hands what to whom in each team, with the one that's open beside it. */
+/** Who hands what to whom in one team, with the agent that's open beside it. */
 export function TeamMap({ agents, open, picked }: TeamMapProps) {
   const desk = agents.find((agent) => agent.name === DESK);
-  const node = (agent: AgentDetails) => (
-    <Node key={agent.name} agent={agent} open={agent === open} />
-  );
+  // The team that's looked at stays, and an address that names an agent opens at its team.
+  const [looked, setLooked] = useState<keyof typeof TEAMS | null>(null);
   const crews = (Object.keys(TEAMS) as (keyof typeof TEAMS)[]).flatMap((id) => {
     const names: readonly string[] = TEAMS[id].agents.map(([name]) => name);
     const own = agents.filter((agent) => names.includes(agent.name));
@@ -160,28 +159,54 @@ export function TeamMap({ agents, open, picked }: TeamMapProps) {
     const picture = CREWS[id] ?? { title: TEAMS[id].name, from };
     return lead ? [{ id, ...picture, lead, others: own.filter((each) => each !== lead) }] : [];
   });
+  // The Desk assistant is in no team, and shows with the first.
+  const inCrew = ({ lead, others }: (typeof crews)[number], agent: AgentDetails | undefined) =>
+    agent !== undefined && (agent === lead || others.includes(agent));
+  const crew =
+    crews.find(({ id }) => id === looked) ?? crews.find((each) => inCrew(each, open)) ?? crews[0];
+  const first = crew === crews[0];
+  const shown = !crew || !open || inCrew(crew, open) || (first && open === desk) ? open : crew.lead;
+  const node = (agent: AgentDetails) => (
+    <Node key={agent.name} agent={agent} open={agent === shown} />
+  );
   return (
     <div className="ag-team">
       <div className="ag-crews">
-        {crews.map(({ id, title, from, lead, others }, at) => (
-          <Panel key={id} title={title}>
-            <Crew from={from} lead={node(lead)} leader={lead.title} others={others.map(node)} />
-            {desk && at === 0 && (
-              <section className="ag-desk" aria-label="Outside the review">
-                <div>
-                  <h3>Outside the review</h3>
-                  <p>
-                    The Desk assistant answers people&apos;s questions. It takes no part in a
-                    review. It can prepare a step for someone, and only that person can confirm it.
-                  </p>
-                </div>
-                {node(desk)}
-              </section>
-            )}
-          </Panel>
-        ))}
+        {crew && crews.length > 1 && (
+          <Tabs
+            label="Team"
+            tabs={crews.map(({ id }) => ({ id, label: TEAMS[id].name }))}
+            current={crew.id}
+            onChange={setLooked}
+          />
+        )}
+        {crew && (
+          <TabPanel id={crew.id}>
+            <Panel title={crew.title}>
+              <Crew
+                from={crew.from}
+                lead={node(crew.lead)}
+                leader={crew.lead.title}
+                others={crew.others.map(node)}
+              />
+              {desk && first && (
+                <section className="ag-desk" aria-label="Outside the review">
+                  <div>
+                    <h3>Outside the review</h3>
+                    <p>
+                      The Desk assistant answers people&apos;s questions. It takes no part in a
+                      review. It can prepare a step for someone, and only that person can confirm
+                      it.
+                    </p>
+                  </div>
+                  {node(desk)}
+                </section>
+              )}
+            </Panel>
+          </TabPanel>
+        )}
       </div>
-      {open && <AgentAside key={open.name} agent={open} picked={picked} />}
+      {shown && <AgentAside key={shown.name} agent={shown} picked={picked && shown === open} />}
     </div>
   );
 }

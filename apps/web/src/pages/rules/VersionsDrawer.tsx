@@ -1,7 +1,7 @@
 import { Badge, Drawer, ErrorNotice, Loading, type Tone } from "@arch-desk/ui";
 import type { RulesApi, Version } from "../../api";
 import { useLoaded } from "../../use-loaded";
-import { when } from "../../when";
+import { whenSaid } from "../../when";
 import { count } from "./words";
 
 const STATUS: Record<Version["status"], { tone: Tone; label: string }> = {
@@ -69,10 +69,10 @@ export function VersionsDrawer({
               <small>
                 {count(version.ruleCount, "rule")} at{" "}
                 <span className="mono">{version.commit.slice(0, 7)}</span>. Loaded by{" "}
-                {version.loadedBy}, {when(version.loadedAt)}.
+                {version.loadedBy}, {whenSaid(version.loadedAt)}.
                 {version.publishedBy &&
                   version.publishedAt &&
-                  ` Published by ${version.publishedBy}, ${when(version.publishedAt)}.`}
+                  ` Published by ${version.publishedBy}, ${whenSaid(version.publishedAt)}.`}
               </small>
             </span>
             <Badge tone={STATUS[version.status].tone}>{STATUS[version.status].label}</Badge>

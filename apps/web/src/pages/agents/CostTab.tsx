@@ -6,6 +6,7 @@ import { useLoaded } from "../../use-loaded";
 import { day } from "../../when";
 import { usd } from "../settings/money";
 import { TONE, WORK } from "../settings/work-kinds";
+import { Rest } from "./ScoresTab";
 import { spoken } from "./words";
 
 const calls = (n: number) => `${n.toLocaleString("en-AU")} call${n === 1 ? "" : "s"}`;
@@ -15,13 +16,13 @@ function Spend({ agents, budget }: { agents: AgentDetails[]; budget: Budget }) {
     budget;
   const most = Math.max(...spentBy.map((each) => each.usd), 0);
   const kinds = Object.entries(spentOn).sort(([, a], [, b]) => b - a);
-  // Everyone is listed, with nothing beside the ones who haven't run this month.
+  const ran = (name: string) => spentBy.find((each) => each.agent === name);
+  const idle = agents.filter(({ name }) => !ran(name));
   const rows = [
-    ...agents.map(({ name, title }) => ({
-      name,
-      title,
-      spent: spentBy.find((each) => each.agent === name),
-    })),
+    ...agents.flatMap(({ name, title }) => {
+      const spent = ran(name);
+      return spent ? [{ name, title, spent }] : [];
+    }),
     ...spentBy
       .filter((each) => !agents.some((agent) => agent.name === each.agent))
       .map((spent) => ({
@@ -29,7 +30,7 @@ function Spend({ agents, budget }: { agents: AgentDetails[]; budget: Budget }) {
         title: spent.agent ? spoken(spent.agent) : "Other calls",
         spent,
       })),
-  ].sort((a, b) => (b.spent?.usd ?? 0) - (a.spent?.usd ?? 0));
+  ].sort((a, b) => b.spent.usd - a.spent.usd);
   return (
     <>
       <div className="ag-figures">
@@ -76,19 +77,24 @@ function Spend({ agents, budget }: { agents: AgentDetails[]; budget: Budget }) {
       </div>
       <div className="ag-spend">
         <Panel title="By agent" note="This month">
+          {rows.length === 0 && <p className="muted small">No agent has run this month.</p>}
           <ul className="ag-bars" aria-label="Spend by agent">
             {rows.map(({ name, title, spent }) => (
               <li key={name}>
                 <AgentFace agent={name} />
                 <span>
                   <b>{title}</b>
-                  <small>{spent ? calls(spent.calls) : "No calls"}</small>
+                  <small>{calls(spent.calls)}</small>
                 </span>
-                <Meter label={`${title}'s spend`} value={spent?.usd ?? 0} max={most || 1} />
-                <span className="ag-usd">{usd(spent?.usd ?? 0)}</span>
+                <Meter label={`${title}'s spend`} value={spent.usd} max={most || 1} />
+                <span className="ag-usd">{usd(spent.usd)}</span>
               </li>
             ))}
           </ul>
+          <Rest
+            says={`${String(idle.length)} ${idle.length === 1 ? "agent" : "agents"} with no calls`}
+            agents={idle}
+          />
         </Panel>
         <Panel title="By kind of work" note="This month">
           {kinds.length ? (

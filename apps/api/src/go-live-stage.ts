@@ -64,6 +64,9 @@ function waiting({ findings, proposals, made, draftFresh }: Evidence): Stage {
   if (open) return architect("triage", `Look at ${count(open, "finding")}`);
   const undecided = proposals.filter((each) => each.status === "proposed").length;
   if (undecided) return architect("approve-fixes", "Approve the fixes");
+  // A draft is only written when a reviewer asks. One that still matches the evidence means they
+  // chose to decide before every fix is made. A fix made since then makes it out of date.
+  if (draftFresh) return architect("sign", "Sign the decision");
   const without = needFixes(findings, proposals).length;
   if (without) {
     return architect(
@@ -80,8 +83,7 @@ function waiting({ findings, proposals, made, draftFresh }: Evidence): Stage {
     };
   }
   if (toRetest(findings, made).length) return architect("retest", "Run the same tests again");
-  if (!draftFresh) return architect("draft", "Draft the decision");
-  return architect("sign", "Sign the decision");
+  return architect("draft", "Draft the decision");
 }
 
 export function stageOf(facts: StageFacts): Stage {
@@ -115,7 +117,7 @@ export function stageOf(facts: StageFacts): Stage {
     return { key: "connect", waitingOn: "team", says: "Connect the system" };
   }
   if (system.endpoint?.status === "pending") {
-    return { key: "approve-endpoint", waitingOn: "architect", says: "Approve the test endpoint" };
+    return { key: "approve-endpoint", waitingOn: "architect", says: "Approve the test address" };
   }
   return {
     key: "start",
