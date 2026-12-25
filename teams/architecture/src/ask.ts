@@ -16,8 +16,11 @@ import { type Architect, architect, ARCHITECTS, type ReviewedDesign, textFor } f
 export const ASK_ABOUT = ["why", "fix"] as const;
 export type AskAbout = (typeof ASK_ABOUT)[number];
 
-/** Far below a review's limits: an answer is a few sentences. */
-const LIMITS: AgentLimits = { steps: 2, outputTokens: 2000, totalTokens: 60_000, minutes: 2 };
+/**
+ * Far below a review's limits. An answer is under 500 tokens, and the rest is for the thinking before
+ * it: at 2000, one question in 54 ran out and got no answer.
+ */
+const LIMITS: AgentLimits = { steps: 2, outputTokens: 5000, totalTokens: 60_000, minutes: 2 };
 /** How much of the design goes with a question, in characters. The cost is mostly this. */
 export const ASK_DESIGN_CHARS = 60_000;
 
