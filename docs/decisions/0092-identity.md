@@ -35,7 +35,9 @@ Everyone uses multi-factor authentication (MFA), of a kind a fake site can't ste
 
 - **Passkey:** this is already two factors in one step, the device and a fingerprint, face or PIN. arch-desk refuses one without the second part.
 - **Work login:** Entra does the check, through a Conditional Access policy the organisation sets on arch-desk. It should ask for phishing-resistant MFA and a managed device, and block risky sign-ins.
+- **arch-desk checks it too:** a work login with no proof of MFA in its token is refused. *Not built yet.*
 - **Signing a decision:** needs a sign-in from the last 10 minutes.
+- **Signing with a work login:** Entra has to show phishing-resistant MFA for that signature, through a Conditional Access authentication context. *Not built yet.*
 
 ### 3. Roles
 
@@ -91,7 +93,8 @@ Staff use a login they already have, so access follows the company's own joining
 ## Implications
 
 - **The app still has the five roles.** Until it changes, the architect publishes the rules and reads the audit log in the Admin portal, and the operator runs the AI. The demo still has a fifth person, Omar Haddad, as the operator.
-- arch-desk doesn't check that Entra asked for MFA. If the organisation skips the Conditional Access policy, nothing here stops a weaker sign-in.
+- Until arch-desk checks for MFA itself, an organisation that skips the Conditional Access policy can let a weaker sign-in through.
+- Conditional Access needs Entra ID P1, and blocking risky sign-ins needs P2.
 - A Lead Reviewer can publish a rule and sign designs against it. Both are in the audit log.
 - A real install needs at least two admins, so one person leaving doesn't lock everyone out.
 
