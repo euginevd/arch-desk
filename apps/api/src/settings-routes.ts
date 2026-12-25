@@ -3,13 +3,11 @@ import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { auditRecords } from "./audit-records.ts";
 import { auditAll, type AuditFilter, auditFilters, auditKinds, auditPage } from "./audit-words.ts";
-import { FEATURES, setFeature } from "./catalogue.ts";
 import type { Db } from "./db.ts";
 import { spend } from "./limits.ts";
 import { people, PeopleRefused } from "./people.ts";
 import { KEEP_DAYS, retention } from "./retention.ts";
 import { csvCell } from "./register.ts";
-import { products } from "./products.ts";
 import { ROLE_WORDS, ROLES } from "./roles.ts";
 import { fresh, json, check, type On, stale, type WorkContext } from "./work.ts";
 
@@ -39,7 +37,6 @@ const AuditSchema = z.object({
   by: z.string().max(100).optional(),
   q: z.string().max(200).optional(),
 });
-const SwitchSchema = z.strictObject({ on: z.boolean() });
 const AccessSchema = z.strictObject({
   roles: z
     .array(z.enum(ROLES))
@@ -129,27 +126,6 @@ export function settingsRoutes(on: On, db: Db) {
     return c.body(null, 204);
   });
 
-  // Whether Home offers the template's prompt to copy into another AI tool.
-  on("GET", "/settings/templates", "workspace.manage", async (c) => {
-    const { rows } = await db.query<{ copy_prompt: boolean }>(
-      "SELECT copy_prompt FROM organisations WHERE id = $1",
-      [org(c)],
-    );
-    return c.json({ copyPrompt: rows[0]?.copy_prompt ?? true });
-  });
-
-  on("PUT", "/settings/templates", "workspace.manage", async (c) => {
-    const { copyPrompt } = check(z.strictObject({ copyPrompt: z.boolean() }), await json(c));
-    await db.transaction(async (tx) => {
-      const { rows } = await tx.query(
-        "UPDATE organisations SET copy_prompt = $2 WHERE id = $1 AND copy_prompt <> $2 RETURNING id",
-        [org(c), copyPrompt],
-      );
-      if (rows.length) await audit(tx, c, "templates.copy-prompt", { on: copyPrompt });
-    });
-    return c.json({ copyPrompt });
-  });
-
   // How long designs are kept. Deleting can't be undone, so changing it needs a recent sign-in.
   on("GET", "/settings/retention", "workspace.manage", async (c) => {
     const asked = Number(c.req.query("days"));
@@ -175,32 +151,6 @@ export function settingsRoutes(on: On, db: Db) {
     // It's only ever a picture, even when it's opened by itself.
     c.header("Content-Security-Policy", "default-src 'none'; sandbox");
     return c.body(new Uint8Array(logo.bytes));
-  });
-
-  // ---- Teams and agents
-  const teams = (c: WorkContext) => products(db, org(c));
-  on("GET", "/settings/teams", "teams.manage", async (c) => c.json(await teams(c)));
-
-  on("PUT", "/settings/teams/:team", "teams.manage", async (c) => {
-    const feature = FEATURES.find((each) => each === c.req.param("team"));
-    if (!feature) return c.json({ error: "No such product." }, 404);
-    const body = check(SwitchSchema, await json(c));
-    if (!body.on && !(await teams(c)).some((each) => each.on && each.id !== feature)) {
-      return c.json({ error: "One product has to stay on. Turn on another one first." }, 409);
-    }
-    // With the team off nobody could stop a test that's running, so it has to end first.
-    if (feature === "assurance-team" && !body.on) {
-      const { rows } = await db.query(
-        "SELECT 1 FROM reviews WHERE org_id = $1 AND status IN ('queued', 'running') LIMIT 1",
-        [org(c)],
-      );
-      if (rows.length) {
-        const error = "A go-live review is running. Wait for it, or ask a reviewer to stop it.";
-        return c.json({ error }, 409);
-      }
-    }
-    await setFeature(db, { orgId: org(c), feature, on: body.on, byId: actor(c) });
-    return c.json(await teams(c));
   });
 
   // ---- People and roles. Each change needs a recent sign-in, because it can hand out any role.

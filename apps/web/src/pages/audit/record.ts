@@ -15,7 +15,7 @@ const PAGES: readonly (readonly [
   ["rules.", "rules.publish", ["standards"], "Rules"],
   ["person.", "people.manage", ["settings", "people"], "People and roles"],
   ["team.", "people.manage", ["settings", "people"], "People and roles"],
-  ["module.", "teams.manage", ["settings", "teams"], "Products"],
+  ["module.", "teams.manage", ["settings", "features"], "Features"],
   ["models.budget", "models.budget", ["agents", "cost"], "Cost"],
   ["models.", "models.manage", ["settings", "model"], "AI model"],
   ["workspace.", "workspace.manage", ["settings", "workspace"], "Workspace"],

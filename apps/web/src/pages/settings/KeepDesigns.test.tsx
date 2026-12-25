@@ -17,7 +17,7 @@ function open(now: Retention, due = 0) {
   const keepFor = vi.fn((days: number | null) => Promise.resolve({ ...now, days }));
   const user = userEvent.setup();
   openApp(someone("administrator"), {
-    settings: { retention, keepFor, copyPrompt: () => Promise.resolve({ copyPrompt: true }) },
+    settings: { retention, keepFor },
   });
   return { user, retention, keepFor };
 }

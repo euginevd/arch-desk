@@ -2,21 +2,32 @@
 import { z } from "zod";
 import { at, type Call } from "./client";
 
-export const TeamSchema = z.object({
+export const FeatureSchema = z.object({
   id: z.string(),
   name: z.string(),
   does: z.string(),
-  /** What isn't built yet, if anything. */
-  note: z.string().nullable(),
-  agents: z.array(z.object({ name: z.string(), does: z.string(), planned: z.boolean() })),
-  /** Switched on. It says nothing about being ready. */
+  group: z.enum(["architecture", "assurance", "portfolio", "shared", "ai", "testing"]),
   on: z.boolean(),
-  built: z.object({ got: z.number(), of: z.number() }),
-  evaluated: z.object({ got: z.number(), of: z.number() }),
-  /** Its work that's waiting or running now. */
-  active: z.number(),
+  /** Fixed in the install's settings file, so nobody can change it here. */
+  locked: z.boolean(),
+  /** One it needs that's off, so this is off too. */
+  waitsFor: z.string().nullable(),
+  /** Why it can't be switched on yet. */
+  cant: z.string().nullable(),
+  /** For a team. Being on says nothing about being ready. */
+  team: z
+    .object({
+      note: z.string().nullable(),
+      agents: z.array(z.object({ name: z.string(), does: z.string(), planned: z.boolean() })),
+      built: z.object({ got: z.number(), of: z.number() }),
+      evaluated: z.object({ got: z.number(), of: z.number() }),
+      /** Its work that's waiting or running now. */
+      active: z.number(),
+    })
+    .nullable(),
 });
-export type Team = z.infer<typeof TeamSchema>;
+export type Feature = z.infer<typeof FeatureSchema>;
+export type Team = NonNullable<Feature["team"]>;
 
 export const PersonSchema = z.object({
   id: z.string(),
@@ -132,19 +143,9 @@ export interface Access {
   teams: string[];
 }
 
-const CopyPromptSchema = z.object({ copyPrompt: z.boolean() });
-
-const DemoTestsSchema = z.object({ onPlan: z.boolean(), ready: z.boolean() });
-
 export function createSettings(call: Call) {
-  const teams = z.array(TeamSchema);
+  const features = z.array(FeatureSchema);
   return {
-    /** What a demo's test runs use, and whether a Claude plan is there to use. */
-    demoTests: async () => DemoTestsSchema.parse(await call("/settings/demo/tests")),
-    setDemoTests: async (onPlan: boolean) =>
-      DemoTestsSchema.parse(
-        await call("/settings/demo/tests", { method: "PUT", json: { onPlan } }),
-      ),
     /** Clears everything in a demo. */
     resetDemo: async () => {
       await call("/settings/demo/reset", { method: "POST", json: { confirm: "reset" } });
@@ -167,16 +168,9 @@ export function createSettings(call: Call) {
     keepFor: async (days: number | null) =>
       RetentionSchema.parse(await call("/settings/retention", { method: "PUT", json: { days } })),
 
-    teams: async () => teams.parse(await call("/settings/teams")),
-    switchTeam: async (id: string, on: boolean) =>
-      teams.parse(await call(at("/settings/teams", id), { method: "PUT", json: { on } })),
-
-    /** Whether people can copy a template's prompt into another AI tool. */
-    copyPrompt: async () => CopyPromptSchema.parse(await call("/settings/templates")),
-    letCopyPrompt: async (copyPrompt: boolean) =>
-      CopyPromptSchema.parse(
-        await call("/settings/templates", { method: "PUT", json: { copyPrompt } }),
-      ),
+    features: async () => features.parse(await call("/settings/features")),
+    switchFeature: async (id: string, on: boolean) =>
+      features.parse(await call(at("/settings/features", id), { method: "PUT", json: { on } })),
 
     people: async () => PeopleSchema.parse(await call("/settings/people")),
     addPerson: async (person: Access & { name: string; email: string }) =>

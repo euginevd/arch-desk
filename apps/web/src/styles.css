@@ -278,21 +278,6 @@
   margin-top: 14px;
 }
 
-.team-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: 24px;
-  padding: 14px var(--card-inset, 6px) 6px;
-}
-
-.team-cards .panel-head {
-  margin-bottom: 0;
-}
-
-.team-cards .rows {
-  margin-top: 12px;
-}
-
 .rows .agent-row {
   flex-wrap: nowrap;
 }
@@ -303,54 +288,6 @@
 
 .rows .agent-row > .badge:last-child {
   margin-left: auto;
-}
-
-.team-cards .panel {
-  display: flex;
-  flex-direction: column;
-}
-
-.team-on {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.team-last {
-  margin-top: 12px;
-}
-
-/* At the bottom of each card, so the three line up. */
-.team-ready {
-  margin-top: auto;
-  padding-top: 16px;
-}
-
-.team-ready h3 {
-  padding-top: 12px;
-  border-top: 1px solid var(--line-2);
-  font-size: var(--text-small);
-  font-weight: 600;
-}
-
-.team-ready > p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0 10px;
-}
-
-.team-ready summary {
-  width: fit-content;
-  color: var(--ink-2);
-  font-size: var(--text-small);
-  cursor: pointer;
-}
-
-.team-ready details p {
-  margin-top: 8px;
-  color: var(--ink-2);
-  font-size: var(--text-small);
 }
 
 .team-effects {
@@ -366,18 +303,6 @@
 
 .team-effects dd {
   color: var(--ink-2);
-}
-
-.demo-tests {
-  margin-bottom: 14px;
-}
-
-.demo-tests p {
-  max-width: 70ch;
-}
-
-.demo-tests p + p {
-  margin-top: 8px;
 }
 
 .demo-goes {

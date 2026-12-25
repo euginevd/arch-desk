@@ -6,7 +6,7 @@ import type { Agent, LanguageModel, ModelChoice } from "@arch-desk/engine";
 import { onePage } from "@arch-desk/checks/testing";
 import * as good from "@arch-desk/schemas/samples";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { setFeature } from "./catalogue.ts";
+import { setFeature } from "./features.ts";
 import type { Db } from "./db.ts";
 import { designReview } from "./design-runner.ts";
 import { DESIGN_REVIEW, designs } from "./designs.ts";

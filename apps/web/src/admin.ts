@@ -12,8 +12,10 @@ export interface AdminPage {
   at: readonly [page: string, ...path: string[]];
   /** The action that shows it. The server checks each request too. */
   needs: string;
-  /** Only in a demo that can be reset. */
-  demo?: true;
+  /** The feature it belongs to. It goes while that's off. */
+  feature?: string;
+  /** Only where features can be switched in the app. */
+  switches?: true;
 }
 export interface AdminSection {
   id: string;
@@ -45,11 +47,10 @@ const SECTIONS: readonly AdminSection[] = [
     label: "Platform",
     icon: Building2,
     pages: [
-      { label: "Products", at: ["settings", "teams"], needs: "teams.manage" },
+      { label: "Features", at: ["settings", "features"], needs: "teams.manage", switches: true },
       { label: "People and roles", at: ["settings", "people"], needs: "people.manage" },
       { label: "Connections", at: ["connections"], needs: "connections.read" },
       { label: "Workspace", at: ["settings", "workspace"], needs: "workspace.manage" },
-      { label: "Demo", at: ["settings", "demo"], needs: "workspace.manage", demo: true },
     ],
   },
   {
@@ -60,7 +61,12 @@ const SECTIONS: readonly AdminSection[] = [
       { label: "Agents", at: ["agents"], needs: "agents.read" },
       { label: "AI model", at: ["settings", "model"], needs: "models.manage" },
       { label: "Evaluations", at: ["agents", "scores"], needs: "agents.read" },
-      { label: "Model choice", at: ["agents", "models"], needs: "agents.read" },
+      {
+        label: "Model choice",
+        at: ["agents", "models"],
+        needs: "agents.read",
+        feature: "model-choice",
+      },
       { label: "Security", at: ["security"], needs: "guardrails.manage" },
       { label: "Cost", at: ["agents", "cost"], needs: "models.budget" },
     ],
@@ -71,7 +77,12 @@ const SECTIONS: readonly AdminSection[] = [
 export const adminSections = (me: Me): AdminSection[] =>
   SECTIONS.map((section) => ({
     ...section,
-    pages: section.pages.filter((page) => me.can.includes(page.needs) && (!page.demo || me.resets)),
+    pages: section.pages.filter(
+      (page) =>
+        me.can.includes(page.needs) &&
+        (!page.switches || me.featuresPage) &&
+        (!page.feature || me.features.includes(page.feature)),
+    ),
   })).filter((section) => section.pages.length > 0);
 
 /** An address in the Admin portal, or undefined when this person can't open it. */

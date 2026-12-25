@@ -136,6 +136,7 @@ function Palette({
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
+  const hint = `Find a design or a page${onAsk ? ", or ask the desk" : ""}`;
   const [found, setFound] = useState<DesignSummary[]>([]);
   const [at, setAt] = useState(0);
   useOverlay(box, { onClose, trap: true });
@@ -217,7 +218,7 @@ function Palette({
       >
         <label className="palette-search" htmlFor={id}>
           <Search size={18} strokeWidth={1.75} aria-hidden="true" />
-          <span className="visually-hidden">Find a design or a page, or ask the desk</span>
+          <span className="visually-hidden">{hint}</span>
           <input
             id={id}
             data-autofocus
@@ -227,7 +228,7 @@ function Palette({
             aria-activedescendant={hits[at] && `${id}-${String(at)}`}
             autoComplete="off"
             maxLength={200}
-            placeholder="Find a design or a page, or ask the desk"
+            placeholder={hint}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);

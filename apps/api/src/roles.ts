@@ -1,4 +1,4 @@
-import type { Feature } from "./catalogue.ts";
+import type { Feature } from "./features.ts";
 
 // Who can do what (docs/security.md 2). Every route behind the web app names one of these, and
 // the server checks it on every request against the roles in the database.
@@ -158,7 +158,7 @@ export interface Worker {
   orgName: string;
   roles: readonly Role[];
   teams: readonly { id: string; name: string }[];
-  /** The add-on teams that are switched on. */
+  /** Every feature that's on (features.ts). */
   features: readonly Feature[];
   /** They sign in with their work login, and their roles come from it. Else, a passkey. */
   workLogin: boolean;

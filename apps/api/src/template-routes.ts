@@ -29,12 +29,8 @@ export function templateRoutes(on: On, db: Db) {
     return c.body(body);
   };
 
-  on("GET", "/templates", "templates.read", async (c) => {
-    const { rows } = await db.query<{ copy_prompt: boolean }>(
-      "SELECT copy_prompt FROM organisations WHERE id = $1",
-      [c.get("worker").orgId],
-    );
-    const copies = rows[0]?.copy_prompt ?? false;
+  on("GET", "/templates", "templates.read", (c) => {
+    const copies = c.get("worker").features.includes("copy-prompt");
     return c.json(
       TEMPLATES.map((template) => ({
         id: template.id,

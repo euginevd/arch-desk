@@ -26,7 +26,6 @@ import { today } from "./today.ts";
 // The Portfolio page: every system the organisation runs, and the plan for what changes next. It's
 // Portfolio Team's work, so with the team off nothing here answers.
 
-const TEAM_OFF = "Portfolio Team is switched off.";
 const DecideSchema = z.strictObject({
   result: z.enum(["sign", "send-back"]),
   reasons: Words(4000),
@@ -105,11 +104,7 @@ export function portfolioRoutes(on: On, deps: { db: Db; terms: ProviderTerms }) 
     action: Action,
     work: (c: WorkContext) => Response | Promise<Response>,
   ) => {
-    on(method, `/portfolio${path}`, action, async (c) =>
-      c.get("worker").features.includes("portfolio-team")
-        ? work(c)
-        : c.json({ error: TEAM_OFF, reason: "team-off" }, 409),
-    );
+    on(method, `/portfolio${path}`, action, work);
   };
   const cantPlan = async (orgId: string) =>
     (await noEngine(db, "Plans can't run yet")) ?? (await terms.stop(orgId));

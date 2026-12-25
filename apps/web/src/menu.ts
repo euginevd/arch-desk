@@ -45,8 +45,8 @@ export interface PageProps {
   path: readonly string[];
   /** Reads the person again, after a change to their name, company, teams or roles. */
   refresh: () => Promise<void>;
-  /** Opens Ask the desk with this question already asked. */
-  onAsk: (question: string) => void;
+  /** Opens Ask the desk with this question already asked. Not there while the desk is off. */
+  onAsk: ((question: string) => void) | undefined;
   /** What an architect wrote to a project team that this person hasn't read. */
   unread: readonly Unread[];
   /** They've read some, so that's out of date. */

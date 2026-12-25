@@ -1,3 +1,4 @@
+import type { Worker } from "./roles.ts";
 import {
   type Agent,
   costOf,
@@ -14,7 +15,7 @@ import type { Db } from "./db.ts";
 import { noEngine } from "./jobs.ts";
 import type { ProviderTerms } from "./provider-terms.ts";
 import { chooseModel, chosenBy, modelChoice } from "./model-choice.ts";
-import { modelTests, TestRefused, testsOnPlan, TYPICAL_TEST } from "./model-tests.ts";
+import { modelTests, TestRefused, TYPICAL_TEST } from "./model-tests.ts";
 import { fresh, type On, stale, type WorkContext } from "./work.ts";
 
 // Settings, AI model: the models to pick from, testing one, and the monthly budget. Nobody can
@@ -82,15 +83,14 @@ export function modelsRoutes(on: On, { db, terms, practice, writing, planReady }
     };
   };
 
-  async function view(orgId: string) {
-    const [choice, chosen, scores, recent, budget, providers, onPlan] = await Promise.all([
+  async function view({ orgId, features }: Pick<Worker, "orgId" | "features">) {
+    const [choice, chosen, scores, recent, budget, providers] = await Promise.all([
       modelChoice(db, orgId),
       chosenBy(db, orgId),
       allScores(db, orgId),
       tests.list(orgId),
       budgetOf(db, orgId),
       terms.list(orgId),
-      testsOnPlan(db, orgId),
     ]);
     const agents = theFive();
     const used = new Set(agents.map((agent) => modelIdFor(agent, choice)));
@@ -136,12 +136,12 @@ export function modelsRoutes(on: On, { db, terms, practice, writing, planReady }
       practice,
       writingHelp: writing,
       /** Test runs use the owner's own Claude plan, so they cost no money here. */
-      testsOnPlan: onPlan,
+      testsOnPlan: features.includes("tests-on-plan"),
       testing: recent.find((test) => test.status === "queued" || test.status === "running") ?? null,
     };
   }
 
-  on("GET", "/models", "models.read", async (c) => c.json(await view(c.get("worker").orgId)));
+  on("GET", "/models", "models.read", async (c) => c.json(await view(c.get("worker"))));
 
   on("PUT", "/models/choice", "models.choose", async (c) => {
     const { orgId, id: byId } = c.get("worker");
@@ -157,7 +157,7 @@ export function modelsRoutes(on: On, { db, terms, practice, writing, planReady }
         return c.json({ error: NOT_TESTED, reason: "not-tested" }, 409);
       }
       await chooseModel(db, orgId, {}, byId);
-      return c.json(await view(orgId));
+      return c.json(await view(c.get("worker")));
     }
     if (!MODELS.some((each) => each.id === model)) {
       return c.json({ error: "That model isn't on the list." }, 404);
@@ -169,7 +169,7 @@ export function modelsRoutes(on: On, { db, terms, practice, writing, planReady }
       );
     }
     await chooseModel(db, orgId, { all: model }, byId);
-    return c.json(await view(orgId));
+    return c.json(await view(c.get("worker")));
   });
 
   // Nothing is sent to a provider until an administrator has read what it keeps, and says it suits.
@@ -181,7 +181,7 @@ export function modelsRoutes(on: On, { db, terms, practice, writing, planReady }
     if (!(await terms.confirm(orgId, c.req.param("provider") ?? "", read.checkedOn, byId))) {
       return c.json({ error: "What this provider keeps has changed. Read it again." }, 409);
     }
-    return c.json(await view(orgId));
+    return c.json(await view(c.get("worker")));
   });
 
   // It spends money, so the person confirms the estimate first, and the server checks they did.
@@ -191,7 +191,8 @@ export function modelsRoutes(on: On, { db, terms, practice, writing, planReady }
     if (!MODELS.some((each) => each.id === model)) {
       return c.json({ error: "That model isn't on the list." }, 404);
     }
-    const [budget, onPlan] = await Promise.all([budgetOf(db, orgId), testsOnPlan(db, orgId)]);
+    const budget = await budgetOf(db, orgId);
+    const onPlan = c.get("worker").features.includes("tests-on-plan");
     if (!(await body(c, ConfirmSchema))) {
       return c.json(
         {
@@ -215,7 +216,7 @@ export function modelsRoutes(on: On, { db, terms, practice, writing, planReady }
       return c.json(
         {
           error:
-            "This demo doesn't use an AI model for reviews. To run an evaluation, an admin can turn on the Claude subscription in Platform, Demo.",
+            "This demo doesn't use an AI model for reviews. To run an evaluation, an admin can turn on the Claude subscription in Platform, Features.",
           reason: "practice",
         },
         409,

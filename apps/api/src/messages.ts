@@ -20,7 +20,7 @@ const MOST = 50;
 /** Newest first. Opening the conversation, or the comment, is what reads them. */
 export async function unreadFrom(
   db: Db,
-  who: Pick<Worker, "orgId" | "id" | "teams">,
+  who: Pick<Worker, "orgId" | "id" | "teams" | "features">,
 ): Promise<Unread[]> {
   const { orgId, id: me, teams } = who;
   const { rows } = await db.query<{
@@ -52,7 +52,7 @@ export async function unreadFrom(
     comment: null,
     at: new Date(row.written_at).toISOString(),
   }));
-  const said = (await comments(db).unread(who, MOST)).map(
+  const said = (who.features.includes("comments") ? await comments(db).unread(who, MOST) : []).map(
     ({ id, design, by, words, comment, at }): Unread => ({
       ...{ id, design, by, words, finding: null, comment, at },
     }),

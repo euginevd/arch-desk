@@ -14,6 +14,8 @@ export interface Route {
 const MOVED: Partial<Record<string, readonly [page: string, ...path: string[]]>> = {
   audit: ["audit"],
   rules: ["connections"],
+  teams: ["settings", "features"],
+  demo: ["settings", "features"],
 };
 
 export function parseRoute(hash: string): Route {

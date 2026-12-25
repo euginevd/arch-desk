@@ -27,7 +27,7 @@ Each role gets this:
 | Rules owner | The rules, their history and the repo they come from | Change the rules in Git, then check and publish each version |
 | Risk and audit | Signed records, evidence and the audit log | Read only |
 | Architect, the chief architect | Governance in the Admin portal: signed decisions, their conditions and exceptions, the rules and the audit log. For a design without a decision, only its name, team, stage, how long it has waited and why it was sent back. Never the design, its findings or its draft | Check and publish each version of the rules, and export the records. Signing a decision, closing a condition and renewing an exception stay with a reviewer |
-| Admin | Overview and Platform: products, people, connections and the workspace, and the rules to read. No designs and no signed decisions | Manage them, and connect and sync the rules. Publish only the first version, to finish setup |
+| Admin | Overview and Platform: features, people, connections and the workspace, and the rules to read. No designs and no signed decisions | Manage them, and connect and sync the rules. Publish only the first version, to finish setup |
 | Operator | Overview and AI operations: agents, models, evaluations, security and cost, and the rules to read. No designs and no signed decisions | Choose and evaluate models, set the monthly budget, confirm what a provider keeps, and set how sensitive a document can be |
 
 - The app offers five of these: Requester, Reviewer, Architect, Admin and Operator. One person can hold more than one. Reviewing architect, Rules owner and Risk and audit are kept only for someone who already has one.

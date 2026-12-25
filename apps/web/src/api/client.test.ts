@@ -38,8 +38,8 @@ describe("the API client", () => {
     expect(problem(refused)).toBe("Someone has to run it.");
     expect(fetched.mock.lastCall?.[0]).toBe("/api/work/settings/people/p%2F1");
     answers.push(new Response("oops", { status: 500 }));
-    expect(problem(await failure(createApi().settings.teams()))).toBe("Something went wrong.");
-    expect(problem(await failure(createApi().settings.teams()))).toMatch(/couldn't reach/);
+    expect(problem(await failure(createApi().settings.features()))).toBe("Something went wrong.");
+    expect(problem(await failure(createApi().settings.features()))).toMatch(/couldn't reach/);
     expect(problem(new Error("x"))).toBe("Something went wrong.");
   });
 
@@ -62,7 +62,7 @@ describe("the API client", () => {
   it("says when the session has ended", async () => {
     const onSignedOut = vi.fn();
     answer(401, { error: "Sign in to continue." });
-    await failure(createApi({ onSignedOut }).settings.teams());
+    await failure(createApi({ onSignedOut }).settings.features());
     expect(onSignedOut).toHaveBeenCalledOnce();
   });
 

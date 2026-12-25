@@ -33,7 +33,11 @@ const MAP = ["team", "versions"];
 export function AgentsPage({ api, me, path }: PageProps) {
   const { data: teams, error } = useLoaded(api.agents.teams);
   // What it costs is the operator's to see.
-  const views = VIEWS.filter(({ id }) => id !== "cost" || me.can.includes("models.budget"));
+  const views = VIEWS.filter(
+    ({ id }) =>
+      (id !== "cost" || me.can.includes("models.budget")) &&
+      (id !== "models" || me.features.includes("model-choice")),
+  );
   const view = views.find(({ id }) => id === path[0]) ?? VIEWS[0];
   const agents = teams && builtTeams(teams).flatMap((team) => team.agents);
   // The first one is open until someone picks another.

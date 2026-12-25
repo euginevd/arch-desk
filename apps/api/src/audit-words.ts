@@ -1,5 +1,5 @@
 import type { Db } from "./db.ts";
-import { TEAMS } from "./catalogue.ts";
+import { FEATURE_LIST } from "./features.ts";
 import { ROLE_WORDS, type Role } from "./roles.ts";
 
 // The audit log in words. Every action the code logs has a line here, and a test fails when one
@@ -117,7 +117,7 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
       ? `Set designs to be deleted after ${count(d.to, "day")}`
       : "Set designs to be kept for good",
   "module.switch": (d) => {
-    const name = TEAMS.find((team) => team.feature === d.feature)?.name ?? text(d.feature);
+    const name = FEATURE_LIST.find((each) => each.id === d.feature)?.name ?? text(d.feature);
     return `Turned ${name} ${d.on ? "on" : "off"}`;
   },
   "person.add": (d, n) =>
