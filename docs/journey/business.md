@@ -1,12 +1,14 @@
 # Business requirements document
 
 - **Number:** Not known yet
-- **Owner:** Reef's enterprise architect
-- **Status:** Draft
-- **Signed by:** Nobody yet
-- **Good until:** Not known yet
+- **Owner:** Grace Lim, enterprise architect
+- **Status:** Accepted
+- **Signed by:** Grace Lim, 12 February 2027
+- **Good until:** The need changes
 - **Project:** arch-desk
 - **Company:** Group
+
+*Made up: Reef, its people, the dates and the approvals are all part of a worked example.*
 
 *A worked example for Reef Financial Group, which is made up. It uses the headings in Reef's [template](https://github.com/euginevd/reef-architecture/blob/main/templates/requirements.md). It's for the Need step of the [journey](README.md#need).*
 
@@ -14,11 +16,9 @@
 
 ### Need
 
-Reef's architects spend most of their review time on reading, checking and writing up, not on judgement ([Context 2](../context.md#2-drivers)). If nothing changes:
+Reef Financial Group runs a bank, a travel insurance business and a health fund, and every new design goes to the same small group of architects. Designs wait in a queue, and the answer can depend on who reviews it. Grace Lim, the enterprise architect, asked for a faster, more consistent way to review designs, with a person still signing every decision.
 
-- Designs wait in a queue, and project teams wait with them.
-- Two reviewers can give two answers to the same design.
-- A year later, the reasons for a decision are hard to find.
+Most of the architects' review time goes on reading, checking and writing up, and a year later the reasons for a decision are hard to find ([Context 2](../context.md#2-drivers)).
 
 ### Must have
 
@@ -45,13 +45,29 @@ Recovery tier: Standard, from Reef's [entry for arch-desk](https://github.com/eu
 
 ### Limits
 
-- **Budget:** A$60,000 a year to run, a made-up figure from the same entry. The cost to build is not known yet.
-- **Dates:** not known yet.
+- **Budget:** A$380,000 to build and A$60,000 a year to run ([the sums](#worth-it)).
+- **Dates:** the first review on 1 April 2027. Go-live is not known yet.
 - **Rules:** Reef's [principles and standards](https://github.com/euginevd/reef-architecture/blob/main/docs/standards.md), and its [AI policy](https://github.com/euginevd/reef-architecture/blob/main/policies/pol-002-responsible-ai.md).
 
 ### Worth it
 
-- **Cost over three years:** A$180,000 to run. The cost to build is not known yet.
+An estimate for the worked example, in Australian dollars:
+
+| Work | Days | Day rate | Cost |
+| --- | --- | --- | --- |
+| Solution architect | 40 | A$1,448 | A$57,920 |
+| Two senior developers, 80 days each | 160 | A$950 | A$152,000 |
+| Cloud engineer | 40 | A$1,050 | A$42,000 |
+| Security engineer | 25 | A$1,075 | A$26,875 |
+| Testing, the AI's accuracy included | 40 | A$950 | A$38,000 |
+| Allowance for surprises, 20% | | | A$63,359 |
+| **To build** | | | **A$380,154, or about A$380,000** |
+| To run for three years, at A$60,000 a year | | | A$180,000 |
+| **Three years in all** | | | **About A$560,000** |
+
+- **Rates:** the middle of the Sydney ranges in [Re:Sourced's 2026 guide](https://www.resourced.com.au/articles/contractor-day-rates-australia-guide-2026), which leave out GST. The architect's is the Australian average for a cloud architect from [Talent](https://www.talentinternational.com/blog/top-tech-contractor-day-rates-australia/). Testing uses the developer rate, because neither gives one. Read on 25 December 2026.
+- **Days:** our own estimate. Reef's staff time isn't counted.
+- **Running:** a made-up figure, from Reef's [entry for arch-desk](https://github.com/euginevd/reef-architecture/blob/main/systems/arch-desk.md).
 - **What Reef gets back:** less time reading and writing up, the same checks on every design, and reasons an auditor can follow. Nobody has measured the time saved yet.
 
 ### Buy or build
@@ -68,23 +84,24 @@ This is a desk comparison of public pages, read on 25 December 2026. Nobody cont
 | 4. Locked record | Citations and a history of each run. Locked isn't stated | Planned for the first release | Yes |
 | 5. Sydney and Melbourne only | Not stated | One home region is planned. Australia isn't stated | By design, through Amazon Bedrock. Not connected yet ([Requirements](../requirements.md#location)) |
 | 6. Entra ID sign-in | Not stated | Single sign-on is planned. Entra ID isn't stated | Built, not tried on a real tenant |
-| Price | US$75,000 a year for 500 scans | Free while it's tested. After that, not stated | A$60,000 a year to run |
+| Price | US$75,000 a year for 500 scans, or about A$115,000 | Free while it's tested. After that, not stated | About A$380,000 to build, then A$60,000 a year |
 | Can Reef use it now? | Yes, it's on sale | No, there's a waitlist | Not yet, it's being built |
 | **Fits?** | **No** | **May fit, once it's on sale** | **Yes by design, once 5 is connected** |
+
+The Australian price uses the Reserve Bank's [rate](https://www.rba.gov.au/statistics/frequency/exchange-rates.html) for 24 December 2026, A$1 to US$0.6519. Over three years Seezo would cost about A$345,000, which is less than building, but it does only part of the job.
 
 Two others came up, and weren't compared in full:
 
 - **[SAP LeanIX](https://help.sap.com/docs/leanix/ea/ai-assisted-architecture-guidance):** its AI guidance looks at the list of applications an organisation runs, not at one new design.
 - **[A sample from Amazon Web Services](https://github.com/aws-samples/sample-intelligent-architecture-review):** free code that checks a design document against an organisation's own standards. It's a demonstration, not a product with support, but it's the closest thing to a head start.
 
-**Open for the review board:**
-
-- Is it worth waiting for ArchitectureAI, or looking again before go-live?
-- PRI-003 says to build only what sets a company apart or keeps control of Restricted data. Designs are Confidential, so which reason applies here?
+**What the review board said:** build, because nothing on sale covers the whole job. Look again when ArchitectureAI goes on sale. [PRI-003](https://github.com/euginevd/reef-architecture/blob/main/principles/pri-003-buy-first.md) says to build only what sets a company apart or keeps control of Restricted data, and designs are Confidential, so the board wrote its reason down.
 
 ### Who agreed
 
-Nobody yet. The enterprise architect is the business owner, and hasn't signed.
+- **The requirements:** Grace Lim, business owner, 12 February 2027.
+- **The money:** Margot Tierney, for the investment committee, 19 February 2027.
+- **Building it:** Alex Reid, for the architecture review board, 4 March 2027.
 
 ## Part 2. Scoring the answers
 

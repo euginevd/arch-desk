@@ -25,7 +25,7 @@ Build arch-desk, because no product we found does the whole job today. The job i
 
 ## Implications
 
-- We look after the app and its agents ourselves.
+- We look after the app and its agents ourselves. For Reef that's about A$560,000 over three years.
 - The comparison is from public pages only. Nobody spoke to a vendor or tried a product.
 
 ## Review

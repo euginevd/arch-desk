@@ -1,33 +1,35 @@
 # Go-live checklist
 
 - **Number:** Not known yet
-- **Owner:** Reef's enterprise architect
+- **Owner:** Grace Lim, enterprise architect
 - **Status:** Draft
-- **Signed by:** Nobody yet. The enterprise security architect signs it, because the usual chair owns arch-desk
+- **Signed by:** Nobody yet. Alex Reid, enterprise security architect, signs it
 - **Good until:** Not known yet
 - **Project:** arch-desk
 - **Company:** Group
 
+*Made up: Reef, its people, the dates and the approvals are all part of a worked example.*
+
 *A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/go-live.md). It's for the last step of the [journey](README.md#go-live).*
 
-**The answer so far: not yet.** Most of the approvals below are still missing.
+**The answer so far: not yet.** The conditions from the first review are open, and much of what's below isn't tested.
 
 ## Built as approved
 
-Not known yet. The [solution design](design.md) has to be signed first.
+Not known yet. The second review compares it with the [solution design](design.md).
 
 ## Must-fix conditions
 
-Not known yet. The first review sets them. What's already open for it is in the [journey](README.md#first-review).
+Three, from the [first review](README.md#first-review). All are open.
 
 ## Approvals and assessments
 
 | What | Link and date, or why not |
 | --- | --- |
 | Threat model | [Written](../threat-model.md). Not signed |
-| Privacy impact assessment | [Draft](privacy.md). Not signed |
-| AI impact assessment, and the model risk committee's yes | [Draft](impact.md). The committee hasn't seen it |
-| Supplier risk assessment | [Draft](supplier.md). Not signed |
+| Privacy impact assessment | [Signed](privacy.md) with conditions, 23 March 2027. The conditions are open |
+| AI impact assessment, and the model risk committee's yes | [Signed](impact.md) for the build, 24 March 2027. The yes to use it is still needed |
+| Supplier risk assessment | [Signed](supplier.md) with conditions, 5 March 2027. Amazon's check is still needed |
 | Exit plan, and when it was rehearsed | Not known yet ([supplier check](supplier.md#exit-plan)). Not rehearsed |
 | Kill switch, and when it was last tested | [There is one](impact.md#stopping). The last test is not known yet |
 | Residual risk, and who accepted it | Not known yet |

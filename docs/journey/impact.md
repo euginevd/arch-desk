@@ -1,12 +1,14 @@
 # AI impact assessment
 
 - **Number:** Not known yet
-- **Owner:** The model owner. Reef hasn't named one
-- **Status:** Draft
-- **Signed by:** Nobody yet. The model risk committee signs it
-- **Good until:** Not known yet
+- **Owner:** Noor Whitfield, model owner
+- **Status:** Accepted
+- **Signed by:** Farid Nolan, chief risk officer, for the model risk committee, 24 March 2027. For the build only
+- **Good until:** 23 March 2028
 - **Project:** arch-desk
 - **Company:** Group
+
+*Made up: Reef, its people, the dates and the approvals are all part of a worked example.*
 
 *A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/ai-impact.md). It's for the Design step of the [journey](README.md#design).*
 
@@ -27,7 +29,7 @@ It recommends approve, approve with conditions, or send back. A named reviewer d
 - **Model:** Claude Sonnet, for every agent.
 - **Where it runs:** Amazon Bedrock, in Sydney and Melbourne. It isn't connected yet. The demo goes straight to Anthropic.
 - **Behind it:** Amazon Web Services, then Anthropic ([supplier check](supplier.md)).
-- **Approved:** not yet. Reef's [list](https://github.com/euginevd/reef-architecture/blob/main/docs/technology.md#2-ai-models) allows Sonnet 5.5 this way, but the committee hasn't rated it. The demo's agents use Haiku 5.5 and Sonnet 5.6.
+- **Approved:** Claude Sonnet is on Reef's [list](https://github.com/euginevd/reef-architecture/blob/main/docs/technology.md#2-ai-models) this way. The demo's agents use Haiku 5.5 and Sonnet 5.6.
 
 ## Data
 
@@ -35,7 +37,7 @@ Designs, and questions people ask the assistant. The highest class is Confidenti
 
 ## Fairness
 
-No groups have been compared. It judges designs, not people. The committee decides whether that's enough.
+No groups have been compared. It judges designs, not people. The committee looks at this again before go-live.
 
 ## Tests
 
@@ -69,4 +71,6 @@ arch-desk raises an alert when people mark an agent wrong more than usual, a rev
 
 ## Rating
 
-**Medium, proposed.** Staff rely on it and it reads Confidential designs. It doesn't shape a decision about a customer, money or a regulator, which would make it High.
+**Medium.** Staff rely on it and it reads Confidential designs. It doesn't shape a decision about a customer, money or a regulator, which would make it High.
+
+The model risk committee agreed to the build on this rating, on 24 March 2027. It hasn't approved arch-desk for use: it looks again before go-live, with test results from Sydney and Melbourne and a dated kill switch test.

@@ -1,12 +1,14 @@
 # Supplier risk assessment
 
 - **Number:** Not known yet
-- **Owner:** The relationship owner. Reef hasn't named one
-- **Status:** Draft
-- **Signed by:** Nobody yet. The chief risk officer signs it
-- **Good until:** Not known yet
+- **Owner:** Owen Takahashi, relationship owner
+- **Status:** Accepted
+- **Signed by:** Farid Nolan, chief risk officer, 5 March 2027, with conditions
+- **Good until:** 4 March 2028
 - **Project:** arch-desk
 - **Company:** Group
+
+*Made up: Reef, its people, the dates and the approvals are all part of a worked example.*
 
 *A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/supplier.md). It's for the Build or buy step of the [journey](README.md#build-or-buy). The supplier is Anthropic, whose Claude models arch-desk uses.*
 
@@ -65,7 +67,7 @@ Reef already uses Claude Code, and its approved AI models include Claude through
 
 ## Result
 
-Not decided yet.
+Approved with conditions.
 
 - **Direct service:** made-up designs only. The data leaves Australia, which [STD-001](https://github.com/euginevd/reef-architecture/blob/main/standards/std-001-residency.md) doesn't allow, and incident notice takes twice as long as Reef asks.
-- **Through Amazon Bedrock:** this is what Reef would use. Amazon's contract terms are not known yet, and need the same check.
+- **Through Amazon Bedrock:** this is what Reef would use. Amazon's contract terms are not known yet, and get the same check before a real design goes in.

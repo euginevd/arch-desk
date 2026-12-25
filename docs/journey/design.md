@@ -1,12 +1,14 @@
 # Solution design
 
 - **Number:** Not known yet
-- **Owner:** The solution architect. Reef hasn't named one
-- **Status:** Draft
-- **Signed by:** Nobody yet. The enterprise security architect signs it, because the usual chair owns arch-desk
-- **Good until:** Not known yet
+- **Owner:** Sam Rivera, solution architect
+- **Status:** Accepted
+- **Signed by:** Alex Reid, enterprise security architect, 1 April 2027. The usual chair owns arch-desk, so Alex Reid took the chair
+- **Good until:** The design changes
 - **Project:** arch-desk
 - **Company:** Group
+
+*Made up: Reef, its people, the dates and the approvals are all part of a worked example.*
 
 *A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/solution-design.md). It's for the Design step of the [journey](README.md#design), and describes the finished design.*
 
@@ -63,7 +65,7 @@ Two containers in Reef's cloud, web and app, with a managed database ([013](../d
 
 ## Cost
 
-Not known yet to build. A$60,000 a year to run, which is a made-up figure from Reef's [entry](https://github.com/euginevd/reef-architecture/blob/main/systems/arch-desk.md).
+About A$380,000 to build and A$60,000 a year to run, so about A$560,000 over three years ([the sums](business.md#worth-it)).
 
 ## Rules it meets
 
@@ -94,4 +96,4 @@ This assumes Reef keeps its rules in Git, and that staff have an Entra licence t
 
 ## Exceptions
 
-One. It runs off Reef's landing zone, and the exception for that, [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), is a draft.
+One. It runs off Reef's landing zone, and the exception for that, [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), is a draft. The first review made it a [condition](README.md#first-review).
