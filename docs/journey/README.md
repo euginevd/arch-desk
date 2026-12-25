@@ -27,16 +27,17 @@ The rules behind it are Reef's: [approvals](https://github.com/euginevd/reef-arc
 
 - **Who:** the investment committee, chaired by Margot Tierney. It takes Reef's full path, because the whole group would rely on arch-desk.
 - **What happens:** Grace sends a two-page paper a week ahead. On the day she has 20 minutes: five slides, then questions, mostly about why Reef shouldn't just buy something. Margot sums up. The committee approves A$560,000 over three years, and releases only the design money until the review board agrees to build.
-- **Written down:** the secretary's minutes. The demand moves to Approved, and becomes project PRJ0010112.
+- **Written down:** the secretary's minutes. The demand moves to Approved, and the project management office (PMO) turns it into project PRJ0010112.
 
 ## Funding and team
 
-- **Who:** Ingrid Solano, the head of finance, Marcus Oyelaran, the head of delivery, and Petra Novak, the delivery lead.
+- **Who:** Ingrid Solano, the head of finance, Marcus Oyelaran, the delivery director, and Petra Novak, the project manager.
 - **What happens:**
   - **Money:** finance opens cost code GRP-2714 and loads the budget. Grace owns the code, and people's time and invoices are charged to it. The A$380,000 to build is project money. The A$60,000 a year to run goes in Grace's yearly budget.
-  - **Team:** Grace doesn't run the build. It's one project and not a program of several, so she goes straight to Marcus, who gives her Petra. Petra takes Reef's own people first, then contractors for what's missing: two senior developers.
-  - **Meetings:** Grace and Petra catch up every week. A small steering committee meets monthly on money, dates and risks.
-- **Written down:** the budget in the finance system, and the plan, risks and steering minutes under the project in ServiceNow.
+  - **Project manager:** the PMO sets the rules for how the project reports. Marcus, who runs the PMO, assigns Petra. Grace still owns the money and the result.
+  - **Team:** Petra says who's needed. Team managers release their own engineers, and contractors fill the gaps: two senior developers.
+  - **Meetings:** Grace and Petra catch up every week. Petra reports monthly, and the PMO checks the money, dates and risks before the small steering committee meets.
+- **Written down:** the budget in the finance system, and the plan, risks, monthly reports and steering minutes under the project in ServiceNow.
 
 The money comes in three parts ([the sums](business.md#worth-it)):
 
