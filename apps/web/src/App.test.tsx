@@ -28,8 +28,9 @@ const PEOPLE: Record<string, Me> = {
   "chief-architect": GRACE,
   administrator: JORDAN,
 };
-const ACCOUNTS = TEST_ACCOUNTS.map(({ key, label }) => ({
-  ...{ key, label },
+const ACCOUNTS = TEST_ACCOUNTS.map(({ key }) => ({
+  key,
+  role: PEOPLE[key]?.job ?? "Every role",
   name: PEOPLE[key]?.name ?? "Casey",
   company: "Acme Bank",
 }));
@@ -122,7 +123,7 @@ describe("signing in", () => {
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
     const demo = await screen.findByRole("button", {
-      name: /Continue as Alex.*Enterprise security architect/,
+      name: /Continue as Alex.*Reviewer/,
     });
     const passkey = screen.getByRole("button", { name: "Sign in with a passkey" });
     expect(passkey).toBeEnabled();
@@ -133,9 +134,9 @@ describe("signing in", () => {
   });
 
   it.each([
-    ["/requester", "Requester portal", /Continue as Sam.*Solution architect/, "Designs"],
-    ["/reviewer", "Reviewer portal", /Continue as Alex.*Enterprise security architect/, "Reviews"],
-    ["/admin", "Admin portal", /Continue as Jordan.*Application admin/, "Platform"],
+    ["/requester", "Requester portal", /Continue as Sam.*Requester/, "Designs"],
+    ["/reviewer", "Reviewer portal", /Continue as Alex.*Reviewer/, "Reviews"],
+    ["/admin", "Admin portal", /Continue as Jordan.*Admin/, "Platform"],
   ])("signs in with one click at %s, the %s", async (path, portal, button, item) => {
     const user = userEvent.setup();
     window.history.replaceState(null, "", path);

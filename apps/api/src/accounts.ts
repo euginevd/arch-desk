@@ -6,7 +6,6 @@ export const TEST_ACCOUNTS: readonly { key: string; label: string; personId: str
   { key: "demo-user", label: "Every role", personId: "p-casey" },
   { key: "project-team", label: "Solution architect", personId: "p-tom" },
   { key: "named-architect", label: "Enterprise security architect", personId: "p-alex" },
-  { key: "second-architect", label: "Domain architect", personId: "p-priya" },
   { key: "chief-architect", label: "Enterprise architect", personId: "p-grace" },
   { key: "administrator", label: "Application admin", personId: "p-jordan" },
 ];
