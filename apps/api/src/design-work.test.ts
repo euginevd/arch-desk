@@ -447,7 +447,7 @@ describe("editing a draft", () => {
 describe("a condition's owner", () => {
   it("is the person it names, and a role waits for someone to pick", async () => {
     const { decision } = await drafted([medium]);
-    const named = { ...condition, text: "Test the restore.", owner: "sam rivera" };
+    const named = { ...condition, text: "Test the restore.", owner: "sam" };
     expect((await sign(decision, { conditions: [named, condition] })).status).toBe(200);
     const { body } = await app.call<{ accountable: { name: string } | null }[]>(
       "p-alex",
