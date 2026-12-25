@@ -10,9 +10,9 @@
 
 *Made up: Reef, its people, the dates and the approvals are all part of a worked example.*
 
-*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/supplier.md). It's for the Build or buy step of the [journey](README.md#build-or-buy). The supplier is Anthropic, whose Claude models arch-desk uses.*
+*A worked example for Reef Financial Group, which is made up, on Reef's [form](https://github.com/euginevd/reef-architecture/blob/main/templates/supplier.md). It's for the Buying step of the [journey](README.md#buying). The supplier is Anthropic, whose Claude models arch-desk uses.*
 
-*Reef would reach Claude through Amazon Bedrock, in Sydney and Melbourne. That isn't connected yet, and today's demo calls Anthropic directly. This page checks the direct service. Amazon Web Services is already on Reef's [register](https://github.com/euginevd/reef-architecture/blob/main/risk/service-providers.md#sup-01), and its own check isn't dated there.*
+*Reef would reach Claude through Amazon Bedrock, in Sydney and Melbourne, so its contract is with Amazon Web Services. That isn't connected yet, and today's demo calls Anthropic directly. This page checks the direct service. Amazon Web Services is already on Reef's [register](https://github.com/euginevd/reef-architecture/blob/main/risk/service-providers.md#sup-01), and its own check isn't dated there.*
 
 *From Anthropic's public pages, read on 25 December 2026. Nobody contacted Anthropic. "Not stated" means the pages linked here don't say.*
 

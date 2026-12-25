@@ -66,27 +66,27 @@ An estimate for the worked example, in Australian dollars:
 | **Three years in all** | | | **About A$560,000** |
 
 - **Rates:** the middle of the Sydney ranges in [Re:Sourced's 2026 guide](https://www.resourced.com.au/articles/contractor-day-rates-australia-guide-2026), which leave out GST. The architect's is the Australian average for a cloud architect from [Talent](https://www.talentinternational.com/blog/top-tech-contractor-day-rates-australia/). Testing uses the developer rate, because neither gives one. Read on 25 December 2026.
-- **Days:** our own estimate. Reef's staff time isn't counted.
+- **Days:** our own estimate. Reef's own people on the team are counted at the same rates. Time in meetings and reviews isn't counted.
 - **Running:** a made-up figure, from Reef's [entry for arch-desk](https://github.com/euginevd/reef-architecture/blob/main/systems/arch-desk.md).
 - **What Reef gets back:** less time reading and writing up, the same checks on every design, and reasons an auditor can follow. Nobody has measured the time saved yet.
 
 ### Buy or build
 
-**Result:** neither product can do this job today. ArchitectureAI may fit, but it isn't on sale yet. Seezo doesn't fit, because it reviews security only. arch-desk is designed to meet every must have, but it isn't finished: its AI model isn't connected in Australia yet.
+**Result:** neither product can do this job today. ArchitectureAI may fit, but it isn't on sale yet. Seezo doesn't fit, because it reviews security only. Building arch-desk would meet every must have.
 
 This is a desk comparison of public pages, read on 25 December 2026. Nobody contacted a vendor or tried a product. "Not stated" means the pages linked here don't say, not that the product can't do it.
 
-| Must have | Seezo ([product](https://seezo.io/), [price](https://aws.amazon.com/marketplace/pp/prodview-clxugwcqh2r5o)) | [ArchitectureAI](https://www.architectureai.tech/) | arch-desk, built here |
+| Must have | Seezo ([product](https://seezo.io/), [price](https://aws.amazon.com/marketplace/pp/prodview-clxugwcqh2r5o)) | [ArchitectureAI](https://www.architectureai.tech/) | Build arch-desk |
 | --- | --- | --- | --- |
 | 1. Whole design | No. Security only | Yes: business, data, application, technology and risk | Yes |
 | 2. Reef's own rules | Yes, its security ones | Yes | Yes |
 | 3. A person signs | Not stated | A person accepts or rejects each finding. Signing isn't stated | Yes |
 | 4. Locked record | Citations and a history of each run. Locked isn't stated | Planned for the first release | Yes |
-| 5. Sydney and Melbourne only | Not stated | One home region is planned. Australia isn't stated | By design, through Amazon Bedrock. Not connected yet ([Requirements](../requirements.md#location)) |
-| 6. Entra ID sign-in | Not stated | Single sign-on is planned. Entra ID isn't stated | Built, not tried on a real tenant |
+| 5. Sydney and Melbourne only | Not stated | One home region is planned. Australia isn't stated | Yes, with Claude through Amazon Bedrock |
+| 6. Entra ID sign-in | Not stated | Single sign-on is planned. Entra ID isn't stated | Yes |
 | Price | US$75,000 a year for 500 scans, or about A$115,000 | Free while it's tested. After that, not stated | About A$380,000 to build, then A$60,000 a year |
-| Can Reef use it now? | Yes, it's on sale | No, there's a waitlist | Not yet, it's being built |
-| **Fits?** | **No** | **May fit, once it's on sale** | **Yes by design, once 5 is connected** |
+| Can Reef use it now? | Yes, it's on sale | No, there's a waitlist | No, it has to be built first |
+| **Fits?** | **No** | **May fit, once it's on sale** | **Yes, by plan** |
 
 The Australian price uses the Reserve Bank's [rate](https://www.rba.gov.au/statistics/frequency/exchange-rates.html) for 24 December 2026, A$1 to US$0.6519. Over three years Seezo would cost about A$345,000, which is less than building, but it does only part of the job.
 
@@ -105,4 +105,4 @@ Two others came up, and weren't compared in full:
 
 ## Part 2. Scoring the answers
 
-Skipped. No tender has been run and nothing is being bought.
+Skipped. No product is being bought, so there were no answers to score. The [contractors](README.md#buying) go through their own small tender.
