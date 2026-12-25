@@ -1,15 +1,9 @@
-import { designSections, OUTLINE, quoteIsIn, SECTION_IDS, type SectionId } from "@arch-desk/checks";
-import {
-  type Agent,
-  type AgentRun,
-  type LanguageModel,
-  ModelRefused,
-  runAgent,
-} from "@arch-desk/engine";
+import { designSections, quoteIsIn, SECTION_IDS, type SectionId } from "@arch-desk/checks";
+import { type Agent, type AgentRun, type LanguageModel, ModelRefused } from "@arch-desk/engine";
 import { z } from "zod";
 import type { Db } from "./db.ts";
 import { DesignRefused } from "./designs.ts";
-import { designWriter, writtenSchema } from "./draft-writer.ts";
+import { askToWrite, designWriter } from "./draft-writer.ts";
 import { type DraftRow, type Drafts, wholeText, withSupporting } from "./drafts.ts";
 import { inputGate } from "./gate.ts";
 import { enqueue } from "./jobs.ts";
@@ -162,26 +156,10 @@ export function draftHelper(opts: { modelFor: (agent: Agent) => LanguageModel })
       const agent = designWriter();
       let run;
       try {
-        run = await runAgent({
-          agent,
-          model: context.meter(opts.modelFor(agent), agent.name),
-          signal: context.signal,
-          input: {
-            wanted: OUTLINE.filter((each) => each.id === section).map(({ id, heading, guide }) => ({
-              ...{ id, heading, guide },
-            })),
-            document: document || "Nothing yet.",
-            said: note ?? "Nothing. Use the document.",
-            earlier: [],
-            drafted,
-          },
-          output: writtenSchema({
-            wanted: [section],
-            words: [document, note].join("\n\n"),
-            said: note,
-            drafted: drafted.map((each) => each.text).join("\n\n"),
-          }),
-        });
+        run = await askToWrite(
+          { wanted: [section], document, said: note, drafted },
+          { model: context.meter(opts.modelFor(agent), agent.name), signal: context.signal },
+        );
       } catch (error) {
         if (!(error instanceof ModelRefused)) throw error;
         await context.finish({ status: "failed", error: error.message }, async (tx) => {
