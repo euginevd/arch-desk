@@ -16,6 +16,8 @@ export const CAN = {
   // Where each undecided design is, who has it and why it went back. Never the design or its draft.
   "designs.progress": ["lead_reviewer"],
   "designs.submit": ["project_team"],
+  // Giving a design to another reviewer. Whose it may be is in handovers.ts.
+  "designs.hand-over": ["named_architect", "lead_reviewer"],
   // The blank documents people start from. They hold no rules and no work.
   "templates.read": ROLES,
   // A project team loads one for its own team, a reviewer for any. Whoever loads one submitted
@@ -82,13 +84,14 @@ export const CAN = {
   "own.workspace": ROLES,
   "own.passkeys": ROLES,
   "own.sign-in": ROLES,
+  "own.emails": ROLES,
 } as const satisfies Record<string, readonly Role[]>;
 export type Action = keyof typeof CAN;
 
 /** What only happens while Architecture is on: sending a design in, reviewing it and deciding. */
 export const ARCHITECTURE: ReadonlySet<Action> = new Set<Action>([
   ...(["designs.submit", "reviews.load", "reviews.carry-on", "findings.ask"] as const),
-  "findings.add",
+  ...(["findings.add", "designs.hand-over"] as const),
   ...(["threat-models.ask", "decisions.edit", "decisions.decide"] as const),
 ]);
 
@@ -140,6 +143,8 @@ export interface Worker {
   workLogin: boolean;
   /** The fingerprint of the organisation's logo, or null when it has none. */
   logo: string | null;
+  /** They want emails about designs. */
+  emails: boolean;
   /** An admin has said what the company is called. */
   named: boolean;
 }

@@ -4,7 +4,7 @@ What arch-desk watches while it runs, when it raises an alert, and what to do ab
 
 ## Alerts
 
-The server checks once a minute. A new alert shows at the top of Overview, in the Admin portal, and writes one `alert-opened` line to the log. arch-desk sends no email or message. To be told elsewhere, point your own monitoring at the log or the [metrics](#metrics).
+The server checks once a minute. A new alert shows at the top of Overview, in the Admin portal, and writes one `alert-opened` line to the log. arch-desk sends no email about an alert. To be told elsewhere, point your own monitoring at the log or the [metrics](#metrics).
 
 An alert opens once, however many servers run. It closes by itself when its cause has gone. **Mark as handled** takes it off sooner, and it stays off until the cause has gone and come back.
 

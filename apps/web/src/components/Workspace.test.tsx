@@ -93,7 +93,7 @@ describe("who sees what", () => {
       return links.map((link) => link.textContent);
     };
     expect(pages("Platform")).toEqual([
-      ...["Features", "People and roles", "Connections", "Workspace"],
+      ...["Features", "People and roles", "Connections", "Sent emails", "Workspace"],
     ]);
     expect(pages("AI operations")).toEqual([
       ...["Agents", "AI model", "Evaluations", "Model choice", "Security", "Cost"],
@@ -124,7 +124,7 @@ describe("who sees what", () => {
 
   it("only asks about actions the server knows", async () => {
     const { sectionsFor } = await import("../pages/settings/sections");
-    expect(sectionsFor(casey())).toHaveLength(4);
+    expect(sectionsFor(casey())).toHaveLength(5);
     const features = ["architecture-team", "assurance-team", "portfolio-team"];
     const everyTeam = { ...casey(), features };
     expect(MENU.every((page) => page.shows(everyTeam))).toBe(true);
@@ -296,7 +296,7 @@ describe("the menu under your name", () => {
   });
 
   it.each(["project_team", "named_architect", "administrator"] as const)(
-    "has the same rows for %s, and the arrow keys go through them",
+    "has its rows for %s, and the arrow keys go through them",
     async (role) => {
       at(role === "project_team" ? "requester" : "home");
       const me = someone(role);
@@ -305,7 +305,12 @@ describe("the menu under your name", () => {
       const button = screen.getByRole("button", { name: new RegExp(me.name) });
       button.focus();
       await user.keyboard("{ArrowDown}");
-      const rows = ["Architecture library", "All portals", "Manage passkeys", "Sign out"];
+      // An admin opens no designs, so there's nothing to email them about.
+      const emails = me.can.includes("designs.read") ? ["Email me about designs"] : [];
+      const rows = [
+        ...["Architecture library", "All portals", "Manage passkeys"],
+        ...[...emails, "Sign out"],
+      ];
       for (const row of rows) {
         expect(document.activeElement).toHaveTextContent(row);
         await user.keyboard("{ArrowDown}");

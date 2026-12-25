@@ -210,6 +210,10 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
     `Said what looked like ${foundWords(d.kinds)} in a draft is a false alarm`,
   "design.text-deleted": (d) =>
     `Deleted the text of design ${text(d.design)}, version ${text(d.version)}, after ${count(d.days, "day")}`,
+  "design.hand-over": (d, n) =>
+    d.from
+      ? `Handed design ${text(d.design)} from ${n.person(d.from)} to ${n.person(d.to)}`
+      : `Gave design ${text(d.design)} to ${n.person(d.to)}`,
   "design.message": (d) =>
     `Wrote a message on design ${text(d.design)}${d.finding ? ` about finding ${text(d.finding)}` : ""}`,
   "design.comment": (d) => `Commented on design ${text(d.design)}, version ${text(d.version)}`,

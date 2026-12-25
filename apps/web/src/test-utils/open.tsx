@@ -29,6 +29,7 @@ export function someone(role: Role, over: Partial<Me> = {}): Me {
     featuresPage: true,
     can: allowed([role]),
     workLogin: false,
+    emails: true,
     ...over,
   };
 }

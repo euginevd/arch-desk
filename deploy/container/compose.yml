@@ -113,7 +113,7 @@ services:
     stop_grace_period: 60s
 
   # What people open: the All portals page, the three portals, and the server behind them. It
-  # brings the database up to date as it starts. When DEMO is on, a new one gets three people.
+  # brings the database up to date as it starts. When DEMO is on, a new one gets five people.
   web:
     <<: *locked
     build:
@@ -164,6 +164,13 @@ services:
       WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:${WEB_PORT:-5173},http://127.0.0.1:${WEB_PORT:-5173}}
       # Plain http on localhost: the browser won't keep a Secure cookie there in every browser.
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # The mail server for emails about designs. Empty: none are sent (docs/email.md).
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-465}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_ONLY_TO: ${MAIL_ONLY_TO:-}
       # Turns on /metrics for the organisation's own monitoring. Empty: it's off.
       METRICS_TOKEN: ${METRICS_TOKEN:-}
       # An earlier version to hold an agent at. docs/releases.md.

@@ -1,0 +1,244 @@
+import type { Db } from "./db.ts";
+import type { EmailDetail, EmailKind } from "./emails.ts";
+import { hasFeature } from "./features.ts";
+import { followUp } from "./follow-up.ts";
+import { emails } from "./emails.ts";
+import { failureOf, type Log } from "./log.ts";
+import type { Letter, Mail, Unsent } from "./mail.ts";
+import { signs, type Worker } from "./roles.ts";
+import { findWorker } from "./workers.ts";
+
+// Sends the emails that are waiting (emails.ts), makes their words, and says how each one went. Two
+// servers can both do it: each takes different emails.
+
+/** Tries for one email, and the minutes before the next, times the tries so far. */
+const TRIES = 5;
+const WAIT_MINUTES = 5;
+/** How many one round sends at most. */
+const ROUND = 100;
+/** How long the list of sent emails is kept. */
+const KEEP_DAYS = 90;
+const SHOWN = 100;
+
+export type EmailStatus = "waiting" | "sent" | "not-sent" | "failed";
+export type WhyNot = Unsent | "switched-off" | "no-access";
+
+interface EmailRow {
+  id: string | number;
+  org_id: string;
+  person_id: string;
+  design_id: string;
+  design: string;
+  kind: EmailKind;
+  detail: EmailDetail;
+  by: string | null;
+  tries: number;
+}
+
+const RESULTS = {
+  approve: ["approved", ""],
+  "approve-with-conditions": ["approved", " with conditions"],
+  reject: ["rejected", ""],
+} as const;
+const day = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-AU", {
+    ...{ day: "numeric", month: "long", year: "numeric", timeZone: "UTC" },
+  });
+
+/** The words of one email. Each says what happened, what to do, and where. */
+export function letterFor(
+  row: Pick<EmailRow, "kind" | "detail" | "by" | "design" | "design_id">,
+  to: Pick<Worker, "name" | "email" | "roles">,
+  /** Where the web app is. */
+  origin: string,
+): Letter {
+  // On one line, and short enough for a subject.
+  const name = row.design.replaceAll(/\s+/g, " ").trim().slice(0, 120);
+  const by = row.by ?? "A reviewer";
+  const reviewer = signs(to);
+  const [did, how] = RESULTS[row.detail.result ?? "approve"];
+  const { subject, says } = {
+    "to-decide": {
+      subject: `Ready for your decision: ${name}`,
+      says: `The AI reviewers have finished with "${name}". It's waiting for a reviewer to decide.`,
+    },
+    "handed-over": {
+      subject: `Handed to you: ${name}`,
+      says: `${by} handed "${name}" to you to review.`,
+    },
+    changes: {
+      subject: `Changes requested: ${name}`,
+      says: `${by} sent "${name}" back and asked for changes.`,
+    },
+    decided: {
+      subject: `${row.detail.result === "reject" ? "Rejected" : "Approved"}: ${name}`,
+      says: `${by} ${did} "${name}"${how}.`,
+    },
+    message: {
+      subject: `New message: ${name}`,
+      says: `${by} wrote to you about "${name}".`,
+    },
+    "condition-due": {
+      subject: `Condition due soon: ${name}`,
+      says: `A condition of the approval of "${name}" is due by ${day(row.detail.dueOn ?? "")}.`,
+    },
+  }[row.kind];
+  // The page for whichever side of the design they're on.
+  const tab = row.kind === "message" ? "/messages" : "";
+  const link = reviewer
+    ? `${origin}/reviewer#/designs/${row.design_id}${tab}`
+    : `${origin}/requester#/requests/${row.design_id}${tab}`;
+  return {
+    to: { name: to.name, email: to.email },
+    subject,
+    text: [
+      `Hi ${to.name.split(" ")[0] ?? to.name},`,
+      says,
+      `Open it: ${link}`,
+      "To stop these emails, open the menu under your name in arch-desk.",
+    ].join("\n\n"),
+  };
+}
+
+const EMAIL = `
+  SELECT e.id, e.org_id, e.person_id, e.design_id, e.kind, e.detail, e.tries, d.name AS design,
+         b.name AS by
+    FROM emails e JOIN designs d ON d.id = e.design_id
+    LEFT JOIN people b ON b.id = e.detail ->> 'by'`;
+
+/** Why this person shouldn't get it now, or null. They may have left since it was made. */
+async function whyNot(db: Db, row: EmailRow, to: Worker | null): Promise<WhyNot | null> {
+  if (to?.orgId !== row.org_id) return "no-access";
+  if (!to.emails || !to.features.includes("emails")) return "switched-off";
+  if (signs(to)) return null;
+  const { rows } = await db.query<{ team_id: string }>(
+    "SELECT team_id FROM designs WHERE id = $1",
+    [row.design_id],
+  );
+  return to.teams.some((team) => team.id === rows[0]?.team_id) ? null : "no-access";
+}
+
+/**
+ * Sends what's waiting. With no way to send, each is marked with why, so switching a mail server on
+ * later never sends old news.
+ */
+export async function sendWaiting(
+  db: Db,
+  mail: Mail | Unsent,
+  origin: string,
+  log: Log,
+): Promise<void> {
+  for (let sent = 0; sent < ROUND; sent += 1) {
+    // Taken by moving its next try, so another server leaves it, and one that stops halfway tries again.
+    const { rows: taken } = await db.query<{ id: string }>(
+      `UPDATE emails SET tries = tries + 1,
+              next_try = now() + make_interval(mins => $1 * (tries + 1))
+        WHERE id = (SELECT id FROM emails WHERE status = 'waiting' AND next_try <= now()
+                     ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
+        RETURNING id`,
+      [WAIT_MINUTES],
+    );
+    if (!taken[0]) return;
+    const { rows } = await db.query<EmailRow>(`${EMAIL} WHERE e.id = $1`, [taken[0].id]);
+    const row = rows[0];
+    if (!row) continue;
+    const end = (status: EmailStatus, why: WhyNot | null = null) =>
+      db.query("UPDATE emails SET status = $2, why = $3, ended_at = now() WHERE id = $1", [
+        row.id,
+        status,
+        why,
+      ]);
+    const to = await findWorker(db, row.person_id);
+    const stop = (await whyNot(db, row, to)) ?? (typeof mail === "string" ? mail : null);
+    if (stop || !to || typeof mail === "string") {
+      await end("not-sent", stop);
+      continue;
+    }
+    try {
+      await mail.send(letterFor(row, to, origin));
+      await end("sent");
+    } catch (error) {
+      // A mail server's answer can hold an address, so the log only gets what kind of failure it was.
+      const { kind, design_id: design, tries: attempt } = row;
+      log("email-failed", { org: row.org_id, kind, design, attempt, ...failureOf(error) });
+      if (attempt >= TRIES) await end("failed");
+    }
+  }
+}
+
+/** Tells whoever answers for it about each condition that's due soon, once. */
+export async function remindOfConditions(db: Db): Promise<void> {
+  const { rows } = await db.query<{ id: string }>("SELECT id FROM organisations ORDER BY id");
+  for (const { id: orgId } of rows) {
+    if (!(await hasFeature(db, orgId, "emails"))) continue;
+    for (const each of await followUp(db).conditions(orgId)) {
+      // With evidence in, it's the reviewer's turn.
+      if (each.state !== "soon" || each.evidence.at(-1)?.kind === "evidence") continue;
+      await emails(db).conditionDue(orgId, each.design.id, {
+        ...{ decision: each.decisionId, n: each.n, dueOn: each.dueOn },
+        owner: each.accountable?.id ?? null,
+      });
+    }
+  }
+}
+
+/** What was sent a while ago goes. It keeps what's told only once, or it would be told again. */
+export async function forgetOldEmails(db: Db): Promise<void> {
+  await db.query(
+    `DELETE FROM emails WHERE status <> 'waiting' AND once IS NULL
+        AND made_at < now() - make_interval(days => $1)`,
+    [KEEP_DAYS],
+  );
+}
+
+export interface SentEmail {
+  id: string;
+  to: { name: string; email: string };
+  kind: EmailKind;
+  design: string;
+  at: string;
+  status: EmailStatus;
+  why: WhyNot | null;
+  /** Only in a demo. An admin sees no designs, and a subject names one. */
+  letter: { subject: string; text: string } | null;
+}
+
+/** The newest emails, for an admin. */
+export async function sentEmails(
+  db: Db,
+  orgId: string,
+  { demo, origin }: { demo: boolean; origin: string },
+): Promise<SentEmail[]> {
+  const { rows } = await db.query<
+    EmailRow & {
+      name: string;
+      email: string;
+      roles: Worker["roles"];
+      made_at: Date;
+      ended_at: Date | null;
+      status: EmailStatus;
+      why: WhyNot | null;
+    }
+  >(
+    `SELECT e.*, d.name AS design, b.name AS by, p.name, p.email,
+            (SELECT coalesce(jsonb_agg(r.role), '[]') FROM person_roles r
+              WHERE r.person_id = p.id AND r.org_id = e.org_id) AS roles
+       FROM emails e JOIN designs d ON d.id = e.design_id JOIN people p ON p.id = e.person_id
+       LEFT JOIN people b ON b.id = e.detail ->> 'by'
+      WHERE e.org_id = $1 ORDER BY e.id DESC LIMIT $2`,
+    [orgId, SHOWN],
+  );
+  return rows.map((row) => {
+    const { subject, text } = letterFor(row, row, origin);
+    return {
+      id: String(row.id),
+      to: { name: row.name, email: row.email },
+      kind: row.kind,
+      design: row.design_id,
+      at: new Date(row.ended_at ?? row.made_at).toISOString(),
+      status: row.status,
+      why: row.why,
+      letter: demo ? { subject, text } : null,
+    };
+  });
+}

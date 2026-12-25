@@ -11,7 +11,7 @@ Agents check a design the way an architecture team would and draft the decision.
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
 [![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](teams/assurance)<br>
-[![Tests](https://img.shields.io/badge/tests-1805-2EA44F)](#status-and-limitations)
+[![Tests](https://img.shields.io/badge/tests-1827-2EA44F)](#status-and-limitations)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
 <a href="https://github.com/euginevd/reef-architecture"><img src="docs/images/icon-reef.svg" alt="Reef Financial Group" width="18" align="absmiddle"> reef-architecture</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/landing-zones"><img src="docs/images/icon-platform.svg" alt="Shared platform" width="18" align="absmiddle"> landing-zones</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/aml-agents"><img src="docs/images/icon-bank.svg" alt="Reef Bank" width="18" align="absmiddle"> aml-agents</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/travel-claims"><img src="docs/images/icon-umbrella.svg" alt="UnderCover" width="18" align="absmiddle"> travel-claims</a>
@@ -316,7 +316,7 @@ The menu under your name changes to someone else, or to Casey, who has every rol
 <details>
 <summary><b>Beyond the demo:</b> no-cost practice answers, a real install, and reviews with a real model</summary>
 
-`npm start` builds from source. Once the container images are published, `docker compose up --detach --wait` does the same without Node ([Start](docs/start.md)). There are guides for [backups](docs/backups.md), [releases](docs/releases.md) and [monitoring](docs/monitoring.md) too.
+`npm start` builds from source. Once the container images are published, `docker compose up --detach --wait` does the same without Node ([Start](docs/start.md)). There are guides for [backups](docs/backups.md), [releases](docs/releases.md), [monitoring](docs/monitoring.md) and [email](docs/email.md) too.
 
 To try the whole path with no key and no cost, set `PRACTICE_ANSWERS=true`. Simple rules in code answer instead of a model: they look for five common problems, and every record says that no AI model was used. It only works in the demo.
 
@@ -387,7 +387,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | Built and tested | The review of any design by five AI reviewers, from intake to a signature, against the organisation's own rules, with four roles in three portals, Ask the desk and a demo |
 | Built, and tested in one coding agent | The same review as skills. It hasn't been tested in Codex or Grok Build |
 | Built and tested | Running it: sealed designs, limits, alerts, budgets, daily backups that are restored to test them, and going back a release ([requirements](docs/requirements.md)) |
-| Built, not tried for real | Single sign-on with Microsoft Entra ID, tested against a stand-in. Publishing signed containers, written and not run yet |
+| Built, not tried for real | Email about designs, tested against a stand-in mail server. Single sign-on with Microsoft Entra ID, tested against a stand-in. Publishing signed containers, written and not run yet |
 | Built, not scored yet | Portfolio Team: five planners that look across every system |
 | Not yet measured | How well the go-live review's agents do on a real model, and what a run costs |
 | Not deployed | It runs locally only. A push doesn't deploy anything |
@@ -407,7 +407,7 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1805<!-- /count --> tests, run by hand before a merge: <!-- count:engine -->563<!-- /count --> in the engine and the teams, <!-- count:api -->562<!-- /count --> in the API and <!-- count:web -->650<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1827<!-- /count --> tests, run by hand before a merge: <!-- count:engine -->563<!-- /count --> in the engine and the teams, <!-- count:api -->579<!-- /count --> in the API and <!-- count:web -->655<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Run by hand, with `npm run e2e:local`. It says nothing about how good a real model is |
 | Accuracy scores | The five AI reviewers find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). The designs are few |
 | Model comparison | How Haiku, Sonnet and Opus compare on Reef's 54 rules, with 24 more made-up designs | On 25 December 2026 all three found every planted problem. On the 22 designs all three did, false alarms were 14 of 148 findings for Haiku, 3 of 128 for Sonnet and 0 of 125 for Opus. No person has checked the designs yet ([results](evals/reef/README.md)) |

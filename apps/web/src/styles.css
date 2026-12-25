@@ -190,6 +190,12 @@
   color: var(--ink-2);
 }
 
+.person-menu-now {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
 .person-menu-version {
   display: block;
   padding: 9px 12px 5px;

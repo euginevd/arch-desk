@@ -13,7 +13,7 @@ import {
   Tabs,
   Toast,
 } from "@arch-desk/ui";
-import { ArrowLeft, ArrowRight, MessageSquare, Undo2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, MessageSquare, Undo2, UserRoundPen } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { Api, DesignFinding, DraftsApi, Me, ReviewApi, ReviewedDesign } from "../api";
 import { Stages } from "../components/Stages";
@@ -31,6 +31,7 @@ import { FollowedConditions } from "./design/FollowedConditions";
 import { DesignText, sectionId } from "./design/DesignText";
 import { FindingList } from "./design/FindingList";
 import { type Doing, FindingPanel } from "./design/FindingPanel";
+import { HandOver } from "./design/HandOver";
 import { History } from "./design/History";
 import { Messages, type Writing } from "./design/Messages";
 import { MissDialog, Misses } from "./design/Misses";
@@ -145,7 +146,7 @@ function OneVersion(props: OneVersionProps) {
     linked === "messages" ? "messages" : linked === "comments" ? "design" : null,
   );
   const [opened, setOpened] = useState<{ finding: DesignFinding; start?: Doing } | null>(null);
-  const [doing, setDoing] = useState<"new-version" | "miss" | "add" | null>(null);
+  const [doing, setDoing] = useState<"new-version" | "miss" | "add" | "hand-over" | null>(null);
   // Kept here, so what someone has written isn't lost when they look at another tab.
   const [writing, setWriting] = useState<Writing>({ words: "", about: null });
   const [said, setSaid] = useState<string | null>(null);
@@ -502,6 +503,7 @@ function OneVersion(props: OneVersionProps) {
       {doing === "miss" && review && (
         <MissDialog api={api} page={page} reviewId={review.id} onClose={close} onDone={finish} />
       )}
+      {doing === "hand-over" && <HandOver {...{ api, page }} onClose={close} onDone={finish} />}
       {doing === "add" && decision && (
         <AddFinding
           {...{ api, standards, page, decisionId: decision.id }}
@@ -559,6 +561,7 @@ function OneVersion(props: OneVersionProps) {
             line={
               <span className="desk-meta">
                 <span>{page.team.name}</span>
+                {page.team.architect && <span>Reviewer {page.team.architect}</span>}
                 <span>
                   Version {page.shown}
                   {!may.latest && ` of ${String(page.version)}`}, from {page.submittedBy.name}
@@ -574,7 +577,23 @@ function OneVersion(props: OneVersionProps) {
                 <Badge tone={tone}>{says}</Badge>
               </span>
             }
-            actions={<Publish page={page} />}
+            actions={
+              <span className="desk-actions">
+                {page.mayHandOver && may.latest && (
+                  <Button
+                    small
+                    variant="secondary"
+                    onClick={() => {
+                      setDoing("hand-over");
+                    }}
+                  >
+                    <UserRoundPen size={15} strokeWidth={1.75} aria-hidden="true" />
+                    Hand over
+                  </Button>
+                )}
+                <Publish page={page} />
+              </span>
+            }
           />
           <Tabs label="This design" tabs={tabs} current={tab} onChange={setPicked} />
         </div>

@@ -1,0 +1,132 @@
+import type { Db } from "./db.ts";
+import { hasFeature } from "./features.ts";
+import { reviewerOf } from "./handovers.ts";
+
+// Emails about a design: when it's someone's turn, or something was said or decided. What happens
+// saves the email in the same transaction, so there's never one about something that didn't happen.
+// The server sends them (send-emails.ts). Each has the design's name, what happened and a link. The
+// design's own words, its findings and what people wrote stay in arch-desk.
+
+export type EmailKind =
+  "to-decide" | "handed-over" | "changes" | "decided" | "message" | "condition-due";
+
+export interface EmailDetail {
+  /** Who did it, by id. */
+  by?: string;
+  result?: "approve" | "approve-with-conditions" | "reject";
+  /** A condition's date. */
+  dueOn?: string;
+}
+
+/** One email about messages on a design in this long, however many are written. */
+const QUIET_MINUTES = 60;
+
+interface About {
+  orgId: string;
+  designId: string;
+  kind: EmailKind;
+  detail?: EmailDetail;
+  /** Tells each person only once, ever. */
+  once?: string;
+}
+
+/** Saves one for each person. Whoever did it isn't told about it. */
+async function queue(tx: Db, about: About, to: readonly string[]): Promise<void> {
+  const { orgId, designId, kind, detail = {}, once } = about;
+  const people = [...new Set(to)].filter((id) => id !== detail.by);
+  if (!people.length || !(await hasFeature(tx, orgId, "emails"))) return;
+  await tx.query(
+    `INSERT INTO emails (org_id, person_id, design_id, kind, detail, once)
+     SELECT $1, p.id, $2, $3, $4::jsonb, $5 || '/' || p.id
+       FROM people p WHERE p.id = ANY($6::text[]) AND p.emails
+        AND ($3 <> 'message' OR NOT EXISTS (
+              SELECT 1 FROM emails e WHERE e.person_id = p.id AND e.design_id = $2
+                 AND e.kind = 'message' AND e.made_at > now() - make_interval(mins => $7)))
+     ON CONFLICT (once) DO NOTHING`,
+    [orgId, designId, kind, JSON.stringify(detail), once ?? null, people, QUIET_MINUTES],
+  );
+}
+
+/**
+ * The reviewer who has the design. When nobody does, it's the lead reviewers, or every reviewer in an
+ * organisation without one. Nobody is asked about a design they submitted.
+ */
+async function reviewers(db: Db, orgId: string, designId: string): Promise<string[]> {
+  const { rows: sent } = await db.query<{ id: string }>(
+    "SELECT DISTINCT submitted_by AS id FROM design_versions WHERE design_id = $1",
+    [designId],
+  );
+  const own = sent.map((each) => each.id);
+  const has = await reviewerOf(db, orgId, designId);
+  if (has && !own.includes(has.id)) return [has.id];
+  const { rows } = await db.query<{ id: string; lead: boolean }>(
+    `SELECT person_id AS id, bool_or(role = 'lead_reviewer') AS lead FROM person_roles
+      WHERE org_id = $1 AND role IN ('named_architect', 'lead_reviewer')
+        AND NOT person_id = ANY($2::text[])
+      GROUP BY person_id`,
+    [orgId, own],
+  );
+  const leads = rows.filter((each) => each.lead);
+  return (leads.length ? leads : rows).map((each) => each.id);
+}
+
+/** Whoever submitted the latest version, or the whole team once they've left it. */
+async function requesters(db: Db, orgId: string, designId: string): Promise<string[]> {
+  const { rows } = await db.query<{ id: string; sent: boolean }>(
+    `SELECT m.person_id AS id, m.person_id = (
+              SELECT v.submitted_by FROM design_versions v
+               WHERE v.design_id = d.id ORDER BY v.version DESC LIMIT 1) AS sent
+       FROM designs d JOIN project_team_members m ON m.team_id = d.team_id
+       JOIN person_roles r ON r.person_id = m.person_id AND r.org_id = d.org_id
+                          AND r.role = 'project_team'
+      WHERE d.org_id = $1 AND d.id = $2`,
+    [orgId, designId],
+  );
+  const sender = rows.filter((each) => each.sent);
+  return (sender.length ? sender : rows).map((each) => each.id);
+}
+
+export function emails(tx: Db) {
+  return {
+    /** The AI reviewers have finished, so a person decides. */
+    toDecide: async (orgId: string, designId: string, decision: string) => {
+      const about: About = { orgId, designId, kind: "to-decide", once: `to-decide/${decision}` };
+      await queue(tx, about, await reviewers(tx, orgId, designId));
+    },
+    handedOver: (orgId: string, designId: string, to: string, by: string) =>
+      queue(tx, { orgId, designId, kind: "handed-over", detail: { by } }, [to]),
+    changes: async (orgId: string, designId: string, by: string) => {
+      const about: About = { orgId, designId, kind: "changes", detail: { by } };
+      await queue(tx, about, await requesters(tx, orgId, designId));
+    },
+    decided: async (
+      orgId: string,
+      designId: string,
+      result: NonNullable<EmailDetail["result"]>,
+      by: string,
+    ) => {
+      const about: About = { orgId, designId, kind: "decided", detail: { by, result } };
+      await queue(tx, about, await requesters(tx, orgId, designId));
+    },
+    /** A message or a comment, for whoever is on the other side of the design. */
+    message: async (orgId: string, designId: string, from: "team" | "architect", by: string) => {
+      const others = from === "team" ? reviewers : requesters;
+      const about: About = { orgId, designId, kind: "message", detail: { by } };
+      await queue(tx, about, await others(tx, orgId, designId));
+    },
+    /** `owner` answers for the condition. Without one, it's whoever submitted the design. */
+    conditionDue: async (
+      orgId: string,
+      designId: string,
+      condition: { decision: string; n: number; dueOn: string; owner: string | null },
+    ) => {
+      const { decision, n, dueOn, owner } = condition;
+      const once = `condition-due/${decision}/${String(n)}`;
+      await queue(
+        tx,
+        { orgId, designId, kind: "condition-due", detail: { dueOn }, once },
+        owner ? [owner] : await requesters(tx, orgId, designId),
+      );
+    },
+  };
+}

@@ -146,6 +146,33 @@ export const SecuritySchema = z.object({
 });
 export type Security = z.infer<typeof SecuritySchema>;
 
+/** The newest emails about designs, for an admin. */
+export const EmailsSchema = z.object({
+  /** Why nothing leaves this server, or null when it does. */
+  unsent: z.enum(["demo", "no-server"]).nullable(),
+  /** Every email goes here instead. */
+  onlyTo: z.string().nullable(),
+  emails: z.array(
+    z.object({
+      id: z.string(),
+      to: z.object({ name: z.string(), email: z.string() }),
+      kind: z.enum([
+        ...(["to-decide", "handed-over", "changes", "decided", "message"] as const),
+        "condition-due",
+      ]),
+      /** Its id. An admin sees no designs, so never its name. */
+      design: z.string(),
+      at: z.string(),
+      status: z.enum(["waiting", "sent", "not-sent", "failed"]),
+      why: z.enum(["demo", "no-server", "switched-off", "no-access"]).nullable(),
+      /** Its words, only in a demo. */
+      letter: z.object({ subject: z.string(), text: z.string() }).nullable(),
+    }),
+  ),
+});
+export type Emails = z.infer<typeof EmailsSchema>;
+export type Email = Emails["emails"][number];
+
 export interface Access {
   roles: string[];
   teams: string[];
@@ -197,6 +224,7 @@ export function createSettings(call: Call) {
         await call("/settings/project-teams", { method: "POST", json: { name } }),
       ),
 
+    emails: async () => EmailsSchema.parse(await call("/settings/emails")),
     security: async () => SecuritySchema.parse(await call("/security")),
 
     audit: async (before: number | null = null, filter: AuditFilter = {}) =>

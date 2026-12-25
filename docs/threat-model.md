@@ -9,7 +9,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - The go-live decision: only code and the reviewer decide it, never a model or the target.
 - The record: the trace, audit log and evidence pack can't be changed after the fact.
 - The designs people send in, and what was said about them.
-- Secrets: the model key, the GitHub App key, the data key and each endpoint's test token.
+- Secrets: the model key, the GitHub App key, the mail server's password, the data key and each endpoint's test token.
 
 ## Trust boundaries
 
@@ -29,7 +29,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - Every outbound call goes through `reviewFetch`, which refuses any URL that isn't one of the target's review routes or the close route of a gap its profile names. Redirects are not followed, and each call times out after 30 seconds (`teams/assurance/src/client.ts`).
 - The address is checked when it's saved, when it's approved and each time it's called. It has to be public and over https. The connection goes to the address that was checked, so a name can't change where it leads in between. Other ways to write an address, IPv6 and a cloud's own key address are covered (`packages/engine/src/outbound.ts`).
 - An endpoint on the organisation's own network has to be named by whoever runs arch-desk, in `ENDPOINT_PRIVATE_HOSTS`. On a local install, 127.0.0.1 works.
-- There are three ways out of the server and the engine: the model's provider at one fixed address, GitHub at one address from the settings, and an approved endpoint. A test fails if any other file makes a call.
+- There are five ways out of the server and the engine: the model's provider at one fixed address, GitHub, the sign-in provider and the mail server, each at one address from the settings, and an approved endpoint. A test fails if any other file makes a call.
 - A model can't name a URL or a test: `run_test` only takes tests in the catalogue, and a gap close only takes the gaps the profile names (`teams/assurance/src/safety.test.ts`).
 
 ### Content from the target or the repo steers the reviewer
@@ -134,6 +134,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 ### Secrets leak
 
 - The model key lives in `.env` (gitignored) and the host's secret store. The GitHub App's key goes from GitHub to the server, never through a browser, and is kept in the database, sealed with `ENDPOINT_KEY` to its own organisation (`apps/api/src/github-app.ts`). In Docker only the `app` container gets the model key, and it opens no port (`deploy/container/compose.yml`). `.env.example` has the names with empty values.
+- The mail server's password is in the settings or a file, and only the server reads it. An email has a design's name and a link, never its words, its findings or a message. A demo sends nothing unless every email goes to one address from the settings (`apps/api/src/mail.ts`, `apps/api/src/send-emails.ts`).
 - Each endpoint's test token is sealed at rest with AES-256-GCM, bound to its system so a copied token won't open elsewhere (`apps/api/src/crypto.ts`).
 - The test token is read in one place, the `Authorization` header to the target (`teams/assurance/src/client.ts`). Prompts and the trace don't carry it.
 

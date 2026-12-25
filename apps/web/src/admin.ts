@@ -40,6 +40,12 @@ const SECTIONS: readonly AdminSection[] = [
       { label: "Features", at: ["settings", "features"], needs: "teams.manage", switches: true },
       { label: "People and roles", at: ["settings", "people"], needs: "people.manage" },
       { label: "Connections", at: ["connections"], needs: "connections.read" },
+      {
+        label: "Sent emails",
+        at: ["settings", "emails"],
+        needs: "workspace.manage",
+        feature: "emails",
+      },
       { label: "Workspace", at: ["settings", "workspace"], needs: "workspace.manage" },
     ],
   },

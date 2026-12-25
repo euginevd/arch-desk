@@ -1,0 +1,29 @@
+/* Sent emails: who each went to, what it was about and how it went. */
+.emails td {
+  vertical-align: top;
+}
+
+.emails td > small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
+.emails summary {
+  cursor: pointer;
+}
+
+.emails details p {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-small);
+  background: var(--soft);
+  font-size: var(--text-small);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.emails-older {
+  margin-top: 14px;
+}

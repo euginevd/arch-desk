@@ -48,7 +48,7 @@ const EnvSchema = z
     ...TLS_ENV,
     ...DATA_KEY_ENV,
     // The whole install is a demo: anyone can sign in as a role. It turns on LOCAL_SIGN_IN, and
-    // starts with three people and no designs. The server won't start if there's a real organisation too (demo.ts).
+    // starts with five people and no designs. The server won't start if there's a real organisation too (demo.ts).
     DEMO: flag,
     // The worker answers with simple rules in code instead of a model. Here it's only shown.
     PRACTICE_ANSWERS: flag,
@@ -141,6 +141,23 @@ const EnvSchema = z
     TRUSTED_PROXIES: optional
       .transform((value) => value ?? "0")
       .pipe(z.coerce.number<string>().int().min(0).max(5)),
+    // The mail server that sends email about designs (docs/email.md). Empty: no email is sent.
+    MAIL_HOST: optional.pipe(
+      z
+        .string()
+        .regex(/^[A-Za-z0-9.:-]+$/, "MAIL_HOST is a host name, like smtp.example.com")
+        .optional(),
+    ),
+    // 465 uses TLS from the start. Any other switches to it, and sends nothing if it can't.
+    MAIL_PORT: optional
+      .transform((value) => value ?? "465")
+      .pipe(z.coerce.number<string>().int().min(1).max(65535)),
+    MAIL_USER: optional,
+    MAIL_PASSWORD: optional,
+    // The address emails come from.
+    MAIL_FROM: optional.pipe(z.email("MAIL_FROM is an email address").optional()),
+    // Sends every email here, and none to anyone else. A demo only sends with this set.
+    MAIL_ONLY_TO: optional.pipe(z.email("MAIL_ONLY_TO is an email address").optional()),
     // Where uploaded designs are kept.
     FILES_DIR: z.string().min(1).default("data/files"),
     // Session cookies are Secure everywhere but plain-http localhost.
@@ -168,6 +185,14 @@ const EnvSchema = z
   .superRefine((env, wrong) => {
     const problem = singleSignOnProblem(env);
     if (problem) wrong.addIssue({ code: "custom", ...problem });
+  })
+  .refine((env) => !env.MAIL_HOST === !env.MAIL_FROM, {
+    message: "set MAIL_HOST and MAIL_FROM together",
+    path: ["MAIL_FROM"],
+  })
+  .refine((env) => !env.MAIL_USER === !env.MAIL_PASSWORD, {
+    message: "set MAIL_USER and MAIL_PASSWORD together",
+    path: ["MAIL_PASSWORD"],
   })
   .refine((env) => env.ENDPOINT_KEY !== env.SESSION_KEY, {
     message: "ENDPOINT_KEY must differ from SESSION_KEY",

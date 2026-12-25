@@ -7,7 +7,9 @@ import { startDemo } from "./demo.ts";
 import { folderStore } from "./files.ts";
 import { startAgents } from "./agent-versions.ts";
 import { lockFeatures } from "./features.ts";
+import { originOf } from "./email-routes.ts";
 import { failureOf, log } from "./log.ts";
+import { mailFrom } from "./mail.ts";
 import { everyDay } from "./retention.ts";
 import { pages } from "./pages.ts";
 import { readSecretFiles } from "./secret-files.ts";
@@ -61,7 +63,7 @@ if (config.PAGES_DIR) {
   const here = `${config.WEB_ORIGINS[0] ?? ""}/`;
   serve({ fetch: () => Response.redirect(here, 302), port: OLD_PAGE_PORT, hostname: "0.0.0.0" });
 }
-const stopWatch = startWatch(db, log);
+const stopWatch = startWatch(db, log, { mail: mailFrom(config), origin: originOf(config) });
 
 // An error nobody caught stops the server, and Docker starts it again. Its own words can hold a
 // design, so the log gets what it was and where.

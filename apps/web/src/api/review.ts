@@ -317,6 +317,14 @@ export const DesignPageSchema = z.object({
       decision: z.object({ status: DesignDecisionSchema.shape.status }).nullable(),
     }),
   ),
+  /** Each time one reviewer handed it to another, oldest first. */
+  handovers: z
+    .array(
+      z.object({ from: z.string().nullable(), to: z.string(), by: z.string(), at: z.string() }),
+    )
+    .default([]),
+  /** This person can give it to another reviewer. */
+  mayHandOver: z.boolean().default(false),
   /** How many messages people wrote on the design. */
   messages: z.number(),
   /** How many comments and replies there are, up to the version shown. */
@@ -521,6 +529,14 @@ export function createReview(call: Call) {
         .parse(await call(at("/designs", id, "versions", String(version), "changes"))),
     brief: async (id: string, version: number) =>
       BriefSchema.parse(await call(at("/designs", id, "versions", String(version), "brief"))),
+    /** The reviewers it can go to. */
+    reviewers: async (id: string) =>
+      z
+        .array(z.object({ id: z.string(), name: z.string() }))
+        .parse(await call(at("/designs", id, "reviewers"))),
+    handOver: async (id: string, to: string) => {
+      await call(at("/designs", id, "reviewer"), { method: "POST", json: { to } });
+    },
     carryOn: async (id: string) => {
       await call(at("/designs", id, "carry-on"), { method: "POST", json: {} });
     },
