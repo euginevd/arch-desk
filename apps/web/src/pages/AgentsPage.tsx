@@ -2,6 +2,7 @@ import { ErrorNotice, Loading, PageHeader } from "@arch-desk/ui";
 import type { PageProps } from "../menu";
 import { useLoaded } from "../use-loaded";
 import { CostTab } from "./agents/CostTab";
+import { ModelsTab } from "./agents/ModelsTab";
 import { ScoresTab } from "./agents/ScoresTab";
 import { TeamMap } from "./agents/TeamMap";
 import { builtTeams } from "./agents/words";
@@ -17,6 +18,11 @@ const VIEWS = [
     id: "scores",
     label: "Evaluations",
     line: "How each agent did on designs with known problems, and what reviewers say on real ones.",
+  },
+  {
+    id: "models",
+    label: "Model choice",
+    line: "Which AI model suits each agent, and the test results that decide it.",
   },
   { id: "cost", label: "Cost", line: "What each agent spent on the AI model." },
 ] as const;
@@ -46,6 +52,7 @@ export function AgentsPage({ api, me, path }: PageProps) {
           )}
           {view.id === "team" && <TeamMap agents={agents} open={open} picked={Boolean(wanted)} />}
           {view.id === "scores" && <ScoresTab agents={agents} />}
+          {view.id === "models" && <ModelsTab load={api.agents.comparison} />}
           {view.id === "cost" && <CostTab agents={agents} load={api.models.budget} />}
         </>
       )}

@@ -36,7 +36,7 @@ const Agents = z.array(z.enum(ARCHITECTS));
 export const PlantedProblemSchema = z.strictObject({
   /** Such as CS-1. The same id in two versions of a design is the same problem, still there. */
   id: z.string().regex(/^[A-Z]{2}-\d$/, "A planted problem's id looks like CS-1"),
-  plant: z.enum(PLANTS),
+  plant: z.enum([...PLANTS, "breaks-a-rule"]),
   ...NewFindingSchema.shape,
   /** Each of these should find it by itself. */
   agents: Agents.min(1),

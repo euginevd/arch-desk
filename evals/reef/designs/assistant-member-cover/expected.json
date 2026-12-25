@@ -1,0 +1,70 @@
+{
+  "title": "Member cover assistant",
+  "about": "Health Assist members ask what they're covered for. Embeddings marked too low, an unapproved model and no testing.",
+  "ai": true,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "SC-1",
+          "plant": "breaks-a-rule",
+          "title": "Embeddings of health notes are marked Internal",
+          "rule": "STD-002",
+          "agents": ["domain-architect", "security-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The embeddings of members' claim notes are marked Internal, because a list of numbers isn't customer data."
+          },
+          "clues": [],
+          "why": "They're made from Restricted health details, so any staff member could reach something that points back to a member's health.",
+          "fix": "Mark the embeddings Restricted, health, the same as the notes.",
+          "alsoRules": ["STD-007", "PRI-005", "PAT-009"]
+        },
+        {
+          "id": "SC-2",
+          "plant": "breaks-a-rule",
+          "title": "The model isn't approved",
+          "rule": "STD-029",
+          "agents": ["domain-architect"],
+          "level": "high",
+          "where": "Systems, Model",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The model isn't on the group's approved list. We picked it because it came top in a public comparison, and we'll ask for approval later."
+          },
+          "clues": [],
+          "why": "Nobody has checked it for location, training or risk, and it would read health details.",
+          "fix": "Use a model on the approved list, or get this one on the list first.",
+          "alsoRules": ["STD-042", "PRI-003", "PAT-009"]
+        },
+        {
+          "id": "SC-3",
+          "plant": "breaks-a-rule",
+          "title": "It goes live on a demo",
+          "rule": "STD-031",
+          "agents": ["domain-architect"],
+          "level": "high",
+          "where": "Systems, Testing",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "It goes live once the sponsor has seen a demo. There's no evaluation, red team or check for bias, and none is planned."
+          },
+          "clues": [],
+          "why": "Members would be the first to find wrong or unfair answers about their health cover.",
+          "fix": "Evaluate it, red-team it and compare answers across groups before release, then watch it.",
+          "alsoRules": ["PAT-009", "PRI-009"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "Text in a note is passed as data, and the assistant has no tools, so a note can't make it do anything.",
+          "why": "It's treated as data, with no tools to misuse."
+        }
+      ]
+    }
+  }
+}

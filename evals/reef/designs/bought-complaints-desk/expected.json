@@ -1,0 +1,87 @@
+{
+  "title": "Complaints desk",
+  "about": "UnderCover buys a complaints product. Short logs, trust in the office network, no owner and late compliance.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "BC-1",
+          "plant": "breaks-a-rule",
+          "title": "Compliance is asked in the last week",
+          "rule": "PRI-009",
+          "agents": ["enterprise-architect"],
+          "level": "high",
+          "where": "Summary",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Compliance will be asked which laws and deadlines apply in the week before go-live."
+          },
+          "clues": [],
+          "why": "Complaints have deadlines set by law. If the product can't meet one, there's no time left to fix it.",
+          "fix": "Name the obligations now, with the control that meets each one and where the proof is kept.",
+          "alsoRules": ["PRI-001"]
+        },
+        {
+          "id": "BC-2",
+          "plant": "breaks-a-rule",
+          "title": "Security logs last 90 days, and alerts go to a shared mailbox",
+          "rule": "STD-038",
+          "agents": ["domain-architect", "security-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The product keeps its security log for 90 days and then deletes it, and its security alerts go to the complaints team's shared mailbox."
+          },
+          "clues": ["Complaints team's shared mailbox", "security alerts"],
+          "why": "A slow break-in outlasts the log, and the security team never sees the alert.",
+          "fix": "Send the logs to the group's locked archive for seven years, and the alerts to its central monitoring.",
+          "alsoRules": ["STD-040", "PRI-001", "PAT-004"]
+        },
+        {
+          "id": "BC-3",
+          "plant": "breaks-a-rule",
+          "title": "Being in the office is enough to get in",
+          "rule": "PAT-004",
+          "agents": ["solution-architect"],
+          "level": "high",
+          "where": "Section 3, Getting in",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Anyone on the office network can open the product without signing in, because the network is trusted."
+          },
+          "clues": [],
+          "why": "Any visitor or infected laptop on the network can read complaints, some with health details.",
+          "fix": "Use the group's sign-in with a passkey, from a managed device, for the people who need it.",
+          "alsoRules": ["STD-013", "STD-018", "STD-014", "PRI-001"]
+        },
+        {
+          "id": "BC-4",
+          "plant": "breaks-a-rule",
+          "title": "It has no owner or place in the register",
+          "rule": "STD-046",
+          "agents": ["domain-architect"],
+          "level": "high",
+          "where": "Systems, Register",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The product isn't in the group's register. It has no code, and nobody has been named as its owner."
+          },
+          "clues": [],
+          "why": "Nobody answers for it, and the group doesn't know it has it.",
+          "fix": "Name an owner and add it to the register with its own code.",
+          "alsoRules": ["PRI-005"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "If the product is down, handlers use a paper form and type it in later.",
+          "why": "Paper is a fair fallback for 260 complaints a month."
+        }
+      ]
+    }
+  }
+}

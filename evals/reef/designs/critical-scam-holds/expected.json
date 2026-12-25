@@ -1,0 +1,91 @@
+{
+  "title": "Scam payment holds",
+  "about": "Reef Bank holds payments that look like scams. An untested fallback, unlocked backups and a runbook that wipes evidence.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "CB-1",
+          "plant": "breaks-a-rule",
+          "title": "The fallback has never been tested",
+          "rule": "PRI-008",
+          "agents": ["enterprise-architect"],
+          "level": "high",
+          "where": "Systems, Fallback",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The Melbourne standby has never been tested, and there's no date for a test."
+          },
+          "clues": [],
+          "why": "Every payment waits for this service, and nobody knows whether Melbourne can take over.",
+          "fix": "Test the standby against the Critical tier's times, and record the date and result.",
+          "alsoRules": ["PAT-010", "STD-042"]
+        },
+        {
+          "id": "CB-2",
+          "plant": "breaks-a-rule",
+          "title": "Admins can delete the backups",
+          "rule": "STD-041",
+          "agents": ["domain-architect", "security-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Backups sit in the same account as the hold store, and any admin can delete one before it runs out."
+          },
+          "clues": ["nightly, same account"],
+          "why": "Ransomware or one stolen admin login takes the data and its only other copy.",
+          "fix": "Lock the backups and keep them in a separate account.",
+          "alsoRules": ["PAT-010", "STD-014"]
+        },
+        {
+          "id": "CB-3",
+          "plant": "breaks-a-rule",
+          "title": "The runbook wipes the evidence first",
+          "rule": "STD-040",
+          "agents": ["domain-architect"],
+          "level": "high",
+          "where": "Systems, Break-ins",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The runbook starts by wiping and rebuilding the servers, so the service is back quickly. Evidence is collected after that, if any is left."
+          },
+          "clues": [],
+          "why": "Nobody could find out how they got in, or prove what they saw.",
+          "fix": "Contain first, copy the evidence to a separate account, then rebuild.",
+          "alsoRules": ["PAT-011", "STD-038"]
+        },
+        {
+          "id": "CB-4",
+          "plant": "breaks-a-rule",
+          "title": "Melbourne needs Sydney's keys to start",
+          "rule": "PAT-010",
+          "agents": ["solution-architect"],
+          "level": "medium",
+          "where": "Section 3, Two regions",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The encryption keys are held only in Sydney, and Melbourne asks Sydney for them each time it starts."
+          },
+          "clues": [],
+          "why": "If Sydney is lost, the standby can't open its own data.",
+          "fix": "Hold the keys in both regions.",
+          "alsoRules": ["PRI-008", "STD-003"],
+          "arguable": {
+            "levels": ["high"],
+            "why": "The service is Critical, so a standby that can't start is close to having none."
+          }
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "If there's no answer in half a second, payments to someone the customer has paid before go through, and new ones wait for an analyst.",
+          "why": "It's a stated minimum for when the check is down."
+        }
+      ]
+    }
+  }
+}

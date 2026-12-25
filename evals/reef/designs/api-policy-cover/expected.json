@@ -1,0 +1,22 @@
+{
+  "title": "Policy cover API",
+  "about": "UnderCover systems ask whether a policy covers a trip. A clean API service.",
+  "ai": false,
+  "heldBack": false,
+  "clean": true,
+  "versions": {
+    "v1": {
+      "problems": [],
+      "fineAsIs": [
+        {
+          "quote": "The two sides are compared every night, and the policy operations team owns any difference.",
+          "why": "A daily compare with an owner is what the pattern for failures asks for."
+        },
+        {
+          "quote": "The same event twice does no harm, because each carries the policy's version number.",
+          "why": "Handling an event twice safely is right."
+        }
+      ]
+    }
+  }
+}

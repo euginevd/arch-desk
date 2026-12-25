@@ -1,20 +1,40 @@
 /**
  * npm run evals:score [-- --final] [--runs 2] [--only case-summary,outage-map] [--model <id>]
+ *                            [--most 5] [--set reef --rules <folder> [--save]]
  *
  * Scores the five AI reviewers on the test designs with a real model. It costs money: the end of the
  * run says how much. The key comes from .env or the environment.
  *
+ * It stops once it has spent --most US dollars, 5 unless you say. Calls already under way then are
+ * still charged, so it can go a little over. A run that stops this way records no score.
+ *
  * Without --final it leaves out the held-back designs and records nothing, for working on an agent.
  * With --final it runs every design and writes each agent's score to teams/architecture/scores.json.
+ *
+ * --set scores the designs in evals/<set> against an organisation's own rules. They aren't in this
+ * repo, so --rules is a copy of theirs, at the commit in evals/<set>/source.json. --save records the
+ * scores in evals/<set>/scores.json, with how many designs they cover. They say how the models
+ * compare, and never let the app use one: only --final does that.
  *
  * Every answer is kept in evals/results, so a run that's cut off carries on where it stopped. It
  * starts again from nothing once an agent, a rule or a design changes.
  */
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { FINAL_RUNS, loadDesigns, loadEvalRules, testTeam } from "../evals/src/index.ts";
+import {
+  checkDesigns,
+  FINAL_RUNS,
+  loadDesigns,
+  loadEvalRules,
+  loadSet,
+  loadSetRules,
+  setFolder,
+  SETS,
+  testTeam,
+} from "../evals/src/index.ts";
 import {
   anthropicModel,
   costOf,
@@ -22,7 +42,13 @@ import {
   metered,
   MODELS,
 } from "../packages/engine/src/index.ts";
-import { missed, PASS_MARKS, SCORES, theFive } from "../teams/architecture/src/index.ts";
+import {
+  missed,
+  PASS_MARKS,
+  type Score,
+  SCORES,
+  theFive,
+} from "../teams/architecture/src/index.ts";
 
 const { values } = parseArgs({
   options: {
@@ -31,6 +57,10 @@ const { values } = parseArgs({
     only: { type: "string" },
     model: { type: "string" },
     "at-once": { type: "string", default: "4" },
+    most: { type: "string", default: "5" },
+    set: { type: "string" },
+    rules: { type: "string" },
+    save: { type: "boolean", default: false },
   },
 });
 const runs = Number(values.runs);
@@ -43,17 +73,44 @@ if (values.model && !MODELS.some((each) => each.id === values.model)) {
   console.error(`${values.model} isn't on the list: ${MODELS.map((each) => each.id).join(", ")}.`);
   process.exit(1);
 }
+const most = Number(values.most);
+if (!(most > 0)) {
+  console.error("--most takes an amount in US dollars, such as 5.");
+  process.exit(1);
+}
 const apiKey = process.env.ANTHROPIC_API_KEY;
 if (!apiKey) {
   console.error("Set ANTHROPIC_API_KEY in .env first.");
   process.exit(1);
 }
 
-const { rules, problems } = await loadEvalRules();
-if (problems.length) throw new Error(problems.join("\n"));
-const designs = loadDesigns({ heldBack: values.final ? "include" : "leave-out" }).filter(
-  (each) => !only || only.includes(each.slug),
-);
+const setName = SETS.find((each) => each === values.set);
+if (values.set && (!setName || !values.rules || values.final)) {
+  console.error(`--set takes ${SETS.join(" or ")}, needs --rules, and doesn't go with --final.`);
+  process.exit(1);
+}
+
+/** The designs and rules of a set, once the copy of the rules is the one the set was written for. */
+async function fromSet(name: (typeof SETS)[number], folder: string) {
+  const { source, designs } = loadSet(name);
+  const git = (...args: string[]) =>
+    execFileSync("git", ["-C", folder, ...args], { encoding: "utf8" }).trim();
+  if (git("rev-parse", "HEAD") !== source.commit || git("status", "--porcelain")) {
+    throw new Error(`${folder} has to be a clean copy of ${source.repo} at ${source.commit}.`);
+  }
+  const { rules, problems } = await loadSetRules(source, folder);
+  return { designs, rules, problems: [...problems, ...checkDesigns(designs, rules)] };
+}
+const chosen =
+  setName && values.rules
+    ? await fromSet(setName, values.rules)
+    : {
+        ...(await loadEvalRules()),
+        designs: loadDesigns({ heldBack: values.final ? "include" : "leave-out" }),
+      };
+const { rules } = chosen;
+if (chosen.problems.length) throw new Error(chosen.problems.join("\n"));
+const designs = chosen.designs.filter((each) => !only || only.includes(each.slug));
 const agents = theFive();
 const modelOf = (agent: { model: string }) => values.model ?? agent.model;
 
@@ -61,7 +118,29 @@ const folder = fileURLToPath(new URL("../evals/results/", import.meta.url));
 
 const spent = new Map<string, { input: number; output: number; dollars: number | null }>();
 const started = Date.now();
+const limit = new AbortController();
+/** What it has cost so far. Null when a model has no price. */
+const dollarsSpent = () =>
+  [...spent.values()].reduce<number | null>(
+    (sum, { dollars }) => (sum === null || dollars === null ? null : sum + dollars),
+    0,
+  );
+/** What was used, by model, and what it came to. */
+function sayCost() {
+  for (const [model, { input, output }] of spent) {
+    console.log(`\n${model}: ${String(input)} tokens in, ${String(output)} out.`);
+  }
+  const total = dollarsSpent();
+  const minutes = String(Math.round((Date.now() - started) / 60_000));
+  console.log(
+    total === null
+      ? `There's no price for one of the models. It took ${minutes} minutes.`
+      : `About US$${total.toFixed(2)}, in ${minutes} minutes.`,
+  );
+}
+
 const { all, scores } = await testTeam({
+  signal: limit.signal,
   designs,
   rules,
   runs,
@@ -82,6 +161,8 @@ const { all, scores } = await testTeam({
           output: was.output + output,
           dollars: was.dollars === null || cost === null ? null : was.dollars + cost,
         });
+        // With no price there's nothing to count, so it stops rather than spend blind.
+        if ((dollarsSpent() ?? Infinity) >= most) limit.abort();
       },
     ),
   answers(key) {
@@ -103,6 +184,14 @@ const { all, scores } = await testTeam({
   onDone: (name, problem) => {
     console.log(problem ? `✗ ${name}: ${problem}` : `✓ ${name}`);
   },
+}).catch((error: unknown) => {
+  if (limit.signal.aborted) {
+    console.error(`\nStopped at the limit of US$${String(most)}. What finished is kept.`);
+  } else {
+    console.error(error);
+  }
+  sayCost();
+  process.exit(1);
 });
 
 for (const agent of agents) {
@@ -110,7 +199,11 @@ for (const agent of agents) {
   if (!measures) continue;
   console.log(`\n${agent.ref} on ${modelOf(agent)}`);
   for (const mark of PASS_MARKS) {
-    console.log(`  ${mark.name}: ${String(Math.round(mark.value(measures) * 100))}%`);
+    // One run can't show whether the next would agree.
+    const value = mark.name.startsWith("Same") && runs < 2 ? null : mark.value(measures);
+    console.log(
+      `  ${mark.name}: ${value === null ? "not measured" : `${String(Math.round(value * 100))}%`}`,
+    );
   }
   for (const text of missed(measures)) console.log(`  MISSED ${text}`);
   // What a held-back design tripped on stays out of sight, so nobody tunes an agent to it.
@@ -119,6 +212,16 @@ for (const agent of agents) {
   if (own.length < notes.length) {
     console.log(`  - and ${String(notes.length - own.length)} on held-back designs`);
   }
+}
+
+if (setName && values.save) {
+  const file = `${setFolder(setName)}scores.json`;
+  const was = (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : []) as Score[];
+  const kept = was.filter(
+    (old) => !scores.some((now) => now.model === old.model && now.designs === old.designs),
+  );
+  writeFileSync(file, `${JSON.stringify([...kept, ...scores], null, 2)}\n`);
+  console.log(`\nSaved to evals/${setName}/scores.json.`);
 }
 
 if (values.final) {
@@ -133,14 +236,4 @@ if (values.final) {
   console.log("\nSaved to teams/architecture/scores.json.");
 }
 
-let total: number | null = 0;
-for (const [model, { input, output, dollars }] of spent) {
-  console.log(`\n${model}: ${String(input)} tokens in, ${String(output)} out.`);
-  total = total === null || dollars === null ? null : total + dollars;
-}
-const minutes = String(Math.round((Date.now() - started) / 60_000));
-console.log(
-  total === null
-    ? `There's no price for one of the models. It took ${minutes} minutes.`
-    : `About US$${total.toFixed(2)}, in ${minutes} minutes.`,
-);
+sayCost();

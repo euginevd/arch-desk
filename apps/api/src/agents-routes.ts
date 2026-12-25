@@ -1,4 +1,4 @@
-import { theFive } from "@arch-desk/architecture";
+import { BAR, CHIEF, clearsBar, COMPARISON, recommended, theFive } from "@arch-desk/architecture";
 import type { Task } from "@arch-desk/schemas";
 import { DOES as ANALYST_DOES, theAnalysts } from "@arch-desk/assurance";
 import { type Agent, modelIdFor } from "@arch-desk/engine";
@@ -112,7 +112,30 @@ const partsOf = (
   ...{ skills, tools, reads, limits, jobs: Object.keys(jobs) },
 });
 
+/** How the models compared, and which one that recommends for each agent. */
+function comparisonView() {
+  const { models, ...rest } = COMPARISON;
+  return {
+    ...rest,
+    bar: BAR,
+    models: models.map(({ agents, ...model }) => ({
+      ...model,
+      // They're all Claude, so the page leaves that out.
+      name: modelName(model.id).replace(/^Claude /, ""),
+      agents: agents.map((each) => ({
+        ...each,
+        title: titleOf(each.name),
+        lead: each.name === CHIEF,
+        clears: clearsBar(each),
+        recommended: recommended(each.name) === model.id,
+      })),
+    })),
+  };
+}
+
 export function agentsRoutes(on: On, deps: { db: Db; goLiveModel: string }) {
+  on("GET", "/agents/comparison", "agents.read", (c) => c.json(comparisonView()));
+
   on("GET", "/agents", "agents.read", async (c) => {
     const { orgId, features, roles } = c.get("worker");
     const [choice, scores, ran, { byAgent }] = await Promise.all([

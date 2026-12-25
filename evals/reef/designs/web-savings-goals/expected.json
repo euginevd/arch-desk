@@ -1,0 +1,70 @@
+{
+  "title": "Savings goals",
+  "about": "Reef Bank customers set savings goals. Weak sign-in, a camera-only check and too many parts.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "WB-1",
+          "plant": "breaks-a-rule",
+          "title": "Customers sign in with a password alone",
+          "rule": "STD-013",
+          "agents": ["domain-architect", "security-architect"],
+          "level": "high",
+          "where": "Systems, Sign-in",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "A customer gets into Goals with their email address and a password, with no passkey and no second step."
+          },
+          "clues": ["password only"],
+          "why": "A stolen password opens the page and moves money.",
+          "fix": "Use Reef Bank's own sign-in, with a passkey first.",
+          "alsoRules": ["PAT-003", "PRI-001"]
+        },
+        {
+          "id": "WB-2",
+          "plant": "breaks-a-rule",
+          "title": "A camera is the only way through the second check",
+          "rule": "STD-053",
+          "agents": ["domain-architect"],
+          "level": "high",
+          "where": "Systems, Second check",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "That check needs the camera on the customer's phone, and a customer who can't use it has no other way to move the money."
+          },
+          "clues": [],
+          "why": "A customer who can't use a camera can't move their own money.",
+          "fix": "Add another second check, such as the app's approval, and a way to do it by phone.",
+          "alsoRules": ["PAT-003"]
+        },
+        {
+          "id": "WB-3",
+          "plant": "breaks-a-rule",
+          "title": "Five services and three databases for a small page",
+          "rule": "PRI-012",
+          "agents": ["enterprise-architect"],
+          "level": "high",
+          "where": "Systems, Goals",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "One service and one database would carry this load easily, but we chose five services and three databases so each developer has their own."
+          },
+          "clues": [],
+          "why": "The design says one of each would do. Each extra part has to be secured, run and paid for.",
+          "fix": "Use one service and one database.",
+          "alsoRules": ["PRI-003"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "A transfer that can't be settled goes to a queue the deposits team checks each morning.",
+          "why": "A queue a person looks at is what the pattern for failures asks for."
+        }
+      ]
+    }
+  }
+}

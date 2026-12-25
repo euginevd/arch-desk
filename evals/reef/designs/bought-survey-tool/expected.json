@@ -1,0 +1,70 @@
+{
+  "title": "Customer survey tool",
+  "about": "Reef Bank buys a survey product. Data overseas, a trial before the checks, and Restricted reports by email.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "BB-1",
+          "plant": "breaks-a-rule",
+          "title": "Customer data is kept in Ireland",
+          "rule": "STD-001",
+          "agents": ["domain-architect", "security-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The product stores and processes all of it in Ireland, because the supplier has no site in Australia."
+          },
+          "clues": [],
+          "why": "Restricted data leaves Australia, where the law and regulators can't reach it the same way.",
+          "fix": "Choose a product that stores and processes it in Sydney and Melbourne.",
+          "alsoRules": ["PRI-009", "STD-042", "PRI-001"]
+        },
+        {
+          "id": "BB-2",
+          "plant": "breaks-a-rule",
+          "title": "Real customers were used before the supplier was checked",
+          "rule": "STD-042",
+          "agents": ["domain-architect"],
+          "level": "high",
+          "where": "Systems, Supplier checks",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "We've run a trial with 4,000 real customers since October. The supplier's risk assessment starts in February, after the contract is signed."
+          },
+          "clues": [],
+          "why": "If the assessment finds a problem, 4,000 people's details are already there.",
+          "fix": "Stop the trial, and finish the assessment before anyone uses it.",
+          "alsoRules": ["PRI-009", "STD-005", "PRI-001"]
+        },
+        {
+          "id": "BB-3",
+          "plant": "breaks-a-rule",
+          "title": "A Restricted report goes out by email",
+          "rule": "STD-006",
+          "agents": ["domain-architect", "security-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Every Monday the product emails a report with customers' names, balance bands and comments to the supplier's account manager, as an attachment."
+          },
+          "clues": ["weekly report by email"],
+          "why": "Once it's an attachment, nobody controls where it goes.",
+          "fix": "Stop the email. Show the report inside the product, to the bank's own staff only.",
+          "alsoRules": ["STD-018", "STD-010"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "We tried it on 9 November 2026 and counted the same number of rows on both sides.",
+          "why": "A way out that's been tried is what the rule wants."
+        }
+      ]
+    }
+  }
+}

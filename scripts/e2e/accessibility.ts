@@ -99,7 +99,7 @@ const PEOPLE: Person[] = [
   {
     name: "operator",
     account: "operator",
-    pages: ["overview", "agents", "security", "settings/model"],
+    pages: ["overview", "agents", "agents/models", "security", "settings/model"],
   },
   { name: "rules owner", account: "rules-owner", pages: ["standards", "standards/connection"] },
   {

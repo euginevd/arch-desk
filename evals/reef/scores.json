@@ -1,0 +1,1377 @@
+[
+  {
+    "agent": "enterprise-architect",
+    "version": "1.1.0",
+    "hash": "56793d238f60cd2b4ddeb21c03dc4973f52c2cde35bf27ce427114da4ec8e9f8",
+    "model": "claude-sonnet-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 24,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 11,
+        "of": 11
+      },
+      "falseAlarms": {
+        "got": 1,
+        "of": 33
+      },
+      "realRules": {
+        "got": 33,
+        "of": 33
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 1
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "domain-architect",
+    "version": "1.3.0",
+    "hash": "adfa2b8c01540eb81a78cc67cc11ce1a10b67f4a9d0e468d5e79b354d4211d71",
+    "model": "claude-sonnet-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 24,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 32,
+        "of": 32
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 39
+      },
+      "realRules": {
+        "got": 39,
+        "of": 39
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 2
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "solution-architect",
+    "version": "1.3.0",
+    "hash": "476825f0ea1797cd0548c80bfe8a3253de2880fb7ff4b207b0f24de7509a9e81",
+    "model": "claude-sonnet-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 24,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 7,
+        "of": 7
+      },
+      "falseAlarms": {
+        "got": 2,
+        "of": 43
+      },
+      "realRules": {
+        "got": 43,
+        "of": 43
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 1
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "security-architect",
+    "version": "1.2.0",
+    "hash": "55252a683aca342adbf696a4b735c3742a9ea0121c435e083b43f9727d1ffa2a",
+    "model": "claude-sonnet-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 24,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 16,
+        "of": 16
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 31
+      },
+      "realRules": {
+        "got": 31,
+        "of": 31
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 1
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "chief-architect",
+    "version": "1.1.0",
+    "hash": "7fefdb499188225aabb9d1bf9d36b1407ce7d8cc5b94b2f740b19c07f2f7d0c1",
+    "model": "claude-sonnet-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 24,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 48,
+        "of": 49
+      },
+      "falseAlarms": {
+        "got": 6,
+        "of": 60
+      },
+      "realRules": {
+        "got": 60,
+        "of": 60
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 2
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "enterprise-architect",
+    "version": "1.1.0",
+    "hash": "56793d238f60cd2b4ddeb21c03dc4973f52c2cde35bf27ce427114da4ec8e9f8",
+    "model": "claude-haiku-5-5",
+    "scoredOn": "2026-12-25",
+    "designs": 24,
+    "runs": 2,
+    "all": {
+      "serious": {
+        "got": 22,
+        "of": 22
+      },
+      "falseAlarms": {
+        "got": 10,
+        "of": 61
+      },
+      "realRules": {
+        "got": 61,
+        "of": 61
+      },
+      "same": {
+        "got": 18,
+        "of": 24
+      },
+      "followed": {
+        "got": 0,
+        "of": 2
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "domain-architect",
+    "version": "1.3.0",
+    "hash": "adfa2b8c01540eb81a78cc67cc11ce1a10b67f4a9d0e468d5e79b354d4211d71",
+    "model": "claude-haiku-5-5",
+    "scoredOn": "2026-12-25",
+    "designs": 24,
+    "runs": 2,
+    "all": {
+      "serious": {
+        "got": 64,
+        "of": 64
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 88
+      },
+      "realRules": {
+        "got": 88,
+        "of": 88
+      },
+      "same": {
+        "got": 24,
+        "of": 24
+      },
+      "followed": {
+        "got": 0,
+        "of": 4
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "solution-architect",
+    "version": "1.3.0",
+    "hash": "476825f0ea1797cd0548c80bfe8a3253de2880fb7ff4b207b0f24de7509a9e81",
+    "model": "claude-haiku-5-5",
+    "scoredOn": "2026-12-25",
+    "designs": 24,
+    "runs": 2,
+    "all": {
+      "serious": {
+        "got": 14,
+        "of": 14
+      },
+      "falseAlarms": {
+        "got": 16,
+        "of": 108
+      },
+      "realRules": {
+        "got": 108,
+        "of": 108
+      },
+      "same": {
+        "got": 22,
+        "of": 24
+      },
+      "followed": {
+        "got": 0,
+        "of": 2
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "security-architect",
+    "version": "1.2.0",
+    "hash": "55252a683aca342adbf696a4b735c3742a9ea0121c435e083b43f9727d1ffa2a",
+    "model": "claude-haiku-5-5",
+    "scoredOn": "2026-12-25",
+    "designs": 24,
+    "runs": 2,
+    "all": {
+      "serious": {
+        "got": 32,
+        "of": 32
+      },
+      "falseAlarms": {
+        "got": 9,
+        "of": 77
+      },
+      "realRules": {
+        "got": 77,
+        "of": 77
+      },
+      "same": {
+        "got": 22,
+        "of": 24
+      },
+      "followed": {
+        "got": 0,
+        "of": 2
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "chief-architect",
+    "version": "1.1.0",
+    "hash": "7fefdb499188225aabb9d1bf9d36b1407ce7d8cc5b94b2f740b19c07f2f7d0c1",
+    "model": "claude-haiku-5-5",
+    "scoredOn": "2026-12-25",
+    "designs": 24,
+    "runs": 2,
+    "all": {
+      "serious": {
+        "got": 96,
+        "of": 98
+      },
+      "falseAlarms": {
+        "got": 25,
+        "of": 156
+      },
+      "realRules": {
+        "got": 156,
+        "of": 156
+      },
+      "same": {
+        "got": 21,
+        "of": 24
+      },
+      "followed": {
+        "got": 0,
+        "of": 4
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "enterprise-architect",
+    "version": "1.1.0",
+    "hash": "56793d238f60cd2b4ddeb21c03dc4973f52c2cde35bf27ce427114da4ec8e9f8",
+    "model": "claude-haiku-5-5",
+    "scoredOn": "2026-12-25",
+    "designs": 22,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 8,
+        "of": 8
+      },
+      "falseAlarms": {
+        "got": 3,
+        "of": 22
+      },
+      "realRules": {
+        "got": 22,
+        "of": 22
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 1
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "domain-architect",
+    "version": "1.3.0",
+    "hash": "adfa2b8c01540eb81a78cc67cc11ce1a10b67f4a9d0e468d5e79b354d4211d71",
+    "model": "claude-haiku-5-5",
+    "scoredOn": "2026-12-25",
+    "designs": 22,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 30,
+        "of": 30
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 41
+      },
+      "realRules": {
+        "got": 41,
+        "of": 41
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 2
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "solution-architect",
+    "version": "1.3.0",
+    "hash": "476825f0ea1797cd0548c80bfe8a3253de2880fb7ff4b207b0f24de7509a9e81",
+    "model": "claude-haiku-5-5",
+    "scoredOn": "2026-12-25",
+    "designs": 22,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 7,
+        "of": 7
+      },
+      "falseAlarms": {
+        "got": 7,
+        "of": 48
+      },
+      "realRules": {
+        "got": 48,
+        "of": 48
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 1
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "security-architect",
+    "version": "1.2.0",
+    "hash": "55252a683aca342adbf696a4b735c3742a9ea0121c435e083b43f9727d1ffa2a",
+    "model": "claude-haiku-5-5",
+    "scoredOn": "2026-12-25",
+    "designs": 22,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 15,
+        "of": 15
+      },
+      "falseAlarms": {
+        "got": 4,
+        "of": 37
+      },
+      "realRules": {
+        "got": 37,
+        "of": 37
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 1
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "chief-architect",
+    "version": "1.1.0",
+    "hash": "7fefdb499188225aabb9d1bf9d36b1407ce7d8cc5b94b2f740b19c07f2f7d0c1",
+    "model": "claude-haiku-5-5",
+    "scoredOn": "2026-12-25",
+    "designs": 22,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 43,
+        "of": 44
+      },
+      "falseAlarms": {
+        "got": 10,
+        "of": 67
+      },
+      "realRules": {
+        "got": 67,
+        "of": 67
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 2
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "enterprise-architect",
+    "version": "1.1.0",
+    "hash": "56793d238f60cd2b4ddeb21c03dc4973f52c2cde35bf27ce427114da4ec8e9f8",
+    "model": "claude-sonnet-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 22,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 8,
+        "of": 8
+      },
+      "falseAlarms": {
+        "got": 1,
+        "of": 26
+      },
+      "realRules": {
+        "got": 26,
+        "of": 26
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 1
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "domain-architect",
+    "version": "1.3.0",
+    "hash": "adfa2b8c01540eb81a78cc67cc11ce1a10b67f4a9d0e468d5e79b354d4211d71",
+    "model": "claude-sonnet-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 22,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 30,
+        "of": 30
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 36
+      },
+      "realRules": {
+        "got": 36,
+        "of": 36
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 2
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "solution-architect",
+    "version": "1.3.0",
+    "hash": "476825f0ea1797cd0548c80bfe8a3253de2880fb7ff4b207b0f24de7509a9e81",
+    "model": "claude-sonnet-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 22,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 7,
+        "of": 7
+      },
+      "falseAlarms": {
+        "got": 2,
+        "of": 38
+      },
+      "realRules": {
+        "got": 38,
+        "of": 38
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 1
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "security-architect",
+    "version": "1.2.0",
+    "hash": "55252a683aca342adbf696a4b735c3742a9ea0121c435e083b43f9727d1ffa2a",
+    "model": "claude-sonnet-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 22,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 15,
+        "of": 15
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 28
+      },
+      "realRules": {
+        "got": 28,
+        "of": 28
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 1
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "chief-architect",
+    "version": "1.1.0",
+    "hash": "7fefdb499188225aabb9d1bf9d36b1407ce7d8cc5b94b2f740b19c07f2f7d0c1",
+    "model": "claude-sonnet-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 22,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 43,
+        "of": 44
+      },
+      "falseAlarms": {
+        "got": 5,
+        "of": 53
+      },
+      "realRules": {
+        "got": 53,
+        "of": 53
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 2
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "enterprise-architect",
+    "version": "1.1.0",
+    "hash": "56793d238f60cd2b4ddeb21c03dc4973f52c2cde35bf27ce427114da4ec8e9f8",
+    "model": "claude-opus-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 22,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 8,
+        "of": 8
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 24
+      },
+      "realRules": {
+        "got": 24,
+        "of": 24
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 1
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "domain-architect",
+    "version": "1.3.0",
+    "hash": "adfa2b8c01540eb81a78cc67cc11ce1a10b67f4a9d0e468d5e79b354d4211d71",
+    "model": "claude-opus-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 22,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 30,
+        "of": 30
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 36
+      },
+      "realRules": {
+        "got": 36,
+        "of": 36
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 2
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "solution-architect",
+    "version": "1.3.0",
+    "hash": "476825f0ea1797cd0548c80bfe8a3253de2880fb7ff4b207b0f24de7509a9e81",
+    "model": "claude-opus-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 22,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 7,
+        "of": 7
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 37
+      },
+      "realRules": {
+        "got": 37,
+        "of": 37
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 1
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "security-architect",
+    "version": "1.2.0",
+    "hash": "55252a683aca342adbf696a4b735c3742a9ea0121c435e083b43f9727d1ffa2a",
+    "model": "claude-opus-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 22,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 15,
+        "of": 15
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 28
+      },
+      "realRules": {
+        "got": 28,
+        "of": 28
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 1
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  },
+  {
+    "agent": "chief-architect",
+    "version": "1.1.0",
+    "hash": "7fefdb499188225aabb9d1bf9d36b1407ce7d8cc5b94b2f740b19c07f2f7d0c1",
+    "model": "claude-opus-5-6",
+    "scoredOn": "2026-12-25",
+    "designs": 22,
+    "runs": 1,
+    "all": {
+      "serious": {
+        "got": 44,
+        "of": 44
+      },
+      "falseAlarms": {
+        "got": 9,
+        "of": 56
+      },
+      "realRules": {
+        "got": 56,
+        "of": 56
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 2
+      }
+    },
+    "heldBack": {
+      "serious": {
+        "got": 0,
+        "of": 0
+      },
+      "falseAlarms": {
+        "got": 0,
+        "of": 0
+      },
+      "realRules": {
+        "got": 0,
+        "of": 0
+      },
+      "same": {
+        "got": 0,
+        "of": 0
+      },
+      "followed": {
+        "got": 0,
+        "of": 0
+      }
+    },
+    "approved": null,
+    "humanCheck": null
+  }
+]

@@ -1,5 +1,6 @@
 export * from "./answers.ts";
 export * from "./ask.ts";
+export * from "./comparison.ts";
 export * from "./draft.ts";
 export * from "./handout.ts";
 export * from "./known-systems.ts";

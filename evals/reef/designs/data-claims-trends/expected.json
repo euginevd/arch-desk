@@ -1,0 +1,22 @@
+{
+  "title": "Travel claim trends",
+  "about": "UnderCover reports on travel claims from last night's copy. A clean data platform use.",
+  "ai": false,
+  "heldBack": false,
+  "clean": true,
+  "versions": {
+    "v1": {
+      "problems": [],
+      "fineAsIs": [
+        {
+          "quote": "A group with fewer than ten claims shows as \"under 10\", so nobody can work out who it is.",
+          "why": "Hiding small groups is a good control."
+        },
+        {
+          "quote": "A file is refused if its count is wrong, and the report then says it's a day old.",
+          "why": "A late report that says so is better than a wrong one."
+        }
+      ]
+    }
+  }
+}

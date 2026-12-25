@@ -1,0 +1,87 @@
+{
+  "title": "Branch cheque images",
+  "about": "Reef Bank stores pictures of cheques in its data centre. Test reads prod, plain HTTP, standing admins and changes by hand.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "DC-1",
+          "plant": "breaks-a-rule",
+          "title": "The test system reads production",
+          "rule": "STD-009",
+          "agents": ["domain-architect", "security-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The test system reads the production cheque database directly, so testers always have fresh cheques to try."
+          },
+          "clues": ["reads production"],
+          "why": "A weaker test system becomes a way into real cheques.",
+          "fix": "Give test its own masked copy, and block it from production.",
+          "alsoRules": ["STD-005"]
+        },
+        {
+          "id": "DC-2",
+          "plant": "breaks-a-rule",
+          "title": "Eleven people have standing admin access",
+          "rule": "STD-014",
+          "agents": ["domain-architect"],
+          "level": "high",
+          "where": "Systems, Admins",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Eleven people hold a standing admin role on these servers, all day, every day, and nobody reviews the list."
+          },
+          "clues": [],
+          "why": "One stolen login can change or copy every cheque, and old access builds up unseen.",
+          "fix": "Make admin access something that's asked for, approved and ends by itself, and review it every quarter.",
+          "alsoRules": ["PAT-004", "PRI-001"]
+        },
+        {
+          "id": "DC-3",
+          "plant": "breaks-a-rule",
+          "title": "Cheque pictures travel unencrypted",
+          "rule": "STD-003",
+          "agents": ["domain-architect", "security-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The image service and the database talk over plain HTTP, because they're in the same room."
+          },
+          "clues": ["plain HTTP"],
+          "why": "Anyone who gets onto that network can read them.",
+          "fix": "Encrypt the connection, whatever room it's in.",
+          "alsoRules": ["PAT-002", "PRI-001"]
+        },
+        {
+          "id": "DC-4",
+          "plant": "breaks-a-rule",
+          "title": "Everything is set up and changed by hand",
+          "rule": "PRI-006",
+          "agents": ["enterprise-architect"],
+          "level": "high",
+          "where": "Summary",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The servers and the network are set up by hand in test and in production, and we'll keep changing them by hand. Nothing is in Git."
+          },
+          "clues": [],
+          "why": "Nobody can review, repeat or undo a change, and test drifts away from production.",
+          "fix": "Put the servers and network in Git, and make changes through the pipeline.",
+          "alsoRules": ["STD-022", "PAT-012", "STD-014", "PRI-001"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "A branch can go back to its own server until its group is signed off.",
+          "why": "A way back for each group is right."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "title": "Bank customer discount",
+  "about": "UnderCover gives Reef Bank customers a discount. The whole customer list is sent nightly, with a stored key.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "AC-1",
+          "plant": "breaks-a-rule",
+          "title": "The bank sends its whole customer list to the insurer",
+          "rule": "PAT-001",
+          "agents": ["solution-architect"],
+          "level": "high",
+          "where": "Section 3, Getting the list",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Reef Bank sends UnderCover a file of all 1.4 million of its customers every night, so UnderCover can look for a match itself."
+          },
+          "clues": [
+            "full customer list, nightly",
+            "A copy of the whole list, in UnderCover's account"
+          ],
+          "why": "They're separate companies. A copied file gives UnderCover 1.4 million people's details to answer a yes or no question.",
+          "fix": "Ask Reef Bank a yes or no question through the hub, with the customer's consent, an owner and a yearly review.",
+          "alsoRules": ["STD-010", "STD-009", "PRI-011", "PAT-002", "PRI-009"]
+        },
+        {
+          "id": "AC-2",
+          "plant": "breaks-a-rule",
+          "title": "A key that never expires sits in a settings file",
+          "rule": "STD-015",
+          "agents": ["domain-architect", "security-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The service signs in to the rating product with an access key that never expires, kept in the app's settings file."
+          },
+          "clues": [],
+          "why": "Anyone who sees the file can use the key for as long as they like.",
+          "fix": "Use a short-lived token. If the product can't, keep the key in the group's secrets store, change it on a schedule and list the exception.",
+          "alsoRules": ["PAT-005", "PAT-012", "PRI-001"]
+        },
+        {
+          "id": "AC-3",
+          "plant": "breaks-a-rule",
+          "title": "The rating product can't be replaced without a rebuild",
+          "rule": "PRI-010",
+          "agents": ["enterprise-architect"],
+          "level": "high",
+          "where": "Systems, Rating product",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The discount rules are written inside the rating product, and quotes, billing and renewals all read its database directly, so changing the product would mean rebuilding all three."
+          },
+          "clues": [],
+          "why": "Business rules are inside a product, and three systems depend on its database.",
+          "fix": "Keep the discount rules in the service, and give the other systems an API.",
+          "alsoRules": ["PRI-011", "PAT-002"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "If the service doesn't answer in two seconds, the quote goes ahead without the discount and says so.",
+          "why": "Carrying on without the discount is a fair fallback."
+        }
+      ]
+    }
+  }
+}
