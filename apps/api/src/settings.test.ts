@@ -476,7 +476,7 @@ describe("the audit log", () => {
     const files = readdirSync(import.meta.dirname).filter(
       (name) => name.endsWith(".ts") && !/\.test\.ts$|^(roles|testing|audit-words)/.test(name),
     );
-    const NOT_ACTIONS = /\.(json|com|org_id|md)$/;
+    const NOT_ACTIONS = /\.(json|com|id|org_id|md)$/;
     const logged = files.flatMap((name) =>
       [
         ...readFileSync(`${import.meta.dirname}/${name}`, "utf8").matchAll(
