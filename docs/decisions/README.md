@@ -1,6 +1,6 @@
 # Decisions
 
-Each choice and why, so nobody undoes one by accident. There's one record for each, numbered from 0001. A new choice gets the next number, and a record that's replaced stays here, marked superseded.
+Each choice and why, so nobody undoes one by accident. There's one record for each, numbered from 0001. A new choice gets the next number, and a record that's replaced moves to `archive/`, marked superseded.
 
 The owner agreed all of these from 22 to 25 December 2026. Smaller choices are marked *proposed* on the page they belong to.
 
@@ -82,5 +82,6 @@ The owner agreed all of these from 22 to 25 December 2026. Smaller choices are m
 | [0074](0074-start-a-new-install-empty.md) | Start a new install empty |
 | [0075](0075-let-each-team-run-alone.md) | Let each team run alone |
 | [0076](0076-pick-the-cheapest-model-that-passes.md) | Pick the cheapest model that passes |
-| [0077](0077-run-tests-on-the-owners-plan.md) | Let the owner run tests on their own Claude plan |
+| [0077](archive/0077-run-tests-on-the-owners-plan.md) | Let the owner run tests on their own Claude plan (superseded by 0079) |
 | [0078](0078-switch-every-feature-in-one-place.md) | Switch every feature in one place |
+| [0079](0079-claude-plan.md) | Use the owner's Claude plan in a demo |
