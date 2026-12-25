@@ -70,10 +70,10 @@ describe("writing on a design", () => {
     await say("p-tom", id, "The Head of data.");
     expect(await talk("p-tom", id)).toMatchObject([
       {
-        ...{ by: "Alex Reid", side: "architect", mine: false, unread: true, words: "Who owns it?" },
+        ...{ by: "Alex", side: "architect", mine: false, unread: true, words: "Who owns it?" },
         finding: { id: "F-01", title: good.finding.title, version: 1 },
       },
-      { by: "Sam Rivera", side: "team", mine: true, unread: false, finding: null },
+      { by: "Sam", side: "team", mine: true, unread: false, finding: null },
     ]);
     const page = await app.call<DesignPage>("p-alex", "GET", `/designs/${id}`);
     expect(page.body.messages).toBe(2);
@@ -169,7 +169,7 @@ describe("what a message never touches", () => {
     });
     await designs(db).sign(ORG, decision, {
       ...{ result: "approve", conditions: [], reasons: "Fine." },
-      ...{ byId: "p-alex", byName: "Alex Reid" },
+      ...{ byId: "p-alex", byName: "Alex" },
     });
     const [signed, pack] = [
       await designs(db).decision(ORG, decision),
@@ -273,8 +273,8 @@ describe("what's been read", () => {
     await say("p-tom", id, "The Head of data.");
     const last = (await say("p-priya", id, "Thanks.")).body.id;
     expect((await app.call<Unread[]>("p-tom", "GET", "/messages")).body).toMatchObject([
-      { by: "Priya Natarajan", words: "Thanks.", finding: null },
-      { id: first, by: "Alex Reid", words: "Who owns it?", finding: "F-01", design: { id } },
+      { by: "Priya", words: "Thanks.", finding: null },
+      { id: first, by: "Alex", words: "Who owns it?", finding: "F-01", design: { id } },
     ]);
 
     await open("p-tom", id, first);

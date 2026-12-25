@@ -142,7 +142,7 @@ describe("the Features page's routes", () => {
       ...(["p-grace", "GET", "/audit"] as const),
     );
     expect(log.body.entries[0]).toMatchObject({
-      by: "Jordan Lee",
+      by: "Jordan",
       what: "Turned Comments on a design off",
     });
     expect((await flip(app, "sign-off", false)).status).toBe(404);

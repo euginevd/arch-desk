@@ -62,7 +62,7 @@ const SHOWS: Record<Feature, Shows | "the server decides"> = {
     "home",
     () => screen.queryByRole("switch", { name: /^Email me about designs/ }),
     () => {
-      fireEvent.click(screen.getByRole("button", { name: /^Alex Reid/ }));
+      fireEvent.click(screen.getByRole("button", { name: /^Alex/ }));
     },
   ],
   "design-search": "the server decides",

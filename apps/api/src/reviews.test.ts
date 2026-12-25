@@ -835,7 +835,7 @@ describe("a review from before go-live started from a signed design", () => {
                 conditions: [],
                 traceSha256: "b".repeat(64),
               },
-              signedBy: { id: ALEX, name: "Alex Reid" },
+              signedBy: { id: ALEX, name: "Alex" },
               ...{ signedAt: "2026-12-06T00:00:00.000Z", packSha256: "a".repeat(64) },
             })
           : null,

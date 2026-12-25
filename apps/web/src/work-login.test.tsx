@@ -185,7 +185,7 @@ describe("someone with a work login", () => {
     at("passkeys");
     openApp(JORDAN);
     expect(screen.getByRole("heading", { name: "There's no page here" })).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: /Jordan Lee/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Jordan/ }));
     expect(screen.getByText("Signed in with your work login")).toBeVisible();
     expect(screen.queryByRole("link", { name: "Manage passkeys" })).toBeNull();
   });

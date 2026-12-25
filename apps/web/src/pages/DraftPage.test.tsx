@@ -261,7 +261,7 @@ it("deletes one only when they say so twice", async () => {
 const answering = (over: Parameters<typeof aFinding>[0] = {}) =>
   aDraft({
     design: { id: "D-0001", name: "AML alert triage" },
-    people: [{ id: "p-casey", name: "Casey Morgan" }],
+    people: [{ id: "p-casey", name: "Casey" }],
     resolve: [aFinding(over), aFinding({ id: "F-02", level: "low", title: "No owner" })],
   });
 
@@ -286,7 +286,7 @@ it("resolves a finding: Desk suggests, they change it, and it goes in", async ()
 });
 
 it("passes one on, and starts from the answer that comes back", async () => {
-  const passed = { to: "Casey Morgan", question: "Which region?", answer: "Sydney" };
+  const passed = { to: "Casey", question: "Which region?", answer: "Sydney" };
   const pass = answers(answering({ is: "passed", passed }));
   const fix = answers(answering());
   const user = open(answering({ is: "asked", ask: "Which region?" }), { pass, fix });
@@ -294,8 +294,8 @@ it("passes one on, and starts from the answer that comes back", async () => {
   // What Desk asked is there already.
   await user.click(screen.getByRole("button", { name: "Pass it on" }));
   expect(pass).toHaveBeenCalledWith("a", "F-01", "p-casey", "Which region?");
-  await user.click(await screen.findByRole("button", { name: /Casey Morgan answered/ }));
-  await user.click(screen.getByRole("button", { name: /Casey Morgan answered/ }));
+  await user.click(await screen.findByRole("button", { name: /Casey answered/ }));
+  await user.click(screen.getByRole("button", { name: /Casey answered/ }));
   await user.click(screen.getByRole("button", { name: "Resolve it" }));
   expect(fix).toHaveBeenCalledWith("a", "F-01", "Sydney");
 });
@@ -542,25 +542,25 @@ it("starts an empty one from a design that's been signed", async () => {
   expect(await screen.findByText(/signed version 1\. Change what's different/)).toBeVisible();
 });
 
-const CASEY = { id: "p-casey", name: "Casey Morgan" };
-const SAM = { id: "p-tom", name: "Sam Rivera" };
+const CASEY = { id: "p-casey", name: "Casey" };
+const SAM = { id: "p-tom", name: "Sam" };
 
 it("shares it with someone on the team, and says who has it", async () => {
   const sharing = { mine: true, by: SAM, with: [], others: [CASEY] };
   const share = answers(aDraft({ sharing: { ...sharing, with: [CASEY], others: [] } }));
   const user = open(aDraft({ sharing }), { share });
   await more(user, "Share");
-  await user.click(screen.getByRole("button", { name: "Share with Casey Morgan" }));
+  await user.click(screen.getByRole("button", { name: "Share with Casey" }));
   expect(share).toHaveBeenLastCalledWith("a", "p-casey", true);
-  await user.click(await screen.findByRole("button", { name: "Stop sharing with Casey Morgan" }));
+  await user.click(await screen.findByRole("button", { name: "Stop sharing with Casey" }));
   expect(share).toHaveBeenLastCalledWith("a", "p-casey", false);
   await user.click(screen.getByRole("button", { name: "Done" }));
-  expect(screen.getByText(/Shared with Casey Morgan\./)).toBeVisible();
+  expect(screen.getByText(/Shared with Casey\./)).toBeVisible();
 });
 
 it("leaves sending and deleting to the person who started it", async () => {
   open(aDraft({ ready: true, sharing: { mine: false, by: SAM, with: [CASEY], others: [] } }));
-  expect(await screen.findByText(/Shared by Sam Rivera, who submits it\./)).toBeVisible();
+  expect(await screen.findByText(/Shared by Sam, who submits it\./)).toBeVisible();
   for (const name of ["Share", "Delete this draft", "Private check", "Submit for review"]) {
     expect(screen.queryByRole("button", { name })).toBeNull();
   }
@@ -572,7 +572,7 @@ it("keeps what they're typing when a teammate changes the same section", async (
   const before = aDraft({ sharing, sections: [aSection(mine)] });
   const after = aDraft({
     sharing,
-    sections: [aSection({ ...mine, text: "Sorts and closes alerts.", changedBy: "Casey Morgan" })],
+    sections: [aSection({ ...mine, text: "Sorts and closes alerts.", changedBy: "Casey" })],
   });
   const load = vi.fn(() => Promise.resolve(after)).mockResolvedValueOnce(before);
   const write = vi
@@ -584,7 +584,7 @@ it("keeps what they're typing when a teammate changes the same section", async (
   const box = screen.getByRole("textbox", { name: "Summary" });
   await user.type(box, " Fast.");
   // It's saved by itself, and someone else got there first.
-  expect(await screen.findByText(/Casey Morgan changed this section/)).toBeVisible();
+  expect(await screen.findByText(/Casey changed this section/)).toBeVisible();
   expect(write).toHaveBeenLastCalledWith("a", "summary", {
     ...{ text: "Sorts alerts. Fast.", checked: false },
     was: "Sorts alerts.",

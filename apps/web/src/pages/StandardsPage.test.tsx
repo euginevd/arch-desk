@@ -18,7 +18,7 @@ const row = (id: string, coverage: Partial<Coverage> = {}, over: Partial<Rule> =
   coverage: aCoverage(coverage),
 });
 const IN_USE = {
-  ...{ number: 1, commit: "a1b2c3d4".repeat(5), publishedBy: "Mei Tanaka" },
+  ...{ number: 1, commit: "a1b2c3d4".repeat(5), publishedBy: "Mei" },
   commitLink: "https://git.example/example-org/rules/commit/a1b2c3d4",
   publishedAt: "2026-12-05T02:00:00.000Z",
 };
@@ -45,7 +45,7 @@ const standards = (over: Partial<Standards> = {}): Standards => ({
   ...over,
 });
 const waiting = {
-  ...{ number: 2, status: "draft", loadedBy: "Jordan Lee", loadedAt: "2026-12-05T01:00:00.000Z" },
+  ...{ number: 2, status: "draft", loadedBy: "Jordan", loadedAt: "2026-12-05T01:00:00.000Z" },
   ...{ problems: 0, added: 1, changed: 1, removed: 1 },
 };
 const changes: Changes = {
@@ -88,7 +88,7 @@ describe("Standards", () => {
       "href",
       IN_USE.commitLink,
     );
-    expect(strip).toHaveTextContent("By Mei Tanaka");
+    expect(strip).toHaveTextContent("By Mei");
     expect(within(strip).getByText("Synced")).toBeVisible();
 
     expect(screen.getAllByRole("columnheader").map((each) => each.textContent)).toEqual([
@@ -350,7 +350,7 @@ describe("a new version", () => {
 
   it("lists every version loaded, and who published it", async () => {
     const versions = [
-      aVersion(2, { publishedBy: "Mei Tanaka", publishedAt: "2026-12-05T02:00:00.000Z" }),
+      aVersion(2, { publishedBy: "Mei", publishedAt: "2026-12-05T02:00:00.000Z" }),
       aVersion(1, { status: "superseded" }),
     ];
     const setUp = () => Promise.resolve({ connection: null, versions, inUse: 2 });
@@ -361,7 +361,7 @@ describe("a new version", () => {
       expect(within(list).getAllByRole("listitem")).toHaveLength(2);
     });
     const [now, before] = within(list).getAllByRole("listitem");
-    expect(now).toHaveTextContent(/^Version 2.*Published by Mei Tanaka.*In use$/);
+    expect(now).toHaveTextContent(/^Version 2.*Published by Mei.*In use$/);
     expect(before).toHaveTextContent(/^Version 1.*Replaced$/);
   });
 });

@@ -36,7 +36,7 @@ export const openedRule = (id: string, over: Partial<OneRule> = {}): OneRule => 
 
 export const aVersion = (number: number, over: Partial<Version> = {}): Version => ({
   ...{ number, repo: "example-org/rules", branch: "main", commit: String(number).repeat(40) },
-  ...{ status: "published", ruleCount: 2, problems: [], loadedBy: "Jordan Lee" },
+  ...{ status: "published", ruleCount: 2, problems: [], loadedBy: "Jordan" },
   ...{ loadedAt: "2026-12-05T01:00:00.000Z", publishedBy: null, publishedAt: null },
   ...over,
 });
@@ -74,7 +74,7 @@ export const aProvider = (over: Partial<Provider> = {}): Provider => ({
 
 export const aTest = (over: Partial<ModelTest> = {}): ModelTest => ({
   ...{ id: "t-1", model: "sonnet", status: "queued", done: 0, total: 0 },
-  ...{ tokens: { input: 0, output: 0 }, costUsd: 0, askedBy: "Jordan Lee" },
+  ...{ tokens: { input: 0, output: 0 }, costUsd: 0, askedBy: "Jordan" },
   ...{ askedAt: "2026-12-05T01:00:00.000Z", finishedAt: null, problem: null },
   ...over,
 });

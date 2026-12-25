@@ -159,7 +159,7 @@ describe("a rules repo connected from nothing", () => {
     expect((await call("p-tom", "GET", "/standards")).body).toMatchObject({
       repo: REPO,
       inUse: null,
-      waiting: { number: 1, status: "draft", loadedBy: "Jordan Lee", added: 2 },
+      waiting: { number: 1, status: "draft", loadedBy: "Jordan", added: 2 },
       rules: [],
     });
 
@@ -170,7 +170,7 @@ describe("a rules repo connected from nothing", () => {
       lastSyncedAt: expect.any(String) as string,
       repoLink: `${gh.apiUrl}/${REPO}`,
       inUse: {
-        ...{ number: 1, commit: sha("a"), publishedBy: "Mei Tanaka" },
+        ...{ number: 1, commit: sha("a"), publishedBy: "Mei" },
         commitLink: `${gh.apiUrl}/${REPO}/commit/${sha("a")}`,
       },
       waiting: null,
@@ -232,7 +232,7 @@ describe("a rules repo connected from nothing", () => {
     };
     expect((await call("p-tom", "GET", "/standards")).body).toMatchObject({
       inUse: { number: 1 },
-      waiting: { number: 2, loadedBy: "Jordan Lee", added: 1, changed: 1, removed: 1 },
+      waiting: { number: 2, loadedBy: "Jordan", added: 1, changed: 1, removed: 1 },
       rules: [{ text: "Every door is locked." }, { id: "STD-951" }],
     });
     expect((await call("p-mei", "GET", "/rules/versions/2/changes")).body).toMatchObject({

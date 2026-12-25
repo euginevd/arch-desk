@@ -137,7 +137,7 @@ describe("for a lead reviewer", () => {
           aProgress({
             ...{ id: "D-0011", name: "Fraud scoring", answerIn: null, dueOn: null },
             status: { key: "changes", says: "Changes requested" },
-            sentBack: { by: "Alex Reid", at: "2026-12-23T01:00:00Z", reasons: "Name an owner." },
+            sentBack: { by: "Alex", at: "2026-12-23T01:00:00Z", reasons: "Name an owner." },
           }),
           aProgress(),
           aProgress({
@@ -151,7 +151,7 @@ describe("for a lead reviewer", () => {
     expect(first).toHaveTextContent("Travel claims");
     expect(first).toHaveTextContent("9 days here");
     expect(first).toHaveTextContent("Decision late");
-    expect(second).toHaveTextContent("Alex Reid: Name an owner.");
+    expect(second).toHaveTextContent("Alex: Name an owner.");
     expect(second).toHaveTextContent("Sent back");
     expect(third).toHaveTextContent("Awaiting decision");
     expect(within(list).getAllByRole("link")[0]).toHaveAttribute("href", "#/designs/D-0010");
@@ -164,7 +164,7 @@ describe("for a lead reviewer", () => {
     publishedAt: null,
   };
   const waiting = {
-    ...{ number: 2, status: "loaded", loadedBy: "Jordan Lee", loadedAt: "2026-12-23T01:00:00Z" },
+    ...{ number: 2, status: "loaded", loadedBy: "Jordan", loadedAt: "2026-12-23T01:00:00Z" },
     ...{ problems: 0, added: 3, changed: 1, removed: 0 },
   };
   const withRules = (rules: ReturnType<typeof row>[], over: object = {}) => {

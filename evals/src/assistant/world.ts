@@ -164,7 +164,7 @@ export async function assistantWorld(): Promise<World> {
         conditions: [],
         reasons: "Every problem is fixed.",
         byId: "p-priya",
-        byName: "Priya Natarajan",
+        byName: "Priya",
       });
     }
     if (slug === "contractor-portal") {

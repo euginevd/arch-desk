@@ -84,7 +84,7 @@ it("starts a draft from its button, or when that's what they typed", async () =>
 
 it("answers a teammate's question on Home", async () => {
   const { answer, user } = open(undefined, { asks: [anAsk] });
-  await user.type(await screen.findByLabelText("Answer Casey Morgan"), "Head of risk");
+  await user.type(await screen.findByLabelText("Answer Casey"), "Head of risk");
   await user.click(screen.getByRole("button", { name: "Send it back" }));
   expect(answer).toHaveBeenCalledWith("q1", "Head of risk");
   await waitFor(() => {

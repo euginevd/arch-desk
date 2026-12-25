@@ -50,19 +50,19 @@ describe("demo sign-in", () => {
       name: string;
     }[];
     expect(list.map((each) => [each.label, each.name])).toEqual([
-      ["Every role", "Casey Morgan"],
-      ["Solution architect", "Sam Rivera"],
-      ["Enterprise security architect", "Alex Reid"],
-      ["Domain architect", "Priya Natarajan"],
-      ["Enterprise architect", "Grace Lim"],
-      ["Application admin", "Jordan Lee"],
+      ["Every role", "Casey"],
+      ["Solution architect", "Sam"],
+      ["Enterprise security architect", "Alex"],
+      ["Domain architect", "Priya"],
+      ["Enterprise architect", "Grace"],
+      ["Application admin", "Jordan"],
     ]);
   });
 
   it("signs one in, with a locked-down cookie and what the web app needs to know", async () => {
     const response = await post("/api/work/test-sign-in", { account: "project-team" });
     expect(await response.json()).toEqual({
-      name: "Sam Rivera",
+      name: "Sam",
       email: "sam@financialgroup.example",
       workspace: "Financial Group",
       job: "Solution architect",

@@ -109,7 +109,7 @@ describe("from a change in Git to the rules a review uses", () => {
       repo: REPO,
       branch: "main",
       access: "app",
-      connectedBy: "Jordan Lee",
+      connectedBy: "Jordan",
       lastSyncedAt: null,
     });
     expect((await t.call("GET", "published")).status).toBe(404);
@@ -124,7 +124,7 @@ describe("from a change in Git to the rules a review uses", () => {
     expect(await t.data.inUse(ORG)).toBeNull();
 
     const published = await t.call("POST", "versions/1/publish");
-    expect(published.body).toMatchObject({ status: "published", publishedBy: "Jordan Lee" });
+    expect(published.body).toMatchObject({ status: "published", publishedBy: "Jordan" });
     const review = await t.data.inUse(ORG);
     expect(RulesVersionSchema.parse(review?.version)).toMatchObject({
       source: REPO,
@@ -156,7 +156,7 @@ describe("from a change in Git to the rules a review uses", () => {
     const list = (await t.call("GET", AT)).body;
     expect(list.versions).toMatchObject([
       { number: 2, status: "published" },
-      { number: 1, status: "superseded", publishedBy: "Jordan Lee" },
+      { number: 1, status: "superseded", publishedBy: "Jordan" },
     ]);
     // An old review can still be checked against the rules of its day.
     expect((await t.call("GET", "versions/1")).body).toMatchObject({

@@ -38,7 +38,7 @@ describe("the reviews", () => {
     ]);
     const mine = rowOf(/Claim photo reader/);
     expect(mine).toHaveTextContent("2 findings · Medium severityAwaiting your decision");
-    expect(mine).toHaveTextContent("D-0001 · Claims · Version 1 · Sam Rivera");
+    expect(mine).toHaveTextContent("D-0001 · Claims · Version 1 · Sam");
     expect(mine).toHaveTextContent("29 Dec 20264 working days left");
     expect(rowOf(/Hospital cover/)).toHaveTextContent("AI review in progress");
     expect(rowOf(/Member website/)).toHaveTextContent("Information needed");
@@ -88,7 +88,7 @@ describe("the reviews", () => {
   it("filters by business domain, AI reviewer and architect, and the counts follow", async () => {
     const theirs = aDesign({
       id: "D-0009",
-      team: { id: "cards", name: "Cards", architect: "Priya Natarajan" },
+      team: { id: "cards", name: "Cards", architect: "Priya" },
       reviewers: ["domain-architect"],
     });
     const more = ["D-0010", "D-0011"].map((id) => aDesign({ id }));
@@ -99,7 +99,7 @@ describe("the reviews", () => {
     await pick("Business domain", "Cards");
     expect(await order()).toEqual(["D-0009"]);
     expect(screen.getByRole("button", { name: "All1" })).toBeVisible();
-    await pick("Assigned reviewer", "Priya Natarajan");
+    await pick("Assigned reviewer", "Priya");
     await pick("AI reviewer", "security-architect");
     expect(screen.getByText("No designs match.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Clear the filters" }));

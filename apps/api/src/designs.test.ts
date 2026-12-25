@@ -14,7 +14,7 @@ import { sampleRules } from "./testing-designs.ts";
 
 const ORG = "health-assist";
 const TEAM = { name: "Case summaries", teamId: "claims", aiSystem: true };
-const architect = { byId: "p-alex", byName: "Alex Reid" };
+const architect = { byId: "p-alex", byName: "Alex" };
 
 const submission = (extra: Partial<Submission> = {}): Submission => ({
   source: good.design.source,
@@ -85,7 +85,7 @@ describe("a design", () => {
     expect(await store.version(ORG, id)).toMatchObject({
       version: 2,
       text: "Second try",
-      submittedBy: { id: "p-tom", name: "Sam Rivera" },
+      submittedBy: { id: "p-tom", name: "Sam" },
       stage: "design",
     });
     expect(await store.list(ORG)).toMatchObject([{ id, version: 2, review: null }]);
@@ -111,7 +111,7 @@ describe("a design", () => {
     expect(await store.version(ORG, at.id, 1)).toMatchObject({ text: good.design.text });
     expect(await store.decision(ORG, at.decision)).toMatchObject({
       record: { status: "sent-back", signature: null },
-      sentBack: { by: "Sam Rivera", reasons: expect.stringContaining("Taken back") as string },
+      sentBack: { by: "Sam", reasons: expect.stringContaining("Taken back") as string },
     });
     const { rows } = await db.query<{ actor_id: string }>(
       "SELECT actor_id FROM audit_log WHERE action = 'decision.take-back'",
@@ -131,7 +131,7 @@ describe("signing", () => {
 
     const medium = await drafted([{ ...good.finding, level: "medium" }]);
     expect(await refusal(approve(medium.decision))).toBe("wrong");
-    const conditions = [{ text: "Move the model.", owner: "Sam Rivera", dueOn: "2027-01-31" }];
+    const conditions = [{ text: "Move the model.", owner: "Sam", dueOn: "2027-01-31" }];
     const signed = await approve(medium.decision, {
       result: "approve-with-conditions",
       conditions,
@@ -176,7 +176,7 @@ describe("signing", () => {
     });
     expect(longer.endsOn).toBe("2027-04-30");
     expect(await store.exceptions(ORG)).toMatchObject([
-      { id: longer.id, extends: exception, riskOwner: { name: "Sam Rivera" } },
+      { id: longer.id, extends: exception, riskOwner: { name: "Sam" } },
     ]);
     expect(
       await refusal(store.extendException(ORG, exception, { reason: "x", byId: "p-alex" })),
@@ -191,7 +191,7 @@ describe("rejecting a design", () => {
   const reject = (decision: string) =>
     store.sign(ORG, decision, {
       ...{ result: "reject", conditions: [], reasons: "It shouldn't be built at all." },
-      ...{ byId: "p-alex", byName: "Alex Reid" },
+      ...{ byId: "p-alex", byName: "Alex" },
     });
 
   it("is signed with a high finding open, isn't an approval, and ends the design", async () => {
@@ -228,7 +228,7 @@ describe("a signed record", () => {
   it("can't change, apart from its status and the link to what replaced it", async () => {
     const { id, decision, review } = await drafted([fixed]);
     const signed = await approve(decision);
-    expect(DecisionRecordSchema.parse(signed.record).signature?.by.name).toBe("Alex Reid");
+    expect(DecisionRecordSchema.parse(signed.record).signature?.by.name).toBe("Alex");
     const { rows } = await db.query<{ issued: string }>("SELECT issued FROM decision_records");
     expect(sha256(rows[0]?.issued ?? "")).toBe(signed.sha256);
 
@@ -276,7 +276,7 @@ describe("a signed record", () => {
     await store.sendBack(ORG, decision, { reasons: "Move the model.", byId: "p-alex" });
     expect(await store.decision(ORG, decision)).toMatchObject({
       record: { status: "sent-back", findings: [{ id: "F-01", status: "open" }], signature: null },
-      sentBack: { by: "Alex Reid", reasons: "Move the model." },
+      sentBack: { by: "Alex", reasons: "Move the model." },
     });
     await expect(db.query("DELETE FROM decision_records")).rejects.toThrow(/locked/);
   });

@@ -128,7 +128,7 @@ describe("a reviewer's Home", () => {
         messages: [
           {
             ...{ id: "m-2", design: { id: "D-0006", name: "Claim photo reader" }, team: "Claims" },
-            ...{ by: "Sam Rivera", words: `Is that enough? ${"We can change it. ".repeat(20)}` },
+            ...{ by: "Sam", words: `Is that enough? ${"We can change it. ".repeat(20)}` },
             ...{ finding: "F-01", comment: null, at: new Date().toISOString() },
           },
         ],
@@ -172,11 +172,11 @@ describe("a reviewer's Home", () => {
   });
 
   it("says what a reviewing architect recommended", async () => {
-    const said = [{ by: "Noah Williams", result: "send-back" as const }];
+    const said = [{ by: "Noah", result: "send-back" as const }];
     const draft = toSign().draft && { ...toSign().draft, recommended: said };
     open(ALEX, { namedArchitect: work({ toSign: [toSign({ draft } as Partial<ToSign>)] }) });
     const next = await screen.findByRole("region", { name: "Priority review" });
-    expect(next).toHaveTextContent("Noah Williams recommends requesting changes");
+    expect(next).toHaveTextContent("Noah recommends requesting changes");
   });
 
   it("keeps to go-live checks while Architecture is off", async () => {

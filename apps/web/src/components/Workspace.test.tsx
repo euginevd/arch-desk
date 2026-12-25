@@ -53,7 +53,7 @@ const SEES: Record<Role, Sees> = {
 /** Someone with every role, as the demo's Casey is. */
 const casey = () =>
   someone("administrator", {
-    name: "Casey Morgan",
+    name: "Casey",
     roles: [...ROLES],
     can: Object.keys(CAN),
     teams: [{ id: "claims", name: "Claims" }],
@@ -267,7 +267,7 @@ describe("each page", () => {
 describe("the menu under your name", () => {
   const openMenu = async () => {
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Jordan Lee|Alex Reid|Sam Rivera/ }));
+    await user.click(screen.getByRole("button", { name: /Jordan|Alex|Sam/ }));
     return { user, box: screen.getByRole("region", { name: "You and your workspace" }) };
   };
 
@@ -280,19 +280,19 @@ describe("the menu under your name", () => {
       }),
     );
     // The company is on the left already, so the name on the right has the job under it.
-    const who = screen.getByRole("button", { name: /Jordan Lee/ });
+    const who = screen.getByRole("button", { name: /Jordan/ });
     expect(who).toHaveTextContent("Application admin");
     expect(who).not.toHaveTextContent("Financial Group");
     // The company's name and the portal's are enough here.
     expect(screen.queryByText("arch-desk", { selector: ".topbar *" })).toBeNull();
     const { user, box } = await openMenu();
-    for (const words of ["Jordan Lee", "Application admin", "Financial Group"]) {
+    for (const words of ["Jordan", "Application admin", "Financial Group"]) {
       expect(within(box).getByText(words)).toBeVisible();
     }
     expect(box.querySelector("img")).toHaveAttribute("src", "/api/work/workspace/logo?v=1");
     await user.keyboard("{Escape}");
     expect(box).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Jordan Lee/ })).toHaveFocus();
+    expect(screen.getByRole("button", { name: /Jordan/ })).toHaveFocus();
   });
 
   it.each(["project_team", "named_architect", "administrator"] as const)(

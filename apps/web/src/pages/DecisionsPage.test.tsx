@@ -6,7 +6,7 @@ import { aCondition, anException, aRow, aTrail, fakeDecisions } from "../test-ut
 import { at, go, openApp, someone } from "../test-utils/open";
 
 const ALEX = someone("named_architect");
-const ALEX_ID = { id: "p-alex", name: "Alex Reid" };
+const ALEX_ID = { id: "p-alex", name: "Alex" };
 const ORIGIN = {
   tool: "A coding agent",
   says: "This review was made in a coding agent.",
@@ -68,14 +68,14 @@ describe("the register", () => {
     const user = userEvent.setup();
     const { list } = open();
     await user.click(await screen.findByRole("button", { name: "Filters" }));
-    await screen.findByRole("option", { name: "Alex Reid" });
+    await screen.findByRole("option", { name: "Alex" });
     await user.click(screen.getByRole("button", { name: /^Signed/ }));
     expect(screen.getByRole("button", { name: /^Signed/ })).toHaveAttribute("aria-pressed", "true");
     for (const [label, name] of [
       ["Design", "Policy search"],
       ["AI team", "Architecture Team"],
       ["Business domain", "Claims"],
-      ["Signatory", "Alex Reid"],
+      ["Signatory", "Alex"],
       ["Agent version", "chief-architect@1.1.0"],
       ["Outcome", "Approved"],
     ] as const) {
@@ -156,7 +156,7 @@ describe("conditions", () => {
     const late = aCondition({ n: 2, text: "Test a restore", state: "late", daysLeft: -2 });
     const done = aCondition({
       ...{ n: 3, text: "Name an owner", state: "done" },
-      done: { by: "Alex Reid", at: "2026-12-20T01:00:00Z", proof: "It's in the register." },
+      done: { by: "Alex", at: "2026-12-20T01:00:00Z", proof: "It's in the register." },
     });
     const { trail } = open(ALEX, {
       conditions: () => Promise.resolve([late, aCondition(), done]),
@@ -172,7 +172,7 @@ describe("conditions", () => {
     expect(list.getByText(/It's in the register/)).toBeInTheDocument();
   });
 
-  const EVIDENCE = { kind: "evidence", at: "2026-12-21T01:00:00Z", by: "Sam Rivera" } as const;
+  const EVIDENCE = { kind: "evidence", at: "2026-12-21T01:00:00Z", by: "Sam" } as const;
   const given = {
     text: "Test a restore",
     evidence: [{ ...EVIDENCE, note: "It ran on Monday.", reference: "CHG-1204" }],
@@ -186,9 +186,7 @@ describe("conditions", () => {
     const user = userEvent.setup();
     const { conditionDone } = open(ALEX, {
       conditions: () =>
-        Promise.resolve([
-          aCondition({ ...given, accountable: { id: "p-tom", name: "Sam Rivera" } }),
-        ]),
+        Promise.resolve([aCondition({ ...given, accountable: { id: "p-tom", name: "Sam" } })]),
     });
     expect(await rowOf(/Test a restore/)).toHaveTextContent("Evidence to review");
     const box = await openReview(user, "Review evidence");
@@ -213,7 +211,7 @@ describe("conditions", () => {
     const box = await openReview(user, "Review evidence");
     await user.type(box.getByRole("textbox"), "Which restore?");
     expect(box.getByRole("button", { name: "Confirm it's met" })).toBeDisabled();
-    await box.findByRole("option", { name: "Sam Rivera, Claims" });
+    await box.findByRole("option", { name: "Sam, Claims" });
     await user.selectOptions(box.getByRole("combobox"), "p-tom");
     await user.click(box.getByRole("button", { name: "Assign owner" }));
     expect(ownCondition).toHaveBeenCalledWith("DR-0002", 1, "p-tom");
@@ -292,7 +290,7 @@ describe("exceptions", () => {
       .fn<DecisionsApi["extend"]>()
       .mockRejectedValueOnce(new ApiError(409, "It was extended already."))
       .mockResolvedValue({ id: "E-0002", endsOn: "2027-02-03" });
-    const riskOwner = { id: "p-tom", name: "Sam Rivera" };
+    const riskOwner = { id: "p-tom", name: "Sam" };
     open(ALEX, { extend, exceptions: () => Promise.resolve([anException({ riskOwner })]) });
     const drawer = await openIt(user);
     await user.click(drawer.getByRole("button", { name: "Renew by 30 days" }));
@@ -308,7 +306,7 @@ describe("exceptions", () => {
 
   it("shows a fix already asked for, and a step can be cancelled", async () => {
     const user = userEvent.setup();
-    const fixAsked = { by: "Alex Reid", at: "2026-12-20T01:00:00Z", note: "Before January." };
+    const fixAsked = { by: "Alex", at: "2026-12-20T01:00:00Z", note: "Before January." };
     open(ALEX, {
       exceptions: () =>
         Promise.resolve([anException({ fixAsked, extends: "E-0000", riskOwner: ALEX_ID })]),
@@ -332,9 +330,9 @@ describe("an exception's risk owner, and closing it", () => {
     await user.click(await exception());
     const drawer = within(await screen.findByRole("dialog", { name: "Exception" }));
     expect(drawer.getByRole("button", { name: "Renew by 30 days" })).toBeDisabled();
-    await drawer.findByRole("option", { name: "Alex Reid" });
+    await drawer.findByRole("option", { name: "Alex" });
     // Priya approved it.
-    expect(drawer.queryByRole("option", { name: "Priya Natarajan" })).toBeNull();
+    expect(drawer.queryByRole("option", { name: "Priya" })).toBeNull();
     await user.selectOptions(drawer.getByRole("combobox"), "p-tom");
     await user.click(drawer.getByRole("button", { name: "Assign owner" }));
     expect(ownException).toHaveBeenCalledWith("E-0001", "p-tom");
@@ -364,9 +362,9 @@ describe("one record's trail", () => {
       trail: vi.fn((id: string) => Promise.resolve(id === "DR-0001" ? old : aTrail())),
     });
     const drawer = within(await screen.findByRole("dialog", { name: "Decision record" }));
-    expect(await drawer.findByText("Signed by Alex Reid")).toBeInTheDocument();
+    expect(await drawer.findByText("Signed by Alex")).toBeInTheDocument();
     expect(drawer.getByText("Architecture Team reviewed it")).toBeInTheDocument();
-    expect(drawer.getByText("Draft edited by Alex Reid")).toBeInTheDocument();
+    expect(drawer.getByText("Draft edited by Alex")).toBeInTheDocument();
     expect(drawer.getByText("The design does its job.")).toBeInTheDocument();
     expect(drawer.getByRole("link", { name: /evidence pack/ })).toHaveAttribute(
       "href",
@@ -433,11 +431,11 @@ describe("one record's trail", () => {
           aTrail({
             status: "sent-back",
             signed: null,
-            sentBack: { by: "Alex Reid", at: "2026-12-11T01:00:00Z", reasons: "Fix F-01 first." },
+            sentBack: { by: "Alex", at: "2026-12-11T01:00:00Z", reasons: "Fix F-01 first." },
           }),
         ),
     });
-    expect(await screen.findByText("Changes requested by Alex Reid")).toBeInTheDocument();
+    expect(await screen.findByText("Changes requested by Alex")).toBeInTheDocument();
     expect(screen.getByText("Fix F-01 first.")).toBeInTheDocument();
     await user.keyboard("{Escape}");
     await waitFor(() => {

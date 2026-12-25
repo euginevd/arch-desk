@@ -54,7 +54,7 @@ async function design(end: "signed" | "sent-back" | "drafted" | "not-whole" = "s
     ...{ result: "approve", openPoints: [], agents: ["security-architect@1.0.0"], models: ["m"] },
   });
   if (end === "signed") {
-    const by = { byId: "p-alex", byName: "Alex Reid" };
+    const by = { byId: "p-alex", byName: "Alex" };
     await store.sign(ORG, decision, { result: "approve", conditions: [], reasons: "Fine.", ...by });
   }
   if (end === "sent-back") {

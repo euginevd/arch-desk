@@ -13,7 +13,7 @@ const auditFilters = () =>
       { id: "work" as const, count: 3 },
       { id: "rules" as const, count: 1 },
     ],
-    people: [{ id: "p-1", name: "Jordan Lee" }],
+    people: [{ id: "p-1", name: "Jordan" }],
   });
 const open = (settings: Partial<SettingsApi>, me = someone("lead_reviewer"), path = "audit") => {
   at(path);
@@ -26,13 +26,13 @@ describe("Audit", () => {
     const audit = vi.fn((before: number | null = null) =>
       Promise.resolve(
         before === null
-          ? { entries: [entry(9, "Turned Assurance Team on", "Jordan Lee")], next: 9 }
+          ? { entries: [entry(9, "Turned Assurance Team on", "Jordan")], next: 9 }
           : { entries: [entry(8, "Loaded rules version 2.4", null)], next: null },
       ),
     );
     const { user } = open({ audit }, someone("lead_reviewer"));
     const row = (await screen.findByText("Turned Assurance Team on")).closest("li") as HTMLElement;
-    expect(row).toHaveTextContent("Jordan Lee");
+    expect(row).toHaveTextContent("Jordan");
     expect(within(row).queryByRole("button")).toBeNull();
     expect(screen.getByText(/4 entries/)).toHaveTextContent("The database refuses to change");
     await user.click(screen.getByRole("button", { name: "Show older" }));
@@ -48,7 +48,7 @@ describe("Audit", () => {
     const { user } = open({ audit });
     await user.click(await screen.findByRole("button", { name: "Rules 1" }));
     expect(window.location.hash).toBe("#/audit/rules");
-    await user.selectOptions(screen.getByRole("combobox", { name: "Who" }), "Jordan Lee");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Who" }), "Jordan");
     await user.type(screen.getByRole("searchbox", { name: "Search the audit log" }), "version 2");
     await waitFor(() => {
       expect(audit).toHaveBeenLastCalledWith(null, { kind: "rules", by: "p-1", q: "version 2" });
@@ -79,15 +79,15 @@ describe("Audit", () => {
   it("links an entry to its record, or to the page it changed", async () => {
     const entries = [
       {
-        ...entry(9, "Signed DR-0002", "Alex Reid"),
+        ...entry(9, "Signed DR-0002", "Alex"),
         record: { kind: "decision" as const, id: "DR-0002" },
       },
       {
-        ...entry(8, "Closed E-0001", "Alex Reid"),
+        ...entry(8, "Closed E-0001", "Alex"),
         record: { kind: "exception" as const, id: "E-0001" },
       },
-      { ...entry(7, "Added Sam", "Jordan Lee"), action: "person.add", record: null },
-      { ...entry(6, "Signed in", "Jordan Lee"), action: "auth.sign_in", record: null },
+      { ...entry(7, "Added Sam", "Jordan"), action: "person.add", record: null },
+      { ...entry(6, "Signed in", "Jordan"), action: "auth.sign_in", record: null },
     ];
     const audit = () => Promise.resolve({ entries, next: null });
     const { unmount } = open({ audit }, holding("lead_reviewer", "administrator"));

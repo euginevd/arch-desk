@@ -101,7 +101,7 @@ describe("the models", () => {
           ],
           inUse: {
             ...models().inUse,
-            ...{ source: "choice", chosenBy: "Jordan Lee", chosenAt: "2026-12-05T01:00:00.000Z" },
+            ...{ source: "choice", chosenBy: "Jordan", chosenAt: "2026-12-05T01:00:00.000Z" },
           },
         }),
       ),
@@ -111,7 +111,7 @@ describe("the models", () => {
     expect(choose).toHaveBeenCalledWith("sonnet");
     expect(await screen.findByText("Reviews now run on Sonnet.")).toBeVisible();
     expect(await rowOf("Sonnet")).toHaveTextContent("In use");
-    expect(screen.getByText(/Jordan Lee chose the one in use/)).toBeVisible();
+    expect(screen.getByText(/Jordan chose the one in use/)).toBeVisible();
   });
 
   it("offers the way back when the one in use has stopped being tested", async () => {
@@ -137,7 +137,7 @@ describe("what the provider keeps", () => {
   it("stands first until it's confirmed, with where each fact came from", async () => {
     const at = "2026-12-23T01:00:00.000Z";
     const confirmProvider = vi.fn(() =>
-      Promise.resolve(models({ providers: [aProvider({ confirmed: { by: "Jordan Lee", at } })] })),
+      Promise.resolve(models({ providers: [aProvider({ confirmed: { by: "Jordan", at } })] })),
     );
     const { user } = open(models({ providers: [aProvider({ needed: true })] }), {
       confirmProvider,
@@ -154,7 +154,7 @@ describe("what the provider keeps", () => {
     await user.click(within(card).getByRole("checkbox"));
     await user.click(button);
     expect(confirmProvider).toHaveBeenCalledWith(expect.objectContaining({ id: "anthropic" }));
-    expect(await screen.findByText(/Jordan Lee confirmed this/)).toBeVisible();
+    expect(await screen.findByText(/Jordan confirmed this/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
   });
 

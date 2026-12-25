@@ -74,8 +74,8 @@ describe("comments", () => {
         ...{ version: 1, heading: "Storage", quote: QUOTE, resolved: null },
         place: { section, nth: 0, changed: false },
         notes: [
-          { by: "Alex Reid", side: "architect", mine: false, unread: true, words: "Which region?" },
-          { by: "Sam Rivera", side: "team", mine: true, unread: false, words: "Sydney only." },
+          { by: "Alex", side: "architect", mine: false, unread: true, words: "Which region?" },
+          { by: "Sam", side: "team", mine: true, unread: false, words: "Sydney only." },
         ],
       },
     ]);
@@ -169,7 +169,7 @@ describe("comments", () => {
     expect((await resolve("p-tom", true)).status).toBe(204);
     // Asking twice changes nothing, so the first name stays.
     await resolve("p-alex", true);
-    expect(await list("p-alex", id)).toMatchObject([{ resolved: { by: "Sam Rivera" } }]);
+    expect(await list("p-alex", id)).toMatchObject([{ resolved: { by: "Sam" } }]);
     expect((await app.call("p-tom", "POST", `${at}/replies`, { words: "Hi" })).status).toBe(409);
     await resolve("p-alex", false);
     expect((await app.call("p-tom", "POST", `${at}/replies`, { words: "Hi" })).status).toBe(201);
@@ -189,7 +189,7 @@ describe("comments", () => {
     const id = await submit();
     const made = (await comment("p-alex", id)).body.id;
     expect(await unread("p-tom")).toMatchObject([
-      { comment: made, by: "Alex Reid", words: "Which region?", finding: null },
+      { comment: made, by: "Alex", words: "Which region?", finding: null },
     ]);
     const note = (await list("p-tom", id))[0]?.notes[0]?.id;
     await app.call("p-tom", "POST", `/designs/${id}/comments/read`, { upTo: note });

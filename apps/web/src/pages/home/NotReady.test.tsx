@@ -66,8 +66,8 @@ describe("before the standards are published", () => {
     const account = { label: "Application admin", company: "Financial Group" };
     const testAccounts = () =>
       Promise.resolve([
-        { ...account, key: "project-team", name: "Sam Rivera" },
-        { ...account, key: "administrator", name: "Jordan Lee" },
+        { ...account, key: "project-team", name: "Sam" },
+        { ...account, key: "administrator", name: "Jordan" },
       ]);
     const { onMe } = openApp({ ...SAM, demo: true }, { session: { testAccounts, testSignIn } });
     // The address has changed by the time the app hears who it is now.

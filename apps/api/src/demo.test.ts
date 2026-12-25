@@ -20,7 +20,7 @@ import { claim } from "./jobs.ts";
 import { migrate } from "./db.ts";
 import { GO_LIVE_REVIEW } from "./reviews.ts";
 import { rules } from "./rules.ts";
-import { OLD_DEMO_ORG, seedDemo } from "./seed.ts";
+import { dropSurnames, OLD_DEMO_ORG, seedDemo } from "./seed.ts";
 import { pglite, testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 import { workApp, workCaller } from "./testing-work.ts";
@@ -79,11 +79,11 @@ describe("a real install", () => {
          JOIN person_roles r ON r.person_id = p.id GROUP BY p.name ORDER BY p.name`,
     );
     expect(rows).toEqual([
-      { name: "Alex Reid", roles: ["named_architect"] },
-      { name: "Grace Lim", roles: ["lead_reviewer"] },
-      { name: "Jordan Lee", roles: ["administrator"] },
-      { name: "Priya Natarajan", roles: ["named_architect"] },
-      { name: "Sam Rivera", roles: ["project_team"] },
+      { name: "Alex", roles: ["named_architect"] },
+      { name: "Grace", roles: ["lead_reviewer"] },
+      { name: "Jordan", roles: ["administrator"] },
+      { name: "Priya", roles: ["named_architect"] },
+      { name: "Sam", roles: ["project_team"] },
     ]);
     const on = await fresh.query("SELECT feature FROM org_features");
     expect(on.rows).toEqual([{ feature: "architecture-team" }]);
@@ -170,12 +170,12 @@ describe("the one-click sign-in", () => {
     expect((await list()).find((each) => each.key === "project-team")).toEqual({
       key: "project-team",
       label: "Solution architect",
-      name: "Sam Rivera",
+      name: "Sam",
       company: "Acme Bank",
     });
     const signedIn = await signIn("project-team");
     expect(await signedIn.json()).toMatchObject({
-      name: "Sam Rivera",
+      name: "Sam",
       job: "Solution architect",
       workspace: "Acme Bank",
       roles: ["project_team"],
@@ -328,7 +328,7 @@ describe("the demo's data", () => {
 
   /** Puts back the names two people had in demos before they changed. */
   const asBefore = async () => {
-    // Tom's first: Sam Rivera has the address Sam Okafor had.
+    // Tom's first: Sam has the address Sam Okafor had.
     await db.query(
       "UPDATE people SET name = 'Tom Walsh', email = 'tom@financialgroup.example' WHERE id = 'p-tom'",
     );
@@ -360,11 +360,11 @@ describe("the demo's data", () => {
 
     await load();
     expect(await nameAndEmail("p-tom")).toEqual({
-      name: "Sam Rivera",
+      name: "Sam",
       email: "sam@financialgroup.example",
     });
     expect(await nameAndEmail("p-sam")).toEqual({
-      name: "Nia Okafor",
+      name: "Nia",
       email: "nia@financialgroup.example",
     });
     expect(await everyone()).toEqual(now);
@@ -374,6 +374,18 @@ describe("the demo's data", () => {
     await load();
     expect(await everyone()).toEqual(now);
     expect(await work()).toEqual(before);
+  });
+
+  it("takes the surnames off an older demo's people, but keeps a name someone chose", async () => {
+    await load();
+    const now = await everyone();
+    await db.query("UPDATE people SET name = 'Alex Reid' WHERE id = 'p-alex'");
+    await dropSurnames(db);
+    expect(await everyone()).toEqual(now);
+
+    await db.query("UPDATE people SET name = 'Alex Smith' WHERE id = 'p-alex'");
+    await dropSurnames(db);
+    expect(await nameAndEmail("p-alex")).toMatchObject({ name: "Alex Smith" });
   });
 
   it("starts on an older demo from before the addresses changed too", async () => {
@@ -427,12 +439,12 @@ describe("the demo's data", () => {
         each.finding?.id,
       ]);
     const both = [
-      ["Alex Reid", "architect", "F-02"],
-      ["Sam Rivera", "team", "F-02"],
+      ["Alex", "architect", "F-02"],
+      ["Sam", "team", "F-02"],
     ];
     expect(await talk()).toEqual(both);
     expect((await call<Home>("p-alex", "GET", "/home")).body.namedArchitect?.messages).toEqual([
-      expect.objectContaining({ by: "Sam Rivera", design: expect.anything() as unknown }),
+      expect.objectContaining({ by: "Sam", design: expect.anything() as unknown }),
     ]);
   });
 
@@ -509,7 +521,7 @@ describe("the demo's data", () => {
       await load();
       const id = (await photos())[0]?.id ?? "";
       const model = await kept(id);
-      expect(model).toMatchObject({ askedBy: "Alex Reid", ranOn: NO_MODEL, decision: null });
+      expect(model).toMatchObject({ askedBy: "Alex", ranOn: NO_MODEL, decision: null });
       expect(model?.model.threats.map((each) => each.level)).toEqual([
         "high",
         "medium",
@@ -578,7 +590,7 @@ describe("the demo's data", () => {
 });
 
 describe("resetting the demo", () => {
-  const BY = { id: "p-jordan", name: "Jordan Lee" };
+  const BY = { id: "p-jordan", name: "Jordan" };
 
   it("goes back to the first day, with signed records, files and the repo gone", async () => {
     const files = memoryStore();

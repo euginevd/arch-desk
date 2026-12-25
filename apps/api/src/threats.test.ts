@@ -460,7 +460,7 @@ describe("a design leaks through the AI model", () => {
     expect((await confirm("p-jordan", "2020-01-01")).status).toBe(409);
     const { body } = await app.confirmProvider();
     expect(body.providers).toMatchObject([
-      { id: "anthropic", needed: false, confirmed: { by: "Jordan Lee" } },
+      { id: "anthropic", needed: false, confirmed: { by: "Jordan" } },
     ]);
     expect(await audited("models.provider.confirm")).toMatchObject([{ actor_id: "p-jordan" }]);
     expect((await app.submit("p-tom")).body.review).not.toBeNull();

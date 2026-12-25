@@ -132,7 +132,7 @@ describe("adding health-assist as the reviewer", () => {
       profile: "health-assist-v0",
       hasToken: true,
       status: "pending",
-      addedBy: "Alex Reid",
+      addedBy: "Alex",
     });
 
     const approve = await t.request(`${at}/endpoint/approve`, {
@@ -141,7 +141,7 @@ describe("adding health-assist as the reviewer", () => {
     });
     expect((approve.json() as System).endpoint).toMatchObject({
       status: "approved",
-      approvedBy: "Alex Reid",
+      approvedBy: "Alex",
     });
     expect(
       (await t.request(`${at}/endpoint/approve`, { method: "POST", cookie: t.architect })).status,
@@ -325,7 +325,7 @@ describe("a project team's systems", () => {
     });
     expect((set.json() as System).endpoint).toMatchObject({
       status: "pending",
-      addedBy: "Sam Rivera",
+      addedBy: "Sam",
     });
     // The reviewer sees it waiting, and approves it.
     const seen = await t.request(`/api/work/testing/designs/${designId}`, { cookie: t.architect });

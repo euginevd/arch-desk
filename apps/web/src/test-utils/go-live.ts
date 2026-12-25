@@ -104,8 +104,8 @@ export const aGoLivePage = (
     ...{ id: "s-1", name: "Claims assistant", repo: null },
     endpoint: {
       ...{ baseUrl: "https://claims.test.example", profile: "claims", profileName: "Claims agent" },
-      ...{ status: "approved", addedBy: "Sam Rivera", addedAt: AT },
-      ...{ approvedBy: "Alex Reid", approvedAt: AT },
+      ...{ status: "approved", addedBy: "Sam", addedAt: AT },
+      ...{ approvedBy: "Alex", approvedAt: AT },
     },
   },
   stage,

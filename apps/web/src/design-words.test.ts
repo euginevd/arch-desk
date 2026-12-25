@@ -49,7 +49,7 @@ it("counts a design once, for a task or an unread message, with tasks first", ()
   const message = {
     id: "m-1",
     design: { id: running.id, name: running.name },
-    by: "Alex Reid",
+    by: "Alex",
     words: "Who owns it?",
     finding: null,
     comment: null,

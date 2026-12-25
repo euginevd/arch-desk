@@ -23,7 +23,7 @@ beforeEach(() => {
     people: [
       {
         id: "p-jordan",
-        name: "Jordan Lee",
+        name: "Jordan",
         email: JORDAN.email,
         roles: ["administrator"],
         teams: [],
@@ -33,7 +33,7 @@ beforeEach(() => {
       },
       {
         id: "p-tom",
-        name: "Sam Rivera",
+        name: "Sam",
         email: "sam@financialgroup.example",
         roles: ["project_team"],
         teams: ["claims"],
@@ -94,7 +94,7 @@ describe("People and roles", () => {
 
   it("lists each person with their roles and teams, and what each role can do", async () => {
     open("people", { people: list });
-    const sam = (await screen.findByText("Sam Rivera")).closest("li") as HTMLElement;
+    const sam = (await screen.findByText("Sam")).closest("li") as HTMLElement;
     expect(sam).toHaveTextContent("sam@financialgroup.example, Claims team, no passkey yet");
     expect(within(sam).getByText("Requester")).toHaveClass("badge");
     const roles = screen.getByRole("region", { name: "What each role can do" });
@@ -106,7 +106,7 @@ describe("People and roles", () => {
   it("sets a team's reviewer, from the people who can review", async () => {
     const [jordan] = people.people;
     if (!jordan) throw new Error("nobody");
-    people.people.push({ ...jordan, id: "p-grace", name: "Grace Lim", roles: ["lead_reviewer"] });
+    people.people.push({ ...jordan, id: "p-grace", name: "Grace", roles: ["lead_reviewer"] });
     const setReviewer = vi.fn((_team: string, reviewer: string | null) => {
       people.teams = people.teams.map((team) => ({ ...team, reviewer }));
       return Promise.resolve();
@@ -118,13 +118,13 @@ describe("People and roles", () => {
     const dialog = screen.getByRole("dialog", { name: "Reviewer for Claims" });
     expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
     const names = within(dialog).getAllByRole("option");
-    expect(names.map((each) => each.textContent)).toEqual(["Nobody", "Grace Lim"]);
-    await user.selectOptions(within(dialog).getByRole("combobox"), "Grace Lim");
+    expect(names.map((each) => each.textContent)).toEqual(["Nobody", "Grace"]);
+    await user.selectOptions(within(dialog).getByRole("combobox"), "Grace");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(setReviewer).toHaveBeenCalledWith("claims", "p-grace");
-    expect(await screen.findByText("Grace Lim reviews for Claims now")).toBeVisible();
+    expect(await screen.findByText("Grace reviews for Claims now")).toBeVisible();
     expect(screen.getByRole("region", { name: "Project teams" })).toHaveTextContent(
-      "Designs go to Grace Lim",
+      "Designs go to Grace",
     );
   });
 
@@ -195,8 +195,8 @@ describe("People and roles", () => {
 
   it("shows your own roles, and leaves them to another admin", async () => {
     const { user } = open("people", { people: list });
-    await user.click(await screen.findByRole("button", { name: "Change Jordan Lee" }));
-    const dialog = screen.getByRole("dialog", { name: "Change Jordan Lee" });
+    await user.click(await screen.findByRole("button", { name: "Change Jordan" }));
+    const dialog = screen.getByRole("dialog", { name: "Change Jordan" });
     for (const box of within(dialog).getAllByRole("checkbox")) expect(box).toBeDisabled();
     expect(within(dialog).getByText(/Ask another admin/)).toBeVisible();
     expect(within(dialog).queryByRole("button", { name: "Remove from arch-desk" })).toBeNull();
@@ -207,25 +207,23 @@ describe("People and roles", () => {
       Promise.reject(new ApiError(409, "Someone has to be an admin.")),
     );
     const { user } = open("people", { people: list, removePerson });
-    await user.click(await screen.findByRole("button", { name: "Change Sam Rivera" }));
+    await user.click(await screen.findByRole("button", { name: "Change Sam" }));
     await user.click(screen.getByRole("button", { name: "Remove from arch-desk" }));
     expect(removePerson).not.toHaveBeenCalled();
-    const dialog = screen.getByRole("dialog", { name: "Remove Sam Rivera?" });
-    await user.click(within(dialog).getByRole("button", { name: "Remove Sam Rivera" }));
+    const dialog = screen.getByRole("dialog", { name: "Remove Sam?" });
+    await user.click(within(dialog).getByRole("button", { name: "Remove Sam" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("has to be an admin");
     await user.click(within(dialog).getByRole("button", { name: "Keep them" }));
-    expect(screen.getByRole("dialog", { name: "Change Sam Rivera" })).toBeVisible();
+    expect(screen.getByRole("dialog", { name: "Change Sam" })).toBeVisible();
   });
 
   it("makes a new sign-in link", async () => {
     const newLink = vi.fn(() => Promise.resolve(LINK));
     const { user } = open("people", { people: list, newLink });
-    await user.click(await screen.findByRole("button", { name: "Change Sam Rivera" }));
+    await user.click(await screen.findByRole("button", { name: "Change Sam" }));
     await user.click(screen.getByRole("button", { name: "Make a new sign-in link" }));
     expect(newLink).toHaveBeenCalledWith("p-tom");
-    expect(
-      await screen.findByRole("dialog", { name: "A sign-in link for Sam Rivera" }),
-    ).toBeVisible();
+    expect(await screen.findByRole("dialog", { name: "A sign-in link for Sam" })).toBeVisible();
   });
 });
 

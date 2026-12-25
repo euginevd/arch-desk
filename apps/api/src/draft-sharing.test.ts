@@ -43,7 +43,7 @@ describe("a shared draft", () => {
     const theirs = await call(CASEY, "GET", path);
     expect(theirs.body.sharing).toMatchObject({ mine: false, by: { id: SAM }, others: [] });
     const list = await app.call<{ by: string | null }[]>(CASEY, "GET", "/drafts");
-    expect(list.body).toMatchObject([{ name: "Alert triage", by: "Sam Rivera" }]);
+    expect(list.body).toMatchObject([{ name: "Alert triage", by: "Sam" }]);
     expect((await app.call(SAM, "GET", "/drafts")).body).toMatchObject([{ by: null }]);
 
     await call(SAM, "DELETE", `${path}/people/${CASEY}`);
@@ -68,7 +68,7 @@ describe("a shared draft", () => {
     expect(wrote.status).toBe(200);
     const { body } = await call(SAM, "GET", path);
     expect(text(body, "data")).toBe("Names.");
-    expect(body.sections.find((each) => each.id === "data")?.changedBy).toBe("Casey Morgan");
+    expect(body.sections.find((each) => each.id === "data")?.changedBy).toBe("Casey");
     expect(body.sections.find((each) => each.id === "summary")?.changedBy).toBeNull();
 
     for (const [method, to, sent] of [
@@ -127,7 +127,7 @@ describe("a shared draft", () => {
     await call(SAM, "DELETE", `${path}/people/${CASEY}`);
     const log = await app.call<{ entries: { what: string }[] }>("p-sam", "GET", "/audit");
     const said = log.body.entries.map((each) => each.what);
-    expect(said).toContain("Shared a draft with Casey Morgan");
-    expect(said).toContain("Stopped sharing a draft with Casey Morgan");
+    expect(said).toContain("Shared a draft with Casey");
+    expect(said).toContain("Stopped sharing a draft with Casey");
   });
 });

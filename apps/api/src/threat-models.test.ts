@@ -129,7 +129,7 @@ describe("a threat model of a reviewed design", () => {
       kept: {
         id: tm,
         writtenBy: WRITER,
-        askedBy: "Alex Reid",
+        askedBy: "Alex",
         lockedWith: null,
         own: false,
         assets: [{ id: "A1" }],

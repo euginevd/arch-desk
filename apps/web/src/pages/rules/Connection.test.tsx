@@ -18,7 +18,7 @@ const gave = (...names: string[]) => ({
 });
 const MAKE = "https://github.com/settings/apps/new";
 const connection: Connection = {
-  ...{ repo: "example-org/rules", branch: "main", access: "app", connectedBy: "Jordan Lee" },
+  ...{ repo: "example-org/rules", branch: "main", access: "app", connectedBy: "Jordan" },
   ...{
     connectedAt: "2026-12-05T01:00:00.000Z",
     lastSyncedAt: null,
@@ -54,7 +54,7 @@ function open(start: Partial<RulesSetUp>, me = JORDAN, fakes: Partial<RulesApi> 
     publish: vi.fn((number: number) => {
       state.inUse = number;
       state.versions = [
-        aVersion(number, { publishedBy: "Mei Tanaka", publishedAt: "2026-12-05T02:00:00.000Z" }),
+        aVersion(number, { publishedBy: "Mei", publishedAt: "2026-12-05T02:00:00.000Z" }),
       ];
       return Promise.resolve();
     }),

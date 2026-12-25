@@ -45,7 +45,7 @@ const throughWord = (text: string) =>
     wordFile(
       copyOf(text, {
         ...{ design: "D-0006", name: "AML alert agents", version: 1, status: "Approved" },
-        ...{ approvedBy: "Alex Reid, 23 December 2026", conditions: [] },
+        ...{ approvedBy: "Alex, 23 December 2026", conditions: [] },
       }),
     ),
   ).text;

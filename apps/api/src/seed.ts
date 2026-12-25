@@ -22,21 +22,21 @@ const EMAILS = "@financialgroup.example";
 /** Has every role, so one click on the sign-in page shows the whole app. */
 export const DEMO_USER = {
   id: "p-casey",
-  name: "Casey Morgan",
+  name: "Casey",
   email: "casey@financialgroup.example",
 } as const;
 
 /** Two ids keep the names these people had first, because older demos hold work under them. */
 export const DEMO_PEOPLE = [
-  { id: "p-priya", name: "Priya Natarajan", email: "priya@financialgroup.example" },
-  { id: "p-tom", name: "Sam Rivera", email: "sam@financialgroup.example" },
-  { id: "p-mei", name: "Mei Tanaka", email: "mei@financialgroup.example" },
-  { id: "p-sam", name: "Nia Okafor", email: "nia@financialgroup.example" },
-  { id: "p-jordan", name: "Jordan Lee", email: "jordan@financialgroup.example" },
-  { id: "p-noah", name: "Noah Williams", email: "noah@financialgroup.example" },
-  { id: "p-alex", name: "Alex Reid", email: "alex@financialgroup.example" },
-  { id: "p-grace", name: "Grace Lim", email: "grace@financialgroup.example" },
-  { id: "p-omar", name: "Omar Haddad", email: "omar@financialgroup.example" },
+  { id: "p-priya", name: "Priya", email: "priya@financialgroup.example" },
+  { id: "p-tom", name: "Sam", email: "sam@financialgroup.example" },
+  { id: "p-mei", name: "Mei", email: "mei@financialgroup.example" },
+  { id: "p-sam", name: "Nia", email: "nia@financialgroup.example" },
+  { id: "p-jordan", name: "Jordan", email: "jordan@financialgroup.example" },
+  { id: "p-noah", name: "Noah", email: "noah@financialgroup.example" },
+  { id: "p-alex", name: "Alex", email: "alex@financialgroup.example" },
+  { id: "p-grace", name: "Grace", email: "grace@financialgroup.example" },
+  { id: "p-omar", name: "Omar", email: "omar@financialgroup.example" },
 ] as const;
 
 /** Older demos had other names for them. The second one needs the address the first gives up. */
@@ -44,6 +44,20 @@ const RENAMED = [
   { id: "p-sam", from: "Sam Okafor" },
   { id: "p-tom", from: "Tom Walsh" },
 ] as const;
+
+/** Demos before 26 December 2026 gave them surnames too. */
+const SURNAMES: Record<string, string> = {
+  "p-casey": "Morgan",
+  "p-priya": "Natarajan",
+  "p-tom": "Rivera",
+  "p-mei": "Tanaka",
+  "p-sam": "Okafor",
+  "p-jordan": "Lee",
+  "p-noah": "Williams",
+  "p-alex": "Reid",
+  "p-grace": "Lim",
+  "p-omar": "Haddad",
+};
 
 const DEMO_ROLES = [
   { personId: "p-tom", role: "project_team" },
@@ -112,6 +126,17 @@ export async function startEmpty(db: Db, company: string = DEMO_ORG.name): Promi
   });
 }
 
+/** Takes the surnames off an older demo's people. A name someone changed since stays. */
+export async function dropSurnames(db: Pick<Db, "query">): Promise<void> {
+  for (const { id, name } of [DEMO_USER, ...DEMO_PEOPLE]) {
+    await db.query("UPDATE people SET name = $1 WHERE id = $2 AND name = $3", [
+      name,
+      id,
+      `${name} ${SURNAMES[id]}`,
+    ]);
+  }
+}
+
 /**
  * A demo from before there were two reviewers and a lead reviewer gets whoever is missing. Someone
  * removed since still has their row in people, so they aren't added again.
@@ -162,6 +187,7 @@ export async function seedDemo(db: Db, company: string = DEMO_ORG.name): Promise
         [now.name, now.email, id, from],
       );
     }
+    await dropSurnames(tx);
     // The team kept its id when the demo became a bank's. A name someone changed since stays.
     await tx.query(
       "UPDATE project_teams SET name = 'Financial crime' WHERE id = 'claims' AND org_id = $1 AND name = 'Claims'",

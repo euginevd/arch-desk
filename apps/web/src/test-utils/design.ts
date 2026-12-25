@@ -107,7 +107,7 @@ export const threatModel = (
   id: "TM-0001",
   writtenBy: "security-architect@1.2.0",
   ranOn: "claude-haiku-5-5",
-  askedBy: "Alex Reid",
+  askedBy: "Alex",
   writtenAt: "2026-12-20T02:00:00.000Z",
   lockedWith: null,
   own: false,
@@ -179,7 +179,7 @@ export const design = (over: Partial<ReviewedDesign> = {}): ReviewedDesign =>
     aiSystem: true,
     version: 1,
     shown: 1,
-    submittedBy: { id: "p-tom", name: "Sam Rivera" },
+    submittedBy: { id: "p-tom", name: "Sam" },
     submittedAt: "2026-12-20T01:00:00.000Z",
     who: { says: "Waiting for a reviewer." },
     status:

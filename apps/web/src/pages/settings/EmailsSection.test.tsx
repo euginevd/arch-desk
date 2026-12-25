@@ -7,7 +7,7 @@ import { at, openApp, someone } from "../../test-utils/open";
 
 const EMAIL: Emails["emails"][number] = {
   id: "1",
-  to: { name: "Alex Reid", email: "alex@financialgroup.example" },
+  to: { name: "Alex", email: "alex@financialgroup.example" },
   kind: "to-decide",
   design: "D-0001",
   at: "2026-07-01T00:00:00.000Z",
@@ -45,7 +45,7 @@ it("lets a reviewer hand a design over", async () => {
   openApp(someone("named_architect"), {
     review: {
       open: () => Promise.resolve({ page: design({ mayHandOver: true }), tag: "t" }),
-      reviewers: () => Promise.resolve([{ id: "p-priya", name: "Priya Natarajan" }]),
+      reviewers: () => Promise.resolve([{ id: "p-priya", name: "Priya" }]),
       handOver,
     },
     decisions: fakeDecisions(),
@@ -66,7 +66,7 @@ it("puts someone's email choice back when it can't be saved", async () => {
     session: { setEmails },
     designs: { list: () => Promise.resolve([]) },
   });
-  fireEvent.click(await screen.findByRole("button", { name: /^Alex Reid/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Alex/ }));
   const choice = screen.getByRole("switch", { name: /^Email me/ });
   expect(choice).toBeChecked();
   fireEvent.click(choice);

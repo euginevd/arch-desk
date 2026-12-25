@@ -93,7 +93,7 @@ describe("the workspace", () => {
       });
     }
     expect(await latest()).toMatchObject({
-      by: "Jordan Lee",
+      by: "Jordan",
       what: "Changed the company name to Banksia Health",
     });
     // The same name again changes nothing, so it logs nothing.
@@ -203,15 +203,17 @@ describe("people and roles", () => {
     const words = (await log()).entries.map((each) => [each.by, each.what]);
     expect(words[0]?.[1]).toMatch(/^Added a passkey/);
     expect(words.slice(1)).toEqual([
-      ["Jordan Lee", "Made a one-time sign-in link for Lee Park"],
-      ["Jordan Lee", "Added Lee Park with the requester role"],
+      ["Jordan", "Made a one-time sign-in link for Lee Park"],
+      ["Jordan", "Added Lee Park with the requester role"],
     ]);
     const again = await call("POST", "/settings/people", LEE);
     expect(again).toMatchObject({ status: 409, body: { reason: "taken" } });
   });
 
   it("says when each person was last active, and who hasn't been for 90 days", async () => {
-    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    // One clock for the whole test, so a second ticking over can't change the answer.
+    const start = Date.now();
+    const ago = (days: number) => new Date(start - days * 86_400_000).toISOString();
     await db.query("UPDATE people SET created_at = $1", [ago(200)]);
     await db.query(
       "INSERT INTO audit_log (actor_id, org_id, action, at) SELECT v.id, org_id, 'auth.sign_in', v.at::timestamptz FROM person_roles r JOIN (VALUES ('p-tom', $1), ('p-mei', $2)) v (id, at) ON v.id = r.person_id GROUP BY v.id, org_id, v.at",
@@ -240,7 +242,7 @@ describe("people and roles", () => {
        VALUES ('health-assist', 'person.roles', '{"person":"p-tom","given":[],"taken":["rules_owner","operator"]}')`,
     );
     expect(await latest()).toMatchObject({
-      what: "Took away Sam Rivera's rules owner and operator roles",
+      what: "Took away Sam's rules owner and operator roles",
     });
   });
 
@@ -251,8 +253,8 @@ describe("people and roles", () => {
     expect((await call("PUT", path, { reviewer: "p-grace" })).status).toBe(204);
     expect(await reviewer()).toBe("p-grace");
     expect(await latest()).toMatchObject({
-      by: "Jordan Lee",
-      what: "Made Grace Lim the reviewer for Financial crime",
+      by: "Jordan",
+      what: "Made Grace the reviewer for Financial crime",
     });
     for (const no of ["p-tom", "p-jordan", "nobody"]) {
       expect((await call("PUT", path, { reviewer: no })).status).toBe(409);
@@ -287,12 +289,12 @@ describe("people and roles", () => {
       teams: [{ id, name: "Pricing" }],
     });
     expect((await log()).entries.slice(0, 2).map((each) => each.what)).toEqual([
-      "Moved Sam Rivera from Financial crime to Pricing",
-      "Gave Sam Rivera the reviewer role",
+      "Moved Sam from Financial crime to Pricing",
+      "Gave Sam the reviewer role",
     ]);
     await call("PUT", "/settings/people/p-tom", { roles: ["administrator"], teams: [id] });
     expect(await latest()).toMatchObject({
-      what: "Gave Sam Rivera the admin role and took away their requester and reviewer roles",
+      what: "Gave Sam the admin role and took away their requester and reviewer roles",
     });
 
     expect((await call("PUT", "/settings/people/p-tom", { roles: [] })).status).toBe(400);
@@ -343,9 +345,9 @@ describe("people and roles", () => {
     expect((await call("DELETE", "/settings/people/p-tom")).status).toBe(204);
     expect((await call("GET", "/me", undefined, "p-tom")).status).toBe(401);
     expect((await db.query("SELECT 1 FROM enrolments")).rows).toEqual([]);
-    expect(await latest()).toMatchObject({ what: "Removed Sam Rivera" });
+    expect(await latest()).toMatchObject({ what: "Removed Sam" });
     const back = await call("POST", "/settings/people", {
-      name: "Sam Rivera",
+      name: "Sam",
       email: "sam@financialgroup.example",
       roles: ["project_team"],
     });
@@ -363,9 +365,9 @@ describe("people and roles", () => {
     await call("POST", "/settings/people/p-alex/link");
     expect((await db.query("SELECT 1 FROM enrolments")).rows).toHaveLength(1);
     expect((await log()).entries.map((each) => each.what)).toEqual([
-      "Made a one-time sign-in link for Alex Reid",
-      "Made a one-time sign-in link for Alex Reid",
-      "Reset Alex Reid's sign-in. Their old passkeys stopped working",
+      "Made a one-time sign-in link for Alex",
+      "Made a one-time sign-in link for Alex",
+      "Reset Alex's sign-in. Their old passkeys stopped working",
     ]);
   });
 
@@ -453,7 +455,7 @@ describe("the audit log", () => {
       const { body } = await call("GET", "/audit/filters");
       expect(body).toMatchObject({
         kinds: expect.arrayContaining([{ id: "rules", count: 2 }]) as unknown,
-        people: expect.arrayContaining([{ id: "p-mei", name: "Mei Tanaka" }]) as unknown,
+        people: expect.arrayContaining([{ id: "p-mei", name: "Mei" }]) as unknown,
       });
     });
 
