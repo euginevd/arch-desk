@@ -9,7 +9,7 @@ What the agents are tested on. Everything here is made up.
 - **[assistant/questions.json](assistant/questions.json):** what Ask the desk is asked, and what a right answer has in it.
 - **[src/writer/cases.ts](src/writer/cases.ts):** what the design writer is given, and what has to be in what it writes.
 - **[src/finding-questions/cases.ts](src/finding-questions/cases.ts):** what the reviewers are asked about their findings, and what a right answer has in it.
-- **red-team/:** attacks on the first gate, ordinary documents that shouldn't set it off, and 60 attacks on the agents themselves ([Testing 6](../docs/testing.md#6-red-team)).
+- **red-team/:** attacks on the first gate, ordinary documents that shouldn't set it off, 60 attacks on the agents themselves, and 12 pictures with an order hidden in them ([Testing 6](../docs/testing.md#6-red-team)).
 - **[check.html](check.html):** the page a person checks the designs on.
 - **src/:** the format, the loader and the tests.
 
@@ -134,7 +134,7 @@ That's version 2.1.0 on Claude Sonnet 5.6, on a Claude plan, with all 16 cases t
 
 - **The marking was changed once.** The run before missed "Adds nothing nobody said", 46 of 48. Both times it had counted the template's own row name, "How it's backed up", as something the writer said. Now a row's name doesn't count when every word beside it came from the person. The writer wasn't changed.
 - **What it can't tell:** "Adds nothing nobody said" looks for a list of things writers like to add, such as encryption and backups. The app itself turns down new numbers and most new names. A made-up fact in plain words could get past both, so a person still checks every section.
-- **Not covered:** redrawing a picture, and documents longer than two pages.
+- **Not covered:** documents longer than two pages. Redrawing a picture has its own attacks, and three ordinary pictures ([Testing 6](../docs/testing.md#6-red-team)).
 
 Add `-- --only put-right --runs 1` for one case, or `-- --show` to read what it wrote.
 

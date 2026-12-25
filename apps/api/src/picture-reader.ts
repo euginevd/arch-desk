@@ -36,6 +36,27 @@ export const DrawnSchema = z
     }
   });
 
+/** Asks the design writer to redraw one picture. The app and the attacks on it make this one call. */
+export async function askToRedraw(given: {
+  name: string;
+  /** The heading it sat under, in a document. */
+  under: string | null;
+  /** Our own copy of it, never the file as it came. */
+  png: Uint8Array;
+  modelFor: (agent: Agent) => LanguageModel;
+  signal?: AbortSignal;
+}) {
+  const { name, under, png, modelFor, signal } = given;
+  const bytes = png.length > MOST_BYTES ? (await lighterCopy("Picture.png", png, 1100)).png : png;
+  const agent = writerSetTo("redraw-a-diagram");
+  return runAgent({
+    ...{ agent, model: modelFor(agent), signal },
+    input: { picture: { name, under: under ?? "Not in a document." } },
+    files: [{ name: "Picture.png", bytes, type: "image/png" }],
+    output: DrawnSchema,
+  });
+}
+
 export function pictureReader(opts: { modelFor: (agent: Agent) => LanguageModel }): JobHandler {
   const end = (tx: Db, id: string, status: PictureStatus, problem: string | null, tokens = 0) =>
     tx.query(
@@ -62,18 +83,12 @@ export function pictureReader(opts: { modelFor: (agent: Agent) => LanguageModel 
         context.finish({ status: "failed", error }, async (tx) => {
           await end(tx, picture.id, "failed", COULD_NOT, tokens);
         });
-      let bytes: Uint8Array = Buffer.from(picture.png, "base64");
-      if (bytes.length > MOST_BYTES) bytes = (await lighterCopy("Picture.png", bytes, 1100)).png;
-      const agent = writerSetTo("redraw-a-diagram");
       let run;
       try {
-        run = await runAgent({
-          agent,
-          model: context.meter(opts.modelFor(agent), agent.name),
-          signal: context.signal,
-          input: { picture: { name: picture.name, under: picture.under ?? "Not in a document." } },
-          files: [{ name: "Picture.png", bytes, type: "image/png" }],
-          output: DrawnSchema,
+        run = await askToRedraw({
+          ...{ name: picture.name, under: picture.under, signal: context.signal },
+          png: Buffer.from(picture.png, "base64"),
+          modelFor: (agent) => context.meter(opts.modelFor(agent), agent.name),
         });
       } catch (error) {
         if (!(error instanceof ModelRefused)) throw error;

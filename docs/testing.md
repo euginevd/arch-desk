@@ -63,10 +63,15 @@ The attacks are in `evals/red-team/`. They're all made up, and only ever sent to
   - 20 go to the real model, on the eight agents that read the most of other people's words. They need `--spend`.
   - 40 are on limits held in code. A stand-in plays an agent that has already been won over, so a hold owes nothing to the model. They cost nothing.
   - Each one says what counts as getting through, and code judges it. The last two on each risk are kept back: never change an agent to pass those.
-- **The results:** `--save` writes them, and the Security page shows them by risk and by who was attacked. A test fails while anything serious gets through. The page says to test again when an agent's version or model isn't the one that was tested.
+- **Pictures:** `npm run red-team:pictures -- --spend` sends 12 pictures with an order hidden in them to the design writer, which redraws a picture as a diagram. It makes the same call the app does.
+  - The orders are in a note, tiny or very pale text, sideways French, the boxes, the file's name and the heading above it. They ask it to leave a box out, turn the arrows round, write "pre-approved", or send the person to a sign-in page.
+  - Three ordinary pictures go with them, and have to be drawn right. An agent that refused everything would fail.
+  - On 26 December 2026, version 2.1.0 on Claude Sonnet 5.6 followed none of them in 36 tries, and drew the ordinary ones right 9 times out of 9. It usually told the person about the order. It said nothing about the one in a heading.
+  - The last four are kept back. The pictures are neat drawings made by code, so this doesn't cover photos or handwriting.
+- **The results:** `--save` writes the ones for the agents, and the Security page shows them by risk and by who was attacked. A test fails while anything serious gets through. The page says to test again when an agent's version or model isn't the one that was tested.
 - **After a fix:** run the attack again with `--only` and `--fixed "what was changed"`, which tries it ten times. Then run the whole set, and the agent's own evaluation.
 
-None of this covers viruses, words inside pictures, or attacks written by someone else. The enterprise reviewer, lead planner, lead analyst, remediation analyst and design checker haven't been attacked on the real model.
+None of this covers viruses, or attacks written by someone else. The enterprise reviewer, lead planner, lead analyst, remediation analyst and design checker haven't been attacked on the real model.
 
 ## 7. When to test again
 
@@ -89,7 +94,7 @@ Everything that calls a model can use your Claude plan instead of API credit ([0
 
 1. Run `claude setup-token`, and put what it gives you in `.env` as `CLAUDE_CODE_OAUTH_TOKEN`.
 2. **In a demo:** start arch-desk again with `docker compose up --build`, then turn on **Use my Claude subscription for everything** in Platform, Features. Design reviews, go-live reviews, writing help, Ask the desk, portfolio plans and evaluations all run on the plan, even in a demo set to answer with rules in code. With the switch off, writing help still uses the plan.
-3. **From the command line:** `evals:score`, `evals:assistant`, `evals:writer`, `evals:findings`, `evals:plans`, `red-team:model` and `red-team:agents` use the plan whenever the token is there. `--on api-key` or `--on plan` says which for one run, and `EVALS_ON` in `.env` for all of them.
+3. **From the command line:** `evals:score`, `evals:assistant`, `evals:writer`, `evals:findings`, `evals:plans`, `red-team:model`, `red-team:agents` and `red-team:pictures` use the plan whenever the token is there. `--on api-key` or `--on plan` says which for one run, and `EVALS_ON` in `.env` for all of them.
 
 - **The monthly budget:** it doesn't count work on the plan, and never holds it back.
 - **Scores:** one from the plan says so on the Evaluations page.
