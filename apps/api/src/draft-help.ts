@@ -79,7 +79,9 @@ export function whereIs(
 /** Why there's no answer, for the person. A limit is said plainly, because trying again won't help. */
 export const whyNoHelp = (run: Extract<AgentRun<unknown>, { ok: false }>): string =>
   run.refusal === "model-failed" &&
-  /credit balance|usage limits?|spend limit|rate limit|quota|too many requests/i.test(run.problem)
+  /credit balance|Claude plan|usage limits?|spend limit|rate limit|quota|too many requests/i.test(
+    run.problem,
+  )
     ? HELP_LIMIT
     : HELP_COULD_NOT;
 

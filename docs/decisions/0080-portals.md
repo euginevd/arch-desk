@@ -24,7 +24,7 @@ arch-desk is one web app with an All portals page and three portals. Each portal
 | **Admin portal** | Run the rules, the platform and the AI | `/admin` |
 
 - **Containers:** all four pages run in web, with the server behind them. The AI reviews run in app, and the data is in db ([0090](0090-hosting.md)).
-- **Access:** a role opens a portal, and [0079](0079-identity.md) says which.
+- **Access:** a role opens a portal, and [0092](0092-identity.md) says which.
 - **Menus:** short names, one word where it's clear. A menu leaves out what a role can't open and what's switched off.
 - **Sign-in:** one portal's sign-in page never opens another portal.
 - **Setup:** only the Admin portal opens until it's finished.

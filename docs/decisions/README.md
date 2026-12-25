@@ -9,7 +9,7 @@ A record's status is Proposed, Accepted, Superseded or Withdrawn, for one that's
 | Record | Decision |
 | --- | --- |
 | [0078](0078-switch-every-feature-in-one-place.md) | Features: every switch on one page |
-| [0079](0079-identity.md) | Identity: sign in with a work login or a passkey |
+| [0079](0079-claude-plan.md) | Claude plan: a demo can use the owner's, and a review never does |
 | [0080](0080-portals.md) | Portals: one app, with a portal for each kind of person |
 | [0081](0081-product.md) | Product: an open source project each organisation runs for itself |
 | [0082](0082-teams.md) | Teams: three teams of five agents, and each can run alone |
@@ -22,6 +22,7 @@ A record's status is Proposed, Accepted, Superseded or Withdrawn, for one that's
 | [0089](0089-ai-models.md) | AI models: the cheapest one that passes, on an API key |
 | [0090](0090-hosting.md) | Hosting: three containers, on any cloud |
 | [0091](0091-web-app.md) | Web app: the company's own tool, for a desktop first |
+| [0092](0092-identity.md) | Identity: sign in with a work login or a passkey |
 
 ## Archive
 
@@ -98,11 +99,11 @@ These aren't in force any more. Each one keeps its number and says what replaced
 | [0067](archive/0067-keep-one-decision-register.md) | Keep one decision register | [0084](0084-sign-off.md) |
 | [0068](archive/0068-call-only-people-architects.md) | Call only people architects | [0083](0083-ai-reviewers.md) |
 | [0069](archive/0069-show-nothing-as-finished-early.md) | Show nothing as finished early | [0091](0091-web-app.md) |
-| [0070](archive/0070-use-five-roles.md) | Use five roles | [0079](0079-identity.md) |
+| [0070](archive/0070-use-five-roles.md) | Use five roles | [0092](0092-identity.md) |
 | [0071](archive/0071-split-admin-into-three-sections.md) | Split Admin into three sections | [0080](0080-portals.md) |
 | [0072](archive/0072-run-claude-in-australia-for-a-bank.md) | Run Claude in Australia for a bank | [0089](0089-ai-models.md) |
 | [0073](archive/0073-make-every-page-read-as-the-real-thing.md) | Make every page read as the real thing | [0091](0091-web-app.md) |
 | [0074](archive/0074-start-a-new-install-empty.md) | Start a new install empty | [0091](0091-web-app.md) |
 | [0075](archive/0075-let-each-team-run-alone.md) | Let each team run alone | [0082](0082-teams.md) |
 | [0076](archive/0076-pick-the-cheapest-model-that-passes.md) | Pick the cheapest model that passes | [0089](0089-ai-models.md) |
-| [0077](archive/0077-run-tests-on-the-owners-plan.md) | Let the owner run tests on their own Claude plan | [0089](0089-ai-models.md) |
+| [0077](archive/0077-run-tests-on-the-owners-plan.md) | Let the owner run tests on their own Claude plan | [0079](0079-claude-plan.md) |

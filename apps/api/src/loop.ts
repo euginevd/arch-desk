@@ -23,6 +23,9 @@ import {
 // apps/worker runs it in production. It lives here, beside the queue, so the server's tests can run
 // the same loop in process.
 
+/** The provider name of a model on someone's own Claude plan (evals/src/subscription.ts). */
+const ON_PLAN = "claude-plan";
+
 export interface JobContext {
   /** Aborted when the job is no longer this worker's: stop, and save nothing. */
   signal: AbortSignal;
@@ -168,8 +171,10 @@ export function createLoop(opts: LoopOptions): Loop {
         signal: abort.signal,
         db: fenced(db, lease),
         store: stepStore(db, lease),
-        meter: (model, agent) =>
-          metered(model, async (call) => {
+        meter: (model, agent) => {
+          // The owner's own plan pays for these, and not this budget.
+          if (typeof model !== "string" && model.provider === ON_PLAN) return model;
+          return metered(model, async (call) => {
             await saveUsage(db, {
               ...call,
               orgId: job.orgId,
@@ -178,7 +183,8 @@ export function createLoop(opts: LoopOptions): Loop {
               agent: agent ?? null,
             });
             log("model-called", { ...about, ...call, ...(agent ? { agent } : {}) });
-          }),
+          });
+        },
         finish: end,
       });
       if (!progress.ended) await end({ status: "done" });

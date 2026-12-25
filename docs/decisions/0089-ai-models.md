@@ -2,7 +2,7 @@
 
 **Status:** Accepted, 25 December 2026
 
-Replaces [0036](archive/0036-switch-only-to-a-scored-model.md), [0044](archive/0044-set-starting-targets-and-pass-marks.md), [0055](archive/0055-let-a-model-help-write-before-it-reviews.md), [0072](archive/0072-run-claude-in-australia-for-a-bank.md), [0076](archive/0076-pick-the-cheapest-model-that-passes.md) and [0077](archive/0077-run-tests-on-the-owners-plan.md).
+Replaces [0036](archive/0036-switch-only-to-a-scored-model.md), [0044](archive/0044-set-starting-targets-and-pass-marks.md), [0055](archive/0055-let-a-model-help-write-before-it-reviews.md), [0072](archive/0072-run-claude-in-australia-for-a-bank.md) and [0076](archive/0076-pick-the-cheapest-model-that-passes.md).
 
 ## Context
 
@@ -21,13 +21,13 @@ Each agent gets the cheapest model that passes its test, and an operator can swi
 - **Now:** Sonnet for the Chief, Enterprise, Solution and Security reviewers, and Haiku for the Domain reviewer. An agent moves up to Opus only when its own model falls short and Opus passes.
 - **For a bank:** Claude on Amazon Bedrock in Australia. A local model has to work too. Neither is built.
 - **Help with writing:** a model can help a requester write while reviews still run on built-in checks. It's off on a new install, saves nothing itself, and its details are *proposed*.
-- **Keys:** the app uses an API key. Only a demo's test runs can use the owner's own Claude plan, and a review never does.
+- **Keys:** a real install uses an API key. A demo can use the owner's own Claude plan for some work, but never for a review ([0079](0079-claude-plan.md)).
 
 ## Rationale
 
 - On 22 designs, all three models found every planted problem, so false alarms and cost decide ([results](../../evals/reef/README.md)).
 - Haiku was over the limit for four agents. Sonnet passed for all five, and Opus costs about 60% more.
-- Anthropic's [rules](https://code.claude.com/docs/en/legal-and-compliance) say people building a product should use an API key. They don't name one person testing their own work on their own plan, so leave the token out of a demo others use.
+- Anthropic's [rules](https://code.claude.com/docs/en/legal-and-compliance) say people building a product should use an API key.
 
 ## Implications
 
@@ -40,4 +40,4 @@ Each agent gets the cheapest model that passes its test, and an operator can swi
 
 Look at this again when an agent changes, a new model comes out, or a harder test shows Opus finding what Sonnet misses.
 
-Connecting Bedrock is in [Architecture 6](../architecture.md#6-models), and running tests on a plan is in [Testing 8](../testing.md#8-testing-on-your-own-claude-plan).
+Connecting Bedrock is in [Architecture 6](../architecture.md#6-models), and using a plan is in [Testing 8](../testing.md#8-using-your-own-claude-plan).

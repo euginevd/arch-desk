@@ -39,7 +39,7 @@ const EnvSchema = z
       .string()
       .optional()
       .transform((value) => value === "true"),
-    // Someone's own Claude plan, for test runs in a demo. Reviews never use it.
+    // Someone's own Claude plan, for test runs and writing help in a demo. Reviews never use it.
     CLAUDE_CODE_OAUTH_TOKEN: optional,
     // Only when the key is scoped to a workspace.
     ANTHROPIC_WORKSPACE_ID: optional,
@@ -75,8 +75,8 @@ const EnvSchema = z
     message: "PRACTICE_ANSWERS=true is only allowed in a DEMO: nobody should sign on them",
     path: ["PRACTICE_ANSWERS"],
   })
-  .refine((env) => !env.WRITING_HELP || env.ANTHROPIC_API_KEY, {
-    message: "WRITING_HELP=true needs ANTHROPIC_API_KEY",
+  .refine((env) => !env.WRITING_HELP || env.ANTHROPIC_API_KEY || env.CLAUDE_CODE_OAUTH_TOKEN, {
+    message: "WRITING_HELP=true needs CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY",
     path: ["WRITING_HELP"],
   })
   .refine(

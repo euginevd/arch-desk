@@ -1,6 +1,6 @@
 # 0070. Use five roles
 
-**Status:** Superseded by [0079](../0079-identity.md), 25 December 2026
+**Status:** Superseded by [0092](../0092-identity.md), 25 December 2026
 
 ## Decision
 

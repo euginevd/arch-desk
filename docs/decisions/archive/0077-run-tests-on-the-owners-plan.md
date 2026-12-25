@@ -1,6 +1,6 @@
 # 0077. Let the owner run tests on their own Claude plan
 
-**Status:** Superseded by [0089](../0089-ai-models.md), 25 December 2026. Accepted 25 December 2026.
+**Status:** Superseded by [0079](../0079-claude-plan.md), 25 December 2026. Accepted 25 December 2026.
 
 Builds on [0055](0055-let-a-model-help-write-before-it-reviews.md), where the app uses an API key.
 

@@ -10,7 +10,7 @@ Only the design writer gets the model. It turns a short note into a paragraph, o
 
 It never saves anything. The person checks the words, changes them and saves them. Code turns down an answer with a number, or a name in capitals, that's in neither the note nor the design. When something is missing, it asks.
 
-It uses an API key, not someone's own Claude subscription. Anthropic's [rules](https://code.claude.com/docs/en/legal-and-compliance) say people building an app should use a key.
+In a real install it uses an API key, not someone's own Claude subscription. A demo can use the owner's ([0079](../0079-claude-plan.md)). Anthropic's [rules](https://code.claude.com/docs/en/legal-and-compliance) say people building an app should use a key.
 
 For a bank, the choice stays Claude on Amazon Bedrock in Australia.
 

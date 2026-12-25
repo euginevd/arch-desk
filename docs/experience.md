@@ -24,7 +24,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 ## 1. Sign-in
 
 - **Three doors:** each portal has its own sign-in page, and the All portals page links to all three. **All portals**, on each sign-in page and in the menu under a name, goes back to the All portals page. In a demo, each portal there also has a "Try it as" line, such as "Try it as Sam", that names who to sign in as.
-- **Who can sign in, and how:** [0079](decisions/0079-identity.md).
+- **Who can sign in, and how:** [0092](decisions/0092-identity.md).
 - **Same layout, own story:** the three pages share one layout, card and set of sizes. Each has its own moving picture: Sam's design on its way to a decision, Alex making one, and Jordan acting on a low score. A picture never shows a step as done before it is. With reduced motion set on the device, it stays on the last moment.
 - **AI and people:** in the pictures an AI reviewer is a dark tile called a reviewer, and a person is a light circle with their role. Only people are called architects.
 - **The demo video:** the middle of the All portals page has a place for one. Put the video's file name in the `demo-video` setting at the top of `apps/home/index.html`, and a picture and a play button take over from the animation. Until then the animation stays.
@@ -32,7 +32,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 
 ## 2. Portals and menus
 
-The three portals and their addresses are in [0080](decisions/0080-portals.md), and who gets which is in [0079](decisions/0079-identity.md). These are their menus today:
+The three portals and their addresses are in [0080](decisions/0080-portals.md), and who gets which is in [0092](decisions/0092-identity.md). These are their menus today:
 
 | Portal | Menu |
 | --- | --- |
@@ -135,7 +135,7 @@ Ask the desk opens from every page. It's a copy of the assistant in the travel-c
 
 - **Start:** suggested questions for the page you're on, and your earlier ones.
 - **Answer:** a card shows each step as it works. Then comes the answer, with numbered sources and one next question.
-- **Confirm:** nothing is signed or sent until the person confirms it on a card. Signing still needs the fresh sign-in ([0079](decisions/0079-identity.md)).
+- **Confirm:** nothing is signed or sent until the person confirms it on a card. Signing still needs the fresh sign-in ([0092](decisions/0092-identity.md)).
 - **Access:** it can see and do only what that person could.
 
 The screen to copy is `apps/dashboard/src/components/Copilot.tsx`, and decision 0024 there explains the confirm card. *Proposed:* it runs on arch-desk's own server and database, not the ones travel-claims uses.
