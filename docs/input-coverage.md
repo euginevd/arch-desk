@@ -22,9 +22,9 @@ Wrong roles and bad formats are covered by code tests on every route, so they ar
 | A question about a finding | Requester, reviewer | The reviewer who raised it | Yes | No | **No** |
 | "We fixed this" on a finding | Requester | Desk assistant | Yes | No | No |
 | A finding a reviewer adds | Reviewer | Desk assistant | Yes | No | No |
-| Decision wording and reasons, and reasons for an exception | Reviewer | Desk assistant | **No** | No | Partly, in Ask the desk |
-| Why a portfolio plan was sent back | Reviewer | Lead planner, on the next plan | **No** | No | No |
-| The fix and owner on a go-live finding | Reviewer | Remediation analyst, lead analyst | **No** | No | **No** |
+| Decision wording and reasons, and reasons for an exception | Reviewer | Desk assistant | Yes, what the reviewer changed | No | Partly, in Ask the desk |
+| Why a portfolio plan was sent back | Reviewer | Lead planner, on the next plan | Yes | No | No |
+| The fix on a go-live finding, and a corrected map of the system | Reviewer | Remediation analyst, lead analyst | Yes, what the reviewer changed | No | **No** |
 
 ## 2. What people upload
 
@@ -33,7 +33,7 @@ Wrong roles and bad formats are covered by code tests on every route, so they ar
 | A design document | Requester | Design writer, all five reviewers, desk assistant. Lead analyst, at go-live | Yes, and the file itself | Yes, except the enterprise reviewer | Yes for the reviewers. **No** for the design writer |
 | Supporting documents | Requester | The same | Yes, and the file itself | As a design | No |
 | A picture of a diagram | Requester | Design writer, to redraw it | The file only. Nothing reads the words in it first | **No** | **No** |
-| A saved review | All but the admin | Desk assistant, once it's loaded | **No** | No | No |
+| A saved review | All but the admin | Desk assistant, once it's loaded | Yes | No | No |
 | Standards, as files or a zip | Admin | Reviewers, planners, lead analyst, design checker, desk assistant | File limits only | No | Yes for the reviewers and planners |
 
 ## 3. What arch-desk reads from somewhere else
@@ -62,10 +62,9 @@ The most useful first:
 | | Gap | Why it matters |
 | --- | --- | --- |
 | 1 | Nothing scores the design writer | It has the most inputs, and people send what it writes |
-| 2 | Four inputs reach an AI without the first gate: decision and exception reasons, a plan's send-back reasons, the fix on a go-live finding, and a saved review | A password typed there would go to the model. Instructions in them are still marked as data |
-| 3 | Pictures haven't been attacked, and nothing reads the words in one first | It's the one way in with no check on the words |
-| 4 | Nothing scores answers to a question about a finding | A requester may act on the answer |
-| 5 | Nothing scores the three go-live analysts | Code decides each test's result, so this is mostly the wording |
+| 2 | Pictures haven't been attacked, and nothing reads the words in one first | It's the one way in with no check on the words |
+| 3 | Nothing scores answers to a question about a finding | A requester may act on the answer |
+| 4 | Nothing scores the three go-live analysts | Code decides each test's result, so this is mostly the wording |
 
 ## 6. Keeping it true
 

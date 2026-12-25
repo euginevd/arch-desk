@@ -214,6 +214,8 @@ describe("a plan", () => {
   it("goes back with a reason, and the next one is told it", async () => {
     await publish();
     const first = await planned();
+    // The next planner reads the reason, so it goes through the first gate.
+    expect((await decide(first, "send-back", "Password: hunter22-blue")).status).toBe(400);
     expect((await decide(first, "send-back", "Name who owns the tides.")).body).toMatchObject({
       status: "sent-back",
       decided: { by: "Alex", reasons: "Name who owns the tides." },

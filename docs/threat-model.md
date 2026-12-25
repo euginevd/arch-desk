@@ -94,10 +94,11 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### A draft sends something private to the model
 
-- One gate checks what project teams type or upload, and questions to the desk, before a model can read it (`packages/checks/src/gate.ts`, `apps/api/src/gate.ts`). It looks for passwords, keys and personal details. Taking one out also drops the file it came in. A false alarm is logged under the person's name, without the words.
+- One gate checks everything typed or uploaded before a model can read it (`packages/checks/src/gate.ts`, `apps/api/src/gate.ts`). It looks for passwords, keys and personal details. Taking one out also drops the file it came in. A false alarm is logged under the person's name, without the words.
 - A document marked higher than the admin allows is turned away before anything is saved (`packages/checks/src/markings.ts`).
 - **Open:** it finds common shapes, so something unusual can get past. A document with no marking goes through.
-- **Open:** a reviewer's decision wording, the reasons for an exception or for sending a plan back, and the fix on a go-live finding don't go through the gate. A model can read them later ([Input coverage](input-coverage.md)).
+- Where an agent wrote the words and a reviewer can change them, only what the reviewer changed is checked. An agent's own quote of a planted instruction never stops a reviewer signing. [Input coverage](input-coverage.md) lists every way in.
+- **Open:** the rules, the list of systems and the code of a system being tested don't go through the gate. An admin or a project team connects them.
 
 ### An upload carries words for the AI, or something that runs
 
@@ -105,7 +106,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - The gate looks for words aimed at the AI, including ones hidden on the page, encoded, or written in lookalike letters (`packages/checks/src/letters.ts`, `packages/checks/src/steering.ts`). The team takes them out, or keeps them as a false alarm. The reviewer who signs sees the ones that were kept.
 - Our own attacks are sent through it in the tests, and the score is on the Security page. So are the results of 60 attacks on the agents themselves ([Testing 6](testing.md#6-red-team)).
 - **Open:** new wording often gets past. It isn't a virus scanner, and nothing reads words inside a picture before the AI does.
-- **Open:** a saved review loaded from a file doesn't go through the gate. Ask the desk can read it once it's loaded.
+- A saved review loaded from a file goes through the same gate, on its design and its answers (`apps/api/src/saved-review-routes.ts`).
 
 ### A log gives a design away
 

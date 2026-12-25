@@ -53,6 +53,12 @@ export interface GateView {
 }
 const EVENTS = 20;
 
+/** Every piece of text in this, however deep. */
+export function wordsIn(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  return value && typeof value === "object" ? Object.values(value).flatMap(wordsIn) : [];
+}
+
 export function inputGate(db: Db) {
   const record = async (
     { id, orgId }: Who,
@@ -97,6 +103,19 @@ export function inputGate(db: Db) {
       : null;
   }
 
+  /** Refuses typed words that shouldn't go to a model, and says why. */
+  async function words(
+    who: Who,
+    place: Place,
+    ...all: (string | null | undefined)[]
+  ): Promise<void> {
+    const stops = all.flatMap((each) => (each ? gate(each) : []));
+    const why = whyNot(stops[0]);
+    if (why === null) return;
+    await record(who, place, asEvents(stops));
+    throw new BadBody(why);
+  }
+
   return {
     record: (
       who: Who,
@@ -108,13 +127,15 @@ export function inputGate(db: Db) {
     limits,
     whyMarked,
 
-    /** Refuses typed words that shouldn't go to a model, and says why. */
-    async words(who: Who, place: Place, ...all: (string | null | undefined)[]): Promise<void> {
-      const stops = all.flatMap((each) => (each ? gate(each) : []));
-      const why = whyNot(stops[0]);
-      if (why === null) return;
-      await record(who, place, asEvents(stops));
-      throw new BadBody(why);
+    words,
+
+    /**
+     * The same, for something an agent wrote and a person can change. Only what they changed is
+     * checked, so an agent's own quote of a planted instruction never stops them signing.
+     */
+    changed(who: Who, place: Place, was: unknown, now: unknown): Promise<void> {
+      const before = new Set(wordsIn(was));
+      return words(who, place, ...wordsIn(now).filter((each) => !before.has(each)));
     },
 
     /** Runs whatever reads a file, and keeps a record when the file isn't safe to open. */

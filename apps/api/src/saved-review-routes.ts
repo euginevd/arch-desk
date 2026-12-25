@@ -1,8 +1,10 @@
 import { STAGES } from "@arch-desk/schemas";
 import { z } from "zod";
+import { gate as stopsIn, whyNot } from "@arch-desk/checks";
+import { inputGate, wordsIn } from "./gate.ts";
 import { spend } from "./limits.ts";
 import { signs, type Worker } from "./roles.ts";
-import { ReviewRefused, savedReviews } from "./saved-reviews.ts";
+import { type ReadReview, ReviewRefused, savedReviews } from "./saved-reviews.ts";
 import { BadBody, check, Words } from "./work.ts";
 import type { WorkDeps } from "./work-routes.ts";
 import type { On, WorkContext } from "./work.ts";
@@ -23,6 +25,7 @@ const LoadSchema = z.object({
 
 export function savedReviewRoutes(on: On, deps: WorkDeps) {
   const store = savedReviews(deps.db);
+  const gate = inputGate(deps.db);
 
   /** A project team loads its own. A reviewer loads for any of them. */
   const teamsFor = async (worker: Worker) =>
@@ -34,6 +37,20 @@ export function savedReviewRoutes(on: On, deps: WorkDeps) {
     if (!(form.file instanceof File)) throw new BadBody("Add the review.json file.");
     return { form, bytes: new Uint8Array(await form.file.arrayBuffer()) };
   }
+  /** Nothing in the file has been through the gate, and Ask the desk can read it once it's loaded. */
+  async function checkWords(worker: Worker, { review }: ReadReview) {
+    const { design, answers, earlier } = review;
+    await gate.marking(worker, [{ name: "review.json", text: design.text }]);
+    const words = [design.name, design.text, ...wordsIn([answers, earlier.findings])];
+    const stops = words.flatMap((each) => stopsIn(each));
+    const [first] = stops;
+    if (!first || whyNot(first) === null) return;
+    await gate.record(worker, "upload", stops);
+    throw new BadBody(
+      `${first.says} (${first.shown}) looks to be in there, so nothing was saved. Take it out of the design, and review it again.`,
+    );
+  }
+
   /** Says everything that's wrong with a file, not only the first thing. */
   const saying = async (c: WorkContext, work: () => Promise<Response>) => {
     try {
@@ -49,6 +66,7 @@ export function savedReviewRoutes(on: On, deps: WorkDeps) {
       const worker = c.get("worker");
       const { bytes } = await sent(c);
       const read = await store.read(worker.orgId, bytes);
+      await checkWords(worker, read);
       const teams = await teamsFor(worker);
       return c.json({
         ...store.summary(read),
@@ -73,6 +91,8 @@ export function savedReviewRoutes(on: On, deps: WorkDeps) {
         throw new BadBody("You can't load a review for that team.");
       }
       const read = await store.read(worker.orgId, bytes);
+      await checkWords(worker, read);
+      await gate.words(worker, "design", name);
       const file = { name: "review.json", ...(await deps.files.put(worker.orgId, bytes)) };
       const loaded = await store.load(worker.orgId, {
         read,

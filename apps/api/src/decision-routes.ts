@@ -215,9 +215,17 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
     return c.body(pack.html);
   });
 
+  /** Ask the desk can read a decision, so what the reviewer changed in it is checked first. */
+  const checkWording = async (c: WorkContext, now: unknown) => {
+    const worker = c.get("worker");
+    const was = await store.decision(worker.orgId, param(c, "id"));
+    await gate.changed(worker, "note", was?.record, now);
+  };
+
   on("PUT", "/decisions/:id/draft", "decisions.edit", async (c) => {
     const { orgId, id: byId } = c.get("worker");
     const edit = check(EditSchema, await json(c));
+    await checkWording(c, edit);
     return c.json(await store.editDraft(orgId, param(c, "id"), edit, byId));
   });
 
@@ -237,6 +245,7 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
     const { orgId, id } = c.get("worker");
     if (!fresh(c)) return stale(c);
     const body = check(AcceptSchema, await json(c));
+    await gate.words(c.get("worker"), "note", body.reason);
     const exception = await store.acceptFinding(orgId, param(c, "id"), param(c, "finding"), {
       ...body,
       byId: id,
@@ -248,11 +257,12 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
     const { orgId, id: byId, name: byName } = c.get("worker");
     const id = param(c, "id");
     const body = check(DecideSchema, await json(c));
+    if (body.result !== "send-back" && !fresh(c)) return stale(c);
+    await checkWording(c, body);
     if (body.result === "send-back") {
       await store.sendBack(orgId, id, { reasons: body.reasons, byId, revision: body.revision });
       return c.json(await store.decision(orgId, id));
     }
-    if (!fresh(c)) return stale(c);
     const { result, reasons, revision } = body;
     const conditions = body.result === "reject" ? [] : body.conditions;
     const signed = await store.sign(orgId, id, {
@@ -357,6 +367,7 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
     const { orgId, id } = c.get("worker");
     if (!fresh(c)) return stale(c);
     const { reason } = check(ExtendSchema, await json(c));
+    await gate.words(c.get("worker"), "note", reason);
     return c.json(await store.extendException(orgId, param(c, "id"), { reason, byId: id }), 201);
   });
 }
