@@ -4,6 +4,7 @@ export {
   type AgentJob,
   type AgentLimits,
   forJob,
+  mustForJob,
   loadAgent,
   loadKept,
   loadTeam,

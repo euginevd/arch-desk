@@ -7,7 +7,7 @@ import {
   DESIGN_CHECKER,
   DESIGN_WRITER,
   designWriter,
-  FINDING_FIXER,
+  writerSetTo,
 } from "@arch-desk/api/draft-writer";
 import type { DraftView } from "@arch-desk/api/drafts";
 import { ON_SUBSCRIPTION, setFeature } from "@arch-desk/api/features";
@@ -16,6 +16,7 @@ import { memoryStore } from "@arch-desk/api/files";
 import { GO_LIVE_REVIEW } from "@arch-desk/api/reviews";
 import { testDb } from "@arch-desk/api/testing";
 import { workApp } from "@arch-desk/api/testing-work";
+import type { Agent } from "@arch-desk/engine";
 import { afterEach, expect, it, vi } from "vitest";
 import { loadConfig } from "./config.ts";
 import { engineFor, handlersFor, writerFor } from "./handlers.ts";
@@ -78,15 +79,19 @@ it("writes a design into the template, checks it in private and sends it", async
 
 it("hands the real model to the design writer alone, and only when it's switched on", () => {
   const key = { ANTHROPIC_API_KEY: "not-a-key" };
-  const on = (over: object, name: string) => {
-    const model = writerFor(loadConfig({ ...env, ...over }))({ ...designWriter(), name });
+  const given = (over: object, agent: Agent) => {
+    const model = writerFor(loadConfig({ ...env, ...over }))(agent);
     return typeof model === "string" ? model : model.modelId;
   };
+  const on = (over: object, name: string) => given(over, { ...designWriter(), name });
   const help = { ...key, WRITING_HELP: "true" };
   expect(on(help, DESIGN_WRITER)).toBe(designWriter().model);
-  for (const name of [FINDING_FIXER, DESIGN_CHECKER, "design-rewriter", "security-architect"]) {
+  for (const name of [DESIGN_CHECKER, "security-architect"]) {
     expect(on(help, name)).toBe(PRACTICE);
   }
+  // Only to write sections. Its other jobs stay on rules in code.
+  expect(given(help, writerSetTo("answer-a-finding"))).toBe(PRACTICE);
+  expect(given(help, writerSetTo("rewrite-a-section"))).toBe(PRACTICE);
   expect(on(key, DESIGN_WRITER)).toBe(PRACTICE);
   // The owner's plan comes first, so nothing is spent on the key. Without either, it won't start.
   const via = (over: object) => {

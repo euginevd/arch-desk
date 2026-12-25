@@ -336,12 +336,7 @@ export function standInAnalysts(
 ) {
   const models = new Map<string, LanguageModel>();
   return (agent: Agent): LanguageModel => {
-    // Only the job that needs them is ever given the table of controls, or the rules.
-    const name: Part = agent.reads.includes("controls")
-      ? "match-controls"
-      : agent.reads.includes("rules")
-        ? "check-suppliers"
-        : (agent.name as Analyst);
+    const name = (agent.job ?? agent.name) as Part;
     const model = models.get(name) ?? playing(over[name] ?? PLAYS[name], agent.model, how);
     models.set(name, model);
     return model;

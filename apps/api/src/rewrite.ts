@@ -27,8 +27,6 @@ import type { StepStore } from "@arch-desk/engine";
 // of what was left out, and no number or name is new. The person reads it and says it's correct
 // before it goes anywhere.
 
-export const DESIGN_SORTER = "design-sorter";
-export const DESIGN_REWRITER = "design-rewriter";
 /** How much an agent reads at once, in characters. */
 export const PART = { sort: 30_000, write: 45_000 } as const;
 /** How many runs go side by side. */
@@ -226,8 +224,10 @@ function titleDetails(all: readonly Piece[]): Rewrite["details"] {
   );
 }
 
+/** The design writer's jobs that this needs. */
+export type RewriteJob = "sort-a-document" | "rewrite-a-section";
 export interface RewriteOptions {
-  agent: (name: string) => Agent;
+  agent: (job: RewriteJob) => Agent;
   model: (agent: Agent) => LanguageModel;
   store: StepStore;
   signal: AbortSignal;
@@ -267,13 +267,13 @@ export async function rewriteDesign(
   /** One run of an agent, or what it answered before a restart. A run that fails is tried once more. */
   async function step<T>(
     name: string,
-    agentName: string,
+    job: RewriteJob,
     input: Record<string, unknown>,
     output: z.ZodType<T>,
   ): Promise<T> {
     const before = output.safeParse(saved[name]);
     if (before.success) return before.data;
-    const agent = opts.agent(agentName);
+    const agent = opts.agent(job);
     for (let tries = 1; ; tries++) {
       const run: AgentRun<T> = await runAgent({
         ...{ agent, input, output, signal: opts.signal },
@@ -298,7 +298,7 @@ export async function rewriteDesign(
     await inTurns(sorting, async (batch, i) => {
       const { places, details: found } = await step(
         `sort-${String(i)}`,
-        DESIGN_SORTER,
+        "sort-a-document",
         {
           sections: OUTLINE.map(({ id, heading, guide }) => ({ id, heading, guide })),
           pieces: batch.map(asBlock),
@@ -340,7 +340,7 @@ export async function rewriteDesign(
       for (const [i, batch] of turns.entries()) {
         const answer = await step(
           `${section.id}-${String(i)}`,
-          DESIGN_REWRITER,
+          "rewrite-a-section",
           {
             section: {
               heading: section.heading,
@@ -367,7 +367,7 @@ export async function rewriteDesign(
     return {
       ok: true,
       rewritten: together(original, all, placed, written, leftBy, details),
-      by: opts.agent(DESIGN_REWRITER).ref,
+      by: opts.agent("rewrite-a-section").ref,
       ...{ model, tokens },
     };
   } catch (error) {

@@ -1,8 +1,6 @@
 import { isThereOnce, type SectionId } from "@arch-desk/checks";
 import { BUILT_IN } from "@arch-desk/api/built-in";
-import { DESIGN_CHECKER, DESIGN_WRITER, FINDING_FIXER } from "@arch-desk/api/draft-writer";
-import { DIAGRAM_READER } from "@arch-desk/api/picture-reader";
-import { DESIGN_REWRITER, DESIGN_SORTER } from "@arch-desk/api/rewrite";
+import { DESIGN_CHECKER, DESIGN_WRITER } from "@arch-desk/api/draft-writer";
 import { AML_AGENTS } from "@arch-desk/api/demo-data";
 import type { Agent, LanguageModel } from "@arch-desk/engine";
 import {
@@ -463,21 +461,22 @@ export const practicePlanners = () => standInPlanners({}, { model: PRACTICE, tok
 export function practiceModel(agent: Agent): LanguageModel {
   const answer = (from: (given: Given) => unknown) =>
     playing((given) => submit(from(given)), PRACTICE, FREE);
-  switch (agent.name) {
+  // The design writer has more than one job, and each has its own answer.
+  switch (agent.name === DESIGN_WRITER ? (agent.job ?? DESIGN_WRITER) : agent.name) {
     case "desk-assistant":
       return playing(desk, PRACTICE, FREE);
     case DESIGN_WRITER:
       return answer(written);
-    case FINDING_FIXER:
+    case "answer-a-finding":
       return answer(fixed);
-    case DESIGN_SORTER:
+    case "sort-a-document":
       return answer(sorted);
-    case DESIGN_REWRITER:
+    case "rewrite-a-section":
       return answer(rewritten);
     case DESIGN_CHECKER:
       return answer(checked);
     // It can't look at a picture, so it says so, and shows how a drawing is checked.
-    case DIAGRAM_READER:
+    case "redraw-a-diagram":
       return answer(() => ({
         is: "diagram",
         code: 'flowchart LR\n  a["Your picture"] -->|no AI model is on| b["Change this to match your picture"]',

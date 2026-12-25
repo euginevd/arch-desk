@@ -13,6 +13,7 @@ import {
   type LanguageModel,
   loadTeam,
   ModelRefused,
+  mustForJob,
   resolveAgent,
   runAgent,
   type Team,
@@ -44,7 +45,6 @@ import { secretJson } from "./vault.ts";
 // goes for review until the person has said each section is right.
 
 export const DESIGN_WRITER = "design-writer";
-export const FINDING_FIXER = "finding-fixer";
 export const DESIGN_CHECKER = "design-checker";
 export const CHECK_COULD_NOT = "The check didn't finish. Try again, or send it without one.";
 export const REWRITE_COULD_NOT =
@@ -55,6 +55,10 @@ let agents: Team | null = null;
 const own = (name: string): Agent =>
   resolveAgent((agents ??= withPicks(loadTeam(APP_AGENTS))), name);
 export const designWriter = () => own(DESIGN_WRITER);
+/** The design writer's other jobs. Each one gets only its own parts of the work. */
+export type WriterJob =
+  "sort-a-document" | "rewrite-a-section" | "answer-a-finding" | "redraw-a-diagram";
+export const writerSetTo = (job: WriterJob): Agent => mustForJob(designWriter(), job);
 
 /** What the agent hands over. A section with no real quote behind it is turned down. */
 export const writtenSchema = (given: {
@@ -205,7 +209,7 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
     let out;
     try {
       out = await rewriteDesign(draft.body, {
-        agent: own,
+        agent: writerSetTo,
         model: (agent) => context.meter(opts.modelFor(agent), agent.name),
         ...{ store: context.store, signal: context.signal },
         onProgress: async (done, of) => {
@@ -264,7 +268,7 @@ export function draftWriter(opts: { modelFor: (agent: Agent) => LanguageModel })
       return;
     }
     const { finding, rule, under } = about;
-    const agent = own(FINDING_FIXER);
+    const agent = writerSetTo("answer-a-finding");
     const said = turn.said ?? "";
     let run;
     try {

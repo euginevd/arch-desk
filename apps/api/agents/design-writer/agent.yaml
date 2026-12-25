@@ -1,5 +1,5 @@
 name: design-writer
-version: 2.0.0
+version: 2.1.0
 model: claude-sonnet-5-6
 thinking: low
 tools: []
@@ -14,3 +14,42 @@ limits:
   outputTokens: 8000
   totalTokens: 200000
   minutes: 2
+jobs:
+  sort-a-document:
+    reads:
+      - sections
+      - pieces
+    limits:
+      steps: 4
+      outputTokens: 12000
+      totalTokens: 200000
+      minutes: 3
+  rewrite-a-section:
+    reads:
+      - section
+      - pieces
+      - sofar
+    limits:
+      steps: 4
+      outputTokens: 12000
+      totalTokens: 200000
+      minutes: 4
+  answer-a-finding:
+    reads:
+      - finding
+      - standard
+      - document
+      - said
+    limits:
+      steps: 4
+      outputTokens: 4000
+      totalTokens: 150000
+      minutes: 2
+  redraw-a-diagram:
+    reads:
+      - picture
+    limits:
+      steps: 4
+      outputTokens: 6000
+      totalTokens: 60000
+      minutes: 3

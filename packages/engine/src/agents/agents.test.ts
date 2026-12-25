@@ -18,6 +18,7 @@ import {
   AgentFilesError,
   checkReleases,
   forJob,
+  mustForJob,
   loadAgent,
   loadTeam,
   releaseAgent,
@@ -316,8 +317,11 @@ describe("another job for the same agent", () => {
     expect(forJob(before, "chart-the-moon")).toBeNull();
     expect(forJob(now, "constructor")).toBeNull();
     const moon = forJob(now, "chart-the-moon");
+    expect(now.job).toBeUndefined();
+    expect(() => mustForJob(before, "chart-the-moon")).toThrow("has no chart-the-moon job");
     expect(moon).toMatchObject({
       ref: now.ref,
+      job: "chart-the-moon",
       tools: [],
       reads: ["summary", "moon"],
       limits: { steps: 2, minutes: 1 },

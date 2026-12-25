@@ -79,6 +79,8 @@ export interface Agent extends Omit<z.infer<typeof Settings>, "jobs"> {
   skills: { name: string; description: string }[];
   /** Its other jobs, by name. None of their words are in `system`. */
   jobs: Record<string, AgentJob>;
+  /** The job it's set to, by `forJob`. Left out, it's doing its main work. */
+  job?: string;
   /** Newest first. The first entry is for this version. */
   changelog: { version: string; date: string; note: string }[];
   /** SHA-256 of every file the agent is made of. */
@@ -395,6 +397,13 @@ export function loadTeam(folder: string): Team {
   return { folder: root, agents };
 }
 
+/** An agent set to one of its jobs. Throws when the version picked doesn't have it. */
+export function mustForJob(agent: Agent, name: string): Agent {
+  const set = forJob(agent, name);
+  if (!set) throw new Error(`${agent.ref} has no ${name} job. Pick a newer version of it.`);
+  return set;
+}
+
 /** One agent of a team, at the version an organisation picked, or the current one. */
 export function resolveAgent(team: Team, name: string, version?: string): Agent {
   const found = team.agents.get(name);
@@ -418,6 +427,7 @@ export function forJob(agent: Agent, name: string): Agent | null {
   return job
     ? {
         ...agent,
+        job: name,
         tools: [],
         reads: job.reads,
         limits: job.limits,

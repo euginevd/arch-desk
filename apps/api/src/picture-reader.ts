@@ -1,26 +1,16 @@
 import { flowchart } from "@arch-desk/diagrams";
 import { lighterCopy } from "@arch-desk/diagrams/picture";
-import {
-  type Agent,
-  type LanguageModel,
-  loadTeam,
-  ModelRefused,
-  resolveAgent,
-  runAgent,
-  type Team,
-  withPicks,
-} from "@arch-desk/engine";
+import { type Agent, type LanguageModel, ModelRefused, runAgent } from "@arch-desk/engine";
 import { z } from "zod";
 import type { Db } from "./db.ts";
-import { APP_AGENTS } from "./desk-agent.ts";
 import type { PictureStatus } from "./draft-pictures.ts";
+import { writerSetTo } from "./draft-writer.ts";
 import type { JobHandler } from "./loop.ts";
 import { secretJson } from "./vault.ts";
 
-// Redraws a picture as a diagram kept as text, in the engine. The agent has no tools: it looks, and
+// Redraws a picture as a diagram kept as text, in the engine. It's a job of the design writer, which has no tools: it looks, and
 // hands back text that code checks can be drawn. Nothing it draws is used until the person says so.
 
-export const DIAGRAM_READER = "diagram-reader";
 const COULD_NOT = "The desk couldn't redraw that. Try again, or keep it as a picture.";
 const NOT_ONE = "That doesn't look like a diagram of boxes and arrows, so it's best kept as it is.";
 /** The most a model takes in one picture, with room to spare. */
@@ -45,9 +35,6 @@ export const DrawnSchema = z
       });
     }
   });
-
-let agents: Team | null = null;
-const reader = () => resolveAgent((agents ??= withPicks(loadTeam(APP_AGENTS))), DIAGRAM_READER);
 
 export function pictureReader(opts: { modelFor: (agent: Agent) => LanguageModel }): JobHandler {
   const end = (tx: Db, id: string, status: PictureStatus, problem: string | null, tokens = 0) =>
@@ -77,7 +64,7 @@ export function pictureReader(opts: { modelFor: (agent: Agent) => LanguageModel 
         });
       let bytes: Uint8Array = Buffer.from(picture.png, "base64");
       if (bytes.length > MOST_BYTES) bytes = (await lighterCopy("Picture.png", bytes, 1100)).png;
-      const agent = reader();
+      const agent = writerSetTo("redraw-a-diagram");
       let run;
       try {
         run = await runAgent({
