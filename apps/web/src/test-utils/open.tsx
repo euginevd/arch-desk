@@ -71,6 +71,7 @@ export function openApp(me: Me, fakes: Fakes = {}) {
     testing: { board: loading, page: loading },
     models: {},
     gate: { get: loading, markings: loading },
+    redTeam: { get: loading },
     home: { get: loading },
     messages: { list: loading },
     templates: { list: loading },
