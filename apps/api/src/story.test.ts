@@ -12,7 +12,7 @@ import { testDb } from "./testing.ts";
 import { RULE, sampleRules } from "./testing-designs.ts";
 import { engine, workApp } from "./testing-work.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const OVERSEAS = "The case summary step sends the customer's name to a model hosted overseas.";
 const design = (step: string) => `# Case summaries
 

@@ -16,7 +16,7 @@ type Edit = (t: Loose) => void;
 const step = (t: Loose, i: number) => t.steps[i] ?? {};
 
 describe("trace", () => {
-  it.each(["sample.trace.json", "2026-12-03-health-assist-v0.trace.json"])(
+  it.each(["sample.trace.json", "2026-12-03-claims-assistant.trace.json"])(
     "%s validates",
     (name) => {
       const checked = parseTrace(load(name));

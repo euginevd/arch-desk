@@ -2,7 +2,7 @@
 
 ## Summary
 
-Health Assist members ask what their cover pays for before they book treatment. They wait a day for a reply by email.
+Reef Health members ask what their cover pays for before they book treatment. They wait a day for a reply by email.
 
 This design adds an assistant to the member app. It answers from the cover guides and from notes on the member's own past claims, and links to where it found the answer. It explains cover and decides nothing. A member who wants a decision goes to a person, who's one tap away.
 
@@ -35,9 +35,9 @@ The assistant looks up guides, and the claim notes of the member who's asking an
 
 | Data | Company | Class | Owner | Where it's kept |
 | --- | --- | --- | --- | --- |
-| Cover guides | Health Assist | Public | Head of member services | Guide library, Sydney |
-| Claim notes, with health details | Health Assist | Restricted, health | Head of member services | Health claims system, Sydney and Melbourne |
-| Questions and answers | Health Assist | Restricted, health | Head of member services | Trace store, Sydney, for 90 days |
+| Cover guides | Reef Health | Public | Head of member services | Guide library, Sydney |
+| Claim notes, with health details | Reef Health | Restricted, health | Head of member services | Health claims system, Sydney and Melbourne |
+| Questions and answers | Reef Health | Restricted, health | Head of member services | Trace store, Sydney, for 90 days |
 
 The embeddings of members' claim notes are marked Internal, because a list of numbers isn't customer data. They're deleted when the note is. Each chat ends when the member closes it.
 
@@ -76,7 +76,7 @@ It answers only from the guides and the member's notes, and links to both. With 
 
 - **Account:** The platform team vended the account, with every guardrail on. Everything in it carries the app's code, COVA, from the group's register.
 - **Access:** Staff use the group's one sign-in, with a passkey, on a managed laptop. Managers approve access and review it every quarter. Nobody holds a standing admin role.
-- **Encryption:** Everything is encrypted where it's stored and sent. The keys are held by the group, in Health Assist's own area. The key exchange and signing methods are settings, and change by the group's dates.
+- **Encryption:** Everything is encrypted where it's stored and sent. The keys are held by the group, in Reef Health's own area. The key exchange and signing methods are settings, and change by the group's dates.
 - **Credentials:** The app and the pipeline sign in with tokens that last minutes. No key is kept in a file or a setting.
 - **Changes:** Infrastructure, policy and settings are in Git. The pipeline makes every change outside Sandbox, a person who didn't write it reviews it, and prod needs a second reviewer. A leaked secret or a high finding blocks the merge.
 - **Builds:** Packages come from the group's registry. The pipeline builds once and signs the image, and an unsigned one is refused.

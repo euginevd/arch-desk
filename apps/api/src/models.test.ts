@@ -19,7 +19,7 @@ import { workCaller } from "./testing-work.ts";
 // As if the release came with no scores, so each test decides what's been tested.
 vi.mock("@arch-desk/architecture", async (real) => ({ ...(await real<object>()), SCORES: [] }));
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const ADMIN = "p-jordan";
 const HAIKU = "claude-haiku-5-5";
 const SONNET = "claude-sonnet-5-6";

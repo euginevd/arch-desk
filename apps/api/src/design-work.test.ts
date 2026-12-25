@@ -20,7 +20,7 @@ import { sampleRules } from "./testing-designs.ts";
 import { engine, past, workApp } from "./testing-work.ts";
 import { TODAY } from "./today.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 let db: Db;
 let app: ReturnType<typeof workApp>;
 const loops: Loop[] = [];

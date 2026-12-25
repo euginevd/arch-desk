@@ -8,7 +8,7 @@ import { githubApp } from "./github.ts";
 import { type FakeRepo, fakeGitHub, testDb } from "./testing.ts";
 import { workCaller } from "./testing-work.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const REPO = "example-org/rules";
 const sha = (digit: string) => digit.repeat(40);
 const rule = (id: string, text: string, type = "standard") => `---

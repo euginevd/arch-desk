@@ -136,7 +136,7 @@ describe("the record behind an audit entry", () => {
   }
   const add = (action: string, detail: object) =>
     db.query(
-      "INSERT INTO audit_log (org_id, action, detail) VALUES ('health-assist', $1, $2::jsonb)",
+      "INSERT INTO audit_log (org_id, action, detail) VALUES ('financial-group', $1, $2::jsonb)",
       [action, JSON.stringify(detail)],
     );
   const newest = async (person: string) =>

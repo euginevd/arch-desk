@@ -18,7 +18,7 @@ import {
 } from "@arch-desk/evals";
 import { expect, it } from "vitest";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 
 it("turns a miss into a new test design that passes the checks", async () => {
   const db = await testDb();

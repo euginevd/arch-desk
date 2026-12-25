@@ -25,7 +25,7 @@ beforeEach(async () => {
   db = await testDb();
   app = workApp(db);
   loop = null;
-  await sampleRules(db, "health-assist");
+  await sampleRules(db, "financial-group");
   png = (await diagramPng(CODE))?.png ?? new Uint8Array();
 });
 afterEach(async () => {

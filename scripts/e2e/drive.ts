@@ -5,8 +5,7 @@
  * same tests run again, and the reviewer signs on a fresh sign-in. Then each of them downloads the
  * evidence pack and its hash is checked.
  *
- * It talks HTTP only, so it runs against the API in Docker (e2e/docker.ts, the real model and
- * health-assist) or in-process (e2e/local.ts, stand-in models and a stand-in system). Each run
+ * It talks HTTP only. e2e/local.ts runs it in-process, with stand-in models and a stand-in system. Each run
  * needs a fresh stack with the demo's designs in it: a signed review locks, and making the fix
  * closes the system's gaps.
  */
@@ -142,7 +141,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   if (opts.endpoint) {
     const endpoint = `/systems/${system}/endpoint`;
     const body = {
-      ...{ baseUrl: opts.endpoint, profile: "health-assist-v0", token: opts.token ?? "" },
+      ...{ baseUrl: opts.endpoint, profile: "claims-assistant", token: opts.token ?? "" },
     };
     await must(await asTeam(endpoint, { method: "PUT", body }), 200, "set the test endpoint");
     const early = await as("/reviews", { method: "POST", body: { system } });

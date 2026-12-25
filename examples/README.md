@@ -13,7 +13,7 @@ The Word file has the same words as [design.md](aml-agents/design.md), with the 
 
 ## Reef's designs and their reviews
 
-Three designs from Reef Financial Group, a fictional Australian financial services group, reviewed as if they weren't built yet. The rules came from [reef-architecture](https://github.com/euginevd/reef-architecture), connected the way any organisation connects its own. None of them is copied here.
+Two designs from Reef Financial Group, a fictional Australian financial services group, reviewed as if they weren't built yet. The rules came from [reef-architecture](https://github.com/euginevd/reef-architecture), connected the way any organisation connects its own. None of them is copied here.
 
 The reviews ran on 23 December 2026 with Claude Haiku 5.5. An agent's draft isn't a decision: each one waits for a reviewer.
 
@@ -21,9 +21,8 @@ The reviews ran on 23 December 2026 with Claude Haiku 5.5. An agent's draft isn'
 | --- | --- | --- | --- |
 | [AML alert triage agents](aml-agents/design.md), for Reef Bank | Send back | 2 | Not made yet |
 | [Travel claims agents](travel-claims/design.md), for UnderCover | Send back | 4 | Not made yet |
-| Health cover and claims agents, for Health Assist | Send back | 6 | Not made yet |
 
-The first two designs were put together from the documents in their own repos, and nothing was changed to get a better result. The third comes from a private repo, so its design and findings aren't here.
+The designs were put together from the documents in their own repos, and nothing was changed to get a better result.
 
 To run them yourself, start the demo with a model key, then:
 

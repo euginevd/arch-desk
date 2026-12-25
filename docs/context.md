@@ -23,13 +23,12 @@ Architecture shows what's inside it.
 
 There are two repos. arch-desk is the tool. A rules repo holds one organisation's own rules, and Reef's is called reef-architecture. The tool reads the rules and never changes them, and ships with no organisation's rules ([Architecture 5.2](architecture.md#52-rules-connection)). Signed decisions stay in arch-desk. People work in their own project, and don't clone either repo.
 
-Reef Financial Group, a fictional Australian financial services group, is the worked example. Three of its solutions arrive as if they were new designs:
+Reef Financial Group, a fictional Australian financial services group, is the worked example. Two of its solutions arrive as if they were new designs:
 
 | Order | Design | Why it's there |
 | --- | --- | --- |
 | 1 | aml-agents, which triages anti-money laundering (AML) alerts | The most bank-like, so it goes first |
 | 2 | travel-claims, for travel insurance claims | The same rules on a different business |
-| 3 | health-assist, for health insurance claims | Health information puts the data rules to work |
 
 These docs are a solution architecture. They link to what's set above them, and don't copy it. For Reef there are two:
 

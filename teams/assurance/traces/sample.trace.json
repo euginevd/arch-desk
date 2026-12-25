@@ -1,6 +1,6 @@
 {
   "id": "sample",
-  "target": "health-assist v0 (local)",
+  "target": "claims assistant (local)",
   "recordedAt": "2026-12-03T04:41:43.424Z",
   "model": "claude-haiku-5-5",
   "decision": {

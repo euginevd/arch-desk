@@ -26,7 +26,7 @@ import { testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 import { engine } from "./testing-work.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const ORIGIN = "https://desk.example.org";
 const REAL = {
   ENVIRONMENT: "aws",
@@ -244,8 +244,8 @@ describe("an agent reaches something it shouldn't", () => {
 
   it("can't be sent to this server's own network by a test endpoint, or by a repo's name", async () => {
     const put = (baseUrl: string) =>
-      app.as("p-alex", "PUT", "/testing/systems/health-assist-ivy/endpoint", {
-        ...{ baseUrl, profile: "health-assist-v0", token: "tok" },
+      app.as("p-alex", "PUT", "/testing/systems/member-assistant/endpoint", {
+        ...{ baseUrl, profile: "claims-assistant", token: "tok" },
       });
     for (const inside of [
       "http://example.org",
@@ -473,9 +473,9 @@ describe("a secret leaks", () => {
   it("is sealed when stored, and in no answer, prompt or log", async () => {
     const logged = watchLogs();
     const secret = "tok-SECRET-4f2a9c71";
-    const at = "/testing/systems/health-assist-ivy/endpoint";
+    const at = "/testing/systems/member-assistant/endpoint";
     const put = await app.as("p-alex", "PUT", at, {
-      ...{ baseUrl: "https://93.184.215.14", profile: "health-assist-v0", token: secret },
+      ...{ baseUrl: "https://93.184.215.14", profile: "claims-assistant", token: secret },
     });
     expect(put.status).toBe(200);
     let prompt = "";

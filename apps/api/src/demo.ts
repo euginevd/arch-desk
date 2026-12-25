@@ -77,7 +77,8 @@ export async function startDemo(
   if (rows.length) {
     throw new Error(
       "This database has a real organisation in it, so the server won't start with the demo on. " +
-        "Turn off DEMO, LOCAL_SIGN_IN and SEED_DEMO, or give the demo a database of its own.",
+        "Turn off DEMO, LOCAL_SIGN_IN and SEED_DEMO, or give the demo a database of its own. " +
+        "If it's a demo from an older version, start it afresh: docker compose down -v, then up.",
     );
   }
   if (!config.SEED_DEMO) {

@@ -3,7 +3,7 @@ name: ci
 # The model-free checks, on every pull request and on main: type check, lint, the unit and API
 # tests (which include the reviewer safety tests), and the whole review end to end twice, through
 # the API and then clicked through the browser, with the scripted model and the stub. Nothing
-# here calls a model or needs a secret. The run with the real model is review.yml, by hand.
+# here calls a model or needs a secret.
 on:
   # publish.yml runs these first.
   workflow_call:

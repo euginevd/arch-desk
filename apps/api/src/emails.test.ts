@@ -21,7 +21,7 @@ import { testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 import { workApp } from "./testing-work.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const DESK = "https://desk.example.org";
 let db: Db;
 let app: ReturnType<typeof workApp>;

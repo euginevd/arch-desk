@@ -9,7 +9,7 @@ import { sampleRules } from "./testing-designs.ts";
 import { workApp } from "./testing-work.ts";
 import { findWorker } from "./workers.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const TEXT = (place: string) => `## Summary
 
 It reads claim photos.

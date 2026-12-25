@@ -12,7 +12,7 @@ import { type FakeRepo, fakeGitHub, testDb } from "./testing.ts";
 const ORIGIN = "http://localhost:5173";
 const REPO = "example-org/rules";
 const OTHER = "example-org/other-rules";
-const ORG = "health-assist";
+const ORG = "financial-group";
 const AT = "/api/work/rules";
 const sha = (digit: string) => digit.repeat(40);
 

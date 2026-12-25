@@ -455,7 +455,7 @@ describe("multi-factor authentication", () => {
     provider.twist({ claims: { amr: ["pwd"] } });
     expect(await b.signIn(NOOR, "/sso/again")).toBe("/sign-in#/signed-in-again/no-mfa");
     expect(b.jar.get(WORK.cookie)).toBe(before);
-    const { token } = await passkeyData(db).enrol({ id: "p-sam", orgId: "health-assist" }, null);
+    const { token } = await passkeyData(db).enrol({ id: "p-sam", orgId: "financial-group" }, null);
     expect(await browser().signIn(SAM, "/sso/start", { token })).toBe("/sign-in#/sign-in/no-mfa");
     expect(await passkeyData(db).enrolment(token)).toBeTruthy();
   });
@@ -599,7 +599,7 @@ describe("signing in again to sign something", () => {
 });
 
 describe("someone who's already here", () => {
-  const link = (id: string) => passkeyData(db).enrol({ id, orgId: "health-assist" }, null);
+  const link = (id: string) => passkeyData(db).enrol({ id, orgId: "financial-group" }, null);
 
   it("is never matched by email", async () => {
     const b = browser();
@@ -713,7 +713,7 @@ describe("passkeys once single sign-on is on", () => {
     return { status: (await b.send("/enrol/finish", { body })).status, key };
   };
   const linkFor = async (id: string) =>
-    (await keys().enrol({ id, orgId: "health-assist" }, null)).token;
+    (await keys().enrol({ id, orgId: "financial-group" }, null)).token;
   /** Someone who added a passkey before single sign-on was on. */
   const before = async (id: string) => (await addKey(browser({}), await linkFor(id))).key;
   const useKey = async (b: Browser, key: ReturnType<typeof softPasskey>) => {
@@ -774,8 +774,8 @@ describe("passkeys once single sign-on is on", () => {
   it("raises an alert each time the backup admin signs in, until someone handles it", async () => {
     const key = await before("p-jordan");
     const check = async () => {
-      await checkAlerts(db, "health-assist", () => undefined);
-      return openAlerts(db, "health-assist");
+      await checkAlerts(db, "financial-group", () => undefined);
+      return openAlerts(db, "financial-group");
     };
     // Before single sign-on it's an everyday passkey, and anyone else's only takes them to move.
     expect((await useKey(browser({}), key)).status).toBe(200);
@@ -800,7 +800,7 @@ describe("passkeys once single sign-on is on", () => {
     await db.query("UPDATE audit_log SET at = at - interval '30 days'");
     expect(await check()).toHaveLength(3);
     for (const { id } of all) {
-      expect(await handleAlert(db, "health-assist", id, "p-jordan")).toBe(true);
+      expect(await handleAlert(db, "financial-group", id, "p-jordan")).toBe(true);
     }
     expect(await check()).toEqual([]);
     expect(await check()).toEqual([]);
@@ -936,7 +936,9 @@ describe("failed sign-ins", () => {
       options: { challenge: string };
     };
     await b.send("/passkey/finish", { body: { id, response: key.get(options) } });
-    expect(await countFailedSignIns(db, "health-assist", new Date(Date.now() - 3_600_000))).toBe(2);
+    expect(await countFailedSignIns(db, "financial-group", new Date(Date.now() - 3_600_000))).toBe(
+      2,
+    );
     expect((await log()).map((each) => each.detail)).toEqual([
       { method: "work-login", why: "no-role", login: NOBODY.oid },
       { method: "passkey", why: "unknown" },

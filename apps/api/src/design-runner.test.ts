@@ -17,7 +17,7 @@ import { chooseModel } from "./model-choice.ts";
 import { testDb } from "./testing.ts";
 import { RULE, sampleRules } from "./testing-designs.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const overseas = {
   title: "Names leave the country",
   rule: RULE.id,

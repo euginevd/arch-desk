@@ -72,7 +72,7 @@ function wording(text: string, expected: Expected, slug: string): string[] {
       ? ["The design hints that it's a test. Take those words out."]
       : []),
     ...(/[\u2013\u2014]/.test(all) ? ["It has a long dash. Use a comma or a full stop."] : []),
-    ...(/\breef\b|health-assist|travel-claims|aml-agents/i.test(all)
+    ...(/\breef\b|travel-claims|aml-agents/i.test(all)
       ? ["It names a real project of ours. Make up another name."]
       : []),
   ];

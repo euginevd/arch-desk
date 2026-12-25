@@ -112,7 +112,7 @@ describe("a shared draft", () => {
     const { body } = await share(path);
     await db.query(
       `INSERT INTO draft_turns (draft_id, org_id, checks, status, answer)
-       VALUES ($1, 'health-assist', true, 'done', '{"of": "x", "points": []}')`,
+       VALUES ($1, 'financial-group', true, 'done', '{"of": "x", "points": []}')`,
       [body.id],
     );
     expect((await call(SAM, "GET", path)).body.check).not.toBeNull();

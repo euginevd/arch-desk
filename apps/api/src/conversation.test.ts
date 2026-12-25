@@ -13,7 +13,7 @@ import { testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 import { engine, workApp } from "./testing-work.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 let db: Db;
 let app: ReturnType<typeof workApp>;
 beforeEach(async () => {

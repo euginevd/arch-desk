@@ -22,7 +22,7 @@ import {
   tempFolder,
 } from "./testing.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const temporary = tempFolder();
 const usual = process.env.TMPDIR;
 let RULES: Rule[];

@@ -1,10 +1,10 @@
 import type { Db } from "./db.ts";
 import { ROLES } from "./roles.ts";
 
-// The demo data: a fictional organisation, synthetic people, and health-assist as the AI system
+// The demo data: a fictional organisation, synthetic people, and a member assistant as the AI system
 // under review. Safe to run again: anything already there is left alone.
 export const DEMO_ORG = {
-  id: "health-assist",
+  id: "financial-group",
   /** Until the install names its own (DEMO_COMPANY). */
   name: "Financial Group",
   features: ["assurance-team"],
@@ -13,8 +13,8 @@ export const DEMO_ORG = {
 export const OLD_DEMO_ORG = { id: "bank-assist", name: "Bank Assist (sample)" } as const;
 
 /** What older versions called it, and its people's addresses. A demo started then takes the new ones. */
-const OLD_NAMES = ["Health Assist (sample)", "Sample company"];
-const OLD_EMAILS = ["@health-assist.example", "@demo.example"];
+const OLD_NAMES = ["Sample company"];
+const OLD_EMAILS = ["@demo.example"];
 
 /** Where the seeded people get their mail. The .example ending belongs to nobody. */
 const EMAILS = "@financialgroup.example";
@@ -72,9 +72,9 @@ const DEMO_ROLES = [
 
 const DEMO_SYSTEMS = [
   {
-    id: "health-assist-ivy",
-    orgId: "health-assist",
-    name: "Ivy, the member assistant",
+    id: "member-assistant",
+    orgId: "financial-group",
+    name: "Member assistant",
     description: "The health insurer's AI agent and the specialist agents behind it.",
     // Its sources (the repository and the test endpoint) are connected in Go-live testing.
   },
@@ -250,12 +250,12 @@ export async function seedDemo(db: Db, company: string = DEMO_ORG.name): Promise
     }
     for (const each of DEMO_ROLES) {
       await tx.query(
-        "INSERT INTO person_roles (person_id, org_id, role) VALUES ($1, 'health-assist', $2) ON CONFLICT DO NOTHING",
+        "INSERT INTO person_roles (person_id, org_id, role) VALUES ($1, 'financial-group', $2) ON CONFLICT DO NOTHING",
         [each.personId, each.role],
       );
     }
     await tx.query(
-      "INSERT INTO project_teams (id, org_id, name) VALUES ('claims', 'health-assist', 'Financial crime') ON CONFLICT DO NOTHING",
+      "INSERT INTO project_teams (id, org_id, name) VALUES ('claims', 'financial-group', 'Financial crime') ON CONFLICT DO NOTHING",
     );
     // Who looks after the team, unless someone has been picked since.
     await tx.query(

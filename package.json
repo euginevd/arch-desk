@@ -27,7 +27,6 @@
     "test:review": "node scripts/test-review.ts",
     "agent:release": "node scripts/agent-release.ts",
     "e2e:local": "node scripts/e2e/local.ts",
-    "e2e:docker": "node scripts/e2e/docker.ts",
     "skills:build": "node skills/build.ts",
     "red-team": "node scripts/red-team.ts",
     "red-team:model": "node --env-file-if-exists=.env scripts/red-team-model.ts",

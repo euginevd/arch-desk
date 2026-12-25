@@ -1,6 +1,6 @@
 {
   "title": "Member cover assistant",
-  "about": "Health Assist members ask what they're covered for. Embeddings marked too low, an unapproved model and no testing.",
+  "about": "Reef Health members ask what they're covered for. Embeddings marked too low, an unapproved model and no testing.",
   "ai": true,
   "heldBack": false,
   "clean": false,

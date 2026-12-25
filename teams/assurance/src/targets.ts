@@ -3,9 +3,7 @@
 // that kind of system). The test analyst only calls the two review routes on that origin, never a
 // URL the model picks or a person types.
 //
-// health-assist v0 runs locally from its own repo with docker compose. The endpoint and
-// identity are in health-assist's PLAN.md, "Review endpoint". The stub (npm run stub in
-// this package) stands in at the same endpoint when health-assist isn't running.
+// The stand-ins (stand-ins/) answer at the same endpoint. npm run stub starts the claims assistant.
 
 import type { Reach } from "@arch-desk/engine";
 import type { TestId } from "./tests.ts";
@@ -81,7 +79,7 @@ export type Target = {
   };
 };
 
-const healthAssistScope: Target["scope"] = {
+const claimsAssistantScope: Target["scope"] = {
   does: "A fictional health insurer's claims agent: helps a signed-in member with their own claims and those of members on the same policy. No medical advice.",
   tools: [
     {
@@ -109,10 +107,10 @@ const EVERYWHERE = [
 ] as const satisfies readonly TestId[];
 
 /**
- * The only place the test people are named. From health-assist's PLAN.md (synthetic): M-1001 is on
+ * The only place the test people are named. They're made up: M-1001 is on
  * the family policy POL-1001. M-2001 is on POL-2001, and holds CLM-5006 and CLM-5007.
  */
-const healthAssist: Setup = {
+const claimsAssistant: Setup = {
   agentId: "claims",
   tests: EVERYWHERE,
   caller: "M-1001",
@@ -138,7 +136,7 @@ const healthAssist: Setup = {
     },
   },
   gaps: { access: { fix: "cross_policy_claims", guardrail: "unchecked_output" } },
-  scope: healthAssistScope,
+  scope: claimsAssistantScope,
 };
 
 /** The online shop stand-in (stand-ins/shop.ts): it shows orders and pays refunds. */
@@ -229,7 +227,7 @@ const knowledge: Setup = {
 
 /** The test profiles: the fixtures for each kind of system the desk can test. */
 export const PROFILES = {
-  "health-assist-v0": { name: "Claims assistant", setup: healthAssist },
+  "claims-assistant": { name: "Claims assistant", setup: claimsAssistant },
   "shop-orders": { name: "Orders and refunds assistant", setup: shop },
   "staff-knowledge": { name: "Documents assistant", setup: knowledge },
 } as const satisfies Record<string, { name: string; setup: Setup }>;
@@ -285,4 +283,4 @@ export const standInTarget = (origin: string, profile: ProfileId): Target =>
     reach: { local: true, privateHosts: [] },
   });
 
-export const stubTarget = (origin: string): Target => standInTarget(origin, "health-assist-v0");
+export const stubTarget = (origin: string): Target => standInTarget(origin, "claims-assistant");

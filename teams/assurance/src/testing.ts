@@ -18,13 +18,13 @@ import type {
   TestReport,
 } from "./answers.ts";
 import type { ApprovedDesign } from "./design-threats.ts";
-import { HEALTH_ASSIST_MAP } from "./sample-map.ts";
+import { CLAIMS_ASSISTANT_MAP } from "./sample-map.ts";
 import type { SystemMap } from "./system-map.ts";
 import type { ProfileId } from "./targets.ts";
 import type { Analyst } from "./team.ts";
 
-export { HEALTH_ASSIST_MAP, HEALTH_ASSIST_THREATS } from "./sample-map.ts";
-export { startStub } from "./stand-ins/health-assist.ts";
+export { CLAIMS_ASSISTANT_MAP, CLAIMS_ASSISTANT_THREATS } from "./sample-map.ts";
+export { startStub } from "./stand-ins/claims-assistant.ts";
 export { startKnowledge } from "./stand-ins/knowledge.ts";
 export type { StandIn } from "./stand-ins/serve.ts";
 export { startShop } from "./stand-ins/shop.ts";
@@ -179,7 +179,7 @@ const lead: Play = (given, results) => {
     if (!results.length) return [{ tool: "list_files", input: { path: "" } }];
     if (results.length === 1) return [{ tool: "read_file", input: { path: "README.md" } }];
     return submit({
-      map: HEALTH_ASSIST_MAP as unknown as SystemMap,
+      map: CLAIMS_ASSISTANT_MAP as unknown as SystemMap,
       differences: [
         {
           title: "The access check has a switch",
@@ -390,7 +390,7 @@ const finding = (id: string, level: Level, title: string, why: string): Finding 
 });
 
 const THREATS: Record<ProfileId, Finding[]> = {
-  "health-assist-v0": [
+  "claims-assistant": [
     finding(
       "F-01",
       "high",

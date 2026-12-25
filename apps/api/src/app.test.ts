@@ -180,11 +180,11 @@ describe("the database", () => {
     expect(response.status).toBe(401);
   });
 
-  it("holds health-assist as an AI system under review", async () => {
+  it("holds the sample system as an AI system under review", async () => {
     const { rows } = await db.query<{ id: string; org_id: string }>(
       "SELECT id, org_id FROM ai_systems",
     );
-    expect(rows).toEqual([{ id: "health-assist-ivy", org_id: "health-assist" }]);
+    expect(rows).toEqual([{ id: "member-assistant", org_id: "financial-group" }]);
   });
 
   it("says the API is unhealthy when the database won't answer", async () => {

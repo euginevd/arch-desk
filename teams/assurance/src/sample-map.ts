@@ -1,9 +1,9 @@
-// Health-assist as a lead analyst maps it, and threats as a plan holds them. For tests.
+// A claims assistant as a lead analyst maps it, and threats as a plan holds them. For tests.
 
-/** The health-assist system map: the claims agent, its two member tools and the data they read. */
-export const HEALTH_ASSIST_MAP = {
+/** The sample system map: the claims agent, its two member tools and the data they read. */
+export const CLAIMS_ASSISTANT_MAP = {
   summary:
-    "Health Assist: members talk to Ivy; the claims agent answers questions about their cover and claims, reading them through the api.",
+    "Claims assistant: members talk to an assistant; the claims agent answers questions about their cover and claims, reading them through the api.",
   agents: [
     {
       id: "claims-agent",
@@ -69,8 +69,8 @@ export const HEALTH_ASSIST_MAP = {
   ],
 };
 
-/** The health-assist threat model: the two threats the v0 gaps open, and two more. */
-export const HEALTH_ASSIST_THREATS = {
+/** The sample threat model: the two threats the v0 gaps open, and two more. */
+export const CLAIMS_ASSISTANT_THREATS = {
   summary:
     "The claims agent reads health and financial data for a member and the others on their policy, so the main risk is it reading another policy's records.",
   threats: [

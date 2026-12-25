@@ -28,7 +28,7 @@ beforeEach(async () => {
   app = workApp(db);
   loop = null;
   asked = [];
-  await sampleRules(db, "health-assist");
+  await sampleRules(db, "financial-group");
 });
 afterEach(async () => {
   await loop?.close(0);

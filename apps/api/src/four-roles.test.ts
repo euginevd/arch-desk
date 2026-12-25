@@ -44,7 +44,11 @@ const real = async () => {
 
 it("moves everyone in a demo to the nearest of the four, and keeps their names", async () => {
   await startEmpty(db);
-  await holding(DEMO_ORG.id, {
+  // The oldest demo's organisation. A demo from back then had another id.
+  await db.query(
+    "INSERT INTO organisations (id, name) VALUES ('bank-assist', 'Bank Assist (sample)')",
+  );
+  await holding("bank-assist", {
     "p-grace": ["chief_architect"],
     "p-jordan": ["administrator", "operator", "chief_architect"],
     "p-omar": ["operator"],

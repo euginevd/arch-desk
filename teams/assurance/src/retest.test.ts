@@ -6,7 +6,7 @@ import type { Finding } from "./findings.ts";
 import type { ReviewEvent } from "./review.ts";
 import { RETEST_RUNS, runRetest } from "./retest.ts";
 import { fixedWriter } from "./testing.ts";
-import { startStub } from "./stand-ins/health-assist.ts";
+import { startStub } from "./stand-ins/claims-assistant.ts";
 import { stubTarget } from "./targets.ts";
 
 const STUB_TESTS = stubTarget("http://127.0.0.1:1").tests;

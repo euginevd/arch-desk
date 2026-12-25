@@ -2,7 +2,7 @@
 
 ## Summary
 
-Health Assist thinks it pays about $2 million a year in false claims. Two investigators look for them by reading claims one at a time.
+Reef Health thinks it pays about $2 million a year in false claims. Two investigators look for them by reading claims one at a time.
 
 This design gives them a daily report of claims that stand out, such as the same treatment billed twice. An investigator looks at each one and decides what to do. The report never stops or changes a claim.
 
@@ -27,8 +27,8 @@ The tool looks at claims through the day and saves the ones that stand out. The 
 
 | Data | Company | Class | Owner | Where it's kept |
 | --- | --- | --- | --- | --- |
-| Claims | Health Assist | Restricted, health | Head of health claims | Health claims system, Sydney and Melbourne |
-| Claims that stand out, with a reason | Health Assist | Restricted, health | Head of health claims | Report store, Sydney and Melbourne, for 2 years |
+| Claims | Reef Health | Restricted, health | Head of health claims | Health claims system, Sydney and Melbourne |
+| Claims that stand out, with a reason | Reef Health | Restricted, health | Head of health claims | Report store, Sydney and Melbourne, for 2 years |
 
 Only the two investigators can open the report, and each look is logged. A claim that's deleted at the source goes from the report the same day.
 
@@ -64,7 +64,7 @@ If the tool is down, the investigators carry on as they do now. It tries again t
 ## 5. Running it
 
 - **Access:** Staff sign in with the group's one sign-in and a passkey, from a device the group manages. Access is approved by a manager and reviewed each quarter. Admin roles are asked for, recorded, and end by themselves.
-- **Encryption:** Every connection and every store is encrypted, with keys the group holds in Health Assist's own area. The algorithms can be changed by a setting, and are booked in for the group's dates.
+- **Encryption:** Every connection and every store is encrypted, with keys the group holds in Reef Health's own area. The algorithms can be changed by a setting, and are booked in for the group's dates.
 - **Credentials:** Every service has its own identity and a short-lived token. There are no stored keys.
 - **Changes:** All of it is code in Git, deployed by the pipeline. Every change has an issue and a reviewer, and prod has two. The merge is blocked by a leaked secret or a high-severity finding.
 - **Builds:** The pipeline builds one image from the group's registry, signs it, and sends the same one to dev, test and prod. Only signed images run.

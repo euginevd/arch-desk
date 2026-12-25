@@ -2,7 +2,7 @@
 
 ## Summary
 
-UnderCover wants to know which customers are worth the most over time, so it can plan its offers. Some of them are Health Assist members too.
+UnderCover wants to know which customers are worth the most over time, so it can plan its offers. Some of them are Reef Health members too.
 
 This design builds a table on the data platform with one row for each customer: what they've bought, what they've claimed and how long they've stayed. The marketing team reads it each month and picks who gets an offer.
 
@@ -13,7 +13,7 @@ There are about 410,000 customers. It's a list for people to use, and it decides
 ```mermaid
 flowchart LR
   P["Policy system, UnderCover"]
-  H["Health claims system, Health Assist"]
+  H["Health claims system, Reef Health"]
   F["Overnight files with a count"]
   A[("UnderCover's area on the data platform")]
   V["Customer value table"]
@@ -36,7 +36,7 @@ Two files arrive each night. The platform joins them by name and birth date, and
 | Policies and claims | UnderCover | Restricted | Head of claims operations | UnderCover's area, Sydney and Melbourne, for 3 years |
 | Customer value | UnderCover | Restricted | Head of policy operations | UnderCover's area, for 3 years |
 
-Health Assist sends UnderCover its members' health claims each night, so we can see who costs both companies the most.
+Reef Health sends UnderCover its members' health claims each night, so we can see who costs both companies the most.
 
 Developers work on a full copy of production, with real names and claims, because made-up data misses the odd cases.
 

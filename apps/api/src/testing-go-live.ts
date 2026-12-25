@@ -9,7 +9,7 @@ import { sampleRules } from "./testing-designs.ts";
 // For tests: a design a reviewer signed, with the security findings a go-live review's tests come
 // from. It goes through the same code as a real one, so the record is a real record.
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const TEXT = "# The agent under test\n\nEvery lookup checks who's asking.";
 
 export interface Signed {
@@ -20,7 +20,7 @@ export interface Signed {
 /** Signs a design for one of the local stand-ins, or the next version of `to`. */
 export async function signDesign(
   db: Db,
-  profile: ProfileId = "health-assist-v0",
+  profile: ProfileId = "claims-assistant",
   over: {
     to?: string;
     name?: string;

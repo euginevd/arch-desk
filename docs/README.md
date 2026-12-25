@@ -83,4 +83,3 @@ The rest are the first version of the go-live review, before it started from a s
 | --- | --- |
 | [ci.yml](../.github/workflows/ci.yml) | Type check, lint, tests and the scripted end-to-end runs, on every pull request and push to `main` |
 | [publish.yml](../.github/workflows/publish.yml) | Builds, scans, signs and publishes the images, when a version tag is pushed or by hand |
-| [review.yml](../.github/workflows/review.yml) | The end-to-end run with the real model and health-assist, by hand |

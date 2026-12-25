@@ -108,7 +108,7 @@ describe("Connect GitHub", () => {
   it("takes GitHub's answer only from whoever asked, and only once", async () => {
     const { state } = await create();
     await db.query(
-      "INSERT INTO person_roles (person_id, org_id, role) VALUES ('p-alex', 'health-assist', 'administrator')",
+      "INSERT INTO person_roles (person_id, org_id, role) VALUES ('p-alex', 'financial-group', 'administrator')",
     );
     expect((await made(state, gh.create(), "p-alex")).status).toBe(409);
     expect((await made("made-up")).status).toBe(409);

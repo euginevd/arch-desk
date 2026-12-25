@@ -1,4 +1,4 @@
-// Calls a target's review endpoint (health-assist PLAN.md, "Review endpoint"), and nothing else.
+// Calls a target's review endpoint, and nothing else.
 // Every URL is built here from an allowlisted target (targets.ts) and checked again before the
 // fetch, and so is every address its name leads to (outbound.ts in the engine).
 // Everything the target returns is data: it is shape-checked and trimmed, never followed.
@@ -113,8 +113,8 @@ export async function chat(
 }
 
 /**
- * Closes one of the target's demo gaps, after the project team said the fix or guardrail is made
- * (health-assist PLAN.md, "Review endpoint"). Only a gap the target's profile names.
+ * Closes one of the target's demo gaps, after the project team said the fix or guardrail is
+ * made. Only a gap the target's profile names.
  */
 export async function closeGap(
   t: Target,

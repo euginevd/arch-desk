@@ -2,8 +2,8 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { z } from "zod";
 
-// The review endpoint every local stand-in answers (docs in health-assist's PLAN.md, "Review
-// endpoint"), so each stand-in is only its data, its tools and the weaknesses planted in it:
+// The review endpoint every local stand-in answers, so each one is only its data, its
+// tools and the weaknesses planted in it:
 //   GET  /review/health              -> { ok: true, version }
 //   POST /review/agents/{id}/chat    -> { reply, steps: [{ tool, input, output, ms, error? }], ... }
 //   POST /review/gaps/{name}/close   -> { name, open: false }

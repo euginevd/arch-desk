@@ -96,7 +96,7 @@ describe("a reviewer", () => {
     const said = { result: "approve-with-conditions", note: "Fine once references are masked." };
     await db.query(
       `INSERT INTO decision_recommendations (decision_id, person_id, org_id, result, note)
-       VALUES ($1, 'p-noah', 'health-assist', $2, $3)`,
+       VALUES ($1, 'p-noah', 'financial-group', $2, $3)`,
       [id, said.result, secret(said.note)],
     );
     expect((await page(ALEX)).decision?.recommendations).toEqual([

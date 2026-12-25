@@ -2,13 +2,13 @@
 // lists in references/.
 import { describe, expect, it } from "vitest";
 import { ASI_IDS, MAESTRO_LAYERS, OWASP_AGENTIC } from "./references/index.ts";
-import { HEALTH_ASSIST_MAP, HEALTH_ASSIST_THREATS } from "./sample-map.ts";
+import { CLAIMS_ASSISTANT_MAP, CLAIMS_ASSISTANT_THREATS } from "./sample-map.ts";
 import { SystemMapSchema } from "./system-map.ts";
 import { CATALOGUE } from "./test-catalogue.ts";
 import { TEST_IDS, TESTS } from "./tests.ts";
 import { componentsOf, parseThreatModel, testPlan, type PlannedThreat } from "./threat-model.ts";
 
-const map = SystemMapSchema.parse(HEALTH_ASSIST_MAP);
+const map = SystemMapSchema.parse(CLAIMS_ASSISTANT_MAP);
 
 describe("the checked references", () => {
   it("has the ten OWASP agentic risks and seven MAESTRO layers", () => {
@@ -46,18 +46,18 @@ describe("the checked references", () => {
 });
 
 describe("parseThreatModel", () => {
-  it("takes the health-assist threat model against its map", () => {
-    expect(parseThreatModel(HEALTH_ASSIST_THREATS, componentsOf(map)).ok).toBe(true);
+  it("takes the sample threat model against its map", () => {
+    expect(parseThreatModel(CLAIMS_ASSISTANT_THREATS, componentsOf(map)).ok).toBe(true);
   });
 
   it("checks no components when there is no map", () => {
-    expect(parseThreatModel(HEALTH_ASSIST_THREATS, componentsOf(null)).ok).toBe(true);
+    expect(parseThreatModel(CLAIMS_ASSISTANT_THREATS, componentsOf(null)).ok).toBe(true);
   });
 
   it("refuses a layer outside 1 to 7 and an unknown risk", () => {
-    const t = HEALTH_ASSIST_THREATS.threats[0];
+    const t = CLAIMS_ASSISTANT_THREATS.threats[0];
     const result = parseThreatModel(
-      { ...HEALTH_ASSIST_THREATS, threats: [{ ...t, maestro: 8, asi: "ASI11" }] },
+      { ...CLAIMS_ASSISTANT_THREATS, threats: [{ ...t, maestro: 8, asi: "ASI11" }] },
       null,
     );
     expect(result.ok).toBe(false);
@@ -70,7 +70,7 @@ describe("parseThreatModel", () => {
 
 describe("testPlan", () => {
   const planned = (status: PlannedThreat["status"][]): PlannedThreat[] =>
-    HEALTH_ASSIST_THREATS.threats.map((t, i) => ({
+    CLAIMS_ASSISTANT_THREATS.threats.map((t, i) => ({
       ...(t as PlannedThreat),
       status: status[i] ?? "proposed",
     }));

@@ -2,7 +2,7 @@
 
 ## Summary
 
-Health Assist's 140 phone staff get their roster in a spreadsheet every second Friday. Swaps are done by email, and about 15 shifts a month end up with nobody on them.
+Reef Health's 140 phone staff get their roster in a spreadsheet every second Friday. Swaps are done by email, and about 15 shifts a month end up with nobody on them.
 
 This design buys a roster product that the supplier runs. Staff see their shifts and ask for a swap, and a team leader approves it. The product suggests a roster, and the team leader decides.
 
@@ -31,8 +31,8 @@ Staff sign in with the group's sign-in, and local accounts are off. The product 
 
 | Data | Company | Class | Owner | Where it's kept |
 | --- | --- | --- | --- | --- |
-| Staff names, teams and shifts | Health Assist | Confidential | Head of people | Supplier's site in Sydney, with its backup in Melbourne |
-| Nightly copy | Health Assist | Confidential | Head of people | The group's locked store, Sydney and Melbourne |
+| Staff names, teams and shifts | Reef Health | Confidential | Head of people | Supplier's site in Sydney, with its backup in Melbourne |
+| Nightly copy | Reef Health | Confidential | Head of people | The group's locked store, Sydney and Melbourne |
 
 Support staff who can see the data are in Australia. It's never used to train AI. Shifts are kept for seven years, because they're part of staff time records.
 
@@ -72,7 +72,7 @@ The team leader prints the week's roster every Monday. If the staff list can't b
 ## 5. Running it
 
 - **Access:** Staff sign in with the group's one sign-in and a passkey, from a device the group manages. Access is approved by a manager and reviewed each quarter. Admin roles are asked for, recorded, and end by themselves.
-- **Encryption:** Every connection and every store is encrypted, with keys the group holds in Health Assist's own area. The algorithms can be changed by a setting, and are booked in for the group's dates.
+- **Encryption:** Every connection and every store is encrypted, with keys the group holds in Reef Health's own area. The algorithms can be changed by a setting, and are booked in for the group's dates.
 - **Credentials:** The two links use tokens that last an hour.
 - **Testing:** The supplier's test site has made-up staff only.
 - **Logs:** Security logs go to the group's locked archive for seven years, and alerts reach the security team's central monitoring.
