@@ -602,7 +602,10 @@
         "of": 0
       }
     },
-    "approved": null,
+    "approved": {
+      "by": "Eugine Dsylva",
+      "why": "The owner chose Sonnet for every agent. It gave the same result 94% of the time, down from 100%, and the pass mark is 90%."
+    },
     "humanCheck": null
   },
   {
@@ -714,7 +717,10 @@
         "of": 0
       }
     },
-    "approved": null,
+    "approved": {
+      "by": "Eugine Dsylva",
+      "why": "The owner chose Sonnet for every agent. 93% of its findings were real, down from 96%, and the pass mark is 80%."
+    },
     "humanCheck": null
   },
   {
@@ -826,7 +832,10 @@
         "of": 0
       }
     },
-    "approved": null,
+    "approved": {
+      "by": "Eugine Dsylva",
+      "why": "The owner chose Sonnet for every agent. 96% of its findings were real, down from 97%, and the pass mark is 80%."
+    },
     "humanCheck": null
   }
 ]
