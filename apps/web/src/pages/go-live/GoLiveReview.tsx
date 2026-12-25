@@ -14,6 +14,7 @@ import {
 import { ArrowLeft } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { GoLiveFinding, GoLivePageBody } from "../../api";
+import { NextForYou } from "../../components/NextForYou";
 import type { PageProps } from "../../menu";
 import { href } from "../../route";
 import { useChange } from "../../use-loaded";
@@ -60,6 +61,8 @@ export function GoLiveReview({ api, me, design, review, base }: GoLiveReviewProp
   const [opened, setOpened] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
+  /** They've signed it on this visit. */
+  const [over, setOver] = useState(false);
   const change = useChange();
   const requester = base[0] === "requests";
   const back = (
@@ -209,6 +212,10 @@ export function GoLiveReview({ api, me, design, review, base }: GoLiveReviewProp
           </div>
         </div>
         <Decision
+          onSigned={() => {
+            setOver(true);
+          }}
+          next={over && <NextForYou home={api.home.get} after={design} />}
           api={api.testing}
           page={page}
           me={me}

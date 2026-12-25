@@ -142,14 +142,19 @@ describe("a reviewer's Home", () => {
         ],
       }),
     });
-    expect(await screen.findByText("Nothing needs your decision right now.")).toBeVisible();
-    const [message, goLive] = await links("Also waiting on you");
+    // A go-live to sign does need them, so it leads when no design does.
+    const first = await screen.findByRole("region", { name: "Priority review" });
+    expect(within(first).getByRole("heading", { name: "Shop assistant" })).toBeVisible();
+    expect(within(first).getByRole("link")).toHaveAttribute("href", "#/go-live/D-7");
+    const [message, ...rest] = await links("Also waiting on you");
     const [stopped] = await links("Review queue");
     expect(message?.to).toBe("#/designs/D-0006/messages/m-2");
     expect(message?.says).toContain("Is that enough?");
     expect(message?.says.length).toBeLessThan(200);
-    expect(goLive?.to).toBe("#/go-live/D-7");
-    expect(screen.getByText("1 design needs you: 1 interrupted review.")).toBeVisible();
+    expect(rest).toEqual([]);
+    expect(
+      screen.getByText("2 designs need you: 1 interrupted review and 1 on the way to going live."),
+    ).toBeVisible();
     expect(stopped?.to).toBe("#/designs/D-0008");
     // It couldn't be assessed, so nothing about it is called a risk.
     const row = screen.getByRole("row", { name: /It failed twice/ });

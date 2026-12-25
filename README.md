@@ -11,7 +11,7 @@ Agents check a design the way an architecture team would and draft the decision.
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
 [![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](teams/assurance)<br>
-[![Tests](https://img.shields.io/badge/tests-1828-2EA44F)](#status-and-limitations)
+[![Tests](https://img.shields.io/badge/tests-1830-2EA44F)](#status-and-limitations)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
 <a href="https://github.com/euginevd/reef-architecture"><img src="docs/images/icon-reef.svg" alt="Reef Financial Group" width="18" align="absmiddle"> reef-architecture</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/landing-zones"><img src="docs/images/icon-platform.svg" alt="Shared platform" width="18" align="absmiddle"> landing-zones</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/aml-agents"><img src="docs/images/icon-bank.svg" alt="Reef Bank" width="18" align="absmiddle"> aml-agents</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/travel-claims"><img src="docs/images/icon-umbrella.svg" alt="UnderCover" width="18" align="absmiddle"> travel-claims</a>
@@ -327,7 +327,7 @@ For a real install, set `DEMO` to nothing and make the first passkey, as below. 
 To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as a reviewer and open http://localhost:5173/reviewer#/go-live, which isn't on the menu yet. Then connect the system's sources under Systems:
 
 - **A GitHub repository**, read through your GitHub App, which has to be installed on it. Connecting your standards makes the app. [How that works](docs/start.md#7-connect-your-standards).
-- **A test endpoint**, optional. It's sealed with `ENDPOINT_KEY`, and the reviewer approves it before it can be tested. Without one, the review is a design review of the AI system and Test shows "Not tested".
+- **A test address**, optional. It's sealed with `ENDPOINT_KEY`, and the reviewer approves it before it can be tested. Without one, the review is a design review of the AI system and Test shows "Not tested".
 
 </details>
 
@@ -410,7 +410,7 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1828<!-- /count --> tests, run by hand before a merge: <!-- count:engine -->563<!-- /count --> in the engine and the teams, <!-- count:api -->580<!-- /count --> in the API and <!-- count:web -->655<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1830<!-- /count --> tests, run by hand before a merge: <!-- count:engine -->563<!-- /count --> in the engine and the teams, <!-- count:api -->580<!-- /count --> in the API and <!-- count:web -->657<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Run by hand, with `npm run e2e:local`. It says nothing about how good a real model is |
 | Accuracy scores | The five AI reviewers find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). The designs are few |
 | Model comparison | How Haiku, Sonnet and Opus compare on Reef's 54 rules, with 24 more made-up designs | On 25 December 2026 all three found every planted problem. On the 22 designs all three did, false alarms were 14 of 148 findings for Haiku, 3 of 128 for Sonnet and 0 of 125 for Opus. No person has checked the designs yet ([results](evals/reef/README.md)) |

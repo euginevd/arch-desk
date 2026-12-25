@@ -4,7 +4,7 @@
 
 /* Templates are to fill in, so they sit apart from what there is to read. */
 .library-forms {
-  margin-top: 28px;
+  margin-top: 14px;
 }
 
 .library details {
@@ -15,7 +15,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 15px 6px;
+  padding: 13px 6px;
   list-style: none;
   cursor: pointer;
 }

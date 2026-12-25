@@ -14,7 +14,7 @@ import { packUrl } from "../../api";
 import type { PageProps } from "../../menu";
 import { href } from "../../route";
 import { useLoaded } from "../../use-loaded";
-import { when } from "../../when";
+import { whenSaid } from "../../when";
 import "../design/design.css";
 import { AgentsTab } from "./AgentsTab";
 import { ControlsTab } from "./ControlsTab";
@@ -71,7 +71,7 @@ export function OldReviewPage({ api, id }: PageProps & { id: string }) {
         This is from before go-live reviews started from a signed design. It&apos;s kept as it was.{" "}
         {signoff && (
           <>
-            {signoff.signedBy.name} signed it, {when(signoff.signedAt)}.{" "}
+            {signoff.signedBy.name} signed it, {whenSaid(signoff.signedAt)}.{" "}
             <a href={packUrl(id)} download>
               Download the evidence pack
             </a>

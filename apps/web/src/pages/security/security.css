@@ -2,10 +2,10 @@
 
 .sec-top {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 18px;
-  padding: 20px 24px;
+  gap: 12px 18px;
+  padding: 16px 24px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--bg);
@@ -33,14 +33,14 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 14px;
-  margin: 14px 0 28px;
+  margin: 14px 0;
 }
 
 .sec-figures li {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 16px 20px;
+  padding: 12px 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--bg);
@@ -58,13 +58,13 @@
 }
 
 .sec-figures a {
-  margin-top: 14px;
+  margin-top: 6px;
 }
 
 .sec-groups {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 28px;
+  gap: 14px;
   padding: 0 var(--card-inset, 6px) 6px;
 }
 
@@ -78,35 +78,90 @@
   color: var(--acc-d);
 }
 
+/* What's on takes one line each. Opening it says what it does, and what shows that it's on. */
 .sec-group li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 12px;
-  padding: 12px 0;
   border-top: 1px solid var(--line-2);
 }
 
 .sec-group li:last-child {
-  padding-bottom: 0;
+  margin-bottom: -8px;
 }
 
-.sec-group li > span:first-child {
-  display: grid;
-  gap: 3px;
+.sec-group summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.sec-group summary::-webkit-details-marker {
+  display: none;
+}
+
+.sec-group summary:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sec-group details > span,
+.sec-group details > small {
+  display: block;
+  padding-bottom: 8px;
+}
+
+.sec-group details > span,
+.sec-look li > span {
   color: var(--ink-2);
   font-size: var(--text-small);
 }
 
-.sec-group b {
+.sec-group b,
+.sec-look b {
   color: var(--ink);
   font-size: var(--text-control);
   font-weight: 500;
 }
 
-.sec-group small {
+.sec-group small,
+.sec-look small {
   color: var(--ink-3);
   font-size: var(--text-label);
+}
+
+/* What isn't as it should be, each with the way to put it right. */
+.sec-look {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 14px 24px;
+}
+
+.sec-look li {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 3px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+}
+
+.sec-look li > p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+}
+
+.sec-look a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-small);
 }
 
 @media (width <= 1100px) {
@@ -120,7 +175,12 @@
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .sec-top .button {
-    grid-column: 1 / -1;
+  .sec-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .sec-figures li {
+    padding: 13px 14px;
   }
 }

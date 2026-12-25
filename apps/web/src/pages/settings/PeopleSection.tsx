@@ -86,13 +86,11 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
       </Panel>
 
       <Panel title="What each role can do">
-        <ul className="rows">
+        <ul className="roles">
           {data.roles.map((role) => (
             <li key={role.id}>
-              <span>
-                {role.name}
-                <small>{role.does}</small>
-              </span>
+              <b>{role.name}</b>
+              <small>{role.does}</small>
             </li>
           ))}
         </ul>

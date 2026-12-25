@@ -19,18 +19,17 @@ export const AgentState = ({ working }: { working: boolean }) => (
 function AgentCard({ agent, working }: { agent: AgentDetails; working: boolean }) {
   return (
     <li>
-      <a className="ov-agent" href={href("agents", agent.name)}>
+      <a className="ov-agent" href={href("agents", agent.name)} title={agent.does}>
         <AgentFace agent={agent.name} working={working} />
         <span>
-          <span className="ov-agent-top">
-            <b>{agent.title}</b>
-            <AgentState working={working} />
-          </span>
-          <small>{agent.does}</small>
-        </span>
-        <span className="ov-agent-foot">
-          <span>{agent.score ? `Evaluated ${day(agent.score.scoredOn)}` : "Not evaluated"}</span>
-          <span className="ov-agent-go">{agent.score ? "View evaluation" : "View agent"}</span>
+          <b>{agent.title}</b>
+          {working ? (
+            <AgentState working />
+          ) : (
+            <small>
+              {agent.score ? `Evaluated ${day(agent.score.scoredOn)}` : "Not evaluated"}
+            </small>
+          )}
         </span>
       </a>
     </li>
@@ -97,8 +96,8 @@ export const SystemIcon = () => (
   </span>
 );
 
-/** How many fit beside the team. */
-const SHOWN = 6;
+/** How many fit beside the team, with what changed on the platform under them. */
+const SHOWN = 3;
 
 interface TeamAtWorkProps {
   agents: AgentDetails[] | null;

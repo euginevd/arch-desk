@@ -26,6 +26,8 @@ const TABS = [
   { id: "sent-back", label: STATUS["sent-back"], counts: ["sent-back"] },
 ] as const;
 const OUTCOMES = Object.entries(RESULT).map(([id, { label }]) => ({ id, name: label }));
+/** How many show before someone asks for the rest. The whole page fits a large screen with these. */
+const FIRST = 6;
 /** Long enough to finish a word before the search runs. */
 const TYPING_MS = 250;
 
@@ -67,9 +69,13 @@ function Row({ decision }: { decision: DecisionRow }) {
           <span className="muted">Not decided</span>
         )}
       </td>
-      <td>{decided?.by ?? <NotYet />}</td>
-      <td>{decided ? day(decided.at) : <NotYet />}</td>
-      <td>{STATUS[status]}</td>
+      <td data-label="By" className={decided ? undefined : "not-yet"}>
+        {decided?.by ?? <NotYet />}
+      </td>
+      <td data-label="On" className={decided ? undefined : "not-yet"}>
+        {decided ? day(decided.at) : <NotYet />}
+      </td>
+      <td data-label="Record">{STATUS[status]}</td>
     </tr>
   );
 }
@@ -122,6 +128,7 @@ interface RegisterProps {
 export function Register({ api, filter, onFilter, version = 0 }: RegisterProps) {
   const [words, setWords] = useState(filter.q ?? "");
   const [narrowing, setNarrowing] = useState(false);
+  const [all, setAll] = useState(false);
   const {
     data: rows,
     error,
@@ -258,11 +265,22 @@ export function Register({ api, filter, onFilter, version = 0 }: RegisterProps) 
               </tr>
             </thead>
             <tbody>
-              {rows.map((each) => (
+              {(all ? rows : rows.slice(0, FIRST)).map((each) => (
                 <Row key={each.record.id} decision={each} />
               ))}
             </tbody>
           </table>
+          {!all && rows.length > FIRST && (
+            <p className="register-rest">
+              <LinkButton
+                onClick={() => {
+                  setAll(true);
+                }}
+              >
+                Show all {rows.length} decisions
+              </LinkButton>
+            </p>
+          )}
         </div>
       ) : narrowed ? (
         <EmptyState

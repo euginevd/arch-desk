@@ -267,7 +267,6 @@ export function GovernancePage({ api, me }: PageProps) {
     .sort((a, b) => a.endsOn.localeCompare(b.endsOn));
   const expired = ending.filter((each) => daysLeft(each).tone === "bad");
   const current = live.filter((each) => each.state === "current");
-  const next = later[0];
   const nothing = signed.data?.length === 0;
   const waiting = rules.data?.waiting;
   const stuck = designs.data?.filter(isStuck) ?? [];
@@ -281,12 +280,15 @@ export function GovernancePage({ api, me }: PageProps) {
   const back = designs.data?.filter((each) => !isStuck(each) && wentBack(each)) ?? [];
   const moving = designs.data?.filter((each) => !isStuck(each) && !wentBack(each)) ?? [];
   const loaded = conditions.data && exceptions.data && designs.data && rules.data;
-  const still = [
-    next && `${count(later.length, "more condition")} to meet, the next by ${day(next.dueOn)}.`,
-    live.length > ending.length &&
-      `${count(live.length - ending.length, "more exception")} to expire later.`,
-  ].filter(Boolean);
   const alone = unowned(conditions.data ?? [], exceptions.data ?? []);
+  // The ones nobody answers for are in the list already.
+  const more = later.filter((each) => !alone.conditions.includes(each));
+  const next = more[0];
+  const longer = current.filter((each) => !alone.exceptions.includes(each)).length;
+  const still = [
+    next && `${count(more.length, "more condition")} to meet, the next by ${day(next.dueOn)}.`,
+    longer > 0 && `${count(longer, "more exception")} to expire later.`,
+  ].filter(Boolean);
   const figures =
     signed.data && conditions.data && exceptions.data
       ? figuresOf(signed.data, conditions.data, exceptions.data)

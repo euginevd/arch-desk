@@ -203,8 +203,8 @@ export function controlsOf(facts: Security): Control[] {
             ? "Waiting for you"
             : "No AI model is connected"
       }${writes ? `. ${writes} helps write designs, and built-in checks review them` : ""}`,
-      look: !provider.confirmed,
       // With no model connected there's nothing to confirm yet.
+      look: provider.waiting,
       ...(provider.waiting && {
         problem: {
           title: "The AI provider's terms aren't confirmed",

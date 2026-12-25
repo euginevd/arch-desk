@@ -298,9 +298,9 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
       : `Added the AI system ${text(d.name)}`,
   "system.repo.connect": (d) => `Connected ${text(d.repo)} to ${text(d.system)}`,
   "system.repo.remove": (d) => `Disconnected ${text(d.repo)} from ${text(d.system)}`,
-  "system.endpoint.set": (d) => `Set the go-live endpoint for ${text(d.system)}`,
-  "system.endpoint.approve": (d) => `Approved the go-live endpoint for ${text(d.system)}`,
-  "system.endpoint.remove": (d) => `Removed the go-live endpoint from ${text(d.system)}`,
+  "system.endpoint.set": (d) => `Set the test address for ${text(d.system)}`,
+  "system.endpoint.approve": (d) => `Approved the test address for ${text(d.system)}`,
+  "system.endpoint.remove": (d) => `Removed the test address from ${text(d.system)}`,
   "review.start": (d) => `Started a go-live review of ${text(d.system)}`,
   "review.stop": (d) => `Stopped go-live review ${short(d.review)}`,
   "review.map.correct": (d) => `Corrected the system map in go-live review ${short(d.review)}`,
@@ -344,7 +344,7 @@ export interface AuditEntry {
   what: string;
 }
 
-export const AUDIT_PAGE = 50;
+export const AUDIT_PAGE = 18;
 
 /** The log in four parts, so it can be filtered. Each action is in one, by how it starts. */
 export const AUDIT_KINDS = {

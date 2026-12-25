@@ -15,7 +15,7 @@ import "./connection.css";
 /** What else a company will connect. Shown so they know it's planned, with nothing behind it yet. */
 const LATER = [
   { title: "Sources", names: ["Confluence", "SharePoint"] },
-  { title: "Authentication", names: ["Okta", "Entra ID", "Other SAML or OIDC"] },
+  { title: "Authentication", names: ["SAML"] },
   { title: "Ticketing", names: ["Jira", "ServiceNow"] },
   { title: "Notifications", names: ["Slack", "Teams"] },
 ];

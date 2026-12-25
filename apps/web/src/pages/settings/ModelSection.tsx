@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { Model } from "../../api";
 import type { PageProps } from "../../menu";
 import { useChange, useLoaded } from "../../use-loaded";
-import { day, when } from "../../when";
+import { day, whenSaid } from "../../when";
 import { BudgetPanel } from "./BudgetPanel";
 import { MarkingsPanel } from "./MarkingsPanel";
 import { ModelRow } from "./ModelRow";
@@ -67,7 +67,6 @@ export function ModelSection({ api, me }: PageProps) {
 
   return (
     <>
-      <RoutesPanel practice={data.practice} writingHelp={data.writingHelp} />
       {provider(true)}
       {inUse.message && (
         <Notice tone="warn">
@@ -103,51 +102,58 @@ export function ModelSection({ api, me }: PageProps) {
           }
         />
       )}
-      <Panel title="Models">
-        <ul className="model-list">
-          {models.map((model) => (
-            <ModelRow
-              key={model.id}
-              model={model}
-              connected={!data.practice}
-              busy={busy}
-              onSwitch={can("models.choose") ? () => void choose(model.id, model.name) : undefined}
-              onTest={
-                can("models.test") && me.features.includes("model-evaluations") && !testing
-                  ? () => {
-                      setAsking(model);
-                    }
-                  : undefined
-              }
-            />
-          ))}
-        </ul>
-      </Panel>
+      <div className="model-pair">
+        <RoutesPanel practice={data.practice} writingHelp={data.writingHelp} />
+        <Panel title="Models">
+          <ul className="model-list">
+            {models.map((model) => (
+              <ModelRow
+                key={model.id}
+                model={model}
+                connected={!data.practice}
+                busy={busy}
+                onSwitch={
+                  can("models.choose") ? () => void choose(model.id, model.name) : undefined
+                }
+                onTest={
+                  can("models.test") && me.features.includes("model-evaluations") && !testing
+                    ? () => {
+                        setAsking(model);
+                      }
+                    : undefined
+                }
+              />
+            ))}
+          </ul>
+        </Panel>
+      </div>
       <p className="muted small model-note">
         A model can be used once all five AI reviewers meet their quality threshold on it.
         {price && ` Prices are for a million tokens, checked ${day(price.checkedOn)}.`}
         {inUse.chosenBy &&
           inUse.chosenAt &&
-          ` ${inUse.chosenBy} chose the one in use (${when(inUse.chosenAt)}).`}
+          ` ${inUse.chosenBy} chose the one in use (${whenSaid(inUse.chosenAt)}).`}
       </p>
-      <MarkingsPanel
-        api={api.gate}
-        use={!data.practice ? "all" : data.writingHelp ? "writing" : "none"}
-      />
+      <div className="model-pair">
+        <MarkingsPanel
+          api={api.gate}
+          use={!data.practice ? "all" : data.writingHelp ? "writing" : "none"}
+        />
+        <BudgetPanel
+          budget={budget.data}
+          error={budget.error}
+          onSave={
+            can("models.budget")
+              ? async (monthlyUsd) => {
+                  budget.set(await api.models.setBudget(monthlyUsd));
+                  // Each model's estimate says whether it goes past the budget.
+                  await reload();
+                }
+              : null
+          }
+        />
+      </div>
       {provider(false)}
-      <BudgetPanel
-        budget={budget.data}
-        error={budget.error}
-        onSave={
-          can("models.budget")
-            ? async (monthlyUsd) => {
-                budget.set(await api.models.setBudget(monthlyUsd));
-                // Each model's estimate says whether it goes past the budget.
-                await reload();
-              }
-            : null
-        }
-      />
       {asking && (
         <TestDialog
           model={asking}

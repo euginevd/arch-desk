@@ -12,7 +12,7 @@ import { useState } from "react";
 import type { ConditionRow, ConditionSaid, DecisionsApi } from "../../api";
 import { count } from "../../design-words";
 import { useChange } from "../../use-loaded";
-import { when } from "../../when";
+import { whenSaid } from "../../when";
 
 /** How long is left to meet it. */
 export function dueIn({ state, daysLeft }: ConditionRow): { tone: Tone; says: string } {
@@ -47,7 +47,7 @@ export function EvidenceList({ said }: { said: readonly ConditionSaid[] }) {
           <p>{each.note}</p>
           {each.reference && <p className="mono small">{each.reference}</p>}
           <small>
-            {each.by}, {when(each.at)}
+            {each.by}, {whenSaid(each.at)}
           </small>
         </li>
       ))}

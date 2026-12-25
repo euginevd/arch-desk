@@ -76,24 +76,32 @@ export function HomePage({ api, me, onAsk }: PageProps) {
   );
 }
 
-/** "12 designs need you: 11 awaiting your decision, 1 interrupted review." The parts add up. */
-function lineFor({ toSign, stopped }: Work): string {
-  const waiting = toSign.length + stopped.length;
+/** "12 designs need you: 11 awaiting your decision and 1 interrupted review." The parts add up. */
+function lineFor({ toSign, stopped, goLive }: Work): string {
+  const waiting = toSign.length + stopped.length + goLive.length;
   if (!waiting) return `No designs are awaiting your decision.`;
-  if (!stopped.length) {
+  if (waiting === toSign.length) {
     return `${count(waiting, "design")} ${waiting === 1 ? "is" : "are"} awaiting your decision.`;
   }
   const parts = [
     ...(toSign.length ? [`${String(toSign.length)} awaiting your decision`] : []),
-    count(stopped.length, "interrupted review"),
+    ...(stopped.length ? [count(stopped.length, "interrupted review")] : []),
+    ...(goLive.length ? [`${String(goLive.length)} on the way to going live`] : []),
   ];
-  return `${count(waiting, "design")} ${waiting === 1 ? "needs" : "need"} you: ${parts.join(" and ")}.`;
+  return `${count(waiting, "design")} ${waiting === 1 ? "needs" : "need"} you: ${sentence(parts)}.`;
 }
+
+/** "one, two and three" */
+const sentence = (parts: readonly string[]) =>
+  [parts.slice(0, -1).join(", "), ...parts.slice(-1)].filter(Boolean).join(" and ");
 
 function Waiting({ work }: { work: Work }) {
   const [next, ...rest] = work.toSign;
   const queue = [...rest, ...work.stopped];
-  const others = [...evidenceRows(work), ...messageRows(work), ...goLiveRows(work)];
+  // With no design to decide, a go-live that waits on them comes first instead.
+  const live = next ? undefined : work.goLive[0];
+  const lives = goLiveRows(live ? { ...work, goLive: work.goLive.slice(1) } : work);
+  const others = [...evidenceRows(work), ...messageRows(work), ...lives];
   const dates = datesOf(work);
   // A card is only here while it has something to show.
   const queues = queue.length > 0 || others.length > 0;
@@ -102,6 +110,23 @@ function Waiting({ work }: { work: Work }) {
     <>
       {next ? (
         <Priority design={next} others={rest} messages={work.messages} />
+      ) : live ? (
+        <section className="priority live" aria-label="Priority review">
+          <div className="priority-main">
+            <p className="priority-kicker">
+              <Badge tone={toneOf(live.stage)}>Go-live</Badge>
+              <span>{live.design.id}</span>
+            </p>
+            <h2>{live.design.name}</h2>
+            <p>{live.stage.says}. No designs are awaiting your decision.</p>
+            <div className="priority-go">
+              <ButtonLink href={href("go-live", live.design.id)}>
+                Open its go-live
+                <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+              </ButtonLink>
+            </div>
+          </div>
+        </section>
       ) : (
         <section className="priority clear" aria-label="Priority review">
           <div className="priority-main">

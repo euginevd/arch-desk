@@ -9,7 +9,7 @@
 
 .ag-crews {
   display: grid;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -262,6 +262,7 @@
 }
 
 .ag-aside-head h2 {
+  scroll-margin-top: calc(var(--bars-h, var(--header-h)) + 28px);
   font: 400 1.4rem/1.2 var(--font-head);
 }
 
@@ -510,6 +511,24 @@
   margin: 14px var(--card-inset, 6px) 0;
 }
 
+.ag-rest {
+  margin: 14px var(--card-inset, 6px) 0;
+  font-size: var(--text-small);
+}
+
+.ag-rest summary {
+  width: fit-content;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.ag-rest ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 10px;
+}
+
 /* ---------- Cost ---------- */
 
 .ag-figures {
@@ -580,6 +599,10 @@
 
 .ag-bars b {
   font-weight: 500;
+}
+
+.ag-bars + .ag-rest {
+  margin-inline: 0;
 }
 
 .ag-bars small {
@@ -678,6 +701,25 @@
 @media (width <= 760px) {
   .ev-card.stacks :is(th, td):not(:first-child) {
     width: auto;
+  }
+
+  /* A model's name, or a whole question, needs more room than a word. */
+  .table.ev-card.stacks :is(tbody, tfoot) td[data-label] {
+    padding: 6px 10px 6px 44%;
+  }
+
+  .table.ev-card.stacks td[data-label]::before {
+    left: 10px;
+    width: 38%;
+  }
+
+  .ag-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .ag-figures > div {
+    padding: 13px 14px;
   }
 
   .ag-top,

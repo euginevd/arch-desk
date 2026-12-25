@@ -18,7 +18,7 @@ Everything about Assurance Team: who's in it, how it works and what it produces.
 
 ## 2. Workflow
 
-It starts from a signed design. The project team connects what it built, and a reviewer approves the test endpoint before anything is tested.
+It starts from a signed design. The project team connects what it built, and a reviewer approves the test address before anything is tested.
 
 1. **Scope:** the lead analyst compares the approved design with what was built, and decides what to test.
 2. **Test:** the test analyst chooses its tests from the threats in the approved design. The reviewer accepts the plan first, then confirms each finding.

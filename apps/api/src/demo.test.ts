@@ -249,11 +249,17 @@ describe("the demo's data", () => {
       "sent-back",
     ]);
     expect(tom.justFinished.length).toBeGreaterThan(0);
-    const { next, entries } = (
-      await call<{ next: number; entries: { what: string }[] }>("p-sam", "GET", "/audit")
-    ).body;
-    const older = (await call("p-sam", "GET", `/audit?before=${String(next)}`)).text;
-    const log = JSON.stringify(entries) + older;
+    let log = "";
+    for (let next: number | null = 0; next !== null;) {
+      const before: string = next ? `?before=${String(next)}` : "";
+      const page: { body: { next: number | null; entries: unknown[] } } = await call(
+        "p-sam",
+        "GET",
+        `/audit${before}`,
+      );
+      log += JSON.stringify(page.body.entries);
+      next = page.body.next;
+    }
     expect(log).toContain("Added the bank's designs");
     expect(log).toContain("Added the go-live reviews");
   });

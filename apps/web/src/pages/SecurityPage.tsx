@@ -1,4 +1,4 @@
-import { Badge, ButtonLink, ErrorNotice, Loading, PageHeader, Panel } from "@arch-desk/ui";
+import { Badge, ErrorNotice, Loading, PageHeader, Panel } from "@arch-desk/ui";
 import { ArrowRight, ShieldAlert, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { reach } from "../admin";
@@ -68,8 +68,6 @@ function Posture({ facts, me, gate }: { facts: Security; me: Me; gate: ReactNode
   const controls = controlsOf(facts);
   const look = controls.filter((each) => each.look);
   const on = controls.length - look.length;
-  // Only a page this person can open.
-  const fix = look.find((each) => each.fix && reach(me, each.fix.to))?.fix;
   const Icon = look.length ? ShieldAlert : ShieldCheck;
   return (
     <>
@@ -80,48 +78,65 @@ function Posture({ facts, me, gate }: { facts: Security; me: Me; gate: ReactNode
             {on} of {controls.length} protections are on
           </h2>
           <p>
-            {look.length
-              ? `${count(look.length, "thing")} to look at, marked below.`
-              : "Nothing needs a look."}
+            {look.length ? `${count(look.length, "thing")} to look at.` : "Nothing needs a look."}
           </p>
         </div>
-        {fix && (
-          <ButtonLink href={fix.to}>
-            {fix.says}
-            <ArrowRight size={16} strokeWidth={1.9} aria-hidden="true" />
-          </ButtonLink>
+        {look.length > 0 && (
+          <ul className="sec-look" aria-label="To look at">
+            {look.map(({ name, says, proof, state, fix }) => (
+              <li key={name}>
+                <p>
+                  <b>{name}</b>
+                  <Badge tone="warn">{state ?? "Off"}</Badge>
+                </p>
+                <span>{says}</span>
+                <small>{proof}</small>
+                {/* Only a page this person can open. */}
+                {fix && reach(me, fix.to) && (
+                  <a href={fix.to}>
+                    {fix.says}
+                    <ArrowRight size={14} strokeWidth={1.9} aria-hidden="true" />
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
         )}
       </section>
       {gate}
       <Figures facts={facts} me={me} />
       <div className="sec-groups">
-        {GROUPS.map(({ id, title, Icon: Mark }) => (
-          <Panel
-            key={id}
-            className="sec-group"
-            title={
-              <>
-                <Mark size={18} strokeWidth={1.7} aria-hidden="true" />
-                {title}
-              </>
-            }
-          >
-            <ul>
-              {controls
-                .filter((each) => each.group === id)
-                .map(({ name, says, proof, look: wrong, state }) => (
-                  <li key={name}>
-                    <span>
-                      <b>{name}</b>
-                      <span>{says}</span>
-                      <small>{proof}</small>
-                    </span>
-                    <Badge tone={wrong ? "warn" : "good"}>{state ?? (wrong ? "Off" : "On")}</Badge>
-                  </li>
-                ))}
-            </ul>
-          </Panel>
-        ))}
+        {GROUPS.filter(({ id }) => controls.some((each) => each.group === id && !each.look)).map(
+          ({ id, title, Icon: Mark }) => (
+            <Panel
+              key={id}
+              className="sec-group"
+              title={
+                <>
+                  <Mark size={18} strokeWidth={1.7} aria-hidden="true" />
+                  {title}
+                </>
+              }
+            >
+              <ul>
+                {controls
+                  .filter((each) => each.group === id && !each.look)
+                  .map(({ name, says, proof, state }) => (
+                    <li key={name}>
+                      <details>
+                        <summary>
+                          <b>{name}</b>
+                          <Badge tone="good">{state ?? "On"}</Badge>
+                        </summary>
+                        <span>{says}</span>
+                        <small>{proof}</small>
+                      </details>
+                    </li>
+                  ))}
+              </ul>
+            </Panel>
+          ),
+        )}
       </div>
     </>
   );

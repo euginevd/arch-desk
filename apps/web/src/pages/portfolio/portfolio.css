@@ -36,6 +36,11 @@
 
 /* ---------- What to settle first ---------- */
 
+/* The plan's facts share one line beside the decision. */
+.design-main > .plan-facts {
+  gap: 8px 12px;
+}
+
 .plan-open {
   padding: 6px 16px;
   border: 1px solid var(--warn-edge);
@@ -297,6 +302,12 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .plan-systems .plan-money {
+    text-align: left;
+  }
 }
 
 .plan-systems .gone :is(th button, td) {

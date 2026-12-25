@@ -100,7 +100,8 @@
   outline-offset: -2px;
 }
 
-/* A button in a row sits above the link that covers it. */
+/* A button or another link in a row sits above the link that covers it. */
+.rows-table td a:not(.row-link),
 .rows-table .button {
   position: relative;
   z-index: 1;
@@ -131,6 +132,18 @@
 
   .rows-table tbody th {
     flex: 1 0 100%;
+  }
+
+  .rows-table td.not-yet {
+    display: none;
+  }
+
+  /* A name or a date alone doesn't say what it is. */
+  .rows-table td[data-label]::before {
+    margin-right: 6px;
+    color: var(--ink-3);
+    font-size: var(--text-label);
+    content: attr(data-label);
   }
 }
 

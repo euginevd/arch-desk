@@ -10,6 +10,9 @@ import { RuleDrawer } from "./rules/RuleDrawer";
 import { count, topicOf, TOPICS, TYPE, TYPES } from "./rules/words";
 import "./LibraryPage.css";
 
+/** Up to this many, everything's open. There's room for them, and nobody has to click to look. */
+const FEW = 30;
+
 /** Everything a design is checked against, folded up by kind. To read, not to change. */
 export function LibraryPage({ api, path }: PageProps) {
   const { data, error } = useLoaded(api.rules.standards);
@@ -35,6 +38,9 @@ export function LibraryPage({ api, path }: PageProps) {
       rules.filter((each) => each.type === type && topicOf(each) === topic),
     ),
   })).filter((each) => each.rules.length);
+  // Searching opens what it finds.
+  const all = (data?.rules.length ?? 0) + (pages?.length ?? 0) + (templates?.length ?? 0);
+  const unfolded = Boolean(words) || all <= FEW;
   const version = data?.inUse ? `Version ${String(data.inUse.number)}` : "";
   const [first, second] = path;
   // A page's address says so, because a rule's is only its id.
@@ -48,7 +54,7 @@ export function LibraryPage({ api, path }: PageProps) {
     <>
       <PageHeader
         title="Architecture library"
-        line="What designs are checked against and built from. Open a group, or search them all."
+        line="What designs are checked against and built from. Open one to read it, or search them all."
         actions={
           <Input
             type="search"
@@ -65,8 +71,7 @@ export function LibraryPage({ api, path }: PageProps) {
       {!data && !error && <Loading>Loading the library…</Loading>}
       <div className="library">
         {kinds.map((each) => (
-          // Searching opens what it finds.
-          <details key={`${each.type} ${String(Boolean(words))}`} open={Boolean(words)}>
+          <details key={`${each.type} ${String(unfolded)}`} open={unfolded}>
             <summary>
               <ChevronRight size={17} strokeWidth={1.8} aria-hidden="true" />
               <b>{TYPE[each.type].many}</b>
@@ -85,7 +90,7 @@ export function LibraryPage({ api, path }: PageProps) {
           </details>
         ))}
         {groups.map((each) => (
-          <details key={`${each.name} ${String(Boolean(words))}`} open={Boolean(words)}>
+          <details key={`${each.name} ${String(unfolded)}`} open={unfolded}>
             <summary>
               <ChevronRight size={17} strokeWidth={1.8} aria-hidden="true" />
               <b>{each.name}</b>
@@ -104,7 +109,7 @@ export function LibraryPage({ api, path }: PageProps) {
       </div>
       {papers.length > 0 && (
         <div className="library library-forms">
-          <details key={`templates ${String(Boolean(words))}`} open={Boolean(words)}>
+          <details key={`templates ${String(unfolded)}`} open={unfolded}>
             <summary>
               <ChevronRight size={17} strokeWidth={1.8} aria-hidden="true" />
               <b>Templates</b>

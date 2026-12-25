@@ -131,7 +131,8 @@ describe("Overview", () => {
     expect(chief).toHaveAttribute("href", "#/agents/chief-architect");
     expect(chief).toHaveTextContent("Working");
     const security = within(team).getByRole("link", { name: /Security reviewer/ });
-    expect(security).toHaveTextContent("Idle");
+    // Only one that's working says so. The heading counts them.
+    expect(security).not.toHaveTextContent("Working");
     expect(security).toHaveTextContent("Not evaluated");
     expect(within(team).getAllByRole("link")).toHaveLength(3);
     expect(screen.getByRole("list", { name: "Latest agent work" })).toHaveTextContent(

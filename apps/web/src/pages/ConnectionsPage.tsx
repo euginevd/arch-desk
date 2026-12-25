@@ -11,8 +11,14 @@ export function ConnectionsPage(props: PageProps) {
         title="Connections"
         line={
           <>
-            What arch-desk is hooked up to. Each version it loads is in{" "}
-            <a href={href("standards")}>Rules</a>.
+            What arch-desk is hooked up to.{" "}
+            {props.me.can.includes("rules.publish") ? (
+              <>
+                Each version it loads is in <a href={href("standards")}>Rules</a>.
+              </>
+            ) : (
+              "A lead reviewer publishes each version of the rules it loads."
+            )}
           </>
         }
       />

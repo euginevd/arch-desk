@@ -119,7 +119,7 @@ export const ROLE_WORDS: Record<Role, { name: string; does: string }> = {
     does: "Reviews each design, then signs the decision or sends it back",
   },
   lead_reviewer: {
-    name: "Lead Reviewer",
+    name: "Lead reviewer",
     does: "Does all a reviewer does. Also publishes the rules, reads the audit log and exports the records",
   },
   administrator: {

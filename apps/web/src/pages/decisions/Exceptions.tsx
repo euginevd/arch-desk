@@ -62,12 +62,14 @@ export function Exceptions({
                       {each.id} · {each.designName} · {each.team.name}
                     </small>
                   </th>
-                  <td>
+                  <td data-label="Standard">
                     <RuleLink rule={each.rule} opens={opensRules} />
                   </td>
-                  <td>{each.acceptedBy.name}</td>
-                  <td>{each.riskOwner?.name ?? <span className="muted">Not assigned</span>}</td>
-                  <td>{day(each.endsOn)}</td>
+                  <td data-label="Approved by">{each.acceptedBy.name}</td>
+                  <td data-label="Risk owner">
+                    {each.riskOwner?.name ?? <span className="muted">Not assigned</span>}
+                  </td>
+                  <td data-label="Expires">{day(each.endsOn)}</td>
                   <td>
                     <DaysLeft exception={each} />
                     {each.fixAsked && (

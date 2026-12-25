@@ -4,13 +4,16 @@ import { ago } from "../../when";
 import type { Facts } from "./Running";
 import { SystemIcon } from "./TeamAtWork";
 
+/** The audit log has the rest. */
+const SHOWN = 2;
+
 /** What changed on the platform lately, and who did it. */
 export function PlatformChanges({ facts: { platform } }: { facts: Facts }) {
   return (
     <Panel title="Recent platform changes">
       {platform.length ? (
         <ul className="ov-feed" aria-label="Recent platform changes">
-          {platform.map(({ id, by, what, at }) => (
+          {platform.slice(0, SHOWN).map(({ id, by, what, at }) => (
             <li key={id}>
               {by ? <PersonIcon /> : <SystemIcon />}
               <span>

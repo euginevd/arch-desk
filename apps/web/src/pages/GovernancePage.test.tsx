@@ -57,7 +57,11 @@ describe("Governance", () => {
           Promise.resolve([
             anException(),
             anException({ id: "E-0002", state: "ended", daysLeft: -2, endsOn: "2026-12-22" }),
-            anException({ id: "E-0003", state: "current", daysLeft: 80, endsOn: "2027-03-14" }),
+            // With an owner, it's only counted. With none, it's in the list.
+            anException({
+              ...{ id: "E-0003", state: "current", daysLeft: 80, endsOn: "2027-03-14" },
+              riskOwner: { id: "u-1", name: "Grace Whitlock" },
+            }),
             anException({ id: "E-0004", state: "closed" }),
           ]),
       },

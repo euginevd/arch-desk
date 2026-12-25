@@ -29,13 +29,13 @@ export function ChangedSince({
     <section className="changed changed-since" aria-labelledby="changed-since">
       <header>
         <h2 id="changed-since">Changed since version {since.version}</h2>
-        <p>
-          {!since.signed
-            ? "The version before"
-            : decision?.status === "signed"
+        {since.signed && (
+          <p>
+            {decision?.status === "signed"
               ? "The last one that was signed"
               : "It stays approved until this one is signed"}
-        </p>
+          </p>
+        )}
       </header>
       <p className="changed-says">
         {changes.length

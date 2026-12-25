@@ -191,7 +191,17 @@ export function AgentAside({ agent, picked }: { agent: AgentDetails; picked: boo
   const { made } = agent;
   const box = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (picked) box.current?.focus();
+    if (!picked) return undefined;
+    box.current?.focus({ preventScroll: true });
+    // With no room beside the team it's under it, out of sight. The app opens an address at its top
+    // first, so this waits for that.
+    const frame = requestAnimationFrame(() => {
+      const top = box.current?.getBoundingClientRect().top ?? 0;
+      if (top > window.innerHeight * 0.6) box.current?.scrollIntoView({ block: "start" });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
   }, [picked]);
   const versions = [{ version: agent.version, ...agent.released }, ...agent.earlier];
   return (

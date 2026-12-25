@@ -8,7 +8,7 @@
   background: var(--bg-work);
 }
 
-.changed summary {
+.changed > summary {
   display: flex;
   align-items: baseline;
   gap: 10px;
@@ -16,13 +16,13 @@
   cursor: pointer;
 }
 
-.changed summary::before {
+.changed > summary::before {
   content: "›";
   color: var(--ink-3);
   transition: transform 0.2s;
 }
 
-.changed[open] summary::before {
+.changed[open] > summary::before {
   transform: rotate(90deg);
 }
 

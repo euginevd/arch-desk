@@ -34,8 +34,12 @@
   box-shadow: 0 10px 28px -24px var(--acc-d);
 }
 
+.priority.live,
 .priority.clear {
   grid-template-columns: minmax(0, 1fr);
+}
+
+.priority.clear {
   border-color: var(--good-edge);
   background: linear-gradient(180deg, var(--good-tint) -60%, var(--bg));
   box-shadow: none;

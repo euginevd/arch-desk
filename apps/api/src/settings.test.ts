@@ -231,7 +231,7 @@ describe("people and roles", () => {
   it("has only the four roles, and still names the old ones in the log", async () => {
     const { roles } = (await call("GET", "/settings/people")).body as { roles: { name: string }[] };
     expect(roles.map((each) => each.name)).toEqual([
-      ...["Requester", "Reviewer", "Lead Reviewer", "Admin"],
+      ...["Requester", "Reviewer", "Lead reviewer", "Admin"],
     ]);
     const old = { roles: ["chief_architect"] };
     expect((await call("PUT", "/settings/people/p-tom", old)).status).toBe(400);
@@ -384,7 +384,10 @@ describe("the audit log", () => {
     );
     const first = await log();
     expect(first.entries).toHaveLength(AUDIT_PAGE);
-    expect(first.entries[0]).toMatchObject({ by: null, what: "Published rules version 55" });
+    expect(first.entries[0]).toMatchObject({
+      by: null,
+      what: `Published rules version ${String(AUDIT_PAGE + 5)}`,
+    });
     const second = await log(`/audit?before=${String(first.next)}`);
     expect(second.entries.map((each) => each.what)).toEqual(
       [5, 4, 3, 2, 1].map((n) => `Published rules version ${String(n)}`),

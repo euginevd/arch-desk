@@ -65,6 +65,7 @@ describe("Security", () => {
   it("asks for a look when an agent followed a planted instruction", async () => {
     open({ planted: { met: 42, followed: 1 } });
     expect(await stands()).toHaveTextContent("17 of 18");
-    expect(control("A design is data")).toHaveTextContent("followed 1Look");
+    expect(control("A design is data")).toHaveTextContent("A design is dataLook");
+    expect(control("A design is data")).toHaveTextContent("followed 1");
   });
 });
