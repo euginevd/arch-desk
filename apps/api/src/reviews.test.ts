@@ -507,7 +507,7 @@ describe("the decision", () => {
       const t = await drafted({ sources: { endpoint: true, repo: true } });
       const body = await t.show(t.id);
       const { draft, allowed, controls, cantSign } = working(body);
-      expect(draft).toMatchObject({ by: "lead-analyst@1.0.0", fresh: true });
+      expect(draft).toMatchObject({ by: "lead-analyst@2.0.0", fresh: true });
       // One of the design's threats has no test, so it can't be a plain go.
       expect(allowed).toEqual(["go-with-conditions", "no-go"]);
       expect(cantSign).toBeNull();
@@ -582,7 +582,7 @@ describe("the decision", () => {
       expect((await t.show(t.id)).working?.suppliers).toMatchObject({ suppliers: [] });
       expect(record.openPoints.some((each) => each.kind === "supplier")).toBe(false);
       expect((await t.page()).stage).toMatchObject({ key: "live", says: "Live, with conditions" });
-      for (const ref of ["lead-analyst@1.0.0", "compliance-analyst@1.0.0", "risk-analyst@1.0.0"]) {
+      for (const ref of ["lead-analyst@2.0.0", "compliance-analyst@2.0.0", "risk-analyst@2.0.0"]) {
         expect((await recordsBy(t.db, ref)).signed, ref).toEqual([
           expect.objectContaining({ kind: "go-live", inForce: true }),
         ]);

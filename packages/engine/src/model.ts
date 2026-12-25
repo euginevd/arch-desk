@@ -4,7 +4,7 @@ import type { LanguageModel } from "ai";
 export type { LanguageModel } from "ai";
 
 /** The model an agent runs on, unless something says otherwise. */
-export const DEFAULT_MODEL = "claude-haiku-5-5";
+export const DEFAULT_MODEL = "claude-sonnet-5-6";
 
 /** The model, reached, from the operator's key. */
 export function anthropicModel(opts: {
