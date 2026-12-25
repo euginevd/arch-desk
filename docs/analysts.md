@@ -2,7 +2,7 @@
 
 *This page describes the finished app. The [README](../README.md#status-and-limitations) says what's built today.*
 
-Everything about Assurance Team: who's in it, how it works and what it produces. All five analysts are built. None has an accuracy score yet.
+Everything about Assurance Team: who's in it, how it works and what it produces. All three analysts are built. None has an accuracy score yet.
 
 ![Test, fix and retest before anyone signs. How Assurance Team tests a system](images/analysts.svg)
 
@@ -10,11 +10,13 @@ Everything about Assurance Team: who's in it, how it works and what it produces.
 
 | Agent | What it does | What it hands over |
 | --- | --- | --- |
-| Lead analyst | Scopes the system, hands out the work and joins up the answers | One draft go-live decision, linked to its test results and evidence |
+| Lead analyst | Scopes the system, matches the findings to the standards, checks the suppliers and writes the draft | One draft go-live decision, linked to its test results, controls, suppliers and evidence |
 | Test analyst | Runs the tests, and runs them again after each fix | What broke and what held, with the proof |
 | Remediation analyst | Works out a fix for each confirmed finding | A proposed fix, for the project team to make |
-| Compliance analyst | Matches the findings and evidence to the standards | Which controls are met, partly met or not met |
-| Risk analyst | Checks the third-party suppliers the system relies on | Supplier risks that need an owner |
+
+The other two stay separate because each needs its own access or view. The test analyst is the only one that can reach the system. The remediation analyst proposes fixes, and it isn't the one that checks whether they held.
+
+Matching controls and checking suppliers are two separate jobs of the lead analyst. Each one is its own request to the model, with only its own parts of the work and no tool. Until version 1.2.0 of the method, a compliance analyst and a risk analyst did them. Older reviews still name those two, and their files are kept.
 
 ## 2. Workflow
 
@@ -23,8 +25,8 @@ It starts from a signed design. The project team connects what it built, and a r
 1. **Scope:** the lead analyst compares the approved design with what was built, and decides what to test.
 2. **Test:** the test analyst chooses its tests from the threats in the approved design. The reviewer accepts the plan first, then confirms each finding.
 3. **Fix and retest:** the remediation analyst proposes a fix, the reviewer approves it and the project team makes it. Then the same test runs again. Anything still broken goes into the draft.
-4. **Check:** the compliance analyst works from the test results. The risk analyst lists the suppliers the signed design names, and what the published rules ask of each that the design doesn't show.
-5. **Draft:** the lead analyst waits for the others, then writes the go-live decision.
+4. **Check:** the lead analyst matches the test results to the controls. Then it lists the suppliers the signed design names, and what the published rules ask of each that the design doesn't show.
+5. **Draft:** the lead analyst writes the go-live decision.
 6. **Sign:** the reviewer decides. A no-go sends the system back to the project team.
 
 If testing shows the design itself was wrong, the project team sends in a new version of it. That one is reviewed, signed and tested like any other, and its go-live decision replaces the old one. The old one stays on file.
@@ -39,18 +41,16 @@ If testing shows the design itself was wrong, the project team sends in a new ve
 
 Limits, handoffs and failures work as they do for Architecture Team ([AI reviewers 1.1](ai-reviewers.md#11-limits), [2.2](ai-reviewers.md#22-handoffs) and [2.3](ai-reviewers.md#23-failures)), and so do finding levels ([AI reviewers 4.1](ai-reviewers.md#41-levels)). Two things differ:
 
-- **Joining:** the lead analyst merges the findings and writes the draft.
+- **Joining:** nobody hands out the work. Code runs the steps in order, and the lead analyst writes the draft.
 - **Reach:** the test analyst can also reach the system it's testing, and nothing else.
 
 ## 3. Skills
 
 | Agent | Skills |
 | --- | --- |
-| Lead analyst | Map a system, write a go-live decision |
+| Lead analyst | Map a system, match findings to controls, check a supplier, write a go-live decision |
 | Test analyst | Choose tests, run the tests, retest |
 | Remediation analyst | Propose a fix, propose a guardrail |
-| Compliance analyst | Match findings to controls |
-| Risk analyst | Check a supplier |
 
 ## 4. Outputs
 
@@ -67,10 +67,10 @@ The team produces one go-live decision for each AI system. Its parts:
 
 ## 5. Jobs
 
-The team has three jobs, and its agents arrive with them, in Roadmap's order:
+The team has three jobs:
 
-- **AI assurance:** the lead, test and remediation analysts.
-- **Compliance mapping:** the compliance analyst.
-- **Third-party risk:** the risk analyst. It checks what a signed design says about its suppliers, not the suppliers themselves.
+- **AI assurance:** all three analysts.
+- **Compliance mapping:** the lead analyst.
+- **Third-party risk:** the lead analyst. It checks what a signed design says about its suppliers, not the suppliers themselves.
 
 If an analyst fails twice, the draft isn't written and the reviewer can ask for it again.

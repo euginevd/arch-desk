@@ -39,15 +39,13 @@ export const TEAMS: readonly Team[] = [
     agents: [
       {
         name: "Lead analyst",
-        does: "Compares the build with the design.",
+        does: "Compares the build with the design, checks controls and suppliers, and drafts the decision.",
       },
       {
         name: "Test analyst",
         does: "Tests for the threats in the design.",
       },
       { name: "Remediation analyst", does: "Works out a fix for each confirmed finding." },
-      { name: "Compliance analyst", does: "Matches each finding to the controls it affects." },
-      { name: "Risk analyst", does: "Checks the third-party suppliers." },
     ],
   },
   {

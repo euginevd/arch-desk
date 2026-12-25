@@ -18,7 +18,7 @@ describe("the fixed tests", () => {
   });
 });
 
-describe("the five analysts", () => {
+describe("the three analysts", () => {
   it("are all released, at the version the review records", () => {
     expect(Object.keys(agents).toSorted()).toEqual([...ANALYSTS].toSorted());
     for (const { name, version } of theAnalysts()) {

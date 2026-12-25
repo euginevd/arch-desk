@@ -115,14 +115,14 @@ export const GOLIVE_STEPS = {
     sub: "map-controls",
     stage: "approve",
     team: "white",
-    agent: "compliance-analyst",
+    agent: "lead-analyst",
   },
   check_supplier: {
     method: "prove",
     sub: "check-suppliers",
     stage: "approve",
     team: "white",
-    agent: "risk-analyst",
+    agent: "lead-analyst",
   },
   publish_decision: {
     method: "prove",

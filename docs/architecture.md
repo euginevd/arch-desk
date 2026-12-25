@@ -84,7 +84,7 @@ The rest of this page is *proposed*, apart from what's in [Decisions 1](decision
 | Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is built as code, and not tried on a real tenant yet |
 | Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, but it expects an AI system |
 | Checks | The plain code checks, starting at intake | Built for go-live reviews |
-| Teams | The agents, with a switch for each add-on team | The switches, Architecture Team, and four of Assurance Team's five ([Analysts](analysts.md)) |
+| Teams | The agents, with a switch for each add-on team | The switches, Architecture Team, and Assurance Team's three ([Analysts](analysts.md)) |
 | Skills | Package the agents and checks for a coding agent | New |
 | Assistant | Answers questions, and gets an action ready for the person to confirm | New here. Its screen is built in travel-claims |
 

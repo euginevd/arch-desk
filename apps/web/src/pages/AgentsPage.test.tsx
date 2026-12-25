@@ -48,20 +48,20 @@ describe("Agents", () => {
     expect(await aside("Lead planner")).toBeVisible();
   });
 
-  it("draws the risk analyst with the rest of Assurance Team", async () => {
+  it("draws the test analyst with the rest of Assurance Team", async () => {
     const [architecture] = theTeams();
     const analysts: AgentTeam = {
       ...{ id: "assurance", name: "Assurance Team", does: "Tests it", state: "on" },
       agents: [
         anAgent("lead-analyst", "Lead analyst", null),
-        anAgent("risk-analyst", "Risk analyst", null),
+        anAgent("test-analyst", "Test analyst", null),
       ],
     };
     const { user } = open("agents", architecture ? [architecture, analysts] : []);
     await user.click(await screen.findByRole("tab", { name: "Assurance Team" }));
     const built = await screen.findByRole("region", { name: "How a built system is tested" });
     expect(within(built).getAllByRole("link")).toHaveLength(2);
-    expect(within(built).getByRole("link", { name: /^Risk analyst/ })).toBeVisible();
+    expect(within(built).getByRole("link", { name: /^Test analyst/ })).toBeVisible();
   });
 
   it("opens one agent: what fell, every measure, its limits, and why each version was released", async () => {

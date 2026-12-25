@@ -122,8 +122,8 @@ describe("the Features page's routes", () => {
     expect(all.map(({ id }) => id)).toEqual(FEATURES.filter((each) => each !== "tests-on-plan"));
     // Being on says nothing about being ready, so each says what's built and evaluated.
     expect(all.find(({ id }) => id === "assurance-team")?.team).toMatchObject({
-      built: { got: 5, of: 5 },
-      evaluated: { got: 0, of: 5 },
+      built: { got: 3, of: 3 },
+      evaluated: { got: 0, of: 3 },
       active: 0,
     });
   });

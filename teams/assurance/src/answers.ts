@@ -187,7 +187,7 @@ const ControlsShape = z.strictObject({
 export type Matches = z.infer<typeof ControlsShape>;
 
 /**
- * The compliance analyst: every finding names a control from the checked table, and at least one
+ * The lead analyst, matching controls: every finding names a control from the checked table, and at least one
  * that its test speaks to. An id that isn't in the table is refused, however real it sounds.
  */
 export const matchesSchema = (given: {
@@ -265,7 +265,7 @@ export type SuppliersAnswer = z.infer<typeof SuppliersShape>;
 const plainName = (text: string) => text.toLowerCase().replace(/\s+/g, " ");
 
 /**
- * The risk analyst: each supplier and its owner are in the design's own words, and each gap names
+ * The lead analyst, checking suppliers: each supplier and its owner are in the design's own words, and each gap names
  * a published rule. So nothing it knows from elsewhere can get in.
  */
 export const suppliersSchema = (given: {

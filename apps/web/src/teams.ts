@@ -24,8 +24,6 @@ export const TEAMS = {
       ["lead-analyst", "Lead analyst"],
       ["test-analyst", "Test analyst"],
       ["remediation-analyst", "Remediation analyst"],
-      ["compliance-analyst", "Compliance analyst"],
-      ["risk-analyst", "Risk analyst"],
     ],
   },
   portfolio: {

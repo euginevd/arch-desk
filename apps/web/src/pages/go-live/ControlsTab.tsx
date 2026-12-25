@@ -21,8 +21,8 @@ export function ControlsTab({
   if (!controls.length) {
     return (
       <EmptyState title="Not matched yet.">
-        The compliance analyst matches each finding to the controls it affects, before the decision
-        is drafted.
+        The lead analyst matches each finding to the controls it affects, before the decision is
+        drafted.
       </EmptyState>
     );
   }

@@ -1,6 +1,7 @@
 import {
   type Agent,
   type AgentTool,
+  forJob,
   type Json,
   type LanguageModel,
   type Refusal,
@@ -10,7 +11,7 @@ import {
 import type { z } from "zod";
 import type { EngineResult } from "./engine.ts";
 import { GOLIVE_STEPS, type GoliveTool } from "./steps.ts";
-import { type Analyst, analyst } from "./team.ts";
+import { type Analyst, analyst, type LeadJob } from "./team.ts";
 import type { TestId, TestOutcome } from "./tests.ts";
 import type { Decision, Step } from "./trace.ts";
 
@@ -116,7 +117,10 @@ export interface Phase {
     by: AgentRef,
     step: Pick<Step, "title" | "result"> & Partial<Step>,
   ) => Promise<Step>;
-  /** Asks one analyst for its part. It's tried twice. Without an answer, the phase ends. */
+  /**
+   * Asks one analyst for its part, or for one of its other jobs. It's tried twice. Without an
+   * answer, the phase ends.
+   */
   ask: <T>(
     name: Analyst,
     doing: string,
@@ -124,6 +128,7 @@ export interface Phase {
       input: Record<string, unknown>;
       output: z.ZodType<T>;
       tools?: Record<string, AgentTool>;
+      job?: LeadJob;
     },
   ) => Promise<{ answer: T; by: AgentRef }>;
   /** Ends the phase, saying why. */
@@ -187,9 +192,13 @@ export async function runPhase<T>(
       await tell({ kind: "step", step, agent: by });
       return step;
     },
-    async ask(name, doing, { input, output, tools }) {
+    async ask(name, doing, { input, output, tools, job }) {
       check();
-      const agent = analyst(name);
+      const whole = analyst(name);
+      const agent = job ? forJob(whole, job) : whole;
+      if (!agent) {
+        throw new Ended("failed", `${whole.ref} can't do this part. Pick a newer version of it.`);
+      }
       const by = refOf(agent);
       const last: { refusal: Refusal | null } = { refusal: null };
       // Kept in memory: a phase that loses its engine starts again from its beginning.
