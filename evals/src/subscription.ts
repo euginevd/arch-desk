@@ -151,7 +151,8 @@ function stepSchema(tools: LanguageModelV4FunctionTool[]): Record<string, unknow
           : value,
       ),
     ) as Record<string, unknown>;
-    const { $schema: _version, $defs, definitions, ...schema } = moved;
+    const { $defs, definitions, ...schema } = moved;
+    delete schema.$schema;
     for (const [key, value] of Object.entries({ ...($defs ?? {}), ...(definitions ?? {}) })) {
       defs[`in${String(at)}-${key}`] = value;
     }
