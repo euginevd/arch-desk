@@ -27,17 +27,34 @@ The rules behind it are Reef's: [approvals](https://github.com/euginevd/reef-arc
 
 - **Who:** the investment committee, chaired by Margot Tierney. It takes Reef's full path, because the whole group would rely on arch-desk.
 - **What happens:** Grace sends a two-page paper a week ahead. On the day she has 20 minutes: five slides, then questions, mostly about why Reef shouldn't just buy something. Margot sums up. The committee approves A$560,000 over three years, and releases only the design money until the first review says go.
-- **Written down:** the secretary's minutes. The demand moves to Approved, and the project management office (PMO) turns it into project PRJ0010112.
+- **Written down:** the secretary's minutes. The demand moves to Approved, and goes to the project management office (PMO).
 
 ## Funding and team
 
 - **Who:** Ingrid Solano, the head of finance, Marcus Oyelaran, the delivery director, and Petra Novak, the project manager.
 - **What happens:**
   - **Money:** finance opens cost code GRP-2714 and loads the budget. Grace owns the code, and people's time and invoices are charged to it. The A$380,000 to build is project money. The A$60,000 a year to run goes in Grace's yearly budget.
-  - **Project manager:** the PMO sets the rules for how the project reports. Marcus, who runs the PMO, assigns Petra. Grace still owns the money and the result.
-  - **Team:** Petra says who's needed. Team managers release their own engineers, and contractors fill the gaps: two senior developers.
+  - **Project manager:** the approved demand reaches the PMO in ServiceNow. At its weekly intake meeting, Marcus, who runs the PMO, picks Petra. The PMO turns the demand into project PRJ0010112 and sets how it reports.
+  - **Team:** Petra lists the skills she needs. Team managers release their engineers for set dates, and procurement brings in contractors for the gaps: two senior developers.
   - **Meetings:** Grace and Petra catch up every week. Petra reports monthly, and the PMO checks the money, dates and risks before the small steering committee meets.
 - **Written down:** the budget in the finance system, and the plan, risks, monthly reports and steering minutes under the project in ServiceNow.
+
+Who answers to whom:
+
+```mermaid
+flowchart BT
+  eng["In-house engineers"] --> tm["Their team managers"]
+  eng -. "daily work" .-> petra["Petra Novak, project manager"]
+  con["Contractors"] -. "for the contract" .-> petra
+  petra --> marcus["Marcus Oyelaran, delivery director"]
+  petra -. "the project" .-> grace["Grace Lim, sponsor"]
+  grace -. "money and result" .-> ic["Investment committee"]
+  grace --> cio["Chief information officer"]
+  marcus --> cio
+  cio --> ceo["Group chief executive"]
+```
+
+A solid line is who someone reports to. A dotted line is who they answer to for this project. Reef's [accountability page](https://github.com/euginevd/reef-architecture/blob/main/compliance/accountability.md) sets the chief information officer's line. It doesn't cover Grace's or Marcus's, so those follow what's usual in a large company, for this example only.
 
 The money comes in three parts ([the sums](business.md#worth-it)):
 
