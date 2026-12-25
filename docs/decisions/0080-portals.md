@@ -6,7 +6,7 @@ Replaces [0025](archive/0025-build-one-web-app.md), [0029](archive/0029-keep-the
 
 ## Context
 
-Three groups use arch-desk: project teams submit designs, reviewers decide on them, and a third group runs the rules, the platform and the AI. Each group needs different pages. We needed to keep them apart without building and running three apps.
+Three groups use arch-desk: project teams submit designs, reviewers decide on them and run the rules, and a third group runs the platform and the AI. Each group needs different pages. We needed to keep them apart without building and running three apps.
 
 ## Risks
 
@@ -20,8 +20,8 @@ arch-desk is one web app with an All portals page and three portals. Each portal
 | --- | --- | --- |
 | **All portals** | Pick a portal | `/` |
 | **Requester portal** | Submit designs and follow them | `/requester` |
-| **Reviewer portal** | Review designs, then decide and sign | `/reviewer` |
-| **Admin portal** | Run the rules, the platform and the AI | `/admin` |
+| **Reviewer portal** | Review designs, decide and sign, and run the rules | `/reviewer` |
+| **Admin portal** | Run the platform and the AI | `/admin` |
 
 - **Containers:** all four pages run in web, with the server behind them. The AI reviews run in app, and the data is in db ([0090](0090-hosting.md)).
 - **Access:** a role opens a portal, and [0092](0092-identity.md) says which.
@@ -39,6 +39,7 @@ The groups do different work on the same designs and records. A portal each keep
 
 ## Implications
 
+- The rules are still in the Admin portal, until the app changes to match ([0092](0092-identity.md)).
 - A new page needs a portal, a place on its menu and a role that opens it.
 - Someone with two jobs changes portals to do both, from the menu at the top left.
 - All three portals share web, so if web stops, they all stop.

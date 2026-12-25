@@ -22,7 +22,7 @@ A record's status is Proposed, Accepted, Superseded or Withdrawn, for one that's
 | [0089](0089-ai-models.md) | AI models: the cheapest one that passes, on an API key |
 | [0090](0090-hosting.md) | Hosting: three containers, on any cloud |
 | [0091](0091-web-app.md) | Web app: the company's own tool, for a desktop first |
-| [0092](0092-identity.md) | Identity: sign in with a work login or a passkey |
+| [0092](0092-identity.md) | Identity: who gets in, how they prove it, and what they can do |
 
 ## Archive
 

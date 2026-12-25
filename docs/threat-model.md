@@ -40,8 +40,8 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### Someone other than the architect drives a review or signs it off
 
-- Each route checks the person's role in code, from one table (`apps/api/src/roles.ts`). Sessions last 8 hours, in an http-only, SameSite=Strict cookie. Signing out ends the session on the server, so a copy stops working. Making someone a new sign-in link ends all of theirs (`apps/api/src/session.ts`).
-- People sign in with a passkey (`apps/api/src/passkeys.ts`). Signing off needs a sign-in from the last 10 minutes, or the API answers 403 with `sign-in-again`.
+- Each route checks the person's role in code, from one table (`apps/api/src/roles.ts`). Roles, sign-in and sessions are in [0092](decisions/0092-identity.md). The session is in an http-only, SameSite=Strict cookie, and a copy stops working once its owner signs out (`apps/api/src/session.ts`).
+- Signing off without a fresh sign-in gets a 403 with `sign-in-again` (`apps/api/src/work.ts`).
 - Nobody can sign a design they submitted, or a go-live decision for one, or for a system they made a fix in (`apps/api/src/go-live-sign.ts`). Whoever loads a saved review counts as its submitter (`apps/api/src/saved-reviews.ts`).
 - The demo lets anyone pick a role, so the server won't start with it on a database that holds a real organisation (`apps/api/src/demo.ts`).
 - **Open:** a demo visitor can act as the admin. Run a public demo with no model key, or with a small budget.

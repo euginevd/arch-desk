@@ -6,75 +6,110 @@ Replaces [0070](archive/0070-use-five-roles.md). The portals are in [0080](0080-
 
 ## Context
 
-Who can sign in, how, and what they can do was spread over several pages. This is now the one place for it, and the others link here.
+A signed decision is only worth something if we know who signed it. This is the one place for who gets into arch-desk, how they prove who they are, and what they can do.
 
 ## Risks
 
-Someone gets in with a stolen password, keeps access after they leave, or signs their own design.
+- Someone signs in as somebody else, or still has access after they leave.
+- One person gets enough access to approve their own work.
+- The work login is down and nobody can get in.
 
 ## Decision
 
-People sign in with their work login or a passkey, never a password.
+### 1. Sign-in
 
-| Role | Portal | Demo user |
+There are no passwords. Each person has one way in.
+
+| Way in | Who it's for | Where it stands |
 | --- | --- | --- |
-| Requester | Requester | Sam Rivera |
-| Reviewer | Reviewer | Alex Reid |
-| Architect | Admin | Grace Lim |
-| Admin | Admin | Jordan Lee |
-| Operator | Admin | Omar Haddad |
+| Passkey | Everyone today. Once the work login is on, only the backup admin | Built, and the main way in now |
+| Work login | All staff, by single sign-on (SSO) with Microsoft Entra ID | Built, but off. Not tried on a real tenant |
 
-What each role can see and do:
+- **First admin:** someone with a shell on the server makes a one-time link.
+- **Moving to a work login:** deletes the person's passkeys, because a passkey would keep working after their account is turned off.
+- **Another provider:** one that follows OpenID Connect can take Entra's place, if it sends the roles.
 
-- **Requester**
-  - Sees their team's designs and reviews, their own drafts and any shared with them, the rules and the templates.
-  - Drafts, submits, answers questions, sends new versions, gives evidence for a condition and writes to the reviewers.
-- **Reviewer**
-  - Sees every design, and the portfolio plan.
-  - Adds findings, approves, rejects or requests changes. Sets and closes conditions, accepts a finding until a date, renews or closes exceptions, and names who owns a condition or risk.
-- **Architect**
-  - Sees signed decisions, conditions, exceptions, the rules and the audit log. For an undecided design, sees only its progress.
-  - Publishes the rules and exports the records. Never signs.
-- **Admin**
-  - Sees features, people, connections, the workspace and the rules. No designs or decisions.
-  - Manages them, connects and syncs the rules, and publishes only the first version.
-- **Operator**
-  - Sees agents, models, evaluations, AI security, cost and the rules. No designs or decisions.
-  - Chooses and evaluates models, sets the budget, confirms what a provider keeps, and sets how sensitive a document can be.
+### 2. Multi-factor
 
-Three older roles stay only for someone who already has one:
+Everyone uses multi-factor authentication (MFA), of a kind a fake site can't steal.
 
-- **Reviewing architect:** sees every design, adds findings and recommends a decision. Never signs, sets a condition or sends back.
-- **Rules owner:** checks and publishes the rules.
-- **Risk and audit:** reads signed records, evidence and the audit log.
+- **Passkey:** this is already two factors in one step, the device and a fingerprint, face or PIN. arch-desk refuses one without the second part.
+- **Work login:** Entra does the check, through a Conditional Access policy the organisation sets on arch-desk. It should ask for phishing-resistant MFA and a managed device, and block risky sign-ins.
+- **Signing a decision:** needs a sign-in from the last 10 minutes.
 
-| Way in | Who it's for | Where roles come from |
-| --- | --- | --- |
-| Work login | Staff, by single sign-on (SSO) with Microsoft Entra ID over OpenID Connect | App roles in Entra, read at each sign-in |
-| Passkey | The first admin, and installs without SSO. It's added from a one-time link that lasts 24 hours | An admin, in People and roles |
-| One click | The demo users, in a demo only | Set when the demo starts |
+### 3. Roles
 
-- **One way in each:** moving to a work login deletes the person's passkeys, because a passkey would keep working after their account is turned off.
-- **No role, no access:** a person can hold more than one role. The server checks them on every request, whichever portal is open.
-- **Project teams:** set by an admin in arch-desk, not in Entra. A new requester with a work login sees no designs until they're on a team.
-- **Specialties:** security and the like are tags on a reviewer, not roles.
-- **Backup:** one admin always keeps a passkey, for when Entra is down. arch-desk won't move or remove the last one.
-- **Nobody signs their own:** whoever submitted a design can't sign it.
-- **Sessions:** 8 hours at most. Signing a decision needs a sign-in from the last 10 minutes.
-- **Demo:** the server won't start with the demo and SSO both on.
+- **Requester** (Requester portal): sees their own team's designs. Submits them, answers questions and shows that conditions are met.
+- **Reviewer** (Reviewer portal): sees every design. Adds findings, sets conditions, and approves, rejects or asks for changes.
+- **Lead Reviewer** (Reviewer portal): does all a reviewer does. Also publishes the rules, reads the audit log and exports the records.
+- **Admin** (Admin portal): runs people, connections, AI models, budget and safety settings. Publishes only the first version of the rules, at setup. Sees no designs or decisions.
+
+These always hold:
+
+- Nobody signs their own design.
+- Nobody changes their own roles. *Not built yet.*
+- No role means no access. The server checks on every request.
+
+### 4. Joining and leaving
+
+- **Joining:** with a work login, roles come from Entra. With a passkey, an admin sets them and sends a one-time link that lasts 24 hours.
+- **Teams:** an admin puts each requester on a project team. Until then they see no designs.
+- **Leaving:** take their role away in Entra, then remove them in arch-desk, which cuts them off straight away. Removed only in arch-desk, they could sign back in. Changed only in Entra, it counts from their next sign-in, up to 8 hours later.
+- **More devices:** people add a passkey for each one, after a fresh sign-in. They can't remove their last one.
+- **Lost device:** an admin sends a new link. The old passkeys and any open sessions stop working.
+- **Backup:** one admin always keeps a passkey, for when Entra is down.
+- **Unused access:** anyone not active for 90 days is marked for an admin to check.
+
+### 5. Sessions and records
+
+- **Sessions:** 8 hours at most, and signing out ends one on the server.
+- **Limits:** sign-in attempts are limited.
+- **Audit log:** holds each sign-in, refusal and role change. A passkey arch-desk doesn't know is only counted, because nobody can tell whose it is.
+- **Alert:** the Admin portal shows one when failed sign-ins jump.
+- **Break-in:** stop the web container and nobody can sign in. Changing the session key signs everyone out ([steps](../incidents/leak-or-break-in.md)).
+
+### 6. Apps and AI agents
+
+- **AI reviewers:** have no login and can never sign.
+- **The assistant:** has only the access of the person using it, and does nothing until they confirm.
+- **Other systems:** none can sign in. Monitoring can read figures only, with its own token.
+- **GitHub:** read-only, with a short-lived token for one repo at a time.
+- **Database:** arch-desk signs in to it as an ordinary user, never as its administrator.
 
 ## Rationale
 
-Staff use the login they already have, and arch-desk has no passwords to lose.
+Staff use a login they already have, so access follows the company's own joining and leaving process. Passkeys give small installs strong sign-in without Entra. Four roles are quick to explain, and they keep the people who run the platform away from the decisions.
+
+## Alternatives
+
+- **Passwords, even with a texted code:** both can be stolen by a fake site.
+- **Our own MFA on top of Entra:** staff would be asked twice, and Entra already does it.
+- **Five roles, with a separate architect and operator:** more to set up and test.
+- **One reviewer role for everyone:** any reviewer could change the rules they're judged against.
+- **Syncing people from Entra (SCIM):** more to run, and arch-desk already reads roles at each sign-in. Without it, someone who leaves can keep a session for up to 8 hours.
 
 ## Implications
 
-- A role changed in Entra counts from the next sign-in. To cut someone off now, remove them in arch-desk too.
-- Anyone who can open a demo can sign in as anyone in it, so it holds made-up data only.
-- SSO has only been tested against a stand-in, so a real Entra tenant could behave differently.
+- **The app still has the five roles.** Until it changes, the architect publishes the rules and reads the audit log in the Admin portal, and the operator runs the AI. The demo still has a fifth person, Omar Haddad, as the operator.
+- arch-desk doesn't check that Entra asked for MFA. If the organisation skips the Conditional Access policy, nothing here stops a weaker sign-in.
+- A Lead Reviewer can publish a rule and sign designs against it. Both are in the audit log.
+- A real install needs at least two admins, so one person leaving doesn't lock everyone out.
 
 ## Review
 
-Look at this again once SSO has been tried on a real Entra tenant, or if an organisation uses another provider.
+Look at this again once SSO has run on a real Entra tenant, or if an organisation uses another provider.
 
 Setup is in [Single sign-on](../single-sign-on.md). The exact permissions are in `apps/api/src/roles.ts`.
+
+## Demo users
+
+These aren't part of the decision. A demo has one made-up person for each role, signed in with one click.
+
+| Demo user | Role |
+| --- | --- |
+| Sam Rivera | Requester |
+| Alex Reid | Reviewer |
+| Grace Lim | Lead Reviewer |
+| Jordan Lee | Admin |
+
+Anyone who opens a demo can sign in as anyone in it, so it holds made-up data only. The server won't start with the demo and SSO both on.

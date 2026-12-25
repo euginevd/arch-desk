@@ -69,12 +69,10 @@ The server won't start with only some of them. It never logs the secret or the k
 
 ## How it behaves
 
-The rules for signing in are in [0092](decisions/0092-identity.md). With single sign-on:
+Who can sign in, their roles, and how to cut someone off are in [0092](decisions/0092-identity.md). With single sign-on:
 
-- **Roles come from Entra.** Someone with a work login gets exactly the roles in their token. To cut them off now, take their role away in Entra, then remove them in Settings.
-- **No role, no access.** They're told to ask for one, and nobody is added.
+- **No role:** they're told to ask for one, and nobody is added.
 - **People shows it.** Each person's line says when their roles come from their work login. Those roles can't be changed there.
-- **Project teams are set in arch-desk.** Someone new with the project team role starts on no team, and sees no designs. An admin adds them to one.
 - **Signing asks again.** Entra asks for the fresh sign-in in a new window, and arch-desk checks the time in the new token. Without `auth_time`, nobody with a work login can sign.
 
 ### Someone who's already in arch-desk
