@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 Replaces [0077](archive/0077-run-tests-on-the-owners-plan.md), which covered test runs only.
 
