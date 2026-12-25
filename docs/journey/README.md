@@ -26,7 +26,7 @@ The rules behind it are Reef's: [approvals](https://github.com/euginevd/reef-arc
 ## Approval
 
 - **Who:** the investment committee, chaired by Margot Tierney. It takes Reef's full path, because the whole group would rely on arch-desk.
-- **What happens:** Grace sends a two-page paper a week ahead. On the day she has 20 minutes: five slides, then questions, mostly about why Reef shouldn't just buy something. Margot sums up. The committee approves A$560,000 over three years, and releases only the design money until the review board agrees to build.
+- **What happens:** Grace sends a two-page paper a week ahead. On the day she has 20 minutes: five slides, then questions, mostly about why Reef shouldn't just buy something. Margot sums up. The committee approves A$560,000 over three years, and releases only the design money until the first review says go.
 - **Written down:** the secretary's minutes. The demand moves to Approved, and the project management office (PMO) turns it into project PRJ0010112.
 
 ## Funding and team
