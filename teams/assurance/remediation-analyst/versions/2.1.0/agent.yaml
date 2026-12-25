@@ -1,0 +1,14 @@
+name: remediation-analyst
+version: 2.1.0
+model: claude-sonnet-5-6
+tools:
+  - read_file
+  - list_files
+reads:
+  - findings
+  - system
+limits:
+  steps: 18
+  outputTokens: 24000
+  totalTokens: 400000
+  minutes: 6

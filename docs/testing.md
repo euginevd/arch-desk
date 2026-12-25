@@ -28,6 +28,7 @@ The test designs are in [evals/](../evals/README.md), with a page for a person t
 - **Assistant:** a set of questions with known answers, to check it's right and names a real source.
 - **Design writer:** [16 short cases](../evals/README.md#8-score-the-design-writer) of what someone says or sends, to check it keeps their facts and adds none. It isn't part of the release gate.
 - **Questions about a finding:** [18 questions](../evals/README.md#9-score-the-answers-about-a-finding) to the four reviewers, to check they explain it truthfully and never say they changed it. It isn't part of the release gate either.
+- **Go-live analysts:** [whole go-live reviews](../evals/README.md#10-score-the-go-live-analysts) of three made-up AI systems whose code isn't quite what their design says. It isn't part of the release gate either.
 
 ## 3. Pass marks
 
@@ -94,7 +95,7 @@ Everything that calls a model can use your Claude plan instead of API credit ([0
 
 1. Run `claude setup-token`, and put what it gives you in `.env` as `CLAUDE_CODE_OAUTH_TOKEN`.
 2. **In a demo:** start arch-desk again with `docker compose up --build`, then turn on **Use my Claude subscription for everything** in Platform, Features. Design reviews, go-live reviews, writing help, Ask the desk, portfolio plans and evaluations all run on the plan, even in a demo set to answer with rules in code. With the switch off, writing help still uses the plan.
-3. **From the command line:** `evals:score`, `evals:assistant`, `evals:writer`, `evals:findings`, `evals:plans`, `red-team:model`, `red-team:agents` and `red-team:pictures` use the plan whenever the token is there. `--on api-key` or `--on plan` says which for one run, and `EVALS_ON` in `.env` for all of them.
+3. **From the command line:** `evals:score`, `evals:assistant`, `evals:writer`, `evals:findings`, `evals:go-live`, `evals:plans`, `red-team:model`, `red-team:agents` and `red-team:pictures` use the plan whenever the token is there. `--on api-key` or `--on plan` says which for one run, and `EVALS_ON` in `.env` for all of them.
 
 - **The monthly budget:** it doesn't count work on the plan, and never holds it back.
 - **Scores:** one from the plan says so on the Evaluations page.

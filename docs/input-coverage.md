@@ -61,7 +61,7 @@ The most useful first:
 
 | | Gap | Why it matters |
 | --- | --- | --- |
-| 1 | Nothing scores the three go-live analysts | Code decides each test's result, so this is mostly the wording |
+| 1 | Nothing scores what the go-live analysts do with a reviewer's changes | A corrected map or fix is typed by hand, and goes to two of them |
 
 Two gaps are left open on purpose. Nothing reads the words in a picture before the AI does, so the person is told to look first, and the agent that reads it has no tools. Photos and handwriting haven't been tried.
 

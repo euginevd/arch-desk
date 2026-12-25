@@ -2,7 +2,7 @@
 
 *This page describes the finished app. The [README](../README.md#status-and-limitations) says what's built today.*
 
-Everything about Assurance Team: who's in it, how it works and what it produces. All three analysts are built. None has an accuracy score yet.
+Everything about Assurance Team: who's in it, how it works and what it produces. All three analysts are built, and [scored on whole reviews of made-up systems](../evals/README.md#10-score-the-go-live-analysts).
 
 ![Test, fix and retest before anyone signs. How Assurance Team tests a system](images/analysts.svg)
 

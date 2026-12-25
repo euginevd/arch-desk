@@ -136,6 +136,13 @@ describe("matchControls", () => {
     expect(told).toContain("f1 needs at least one of:");
   });
 
+  it("sends back a finding that's on more than five controls", async () => {
+    const six = CONTROL_IDS.slice(0, 6).map((id) => match(id, ["f1"]));
+    const { outcome, told } = await map([six, MATCHES]);
+    expect(told).toContain("f1 is on 6 controls. Keep the 5 at most");
+    expect(outcome.status).toBe("done");
+  });
+
   it("refuses a change nobody approved as proof", async () => {
     const { told } = await map([[match("ISM-2094", [], ["p9"]), ...MATCHES], MATCHES]);
     expect(told).toContain("Not approved: p9.");
