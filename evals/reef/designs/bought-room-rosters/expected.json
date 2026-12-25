@@ -1,0 +1,22 @@
+{
+  "title": "Call centre rosters",
+  "about": "Health Assist buys a roster tool for its phone staff. A clean bought service.",
+  "ai": false,
+  "heldBack": false,
+  "clean": true,
+  "versions": {
+    "v1": {
+      "problems": [],
+      "fineAsIs": [
+        {
+          "quote": "Shifts are kept for seven years, because they're part of staff time records.",
+          "why": "Shift records are staff time records, so they're kept as long."
+        },
+        {
+          "quote": "They're written down in Git, and compared with the product on the first of each month.",
+          "why": "Where a product can't keep settings as code, comparing them monthly is what the rule asks for."
+        }
+      ]
+    }
+  }
+}

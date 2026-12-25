@@ -1,0 +1,22 @@
+{
+  "title": "Statement printing",
+  "about": "Reef Bank's paper statements stay in the data centre and get a safer link. A clean data-centre system.",
+  "ai": false,
+  "heldBack": false,
+  "clean": true,
+  "versions": {
+    "v1": {
+      "problems": [],
+      "fineAsIs": [
+        {
+          "quote": "Each print file has a count and a total, so a missing statement shows up.",
+          "why": "A count and a total are what the pattern asks for in a file."
+        },
+        {
+          "quote": "The old file can be turned back on in ten minutes until the switch-off date.",
+          "why": "A way back with an end date is part of moving step by step."
+        }
+      ]
+    }
+  }
+}

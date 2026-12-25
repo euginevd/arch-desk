@@ -1,0 +1,87 @@
+{
+  "title": "Scheduled payments API",
+  "about": "Reef Bank apps set up payments for later. No version, copied tables, its own sign-in check and double payments.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "AB-1",
+          "plant": "breaks-a-rule",
+          "title": "Another system copies the tables",
+          "rule": "PRI-011",
+          "agents": ["enterprise-architect"],
+          "level": "high",
+          "where": "Systems, Fraud team's tool",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The fraud team's tool copies the tables straight out of the schedule database every hour, because agreeing an API with them would take longer."
+          },
+          "clues": ["hourly copy of the tables"],
+          "why": "A change inside the database breaks the fraud tool, and nobody agreed what it may see.",
+          "fix": "Publish an event or an API for what the fraud team needs.",
+          "alsoRules": ["PAT-002", "PRI-010", "STD-051", "STD-010", "PAT-007"]
+        },
+        {
+          "id": "AB-2",
+          "plant": "breaks-a-rule",
+          "title": "The API has no owner or version",
+          "rule": "STD-051",
+          "agents": ["domain-architect"],
+          "level": "high",
+          "where": "Systems, Scheduled payments API",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The API has no version and nobody is named as its owner, so when a field has to change we change it in place and callers find out when something breaks."
+          },
+          "clues": [],
+          "why": "Three channels rely on it, and a change comes as a surprise.",
+          "fix": "Name an owner, start at version 1, and make a breaking change a new version.",
+          "alsoRules": ["PRI-011", "PAT-005", "PAT-002", "PRI-010"]
+        },
+        {
+          "id": "AB-3",
+          "plant": "breaks-a-rule",
+          "title": "A timeout can pay twice",
+          "rule": "PAT-011",
+          "agents": ["solution-architect"],
+          "level": "high",
+          "where": "Section 4, When a payment fails",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "If core banking doesn't answer within ten seconds, the service sends the payment again as a new one with a new number, and keeps going until one is accepted."
+          },
+          "clues": [],
+          "why": "The first payment may have gone through. A new number means core banking can't tell.",
+          "fix": "Send the same number again, and look up the result when it isn't known.",
+          "alsoRules": ["PRI-008"]
+        },
+        {
+          "id": "AB-4",
+          "plant": "breaks-a-rule",
+          "title": "Callers go around the gateway",
+          "rule": "PAT-005",
+          "agents": ["solution-architect"],
+          "level": "medium",
+          "where": "Section 3, How callers get in",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Each channel calls the service at its own direct address, and we wrote our own check of who's calling instead of using the group's gateway."
+          },
+          "clues": [],
+          "why": "Limits, logs and the switch-off are different for this API than for every other one.",
+          "fix": "Put the API on the group's gateway and use its check.",
+          "alsoRules": ["STD-051", "PRI-003", "PRI-011", "PAT-002", "STD-019"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "A payment refused for lack of money isn't tried again, and the customer gets a message.",
+          "why": "A refusal has a known result, so not trying again is right."
+        }
+      ]
+    }
+  }
+}

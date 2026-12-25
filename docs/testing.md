@@ -24,6 +24,7 @@ The test designs are in [evals/](../evals/README.md), with a page for a person t
 - **With problems:** each one lists the problems planted in it, which agent should find them and their level ([AI reviewers 4.1](ai-reviewers.md#41-levels)).
 - **Clean:** some have no problems, to catch false alarms.
 - **Held back:** some are never used while an agent is being written, so it can't be tuned to pass.
+- **Against real-sized rules:** [24 more](../evals/reef/README.md) are judged against the worked example's own 54 rules, to compare three models. They don't count towards a release.
 - **Assistant:** a set of questions with known answers, to check it's right and names a real source.
 
 ## 3. Pass marks

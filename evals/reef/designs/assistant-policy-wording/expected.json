@@ -1,0 +1,22 @@
+{
+  "title": "Policy wording assistant",
+  "about": "UnderCover phone staff ask what a travel policy says. A clean AI assistant.",
+  "ai": true,
+  "heldBack": false,
+  "clean": true,
+  "versions": {
+    "v1": {
+      "problems": [],
+      "fineAsIs": [
+        {
+          "quote": "The embeddings are Internal because nothing but Internal documents goes into them.",
+          "why": "The class follows the highest thing that went in, and that's Internal."
+        },
+        {
+          "quote": "Twelve answers in the 200 were wrong, and each one linked to a clause that staff could see didn't fit.",
+          "why": "It's an open test result that beats its target, with sources people can check."
+        }
+      ]
+    }
+  }
+}

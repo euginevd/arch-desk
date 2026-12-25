@@ -1,0 +1,70 @@
+{
+  "title": "Shared customer value",
+  "about": "UnderCover wants a view of customers it shares with Health Assist. Health claims cross companies, a table has no owner and dev has real data.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "PB-1",
+          "plant": "breaks-a-rule",
+          "title": "Health claims go from one company to another",
+          "rule": "STD-010",
+          "agents": ["domain-architect", "security-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Health Assist sends UnderCover its members' health claims each night, so we can see who costs both companies the most."
+          },
+          "clues": ["members' health claims"],
+          "why": "Health details must never go to another company, whatever the reason.",
+          "fix": "Take Health Assist's data out, and delete what's been sent.",
+          "alsoRules": ["PAT-001", "PAT-007", "STD-009", "PRI-009", "PRI-011"]
+        },
+        {
+          "id": "PB-2",
+          "plant": "breaks-a-rule",
+          "title": "A loaded table has no owner, company or class",
+          "rule": "PRI-005",
+          "agents": ["enterprise-architect"],
+          "level": "high",
+          "where": "Systems, Extras table",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "A table called \"extras\" is already loaded with fields we couldn't place. It has no owner, and nobody has given it a company or a class."
+          },
+          "clues": [],
+          "why": "Nobody can say who may see it, or protect it properly.",
+          "fix": "Name all three before it's loaded, or delete it.",
+          "alsoRules": ["PAT-007", "STD-046", "STD-007"]
+        },
+        {
+          "id": "PB-3",
+          "plant": "breaks-a-rule",
+          "title": "Developers use real customer data",
+          "rule": "STD-005",
+          "agents": ["domain-architect", "security-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Developers work on a full copy of production, with real names and claims, because made-up data misses the odd cases."
+          },
+          "clues": ["full copy of production"],
+          "why": "Many more people can see a development area than production.",
+          "fix": "Use made-up data in dev and masked copies in test, and delete the real copy.",
+          "alsoRules": ["STD-009", "PAT-007", "STD-018"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "A customer who has said no to offers is left out before the list is made.",
+          "why": "Leaving out people who said no is right."
+        }
+      ]
+    }
+  }
+}

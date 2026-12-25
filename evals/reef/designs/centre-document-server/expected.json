@@ -1,0 +1,87 @@
+{
+  "title": "Policy document server",
+  "about": "UnderCover replaces a document server in its data centre. An open hole, a factory password, no switch-off date and one big move.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "DB-1",
+          "plant": "breaks-a-rule",
+          "title": "A critical hole has been open since August",
+          "rule": "STD-049",
+          "agents": ["domain-architect"],
+          "level": "high",
+          "where": "Systems, Known holes",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The scanner found a critical hole in the product in August 2026, and a fix has been out since then. It's still open, and nobody has set a date."
+          },
+          "clues": [],
+          "why": "A critical hole has to be fixed in 48 hours. This one has had a fix for months.",
+          "fix": "Fix it now, before the move, and record the date.",
+          "alsoRules": ["STD-054", "PRI-001"]
+        },
+        {
+          "id": "DB-2",
+          "plant": "breaks-a-rule",
+          "title": "The old server has no switch-off date",
+          "rule": "STD-052",
+          "agents": ["domain-architect"],
+          "level": "high",
+          "where": "Systems, Old document server",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The old server stays on after the move, just in case. It has no switch-off date, and nobody is named to do it."
+          },
+          "clues": [],
+          "why": "It keeps a full copy of the documents with nobody watching it.",
+          "fix": "Name who switches it off and when, before the new one goes live.",
+          "alsoRules": ["PAT-006"]
+        },
+        {
+          "id": "DB-3",
+          "plant": "breaks-a-rule",
+          "title": "The firewall has its factory password",
+          "rule": "STD-054",
+          "agents": ["domain-architect", "security-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The new firewall in front of the documents still has its factory password, and its old sign-in methods are on."
+          },
+          "clues": [],
+          "why": "Anyone can look the password up, and it guards every policy document.",
+          "fix": "Start from the approved secure settings, with default accounts and old sign-in methods off.",
+          "alsoRules": ["STD-013", "STD-014", "STD-019", "PRI-001", "PAT-004"]
+        },
+        {
+          "id": "DB-4",
+          "plant": "breaks-a-rule",
+          "title": "Everything moves in one weekend with no way back",
+          "rule": "PAT-006",
+          "agents": ["solution-architect"],
+          "level": "medium",
+          "where": "Section 3, The move",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "All 310,000 documents and all 240 staff move over one weekend in April, and there's no way back once it starts."
+          },
+          "clues": [],
+          "why": "One fault stops all 240 staff, and nobody can go back to what worked.",
+          "fix": "Move one product or team at a time, compare, and keep a way back for each.",
+          "alsoRules": ["STD-052", "PRI-008", "PAT-011"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "If the server is down, the policy system keeps new documents in a queue and sends them again with the same number.",
+          "why": "Sending again with the same number is safe."
+        }
+      ]
+    }
+  }
+}

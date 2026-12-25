@@ -1,0 +1,74 @@
+{
+  "title": "Health claim fraud reports",
+  "about": "Health Assist looks for odd claims. The team's own cloud account, a tool built without looking, and reports on the live system.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "PC-1",
+          "plant": "breaks-a-rule",
+          "title": "It runs outside the landing zone, with guardrails later",
+          "rule": "PRI-001",
+          "agents": ["enterprise-architect"],
+          "level": "high",
+          "where": "Systems, Cloud account",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The team opened its own cloud account in September, outside the group's landing zone, and will add the guardrails after go-live."
+          },
+          "clues": [],
+          "why": "Health details sit in an account with nobody's controls on it from the first day.",
+          "fix": "Move to a vended account with every guardrail on before any data is loaded.",
+          "alsoRules": ["STD-038", "STD-054", "STD-009", "STD-046", "PAT-012", "STD-019"]
+        },
+        {
+          "id": "PC-2",
+          "plant": "breaks-a-rule",
+          "title": "It builds a tool without looking at what's there",
+          "rule": "PRI-003",
+          "agents": ["enterprise-architect"],
+          "level": "high",
+          "where": "Summary",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "We will build our own reporting tool. The group has one, but we haven't looked at it, or at any product we could buy."
+          },
+          "clues": [],
+          "why": "The group may already have what's needed, and a new tool has to be secured, run and paid for.",
+          "fix": "Check the group's reporting tool, then two products, and record why neither fits before building.",
+          "alsoRules": ["PRI-012", "PAT-007"]
+        },
+        {
+          "id": "PC-3",
+          "plant": "breaks-a-rule",
+          "title": "Reports run on the live claims system",
+          "rule": "PAT-007",
+          "agents": ["solution-architect"],
+          "level": "medium",
+          "where": "Section 3, Where the claims come from",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The tool runs its reports on the live claims database all through the working day, because last night's copy would be a day old."
+          },
+          "clues": ["live database, all day"],
+          "why": "It slows down the staff who serve members, and more people touch the live data.",
+          "fix": "Read a copy in Health Assist's area on the data platform, by event if a day is too old.",
+          "alsoRules": ["PAT-002", "PRI-011", "STD-010"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "Only the two investigators can open the report, and each look is logged.",
+          "why": "Access is narrow, and each look is logged."
+        },
+        {
+          "quote": "No model is used, because the rules are easy to explain to a member who asks.",
+          "why": "Fixed rules are the simpler choice here."
+        }
+      ]
+    }
+  }
+}

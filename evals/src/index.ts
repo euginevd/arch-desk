@@ -7,4 +7,5 @@ export * from "./plans.ts";
 export * from "./run.ts";
 export * from "./schema.ts";
 export * from "./score.ts";
+export * from "./sets.ts";
 export * from "./team-test.ts";

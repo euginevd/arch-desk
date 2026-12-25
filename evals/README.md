@@ -3,6 +3,7 @@
 What the agents are tested on. Everything here is made up.
 
 - **[designs/](designs/):** 17 designs, and the problems planted in each one. Six are AI systems, and 11 aren't.
+- **[reef/](reef/README.md):** 24 more designs, judged against the rules of the worked example, and how three models compare on them. Its rules stay in their own repo.
 - **[rules/](rules/):** a small set of rules for an invented organisation, in the format any organisation uses ([Architecture 5.1](../docs/architecture.md#51-rule-files)). Every design is judged against these. No real organisation's rules belong here.
 - **[systems/](systems/):** five made-up lists of systems, and the problems planted in each one, for the planners.
 - **[assistant/questions.json](assistant/questions.json):** what Ask the desk is asked, and what a right answer has in it.
@@ -72,6 +73,10 @@ Scoring uses a real model, so it needs `ANTHROPIC_API_KEY` in `.env` and costs m
 | `npm run evals:gate` | Fails if an agent's version has no score, or is below a [pass mark](../docs/testing.md#3-pass-marks) |
 
 Each run keeps its answers in `evals/results/`, which Git ignores. Only `--final` changes the recorded scores.
+
+- **Another model:** add `--model claude-sonnet-5-6`. Once it has a final score, the app lets an administrator pick it.
+- **A limit:** a run stops once it has spent US$5. Change that with `--most 10`. Calls already under way are still charged, a stopped run records no score, and the next one carries on from its answers.
+- **One final run at a time:** each one rewrites the whole score file.
 
 ## 6. Score Ask the desk
 

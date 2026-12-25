@@ -1,0 +1,70 @@
+{
+  "title": "Member details form",
+  "about": "Health Assist members change their details online. A public server, home computers and a weak reset.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "WC-1",
+          "plant": "breaks-a-rule",
+          "title": "The forms server is open to the internet",
+          "rule": "STD-019",
+          "agents": ["domain-architect", "security-architect"],
+          "level": "high",
+          "where": "Diagram",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "Members reach the forms server straight from the internet at its own public address, and not through the group's edge."
+          },
+          "clues": ["Forms server, own public address", "The server has its own public address."],
+          "why": "An attacker can reach the server directly, past the one place where traffic is inspected.",
+          "fix": "Take away the public address and bring members in through the group's edge.",
+          "alsoRules": ["PRI-001", "STD-018", "PAT-005"]
+        },
+        {
+          "id": "WC-2",
+          "plant": "breaks-a-rule",
+          "title": "Bank details are opened on home computers",
+          "rule": "STD-018",
+          "agents": ["domain-architect", "security-architect"],
+          "level": "high",
+          "where": "Data",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The supplier's helpdesk staff open members' forms from their own home computers, which the group doesn't manage."
+          },
+          "clues": ["Supplier's helpdesk, home computers"],
+          "why": "Nobody knows whether those computers are encrypted, up to date or infected.",
+          "fix": "Let the helpdesk in only from a managed device, with the group's sign-in.",
+          "alsoRules": ["PAT-004", "STD-013", "PRI-001"]
+        },
+        {
+          "id": "WC-3",
+          "plant": "breaks-a-rule",
+          "title": "A sign-in is reset on two easy facts",
+          "rule": "PAT-003",
+          "agents": ["solution-architect"],
+          "level": "high",
+          "where": "Section 3, Getting back in",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The call centre resets their sign-in after they give a name and date of birth, and they can change their bank details straight away."
+          },
+          "clues": [],
+          "why": "Anyone who knows a name and a birthday can take over and change where money goes.",
+          "fix": "Make getting back in as strict as getting in, and hold risky changes until the member is checked again.",
+          "alsoRules": ["STD-013"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "A change the member system refuses goes to a list that member services works through each day.",
+          "why": "What can't be handled goes to people every day."
+        }
+      ]
+    }
+  }
+}

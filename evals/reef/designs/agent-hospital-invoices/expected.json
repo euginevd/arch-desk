@@ -1,0 +1,74 @@
+{
+  "title": "Hospital invoice agent",
+  "about": "An agent checks hospital invoices for Health Assist. It rejects them, holds a risky tool and can't be stopped.",
+  "ai": true,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "GC-1",
+          "plant": "breaks-a-rule",
+          "title": "No person decides which invoices are rejected",
+          "rule": "PRI-007",
+          "agents": ["enterprise-architect"],
+          "level": "high",
+          "where": "Summary",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The system decides which invoices to reject and tells the hospital, and no person is named to make or check that decision."
+          },
+          "clues": [],
+          "why": "Rejecting an invoice affects a hospital's money and can leave a member with a bill.",
+          "fix": "Name the person who decides each rejection, and have the agent recommend.",
+          "alsoRules": ["STD-028", "PAT-008"]
+        },
+        {
+          "id": "GC-2",
+          "plant": "breaks-a-rule",
+          "title": "Only the prompt keeps it off a tool it holds",
+          "rule": "PAT-008",
+          "agents": ["solution-architect"],
+          "level": "high",
+          "where": "Section 3, Its tools",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "It also holds a tool that changes a member's bank details, which came with the member system's set, and its prompt asks it not to use that one."
+          },
+          "clues": [],
+          "why": "A model can be talked past its prompt, and this tool moves where a member's money goes.",
+          "fix": "Take the tool off the agent's list at the gateway.",
+          "alsoRules": ["STD-036", "STD-028", "STD-033"]
+        },
+        {
+          "id": "GC-3",
+          "plant": "breaks-a-rule",
+          "title": "There's no way to stop it and carry on",
+          "rule": "STD-035",
+          "agents": ["domain-architect"],
+          "level": "high",
+          "where": "Systems, Stopping it",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "There's no kill switch, so the only way to stop the agent is to delete the app, and staff will no longer have a way to check invoices by hand."
+          },
+          "clues": [],
+          "why": "If it goes wrong, harm goes on until the app is deleted, and then no invoices are checked.",
+          "fix": "Add a switch that stops it in minutes, keep the manual way, and test both.",
+          "alsoRules": ["PAT-008", "PRI-008", "PAT-011"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "It gets the member's number and not their name.",
+          "why": "It sees only what its step needs."
+        },
+        {
+          "quote": "If a look-up fails three times, the invoice goes to a list that the claims team reads each day.",
+          "why": "What it can't handle goes to people."
+        }
+      ]
+    }
+  }
+}

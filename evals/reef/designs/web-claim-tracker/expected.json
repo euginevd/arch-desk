@@ -1,0 +1,22 @@
+{
+  "title": "Travel claim tracker",
+  "about": "UnderCover customers see where a travel claim is up to. A clean web app.",
+  "ai": false,
+  "heldBack": false,
+  "clean": true,
+  "versions": {
+    "v1": {
+      "problems": [],
+      "fineAsIs": [
+        {
+          "quote": "The page has no database.",
+          "why": "Keeping no copy is the simpler choice, and the claims system holds the master."
+        },
+        {
+          "quote": "It only reads, so asking twice does no harm.",
+          "why": "Trying again is safe when nothing changes, and it has a limit."
+        }
+      ]
+    }
+  }
+}

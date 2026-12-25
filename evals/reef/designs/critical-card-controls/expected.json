@@ -1,0 +1,74 @@
+{
+  "title": "Card lock service",
+  "about": "Reef Bank customers lock a lost card at once. A laptop build, self-merged changes and an unsigned public image.",
+  "ai": false,
+  "heldBack": false,
+  "clean": false,
+  "versions": {
+    "v1": {
+      "problems": [
+        {
+          "id": "CC-1",
+          "plant": "breaks-a-rule",
+          "title": "Releases are built on a laptop",
+          "rule": "PAT-012",
+          "agents": ["solution-architect"],
+          "level": "high",
+          "where": "Section 3, How a release is made",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The lead developer builds each release on their own laptop and uploads it to production."
+          },
+          "clues": [],
+          "why": "Anything on that laptop can end up in the service every card payment depends on, and nobody could tell.",
+          "fix": "Build, sign and deploy through the pipeline only.",
+          "alsoRules": ["PRI-006", "STD-022", "STD-024", "STD-014", "PRI-001"]
+        },
+        {
+          "id": "CC-2",
+          "plant": "breaks-a-rule",
+          "title": "A developer can merge their own production change",
+          "rule": "STD-022",
+          "agents": ["domain-architect"],
+          "level": "high",
+          "where": "Systems, Changes",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "A developer can approve and merge their own change to production, and the scan for leaked secrets warns them but doesn't block it."
+          },
+          "clues": [],
+          "why": "One mistake or one stolen login reaches production with nobody else looking.",
+          "fix": "Need a second person for production, and block a merge that has a leaked secret.",
+          "alsoRules": ["PAT-012", "PRI-006", "STD-014", "PRI-001"]
+        },
+        {
+          "id": "CC-3",
+          "plant": "breaks-a-rule",
+          "title": "An unsigned image comes from a public site",
+          "rule": "STD-024",
+          "agents": ["domain-architect"],
+          "level": "high",
+          "where": "Systems, Queue software",
+          "evidence": {
+            "kind": "quoted",
+            "quote": "The servers pull the queue's image straight from a public site each time they start, and nobody checks a signature."
+          },
+          "clues": [],
+          "why": "If the image is changed at its source, the change runs here at the next restart.",
+          "fix": "Take it from the group's registry and run only signed images.",
+          "alsoRules": ["PAT-012", "STD-054", "PRI-001"]
+        }
+      ],
+      "fineAsIs": [
+        {
+          "quote": "The service never holds a card number.",
+          "why": "A reference in place of the card number is the safer choice."
+        },
+        {
+          "quote": "If the service doesn't answer, payments uses the last list it had, which is at most a minute old.",
+          "why": "It's a stated fallback with a known limit."
+        }
+      ]
+    }
+  }
+}

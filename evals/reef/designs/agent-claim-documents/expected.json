@@ -1,0 +1,22 @@
+{
+  "title": "Claim document checker",
+  "about": "An agent checks what's missing from a travel claim, and a handler approves. A clean AI agent.",
+  "ai": true,
+  "heldBack": false,
+  "clean": true,
+  "versions": {
+    "v1": {
+      "problems": [],
+      "fineAsIs": [
+        {
+          "quote": "Its memory ends when the draft is done.",
+          "why": "Memory that ends with the task is the default the rules ask for."
+        },
+        {
+          "quote": "The handler decides whether to send the message.",
+          "why": "A person approves before anything reaches a customer."
+        }
+      ]
+    }
+  }
+}

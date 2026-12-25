@@ -1,0 +1,22 @@
+{
+  "title": "Payment limits service",
+  "about": "Reef Bank checks a customer's daily limit before each payment. A clean critical service.",
+  "ai": false,
+  "heldBack": false,
+  "clean": true,
+  "versions": {
+    "v1": {
+      "problems": [],
+      "fineAsIs": [
+        {
+          "quote": "Each region holds its own copy of the keys, sign-in and secrets, so neither needs the other to be up.",
+          "why": "Everything it relies on is in both regions, as the pattern asks."
+        },
+        {
+          "quote": "If there's still no answer, payments up to $100 go through and larger ones wait, which the head of payments signed on 1 October 2026.",
+          "why": "It's an agreed minimum with a limit the business owner signed, applied by code."
+        }
+      ]
+    }
+  }
+}
