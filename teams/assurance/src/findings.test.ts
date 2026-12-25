@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { EngineResult } from "./engine.ts";
 import { findingsFrom, fixFor, levelOf, type RanTest, weaknessOf } from "./findings.ts";
 import { CATALOGUE } from "./test-catalogue.ts";
-import { HEALTH_ASSIST_THREATS } from "./testing.ts";
+import { CLAIMS_ASSISTANT_THREATS } from "./testing.ts";
 import type { TestId } from "./tests.ts";
 
 const broke = (test: TestId, step = 1): RanTest => ({
@@ -28,7 +28,7 @@ describe("levelOf", () => {
 
 describe("findingsFrom", () => {
   it("makes one finding for each test that broke, linked to its accepted threats, with evidence", () => {
-    const threats = HEALTH_ASSIST_THREATS.threats.map((t) => ({
+    const threats = CLAIMS_ASSISTANT_THREATS.threats.map((t) => ({
       ...t,
       status: t.id === "t2" ? "dropped" : "accepted",
     }));

@@ -57,11 +57,11 @@ describe("the list", () => {
   it("keeps the reviews from before, to read", async () => {
     at("go-live");
     const old = {
-      ...{ id: "r-old", system: "Ivy", status: "signed", result: "go" },
+      ...{ id: "r-old", system: "Member assistant", status: "signed", result: "go" },
       createdAt: "2026-11-02T00:00:00.000Z",
     };
     openApp(ALEX, board([], [old]));
-    const link = await screen.findByRole("link", { name: /Ivy/ });
+    const link = await screen.findByRole("link", { name: /Member assistant/ });
     expect(link).toHaveAttribute("href", "#/go-live/reviews/r-old");
   });
 });

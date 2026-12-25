@@ -14,7 +14,7 @@ import { sampleRules } from "./testing-designs.ts";
 import { engine, workApp } from "./testing-work.ts";
 import { CantOpen, checkDataKey, secret, secretJson, vault } from "./vault.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const KEY = "a key of thirty-two letters or so";
 const OTHER = "another key, just as long as the first";
 

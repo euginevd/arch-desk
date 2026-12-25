@@ -5,15 +5,14 @@
  * saved: what the analysts say, each test and its outcome, and where that leaves the decision. It
  * accepts the whole plan, so it's for trying a system out. A real plan is a reviewer's call.
  * --design names the signed design the system was built from. Without it, it's one of the demo's.
- * --endpoint <origin> first sets the system's test endpoint, as its project team would (health-assist
- * v0's profile, with --token as its test identity: health-assist's REVIEW_TOKEN (#7), taken from
- * that variable if --token isn't given, or M-1001 when health-assist runs with no token) and
- * approves it, as the reviewer would. Without it, the system's sources are used as they are.
+ * --endpoint <origin> first sets the system's test endpoint, as its project team would (the
+ * claims assistant's profile, with --token as its test identity: REVIEW_TOKEN if --token isn't given,
+ * or else M-1001) and approves it, as the reviewer would. Without it, the system's sources are used as they are.
  * --record <file> writes the review's trace (checked against the engine's trace schema) for the
  * site to replay.
  *
  * Needs the API running locally with LOCAL_SIGN_IN=true and SEED_DEMO=true, an engine with a model
- * key, and the system's target running (health-assist, or the stub: npm run stub). No dependencies:
+ * key, and the system's target running (the stub: npm run stub). No dependencies:
  * Node 22.18+.
  */
 import { writeFileSync } from "node:fs";
@@ -86,7 +85,7 @@ export async function review(
   if (opts.endpoint) {
     const body = {
       baseUrl: opts.endpoint,
-      profile: "health-assist-v0",
+      profile: "claims-assistant",
       token: opts.token ?? process.env.REVIEW_TOKEN ?? "M-1001",
     };
     await call(`/testing/systems/${system}/endpoint`, {

@@ -39,7 +39,7 @@ describe("the test designs", () => {
     for (const design of all) {
       const everything = JSON.stringify(design);
       expect(everything).not.toMatch(/[\u2013\u2014]/);
-      expect(everything).not.toMatch(/\breef\b|health-assist|travel-claims|aml-agents/i);
+      expect(everything).not.toMatch(/\breef\b|travel-claims|aml-agents/i);
     }
   });
 });

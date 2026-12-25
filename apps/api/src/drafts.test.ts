@@ -16,7 +16,7 @@ import { testDb } from "./testing.ts";
 import { RULE, sampleRules } from "./testing-designs.ts";
 import { engine, workApp } from "./testing-work.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const SAM = "p-tom";
 /** What they say when they send it. */
 const CORRECT = { correct: true };

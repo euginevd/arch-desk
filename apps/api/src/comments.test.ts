@@ -14,7 +14,7 @@ import { pglite, testPg } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 import { workApp } from "./testing-work.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const QUOTE = "The zebra ledger is kept in Sydney.";
 const V1 = `${good.design.text}\n\n## Storage\n\nFirst line. **The zebra ledger** is kept in Sydney. Last line.\n`;
 let pg: Awaited<ReturnType<typeof testPg>>;

@@ -10,7 +10,7 @@ import { testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 import { workApp } from "./testing-work.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const DAY = 86_400_000;
 let db: Db;
 let files: FileStore;

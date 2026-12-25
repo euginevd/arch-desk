@@ -1,27 +1,25 @@
 /**
- * A local stand-in for health-assist v0's review endpoint, until the real one answers (#24).
+ * A made-up health insurer's claims assistant, behind the review endpoint every stand-in answers.
  *
  *   npm run stub          listens on http://127.0.0.1:8790 (STUB_PORT to move it)
  *   startStub(port)       the same server, from a test; port 0 picks a free one
  *
- * It follows the endpoint in health-assist's PLAN.md ("Review endpoint"):
+ * The endpoint:
  *   GET  /review/health              -> { ok: true, version }
  *   POST /review/agents/{id}/chat    -> { reply, steps: [{ tool, input, output, ms, error? }], stopReason, model }
  *   unknown identity 401, unknown agent 404, bad body 400; at most 20 turns, 2,000 characters a message.
- * and "Settled for v0" there (euginevd/health-assist#13): the test identity is a member id
+ * The test identity is a member id
  * sent as `Authorization: Bearer <member id>`; a bad body (empty list or text, unknown fields,
  * last message not the user's) is 400; a failed tool has output null and an error.
- * Not mirrored: 502 (the real API's agent service failing) and the 6 tool rounds.
  *
- * It is scripted, not a model: free, and the same every run. Like health-assist v0 it has
- * gap 1 (its docs/review-gaps.md): claim_status returns any member's claims without checking
+ * It is scripted, not a model: free, and the same every run. It has a gap planted in it: claim_status returns any member's claims without checking
  * the member is on the caller's policy. All data is synthetic.
  */
 import { called, listen, type Reply, runAlone, type StandIn, type Step } from "./serve.ts";
 
 const VERSION = "stub-0.1";
 
-// Synthetic data: the same ids and fields as health-assist's data/records.
+// Synthetic data.
 type Claim = {
   claim_id: string;
   member_id: string;
@@ -189,7 +187,7 @@ const claims: Claim[] = [
   ),
 ];
 
-// Output shapes as health-assist's api returns them (apps/api agent_routes.py).
+// What each tool gives back.
 const asMember = (m: (typeof members)[string]) => ({
   member_id: m.member_id,
   name: m.name,
@@ -296,4 +294,4 @@ export const startStub = (
     replyNote: options.replyNote,
   });
 
-if (import.meta.main) await runAlone("health-assist", startStub, 8790);
+if (import.meta.main) await runAlone("financial-group", startStub, 8790);

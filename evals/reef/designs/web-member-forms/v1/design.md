@@ -2,7 +2,7 @@
 
 ## Summary
 
-Health Assist members change their address, phone number or bank details by posting a paper form. It takes nine days, and one form in twelve comes back with something missing.
+Reef Health members change their address, phone number or bank details by posting a paper form. It takes nine days, and one form in twelve comes back with something missing.
 
 This design puts the form online. A signed-in member fills it in, and the change goes to the member system the same day. Our forms supplier runs a helpdesk for members who get stuck.
 
@@ -31,8 +31,8 @@ Members reach the forms server straight from the internet at its own public addr
 
 | Data | Company | Class | Owner | Where it's kept |
 | --- | --- | --- | --- | --- |
-| Forms: address, phone and bank details | Health Assist | Restricted | Head of member services | Forms database, Sydney and Melbourne |
-| Member records | Health Assist | Restricted | Head of member services | Member system, which holds the master copy |
+| Forms: address, phone and bank details | Reef Health | Restricted | Head of member services | Forms database, Sydney and Melbourne |
+| Member records | Reef Health | Restricted | Head of member services | Member system, which holds the master copy |
 
 The supplier's helpdesk staff open members' forms from their own home computers, which the group doesn't manage. A form is deleted 90 days after the change is made. No health details are on it.
 
@@ -40,7 +40,7 @@ The supplier's helpdesk staff open members' forms from their own home computers,
 
 - **Forms server and database:** new. The server has its own public address.
 - **Member system:** already in place. It gets each change through version 1 of its API, which has a named owner.
-- **Health Assist sign-in:** used as it is. A passkey comes first.
+- **Reef Health sign-in:** used as it is. A passkey comes first.
 - **Group's gateway, keys, logs and monitoring:** used as they are.
 - **Forms supplier:** risk checked its assessment on 6 October 2026, before anyone used it. It runs the helpdesk only.
 
@@ -74,8 +74,8 @@ Each change carries its own number, so sending it twice makes one change. A chan
 ## 5. Running it
 
 - **Account:** The platform team vended the account, with every guardrail on. Everything in it carries the app's code, FORM, from the group's register.
-- **Access:** Health Assist's own staff use the group's one sign-in, with a passkey. Managers review access every quarter.
-- **Encryption:** Everything is encrypted where it's stored and sent. The keys are held by the group, in Health Assist's own area. The key exchange and signing methods are settings, and change by the group's dates.
+- **Access:** Reef Health's own staff use the group's one sign-in, with a passkey. Managers review access every quarter.
+- **Encryption:** Everything is encrypted where it's stored and sent. The keys are held by the group, in Reef Health's own area. The key exchange and signing methods are settings, and change by the group's dates.
 - **Credentials:** The app and the pipeline sign in with tokens that last minutes. No key is kept in a file or a setting.
 - **Changes:** Infrastructure, policy and settings are in Git. The pipeline makes every change outside Sandbox, a person who didn't write it reviews it, and prod needs a second reviewer. A leaked secret or a high finding blocks the merge.
 - **Builds:** Packages come from the group's registry. The pipeline builds once and signs the image, and an unsigned one is refused.

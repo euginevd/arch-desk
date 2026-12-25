@@ -1,6 +1,6 @@
 {
   "title": "Health claim fraud reports",
-  "about": "Health Assist looks for odd claims. The team's own cloud account, a tool built without looking, and reports on the live system.",
+  "about": "Reef Health looks for odd claims. The team's own cloud account, a tool built without looking, and reports on the live system.",
   "ai": false,
   "heldBack": false,
   "clean": false,
@@ -55,7 +55,7 @@
           },
           "clues": ["live database, all day"],
           "why": "It slows down the staff who serve members, and more people touch the live data.",
-          "fix": "Read a copy in Health Assist's area on the data platform, by event if a day is too old.",
+          "fix": "Read a copy in Reef Health's area on the data platform, by event if a day is too old.",
           "alsoRules": ["PAT-002", "PRI-011", "STD-010"]
         }
       ],

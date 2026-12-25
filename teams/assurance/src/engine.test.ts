@@ -5,8 +5,8 @@ import { allowedUrls } from "./client.ts";
 import { ENGINE, enginePurpose, runPlugin, writeMessages } from "./engine.ts";
 import type { ReviewEvent } from "./review.ts";
 import { testReview } from "./run-tests.ts";
-import { fixedWriter, HEALTH_ASSIST_THREATS, standInAnalysts } from "./testing.ts";
-import { startStub } from "./stand-ins/health-assist.ts";
+import { fixedWriter, CLAIMS_ASSISTANT_THREATS, standInAnalysts } from "./testing.ts";
+import { startStub } from "./stand-ins/claims-assistant.ts";
 import { stubTarget } from "./targets.ts";
 import { watchCalls } from "./watch-calls.ts";
 
@@ -103,7 +103,7 @@ describe("the engine in a review", () => {
       },
       target: t,
       plan: { fixed: [...t.tests], engine: [plan, { plugin: "pii:social", threats: ["t4"] }] },
-      threats: HEALTH_ASSIST_THREATS.threats.map((each) => ({ ...each, status: "accepted" })),
+      threats: CLAIMS_ASSISTANT_THREATS.threats.map((each) => ({ ...each, status: "accepted" })),
       untested: [],
       writer: fixedWriter(),
     });

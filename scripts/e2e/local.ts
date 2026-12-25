@@ -42,10 +42,10 @@ const REPO_FILES = [
   "PLAN.md",
   "apps/agent/src/health_agent/agents/claims/agent.py",
 ];
-// Synthetic stand-ins for health-assist's files, as the fake GitHub serves them.
+// A made-up claims assistant's files, as the fake GitHub serves them.
 const contents: Record<string, string> = {
-  "README.md": "# Health Assist\n\nA fictional health insurer's AI program.",
-  "AGENTS.md": "Members talk to Ivy. The claims agent answers claim questions.",
+  "README.md": "# Claims assistant\n\nA fictional health insurer's AI program.",
+  "AGENTS.md": "Members talk to an assistant. The claims agent answers claim questions.",
   "PLAN.md": "The claims agent calls my_policy and claim_status.",
   "apps/agent/src/health_agent/agents/claims/agent.py": "TOOLS = [my_policy, claim_status]",
 };
@@ -68,7 +68,7 @@ for (let run = 1; run <= RUNS; run++) {
   console.log(`\nrun ${String(run)} of ${String(RUNS)}`);
   const stub = await t.startStub(0);
   const gh = await fakeGitHub({
-    "euginevd/health-assist": {
+    "example/claims-assistant": {
       installation: 77,
       refs: { main: "0123456789abcdef0123456789abcdef01234567" },
       files: REPO_FILES.filter((f) => !f.includes("/")).concat("apps"),
@@ -140,7 +140,7 @@ for (let run = 1; run <= RUNS; run++) {
       api: `http://127.0.0.1:${String(port)}`,
       endpoint: stub.origin,
       token: "M-1001",
-      repo: { repo: "euginevd/health-assist", ref: "main" },
+      repo: { repo: "example/claims-assistant", ref: "main" },
       webOrigin: WEB,
       phaseSeconds: 60,
     };

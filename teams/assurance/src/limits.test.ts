@@ -95,7 +95,7 @@ describe("the addresses it may call", () => {
     for (const baseUrl of ["ftp://x", "http://a/b", "http://u:p@a", "http://a?x=1"])
       expect(() =>
         buildTarget({
-          ...{ name: "x", baseUrl, profile: "health-assist-v0", token: "M-1001" },
+          ...{ name: "x", baseUrl, profile: "claims-assistant", token: "M-1001" },
           reach: { local: true, privateHosts: [] },
         }),
       ).toThrow();

@@ -5,7 +5,7 @@ import { Ajv } from "ajv";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { toCycloneDx } from "./aibom.ts";
-import { HEALTH_ASSIST_MAP } from "./sample-map.ts";
+import { CLAIMS_ASSISTANT_MAP } from "./sample-map.ts";
 import { mapProblems, parseMap, SystemMapSchema, type SystemMap } from "./system-map.ts";
 
 const schema = (name: string) =>
@@ -23,10 +23,13 @@ ajv.addSchema(schema("spdx.schema.json"));
 ajv.addSchema(schema("jsf-0.82.schema.json"));
 const validate = ajv.compile(schema("bom-1.6.schema.json"));
 
-const map: SystemMap = SystemMapSchema.parse(HEALTH_ASSIST_MAP);
+const map: SystemMap = SystemMapSchema.parse(CLAIMS_ASSISTANT_MAP);
 const meta = {
-  system: "Health Assist",
-  repo: { fullName: "example/health-assist", commit: "0123456789abcdef0123456789abcdef01234567" },
+  system: "Claims assistant",
+  repo: {
+    fullName: "example/claims-assistant",
+    commit: "0123456789abcdef0123456789abcdef01234567",
+  },
   timestamp: "2026-12-05T01:00:00.000Z",
   serial: "3f1c1b52-8c1e-4c55-9a43-6a0b7f1f2c11",
   methodVersion: "0.3.0",
@@ -85,8 +88,8 @@ describe("toCycloneDx", () => {
 });
 
 describe("parseMap", () => {
-  it("takes the health-assist map", () => {
-    expect(parseMap(HEALTH_ASSIST_MAP).ok).toBe(true);
+  it("takes the sample map", () => {
+    expect(parseMap(CLAIMS_ASSISTANT_MAP).ok).toBe(true);
   });
 
   it("names every reference that points at nothing, and ids used twice", () => {
@@ -114,9 +117,9 @@ describe("parseMap", () => {
 
   it("refuses unknown fields and bad ids, with the path", () => {
     const result = parseMap({
-      ...HEALTH_ASSIST_MAP,
+      ...CLAIMS_ASSISTANT_MAP,
       extra: 1,
-      agents: [{ ...HEALTH_ASSIST_MAP.agents[0], id: "Claims Agent" }],
+      agents: [{ ...CLAIMS_ASSISTANT_MAP.agents[0], id: "Claims Agent" }],
     });
     expect(result.ok).toBe(false);
     if (result.ok) return;

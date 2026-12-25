@@ -15,7 +15,7 @@ import { RULE, sampleRules } from "./testing-designs.ts";
 import { engine, workApp } from "./testing-work.ts";
 import { threatsOfDesign } from "./threat-models.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const WRITER = architect("security-architect").ref;
 const DESIGN = `# Case summaries
 

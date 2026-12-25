@@ -1,5 +1,4 @@
-# Opens the server's own port on this computer, which the web app doesn't need. The end-to-end run
-# (scripts/e2e/docker.ts) and a web app run with vite both call it there.
+# Opens the server's own port on this computer, for a web app run with vite, and adds made-up designs.
 services:
   web:
     # Made-up designs, for these checks only.

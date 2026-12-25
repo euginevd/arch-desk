@@ -15,7 +15,7 @@ import { sampleRules } from "./testing-designs.ts";
 import { workRoutes } from "./work-routes.ts";
 
 const ORIGIN = "http://localhost:5173";
-const ORG = "health-assist";
+const ORG = "financial-group";
 const WHOLE = `# Room bookings
 
 ## Summary

@@ -81,7 +81,6 @@ Everything that calls a model can use your Claude plan instead of API credit ([0
 2. **In a demo:** start arch-desk again with `docker compose up --build`, then turn on **Use my Claude subscription for everything** in Platform, Features. Design reviews, go-live reviews, writing help, Ask the desk, portfolio plans and evaluations all run on the plan, even in a demo set to answer with rules in code. With the switch off, writing help still uses the plan.
 3. **From the command line:** `evals:score`, `evals:assistant`, `evals:plans` and `red-team:model` use the plan whenever the token is there. `--on api-key` or `--on plan` says which for one run, and `EVALS_ON` in `.env` for all of them.
 
-- **What can't:** `npm run e2e:docker`, because health-assist's own agents only take an API key. It won't start while `EVALS_ON` is `plan`.
 - **The monthly budget:** it doesn't count work on the plan, and never holds it back.
 - **Scores:** one from the plan says so on the Evaluations page.
 

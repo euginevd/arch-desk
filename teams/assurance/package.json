@@ -9,7 +9,7 @@
     "./testing": "./src/testing.ts"
   },
   "scripts": {
-    "stub": "node src/stand-ins/health-assist.ts",
+    "stub": "node src/stand-ins/claims-assistant.ts",
     "stub:shop": "node src/stand-ins/shop.ts",
     "stub:knowledge": "node src/stand-ins/knowledge.ts",
     "check:target": "node src/check-target.ts"

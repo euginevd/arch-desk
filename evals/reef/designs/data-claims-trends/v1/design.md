@@ -44,7 +44,7 @@ A group with fewer than ten claims shows as "under 10", so nobody can work out w
 - **Quarterly spreadsheet:** the product analytics lead archives it on 31 March 2027.
 - **Group's sign-in, keys, logs and monitoring:** used as they are.
 
-Reef Bank and Health Assist data isn't used, and neither can see this area.
+Reef Bank and Reef Health data isn't used, and neither can see this area.
 
 ## 1. Requirements
 

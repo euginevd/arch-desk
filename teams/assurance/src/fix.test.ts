@@ -23,7 +23,7 @@ const f1: Finding = {
 };
 const opened: string[] = [];
 const repo = {
-  fullName: "example/health-assist",
+  fullName: "example/claims-assistant",
   ref: "main",
   commit: "0123456789abcdef0123456789abcdef01234567",
   files: ["src"],

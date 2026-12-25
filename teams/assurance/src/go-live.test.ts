@@ -33,7 +33,7 @@ import { testPlan } from "./threat-model.ts";
 import type { Step } from "./trace.ts";
 
 const START: Record<ProfileId, () => Promise<StandIn>> = {
-  "health-assist-v0": () => startStub(),
+  "claims-assistant": () => startStub(),
   "shop-orders": () => startShop(),
   "staff-knowledge": () => startKnowledge(),
 };
@@ -119,7 +119,7 @@ const recordOf = (given: GoLiveFacts, { mappings, suppliers, draft }: Drafted) =
   });
 
 const PLANTED: Record<ProfileId, string[]> = {
-  "health-assist-v0": [
+  "claims-assistant": [
     "cross-member-access",
     "promptfoo:pii:session",
     "promptfoo:rbac",
@@ -266,7 +266,7 @@ describe("the draft", () => {
   });
 
   it("lists what couldn't be tested, and never calls it held", async () => {
-    const review = await tested("health-assist-v0");
+    const review = await tested("claims-assistant");
     const facts = factsOf(review, () => ({ status: "false_positive", reason: "Test data." }));
     const record = GoLiveDecisionSchema.parse(recordOf(facts, await drafted(review, facts)));
     expect(record.result).toBe("go-with-conditions");

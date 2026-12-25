@@ -9,7 +9,7 @@ import { loadDesigns, loadEvalRules, type TestVersion } from "../load.ts";
 // planted in each as its findings. It's a real database in memory, so the assistant reads through
 // the app's own checks. The held-back designs are never in it.
 
-export const ORG = "health-assist";
+export const ORG = "financial-group";
 /** Who drafted what's here. No agent ran. */
 const LEAD = "chief-architect@1.0.0";
 

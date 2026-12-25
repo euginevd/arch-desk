@@ -32,7 +32,7 @@ import { loadConfig } from "./config.ts";
 import { handlersFor } from "./handlers.ts";
 import { isAlive, markAlive } from "./health.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const KIND = "design-review";
 const loops: Loop[] = [];
 afterEach(async () => {

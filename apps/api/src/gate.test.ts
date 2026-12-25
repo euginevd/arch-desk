@@ -33,7 +33,7 @@ let app: ReturnType<typeof workApp>;
 beforeEach(async () => {
   db = await testDb();
   app = workApp(db);
-  await sampleRules(db, "health-assist");
+  await sampleRules(db, "financial-group");
 });
 afterEach(() => db.close());
 

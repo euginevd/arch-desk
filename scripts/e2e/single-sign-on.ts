@@ -130,7 +130,7 @@ try {
   );
   const design = rows[0]?.design_id ?? "";
   // Its high finding has to be settled before anyone signs.
-  await designs(db).acceptFinding("health-assist", rows[0]?.id ?? "", "F-03", {
+  await designs(db).acceptFinding("financial-group", rows[0]?.id ?? "", "F-03", {
     reason: "An analyst checks every draft until then.",
     endsOn: new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10),
     byId: "p-alex",
@@ -186,7 +186,7 @@ try {
   await shot(lee, "no-team");
 
   // ---- Someone who's already here, through their own one-time link.
-  const { token } = await passkeyData(db).enrol({ id: "p-sam", orgId: "health-assist" }, null);
+  const { token } = await passkeyData(db).enrol({ id: "p-sam", orgId: "financial-group" }, null);
   const nia = await someone();
   await nia.goto(`${WEB}/sign-in#/enrol/${token}`);
   await nia.getByText(/This link adds a passkey/).waitFor();

@@ -29,7 +29,7 @@ import { rules } from "./rules.ts";
 import { testDb } from "./testing.ts";
 import { workCaller } from "./testing-work.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const ALEX = "p-alex";
 const SOURCE = { repo: "demo/rules", branch: "main", installationId: null };
 

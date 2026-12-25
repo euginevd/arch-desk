@@ -24,7 +24,7 @@ import { workApp } from "./testing-work.ts";
 import { beat, uptime } from "./uptime.ts";
 import { startWatch } from "./watch.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 let db: Db;
 let lines: ({ event: string } & LogFields)[];
 const log: Log = (event, fields) => void lines.push({ event, ...fields });
@@ -510,7 +510,7 @@ describe("for the organisation's own monitoring", () => {
     for (const line of text.trimEnd().split("\n")) {
       expect(line).toMatch(/^(# (HELP|TYPE) archdesk_\w+ .+|archdesk_\w+(\{[^}]+\})? [\d.e+-]+)$/);
     }
-    expect(text).not.toMatch(/Secret|health-assist|Sam|Rivera|D-\d/);
+    expect(text).not.toMatch(/Secret|Sam|Rivera|D-\d/);
   });
 
   it("is ready when the database answers, and says how the engine is", async () => {

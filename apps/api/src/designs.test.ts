@@ -12,7 +12,7 @@ import { folderStore } from "./files.ts";
 import { testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const TEAM = { name: "Case summaries", teamId: "claims", aiSystem: true };
 const architect = { byId: "p-alex", byName: "Alex" };
 

@@ -11,7 +11,7 @@ Agents check a design the way an architecture team would and draft the decision.
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
 [![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](teams/assurance)<br>
-[![Tests](https://img.shields.io/badge/tests-1836-2EA44F)](#status-and-limitations)
+[![Tests](https://img.shields.io/badge/tests-1835-2EA44F)](#status-and-limitations)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
 <a href="https://github.com/euginevd/reef-architecture"><img src="docs/images/icon-reef.svg" alt="Reef Financial Group" width="18" align="absmiddle"> reef-architecture</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/landing-zones"><img src="docs/images/icon-platform.svg" alt="Shared platform" width="18" align="absmiddle"> landing-zones</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/aml-agents"><img src="docs/images/icon-bank.svg" alt="Reef Bank" width="18" align="absmiddle"> aml-agents</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/travel-claims"><img src="docs/images/icon-umbrella.svg" alt="UnderCover" width="18" align="absmiddle"> travel-claims</a>
@@ -70,17 +70,16 @@ An agent that fails tries once more. If it fails again the review stops, and a r
 | Run until a step, token or time limit | Keep going after a limit, or after the reviewer presses stop |
 
 <details>
-<summary><b>The worked example:</b> three of Reef's solutions, reviewed</summary>
+<summary><b>The worked example:</b> two of Reef's solutions, reviewed</summary>
 
-Reef is a fictional Australian financial services group. Its rules live in their own repo, reef-architecture, and none of them are copied here. Three of its solutions went through a review as if they were new designs:
+Reef is a fictional Australian financial services group. Its rules live in their own repo, reef-architecture, and none of them are copied here. Two of its solutions went through a review as if they were new designs:
 
 | Order | Design | Why it's there |
 | --- | --- | --- |
 | 1 | [aml-agents](https://github.com/euginevd/aml-agents), which triages anti-money laundering (AML) alerts | The most bank-like, so it goes first |
 | 2 | [travel-claims](https://github.com/euginevd/travel-claims), for travel insurance claims | The same rules on a different business |
-| 3 | health-assist, for health insurance claims | Health information puts the data rules to work |
 
-All three have been reviewed on a real model. The agents suggest sending each one back, and a reviewer hasn't decided yet ([examples](examples/README.md)).
+Both have been reviewed on a real model. The agents suggest sending each one back, and a reviewer hasn't decided yet ([examples](examples/README.md)).
 
 </details>
 
@@ -354,7 +353,6 @@ To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add
 | `npm run red-team:model` | Lists the attacks for a real model. `--spend` runs them, and needs a key |
 | `npm run evals:assistant` | Scores Ask the desk on questions with known answers. Needs a key |
 | `npm run skills:build` | Builds the three skills from the same agents |
-| `npm run e2e:docker` | The full run twice with the real model, against health-assist in Docker. Needs a key and a health-assist checkout beside this one |
 
 </details>
 
@@ -376,7 +374,7 @@ Passkeys belong to one domain: the host of the first `WEB_ORIGINS` entry, or `PA
 <details>
 <summary><b>What a real run costs</b></summary>
 
-Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MAX_TOKENS`), and each agent has its own step and output limits. `e2e:docker` prints the tokens it used. A real run's cost hasn't been measured yet.
+Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MAX_TOKENS`), and each agent has its own step and output limits. A real run's cost hasn't been measured yet.
 
 </details>
 
@@ -410,12 +408,12 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1836<!-- /count --> tests, run on every pull request: <!-- count:engine -->566<!-- /count --> in the engine and the teams, <!-- count:api -->582<!-- /count --> in the API and <!-- count:web -->658<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1835<!-- /count --> tests, run on every pull request: <!-- count:engine -->566<!-- /count --> in the engine and the teams, <!-- count:api -->581<!-- /count --> in the API and <!-- count:web -->658<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Twice each, on every pull request, or by hand with `npm run e2e:local`. It says nothing about how good a real model is |
 | Accuracy scores | The five AI reviewers find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). Run again on a Claude plan on 25 December, three of the five missed one mark, the same result each time, at 83% to 89% against 90%. The designs are few |
 | Model comparison | How Haiku, Sonnet and Opus compare on Reef's 54 rules, with 24 more made-up designs | On 25 December 2026 all three found every planted problem. On the 22 designs all three did, false alarms were 14 of 148 findings for Haiku, 3 of 128 for Sonnet and 0 of 125 for Opus. No person has checked the designs yet ([results](evals/reef/README.md)) |
 | Ask the desk's scores | It answers with the right source, says when it doesn't know, and keeps back what the person can't open | Every mark met on 23 December 2026 with Claude Haiku 5.5: 26 questions, each asked twice. It runs on Claude Sonnet 5.6 now, and hasn't been scored on it yet |
-| Full run, real model | The agents find a real system's planted gap | Built and run by hand. No result recorded yet |
+| Full run, real model | The agents find a gap planted in a made-up system | Run once by hand, on 25 December 2026: they found it, and the review reached a signed decision |
 
 </details>
 

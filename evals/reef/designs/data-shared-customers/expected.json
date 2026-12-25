@@ -1,6 +1,6 @@
 {
   "title": "Shared customer value",
-  "about": "UnderCover wants a view of customers it shares with Health Assist. Health claims cross companies, a table has no owner and dev has real data.",
+  "about": "UnderCover wants a view of customers it shares with Reef Health. Health claims cross companies, a table has no owner and dev has real data.",
   "ai": false,
   "heldBack": false,
   "clean": false,
@@ -17,11 +17,11 @@
           "where": "Data",
           "evidence": {
             "kind": "quoted",
-            "quote": "Health Assist sends UnderCover its members' health claims each night, so we can see who costs both companies the most."
+            "quote": "Reef Health sends UnderCover its members' health claims each night, so we can see who costs both companies the most."
           },
           "clues": ["members' health claims"],
           "why": "Health details must never go to another company, whatever the reason.",
-          "fix": "Take Health Assist's data out, and delete what's been sent.",
+          "fix": "Take Reef Health's data out, and delete what's been sent.",
           "alsoRules": ["PAT-001", "PAT-007", "STD-009", "PRI-009", "PRI-011"]
         },
         {

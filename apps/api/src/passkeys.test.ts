@@ -16,7 +16,7 @@ const config = loadConfig({
   DATABASE_URL: "postgres://not-used-in-tests",
 });
 
-const ALEX = { id: "p-alex", orgId: "health-assist" };
+const ALEX = { id: "p-alex", orgId: "financial-group" };
 
 afterEach(() => {
   vi.useRealTimers();
@@ -132,7 +132,7 @@ describe("passkey sign-in", () => {
     const { token } = await t.keys.enrol(ALEX, null);
     await t.db.query("UPDATE enrolments SET expires_at = now() - interval '1 second'");
     expect((await t.call("/enrol/start", { token })).status).toBe(404);
-    const priya = await t.keys.enrol({ id: "p-priya", orgId: "health-assist" }, null);
+    const priya = await t.keys.enrol({ id: "p-priya", orgId: "financial-group" }, null);
     expect((await t.call("/enrol/check", { token: priya.token })).status).toBe(200);
     await t.db.query("DELETE FROM person_roles WHERE person_id = 'p-priya'");
     expect((await t.call("/enrol/check", { token: priya.token })).status).toBe(404);

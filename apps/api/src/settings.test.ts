@@ -239,7 +239,7 @@ describe("people and roles", () => {
     expect((await call("PUT", "/settings/people/p-tom", old)).status).toBe(400);
     await db.query(
       `INSERT INTO audit_log (org_id, action, detail)
-       VALUES ('health-assist', 'person.roles', '{"person":"p-tom","given":[],"taken":["rules_owner","operator"]}')`,
+       VALUES ('financial-group', 'person.roles', '{"person":"p-tom","given":[],"taken":["rules_owner","operator"]}')`,
     );
     expect(await latest()).toMatchObject({
       what: "Took away Sam's rules owner and operator roles",
@@ -406,7 +406,7 @@ describe("the audit log", () => {
   it("comes newest first, a page at a time", async () => {
     await db.query(
       `INSERT INTO audit_log (org_id, action, detail)
-       SELECT 'health-assist', 'rules.publish', jsonb_build_object('version', n)
+       SELECT 'financial-group', 'rules.publish', jsonb_build_object('version', n)
          FROM generate_series(1, ${String(AUDIT_PAGE + 5)}) n`,
     );
     const first = await log();
@@ -435,9 +435,9 @@ describe("the audit log", () => {
     beforeEach(() =>
       db.query(
         `INSERT INTO audit_log (actor_id, org_id, action, detail) VALUES
-           ('p-mei', 'health-assist', 'rules.publish', '{"version": 7}'),
-           ('p-jordan', 'health-assist', 'workspace.name', '{"from": "Old", "to": "New"}'),
-           (NULL, 'health-assist', 'rules.publish', '{"version": 8}')`,
+           ('p-mei', 'financial-group', 'rules.publish', '{"version": 7}'),
+           ('p-jordan', 'financial-group', 'workspace.name', '{"from": "Old", "to": "New"}'),
+           (NULL, 'financial-group', 'rules.publish', '{"version": 8}')`,
       ),
     );
     const said = async (query: string) =>

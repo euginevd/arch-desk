@@ -26,7 +26,7 @@ import { sampleRules } from "./testing-designs.ts";
 import { workApp, workCaller } from "./testing-work.ts";
 import { threatModels } from "./threat-models.ts";
 
-const ORG = "health-assist";
+const ORG = "financial-group";
 const BASE = {
   ENVIRONMENT: "aws",
   SESSION_KEY: "s".repeat(64),
@@ -266,8 +266,8 @@ describe("the demo's data", () => {
 
   it("gives an older demo the company's new name, and its people their new addresses", async () => {
     await load();
-    await db.query("UPDATE organisations SET name = 'Health Assist (sample)'");
-    await db.query("UPDATE people SET email = 'sam@health-assist.example' WHERE id = 'p-tom'");
+    await db.query("UPDATE organisations SET name = 'Sample company'");
+    await db.query("UPDATE people SET email = 'sam@demo.example' WHERE id = 'p-tom'");
     await seedDemo(db, "Example Bank");
     const org = await db.query("SELECT name FROM organisations");
     const tom = await db.query("SELECT email FROM people WHERE id = 'p-tom'");
@@ -386,15 +386,6 @@ describe("the demo's data", () => {
     await db.query("UPDATE people SET name = 'Alex Smith' WHERE id = 'p-alex'");
     await dropSurnames(db);
     expect(await nameAndEmail("p-alex")).toMatchObject({ name: "Alex Smith" });
-  });
-
-  it("starts on an older demo from before the addresses changed too", async () => {
-    await load();
-    const now = await everyone();
-    await asBefore();
-    await db.query("UPDATE people SET email = replace(email, '@demo.', '@health-assist.')");
-    await load();
-    expect(await everyone()).toEqual(now);
   });
 
   it("keeps a name someone chose, and still starts when an address is taken", async () => {

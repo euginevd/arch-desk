@@ -1,6 +1,6 @@
 /**
  * npm run check:target [-- <origin>]   (default: the stub at http://127.0.0.1:8790; it must be running)
- * Tests the origin as health-assist v0, with its test member as the identity.
+ * Tests the origin as the claims assistant, with its test member as the identity.
  *
  * Runs the fixed tests straight against a target, with no model in the loop, and checks the
  * allowlist. Shows what run_test will decide.
