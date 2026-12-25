@@ -419,6 +419,9 @@ describe("fix, make, retest", () => {
         400,
       );
       expect((await put("f99", { status: "open" })).status).toBe(404);
+      // The analysts read the fix, so it goes through the first gate.
+      const secret = { status: "confirmed", fix: "Password: hunter22-blue", owner: "Claims" };
+      expect((await put("f1", secret)).status).toBe(400);
       expect((await t.act(t.id, "POST", "/fix")).status).toBe(409);
       expect((await t.page()).stage).toMatchObject({ key: "triage", says: "Look at 4 findings" });
       // The project team isn't told what nobody has looked at.
@@ -1082,6 +1085,8 @@ describe("a repository and no endpoint", () => {
     expect(broken.body).toMatchObject({
       problems: ['boundary "Elsewhere" holds nowhere, which isn\'t in the map'],
     });
+    const secret = { ...corrected, gaps: ["Password: hunter22-blue"] };
+    expect((await put({ map: secret, reason: "Testing" })).status).toBe(400);
     expect((await put({ map: corrected, reason: "Mine now" }, SAM)).status).toBe(403);
     const ok = await put({ map: corrected, reason: "The copilot is out of scope for now." });
     expect((working(ok.body).systemMap as SystemMap).gaps).toHaveLength(2);

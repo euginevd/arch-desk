@@ -27,6 +27,7 @@ One page for each part of the finished app. The [README](../README.md#status-and
 | [Planners](planners.md) | Portfolio Team, which plans across every system |
 | [Security](security.md) | How arch-desk protects itself and the designs it holds |
 | [Testing](testing.md) | How we prove the agents get it right |
+| [Input coverage](input-coverage.md) | Every way words or files get in, which AI reads them, and how each is tested |
 | [Operations](operations.md) | How it's run once it's live |
 | [Single sign-on](single-sign-on.md) | How to set up work logins with Microsoft Entra ID, and how they behave |
 | [Requirements](requirements.md) | Each requirement in Architecture 8, and what was measured |

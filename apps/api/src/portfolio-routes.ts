@@ -12,6 +12,7 @@ import { z } from "zod";
 import { titleOf } from "./accuracy.ts";
 import { waitingFor } from "./budget.ts";
 import type { Db } from "./db.ts";
+import { inputGate } from "./gate.ts";
 import { inventory } from "./inventory.ts";
 import { noEngine } from "./jobs.ts";
 import { type Plan, portfolio, PORTFOLIO_PLAN } from "./portfolio.ts";
@@ -168,6 +169,8 @@ export function portfolioRoutes(on: On, deps: { db: Db; terms: ProviderTerms }) 
     const id = param(c, "id");
     const { result, reasons } = check(DecideSchema, await json(c));
     if (result === "send-back") {
+      // The next plan's lead planner reads these.
+      await inputGate(db).words(c.get("worker"), "note", reasons);
       await store.sendBack(orgId, id, { byId, reasons });
     } else {
       if (!fresh(c)) return stale(c);

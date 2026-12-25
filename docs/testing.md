@@ -2,7 +2,7 @@
 
 *This page describes the finished app. The [README](../README.md#status-and-limitations) says what's built today.*
 
-How we prove arch-desk itself gets it right. Testing someone else's system is Assurance Team's job (Analysts).
+How we prove arch-desk itself gets it right. [Input coverage](input-coverage.md) lists every way in, and what's tested on each. Testing someone else's system is Assurance Team's job (Analysts).
 
 What's called built is in the repo now. The rest is *proposed*, apart from what's in [Decisions 1](decisions/README.md).
 

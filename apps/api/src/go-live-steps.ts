@@ -9,6 +9,7 @@ import {
 } from "@arch-desk/assurance";
 import { ConditionSchema, GO_LIVE_RESULTS } from "@arch-desk/schemas";
 import { z } from "zod";
+import { inputGate } from "./gate.ts";
 import { needFixes, toMake } from "./go-live-facts.ts";
 import type { GoLiveDeps, Run } from "./go-live-routes.ts";
 import { CantSign, signGoLive } from "./go-live-sign.ts";
@@ -61,6 +62,7 @@ const CorrectMapSchema = z.object({ map: z.unknown(), reason: z.string().trim().
 
 export function goLiveSteps(run: Run, deps: GoLiveDeps) {
   const { db, reviewData, runner, noEngine, prepare } = deps;
+  const gate = inputGate(db);
   /** The review as it stands now, for the person who asked. */
   const now = async (c: WorkContext, id: string, status: 200 | 202 = 200) => {
     const saved = await reviewData.review(id);
@@ -168,6 +170,12 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
       if (body.data.expiresOn <= today()) {
         return c.json({ error: "An accepted risk needs an expiry after today." }, 400);
       }
+    }
+    if (body.data.status === "confirmed") {
+      // The analysts read the fix. It's theirs until the reviewer changes it.
+      const all = await reviewData.findings(review.id);
+      const was = all.find((each) => each.id === c.req.param("finding"));
+      await gate.changed(c.get("worker"), "note", was, body.data.fix);
     }
     const saved = await reviewData.triageFinding(
       review,
@@ -394,6 +402,7 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
     if (!checked.ok) {
       return c.json({ error: "The map doesn't hold together.", problems: checked.errors }, 400);
     }
+    await gate.changed(c.get("worker"), "note", review.systemMap, checked.map);
     await reviewData.correctMap(review, checked.map, id(c), body.data.reason);
     return now(c, review.id);
   });
