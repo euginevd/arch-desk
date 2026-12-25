@@ -10,8 +10,8 @@ arch-desk as a new project at Reef Financial Group, told as one story from the f
 | Phase | When | Who said yes |
 | --- | --- | --- |
 | [1. Initiate](#1-initiate) | 1 to 5 February 2027 | Grace Lim, sponsor |
-| [2. Business case](#2-business-case) | 8 to 19 February | Margot Tierney, for the investment committee |
-| [3. Mobilise](#3-mobilise) | 22 February to 4 March | Ingrid Solano, head of finance, and Alex Reid, for the review board |
+| [2. Business case](#2-business-case) | 8 to 19 February | Alex Reid, for the architecture review board, then Margot Tierney, for the investment committee |
+| [3. Mobilise](#3-mobilise) | 22 February to 4 March | Grace Lim, sponsor, and Ingrid Solano, head of finance |
 | [4. Design](#4-design) | 5 March to 1 April | Alex Reid, for the review board |
 | [5. Build and test](#5-build-and-test) | From 6 April, about 16 weeks | Not finished |
 | [6. Transition](#6-transition) | About 4 weeks after the build | Nobody yet |
@@ -37,16 +37,17 @@ arch-desk as a new project at Reef Financial Group, told as one story from the f
 | | |
 | --- | --- |
 | **Inputs** | The demand |
-| **Activities** | Write up what's needed, work out what it costs, compare buying with building, and ask for the money |
-| **Roles** | Grace: writes the case and presents it<br>Margot Tierney: chairs the investment committee<br>The committee's secretary: writes the minutes |
-| **Outputs** | The signed [business requirements](business.md)<br>A budget of A$560,000 over three years |
-| **Gate** | The investment committee approves the money on 19 February |
+| **Activities** | Write up what's needed, work out what it costs, settle buy or build, and ask for the money |
+| **Roles** | Grace: writes the case and presents it<br>Alex Reid, enterprise security architect: chairs the architecture review board<br>Margot Tierney: chairs the investment committee<br>The committee's secretary: writes the minutes |
+| **Outputs** | The signed [business requirements](business.md)<br>[Decision 001](../decisions/001-build-or-buy.md), to build<br>A budget of A$560,000 over three years |
+| **Gate** | The architecture review board agrees to build on 18 February<br>The investment committee approves the money on 19 February |
 
 <details>
 <summary>How it went</summary>
 
 - **The path:** it takes Reef's full path, because the whole group would rely on arch-desk.
-- **12 February:** Grace signs the business requirements, and sends the committee a two-page paper a week ahead.
+- **12 February:** Grace signs the business requirements. She sends the review board the comparison, and the committee a two-page paper a week ahead.
+- **18 February:** the review board asks whether to wait for ArchitectureAI, the closest product, and decides not to, because it has no release date. The answer is to build. Alex chairs, because Grace asked and nobody approves their own request.
 - **19 February:** she has 20 minutes: five slides, then questions, mostly about why Reef shouldn't just buy something. Margot sums up.
 - **The answer:** yes, but only the design money is released until the first review says go.
 
@@ -59,10 +60,10 @@ arch-desk as a new project at Reef Financial Group, told as one story from the f
 | | |
 | --- | --- |
 | **Inputs** | The approved demand and budget |
-| **Activities** | Name a project manager, open the cost code, bring in the team, plan the work, and settle build or buy |
-| **Roles** | Marcus Oyelaran, delivery director: runs the project management office (PMO), and picks the project manager<br>Petra Novak, project manager: the plan, team, dates and risks<br>Ingrid Solano, head of finance: the money<br>Team managers and procurement: the people<br>Alex Reid, enterprise security architect: chairs the review board |
-| **Outputs** | The project plan and list of risks<br>The team<br>Cost code GRP-2714<br>[Decision 001](../decisions/001-build-or-buy.md), to build |
-| **Gate** | Ingrid releases the design money on 24 February<br>The architecture review board agrees to build on 4 March |
+| **Activities** | Name a project manager, open the cost code, bring in the team, and plan the work |
+| **Roles** | Ravi Menon, delivery director: runs the project management office (PMO), and picks the project manager<br>Petra Novak, project manager: the plan, team, dates and risks<br>Ingrid Solano, head of finance: the money<br>Team managers and procurement: the people<br>Grace: signs the plan |
+| **Outputs** | The project plan and list of risks<br>The team<br>Cost code GRP-2714 |
+| **Gate** | The head of finance releases the money for the design, on 24 February<br>The sponsor signs the project plan, on 4 March |
 
 Who answers to whom:
 
@@ -71,25 +72,24 @@ flowchart BT
   eng["In-house engineers"] --> tm["Their team managers"]
   eng -. "daily work" .-> petra["Petra Novak, project manager"]
   con["Contractors"] -. "for the contract" .-> petra
-  petra --> marcus["Marcus Oyelaran, delivery director"]
+  petra --> ravi["Ravi Menon, delivery director"]
   petra -. "the project" .-> grace["Grace Lim, sponsor"]
   grace -. "money and result" .-> ic["Investment committee"]
   grace --> cio["Chief information officer"]
-  marcus --> cio
+  ravi --> cio
   cio --> ceo["Group chief executive"]
 ```
 
-A solid line is who someone reports to. A dotted line is who they answer to for this project. Reef's [accountability page](https://github.com/euginevd/reef-architecture/blob/main/compliance/accountability.md) sets the chief information officer's line. It doesn't cover Grace's or Marcus's, so those follow what's usual in a large company, for this example only.
+A solid line is who someone reports to. A dotted line is who they answer to for this project. Reef's [accountability page](https://github.com/euginevd/reef-architecture/blob/main/compliance/accountability.md) sets the chief information officer's line. It doesn't cover Grace's or Ravi's, so those follow what's usual in a large company, for this example only.
 
 
 <details>
 <summary>How it went</summary>
 
-- **Project manager:** the demand reaches the PMO, and at its weekly intake meeting Marcus picks Petra. The PMO turns the demand into a project and sets how it reports.
+- **Project manager:** the demand reaches the PMO, and at its weekly intake meeting Ravi picks Petra. The PMO turns the demand into a project and sets how it reports.
 - **Cost code:** Grace owns it, and people's time and invoices are charged to it. The A$60,000 a year to run goes in her yearly budget.
 - **Team:** Petra lists the skills she needs. Team managers release their engineers for set dates. Procurement runs a small tender between three firms for two senior developers, about A$152,000.
 - **Buying:** Petra raises a purchase requisition, and Grace approves it. It becomes a purchase order, and finance pays an invoice only when it matches the order and the work is done. Claude, sign-in and code storage come through suppliers Reef already uses.
-- **Build or buy:** the board asks whether to wait for ArchitectureAI, the closest product, and decides not to, because it has no release date. Alex chairs, because Grace asked and nobody approves their own request.
 - **Meetings:** Grace and Petra catch up every week. Petra reports monthly, and the PMO checks the money, dates and risks before the small steering committee meets.
 
 The money comes in three parts ([the sums](business.md#worth-it)):
@@ -112,9 +112,9 @@ The architecture review board checks designs. Some companies call it a design au
 | --- | --- |
 | **Inputs** | The business requirements<br>The plan<br>The choice to build |
 | **Activities** | Agree the detailed requirements, draw the design, compare options, try the risky parts, and have it checked |
-| **Roles** | Sam Rivera, solution architect: owns the design and pulls the pack together<br>The solution security architect: writes the threat model with Sam<br>Hugo Lindqvist, cloud security architect: signs the threat model<br>Leila Brandt, privacy officer: signs the privacy assessment<br>Noor Whitfield, model owner: presents the AI assessment<br>Owen Takahashi, supplier relationship owner: fills in the supplier check<br>Farid Nolan, chief risk officer: signs the AI and supplier checks<br>Alex: chairs the review board |
+| **Roles** | Sam Rivera, solution architect: owns the design and pulls the pack together<br>Imogen Hale, solution security architect: writes the threat model with Sam<br>Hugo Lindqvist, cloud security architect: signs the threat model<br>Leila Brandt, privacy officer: signs the privacy assessment<br>Noor Whitfield, model owner: presents the AI assessment<br>Owen Takahashi, supplier relationship owner: fills in the supplier check<br>Farid Nolan, chief risk officer: signs the AI and supplier checks<br>Alex: chairs the review board |
 | **Outputs** | One signed design pack:<br>the [solution design](design.md), with its diagrams<br>the [decision records](../decisions/README.md) for the big choices<br>the [threat model](../threat-model.md)<br>the [privacy](privacy.md), [AI](impact.md) and [supplier](supplier.md) checks<br>the signed requirements log |
-| **Gate** | The architecture review board signs the design on 1 April: go, with the three conditions below |
+| **Gate** | The architecture review board signs the design on 1 April: go, with the three conditions below<br>The same day it signs GEX-13, so the build can start off the landing zone. It's good until 30 September |
 
 Three must-fix conditions, which have to close before go-live:
 
@@ -122,7 +122,7 @@ Three must-fix conditions, which have to close before go-live:
 | --- | --- | --- |
 | Claude runs in Sydney and Melbourne, through Amazon Bedrock, and passes the same tests there | Sam Rivera | 30 April 2027 |
 | The kill switch is tested, and people carry on by hand | Noor Whitfield | 14 May 2027 |
-| arch-desk moves to Reef's landing zone, or [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), the exception for running off it, is signed | Grace Lim | 30 June 2027 |
+| arch-desk moves onto Reef's landing zone. Until then it holds made-up designs only, under [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), the exception for running off it | Grace Lim | 16 July 2027 |
 
 
 <details>
@@ -148,7 +148,7 @@ Three must-fix conditions, which have to close before go-live:
 1. **Starts from what's there:** the signed requirements, then Reef's [blueprints](https://github.com/euginevd/reef-architecture/blob/main/blueprints/README.md), patterns, standards and past decisions. For arch-desk that's the [web app blueprint](https://github.com/euginevd/reef-architecture/blob/main/blueprints/web-app.md) with its AI part.
 2. **Fills the gaps:** Amazon's guidance, the suppliers' documents, the security, data and platform teams, and what he has learnt on other projects.
 3. **Compares:** two or three options for each big choice, with a decision record saying why one won.
-4. **Tries the risky parts:** in the sandbox, with made-up data, such as whether Claude on Amazon Bedrock reads a design well enough. Everywhere else in the cloud he can look, but not change anything.
+4. **Tries the risky parts:** in a small Amazon sandbox account, with made-up data, such as whether Claude on Amazon Bedrock reads a design well enough. Everywhere else in the cloud he can look, but not change anything.
 5. **Draws and writes:** diagrams in a tool like Lucidchart, Visio or draw.io, and the words on Reef's [solution design form](https://github.com/euginevd/reef-architecture/blob/main/templates/solution-design.md).
 6. **Hands over:** once the board signs, the pack goes to the engineers. They build and test it, and Sam checks that what they built matches.
 
@@ -164,7 +164,7 @@ Three must-fix conditions, which have to close before go-live:
 4. **The answer:** go, go with conditions, or not yet. Alex sums up.
 5. **Write it down:** the minutes, and each condition with an owner and a date.
 
-Tess Moroney, the head of cloud, and Hugo are there too. arch-desk goes to the board like any other design, because it can't review itself. Once it's live, designs like this one go through arch-desk first, and are signed there.
+Tess Moroney, the head of cloud, and Hugo are there too. arch-desk goes to the board like any other design, because it can't review itself. Once it's live, later projects go through arch-desk first. When the reviewer signs there, arch-desk makes an evidence pack: the design, the findings and the decision in one file. This project ends its design phase with the signed design pack only.
 
 </details>
 
@@ -187,12 +187,15 @@ Tess Moroney, the head of cloud, and Hugo are there too. arch-desk goes to the b
 
 | When | What it looks like |
 | --- | --- |
-| Day one | The contractors get their logins. The team asks the platform team for three accounts: `arch-dev`, `arch-test` and `arch-prod`. The repo is set up so nothing goes in without passing tests and a second person's yes |
-| Weeks 1 and 2 | An almost empty app goes all the way to dev: someone signs in with their work login and sees a page. Every later change takes the same road |
+| Day one | The contractors get their logins. The team asks the platform team for three accounts, `arch-dev`, `arch-test` and `arch-prod`, but Reef's landing zone isn't due until 30 June. So the build starts in its own containers, with made-up designs only, and calls Claude from the sandbox account. The board signed GEX-13 for this on 1 April. The repo is set up so nothing goes in without passing tests and a second person's yes |
+| Weeks 1 and 2 | An almost empty app goes through the pipeline and starts up: someone signs in with their work login and sees a page. Every later change takes the same road |
 | Weeks 3 to 12 | Two-week blocks. Each ends with Grace trying something that works: sending in a design, then the AI reviewers, then signing. Claude in Australia is due by 30 April, and the kill switch by 14 May |
-| Weeks 13 to 16 | Full testing in `arch-test`, then Grace's team tries it |
+| Weeks 13 to 15 | The landing zone opens. arch-desk moves into `arch-dev` and `arch-test` by 16 July, and the third condition closes |
+| Weeks 14 to 16 | Full testing in `arch-test`, then Grace's team tries it. The next version of Claude Sonnet that Amazon keeps in Australia gets the same tests |
 
-**How one change gets in:** a developer picks up an issue, makes the change on a branch and opens a pull request. The pipeline runs the tests and looks for leaked secrets and known holes. Someone else reads it and says yes. It goes to dev by itself, then to test once it works there. Nobody changes a cloud account by hand.
+**How one change gets in:** a developer picks up an issue, makes the change on a branch and opens a pull request. The pipeline runs the tests and looks for leaked secrets and known holes. Someone else reads it and says yes. It goes to dev by itself, then to test once it works there. Until the landing zone opens, both are containers kept apart from each other. Nobody changes a cloud account by hand.
+
+**The next model:** Sonnet 5.5 could end from [28 September 2027](https://github.com/euginevd/reef-architecture/blob/main/docs/costs.md#31-published-dates), about a month after go-live. Amazon gives six months' notice, and none has come. The team still tests the next one now, so it can switch without a rush.
 
 **Kinds of testing:**
 
@@ -228,6 +231,7 @@ Tess Moroney, the head of cloud, and Hugo are there too. arch-desk goes to the b
 
 - **Training:** an hour for architects, on reading the findings and signing. A short guide for project teams, on sending in a design.
 - **Handover:** the support team works beside the builders for two weeks, and uses the guides to fix practice faults. It isn't handed over until they can.
+- **AI model:** the team goes live on whichever tested version of Sonnet has longer to run.
 - **Second review:** Petra sends the checklist a week ahead, with proof for each answer. The board checks it was built as approved. Nothing goes live while a must-fix condition is open.
 - **Change request:** the change advisory board asks when it goes in, who's watching and how to go back.
 - **The day:** it goes in on a quiet morning. The team checks that sign-in, one review and one signature work. If one doesn't, they [go back a version](../releases.md#2-go-back) and try again another day.
@@ -254,7 +258,7 @@ Tess Moroney, the head of cloud, and Hugo are there too. arch-desk goes to the b
 | --- | --- |
 | Any day | A fault comes in as an incident, and support fixes it or calls the engineers. A serious one gets a review afterwards. A leak has its own [runbook](../incidents/leak-or-break-in.md) |
 | Any day | Known holes are patched within Reef's times: 48 hours for a critical one, and a month for most ([STD-049](https://github.com/euginevd/reef-architecture/blob/main/standards/std-049-vulnerability-management.md)) |
-| When needed | A change goes back through the change advisory board. A new version of Claude passes the team's own tests first |
+| When needed | A change goes back through the change advisory board. A new version of Claude passes the team's own tests first, and the team starts on one at least six months before the old one could end |
 | Every month | Grace sees the cost against the A$60,000 a year. Alerts go out before the budget is gone |
 | Every quarter | Managers check who has which role |
 | Every year | The kill switch and a full restore are tested. The model risk committee looks at the AI again, and the supplier and privacy checks are signed again |

@@ -100,8 +100,8 @@ Two others came up, and weren't compared in full:
 ### Who agreed
 
 - **The requirements:** Grace Lim, business owner, 12 February 2027.
+- **Building it:** Alex Reid, for the architecture review board, 18 February 2027.
 - **The money:** Margot Tierney, for the investment committee, 19 February 2027.
-- **Building it:** Alex Reid, for the architecture review board, 4 March 2027.
 
 ## Part 2. Scoring the answers
 

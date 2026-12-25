@@ -29,7 +29,7 @@ It recommends approve, approve with conditions, or send back. A named reviewer d
 - **Model:** Claude Sonnet, for every agent.
 - **Where it runs:** Amazon Bedrock, in Sydney and Melbourne. It isn't connected yet. The demo goes straight to Anthropic.
 - **Behind it:** Amazon Web Services, then Anthropic ([supplier check](supplier.md)).
-- **Approved:** Claude Sonnet is on Reef's [list](https://github.com/euginevd/reef-architecture/blob/main/docs/technology.md#2-ai-models) this way. The demo's agents use Haiku 5.5 and Sonnet 5.6. At Reef it would start on Sonnet 5.5, because Amazon [doesn't offer 5.6](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-6.html) with processing kept in Australia yet.
+- **Approved:** Claude Sonnet is on Reef's [list](https://github.com/euginevd/reef-architecture/blob/main/docs/technology.md#2-ai-models) this way. The demo's agents use Haiku 5.5 and Sonnet 5.6. At Reef it would start on Sonnet 5.5, because Amazon [doesn't offer 5.6](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-6.html) with processing kept in Australia yet. Sonnet 5.5 could end from 28 September 2027, so the next version is tested before go-live.
 
 ## Data
 

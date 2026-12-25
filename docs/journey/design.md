@@ -59,7 +59,7 @@ On Reef's landing zone, in Amazon Web Services, on its [web app blueprint](https
 - **Backups:** daily, with a locked copy in a separate account that nobody can delete early, admins included ([STD-041](https://github.com/euginevd/reef-architecture/blob/main/standards/std-041-immutable-backups.md)).
 - **Changes:** only through the pipeline. A bad release goes back to the version before ([Releases](../releases.md#2-go-back)).
 
-This is the finished design. Today arch-desk runs in its own containers, off the landing zone ([Exceptions](#exceptions)).
+This is the finished design. Reef's landing zone is due by 30 June 2027, and arch-desk moves onto it by 16 July. Until then arch-desk runs in its own containers, off the landing zone ([Exceptions](#exceptions)).
 
 ## Security
 
@@ -116,4 +116,4 @@ This assumes Reef keeps its rules in Git, and that staff have an Entra licence t
 
 ## Exceptions
 
-One. It runs off Reef's landing zone, and the exception for that, [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), is a draft. The first review made it a [condition](README.md#4-design).
+One. It runs off Reef's landing zone, and the exception for that, [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), covers the build, with made-up designs only. In this story the board signs it on 1 April 2027, and it's good until 30 September. In Reef's own list it's still a draft. The review also made the move, by 16 July, a [condition](README.md#4-design).

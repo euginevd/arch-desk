@@ -12,12 +12,12 @@
 <rect x="245" y="94" width="194" height="86" rx="10" fill="#DDEBEA" stroke="#0B6B74" stroke-width="1.25"/>
 <text x="342.0" y="123" font-size="17" font-weight="600" fill="#111716" text-anchor="middle">2. Business case</text>
 <text x="342.0" y="145" font-size="13" font-weight="400" fill="#111716" text-anchor="middle">Signed needs, a budget</text>
-<text x="342.0" y="164" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">Investment committee</text>
+<text x="342.0" y="164" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">Review board, then committee</text>
 <path d="M439 137H462" fill="none" stroke="#0B6B74" stroke-width="1.5" marker-end="url(#a)"/>
 <rect x="462" y="94" width="194" height="86" rx="10" fill="#DDEBEA" stroke="#0B6B74" stroke-width="1.25"/>
 <text x="559.0" y="123" font-size="17" font-weight="600" fill="#111716" text-anchor="middle">3. Mobilise</text>
 <text x="559.0" y="145" font-size="13" font-weight="400" fill="#111716" text-anchor="middle">A plan and a team</text>
-<text x="559.0" y="164" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">Finance and review board</text>
+<text x="559.0" y="164" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">Sponsor and finance</text>
 <path d="M656 137H679" fill="none" stroke="#0B6B74" stroke-width="1.5" marker-end="url(#a)"/>
 <rect x="679" y="94" width="194" height="86" rx="10" fill="#DDEBEA" stroke="#0B6B74" stroke-width="1.25"/>
 <text x="776.0" y="123" font-size="17" font-weight="600" fill="#111716" text-anchor="middle">4. Design</text>
