@@ -1,4 +1,5 @@
 // Single sign-on (#103), all the way through: a real server stands in for the provider.
+import { checkAlerts, handleAlert, openAlerts } from "./alerts.ts";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -768,6 +769,41 @@ describe("passkeys once single sign-on is on", () => {
     expect(await browser().signIn(SAM, "/sso/start", { token: await linkFor("p-jordan") })).toBe(
       "/sign-in#/sign-in/last-administrator",
     );
+  });
+
+  it("raises an alert each time the backup admin signs in, until someone handles it", async () => {
+    const key = await before("p-jordan");
+    const check = async () => {
+      await checkAlerts(db, "health-assist", () => undefined);
+      return openAlerts(db, "health-assist");
+    };
+    // Before single sign-on it's an everyday passkey, and anyone else's only takes them to move.
+    expect((await useKey(browser({}), key)).status).toBe(200);
+    expect((await useKey(browser(), await before("p-tom"))).status).toBe(409);
+    // The newest admin passkey is the backup, and p-tom isn't an admin.
+    expect(await check()).toEqual([]);
+
+    for (const n of [1, 2]) {
+      expect((await useKey(browser(), key)).status).toBe(200);
+      await check();
+      expect(await check()).toHaveLength(n);
+    }
+    // Another device signs them in as well.
+    expect(await mayAdd("p-jordan")).toBe(true);
+    const all = await check();
+    expect(all).toHaveLength(3);
+    expect(all[0]).toMatchObject({ kind: "backup-admin", title: "The backup admin signed in" });
+    expect(all[0]?.detail).toContain("Jordan Lee");
+
+    // Nobody looked for a month: it's still there. Handled: it's gone, and stays gone.
+    await db.query("ALTER TABLE audit_log DISABLE TRIGGER USER");
+    await db.query("UPDATE audit_log SET at = at - interval '30 days'");
+    expect(await check()).toHaveLength(3);
+    for (const { id } of all) {
+      expect(await handleAlert(db, "health-assist", id, "p-jordan")).toBe(true);
+    }
+    expect(await check()).toEqual([]);
+    expect(await check()).toEqual([]);
   });
 
   it("lets nobody else add one, whoever sends the link", async () => {

@@ -68,7 +68,7 @@ describe("a real install", () => {
     expect(() => loadConfig({ ...local, DEMO: "true" })).toThrow(/SEED_DEMO/);
   });
 
-  it("starts empty as a demo: one person for each role on offer, and nothing else", async () => {
+  it("starts empty as a demo: one person for each role, a second reviewer, and nothing else", async () => {
     const fresh = pglite();
     await migrate(fresh);
     await startDemo(DEMO, fresh, memoryStore());
@@ -82,6 +82,7 @@ describe("a real install", () => {
       { name: "Alex Reid", roles: ["named_architect"] },
       { name: "Grace Lim", roles: ["lead_reviewer"] },
       { name: "Jordan Lee", roles: ["administrator"] },
+      { name: "Priya Natarajan", roles: ["named_architect"] },
       { name: "Sam Rivera", roles: ["project_team"] },
     ]);
     const on = await fresh.query("SELECT feature FROM org_features");
@@ -93,18 +94,21 @@ describe("a real install", () => {
     await fresh.close();
   });
 
-  it("adds Grace to a demo from before they were in it, once", async () => {
+  it.each([
+    ["p-grace", "lead_reviewer"],
+    ["p-priya", "named_architect"],
+  ])("adds %s to a demo from before they were in it, once", async (id, role) => {
     const older = pglite();
     await migrate(older, true);
     await startDemo(DEMO, older, memoryStore());
-    const grace = "FROM person_roles WHERE person_id = 'p-grace'";
-    await older.query(`DELETE ${grace}`);
+    const theirs = `FROM person_roles WHERE person_id = '${id}'`;
+    await older.query(`DELETE ${theirs}`);
     // Someone removed them, so they stay out.
     await startDemo(DEMO, older, memoryStore());
-    expect((await older.query(`SELECT role ${grace}`)).rows).toEqual([]);
-    await older.query("DELETE FROM people WHERE id = 'p-grace'");
+    expect((await older.query(`SELECT role ${theirs}`)).rows).toEqual([]);
+    await older.query("DELETE FROM people WHERE id = $1", [id]);
     await startDemo(DEMO, older, memoryStore());
-    expect((await older.query(`SELECT role ${grace}`)).rows).toEqual([{ role: "lead_reviewer" }]);
+    expect((await older.query(`SELECT role ${theirs}`)).rows).toEqual([{ role }]);
     await older.close();
   });
 
@@ -593,7 +597,7 @@ describe("resetting the demo", () => {
     ]) {
       expect([table, await count(table)]).toEqual([table, 0]);
     }
-    expect(await count("people")).toBe(4);
+    expect(await count("people")).toBe(5);
     const kept = await db.query("SELECT app_id, slug, owner, sealed_key, made_by FROM github_apps");
     expect(kept.rows).toEqual([
       {

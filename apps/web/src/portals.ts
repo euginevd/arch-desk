@@ -19,7 +19,7 @@ export const PORTALS = {
     path: "/reviewer",
     page: "home",
     line: "Five AI architecture reviewers assess the design. You make the decision.",
-    demo: ["named-architect", "chief-architect"],
+    demo: ["named-architect", "second-architect", "chief-architect"],
   },
   admin: {
     name: "Admin portal",

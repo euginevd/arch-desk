@@ -63,7 +63,7 @@ describe("before the standards are published", () => {
   it("signs in as the admin, in a demo", async () => {
     at("requester");
     const testSignIn = vi.fn(() => Promise.resolve(JORDAN));
-    const account = { label: "Platform admin", company: "Financial Group" };
+    const account = { label: "Application admin", company: "Financial Group" };
     const testAccounts = () =>
       Promise.resolve([
         { ...account, key: "project-team", name: "Sam Rivera" },

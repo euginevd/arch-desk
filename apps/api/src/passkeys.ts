@@ -353,7 +353,8 @@ export function publicPasskeyRoutes({ routes, config, db, workLogin, signIn }: O
     await logSignIn(
       db,
       { orgId: person.orgId, personId: person.id, method: "passkey" },
-      { passkey: stored.id.slice(0, 12) },
+      // With single sign-on only the backup admin gets this far, and each time opens an alert.
+      { passkey: stored.id.slice(0, 12), ...(workLogin && { backup: true }) },
     );
     await signIn(c, person);
     return c.json({ ok: true });
@@ -446,6 +447,12 @@ export function publicPasskeyRoutes({ routes, config, db, workLogin, signIn }: O
       label: labelFrom(label.data.label, c.req.header("user-agent")),
     });
     if (!added) return gone(c);
+    // Adding it signs them in too, so that's a use of the backup as well.
+    if (workLogin) {
+      const { orgId, id: personId } = found.person;
+      const passkey = info.credential.id.slice(0, 12);
+      await logSignIn(db, { orgId, personId, method: "passkey" }, { passkey, backup: true });
+    }
     await signIn(c, found.person);
     return c.json({ ok: true });
   });

@@ -1,6 +1,7 @@
 import { FindingSchema } from "@arch-desk/schemas";
 import type { Db } from "./db.ts";
 import { DesignRefused } from "./designs.ts";
+import { emails } from "./emails.ts";
 import type { Worker } from "./roles.ts";
 import { secret } from "./vault.ts";
 
@@ -125,6 +126,7 @@ export function conversation(db: Db) {
            VALUES ($1, $2, 'design.message', $3::jsonb)`,
           [byId, orgId, JSON.stringify({ design: designId, message: id, ...input.about })],
         );
+        await emails(tx).message(orgId, designId, side, byId);
         const { rows } = await tx.query<SaidRow>(`${SAID} AND m.id = $3`, [orgId, byId, id]);
         if (!rows[0]) throw new Error("The message wasn't saved");
         return toSaid(rows[0]);

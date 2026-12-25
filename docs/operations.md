@@ -22,6 +22,7 @@ The rest of this page is what the software does in Container and Self-hosted.
 | Reviews | One fails, or stops at a limit |
 | Findings | Reviewers mark more of an agent's findings as wrong than usual |
 | Sign-ins | Failures jump |
+| Backup admin | They sign in, every time |
 | Spending | The organisation nears its monthly budget |
 
 Today's server and engine each have a health check, and the app counts the tokens each review uses. Tokens are the units AI models charge by.

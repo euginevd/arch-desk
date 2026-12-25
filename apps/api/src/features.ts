@@ -125,6 +125,14 @@ const LIST = [
     routes: ["GET /desk", "GET /desk/*", "POST /desk/*"],
   },
   {
+    id: "emails",
+    name: "Email notifications",
+    does: "Emails people when a design needs them, or something is said or decided about it.",
+    group: "shared",
+    starts: true,
+    routes: ["GET /settings/emails", "PUT /own/emails"],
+  },
+  {
     id: "design-search",
     name: "Search inside designs",
     does: "Search looks at a design's words, not only its name.",

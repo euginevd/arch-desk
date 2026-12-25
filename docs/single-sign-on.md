@@ -102,7 +102,9 @@ Who can sign in, their roles, and how to cut someone off are in [004](decisions/
 - **No role:** they're told to ask for one, and nobody is added.
 - **Multi-factor every time.** The token has to show it (`mfa` in `amr`), or the sign-in is refused and nobody is added.
 - **People shows it.** Each person's line says when their roles come from their work login. Those roles can't be changed there.
+- **Teams are set in arch-desk.** Someone new with the Requester role starts on no team, and sees no designs. An admin adds them to one.
 - **Only the backup admin has a passkey.** arch-desk refuses to move or remove them.
+- **Every backup sign-in opens an alert,** for an admin to check it was needed ([Monitoring](monitoring.md)).
 - **To hand the backup on,** add the next person as an admin and send them the link. If they already use a work login, remove them first. Once they add a passkey they're the backup, and the last one moves to their work login. Whoever got theirs most recently is the backup, and People says who it is.
 - **Signing asks again.** Entra asks for the fresh sign-in in a new window, and arch-desk checks the time in the new token. Without `auth_time`, nobody with a work login can sign.
 - **With `SSO_SIGN_CONTEXT` set, signing asks for more.** The new token has to name that context (`acrs`). This covers everything that asks for a recent sign-in, such as changing people, not only decisions. It lasts the same 10 minutes.

@@ -32,6 +32,7 @@ import { home } from "./home.ts";
 import { failureOf, log, traceFromId, traceOf } from "./log.ts";
 import { addressKey, callerAddress, LimitReached, spend } from "./limits.ts";
 import { featureFor, featureOf } from "./features.ts";
+import { emailRoutes } from "./email-routes.ts";
 import { featureRoutes } from "./feature-routes.ts";
 import { modelsRoutes } from "./models-routes.ts";
 import { mustMove, ownPasskeyRoutes, publicPasskeyRoutes } from "./passkeys.ts";
@@ -289,6 +290,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
       return c.body(null, 204);
     });
   }
+  emailRoutes(on, deps.db, config);
   // Its page can go too, from the settings file.
   if (config.FEATURES_PAGE) featureRoutes(on, deps.db, config);
   securityRoutes(on, config, { ...deps, writing });
@@ -336,7 +338,7 @@ const jobOf = (id: string, roles: readonly Role[], config: Config) =>
 
 /** What the web app knows about the person. `can` decides what it shows, and never what's allowed. */
 const me = (
-  { id, name, email, orgName, roles, teams, features, logo, named, workLogin }: Worker,
+  { id, name, email, orgName, roles, teams, features, logo, named, workLogin, emails }: Worker,
   config: Config,
 ) => ({
   name,
@@ -349,6 +351,8 @@ const me = (
   teams,
   features,
   can: allowed(roles),
+  /** They want emails about designs. */
+  emails,
   /** How they sign in, so "sign in again" offers the right one. */
   workLogin,
   /** Anyone can sign in as anyone here, so every page says it's a demo. */

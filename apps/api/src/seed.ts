@@ -66,11 +66,11 @@ const DEMO_SYSTEMS = [
   },
 ] as const;
 
-/** Who a new install starts with: one person for each role on offer. */
-const FIRST_PEOPLE = ["p-tom", "p-alex", "p-grace", "p-jordan"];
+/** Who a new demo starts with: one for each role, and a second reviewer to hand a design to. */
+const FIRST_PEOPLE = ["p-tom", "p-alex", "p-priya", "p-grace", "p-jordan"];
 
 /**
- * A new install's organisation, its four people and their team. No designs, reviews or rules: all
+ * A new install's organisation, its five people and their team. No designs, reviews or rules: all
  * of those come from people using the app. An organisation that's already there is left alone.
  */
 export async function startEmpty(db: Db, company: string = DEMO_ORG.name): Promise<boolean> {
@@ -113,22 +113,25 @@ export async function startEmpty(db: Db, company: string = DEMO_ORG.name): Promi
 }
 
 /**
- * A demo from before Grace was in it gets its lead reviewer. Someone removed since still has their row
- * in people, so they aren't added again.
+ * A demo from before there were two reviewers and a lead reviewer gets whoever is missing. Someone
+ * removed since still has their row in people, so they aren't added again.
  */
-export async function addGrace(db: Db): Promise<boolean> {
+export async function addReviewers(db: Db): Promise<string[]> {
   return db.transaction(async (tx) => {
-    const grace = DEMO_PEOPLE.find((each) => each.id === "p-grace");
-    const { rows } = await tx.query(
-      "INSERT INTO people (id, name, email) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id",
-      [grace?.id, grace?.name, grace?.email],
-    );
-    if (!rows.length) return false;
-    await tx.query(
-      "INSERT INTO person_roles (person_id, org_id, role) VALUES ('p-grace', $1, 'lead_reviewer')",
-      [DEMO_ORG.id],
-    );
-    return true;
+    const added: string[] = [];
+    for (const id of ["p-priya", "p-grace"]) {
+      const person = DEMO_PEOPLE.find((each) => each.id === id);
+      const { rows } = await tx.query(
+        "INSERT INTO people (id, name, email) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id",
+        [id, person?.name, person?.email],
+      );
+      if (!rows.length) continue;
+      await tx.query("INSERT INTO person_roles (person_id, org_id, role) VALUES ($1, $2, $3)", [
+        ...[id, DEMO_ORG.id, DEMO_ROLES.find((each) => each.personId === id)?.role],
+      ]);
+      added.push(id);
+    }
+    return added;
   });
 }
 

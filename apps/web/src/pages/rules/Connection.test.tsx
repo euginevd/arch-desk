@@ -285,7 +285,7 @@ describe("an admin", () => {
     expect(planned).toHaveTextContent("SourcesConfluence, SharePoint");
     expect(planned).toHaveTextContent("AuthenticationOkta, Entra ID, Other SAML or OIDC");
     expect(planned).toHaveTextContent("TicketingJira, ServiceNow");
-    expect(planned).toHaveTextContent("NotificationsSlack, Teams, Email");
+    expect(planned).toHaveTextContent("NotificationsSlack, Teams");
   });
 
   it("says that uploading takes the place of the repo", async () => {

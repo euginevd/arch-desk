@@ -33,6 +33,8 @@ export const MeSchema = z.object({
   featuresPage: z.boolean().optional(),
   /** This demo can be taken back to its first day. */
   resets: z.boolean().optional(),
+  /** They want emails about designs. */
+  emails: z.boolean().default(true),
   /** They sign in with their work login, and their roles come from it. Else, a passkey. */
   workLogin: z.boolean(),
   /** Single sign-on is on, and they still have a passkey. It only takes them to their work login. */
@@ -109,6 +111,11 @@ export function createSession(call: Call) {
       });
       await post("/enrol/finish", { token, id, response, label });
       return whoami();
+    },
+
+    /** Whether you get emails about designs. */
+    setEmails: async (on: boolean) => {
+      await call("/own/emails", { method: "PUT", json: { on } });
     },
 
     // Your own passkeys

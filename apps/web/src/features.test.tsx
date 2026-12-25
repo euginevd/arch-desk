@@ -57,6 +57,14 @@ const SHOWS: Record<Feature, Shows | "the server decides"> = {
   "saved-reviews": ["named_architect", "designs", button("Import a completed review")],
   "auditor-pack": ["lead_reviewer", "governance", () => screen.queryByText(/auditor/i)],
   "ask-the-desk": ["named_architect", "home", button(/^Ask/)],
+  emails: [
+    "named_architect",
+    "home",
+    () => screen.queryByRole("switch", { name: /^Email me about designs/ }),
+    () => {
+      fireEvent.click(screen.getByRole("button", { name: /^Alex Reid/ }));
+    },
+  ],
   "design-search": "the server decides",
   "model-evaluations": ["administrator", "settings/model", button(/^(Test|Evaluate|Run)/)],
   "model-choice": ["administrator", "agents", link("Model choice")],

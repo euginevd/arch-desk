@@ -15,6 +15,13 @@
   color: var(--ink);
 }
 
+.desk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .design-now {
   display: flex;
   align-items: center;

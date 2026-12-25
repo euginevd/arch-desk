@@ -17,6 +17,7 @@ A feature that's off leaves the menus and its pages, and the server refuses it. 
 | **Assurance Team.** Checks what was built is ready to go live. | `assurance-team` | Assurance | Off |
 | **Portfolio Team.** Plans the enterprise and its future state. | `portfolio-team` | Portfolio | Off |
 | **Ask the desk.** The assistant that answers questions about designs and standards. | `ask-the-desk` | Across the app | On |
+| **Email notifications.** Emails people when a design needs them, or something is said or decided about it ([Email](email.md)). | `emails` | Across the app | On |
 | **Search inside designs.** Search looks at a design's words, not only its name. | `design-search` | Across the app | On |
 | **Model evaluations.** Admins test an AI model from the app before they switch to it. | `model-evaluations` | AI operations | On |
 | **Model choice.** The page that compares AI models, and says which suits each agent. | `model-choice` | AI operations | On |

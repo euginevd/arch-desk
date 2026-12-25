@@ -31,6 +31,7 @@ import { rules } from "./rules.ts";
 import { threatModelJobs } from "./threat-model-jobs.ts";
 import { maestroName, owaspName } from "./threat-model-page.ts";
 import { onlyBuiltIn } from "./built-in.ts";
+import { handovers, mayHand, reviewerOf } from "./handovers.ts";
 import { THREAT_MODEL, threatModels } from "./threat-models.ts";
 
 // Everything the review page shows for one version of a design, for the person who asked.
@@ -204,6 +205,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
          (SELECT count(*) FROM finding_questions q
             JOIN design_reviews r ON r.id = q.review_id WHERE r.design_id = $2),
          (SELECT count(*) FROM design_messages WHERE design_id = $2),
+         (SELECT count(*) FROM design_handovers WHERE design_id = $2),
          (SELECT count(*) FROM comment_notes n
             JOIN design_comments c ON c.id = n.comment_id WHERE c.design_id = $2),
          (SELECT count(*) FROM design_exceptions WHERE design_id = $2),
@@ -412,7 +414,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       const own = versions.find((each) => each.version === at?.version);
       if (!summary || !at || !own) return null;
       const architect = signs(worker);
-      const [review, files, engine, held, stop, wrote] = await Promise.all([
+      const [review, files, engine, held, stop, wrote, handed, has] = await Promise.all([
         own.review && store.review(orgId, own.review.id),
         store.files(id, at.version),
         engineStatus(db),
@@ -424,6 +426,8 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
                     WHERE c.design_id = $1 AND c.version <= $2)::int AS comments`,
           [id, at.version],
         ),
+        handovers(db).list(orgId, id),
+        reviewerOf(db, orgId, id),
       ]);
       const notices = architect ? await noticesOf(id, at.version, at.text) : null;
       const sections = designSections(at.text, at.parts, at.source.files);
@@ -460,6 +464,13 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
         /** Set once this version's text has gone. Its fingerprint still says which text it was. */
         textDeleted: at.textDeletedAt ? { at: at.textDeletedAt, sha256: at.sha256 } : null,
         versions,
+        /** Every time one reviewer handed it to another. */
+        handovers: handed,
+        /** This person can give it to another reviewer. */
+        mayHandOver:
+          mayHand(worker, has?.id ?? null) &&
+          worker.features.includes("architecture-team") &&
+          summary.column !== "signed",
         /** How many messages people wrote on it. The words have their own route (conversation.ts). */
         messages: wrote.rows[0]?.n ?? 0,
         /** How many comments and replies there are up to the version shown (comments.ts). */

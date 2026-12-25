@@ -19,6 +19,9 @@ import {
 import { z } from "zod";
 import { agentName, type Place, placeOf, statusOf } from "./board.ts";
 import type { Db } from "./db.ts";
+import { DesignRefused } from "./design-refused.ts";
+import { emails } from "./emails.ts";
+import { HAS_IT } from "./handovers.ts";
 import { rules } from "./rules.ts";
 import { secret, secretJson } from "./vault.ts";
 import { brandOf } from "./brand.ts";
@@ -38,30 +41,10 @@ import {
 // Designs, their reviews, the findings, and what a reviewer decides. The database keeps
 // decided records as they were (016_designs.sql). This file gives the plain reasons.
 
+export { DesignRefused };
+
 /** The job that reviews one version of a design. Its ref is the review's id. */
 export const DESIGN_REVIEW = "design-review";
-
-/** Why something can't be done, in words for the person. */
-export class DesignRefused extends Error {
-  readonly reason:
-    | "missing"
-    | "own-design"
-    | "high-open"
-    | "gap"
-    | "decided"
-    | "not-ready"
-    | "wrong"
-    /** Someone else changed it first. */
-    | "changed"
-    /** No engine with a model is running. */
-    | "no-engine"
-    /** A limit was reached. */
-    | "too-many";
-  constructor(reason: DesignRefused["reason"], message: string) {
-    super(message);
-    this.reason = reason;
-  }
-}
 
 export interface Submission {
   source: Design["source"];
@@ -883,7 +866,7 @@ export function designs(db: Db) {
                 ${ORIGIN_OF_REVIEW}
            FROM designs d
            JOIN project_teams t ON t.id = d.team_id
-           LEFT JOIN people a ON a.id = t.architect_id
+           ${HAS_IT}
            JOIN design_versions v ON v.design_id = d.id
            JOIN people p ON p.id = v.submitted_by
            LEFT JOIN design_reviews r ON r.design_id = d.id AND r.design_version = v.version
@@ -1201,6 +1184,7 @@ export function designs(db: Db) {
         if (!saved[0]) throw new Error("The draft wasn't saved");
         // The format is checked before anyone sees it.
         DecisionRecordSchema.parse((await compose(tx, saved[0])).record);
+        await emails(tx).toDecide(at.orgId, at.designId, id);
         return id;
       }),
 
@@ -1639,6 +1623,7 @@ export function designs(db: Db) {
           decision: id,
           design: row.design_id,
         });
+        await emails(tx).changes(orgId, row.design_id, input.byId);
       }),
 
     /**
@@ -1776,6 +1761,7 @@ export function designs(db: Db) {
           design: row.design_id,
           sha256: sha256(html),
         });
+        await emails(tx).decided(orgId, row.design_id, input.result, input.byId);
         const { rows } = await tx.query<RecordRow>(`${RECORD} AND r.id = $1`, [id]);
         if (!rows[0]) throw new Error("The decision wasn't saved");
         return compose(tx, rows[0]);

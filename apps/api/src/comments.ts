@@ -2,6 +2,7 @@ import { type Anchor, designSections, isIn, type Place, placeOf } from "@arch-de
 import type { Side } from "./conversation.ts";
 import type { Db } from "./db.ts";
 import { DesignRefused, designs, TEXT_GONE } from "./designs.ts";
+import { emails } from "./emails.ts";
 import type { Worker } from "./roles.ts";
 import { secret } from "./vault.ts";
 
@@ -249,6 +250,7 @@ export function comments(db: Db) {
           version: at.version,
           comment: id,
         });
+        await emails(tx).message(who.orgId, designId, side, who.id);
         return id;
       }),
 
@@ -264,6 +266,7 @@ export function comments(db: Db) {
         }
         const reply = await note(tx, id, side, words, who.id);
         await audit(tx, who, "design.comment-reply", { design: designId, comment: id });
+        await emails(tx).message(who.orgId, designId, side, who.id);
         return reply;
       }),
 

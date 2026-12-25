@@ -31,7 +31,7 @@ import { cancel } from "./jobs.ts";
 import { log } from "./log.ts";
 import { people } from "./people.ts";
 import { rules } from "./rules.ts";
-import { addGrace, DEMO_ORG, OLD_DEMO_ORG, seedDemo, startEmpty } from "./seed.ts";
+import { addReviewers, DEMO_ORG, OLD_DEMO_ORG, seedDemo, startEmpty } from "./seed.ts";
 import { keepThreatModel } from "./threat-model-jobs.ts";
 import { today } from "./today.ts";
 
@@ -76,7 +76,8 @@ export async function startDemo(
   if (!config.SEED_DEMO) {
     if (!config.DEMO) return;
     if (await startEmpty(db, config.DEMO_COMPANY)) log("demo-started-empty");
-    if (await addGrace(db)) log("demo-lead-reviewer-added");
+    const added = await addReviewers(db);
+    if (added.length) log("demo-reviewers-added", { says: added.join(", ") });
     return;
   }
   await seedDemo(db, config.DEMO_COMPANY);

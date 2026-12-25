@@ -17,7 +17,7 @@ const PEOPLE: TestAccount[] = [
   { key: "named-architect", label: "Lead architect", name: "Alex Reid", company: "Acme Bank" },
   {
     key: "administrator",
-    label: "Platform admin",
+    label: "Application admin",
     name: "Jordan Lee",
     company: "Acme Bank",
   },
@@ -50,7 +50,7 @@ describe("each portal's own door", () => {
   it.each([
     ["requester", "Requester portal", "From design to decision.", "Sam", "Solution architect"],
     ["home", "Reviewer portal", "Reviewed by AI, signed by you.", "Alex", "Lead architect"],
-    ["overview", "Admin portal", "Every AI agent, in view.", "Jordan", "Platform admin"],
+    ["overview", "Admin portal", "Every AI agent, in view.", "Jordan", "Application admin"],
   ])("%s", async (page, portal, title, name, job) => {
     at(page);
     open();
