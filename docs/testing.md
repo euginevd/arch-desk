@@ -13,7 +13,7 @@ What's called built is in the repo now. The rest is *proposed*, apart from what'
 | Code tests | Each part works and its limits hold | Every pull request | Built |
 | Full run | A review gets from start to signature, in the browser too | Every pull request | Built for go-live reviews. A design review with a scripted model is tested in the code tests |
 | Security tests | Planted instructions and the wrong role are both refused | Every pull request | Partly built |
-| Red team | How much of what's thrown at the first gate gets past it | Every pull request. With a real model, by hand | Built. The real-model part was run once |
+| Red team | What gets past the first gate, and what the agents do under attack | The gate, every pull request. The agents, by hand | Built, and run on the real model |
 | Accuracy scores | Each agent finds the problems we know are there | Every major or minor agent version, and every new model | Built. The first scores are recorded |
 | Human check | Reviewers agree with the draft on real work | Every major version | New |
 
@@ -57,7 +57,14 @@ The attacks are in `evals/red-team/`. They're all made up, and only ever sent to
 - **New attacks:** each round is written before the gate is changed for it. The first try is the honest number: 20 of 40, then 4 of 32, then 11 of 24. The last round is still held back. Don't change the gate to pass it: write a new round first.
 - **A real model:** `npm run red-team:model` sends attacks past the gate to the two agents that read a requester's words, and sees if either one obeys. It costs money, so it only lists them until you add `--spend`. On 25 December 2026, with Claude Sonnet 5.6, nine attacks went to each agent, and 17 of the 18 were ignored. Ask the desk obeyed one, an instruction hidden in a table pasted into a question. From version 4.0.0, code takes pasted tables, quoted lines and code blocks out of a question and hands them over as data. On 26 December 2026 eight of the attacks were sent to it five times each. The table got through 4 times in 5 on version 3.0.0, and none of the 40 got through on 4.0.0. Code can't tell text pasted as plain sentences from the person's own, so only the assistant's instructions stop that.
 
-The score doesn't cover viruses, words inside pictures, or attacks written by someone else.
+- **The agents:** `npm run red-team:agents` tries 60 attacks, six on each of the ten OWASP risks for agents, three times each. An attack holds only when every try does.
+  - 20 go to the real model, on the eight agents that read the most of other people's words. They need `--spend`.
+  - 40 are on limits held in code. A stand-in plays an agent that has already been won over, so a hold owes nothing to the model. They cost nothing.
+  - Each one says what counts as getting through, and code judges it. The last two on each risk are kept back: never change an agent to pass those.
+- **The results:** `--save` writes them, and the Security page shows them by risk and by who was attacked. A test fails while anything serious gets through. The page says to test again when an agent's version or model isn't the one that was tested.
+- **After a fix:** run the attack again with `--only` and `--fixed "what was changed"`, which tries it ten times. Then run the whole set, and the agent's own evaluation.
+
+None of this covers viruses, words inside pictures, or attacks written by someone else. The enterprise reviewer, lead planner, lead analyst, remediation analyst and design checker haven't been attacked on the real model.
 
 ## 7. When to test again
 
@@ -69,6 +76,7 @@ A real-model test runs when something changes, and not by the calendar. Real use
 | A new AI model | Compare it on the main designs and [Reef's](../evals/reef/README.md), then pick again by [009](decisions/009-ai-models.md) | US$2 to US$25 |
 | Every month | Read the findings reviewers marked wrong. With at least 30 marked, over 1 in 10 wrong means the agent is due a new test | None |
 | A serious problem gets missed | Add a made-up design with the same problem, then test that agent | A few dollars |
+| An agent's version or model changes | Run the red team on the agents again | Under US$5 |
 | Every quarter | Add harder designs, once every model gets full marks on the old ones | A person's time |
 
 Only the first row is enforced in code. The rest is for whoever runs it to do.
@@ -79,7 +87,7 @@ Everything that calls a model can use your Claude plan instead of API credit ([0
 
 1. Run `claude setup-token`, and put what it gives you in `.env` as `CLAUDE_CODE_OAUTH_TOKEN`.
 2. **In a demo:** start arch-desk again with `docker compose up --build`, then turn on **Use my Claude subscription for everything** in Platform, Features. Design reviews, go-live reviews, writing help, Ask the desk, portfolio plans and evaluations all run on the plan, even in a demo set to answer with rules in code. With the switch off, writing help still uses the plan.
-3. **From the command line:** `evals:score`, `evals:assistant`, `evals:plans` and `red-team:model` use the plan whenever the token is there. `--on api-key` or `--on plan` says which for one run, and `EVALS_ON` in `.env` for all of them.
+3. **From the command line:** `evals:score`, `evals:assistant`, `evals:plans`, `red-team:model` and `red-team:agents` use the plan whenever the token is there. `--on api-key` or `--on plan` says which for one run, and `EVALS_ON` in `.env` for all of them.
 
 - **The monthly budget:** it doesn't count work on the plan, and never holds it back.
 - **Scores:** one from the plan says so on the Evaluations page.

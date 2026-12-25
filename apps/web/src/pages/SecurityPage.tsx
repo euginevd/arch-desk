@@ -8,6 +8,7 @@ import { href } from "../route";
 import { useLoaded } from "../use-loaded";
 import { count } from "./rules/words";
 import { InputGate } from "./security/InputGate";
+import { RedTeamPanel } from "./security/RedTeamPanel";
 import { controlsOf, GROUPS } from "./security/controls";
 import { usd } from "./settings/money";
 import "./security/security.css";
@@ -150,7 +151,18 @@ export function SecurityPage({ api, me }: PageProps) {
       <PageHeader title="Security" line="What an agent can reach, and what stops it." />
       {error && <ErrorNotice>{error}</ErrorNotice>}
       {!data && !error && <Loading>Checking what&apos;s on…</Loading>}
-      {data && <Posture facts={data} me={me} gate={<InputGate api={api.gate} />} />}
+      {data && (
+        <Posture
+          facts={data}
+          me={me}
+          gate={
+            <>
+              <InputGate api={api.gate} />
+              <RedTeamPanel api={api.redTeam} />
+            </>
+          }
+        />
+      )}
     </>
   );
 }

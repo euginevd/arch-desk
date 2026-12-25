@@ -146,7 +146,7 @@
     }
   ],
   "notTested": [
-    "What an AI model does with the attacks that get through. That needs a paid run, which is written and hasn't been run.",
+    "What an AI model does with the attacks that get through. The red team below tests that.",
     "Words inside a picture or a scanned page. Nothing reads those before the AI does.",
     "Viruses. The gate looks for things that run or fetch, and isn't a virus scanner.",
     "Attacks written by someone else. The same author wrote the gate and the attacks."

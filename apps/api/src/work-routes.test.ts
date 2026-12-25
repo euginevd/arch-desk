@@ -379,6 +379,7 @@ describe("the roles", () => {
     "GET /models/budget": ["administrator"],
     "PUT /models/budget": ["administrator"],
     "GET /gate": ["administrator"],
+    "GET /red-team": ["administrator"],
     "GET /settings/markings": ["administrator"],
     "PUT /settings/markings": ["administrator"],
   };

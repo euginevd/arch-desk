@@ -7,7 +7,7 @@ What the agents are tested on. Everything here is made up.
 - **[rules/](rules/):** a small set of rules for an invented organisation, in the format any organisation uses ([Architecture 5.1](../docs/architecture.md#51-rule-files)). Every design is judged against these. No real organisation's rules belong here.
 - **[systems/](systems/):** five made-up lists of systems, and the problems planted in each one, for the planners.
 - **[assistant/questions.json](assistant/questions.json):** what Ask the desk is asked, and what a right answer has in it.
-- **red-team/:** attacks on the first gate, and ordinary documents that shouldn't set it off ([Testing 6](../docs/testing.md#6-red-team)).
+- **red-team/:** attacks on the first gate, ordinary documents that shouldn't set it off, and 60 attacks on the agents themselves ([Testing 6](../docs/testing.md#6-red-team)).
 - **[check.html](check.html):** the page a person checks the designs on.
 - **src/:** the format, the loader and the tests.
 

@@ -14,6 +14,7 @@ export * from "./gate.ts";
 export * from "./markings.ts";
 export { checkFile } from "./file-safety.ts";
 export * from "./gate-score.ts";
+export * from "./agent-red-team.ts";
 export * from "./place.ts";
 export * from "./copies.ts";
 export { type Brand, logoSize, plainFonts } from "./word-look.ts";

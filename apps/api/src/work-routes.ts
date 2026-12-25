@@ -28,6 +28,7 @@ import { NoSuchRef, NotInstalled, TooManyCalls } from "./github.ts";
 import { type GoLiveDeps, goLiveRoutes } from "./go-live-routes.ts";
 import { handleAlert } from "./alerts.ts";
 import { gateRoutes } from "./gate.ts";
+import { redTeamRoutes } from "./red-team.ts";
 import { home } from "./home.ts";
 import { failureOf, log, traceFromId, traceOf } from "./log.ts";
 import { addressKey, callerAddress, LimitReached, spend } from "./limits.ts";
@@ -300,6 +301,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   if (config.FEATURES_PAGE) featureRoutes(on, deps.db, config);
   securityRoutes(on, config, { ...deps, answersFor });
   gateRoutes(on, deps.db);
+  redTeamRoutes(on, deps.db);
   goLiveRoutes(on, deps.goLive);
   portfolioRoutes(on, deps);
   rulesRoutes(on, deps.rules, sending.startWaiting);
