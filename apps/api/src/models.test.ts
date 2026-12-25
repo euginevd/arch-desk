@@ -21,7 +21,9 @@ vi.mock("@arch-desk/architecture", async (real) => ({ ...(await real<object>()),
 
 const ORG = "financial-group";
 const ADMIN = "p-jordan";
+/** The one to switch to. */
 const HAIKU = "claude-haiku-5-5";
+/** The agents' own. */
 const SONNET = "claude-sonnet-5-6";
 const WHOLE = "# Rooms\n\n## Summary\nA.\n\n## Diagram\nB.\n\n## Data\nC.\n\n## Systems\nD.\n";
 
@@ -50,7 +52,7 @@ const setBudget = (monthlyUsd: unknown) => call(ADMIN, "PUT", "/models/budget", 
 const budget = async () => (await call(ADMIN, "GET", "/models/budget")).body as unknown as Budget;
 
 /** Scores as a finished test leaves them. */
-async function scored(over: (score: Score) => Partial<Score> = () => ({}), model = SONNET) {
+async function scored(over: (score: Score) => Partial<Score> = () => ({}), model = HAIKU) {
   await checkIn(db, { id: "an-engine", hasModel: true });
   const id = await modelTests(db).start(ORG, model, ADMIN);
   const all = {
@@ -101,7 +103,7 @@ describe("the Agents page", () => {
       version,
       released: { on: now?.on, why: now?.why },
       earlier,
-      model: { id: HAIKU, name: "Claude Haiku 5.5" },
+      model: { id: SONNET, name: "Claude Sonnet 5.6" },
       score: null,
       marks: { right: 0, wrong: 0 },
       ran: null,
@@ -148,7 +150,7 @@ describe("the Agents page", () => {
     await scored();
     // Scored, but on a model nobody has switched to.
     expect((await teams())[0]?.agents[4]?.score).toBeNull();
-    expect((await call(ADMIN, "PUT", "/models/choice", { model: SONNET })).status).toBe(200);
+    expect((await call(ADMIN, "PUT", "/models/choice", { model: HAIKU })).status).toBe(200);
     expect((await teams())[0]?.agents[4]?.score).toEqual({
       version: architect("chief-architect").version,
       scoredOn: "2026-12-23",
@@ -175,7 +177,7 @@ describe("the AI model", () => {
   it("says the one in use isn't tested yet, and keeps it until someone switches", async () => {
     const { body } = await call(ADMIN, "GET", "/models");
     expect(body.inUse).toMatchObject({
-      models: [{ id: HAIKU, name: "Claude Haiku 5.5" }],
+      models: [{ id: SONNET, name: "Claude Sonnet 5.6" }],
       source: "default",
       tested: false,
       message: expect.stringContaining("Not checked yet.") as string,
@@ -183,11 +185,14 @@ describe("the AI model", () => {
     expect(body.testing).toBeNull();
     expect(body.models).toMatchObject([
       {
-        ...{ id: HAIKU, inUse: true, isDefault: true, state: "not-tested", tested: false },
+        ...{ id: HAIKU, inUse: false, lastTest: null },
         price: { input: 0.1, output: 0.5, checkedOn: "2026-12-23" },
         estimate: { reviews: 36, usd: 0.61, overBudget: false },
       },
-      { id: SONNET, inUse: false, estimate: { usd: 12.2 }, lastTest: null },
+      {
+        ...{ id: SONNET, inUse: true, isDefault: true, state: "not-tested", tested: false },
+        estimate: { usd: 12.2 },
+      },
       { id: "claude-opus-5-6", inUse: false, estimate: { usd: 24.4 } },
     ]);
   });
@@ -199,23 +204,23 @@ describe("the AI model", () => {
         : {},
     );
     const choose = (model: unknown) => call(ADMIN, "PUT", "/models/choice", { model });
-    expect(await choose(SONNET)).toMatchObject({ status: 409, body: { reason: "not-tested" } });
+    expect(await choose(HAIKU)).toMatchObject({ status: 409, body: { reason: "not-tested" } });
     // The same version with other files can't borrow a score.
     await scored((score) =>
       score.agent === "domain-architect" ? { hash: "0".repeat(64), scoredOn: "2026-12-24" } : {},
     );
-    expect((await choose(SONNET)).status).toBe(409);
+    expect((await choose(HAIKU)).status).toBe(409);
     await scored();
-    expect((await choose(SONNET)).status).toBe(200);
+    expect((await choose(HAIKU)).status).toBe(200);
     expect((await choose("made-up")).status).toBe(404);
     expect((await choose(7)).status).toBe(400);
     const log = (await call("p-grace", "GET", "/audit")).body as { entries: object[] };
-    expect(log.entries[0]).toMatchObject({ what: `Chose ${SONNET} as the AI model` });
+    expect(log.entries[0]).toMatchObject({ what: `Chose ${HAIKU} as the AI model` });
   });
 
   it("goes back to the agents' own model only when that's tested, or the one in use no longer is", async () => {
     await scored();
-    await call(ADMIN, "PUT", "/models/choice", { model: SONNET });
+    await call(ADMIN, "PUT", "/models/choice", { model: HAIKU });
     const back = () => call(ADMIN, "PUT", "/models/choice", { model: null });
     expect((await back()).status).toBe(409);
     // As when an upgrade brings new agent versions that nobody has scored on it.
@@ -375,7 +380,7 @@ describe("the monthly budget", () => {
     );
     expect(rows).toHaveLength(5);
     expect(rows[0]).toEqual({ agent: "chief-architect", calls: 2, tokens: 2000 });
-    // Six calls, each 900 in and 100 out on Haiku.
-    expect((await budget()).spentUsd).toBeCloseTo((6 * (900 * 0.1 + 100 * 0.5)) / 1e6, 8);
+    // Six calls, each 900 in and 100 out on Sonnet.
+    expect((await budget()).spentUsd).toBeCloseTo((6 * (900 * 2 + 100 * 10)) / 1e6, 8);
   });
 });
