@@ -368,6 +368,18 @@
   color: var(--ink-2);
 }
 
+.demo-tests {
+  margin-bottom: 14px;
+}
+
+.demo-tests p {
+  max-width: 70ch;
+}
+
+.demo-tests p + p {
+  margin-top: 8px;
+}
+
 .demo-goes {
   display: grid;
   gap: 8px;

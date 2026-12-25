@@ -154,6 +154,7 @@ describe("the Agents page", () => {
       scoredOn: "2026-12-23",
       designs: 16,
       runs: 2,
+      onPlan: false,
       found: { got: 19, of: 20, percent: 95 },
       falseAlarms: { got: 1, of: 20, percent: 5 },
       realRules: { got: 20, of: 20, percent: 100 },

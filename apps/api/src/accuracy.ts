@@ -31,6 +31,8 @@ export interface ScoreView {
   scoredOn: string;
   designs: number;
   runs: number;
+  /** It ran on someone's own Claude plan, and not on an API key as a review does. */
+  onPlan: boolean;
   /** Serious problems found, of those it should have. */
   found: Measured;
   /** Findings that weren't a real problem, of all its findings. */
@@ -63,6 +65,7 @@ function viewOf(score: Score, scores: readonly Score[]): ScoreView {
     scoredOn: score.scoredOn,
     designs: score.designs,
     runs: score.runs,
+    onPlan: score.via === "plan",
     found: measured(serious),
     falseAlarms: measured(falseAlarms),
     realRules: measured(realRules),

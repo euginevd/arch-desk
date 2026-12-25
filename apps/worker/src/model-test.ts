@@ -1,10 +1,11 @@
 import type { JobHandler } from "@arch-desk/api/loop";
-import { modelTests } from "@arch-desk/api/model-tests";
+import { modelTests, testsOnPlan } from "@arch-desk/api/model-tests";
 import type { Json, LanguageModel } from "@arch-desk/engine";
 import {
   FINAL_RUNS,
   loadDesigns,
   loadEvalRules,
+  PlanStopped,
   reviewsIn,
   type TestDesign,
   testTeam,
@@ -17,6 +18,8 @@ import {
 export interface ModelTestOptions {
   /** Reaches a model on the list. It isn't tested yet, so its scores aren't asked about. */
   reach: (model: string) => LanguageModel;
+  /** The same on the owner's own Claude plan, when a demo has that turned on. */
+  plan?: (model: string, onStopped: (why: PlanStopped) => void) => LanguageModel;
   /** Default: every design, the held-back ones too. */
   designs?: readonly TestDesign[];
   /** Reviews at once, inside this one job. */
@@ -39,15 +42,27 @@ export function modelTest(opts: ModelTestOptions): JobHandler {
       // What was answered before a stop or a crash, by review and step. An answer from another
       // version of an agent, a rule or a design has another key, so it's never used again.
       const saved = await context.store.load();
+      const onPlan = await testsOnPlan(context.db, job.orgId);
+      // Once the plan can't take any more, no other review starts.
+      const over = new AbortController();
       try {
         const { scores } = await testTeam({
           designs,
           rules,
           runs: FINAL_RUNS,
           model: test.model,
-          atOnce: opts.atOnce ?? 4,
-          signal: context.signal,
-          modelFor: (agent) => context.meter(opts.reach(test.model), agent.name),
+          ...(onPlan && { via: "plan" as const }),
+          // Each call on a plan is a program of its own, so there are fewer at once.
+          atOnce: opts.atOnce ?? (onPlan ? 2 : 4),
+          signal: AbortSignal.any([context.signal, over.signal]),
+          modelFor(agent) {
+            if (!onPlan) return context.meter(opts.reach(test.model), agent.name);
+            if (!opts.plan) throw new PlanStopped("There's no Claude plan connected here.");
+            // Not metered: the plan pays, and not this budget.
+            return opts.plan(test.model, (why) => {
+              over.abort(why);
+            });
+          },
           answers: (key) => ({
             load: () =>
               Promise.resolve(
@@ -67,6 +82,13 @@ export function modelTest(opts: ModelTestOptions): JobHandler {
           modelTests(tx).save(job.orgId, test.id, scores),
         );
       } catch (error) {
+        if (error instanceof PlanStopped) {
+          await context.finish({
+            status: "failed",
+            error: `${error.message} What finished is kept, so run it again to carry on.`,
+          });
+          return;
+        }
         if (!(error instanceof Unfinished)) throw error;
         // It counts them and gives one reason. It never names a held-back design.
         const count = String(error.reasons.length);

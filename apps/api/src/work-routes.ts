@@ -31,6 +31,7 @@ import { gateRoutes } from "./gate.ts";
 import { home } from "./home.ts";
 import { failureOf, log, traceFromId, traceOf } from "./log.ts";
 import { addressKey, callerAddress, LimitReached, spend } from "./limits.ts";
+import { testsOnPlan } from "./model-tests.ts";
 import { modelsRoutes } from "./models-routes.ts";
 import { ownPasskeyRoutes, publicPasskeyRoutes } from "./passkeys.ts";
 import { portfolioRoutes } from "./portfolio-routes.ts";
@@ -268,6 +269,35 @@ export function workRoutes(config: Config, deps: WorkDeps) {
       log("demo-reset");
       return c.body(null, 204);
     });
+
+    // What pays for a test run: the API key, or the owner's own Claude plan. Reviews never use a plan.
+    const testing = async (orgId: string) => ({
+      onPlan: await testsOnPlan(deps.db, orgId),
+      ready: config.PLAN_READY,
+    });
+    on("GET", "/settings/demo/tests", "workspace.manage", async (c) =>
+      c.json(await testing(c.get("worker").orgId)),
+    );
+    on("PUT", "/settings/demo/tests", "workspace.manage", async (c) => {
+      const { orgId, id: byId } = c.get("worker");
+      const { onPlan } = check(z.strictObject({ onPlan: z.boolean() }), await json(c));
+      if (onPlan && !config.PLAN_READY) {
+        return c.json({ error: "Add CLAUDE_CODE_OAUTH_TOKEN to .env first." }, 409);
+      }
+      await deps.db.transaction(async (tx) => {
+        const { rows } = await tx.query(
+          `UPDATE organisations SET tests_on_plan = $2
+            WHERE id = $1 AND tests_on_plan <> $2 RETURNING id`,
+          [orgId, onPlan],
+        );
+        if (!rows.length) return;
+        await tx.query(
+          "INSERT INTO audit_log (actor_id, org_id, action, detail) VALUES ($1, $2, 'demo.tests', $3::jsonb)",
+          [byId, orgId, JSON.stringify({ onPlan })],
+        );
+      });
+      return c.json(await testing(orgId));
+    });
   }
   securityRoutes(on, config, { ...deps, writing });
   gateRoutes(on, deps.db);
@@ -276,7 +306,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   rulesRoutes(on, deps.rules, sending.startWaiting);
   standardsRoutes(on, deps.db, deps.rules);
   agentsRoutes(on, { db: deps.db, goLiveModel: deps.goLive.model });
-  modelsRoutes(on, { ...deps, practice, writing });
+  modelsRoutes(on, { ...deps, practice, writing, planReady: config.DEMO && config.PLAN_READY });
 
   routes.onError(async (error, c) => {
     if (error instanceof BadBody || error instanceof Unreadable) {

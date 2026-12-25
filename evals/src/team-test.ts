@@ -14,6 +14,8 @@ export const FINAL_RUNS = 2;
 export interface TeamTestOptions extends Omit<RunOptions, "storeFor"> {
   /** The model all five run on. Without one, each runs on the model in its own file. */
   model?: string;
+  /** On someone's own Claude plan. The scores say so, and its answers are kept apart. */
+  via?: "plan";
   /** Where one review's answers are kept. The key changes when an agent, a rule or a design does. */
   answers: (key: string) => {
     load: () => Promise<Record<string, Json>>;
@@ -43,8 +45,8 @@ export const stampOf = (rules: readonly Rule[], model?: string): string =>
 
 /** Runs the test and works out every score. Throws when a review didn't finish. */
 export async function testTeam(opts: TeamTestOptions): Promise<TeamTest> {
-  const { answers, model, ...run } = opts;
-  const stamp = stampOf(run.rules, model);
+  const { answers, model, via, ...run } = opts;
+  const stamp = `${via ? `${via}-` : ""}${stampOf(run.rules, model)}`;
   const reviews = await runDesigns({
     ...run,
     storeFor: (name, text) => answers(`${stamp}/${name}-${short(text, 8)}`),
@@ -58,6 +60,7 @@ export async function testTeam(opts: TeamTestOptions): Promise<TeamTest> {
   const scores = theFive().map((agent) =>
     ScoreSchema.parse({
       agent: agent.name,
+      ...(via && { via }),
       version: agent.version,
       hash: agent.hash,
       model: model ?? agent.model,

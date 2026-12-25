@@ -126,6 +126,9 @@ export function ScoresTab({ agents }: { agents: AgentDetails[] }) {
                       <Badge tone={score.passes ? "good" : "bad"}>
                         {score.passes ? "Met" : "Not met"}
                       </Badge>
+                      {score.onPlan && (
+                        <small className="muted ag-as">Run on a Claude subscription</small>
+                      )}
                       {score.version !== agent.version && (
                         <small className="muted ag-as">Evaluated as version {score.version}</small>
                       )}

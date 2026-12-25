@@ -5,7 +5,7 @@ import { checkIn } from "@arch-desk/api/jobs";
 import { createLoop, type Loop } from "@arch-desk/api/loop";
 import { modelTests, MODEL_TEST, TYPICAL_TEST } from "@arch-desk/api/model-tests";
 import { testDb } from "@arch-desk/api/testing";
-import { workCaller } from "@arch-desk/api/testing-work";
+import { workApp, workCaller } from "@arch-desk/api/testing-work";
 import {
   type Answers,
   answering,
@@ -15,7 +15,7 @@ import {
   planFor,
   ruleIds,
 } from "@arch-desk/architecture/testing";
-import { FINAL_RUNS, loadDesigns, loadEvalRules, reviewsIn } from "@arch-desk/evals";
+import { FINAL_RUNS, loadDesigns, loadEvalRules, PlanStopped, reviewsIn } from "@arch-desk/evals";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { modelTest } from "./model-test.ts";
 
@@ -126,6 +126,67 @@ describe("switching to a model", () => {
     );
     expect(JSON.stringify(after.agents)).toContain("Serious problems found: 0%");
     expect((await switchTo(SONNET)).status).toBe(409);
+  });
+});
+
+describe("a test on the owner's Claude plan", () => {
+  const DEMO = { DEMO: "true", PRACTICE_ANSWERS: "true", PLAN_READY: "true" };
+  /** An engine that has both, and says which one was reached. */
+  function both(plan: NonNullable<Parameters<typeof modelTest>[0]["plan"]>) {
+    const reach = vi.fn((id: string) => answering(quiet, id));
+    const loop = createLoop({
+      db,
+      handlers: { [MODEL_TEST]: modelTest({ designs: CLEAN, atOnce: 1, reach, plan }) },
+      hasModel: true,
+      pollMs: 10,
+      log: () => undefined,
+    });
+    loops.push(loop);
+    loop.start();
+    return { loop, reach };
+  }
+
+  it("runs only once an admin turns it on, spends none of the budget, and says so on the score", async () => {
+    const { call } = workApp(db, null, "", DEMO);
+    const ask = () => call(ADMIN, "POST", `/models/${SONNET}/test`, { confirm: true });
+    expect(await ask()).toMatchObject({ status: 409, body: { reason: "practice" } });
+    expect((await call(ADMIN, "PUT", "/settings/demo/tests", { onPlan: true })).status).toBe(403);
+    expect(await call("p-jordan", "PUT", "/settings/demo/tests", { onPlan: true })).toMatchObject({
+      status: 200,
+      body: { onPlan: true, ready: true },
+    });
+    const { body } = await ask();
+    const { loop, reach } = both((id) => answering(quiet, id));
+    await loop.idle();
+    expect((await call(ADMIN, "GET", `/models/tests/${String(body.id)}`)).body).toMatchObject({
+      status: "done",
+      costUsd: 0,
+    });
+    expect(reach).not.toHaveBeenCalled();
+    expect((await sonnet()).agents[0]?.score).toMatchObject({ onPlan: true });
+  });
+
+  it("stops at the plan's limit, says why, and never turns to the API key", async () => {
+    const { call } = workApp(db, null, "", DEMO);
+    await call("p-jordan", "PUT", "/settings/demo/tests", { onPlan: true });
+    const { body } = await call(ADMIN, "POST", `/models/${SONNET}/test`, { confirm: true });
+    const { loop, reach } = both((id, onStopped) =>
+      answering(() => {
+        const why = new PlanStopped("Your Claude plan's limit is reached.");
+        onStopped(why);
+        throw why;
+      }, id),
+    );
+    await loop.idle();
+    expect((await call(ADMIN, "GET", `/models/tests/${String(body.id)}`)).body).toMatchObject({
+      status: "failed",
+      problem: expect.stringContaining("limit is reached. What finished is kept") as string,
+    });
+    expect(reach).not.toHaveBeenCalled();
+  });
+
+  it("isn't there in a real install", async () => {
+    expect((await call("p-jordan", "GET", "/settings/demo/tests")).status).toBe(404);
   });
 });
 

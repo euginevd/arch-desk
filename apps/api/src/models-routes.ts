@@ -14,7 +14,7 @@ import type { Db } from "./db.ts";
 import { noEngine } from "./jobs.ts";
 import type { ProviderTerms } from "./provider-terms.ts";
 import { chooseModel, chosenBy, modelChoice } from "./model-choice.ts";
-import { modelTests, TestRefused, TYPICAL_TEST } from "./model-tests.ts";
+import { modelTests, TestRefused, testsOnPlan, TYPICAL_TEST } from "./model-tests.ts";
 import { fresh, type On, stale, type WorkContext } from "./work.ts";
 
 // Settings, AI model: the models to pick from, testing one, and the monthly budget. Nobody can
@@ -53,9 +53,11 @@ interface ModelsDeps {
   practice: boolean;
   /** The model that still writes in a draft then, by name, or null. */
   writing: string | null;
+  /** A demo whose engine has a token for the owner's own Claude plan. */
+  planReady: boolean;
 }
 
-export function modelsRoutes(on: On, { db, terms, practice, writing }: ModelsDeps) {
+export function modelsRoutes(on: On, { db, terms, practice, writing, planReady }: ModelsDeps) {
   const tests = modelTests(db);
   const passed = (model: string, scores: readonly Score[]) =>
     standingOf(model, scores).state === "tested";
@@ -81,13 +83,14 @@ export function modelsRoutes(on: On, { db, terms, practice, writing }: ModelsDep
   };
 
   async function view(orgId: string) {
-    const [choice, chosen, scores, recent, budget, providers] = await Promise.all([
+    const [choice, chosen, scores, recent, budget, providers, onPlan] = await Promise.all([
       modelChoice(db, orgId),
       chosenBy(db, orgId),
       allScores(db, orgId),
       tests.list(orgId),
       budgetOf(db, orgId),
       terms.list(orgId),
+      testsOnPlan(db, orgId),
     ]);
     const agents = theFive();
     const used = new Set(agents.map((agent) => modelIdFor(agent, choice)));
@@ -132,6 +135,8 @@ export function modelsRoutes(on: On, { db, terms, practice, writing }: ModelsDep
       providers,
       practice,
       writingHelp: writing,
+      /** Test runs use the owner's own Claude plan, so they cost no money here. */
+      testsOnPlan: onPlan,
       testing: recent.find((test) => test.status === "queued" || test.status === "running") ?? null,
     };
   }
@@ -186,7 +191,7 @@ export function modelsRoutes(on: On, { db, terms, practice, writing }: ModelsDep
     if (!MODELS.some((each) => each.id === model)) {
       return c.json({ error: "That model isn't on the list." }, 404);
     }
-    const budget = await budgetOf(db, orgId);
+    const [budget, onPlan] = await Promise.all([budgetOf(db, orgId), testsOnPlan(db, orgId)]);
     if (!(await body(c, ConfirmSchema))) {
       return c.json(
         {
@@ -200,7 +205,24 @@ export function modelsRoutes(on: On, { db, terms, practice, writing }: ModelsDep
     if (passed(model, await allScores(db, orgId))) {
       return c.json({ error: `${modelName(model)} is checked already.`, reason: "tested" }, 409);
     }
-    if (budget.state === "reached") {
+    if (onPlan && !planReady) {
+      return c.json(
+        { error: "There's no token for a Claude subscription here now.", reason: "no-plan" },
+        409,
+      );
+    }
+    if (practice && !onPlan) {
+      return c.json(
+        {
+          error:
+            "This demo doesn't use an AI model for reviews. To run an evaluation, an admin can turn on the Claude subscription in Platform, Demo.",
+          reason: "practice",
+        },
+        409,
+      );
+    }
+    // A plan has its own limits, and none of this budget pays for it.
+    if (!onPlan && budget.state === "reached") {
       return c.json(
         { error: "This month's AI budget is used up. Raise it first.", reason: "budget" },
         409,

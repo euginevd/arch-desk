@@ -21,11 +21,18 @@ RUN npm ci --ignore-scripts --omit=dev --omit=optional -w apps/worker -w apps/ap
 # Types and source maps: nothing reads them here.
 RUN find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -delete
 
+# Claude Code, only in a demo: its test runs can use the owner's own Claude plan (docs/testing.md 8).
+# A real install's image has an empty folder here.
+FROM install AS claude
+ARG DEMO=false
+RUN mkdir /claude && if [ "$DEMO" = true ]; then npm ci --ignore-scripts --omit=dev -w evals && cp -r node_modules/@anthropic-ai/claude-agent-sdk* /claude/; fi
+
 # No shell, no package manager: Node, the certificates it needs and this app.
 FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1999add58ac3e8267655ac284abb7a518edd4bc39c2d41fa77beb50844421661
 ENV NODE_ENV=production PATH=/nodejs/bin HOME=/tmp
 WORKDIR /repo
 COPY --from=install /repo/node_modules node_modules
+COPY --from=claude /claude node_modules/@anthropic-ai
 COPY package.json ./
 COPY packages/engine packages/engine
 COPY packages/checks packages/checks

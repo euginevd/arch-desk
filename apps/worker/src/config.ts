@@ -39,6 +39,8 @@ const EnvSchema = z
       .string()
       .optional()
       .transform((value) => value === "true"),
+    // Someone's own Claude plan, for test runs in a demo. Reviews never use it.
+    CLAUDE_CODE_OAUTH_TOKEN: optional,
     // Only when the key is scoped to a workspace.
     ANTHROPIC_WORKSPACE_ID: optional,
     REVIEW_MODEL: z.string().min(1).default(DEFAULT_MODEL),

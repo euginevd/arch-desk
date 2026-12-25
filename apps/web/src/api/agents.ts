@@ -16,6 +16,7 @@ export const ScoreSchema = z.object({
   scoredOn: z.string(),
   designs: z.number(),
   runs: z.number(),
+  onPlan: z.boolean().default(false),
   found: MeasuredSchema,
   falseAlarms: MeasuredSchema,
   realRules: MeasuredSchema,

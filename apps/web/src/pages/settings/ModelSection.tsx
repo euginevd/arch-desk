@@ -151,6 +151,7 @@ export function ModelSection({ api, me }: PageProps) {
       {asking && (
         <TestDialog
           model={asking}
+          onPlan={data.testsOnPlan}
           onStart={async () => {
             await api.models.startTest(asking.id);
             setAsking(null);

@@ -134,9 +134,17 @@ export interface Access {
 
 const CopyPromptSchema = z.object({ copyPrompt: z.boolean() });
 
+const DemoTestsSchema = z.object({ onPlan: z.boolean(), ready: z.boolean() });
+
 export function createSettings(call: Call) {
   const teams = z.array(TeamSchema);
   return {
+    /** What a demo's test runs use, and whether a Claude plan is there to use. */
+    demoTests: async () => DemoTestsSchema.parse(await call("/settings/demo/tests")),
+    setDemoTests: async (onPlan: boolean) =>
+      DemoTestsSchema.parse(
+        await call("/settings/demo/tests", { method: "PUT", json: { onPlan } }),
+      ),
     /** Clears everything in a demo. */
     resetDemo: async () => {
       await call("/settings/demo/reset", { method: "POST", json: { confirm: "reset" } });
