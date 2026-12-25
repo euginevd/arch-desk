@@ -4,7 +4,11 @@ import { ROLES } from "./roles.ts";
 // The demo data: a fictional organisation, synthetic people, and a member assistant as the AI system
 // under review. Safe to run again: anything already there is left alone.
 export const DEMO_ORG = {
-  id: "financial-group",
+  /**
+   * A demo from an older version may have another id. Its records are locked under that one, so the
+   * install names it (DEMO_ORG_ID) and nothing is rewritten.
+   */
+  id: process.env.DEMO_ORG_ID?.trim() || "financial-group",
   /** Until the install names its own (DEMO_COMPANY). */
   name: "Financial Group",
   features: ["assurance-team"],
@@ -73,7 +77,7 @@ const DEMO_ROLES = [
 const DEMO_SYSTEMS = [
   {
     id: "member-assistant",
-    orgId: "financial-group",
+    orgId: DEMO_ORG.id,
     name: "Member assistant",
     description: "The health insurer's AI agent and the specialist agents behind it.",
     // Its sources (the repository and the test endpoint) are connected in Go-live testing.

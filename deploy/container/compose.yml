@@ -135,6 +135,8 @@ services:
       PLAN_READY: ${CLAUDE_CODE_OAUTH_TOKEN:+true}
       LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
       DEMO_COMPANY: ${DEMO_COMPANY:-Reef Financial Group}
+      # Only for a demo from an older version, whose organisation has another id.
+      DEMO_ORG_ID: ${DEMO_ORG_ID:-}
       DATABASE_URL: postgresql://${POSTGRES_USER:-desk}@db:5432/${POSTGRES_DB:-desk}
       PGPASSWORD_FILE: /run/secrets/database-password
       SESSION_KEY_FILE: /run/secrets/session-key
