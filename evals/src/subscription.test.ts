@@ -1,5 +1,6 @@
 import { runAgent } from "@arch-desk/engine";
 import { architect } from "@arch-desk/architecture";
+import { generateText, type ModelMessage, tool } from "ai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { planModel, PlanStopped, type Query } from "./subscription.ts";
@@ -52,6 +53,49 @@ describe("a test on a Claude plan", () => {
     const env = options?.env as Record<string, string>;
     expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBe(TOKEN);
     expect(Object.keys(env).filter((name) => /KEY/.test(name))).toEqual([]);
+  });
+
+  it("asks which of an agent's own tools to call, and never gives them to Claude Code", async () => {
+    const calls = [
+      { tool: "look", input: { id: "D-1" } },
+      { tool: "count", input: {} },
+    ];
+    const { asked, query } = saying({ ...answered, structured_output: { calls } });
+    const tools = {
+      look: tool({ description: "Opens a design.", inputSchema: z.object({ id: z.string() }) }),
+      count: tool({ description: "Counts them.", inputSchema: z.object({}) }),
+    };
+    const messages: ModelMessage[] = [
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "What's in it?" },
+          { type: "file", data: new Uint8Array([1, 2]), mediaType: "image/png" },
+        ],
+      },
+    ];
+    const model = planModel({ token: TOKEN, model: MODEL, query });
+    const { toolCalls } = await generateText({ model, messages, tools });
+    expect(toolCalls.map((each) => [each.toolName, each.input])).toEqual([
+      ["look", { id: "D-1" }],
+      ["count", {}],
+    ]);
+    expect(asked[0]?.options.tools).toEqual([]);
+    expect(asked[0]?.options.systemPrompt).toContain("- look: Opens a design.");
+    const sent = [];
+    for await (const each of asked[0]?.prompt as AsyncIterable<object>) sent.push(each);
+    expect(sent).toMatchObject([
+      { message: { content: [{ type: "text" }, { type: "image", source: { data: "AQI=" } }] } },
+    ]);
+  });
+
+  it("answers in plain words when there's nothing to hand over, and stops with no token", async () => {
+    const { asked, query } = saying({ ...answered, structured_output: undefined, result: "Yes." });
+    const ask = (token: string) =>
+      generateText({ model: planModel({ token, model: MODEL, query }), prompt: "Is it?" });
+    expect((await ask(TOKEN)).text).toBe("Yes.");
+    await expect(ask("")).rejects.toThrow(/no token/);
+    expect(asked).toHaveLength(1);
   });
 
   it.each([

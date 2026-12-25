@@ -21,9 +21,9 @@ A feature that's off leaves the menus and its pages, and the server refuses it. 
 | **Search inside designs.** Search looks at a design's words, not only its name. | `design-search` | Across the app | On |
 | **Model evaluations.** Admins test an AI model from the app before they switch to it. | `model-evaluations` | AI operations | On |
 | **Model choice.** The page that compares AI models, and says which suits each agent. | `model-choice` | AI operations | On |
-| **Use my Claude subscription for test runs.** Evaluations count towards your plan's limits and use no API credit. Design reviews never use it. | `tests-on-plan` | Testing, in a demo | Off |
+| **Use my Claude subscription for everything.** Reviews, writing help, Ask the desk, portfolio plans and evaluations all run on it ([Testing 8](testing.md#8-using-your-own-claude-plan)). | `tests-on-plan` | Testing, in a demo | Off |
 
-Copying the template's prompt needs the templates, and the subscription switch needs evaluations. While the one it needs is off, so is the other. One team always stays on.
+Copying the template's prompt needs the templates. While they're off, so is it. One team always stays on.
 
 ## From the settings file
 

@@ -9,8 +9,8 @@
  * still charged, so it can go a little over. A run that stops this way records no score.
  *
  * --on plan runs it on your own Claude plan, through Claude Code, and uses no API credit. It counts
- * towards the plan's limits, and stops at them. EVALS_ON in .env sets it for every run, and --on
- * wins. The scores say which way they ran.
+ * towards the plan's limits, and stops at them. It's the usual way once .env has a token for one.
+ * EVALS_ON in .env sets it for every script here, and --on wins. The scores say which way they ran.
  *
  * Without --final it leaves out the held-back designs and records nothing, for working on an agent.
  * With --final it runs every design and writes each agent's score to teams/architecture/scores.json.
@@ -35,20 +35,12 @@ import {
   loadEvalRules,
   loadSet,
   loadSetRules,
-  PLAN_TOKEN,
-  planModel,
   PlanStopped,
   setFolder,
   SETS,
   testTeam,
 } from "../evals/src/index.ts";
-import {
-  anthropicModel,
-  costOf,
-  type Json,
-  metered,
-  MODELS,
-} from "../packages/engine/src/index.ts";
+import { costOf, type Json, metered, MODELS } from "../packages/engine/src/index.ts";
 import {
   missed,
   PASS_MARKS,
@@ -56,6 +48,7 @@ import {
   SCORES,
   theFive,
 } from "../teams/architecture/src/index.ts";
+import { modelSource } from "./model-source.ts";
 
 const { values } = parseArgs({
   options: {
@@ -68,7 +61,7 @@ const { values } = parseArgs({
     set: { type: "string" },
     rules: { type: "string" },
     save: { type: "boolean", default: false },
-    on: { type: "string", default: process.env.EVALS_ON || "api-key" },
+    on: { type: "string" },
   },
 });
 const runs = Number(values.runs);
@@ -86,20 +79,7 @@ if (!(most > 0)) {
   console.error("--most takes an amount in US dollars, such as 5.");
   process.exit(1);
 }
-if (values.on !== "api-key" && values.on !== "plan") {
-  console.error("--on and EVALS_ON take api-key or plan.");
-  process.exit(1);
-}
-const onPlan = values.on === "plan";
-const secret = onPlan ? PLAN_TOKEN : "ANTHROPIC_API_KEY";
-const key = process.env[secret] ?? "";
-if (!key) {
-  console.error(
-    `Set ${secret} in .env first.${onPlan ? " Run claude setup-token to make one." : ""}`,
-  );
-  process.exit(1);
-}
-console.log(onPlan ? "On your Claude plan. No API credit is used.\n" : "On the API key.\n");
+const { onPlan, reach } = modelSource(values.on);
 
 const setName = SETS.find((each) => each === values.set);
 if (values.set && (!setName || !values.rules || values.final)) {
@@ -168,19 +148,9 @@ const { all, scores } = await testTeam({
   atOnce: Number(values["at-once"]),
   modelFor: (agent) =>
     metered(
-      onPlan
-        ? planModel({
-            token: key,
-            model: modelOf(agent),
-            onStopped: (why) => {
-              limit.abort(why);
-            },
-          })
-        : anthropicModel({
-            apiKey: key,
-            workspaceId: process.env.ANTHROPIC_WORKSPACE_ID || undefined,
-            model: modelOf(agent),
-          }),
+      reach(modelOf(agent), (why) => {
+        limit.abort(why);
+      }),
       ({ model, input, output }) => {
         const was = spent.get(model) ?? { input: 0, output: 0, dollars: 0 };
         const cost = costOf(model, { input, output });

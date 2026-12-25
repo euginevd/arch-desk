@@ -20,6 +20,7 @@ import { reviews } from "./reviews.ts";
 import { rules } from "./rules.ts";
 import type { Runner } from "./runner.ts";
 import { systems } from "./systems.ts";
+import { onSubscription } from "./features.ts";
 import { providerTerms } from "./provider-terms.ts";
 import { reachFrom } from "./reach.ts";
 import { vaultFrom } from "./vault.ts";
@@ -48,7 +49,7 @@ export function workDeps(
     files,
     provider: providerFrom(config),
     terms,
-    writingHelp: writesWithModel(config),
+    writingHelp: (worker) => writesWithModel(config) || onSubscription(worker),
     rules: {
       rules: rules(db),
       github,

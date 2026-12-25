@@ -6,10 +6,13 @@ import { ConnectionState } from "../../components/ConnectionState";
 export function RoutesPanel({
   practice,
   writingHelp,
+  onPlan,
 }: {
   practice: boolean;
   /** The model that helps write a design while built-in checks review it, or null. */
   writingHelp: string | null;
+  /** Everything runs on the owner's Claude subscription. */
+  onPlan: boolean;
 }) {
   const writes = practice ? writingHelp : null;
   return (
@@ -24,7 +27,9 @@ export function RoutesPanel({
                 ? `${writes} helps people write a design, so their notes and the design they're writing go to Anthropic. Reviews don't use it: built-in checks in code answer those.`
                 : practice
                   ? "No AI model is connected. Built-in checks in code answer instead, so nothing is sent and nothing is spent."
-                  : "Designs go to Anthropic. This is the one in use."}
+                  : onPlan
+                    ? "Everything runs on your Claude subscription. Designs go to Anthropic, and the API key isn't used."
+                    : "Designs go to Anthropic. This is the one in use."}
             </small>
           </span>
           <ConnectionState

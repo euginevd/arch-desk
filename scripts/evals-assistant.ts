@@ -1,8 +1,9 @@
 /**
  * npm run evals:assistant [-- --runs 2] [--only sent-back,log-time] [--model <id>] [--show]
+ *                               [--on api-key|plan]
  *
- * Asks Ask the desk its test questions with a real model, and scores the answers. It costs money:
- * the end of the run says how much. The key comes from .env or the environment. The app and its
+ * Asks Ask the desk its test questions with a real model, and scores the answers. It costs
+ * money on an API key, and none on your own Claude plan: --on says which, as in evals:score. The app and its
  * database aren't touched: it runs on one of its own, in memory.
  *
  * --show prints every answer. --stand-in uses a made-up model that's always right, to check the
@@ -13,13 +14,15 @@ import { deskAssistant } from "../apps/api/src/desk-agent.ts";
 import { deskQuestions } from "../evals/src/assistant/questions.ts";
 import { askAll, standInAssistant } from "../evals/src/assistant/run.ts";
 import { type Asked, scoreDesk } from "../evals/src/assistant/score.ts";
-import { anthropicModel, costOf, metered, MODELS } from "../packages/engine/src/index.ts";
+import { costOf, metered, MODELS } from "../packages/engine/src/index.ts";
+import { modelSource } from "./model-source.ts";
 
 const { values } = parseArgs({
   options: {
     runs: { type: "string", default: "2" },
     only: { type: "string" },
     model: { type: "string" },
+    on: { type: "string" },
     show: { type: "boolean", default: false },
     "stand-in": { type: "boolean", default: false },
   },
@@ -36,8 +39,7 @@ if (values.model && !MODELS.some((each) => each.id === values.model)) {
 const only = values.only?.split(",");
 const questions = deskQuestions().filter((each) => !only || only.includes(each.id));
 if (!questions.length) stop("No question has that id.");
-const apiKey = process.env.ANTHROPIC_API_KEY ?? "";
-if (!apiKey && !values["stand-in"]) stop("Set ANTHROPIC_API_KEY in .env first.");
+const source = values["stand-in"] ? null : modelSource(values.on);
 
 const agent = deskAssistant();
 const model = values.model ?? agent.model;
@@ -48,19 +50,12 @@ for (let run = 1; run <= runs; run++) {
   const answers = await askAll({
     questions,
     modelFor: (_agent, ids) =>
-      values["stand-in"]
+      !source
         ? standInAssistant(questions, ids)
-        : metered(
-            anthropicModel({
-              apiKey,
-              workspaceId: process.env.ANTHROPIC_WORKSPACE_ID || undefined,
-              model,
-            }),
-            ({ input, output }) => {
-              spent.input += input;
-              spent.output += output;
-            },
-          ),
+        : metered(source.reach(model), ({ input, output }) => {
+            spent.input += input;
+            spent.output += output;
+          }),
     onDone: (id, problem) => {
       const name = `${id}, run ${String(run)}`;
       console.log(problem ? `✗ ${name}: ${problem}` : `✓ ${name}`);
@@ -87,7 +82,7 @@ if (marks.some(({ met }) => !met)) process.exitCode = 1;
 
 const minutes = String(Math.round((Date.now() - started) / 60_000));
 const cost = costOf(model, spent);
-const about = cost === null ? "There's no price for this model" : `About US$${cost.toFixed(2)}`;
+const about = source ? source.cost(cost) : "Nothing was spent.";
 console.log(
-  `\n${String(spent.input)} tokens in, ${String(spent.output)} out. ${about}, in ${minutes} minutes.`,
+  `\n${String(spent.input)} tokens in, ${String(spent.output)} out, in ${minutes} minutes. ${about}`,
 );

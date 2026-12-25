@@ -158,13 +158,13 @@ const LIST = [
   },
   {
     id: "tests-on-plan",
-    name: "Use my Claude subscription for test runs",
-    does: "Evaluations count towards your plan's limits and use no API credit. Design reviews never use it.",
+    name: "Use my Claude subscription for everything",
+    does: "Reviews, writing help, Ask the desk, portfolio plans and evaluations all run on it. They count towards its limits, and nothing uses the API key.",
     group: "testing",
     starts: false,
-    needs: "model-evaluations",
     demo: true,
-    // It changes what pays for a test, and no route is only its own.
+    // It changes what every agent runs on, and no route is only its own. Its id is from when it was
+    // for test runs alone.
     routes: [],
   },
 ] as const satisfies readonly Definition[];
@@ -228,6 +228,25 @@ export const onFrom = (states: ReadonlyMap<Feature, FeatureState>): Feature[] =>
 export const featuresOn = async (db: Db, orgId: string) => onFrom(await featureStates(db, orgId));
 export const hasFeature = async (db: Db, orgId: string, feature: Feature) =>
   (await featuresOn(db, orgId)).includes(feature);
+
+/** Everything runs on the owner's own Claude plan. Only a demo can have it on. */
+export const ON_SUBSCRIPTION = "tests-on-plan" satisfies Feature;
+export const onSubscription = (worker: { features: readonly Feature[] }) =>
+  worker.features.includes(ON_SUBSCRIPTION);
+
+/** The same, in SQL, for the organisation the query gives. */
+export const subscriptionFor = (org: string) => `COALESCE(
+  (SELECT is_on FROM feature_locks WHERE feature = '${ON_SUBSCRIPTION}'),
+  (SELECT is_on FROM org_features WHERE feature = '${ON_SUBSCRIPTION}' AND org_id = ${org}),
+  false)`;
+
+/** The same for the engine, which serves the whole install. A demo has one organisation. */
+export async function subscriptionOn(db: Db): Promise<boolean> {
+  const { rows } = await db.query(
+    `SELECT 1 FROM organisations o WHERE ${subscriptionFor("o.id")} LIMIT 1`,
+  );
+  return rows.length > 0;
+}
 
 /** Switches a feature on or off, and logs it. Nothing happens when it's already that way. */
 export async function setFeature(

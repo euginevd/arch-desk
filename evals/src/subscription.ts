@@ -1,12 +1,22 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { LanguageModelV4, LanguageModelV4CallOptions } from "@ai-sdk/provider";
+import type {
+  LanguageModelV4,
+  LanguageModelV4CallOptions,
+  LanguageModelV4Content,
+  LanguageModelV4FilePart,
+  LanguageModelV4FunctionTool,
+  LanguageModelV4Usage,
+} from "@ai-sdk/provider";
 import type { LanguageModel } from "@arch-desk/engine";
 
 // Work on the owner's own Claude plan, through Claude Code, so it doesn't use API credit: test runs,
-// and writing help in a demo (docs/decisions/009). The app's reviews always use an API key. It lives
-// here and not in the engine, so only the worker's demo code and a test run can reach it.
+// and everything a demo does once its switch is on (docs/decisions/009). A real install never uses
+// it. It lives here and not in the engine, so only the worker's demo code and a test run can reach it.
+//
+// An agent's own tools never go to Claude Code. It's asked which to call, as an answer in a set
+// format, and the engine checks and runs them as it always does.
 //
 // Each call starts Claude Code with no tools, no settings and an empty home folder that's deleted
 // after. Of the environment it gets the token and the few names in PASSED, so no other key. Claude
@@ -48,8 +58,9 @@ interface Message {
   structured_output?: unknown;
   usage?: Record<string, unknown>;
 }
+type Block = Record<string, unknown>;
 export type Query = (ask: {
-  prompt: string;
+  prompt: string | AsyncIterable<Record<string, unknown>>;
   options: Record<string, unknown>;
 }) => AsyncIterable<Message>;
 
@@ -64,26 +75,109 @@ const sdkQuery = async (): Promise<Query> => {
 
 const said = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value));
 
-/** The prompt as words: what was asked, then each try so far and what was wrong with it. */
-function wordsOf({ prompt }: LanguageModelV4CallOptions): { system: string; text: string } {
+/** A picture or a PDF, as Claude reads one. */
+function fileBlock({ data, mediaType, filename }: LanguageModelV4FilePart): Block {
+  if (data.type === "text") return { type: "text", text: data.text };
+  if (data.type !== "data")
+    throw new Error("A Claude plan can only read a file that's sent to it.");
+  const source = {
+    type: "base64",
+    media_type: mediaType,
+    data: typeof data.data === "string" ? data.data : Buffer.from(data.data).toString("base64"),
+  };
+  return mediaType === "application/pdf"
+    ? { type: "document", source, ...(filename && { title: filename }) }
+    : { type: "image", source };
+}
+
+/** The prompt: what was asked, then each step so far and what came of it. */
+function wordsOf({ prompt }: LanguageModelV4CallOptions, handsOver: string | undefined) {
   const system: string[] = [];
-  const text: string[] = [];
+  const blocks: Block[] = [];
+  const say = (text: string) => blocks.push({ type: "text", text });
   for (const message of prompt) {
     if (message.role === "system") {
       system.push(message.content);
       continue;
     }
     for (const part of message.content) {
-      if (part.type === "text") text.push(part.text);
-      else if (part.type === "file") throw new Error("A test on a Claude plan can't read files.");
-      else if (part.type === "tool-call") text.push(`You answered:\n${said(part.input)}`);
-      else if (part.type === "tool-result") {
-        text.push(`It wasn't accepted:\n${said("value" in part.output ? part.output.value : "")}`);
+      if (part.type === "text") say(part.text);
+      else if (part.type === "file") blocks.push(fileBlock(part));
+      else if (part.type === "tool-call") {
+        say(
+          part.toolName === handsOver
+            ? `You answered:\n${said(part.input)}`
+            : `You called ${part.toolName} with:\n${said(part.input)}`,
+        );
+      } else if (part.type === "tool-result") {
+        const came = said("value" in part.output ? part.output.value : "");
+        say(
+          part.toolName === handsOver
+            ? `It wasn't accepted:\n${came}`
+            : `${part.toolName} gave back:\n${came}`,
+        );
       }
     }
   }
-  return { system: system.join("\n\n"), text: text.join("\n\n") };
+  return { system: system.join("\n\n"), blocks };
 }
+
+/** Words alone go as they are. With a file, they go as one message with the file in its place. */
+function promptOf(blocks: Block[]): Parameters<Query>[0]["prompt"] {
+  if (blocks.every((block) => block.type === "text")) {
+    return blocks.map((block) => block.text as string).join("\n\n");
+  }
+  return (async function* () {
+    yield {
+      type: "user",
+      message: { role: "user", content: blocks },
+      parent_tool_use_id: null,
+    };
+    await Promise.resolve();
+  })();
+}
+
+/** One format for "which tools next, and with what", from the format of each tool's input. */
+function stepSchema(tools: LanguageModelV4FunctionTool[]): Record<string, unknown> {
+  const defs: Record<string, unknown> = {};
+  const calls = tools.map(({ name, inputSchema }, at) => {
+    // What a tool's format names inside itself has to be found from the top of the whole one.
+    const moved = JSON.parse(
+      JSON.stringify(inputSchema, (key, value: unknown) =>
+        key === "$ref" && typeof value === "string"
+          ? value === "#"
+            ? `#/$defs/in${String(at)}`
+            : value.replace(/^#\/(?:\$defs|definitions)\//, `#/$defs/in${String(at)}-`)
+          : value,
+      ),
+    ) as Record<string, unknown>;
+    const { $schema: _version, $defs, definitions, ...schema } = moved;
+    for (const [key, value] of Object.entries({ ...($defs ?? {}), ...(definitions ?? {}) })) {
+      defs[`in${String(at)}-${key}`] = value;
+    }
+    defs[`in${String(at)}`] = schema;
+    return {
+      type: "object",
+      properties: { tool: { const: name }, input: { $ref: `#/$defs/in${String(at)}` } },
+      required: ["tool", "input"],
+      additionalProperties: false,
+    };
+  });
+  return {
+    type: "object",
+    properties: { calls: { type: "array", minItems: 1, items: { anyOf: calls } } },
+    required: ["calls"],
+    additionalProperties: false,
+    $defs: defs,
+  };
+}
+
+/** How to ask for a tool here, for an agent that has some of its own. */
+const stepNote = (tools: LanguageModelV4FunctionTool[]) =>
+  [
+    "Here, you call your tools by answering with StructuredOutput: `calls` lists the ones to call now, each with its input. What they give back comes in the next message. Your tools:",
+    ...tools.map(({ name, description }) => `- ${name}: ${description ?? ""}`),
+  ].join("\n");
 
 const at = (seconds: number | undefined) =>
   seconds
@@ -121,17 +215,26 @@ interface PlanOptions {
   query?: Query;
 }
 
-/** A model on the owner's Claude plan. It works for an agent whose only tool hands over its answer. */
+/** A model on the owner's Claude plan. */
 export function planModel({ token, model, onStopped, query }: PlanOptions): LanguageModel {
   async function ask(options: LanguageModelV4CallOptions) {
-    const [submit, ...others] = options.tools ?? [];
-    if (submit?.type !== "function" || others.length) {
-      throw new Error("Only an agent with no tools of its own can be tested on a Claude plan.");
+    if (!token) {
+      const why = new PlanStopped("There's no token for a Claude plan here.");
+      onStopped?.(why);
+      throw why;
     }
-    const { system, text } = wordsOf(options);
+    const tools = (options.tools ?? []).filter((each) => each.type === "function");
+    // An agent with one tool only hands over its answer, so that tool's format is the answer's.
+    const [only] = tools.length === 1 ? tools : [];
+    const { system, blocks } = wordsOf(options, only?.name);
     // Claude Code checks the answer against this itself, and its checker doesn't take the version.
-    const schema = { ...submit.inputSchema };
-    delete schema.$schema;
+    const schema = only ? { ...only.inputSchema } : tools.length ? stepSchema(tools) : null;
+    delete schema?.$schema;
+    const note = only
+      ? `Here, StructuredOutput is the ${only.name} tool.`
+      : tools.length
+        ? stepNote(tools)
+        : "";
     const { reasoning } = options;
     const home = await mkdtemp(join(tmpdir(), "arch-desk-plan-"));
     const stop = new AbortController();
@@ -142,17 +245,17 @@ export function planModel({ token, model, onStopped, query }: PlanOptions): Lang
     if (options.abortSignal?.aborted) onAbort();
     try {
       const run = (query ?? (await sdkQuery()))({
-        prompt: text,
+        prompt: promptOf(blocks),
         options: {
           model,
-          systemPrompt: `${system}\n\nHere, StructuredOutput is the ${submit.name} tool.`,
+          systemPrompt: [system, note].filter(Boolean).join("\n\n"),
           tools: [],
           settingSources: [],
           strictMcpConfig: true,
           permissionMode: "dontAsk",
           persistSession: false,
           maxTurns: 4,
-          outputFormat: { type: "json_schema", schema },
+          ...(schema && { outputFormat: { type: "json_schema", schema } }),
           ...(reasoning && reasoning !== "none" && reasoning !== "provider-default"
             ? { effort: reasoning === "minimal" ? "low" : reasoning }
             : { thinking: { type: "disabled" } }),
@@ -185,20 +288,42 @@ export function planModel({ token, model, onStopped, query }: PlanOptions): Lang
         }
         if (message.type === "result") result = message;
       }
-      if (!result || result.is_error || result.structured_output === undefined) {
+      if (!result || result.is_error || (schema && result.structured_output === undefined)) {
         const why = result?.subtype === "success" ? result.result : result?.subtype;
         throw new Error(`Claude Code gave no answer (${(why ?? "it stopped").slice(0, 200)}).`);
       }
       const used = (name: string) => Number(result.usage?.[name] ?? 0);
+      const call = (toolName: string, input: unknown): LanguageModelV4Content => ({
+        type: "tool-call",
+        toolCallId: crypto.randomUUID(),
+        toolName,
+        input: JSON.stringify(input),
+      });
+      const answer = result.structured_output as { calls: { tool: string; input: unknown }[] };
+      const content: LanguageModelV4Content[] = only
+        ? [call(only.name, answer)]
+        : schema
+          ? answer.calls.map((each) => call(each.tool, each.input))
+          : [{ type: "text", text: result.result ?? "" }];
+      const input =
+        used("input_tokens") +
+        used("cache_creation_input_tokens") +
+        used("cache_read_input_tokens");
+      const usage: LanguageModelV4Usage = {
+        inputTokens: {
+          total: input,
+          noCache: undefined,
+          cacheRead: undefined,
+          cacheWrite: undefined,
+        },
+        outputTokens: { total: used("output_tokens"), text: undefined, reasoning: undefined },
+      };
       return {
-        tool: submit.name,
-        input: JSON.stringify(result.structured_output),
-        tokens: {
-          input:
-            used("input_tokens") +
-            used("cache_creation_input_tokens") +
-            used("cache_read_input_tokens"),
-          output: used("output_tokens"),
+        content,
+        usage,
+        finishReason: {
+          unified: schema ? ("tool-calls" as const) : ("stop" as const),
+          raw: undefined,
         },
       };
     } catch (caught) {
@@ -221,32 +346,25 @@ export function planModel({ token, model, onStopped, query }: PlanOptions): Lang
     provider: "claude-plan",
     modelId: model,
     supportedUrls: {},
-    doGenerate: () => Promise.reject(new Error("This one only streams.")),
+    async doGenerate(options) {
+      return { ...(await ask(options)), warnings: [] };
+    },
     async doStream(options) {
-      const { tool, input, tokens } = await ask(options);
+      const { content, usage, finishReason } = await ask(options);
       return {
         stream: new ReadableStream({
           start(controller) {
             controller.enqueue({ type: "stream-start", warnings: [] });
-            controller.enqueue({
-              type: "tool-call",
-              toolCallId: crypto.randomUUID(),
-              toolName: tool,
-              input,
-            });
-            controller.enqueue({
-              type: "finish",
-              usage: {
-                inputTokens: {
-                  total: tokens.input,
-                  noCache: undefined,
-                  cacheRead: undefined,
-                  cacheWrite: undefined,
-                },
-                outputTokens: { total: tokens.output, text: undefined, reasoning: undefined },
-              },
-              finishReason: { unified: "tool-calls", raw: undefined },
-            });
+            for (const part of content) {
+              if (part.type === "tool-call") controller.enqueue(part);
+              else if (part.type === "text") {
+                const id = crypto.randomUUID();
+                controller.enqueue({ type: "text-start", id });
+                controller.enqueue({ type: "text-delta", id, delta: part.text });
+                controller.enqueue({ type: "text-end", id });
+              }
+            }
+            controller.enqueue({ type: "finish", usage, finishReason });
             controller.close();
           },
         }),
