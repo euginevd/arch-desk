@@ -109,7 +109,7 @@ The money comes in three parts ([the sums](business.md#worth-it), and [how Reef 
 | **Activities** | Agree the detailed requirements, draw the design, compare options, try the risky parts, and have it checked |
 | **Roles** | Sam (solution architect): owns the design, and pulls the pack together<br>Imogen (solution security architect): writes the threat model with Sam<br>Hugo (cloud security architect): signs the threat model<br>Leila (privacy officer): signs the privacy assessment<br>Noor (model owner): presents the AI assessment<br>Owen (supplier relationship owner): fills in the supplier check<br>Farid (chief risk officer): signs the AI and supplier checks<br>Alex (enterprise security architect): chairs the review board |
 | **Outputs** | One signed design pack:<br>the [solution design](design.md), with its diagrams<br>the [decision records](../decisions/README.md) for the big choices<br>the [threat model](../threat-model.md)<br>the [privacy](privacy.md), [AI](impact.md) and [supplier](supplier.md) checks<br>the signed requirements log |
-| **Gate** | 1 April: the architecture review board says go, with the three conditions below<br>The same day it signs GEX-13, so the build can start off the landing zone. It's good until 30 September |
+| **Gate** | 1 April: the architecture review board says go, with the three conditions below |
 
 Three must-fix conditions, which have to close before go-live:
 
@@ -117,7 +117,7 @@ Three must-fix conditions, which have to close before go-live:
 | --- | --- | --- |
 | Claude runs in Sydney and Melbourne, through Amazon Bedrock, and passes the same tests there | Sam (solution architect) | 30 April 2027 |
 | The kill switch is tested, and people carry on by hand | Noor (model owner) | 14 May 2027 |
-| arch-desk moves onto Reef's landing zone. Until then it holds made-up designs only, under [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), the exception for running off it | Grace (enterprise architect) | 16 July 2027 |
+| arch-desk runs in its own accounts on Reef's landing zone, and [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), the exception for running off it, is closed | Grace (enterprise architect) | 30 April 2027 |
 
 <details>
 <summary>How it went, week by week</summary>
@@ -166,9 +166,9 @@ Three must-fix conditions, which have to close before go-live:
 | Create | The pipeline | Makes the accounts. `arch-prod` also waits for an approved change and a production approval |
 | Hand over | The pipeline | Checks each account, and closes the ticket |
 
-**What Ravi (tech lead) gets back:** the three accounts, a deploy role that trusts only arch-desk's repo, read-only access to look around, a budget with alerts, and Reef's guardrails already on. The full steps are in landing-zones' [Workload vending](https://github.com/euginevd/landing-zones#workload-vending) and its [ServiceNow guide](https://github.com/euginevd/landing-zones/blob/main/docs/guides/servicenow.md). The ServiceNow part is designed there, not built.
+**What Ravi (tech lead) gets back:** the three accounts, a repo with its pipeline, a deploy role that trusts only that repo, read-only access to look around, a budget with alerts, and Reef's guardrails already on. The full steps are in landing-zones' [Workload vending](https://github.com/euginevd/landing-zones#workload-vending) and its [ServiceNow guide](https://github.com/euginevd/landing-zones/blob/main/docs/guides/servicenow.md). The ServiceNow part is designed there, not built.
 
-**Until the accounts arrive:** Reef's landing zone is due by 30 June, so the request waits for it. The build starts in the team's own containers, with made-up designs only, and calls Claude from the sandbox account. GEX-13 covers that. The team starts in its own repo, and [names it on the request](https://github.com/euginevd/landing-zones/blob/main/docs/decisions/0067-team-repo-names.md), so nothing moves later.
+**The timing:** Reef's landing zone goes live by 31 March, so it's ready for the request. The accounts arrive in the first week. Until then the team works on its own computers, with made-up designs only. **That's the story. In real life the landing zone is only code, and nothing runs on it yet.**
 
 </details>
 
@@ -177,11 +177,10 @@ Three must-fix conditions, which have to close before go-live:
 
 | When | What it looks like |
 | --- | --- |
-| Day one | Everyone gets their login. Ravi (tech lead) sets up the repo so nothing goes in without passing tests and a second person's yes, and asks for the accounts |
-| Weeks 1 and 2 | An almost empty app goes through the pipeline and starts up: someone signs in with their work login and sees a page. Every later change takes the same road |
-| Weeks 3 to 12 | Two-week blocks. Each ends with Grace (enterprise architect) trying something that works: sending in a design, then the AI reviewers, then signing. Claude in Australia is due by 30 April, and the kill switch by 14 May |
-| Weeks 13 to 15 | The landing zone opens. arch-desk moves into `arch-dev` and `arch-test` by 16 July, and the third condition closes |
-| Weeks 14 to 16 | Full testing in `arch-test`, then Grace (enterprise architect) and the architects try it. The next version of Claude Sonnet that Amazon keeps in Australia gets the same tests |
+| Day one | Everyone gets their login. Ravi (tech lead) asks for the accounts |
+| Weeks 1 and 2 | The accounts and the repo arrive. Nothing goes into the repo without passing tests and a second person's yes. An almost empty app goes all the way to `arch-dev`: someone signs in with their work login and sees a page. Every later change takes the same road |
+| Weeks 3 to 12 | Two-week blocks. Each ends with Grace (enterprise architect) trying something that works: sending in a design, then the AI reviewers, then signing. Claude in Australia and the landing zone condition are due by 30 April, and the kill switch by 14 May |
+| Weeks 13 to 16 | Full testing in `arch-test`, then Grace (enterprise architect) and the architects try it. The next version of Claude Sonnet that Amazon keeps in Australia gets the same tests |
 
 **One change:** an engineer picks up an issue, works on their own computer with made-up designs, and opens a pull request. The scans and tests run, and Ravi (tech lead) reads it and says yes. When it's Ravi's own change, Tara (engineer) does. The pipeline takes it to dev, then to test.
 
@@ -218,7 +217,7 @@ Reef's page has [the rule](https://github.com/euginevd/reef-architecture/blob/ma
 | --- | --- |
 | **Inputs** | The tested release and its results<br>The support guides |
 | **Activities** | Set up production, train people, hand over to support, pass the second review, and go live |
-| **Roles** | Petra (project manager): the go-live plan<br>Ravi (tech lead): raises the change request, and runs the day<br>Joel (support lead): leads the support team, and takes arch-desk on<br>Jordan (platform admin): loads Reef's standards, and gives people their roles<br>Noor (model owner): takes the AI back to the model risk committee<br>Alex (enterprise security architect): chairs the second review |
+| **Roles** | Petra (project manager): the go-live plan<br>Ravi (tech lead): raises the change request, and runs the day<br>Joel (support lead): leads the support team, and takes arch-desk on<br>Jordan (application admin): loads Reef's standards, and gives people their roles<br>Noor (model owner): takes the AI back to the model risk committee<br>Alex (enterprise security architect): chairs the second review |
 | **Outputs** | The signed [go-live checklist](golive.md)<br>The approved change<br>A live system, with an owner and a support team<br>The signed handover |
 | **Gate** | Alex (enterprise security architect) signs the checklist, for the review board<br>The model risk committee says the AI can be used<br>The change advisory board approves the change<br>None of these has happened |
 
@@ -227,7 +226,7 @@ Reef's page has [the rule](https://github.com/euginevd/reef-architecture/blob/ma
 
 | When | What happens |
 | --- | --- |
-| Weeks 1 and 2 | The pipeline puts the release in `arch-prod`, with nobody using it yet. Jordan (platform admin) sets it up. The support team under Joel (support lead) works beside Ravi (tech lead) and Tara (engineer), and fixes practice faults from the guides |
+| Weeks 1 and 2 | The pipeline puts the release in `arch-prod`, with nobody using it yet. Jordan (application admin) sets it up. The support team under Joel (support lead) works beside Ravi (tech lead) and Tara (engineer), and fixes practice faults from the guides |
 | Week 1 | Ravi (tech lead) and Joel (support lead) rehearse [going back a version](../releases.md#2-go-back), and time it. Someone sets off a test alert, and Reef's security team confirms it arrived |
 | Week 2 | Petra (project manager) sends the checklist to the board a week ahead, with proof for each answer |
 | Week 3 | Training: an hour for architects, on reading the findings and signing, and a short guide for project teams. The team picks whichever tested version of Sonnet has longer to run |
@@ -251,7 +250,7 @@ Reef's page has [the rule](https://github.com/euginevd/reef-architecture/blob/ma
 | --- | --- |
 | **Inputs** | The live system<br>The support guides |
 | **Activities** | Fix faults, patch it, check access, test recovery, watch the cost and the AI, and review it every year |
-| **Roles** | Grace (enterprise architect): owns it, and pays from her yearly budget<br>Joel (support lead): the support team answers when it breaks<br>Jordan (platform admin): runs arch-desk day to day: users, settings and the AI screens<br>Noor (model owner): watches how well the AI does<br>Owen (supplier relationship owner): watches Amazon and the other suppliers<br>Farid (chief risk officer): signs the AI and supplier checks again each year<br>Leila (privacy officer): signs the privacy check again each year |
+| **Roles** | Grace (enterprise architect): owns it, and pays from her yearly budget<br>Joel (support lead): the support team answers when it breaks<br>Jordan (application admin): runs arch-desk day to day: users, settings and the AI screens<br>Noor (model owner): watches how well the AI does<br>Owen (supplier relationship owner): watches Amazon and the other suppliers<br>Farid (chief risk officer): signs the AI and supplier checks again each year<br>Leila (privacy officer): signs the privacy check again each year |
 | **Outputs** | Incident and change records<br>Dated test results<br>The new sign-offs beside the old ones |
 | **Gate** | Every year Grace (enterprise architect) decides to keep it, replace it or retire it |
 

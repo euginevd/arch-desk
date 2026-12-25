@@ -33,7 +33,7 @@ Three, from the [first review](README.md#4-design). All are open.
 | Exit plan, and when it was rehearsed | Not known yet ([supplier check](supplier.md#exit-plan)). Not rehearsed |
 | Kill switch, and when it was last tested | [There is one](impact.md#stopping). The last test is not known yet |
 | Residual risk, and who accepted it | Not known yet |
-| Exceptions, all in date | Not yet. [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), for running off the landing zone, was signed on 1 April 2027 in this story, and is still a draft in Reef's own list. It closes once arch-desk has moved, which is due by 16 July 2027 |
+| Exceptions, all in date | Not yet. [GEX-13](https://github.com/euginevd/reef-architecture/blob/main/risk/exceptions/gex-13.md), for running off the landing zone, is a draft. In this story it closes by 30 April 2027, once arch-desk runs on the landing zone |
 
 ## Tests
 
