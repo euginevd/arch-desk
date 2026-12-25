@@ -159,6 +159,10 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   "person.reset": (d, n) =>
     `Reset ${n.person(d.person)}'s sign-in. Their old passkeys stopped working`,
   "team.add": (d) => `Added the project team ${text(d.name)}`,
+  "team.reviewer": (d, n) =>
+    d.to
+      ? `Made ${n.person(d.to)} the reviewer for ${n.team(d.team)}`
+      : `Left ${n.team(d.team)} with no reviewer`,
   "models.choose": (d) =>
     d.all ? `Chose ${text(d.all)} as the AI model` : "Changed which AI model the agents use",
   "models.budget": (d) =>
@@ -509,7 +513,9 @@ async function onePage(
 }
 
 async function namesFor(db: Db, orgId: string, details: Detail[]): Promise<Names> {
-  const ids = details.map((detail) => text(detail.person)).filter(Boolean);
+  const ids = details
+    .flatMap(({ person, from, to }) => [person, from, to].map(text))
+    .filter(Boolean);
   const people = await db.query<{ id: string; name: string }>(
     "SELECT id, name FROM people WHERE id = ANY($1::text[])",
     [ids],

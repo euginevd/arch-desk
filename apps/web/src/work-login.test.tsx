@@ -221,7 +221,7 @@ describe("someone with a work login", () => {
           workLogin: true,
         },
       ],
-      teams: [{ id: "claims", name: "Claims" }],
+      teams: [{ id: "claims", name: "Claims", reviewer: null }],
       roles: [{ id: "project_team", name: "Requester", does: "Submits designs" }],
     };
     at("settings/people");
