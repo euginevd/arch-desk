@@ -13,7 +13,7 @@ import { TESTS } from "./tests.ts";
 
 // Scope (docs/analysts.md 2, step 1), then the choice of tests. The lead analyst maps what was
 // built and says where it isn't what the design says. The test analyst gives each threat of the
-// signed design its tests. The named architect accepts the plan before anything is sent.
+// signed design its tests. The reviewer accepts the plan before anything is sent.
 
 /** Files the lead analyst may open in one review. */
 export const MAX_READS = 20;
@@ -165,7 +165,7 @@ async function chooseTests(
         description: "Runs one test. Not yet: the architect accepts the plan first.",
         input: z.object({ test: z.string() }),
         run: () => {
-          throw new Error("The architect hasn't accepted the plan, so nothing can be sent.");
+          throw new Error("The reviewer hasn't accepted the plan, so nothing can be sent.");
         },
       }),
     },
@@ -182,7 +182,7 @@ async function chooseTests(
   return answer;
 }
 
-/** Runs the plan phase. What comes back waits for the named architect. */
+/** Runs the plan phase. What comes back waits for the reviewer. */
 export const planReview = (input: PlanInput): Promise<PhaseOutcome<Plan>> =>
   runPhase(input, async (phase) => {
     const repo = input.repo?.reader ? input.repo : null;

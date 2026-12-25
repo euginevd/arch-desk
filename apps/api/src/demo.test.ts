@@ -429,7 +429,7 @@ describe("the demo's data", () => {
     ]).toEqual(before);
   });
 
-  it("has a team and an architect writing to each other", async () => {
+  it("has a team and a reviewer writing to each other", async () => {
     await load();
     const call = workCaller(db);
     const talk = async () =>

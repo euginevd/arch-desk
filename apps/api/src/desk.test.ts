@@ -314,7 +314,7 @@ describe("what it can read", () => {
         expect(!said.includes("notAllowed"), `${tool}, ${role}`).toBe(can.includes(tool));
       }
     }
-    // A draft is the architect's until it's decided.
+    // A draft is the reviewer's until it's decided.
     expect(await look("p-sam", "open_decision", { decision })).toContain("notFound");
     expect(await look("p-sam", "find_decisions", { words: "" })).not.toContain(decision);
     expect(await look("p-tom", "open_design", { design: id })).not.toContain("It works.");

@@ -68,8 +68,8 @@ const SHOWN_TO_TEAM = new Set(["confirmed", "accepted_risk"]);
 export type ReviewBody = Awaited<ReturnType<typeof reviewBody>>;
 
 /**
- * One review and what it rests on. A project team sees the findings the architect confirmed or
- * accepted as a risk, and the fixes the architect approved. Never the working behind them, and no
+ * One review and what it rests on. A project team sees the findings the reviewer confirmed or
+ * accepted as a risk, and the fixes the reviewer approved. Never the working behind them, and no
  * decision before it's signed.
  */
 export async function reviewBody(db: Db, review: Review, worker: Pick<Worker, "id" | "roles">) {
@@ -98,7 +98,7 @@ export async function reviewBody(db: Db, review: Review, worker: Pick<Worker, "i
       retest: all ? toRetest(findings, evidence?.made ?? []).map((each) => each.id) : [],
       fix: all ? needFixes(findings, proposals).map((each) => each.id) : [],
     },
-    /** The architect's side of it. Null for a project team. */
+    /** The reviewer's side of it. Null for a project team. */
     working: all
       ? {
           ...{ systemMap, proposed, threatSummary, testPlan, retest, scope },

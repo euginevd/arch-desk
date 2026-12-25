@@ -27,9 +27,9 @@ export const OLD_ROLES: ReadonlySet<Role> = new Set<Role>([
 
 export const CAN = {
   "home.read": ROLES,
-  // What was written to their own teams. A named architect's work is on Home.
+  // What was written to their own teams. A reviewer's work is on Home.
   "messages.read": ["project_team"],
-  // What a project team and the architects write to each other on a design.
+  // What a project team and the reviewers write to each other on a design.
   "conversation.read": ["project_team", "reviewer", "named_architect", "lead_reviewer"],
   "conversation.write": ["project_team", "reviewer", "named_architect", "lead_reviewer"],
   "designs.read": ["project_team", "reviewer", "named_architect", "lead_reviewer"],
@@ -38,7 +38,7 @@ export const CAN = {
   "designs.submit": ["project_team"],
   // The blank documents people start from. They hold no rules and no work.
   "templates.read": ROLES,
-  // A project team loads one for its own team, a named architect for any. Whoever loads one submitted
+  // A project team loads one for its own team, a reviewer for any. Whoever loads one submitted
   // it, so someone else signs it.
   "reviews.load": ["project_team", "named_architect", "lead_reviewer"],
   "reviews.carry-on": ["named_architect", "lead_reviewer"],
@@ -70,7 +70,7 @@ export const CAN = {
     "risk_audit",
     "chief_architect",
   ],
-  // The team that built it shows a condition is met. A named architect confirms it, so no one does both.
+  // The team that built it shows a condition is met. A reviewer confirms it, so no one does both.
   "conditions.evidence": ["project_team"],
   "conditions.close": ["named_architect", "lead_reviewer"],
   "exceptions.read": [
@@ -139,7 +139,7 @@ export const ARCHITECTURE: ReadonlySet<Action> = new Set<Action>([
 export const can = (roles: readonly Role[], action: Action): boolean =>
   (CAN[action] as readonly Role[]).some((role) => roles.includes(role));
 
-/** They open every team's designs, drafts included, and see what an architect sees on each. */
+/** They open every team's designs, drafts included, and see what a reviewer sees on each. */
 export const reviews = (worker: Pick<Worker, "roles">): boolean =>
   worker.roles.includes("reviewer") || signs(worker);
 

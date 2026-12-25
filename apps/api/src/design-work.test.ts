@@ -120,7 +120,7 @@ describe("the board", () => {
     expect(home.justFinished).toMatchObject([{ agent: "intake" }]);
   });
 
-  it("counts a stopped review as stuck, and a slow one, on the architect's Home", async () => {
+  it("counts a stopped review as stuck, and a slow one, on the reviewer's Home", async () => {
     const one = await drafted();
     await past(db, 3);
     const two = await designs(db).submit(
@@ -679,7 +679,7 @@ describe("exceptions", () => {
 });
 
 describe("feedback on the agents", () => {
-  it("marks a finding right or wrong, even after signing, and only architects see it", async () => {
+  it("marks a finding right or wrong, even after signing, and only reviewers see it", async () => {
     const { id, decision, review } = await drafted([medium]);
     await sign(decision);
     const mark = (body: object) =>

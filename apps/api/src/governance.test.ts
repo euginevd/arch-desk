@@ -159,7 +159,7 @@ describe("the record behind an audit entry", () => {
     expect(await newest(chief)).toBeNull();
     await add("workspace.name", { to: "New" });
     expect(await newest(chief)).toBeNull();
-    // Someone who's an architect too can open both.
+    // Someone who's a reviewer too can open both.
     await db.query(
       "INSERT INTO person_roles VALUES ('p-chief', 'health-assist', 'named_architect')",
     );

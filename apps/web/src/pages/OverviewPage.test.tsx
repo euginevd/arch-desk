@@ -387,7 +387,7 @@ describe("Overview", () => {
       kind: "review" as const,
       title: "The review of D-0005 failed",
       detail: "Version 1 has no draft to sign.",
-      todo: "Ask an architect to read why, then carry on",
+      todo: "Ask a reviewer to read why, then carry on",
       openedAt: daysAgo(0.1),
       trace: "abc123",
     };
@@ -416,7 +416,7 @@ describe("Overview", () => {
       const { user, get } = withAlerts(handled);
       await user.click(await screen.findByRole("button", { name: failed.title }));
       const dialog = within(screen.getByRole("dialog", { name: failed.title }));
-      expect(dialog.getByText("Ask an architect to read why, then carry on.")).toBeVisible();
+      expect(dialog.getByText("Ask a reviewer to read why, then carry on.")).toBeVisible();
       expect(dialog.getByText("abc123")).toBeVisible();
       // Nobody here can open a design, so there's no link to one.
       expect(dialog.queryByRole("link")).toBeNull();

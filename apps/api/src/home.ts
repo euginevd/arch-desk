@@ -75,9 +75,9 @@ export interface Home {
      * they submitted isn't here.
      */
     toSign: ToSign[];
-    /** Reviews that stopped part way. A named architect can carry each one on. */
+    /** Reviews that stopped part way. A reviewer can carry each one on. */
     stopped: DesignSummary[];
-    /** Teams whose last message no architect has answered, and this person hasn't opened. */
+    /** Teams whose last message no reviewer has answered, and this person hasn't opened. */
     messages: TeamAsks[];
     /** Ending within 30 days, then the ones that have ended. */
     exceptions: ExceptionView[];
@@ -85,7 +85,7 @@ export interface Home {
     conditions: ConditionView[];
     /** The rule that the most designs have broken lately, when there's more than one design. */
     pattern: Pattern | null;
-    /** Systems on their way to going live that wait for a named architect. */
+    /** Systems on their way to going live that wait for a reviewer. */
     goLive: GoLiveRow[];
     figures: {
       underWay: number;
@@ -99,7 +99,7 @@ export interface Home {
   rulesOwner: { waiting: RulesVersionSummary[] } | null;
   riskAudit: { newlySigned: RegisterRow[] } | null;
   administrator: AdministratorHome | null;
-  /** For project teams and named architects. Empty for anyone else. */
+  /** For project teams and reviewers. Empty for anyone else. */
   justFinished: JustFinished[];
 }
 
@@ -259,7 +259,7 @@ export function home(db: Db, practice = false, writing: string | null = null) {
   }
 
   /**
-   * Conditions of an approval that need the team's evidence, one task for each design: an architect
+   * Conditions of an approval that need the team's evidence, one task for each design: a reviewer
    * asked for more, or there's none yet and it's due within two weeks. A later one can wait.
    */
   async function conditionTasks(orgId: string, own: readonly DesignSummary[]) {
@@ -308,7 +308,7 @@ export function home(db: Db, practice = false, writing: string | null = null) {
         ...since(at),
       }));
 
-  /** Teams waiting on an architect, one row for each design: its newest message or comment. */
+  /** Teams waiting on a reviewer, one row for each design: its newest message or comment. */
   async function asking(worker: Worker): Promise<TeamAsks[]> {
     const [wrote, said] = await Promise.all([
       conversation(db).waiting(worker),

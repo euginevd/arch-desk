@@ -1334,7 +1334,7 @@
   color: var(--ink-2);
 }
 
-/* What the architect should know, between how far it's got and the tabs. */
+/* What the reviewer should know, between how far it's got and the tabs. */
 .notices {
   display: grid;
   gap: 12px;

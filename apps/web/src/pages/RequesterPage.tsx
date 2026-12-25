@@ -187,7 +187,7 @@ function ToDo({ design, tasks: [task] }: NeedsYou) {
   );
 }
 
-/** What an architect wrote to the team. It opens the conversation, where they answer. */
+/** What a reviewer wrote to the team. It opens the conversation, where they answer. */
 function Wrote({ latest, more }: { latest: Unread; more: number }) {
   return (
     <a

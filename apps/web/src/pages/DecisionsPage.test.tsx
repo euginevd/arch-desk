@@ -179,7 +179,7 @@ describe("the oversight view", () => {
     expect(screen.queryByText("E-0001")).toBeNull();
   });
 
-  it("isn't there for an architect, who decides", async () => {
+  it("isn't there for a reviewer, who decides", async () => {
     open();
     expect(await screen.findByRole("heading", { name: "Decisions" })).toBeVisible();
     await rowOf(/Travel claims/);

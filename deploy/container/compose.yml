@@ -229,7 +229,7 @@ services:
       # Seals designs and records before they're stored.
       DATA_KEY_FILE: /run/secrets/data-key
       AGENT_VERSIONS: ${AGENT_VERSIONS:-}
-      # Uploaded designs, read only. A PDF's diagrams go to the architects with its words.
+      # Uploaded designs, read only. A PDF's diagrams go to the reviewers with its words.
       FILES_DIR: /data/files
     volumes:
       - design-files:/data/files:ro

@@ -172,7 +172,7 @@ const isStuck = ({ stuck, answerIn }: DesignProgress) =>
 const wentBack = ({ status, stuck }: DesignProgress) =>
   status.key === "changes" || stuck?.kind === "intake";
 
-/** It has no link, because an architect can't open a design before it's decided. */
+/** It has no link, because a reviewer can't open a design before it's decided. */
 const designItem = (design: DesignProgress): Item => {
   const { id, name, team, days, who, status, stuck, answerIn, sentBack } = design;
   return {
@@ -199,7 +199,7 @@ const designItem = (design: DesignProgress): Item => {
   };
 };
 
-/** A version of the rules that isn't in use yet: published by an architect, once it has no problems. */
+/** A version of the rules that isn't in use yet: published by a reviewer, once it has no problems. */
 const versionItem = (waiting: NonNullable<Standards["waiting"]>): Item => {
   const { number, problems, added, changed, removed, loadedBy, loadedAt } = waiting;
   const what = [
@@ -252,7 +252,7 @@ const TONE_WORDS: Partial<Record<Tone, string>> = {
 const noRules = () => Promise.resolve(null);
 const noDesigns = () => Promise.resolve([]);
 
-/** Governance opens here: what needs an architect, what was decided, and how the rules are doing. */
+/** Governance opens here: what needs a reviewer, what was decided, and how the rules are doing. */
 export function GovernancePage({ api, me }: PageProps) {
   const readsRules = me.can.includes("rules.read");
   const conditions = useLoaded(api.decisions.conditions);

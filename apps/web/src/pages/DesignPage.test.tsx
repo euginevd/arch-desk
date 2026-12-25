@@ -249,7 +249,7 @@ describe("a review that can't finish", () => {
 });
 
 describe("a finding", () => {
-  it("opens with its evidence labelled, its rule and each architect's reason", async () => {
+  it("opens with its evidence labelled, its rule and each reviewer's reason", async () => {
     await openPage(alex, design());
     const panel = await openFinding();
     for (const words of [
@@ -335,7 +335,7 @@ describe("a finding", () => {
     expect(within(panel).queryByRole("button", { name: "Take it back" })).not.toBeInTheDocument();
   });
 
-  it("is accepted until a date, in the architect's name", async () => {
+  it("is accepted until a date, in the reviewer's name", async () => {
     const accept = vi.fn(() => Promise.reject(new ApiError(409, "Pick an end date after today.")));
     await openPage(alex, design(), { accept });
     press("Accept until a date", await openFinding());
@@ -1180,7 +1180,7 @@ describe("the threats", () => {
     return screen.getByRole("tabpanel");
   };
 
-  it("are asked for by an architect with one button, waited for, then shown", async () => {
+  it("are asked for by a reviewer with one button, waited for, then shown", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const askThreatModel = ok();
     const { server } = await openPage(alex, withModel({ ask: open }), { askThreatModel });

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * An agent as people say it: "security reviewer" for security-architect@1.2.0. Its own name stays as
- * it is in every record, and "architect" is kept for people.
+ * it is in every record, and the pages call an AI one a reviewer too.
  */
 export const agentWords = (ref: string): string =>
   (ref.split("@")[0] ?? ref).replace(/-architect$/, "-reviewer").replaceAll("-", " ");
@@ -35,7 +35,7 @@ export const LEVELS = ["high", "medium", "low"] as const;
 export const LevelSchema = z.enum(LEVELS);
 export type Level = z.infer<typeof LevelSchema>;
 
-/** The higher of two levels. When two architects differ, the higher one stands. */
+/** The higher of two levels. When two reviewers differ, the higher one stands. */
 export const higher = (a: Level, b: Level): Level =>
   LEVELS.indexOf(a) <= LEVELS.indexOf(b) ? a : b;
 
@@ -56,7 +56,7 @@ export const SignatureSchema = z.strictObject({
 export type Signature = z.infer<typeof SignatureSchema>;
 
 /**
- * Draft until a named architect decides. A signed record can only become superseded. "rejected" is
+ * Draft until a reviewer decides. A signed record can only become superseded. "rejected" is
  * signed too, but the design isn't to go ahead, so nothing takes it for an approval.
  */
 export const RECORD_STATUSES = ["draft", "sent-back", "signed", "superseded", "rejected"] as const;

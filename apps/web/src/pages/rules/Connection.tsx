@@ -109,7 +109,7 @@ export function RulesConnection({ api, me }: PageProps) {
                 ? `has ${count(waiting.problems.length, "problem")}`
                 : can("rules.publish")
                   ? "is ready to check"
-                  : "is waiting for an architect"}
+                  : "is waiting for a lead reviewer"}
             </b>
             <small>
               {inUse === null

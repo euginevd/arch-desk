@@ -435,7 +435,7 @@ describe("what each agent is handed", () => {
 });
 
 describe("while the review runs", () => {
-  it("hands over each architect's findings as it finishes, before the join", async () => {
+  it("hands over each reviewer's findings as it finishes, before the join", async () => {
     const seen: string[][] = [];
     await reviewDesign(
       { design, rules: RULES },
@@ -545,7 +545,7 @@ describe("asking about a finding", () => {
     expect((await ask(() => ({ answer: "Fixed.", status: "fixed" }))).ok).toBe(false);
   });
 
-  it("asks only an architect that raised it", () => {
+  it("asks only a reviewer that raised it", () => {
     expect(askable({ raisedBy: ["security-architect@0.9.0"] })).toEqual(["security-architect"]);
   });
 });

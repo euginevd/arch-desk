@@ -1,5 +1,5 @@
 {
-  "description": "Keeps each architect to its own input and answer files.",
+  "description": "Keeps each AI reviewer to its own input and answer files.",
   "hooks": {
     "PreToolUse": [
       {

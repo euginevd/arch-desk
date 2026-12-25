@@ -3,12 +3,12 @@
   "owner": {
     "name": "arch-desk"
   },
-  "description": "Five architects review a design against your organisation's own rules, and draft the decision for a named architect to sign.",
+  "description": "Five AI reviewers check a design against your organisation's own rules, and draft the decision for a named reviewer to sign.",
   "plugins": [
     {
       "name": "arch-desk",
       "source": "./skills/claude-code",
-      "description": "Five architects review a design against your organisation's own rules, and draft the decision for a named architect to sign."
+      "description": "Five AI reviewers check a design against your organisation's own rules, and draft the decision for a named reviewer to sign."
     }
   ]
 }

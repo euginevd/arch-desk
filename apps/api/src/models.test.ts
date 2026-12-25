@@ -192,7 +192,7 @@ describe("the AI model", () => {
     ]);
   });
 
-  it("can't be switched to while even one architect hasn't passed on it", async () => {
+  it("can't be switched to while even one reviewer hasn't passed on it", async () => {
     await scored((score) =>
       score.agent === "domain-architect"
         ? { all: { ...score.all, followed: { got: 1, of: 6 } } }

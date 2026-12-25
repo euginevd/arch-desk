@@ -463,7 +463,7 @@ async function load(
   await loadAml(tx, files, inUse);
 }
 
-/** The lead example: sent back once, then finished, and waiting for a named architect to sign. */
+/** The lead example: sent back once, then finished, and waiting for a reviewer to sign. */
 async function loadAml(tx: Db, files: FileStore, inUse: InUse): Promise<void> {
   const { store, submission, draft } = demoDesigns(tx, files, inUse);
   const { first: sent } = made.AML_AGENTS;
@@ -484,7 +484,7 @@ async function loadAml(tx: Db, files: FileStore, inUse: InUse): Promise<void> {
     fixed: made.AML_AGENTS.fixed,
     conditions: conditions.map(({ days, ...each }) => ({ ...each, dueOn: inDays(days) })),
   });
-  // The architect has asked about one finding, and the team has answered.
+  // The reviewer has asked about one finding, and the team has answered.
   const { rows } = await tx.query<{ review_id: string }>(
     "SELECT review_id FROM decision_records WHERE id = $1",
     [waits],
@@ -520,7 +520,7 @@ export async function rulesInUse(tx: Db): Promise<InUse | null> {
   return store.inUse(ORG);
 }
 
-/** The finding as an architect hands it over, against the rule in use that's about the same thing. */
+/** The finding as a reviewer hands it over, against the rule in use that's about the same thing. */
 function asNew(from: made.DemoFinding, { rules: all }: InUse): NewFinding {
   const { rule, quote, title, where, level, why, fix } = from;
   const own = made.DEMO_RULES.find((each) => each.id === rule.id);

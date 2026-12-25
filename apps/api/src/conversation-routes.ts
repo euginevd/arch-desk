@@ -6,7 +6,7 @@ import { spend } from "./limits.ts";
 import { unreadFrom } from "./messages.ts";
 import { check, json, type On, opensDesign, param, type WorkContext, Words } from "./work.ts";
 
-// Messages: what a project team and the architects write to each other on a design, and what the
+// Messages: what a project team and the reviewers write to each other on a design, and what the
 // team hasn't read yet.
 
 const NewMessageSchema = z.strictObject({

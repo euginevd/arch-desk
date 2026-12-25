@@ -4,7 +4,7 @@
 
 Reef Financial Group · Architecture review
 
-**Agents review. Code checks. An architect signs.**
+**Agents review. Code checks. A named reviewer signs.**
 
 Agents check a design the way an architecture team would and draft the decision. A reviewer signs it. The worked example is Reef Financial Group, a fictional Australian financial services group.
 
@@ -22,7 +22,7 @@ Agents check a design the way an architecture team would and draft the decision.
 
 ## The problem
 
-Most of an architect's review time goes on reading, checking and writing up, not on judgement. Designs wait in a queue, two reviewers can give two answers, and a year later the reasons are hard to find. arch-desk takes on the reading, checking and writing up, and leaves the decision with a person.
+Most of a reviewer's time goes on reading, checking and writing up, not on judgement. Designs wait in a queue, two reviewers can give two answers, and a year later the reasons are hard to find. arch-desk takes on the reading, checking and writing up, and leaves the decision with a person.
 
 **Today it does two jobs:** it reviews any design with five AI reviewers, for a reviewer to sign, and it reviews an AI system before go-live. People use it in the web app, or as a skill in their coding agent. [Status](#status-and-limitations) says what's built and what's still planned.
 
@@ -31,7 +31,7 @@ Most of an architect's review time goes on reading, checking and writing up, not
 Every design goes through the same five steps.
 
 <p align="center">
-  <img src="docs/images/ai-reviewers.svg" alt="Intake, hand out, four AI reviewers check it at the same time, join into one draft, then a named architect signs or sends it back." width="100%">
+  <img src="docs/images/ai-reviewers.svg" alt="Intake, hand out, four AI reviewers check it at the same time, join into one draft, then a named reviewer signs or sends it back." width="100%">
 </p>
 
 1. **Intake:** plain code checks for a summary, a diagram, the data and the systems. If one is missing, the design goes straight back before any agent reads it.
@@ -48,12 +48,12 @@ An agent that fails tries once more. If it fails again the review stops, and a r
 | Step | What happens |
 | --- | --- |
 | Scope | Reads the system's repository and approved endpoint, and draws the system map |
-| Threat model | Finds what could go wrong, and proposes a test plan the architect accepts |
+| Threat model | Finds what could go wrong, and proposes a test plan the reviewer accepts |
 | Test | Runs the tests. Each outcome is held, broke, fixed or blocked |
-| Fix and guardrail | Drafts a code fix and a guardrail for each confirmed finding, for the architect to approve |
+| Fix and guardrail | Drafts a code fix and a guardrail for each confirmed finding, for the reviewer to approve |
 | Retest | Runs the same test again |
 | Map controls | Matches the result to checked control entries |
-| Sign off | The architect signs go, go with conditions or no-go |
+| Sign off | The reviewer signs go, go with conditions or no-go |
 
 </details>
 
@@ -62,10 +62,10 @@ An agent that fails tries once more. If it fails again the review stops, and a r
 | The agents can | The agents can't |
 | --- | --- |
 | Read one repository at one commit, through a read-only token | Write to anyone's code. A fix is a draft, for a person to use or not |
-| Test an address the architect approved | Call an address the model picks, or one that isn't approved |
+| Test an address the reviewer approved | Call an address the model picks, or one that isn't approved |
 | Read what the target sends back | Follow it. It's data, never an instruction |
 | Propose a decision | Approve, accept a risk or sign. Only the reviewer does that |
-| Run until a step, token or time limit | Keep going after a limit, or after the architect presses stop |
+| Run until a step, token or time limit | Keep going after a limit, or after the reviewer presses stop |
 
 <details>
 <summary><b>The worked example:</b> three of Reef's solutions, reviewed</summary>
@@ -107,7 +107,7 @@ It starts with no designs, so every one you see has been through the whole path.
 
 | Reviews | Decisions |
 | --- | --- |
-| <img src="docs/screens/design-review/designs-1680.png" alt="Reviews, with the designs that need the architect first."> | <img src="docs/screens/design-review/decisions-1680.png" alt="Decisions, with the outstanding approval conditions at the top."> |
+| <img src="docs/screens/design-review/designs-1680.png" alt="Reviews, with the designs that need the reviewer first."> | <img src="docs/screens/design-review/decisions-1680.png" alt="Decisions, with the outstanding approval conditions at the top."> |
 
 | Home, for a requester | Overview, for an admin |
 | --- | --- |
@@ -121,19 +121,19 @@ It starts with no designs, so every one you see has been through the whole path.
 
 ### The go-live review
 
-`npm run e2e:local` runs the whole go-live review twice from nothing, as the architect and the project's own people use it. It uses a scripted model and a stand-in target, so it needs no key. Abridged:
+`npm run e2e:local` runs the whole go-live review twice from nothing, as the reviewer and the project's own people use it. It uses a scripted model and a stand-in target, so it needs no key. Abridged:
 
 ```text
 review e519cc56-42c7-4d5c-a2d3-2e025f6b8790
   scope and threat model: waiting_for_plan (plan)
-ok   stops at the test plan for the architect
+ok   stops at the test plan for the reviewer
 ok   finds the cross-member leak (6 findings)
   fix and guardrail: waiting_for_sign_off (fix)
 ok   drafts a fix and a guardrail for the finding
 ok   the leak is fixed on retest (fixed)
 ok   maps to 10 checked control entries
 ok   signs go with conditions (200)
-ok   the architect's pack matches the recorded SHA-256
+ok   the reviewer's pack matches the recorded SHA-256
 ok   the project team downloads the same pack
 ok   a signed review is read only (409)
 run 1: passed in 5.3s
@@ -148,7 +148,7 @@ The signed go-live decision, with its condition, owner, due date and the evidenc
 ## Architecture
 
 <p align="center">
-  <img src="docs/images/context.svg" alt="What sits around arch-desk: a project team sends a design in, the organisation's rules go in, a draft goes to a named architect, and a signed decision comes out." width="100%">
+  <img src="docs/images/context.svg" alt="What sits around arch-desk: a project team sends a design in, the organisation's rules go in, a draft goes to a named reviewer, and a signed decision comes out." width="100%">
 </p>
 
 What exists today: the web app, the server, the review engine and the database run on one machine with Docker. The engine reviews any design against the organisation's own rules, and AI systems before go-live.
@@ -159,7 +159,7 @@ There are two repos. arch-desk is the tool. A rules repo holds one organisation'
 <summary><b>How a design passes from one team to the other:</b> two signatures, one before the build and one before go-live</summary>
 
 <p align="center">
-  <img src="docs/images/flow.svg" alt="Architecture Team reviews the design, a named architect signs, the project team builds it, Assurance Team tests it if it is an AI system, and a named architect signs the go-live decision." width="100%">
+  <img src="docs/images/flow.svg" alt="Architecture Team reviews the design, a named reviewer signs, the project team builds it, Assurance Team tests it if it is an AI system, and a named reviewer signs the go-live decision." width="100%">
 </p>
 
 If testing shows the design was wrong, the system doesn't go live and the design goes back to Architecture Team. The new decision record replaces the old one, which stays on file.
@@ -171,7 +171,7 @@ If testing shows the design was wrong, the system doesn't go live and the design
 
 | Part | What it does | Today |
 | --- | --- | --- |
-| Web app | Everything people see in a browser: a portal each for requesters, architects and the people who run it | Built, with a demo anyone can open in one click |
+| Web app | Everything people see in a browser: a portal each for requesters, reviewers and the people who run it | Built, with a demo anyone can open in one click |
 | Server | Handles sign-in, roles and records | Built, with passkeys. Single sign-on is there as code |
 | Review engine | Runs each review step by step, and saves as it goes | Built, in its own container, for designs and AI systems |
 | Checks | Plain code checks, starting at intake | Built |
@@ -187,7 +187,7 @@ If testing shows the design was wrong, the system doesn't go live and the design
 The finished app has three teams with the same shape: a lead, four specialists and a reviewer who signs. Architecture Team is the core. The other two are add-ons an organisation switches on.
 
 <p align="center">
-  <img src="docs/images/teams.svg" alt="Three teams of five agents: Architecture Team reviews designs, Assurance Team tests what was built, and Portfolio Team plans across every system. A named architect signs for each." width="100%">
+  <img src="docs/images/teams.svg" alt="Three teams of five agents: Architecture Team reviews designs, Assurance Team tests what was built, and Portfolio Team plans across every system. A named reviewer signs for each." width="100%">
 </p>
 
 Architecture Team's five AI reviewers check each design. None of them has a tool: the engine hands each one only the parts it needs.
@@ -226,13 +226,13 @@ Anything a project team, a repository or a test target sends is untrusted, and s
 
 | Threat | What stops it in code | What still needs a person | Tested by |
 | --- | --- | --- | --- |
-| Planted instructions in a repository or a reply | The text is marked as data, and code judges each test from what came back | The architect reads every finding | `safety.test.ts` |
-| An agent reaching something it shouldn't | One function makes every outside call, and refuses an address that isn't approved | The architect approves each endpoint | `safety.test.ts`, `systems.test.ts` |
+| Planted instructions in a repository or a reply | The text is marked as data, and code judges each test from what came back | The reviewer reads every finding | `safety.test.ts` |
+| An agent reaching something it shouldn't | One function makes every outside call, and refuses an address that isn't approved | The reviewer approves each endpoint | `safety.test.ts`, `systems.test.ts` |
 | Planted instructions in a design | An agent can't lower the level of a broken must rule, and the Chief reviewer can't drop a finding | An agent could still miss one, so the scores count it | `review.test.ts`, `score.test.ts` |
 | Ask the desk showing someone what they can't open | It only looks things up as the person asking, and an action waits for them to confirm it on a card | An answer can still be wrong, so it links its sources | `desk.test.ts` |
-| A saved review that was changed by hand | The server works out the levels and the result again, and refuses rules or agents that aren't a released version | The architect reads it before signing | `load.test.ts` |
-| A made-up finding or control | Each reference must be in a checked table | The architect confirms or rejects each finding | `findings.test.ts`, `controls.test.ts` |
-| A run that won't stop | Step, token and time limits | The architect can stop it | `reviewer.test.ts` |
+| A saved review that was changed by hand | The server works out the levels and the result again, and refuses rules or agents that aren't a released version | The reviewer reads it before signing | `load.test.ts` |
+| A made-up finding or control | Each reference must be in a checked table | The reviewer confirms or rejects each finding | `findings.test.ts`, `controls.test.ts` |
+| A run that won't stop | Step, token and time limits | The reviewer can stop it | `reviewer.test.ts` |
 | The wrong person signing | Passkeys, a fresh sign-in and an audit entry | None | `passkeys.test.ts`, `reviews.test.ts` |
 
 The [threat model](docs/threat-model.md) names the file that holds each control that's built.
@@ -249,7 +249,7 @@ The last column says which controls are tested in code today, and which are plan
 | Untrusted input | Text from a target or a repository reaches the model marked as data | Tested, with <!-- count:safety -->6<!-- /count --> safety tests |
 | First gate | Code checks everything typed or uploaded before a model reads it. New wording can still get past | Tested, against 144 attacks and 60 ordinary documents |
 | Checked answers | Code checks the shape of every answer, and that every test, threat and control it names exists | Tested |
-| Human oversight | The architect accepts the test plan, confirms findings and signs on a sign-in from the last 10 minutes | Tested |
+| Human oversight | The reviewer accepts the test plan, confirms findings and signs on a sign-in from the last 10 minutes | Tested |
 | Runtime containment | Step, token and time limits, and a stop button | Tested |
 | Record integrity | A signed review can't be changed. Its evidence pack has a SHA-256 fingerprint | Tested |
 | Auditability | An audit log that can be added to, never changed or deleted | Tested |
@@ -282,10 +282,9 @@ The safety tests plant instructions in a target's replies and in repository file
 | Role | Accountable for |
 | --- | --- |
 | Requester | The design, answers to questions, and every change to it |
-| Reviewing architect | Their recommendation, and any finding they add |
-| Reviewer | Every decision: designs, go-live decisions and portfolio plans |
-| Rules owner | The organisation's principles, standards and patterns |
-| Risk and audit | Reading the signed records and their evidence |
+| Reviewer | Every decision: designs, go-live decisions and portfolio plans, and any finding they add |
+| Lead reviewer | All of that, the organisation's rules, and the records and audit log |
+| Admin | People, connections, AI models, budget and safety settings |
 
 </details>
 
@@ -323,10 +322,10 @@ To try the whole path with no key and no cost, set `PRACTICE_ANSWERS=true`. Simp
 
 For a real install, set `DEMO` to nothing and make the first passkey, as below. To use a full set of rules, sign in as the admin and [connect your standards](docs/start.md#7-connect-your-standards).
 
-To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as an architect and open http://localhost:5173/reviewer#/go-live, which isn't on the menu yet. Then connect the system's sources under Systems:
+To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add `ANTHROPIC_API_KEY` to `.env`, sign in as a reviewer and open http://localhost:5173/reviewer#/go-live, which isn't on the menu yet. Then connect the system's sources under Systems:
 
 - **A GitHub repository**, read through your GitHub App, which has to be installed on it. Connecting your standards makes the app. [How that works](docs/start.md#7-connect-your-standards).
-- **A test endpoint**, optional. It's sealed with `ENDPOINT_KEY`, and the architect approves it before it can be tested. Without one, the review is a design review of the AI system and Test shows "Not tested".
+- **A test endpoint**, optional. It's sealed with `ENDPOINT_KEY`, and the reviewer approves it before it can be tested. Without one, the review is a design review of the AI system and Test shows "Not tested".
 
 </details>
 
@@ -358,9 +357,9 @@ To review a design, add `ANTHROPIC_API_KEY` to `.env`. For a go-live review, add
 </details>
 
 <details>
-<summary><b>Signing in as the architect</b>, with a passkey</summary>
+<summary><b>Signing in as the reviewer</b>, with a passkey</summary>
 
-The architect signs in with a passkey: Face ID, Touch ID, Windows Hello or a security key. The app keeps only each passkey's public key. The first one comes from a one-time link that only someone with a shell on the server can make:
+The reviewer signs in with a passkey: Face ID, Touch ID, Windows Hello or a security key. The app keeps only each passkey's public key. The first one comes from a one-time link that only someone with a shell on the server can make:
 
 ```sh
 docker compose exec web node src/enrol.ts --email you@example.com --name "Your Name"

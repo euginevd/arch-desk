@@ -22,7 +22,7 @@ import { today } from "./today.ts";
 
 const DecideThreatSchema = z.object({
   status: z.enum(["accepted", "dropped", "proposed"]),
-  /** The threat as the architect edited it, if they did. Its id can't change. */
+  /** The threat as the reviewer edited it, if they did. Its id can't change. */
   threat: z.unknown().optional(),
   reason: z.string().trim().min(1).max(500).optional(),
 });
@@ -68,7 +68,7 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
   };
   const id = (c: WorkContext) => c.get("worker").id;
 
-  // The architect's call on each threat: accept, edit, drop (with a reason) or put back.
+  // The reviewer's call on each threat: accept, edit, drop (with a reason) or put back.
   run("PUT", "/reviews/:id/threats/:threat", async (c, review) => {
     if (review.status !== "waiting_for_plan") {
       return c.json({ error: "The threat model can only change before the tests run." }, 409);
@@ -148,7 +148,7 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
     return now(c, review.id, 202);
   });
 
-  // The architect's triage of each finding: confirm it with a fix and an owner, mark it a
+  // The reviewer's triage of each finding: confirm it with a fix and an owner, mark it a
   // false positive with a reason, accept the risk with an owner and expiry, or reopen it.
   run("PUT", "/reviews/:id/findings/:finding", async (c, review) => {
     if (review.status !== "waiting_for_sign_off") {
@@ -255,7 +255,7 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
     return now(c, review.id, 202);
   });
 
-  // The named architect signs, with a fresh sign-in. That issues the record and the evidence pack,
+  // The reviewer signs, with a fresh sign-in. That issues the record and the evidence pack,
   // turns each condition into an action, and locks the review.
   run("POST", "/reviews/:id/sign", async (c, review) => {
     const body = SignSchema.safeParse(await c.req.json().catch(() => null));
@@ -302,7 +302,7 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
     return true;
   };
 
-  // The architect approves or rejects each proposal. Approving changes nothing by itself: the
+  // The reviewer approves or rejects each proposal. Approving changes nothing by itself: the
   // project team makes the change, and then the same test runs again.
   run("PUT", "/reviews/:id/proposals/:proposal", async (c, review) => {
     if (review.status !== "waiting_for_sign_off") {
@@ -336,7 +336,7 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
 
   // The project team says it made an approved fix, and what it changed. The finding stays open
   // until the same test holds. On a local stand-in the change is a switch, so it's made here, and
-  // only at the endpoint an architect approved.
+  // only at the endpoint a reviewer approved.
   run(
     "POST",
     "/reviews/:id/findings/:finding/made",
@@ -382,7 +382,7 @@ export function goLiveSteps(run: Run, deps: GoLiveDeps) {
     return done;
   }
 
-  // The architect corrects the map of the system, saying why. Checked like the analyst's own.
+  // The reviewer corrects the map of the system, saying why. Checked like the analyst's own.
   run("PUT", "/reviews/:id/map", async (c, review) => {
     if (review.status === "signed") {
       return c.json({ error: "This review is signed off. Its map can't change." }, 409);

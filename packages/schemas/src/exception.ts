@@ -8,7 +8,7 @@ import {
   TimeSchema,
 } from "./common.ts";
 
-/** A finding a named architect accepts until a set date. Extending one makes a new record. */
+/** A finding a reviewer accepts until a set date. Extending one makes a new record. */
 export const ExceptionSchema = z
   .strictObject({
     id: z.string().min(1),

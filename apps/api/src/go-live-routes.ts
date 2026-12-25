@@ -28,7 +28,7 @@ import type { System, Systems } from "./systems.ts";
 import { type Method, type On, param, type WorkContext } from "./work.ts";
 
 // Go-live: the systems built from signed designs, and the reviews that decide whether each one goes
-// live. It's Assurance Team's work, so with the team off nothing here answers. A named architect
+// live. It's Assurance Team's work, so with the team off nothing here answers. A reviewer
 // sees every system in the organisation, and a project team only what's built from its own designs.
 // Anything else gets the same answer as something that isn't there.
 
@@ -63,7 +63,7 @@ export type Run = (
   method: Method,
   path: string,
   work: (c: WorkContext, review: Review) => Promise<Response>,
-  /** The architect's, unless it says otherwise. */
+  /** The reviewer's, unless it says otherwise. */
   action?: Action,
 ) => void;
 
@@ -155,7 +155,7 @@ export function goLiveRoutes(on: On, deps: GoLiveDeps) {
     return Promise.resolve(c.json({ ...rest, persona: system, tools, reads, limits, changelog }));
   });
 
-  // The systems and what a review reads. The architect approves each endpoint before anything is
+  // The systems and what a review reads. The reviewer approves each endpoint before anything is
   // sent to it: approved endpoints are the only addresses a test can reach.
   team("GET", "/profiles", "testing.connect", (c) => Promise.resolve(c.json(profilesView())));
 

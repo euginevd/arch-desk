@@ -1,6 +1,6 @@
 // Go-live reviews as background jobs, from a signed design to a signed decision. The analysts are
 // stand-ins, the system under test is a local stand-in with its weaknesses planted, and every step
-// is saved and streamed. The sources come from the database: an endpoint an architect approved, and
+// is saved and streamed. The sources come from the database: an endpoint a reviewer approved, and
 // a repository on a fake GitHub.
 import { GoLiveDecisionSchema } from "@arch-desk/schemas";
 import { NOT_TESTED_CONDITION, StepSchema, type SystemMap } from "@arch-desk/assurance";
@@ -194,7 +194,7 @@ async function tested(over: Parameters<typeof setUp>[0] = {}) {
   return t;
 }
 const working = (body: ReviewBody) => {
-  if (!body.working) throw new Error("The working is the architect's");
+  if (!body.working) throw new Error("The working is the reviewer's");
   return body.working;
 };
 const confirm = async (t: SetUp & { id: string }) => {
@@ -461,7 +461,7 @@ describe("fix, make, retest", () => {
       body = await t.show(t.id);
       expect(body.findings.map((each) => each.retest?.outcome)).toEqual(Array(4).fill("broke"));
 
-      // Only the project team says a fix is made. An architect who isn't on it can't.
+      // Only the project team says a fix is made. A reviewer who isn't on it can't.
       expect((await made("f1", ALEX)).status).toBe(403);
       for (const { id } of body.findings) expect((await made(id)).status, id).toBe(200);
       expect((await made("f1")).status).toBe(409);
@@ -989,7 +989,7 @@ describe("refusals", () => {
     expect((await t.act("nope", "GET", "")).status).toBe(404);
   });
 
-  it("tests only an endpoint an architect approved: changed since, nothing is called", async () => {
+  it("tests only an endpoint a reviewer approved: changed since, nothing is called", async () => {
     const t = await setUp();
     const { id } = (await t.start()).body;
     await t.db.query(
@@ -1050,7 +1050,7 @@ describe("a repository and no endpoint", () => {
       expect(proposed?.conditions).toContain(NOT_TESTED_CONDITION);
       expect(new Set(proposed?.tests.map((each) => each.outcome))).toEqual(new Set(["not-tested"]));
 
-      // The AI bill of materials, for the architect and the project team.
+      // The AI bill of materials, for the reviewer and the project team.
       for (const who of [ALEX, SAM]) {
         const bom = await t.act<{ specVersion: string; serialNumber: string }>(
           ...[t.id, "GET", "/aibom", undefined, who],
@@ -1062,7 +1062,7 @@ describe("a repository and no endpoint", () => {
     LONG,
   );
 
-  it("takes the architect's correction with a reason, keeps it and logs it", async () => {
+  it("takes the reviewer's correction with a reason, keeps it and logs it", async () => {
     const t = await planned({ sources: { repo: true } });
     const corrected = {
       ...HEALTH_ASSIST_MAP,

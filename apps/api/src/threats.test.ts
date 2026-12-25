@@ -126,7 +126,7 @@ function realApp(database: Db, env: Record<string, string> = {}) {
   return { send, as, submit, session, confirmProvider };
 }
 
-/** A design with a decision waiting for the architect. */
+/** A design with a decision waiting for the reviewer. */
 async function drafted(text = good.design.text) {
   const store = designs(db);
   const { id } = await store.submit(
@@ -217,7 +217,7 @@ describe("an agent reaches something it shouldn't", () => {
   });
 
   it("gives no agent a tool that takes an address, and refuses one it wasn't given", async () => {
-    // The architects have no tools at all, and the test analyst names a test from a fixed list.
+    // The reviewers have no tools at all, and the test analyst names a test from a fixed list.
     // The six retired agents are here too: kept to be read, and nothing runs them.
     const yaml = readdirSync(`${root}teams`, { recursive: true, encoding: "utf8" })
       .map(slashed)
@@ -280,7 +280,7 @@ describe("an agent reaches something it shouldn't", () => {
   });
 });
 
-/** Asks the desk as the architect, with a model that does as `play` says. */
+/** Asks the desk as the reviewer, with a model that does as `play` says. */
 async function askDesk(question: string, play: Parameters<typeof engine>[3]) {
   await app.confirmProvider();
   const asked = await app.as("p-alex", "POST", "/desk/questions", { question });

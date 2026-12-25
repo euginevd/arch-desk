@@ -2,7 +2,7 @@ import { Notice } from "@arch-desk/ui";
 import type { ReviewedDesign } from "../../api";
 import { count } from "../../design-words";
 
-/** What a named architect should know before they sign. A project team never sees it. */
+/** What a reviewer should know before they sign. A project team never sees it. */
 export function Notices({
   notices,
   decided,

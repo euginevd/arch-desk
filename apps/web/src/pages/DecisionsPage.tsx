@@ -13,7 +13,7 @@ import { Register } from "./decisions/Register";
 import "./DecisionsPage.css";
 
 /**
- * What was decided, and for an architect what's still owed on it. Whoever oversees them has that on
+ * What was decided, and for a reviewer what's still owed on it. Whoever oversees them has that on
  * Governance's Overview. #/decisions/<id> opens one record's trail over it.
  */
 export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) {

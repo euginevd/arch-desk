@@ -293,7 +293,7 @@ describe("the threat model", () => {
     expect(run).toMatchObject({ ok: false, refusal: "bad-answer" });
   });
 
-  it("covers its own open findings, and leaves fixed ones and other architects' alone", () => {
+  it("covers its own open findings, and leaves fixed ones and other reviewers' alone", () => {
     const others: Finding = { ...good.finding, id: "F-02", raisedBy: ["domain-architect@1.3.0"] };
     const fixed: Finding = {
       ...finding,

@@ -192,7 +192,7 @@ export type Matches = z.infer<typeof ControlsShape>;
  */
 export const matchesSchema = (given: {
   findings: readonly { id: string; test: string }[];
-  /** The changes the architect approved. */
+  /** The changes the reviewer approved. */
   approved: readonly string[];
 }): z.ZodType<Matches> =>
   ControlsShape.superRefine((answer, c) => {

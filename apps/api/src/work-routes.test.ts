@@ -101,7 +101,7 @@ function setUp() {
   return { app, config, github, call, send };
 }
 
-/** A draft waiting for the architect, on a design this person submitted. */
+/** A draft waiting for the reviewer, on a design this person submitted. */
 async function draft(byId: string, status: "open" | "fixed" = "open") {
   const store = designs(db);
   const at = await store.submit(
@@ -392,7 +392,7 @@ describe("the roles", () => {
     "POST /passkeys/link": [...ROLES],
     "DELETE /passkeys/:id": [...ROLES],
     "POST /sso/again": [...ROLES],
-    // Go-live testing. A project team reads it and connects systems, and the architect runs it.
+    // Go-live testing. A project team reads it and connects systems, and the reviewer runs it.
     ...Object.fromEntries(
       [
         "GET /testing/board",

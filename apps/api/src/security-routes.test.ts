@@ -36,7 +36,7 @@ it("says what's off as well as what's on", async () => {
     budget: { monthlyUsd: null },
     planted: { followed: 0 },
   });
-  // The architects have no tools at all. The page says so because this is 0.
+  // The reviewers have no tools at all. The page says so because this is 0.
   expect(body.tools.architects).toBe(0);
   expect(body.tools.assistant).toBeGreaterThan(0);
 });

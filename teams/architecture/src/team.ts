@@ -41,7 +41,7 @@ export const READS: Record<Architect, readonly Part[] | "whole"> = {
 
 /** What the team needs from a design. An instruction inside any of it is only text. */
 export type ReviewedDesign = Pick<Design, "id" | "name" | "version" | "parts" | "text"> & {
-  /** The PDFs it came in, for the architects who read its diagram. */
+  /** The PDFs it came in, for the reviewers who read its diagram. */
   pdfs?: readonly WorkFile[];
 };
 
@@ -58,7 +58,7 @@ export function partsFor(name: Architect, design: ReviewedDesign): Record<string
   );
 }
 
-/** Everything of the design this architect reads. A quote has to come from here. */
+/** Everything of the design this reviewer reads. A quote has to come from here. */
 export const textFor = (name: Architect, design: ReviewedDesign): string =>
   Object.values(partsFor(name, design)).join("\n\n");
 

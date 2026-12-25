@@ -21,7 +21,7 @@ const ABOUT = {
   name: "arch-desk",
   version: VERSION,
   description:
-    "Five architects review a design against your organisation's own rules, and draft the decision for a named architect to sign.",
+    "Five AI reviewers check a design against your organisation's own rules, and draft the decision for a named reviewer to sign.",
   author: { name: "arch-desk" },
   repository: "https://github.com/euginevd/arch-desk",
   license: "MIT",
@@ -110,7 +110,7 @@ function team(): { files: Files; agents: Agent[] } {
   return { files, agents };
 }
 
-/** One architect as an agent of the plugin. It gets no tool but reading and writing files. */
+/** One reviewer as an agent of the plugin. It gets no tool but reading and writing files. */
 const agentPage = (agent: Agent, extra: object) =>
   `---\n${stringify({
     name: agent.name,
@@ -207,7 +207,7 @@ export async function plugins(): Promise<Files> {
       put(
         "hooks/hooks.json",
         json({
-          description: "Keeps each architect to its own input and answer files.",
+          description: "Keeps each AI reviewer to its own input and answer files.",
           hooks: {
             PreToolUse: [
               { matcher: "Read|Write", hooks: [{ type: "command", command, timeout: 10 }] },

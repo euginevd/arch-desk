@@ -35,7 +35,7 @@ import {
   toOrigin,
 } from "./origin.ts";
 
-// Designs, their reviews, the findings, and what a named architect decides. The database keeps
+// Designs, their reviews, the findings, and what a reviewer decides. The database keeps
 // decided records as they were (016_designs.sql). This file gives the plain reasons.
 
 /** The job that reviews one version of a design. Its ref is the review's id. */
@@ -85,7 +85,7 @@ const hasConditions = (issued: string | null) =>
   issued !== null &&
   (JSON.parse(issued) as { result?: string }).result === "approve-with-conditions";
 
-/** What an architect handed over, as the review keeps it. */
+/** What a reviewer handed over, as the review keeps it. */
 export interface Handed extends HandedOver {
   /** How many findings it had. The findings themselves go once the draft replaces them. */
   found: number;
@@ -95,7 +95,7 @@ export interface Handed extends HandedOver {
 export interface DesignSummary extends Place {
   id: string;
   name: string;
-  /** `architect` is the named architect who looks after the team, when there is one. */
+  /** `architect` is the reviewer who looks after the team, when there is one. */
   team: { id: string; name: string; architect: string | null };
   aiSystem: boolean;
   traceId: string;
@@ -109,7 +109,7 @@ export interface DesignSummary extends Place {
   decision: { id: string; status: DecisionRecord["status"] } | null;
   /** Set when the latest version's review was made in a coding agent, not here. */
   origin: Origin | null;
-  /** While the review runs, this counts what the architects have found so far. */
+  /** While the review runs, this counts what the reviewers have found so far. */
   openFindings: number;
   /** Open ones the project team hasn't said it fixed, while the decision is a draft. */
   toAnswer: number;
@@ -176,7 +176,7 @@ export interface ExceptionView extends Exception {
   /**
    * "ending" is within 30 days, and "ended" is past its date with nothing decided since. "closed"
    * means a newer decision took the place of the one it belongs to, the design was sent back or
-   * rejected, or a named architect closed it because the gap is gone.
+   * rejected, or a reviewer closed it because the gap is gone.
    */
   state: "current" | "ending" | "ended" | "closed";
   /** Below zero once it has ended. */
@@ -223,7 +223,7 @@ export interface DraftEdit {
   tradeOffs?: DecisionRecord["tradeOffs"];
 }
 
-/** What a reviewer thinks a draft should come to. Only a named architect decides. */
+/** What a reviewer thinks a draft should come to. Only a reviewer decides. */
 export interface Recommendation {
   personId: string;
   by: string;
@@ -1169,7 +1169,7 @@ export function designs(db: Db) {
       );
     },
 
-    /** Saves the findings and the draft together, and hands the review to the named architect. */
+    /** Saves the findings and the draft together, and hands the review to the reviewer. */
     draft: (at: DesignReview, found: Finding[], draft: Draft): Promise<string> =>
       db.transaction(async (tx) => {
         for (const finding of found) await saveFinding(tx, at.id, finding);

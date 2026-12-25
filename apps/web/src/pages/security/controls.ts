@@ -74,7 +74,7 @@ export function controlsOf(facts: Security): Control[] {
     {
       group: "agents",
       name: "Few ways out",
-      says: "Calls go to the AI model, to GitHub, and to an address an architect approved.",
+      says: "Calls go to the AI model, to GitHub, and to an address a reviewer approved.",
       proof: "The build fails if any other code makes a call",
     },
     {

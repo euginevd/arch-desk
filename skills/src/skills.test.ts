@@ -217,7 +217,7 @@ describe("a review", () => {
     expect(second.draft.result).toBe("approve-with-conditions");
   });
 
-  it("hands each architect only its parts, and never another's answer", async () => {
+  it("hands each reviewer only its parts, and never another's answer", async () => {
     const at = project();
     await at.run("connect", "./rules");
     const inputs: Record<string, string> = {};
@@ -370,7 +370,7 @@ describe("the saved file", () => {
       ok: false,
       problems: [
         "The file was changed after it was saved.",
-        "The findings or the draft don't match the architects' answers.",
+        "The findings or the draft don't match the reviewers' answers.",
       ],
     });
     expect(checkSavedReview(file, RULES.slice(1))).toMatchObject({ ok: false });
@@ -386,7 +386,7 @@ describe("the saved file", () => {
 });
 
 describe("the guard", () => {
-  it("keeps an architect to its own hand-out, and leaves everyone else alone", async () => {
+  it("keeps a reviewer to its own hand-out, and leaves everyone else alone", async () => {
     const at = project();
     await at.run("connect", "./rules");
     const { said } = await at.run("start", "docs/design.md");

@@ -2,7 +2,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { ANSWER_FILE, INPUT_FILE, RUN_PREFIX } from "./hand-out-names.ts";
 
-// Runs before each file an agent reads or writes in Claude Code. An architect may read its own
+// Runs before each file an agent reads or writes in Claude Code. A reviewer may read its own
 // input and write its own answer, and nothing else. Every other agent is left alone.
 
 const OURS = /^arch-desk:((?:chief|enterprise|domain|solution|security)-architect)$/;

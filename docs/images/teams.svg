@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1010" viewBox="0 0 1000 1010" role="img" aria-labelledby="t d" font-family="Geist, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">
-<title id="t">One team reviews designs, one tests what was built, one plans across it all</title><desc id="d">Three teams of five agents. In each, a lead hands out the work to four specialists, joins up the answers and drafts a decision, and a named architect, a person, signs it. An approved and built design passes to Assurance Team. Every signed design joins Portfolio Team’s list of systems.</desc>
+<title id="t">One team reviews designs, one tests what was built, one plans across it all</title><desc id="d">Three teams of five agents. In each, a lead hands out the work to four specialists, joins up the answers and drafts a decision, and a named reviewer, a person, signs it. An approved and built design passes to Assurance Team. Every signed design joins Portfolio Team’s list of systems.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0B6B74"/></marker></defs>
 <rect width="1000" height="1010" fill="#F6F7F5"/>
 <text x="28" y="44" font-size="26" font-weight="700" fill="#111716" text-anchor="start">One team reviews designs, one tests what was built, one plans across it all</text>
@@ -12,7 +12,7 @@
 <text x="500.0" y="163.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">hands out the work, joins up the answers,</text>
 <text x="500.0" y="181.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">drafts the decision record</text>
 <rect x="744" y="116" width="208" height="82" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
-<text x="848.0" y="144.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Named architect</text>
+<text x="848.0" y="144.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Named reviewer</text>
 <text x="848.0" y="163.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">a person, who signs</text>
 <text x="848.0" y="181.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">the decision record</text>
 <path d="M686 157H742" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
@@ -47,7 +47,7 @@
 <text x="500.0" y="465.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">hands out the work, joins up the answers,</text>
 <text x="500.0" y="483.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">drafts the go-live decision</text>
 <rect x="744" y="418" width="208" height="82" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
-<text x="848.0" y="446.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Named architect</text>
+<text x="848.0" y="446.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Named reviewer</text>
 <text x="848.0" y="465.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">a person, who signs</text>
 <text x="848.0" y="483.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">the go-live decision</text>
 <path d="M686 459H742" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
@@ -82,7 +82,7 @@
 <text x="500.0" y="767.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">hands out the work, joins up the answers,</text>
 <text x="500.0" y="785.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">drafts the portfolio plan</text>
 <rect x="744" y="720" width="208" height="82" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
-<text x="848.0" y="748.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Named architect</text>
+<text x="848.0" y="748.5" font-size="15" font-weight="600" fill="#111716" text-anchor="middle">Named reviewer</text>
 <text x="848.0" y="767.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">a person, who signs</text>
 <text x="848.0" y="785.5" font-size="13" font-weight="400" fill="#46524F" text-anchor="middle">the portfolio plan</text>
 <path d="M686 761H742" fill="none" stroke="#0B6B74" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>

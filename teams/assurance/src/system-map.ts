@@ -1,7 +1,7 @@
 // The system map (Assess · Scope): what an AI system is made of, as the mapper reads it from the
 // repository. Agents, the tools each can call, the data each tool reads or writes, who each agent
 // acts for, the models and prompts it runs on, MCP servers and third-party packages, and the
-// trust boundaries around them. The architect can correct it; the AI-BOM is built from it.
+// trust boundaries around them. The reviewer can correct it; the AI-BOM is built from it.
 import { z } from "zod";
 
 const id = z
@@ -122,7 +122,7 @@ export function mapProblems(map: SystemMap): string[] {
   return problems;
 }
 
-/** Checks a map, from the mapper or an architect's correction. */
+/** Checks a map, from the mapper or a reviewer's correction. */
 export function parseMap(
   value: unknown,
 ): { ok: true; map: SystemMap } | { ok: false; errors: string[] } {

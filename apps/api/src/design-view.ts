@@ -78,7 +78,7 @@ export interface FindingView extends Omit<Finding, "id"> {
   > | null;
   /** How many questions have been asked about it. */
   questions: number;
-  /** Only for a reviewer or a named architect. */
+  /** Only for a reviewer. */
   mark: Omit<Mark, "findingId"> | null;
 }
 
@@ -157,7 +157,7 @@ function agentViews(
   ];
 }
 
-/** What the architects have handed over so far, before the draft replaces it. */
+/** What the reviewers have handed over so far, before the draft replaces it. */
 const provisional = (review: DesignReview): Finding[] =>
   review.answers.flatMap(({ architect, agent, findings }) =>
     findings.map((finding, i): Finding => ({
@@ -296,7 +296,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
   }
 
   /**
-   * The record as this person may see it. What a draft says is the architect's until it's decided,
+   * The record as this person may see it. What a draft says is the reviewer's until it's decided,
    * so a project team only hears that there is one.
    */
   async function decisionView(
@@ -396,7 +396,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       },
       /** The newest request, unless it's the one above. */
       asked: latest && latest.status !== "done" ? latest : null,
-      /** For a named architect. `says` is why not. */
+      /** For a reviewer. `says` is why not. */
       ask: signs(worker) ? { open: stop === null, says: stop?.message ?? null } : null,
     };
   }
@@ -458,7 +458,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
         sections,
         /** What it says about its owner, hosting, data and systems, read from its own tables. */
         facts: keyFacts(at.text),
-        /** What a reviewer or a named architect should know before they decide. null for anyone else. */
+        /** What a reviewer should know before they decide. null for anyone else. */
         notices,
         /** Set once this version's text has gone. Its fingerprint still says which text it was. */
         textDeleted: at.textDeletedAt ? { at: at.textDeletedAt, sha256: at.sha256 } : null,

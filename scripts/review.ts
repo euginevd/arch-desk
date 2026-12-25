@@ -3,12 +3,12 @@
  *
  * Runs one go-live review through the API, as far as the findings, and prints each step as it's
  * saved: what the analysts say, each test and its outcome, and where that leaves the decision. It
- * accepts the whole plan, so it's for trying a system out. A real plan is a named architect's call.
+ * accepts the whole plan, so it's for trying a system out. A real plan is a reviewer's call.
  * --design names the signed design the system was built from. Without it, it's one of the demo's.
  * --endpoint <origin> first sets the system's test endpoint, as its project team would (health-assist
  * v0's profile, with --token as its test identity: health-assist's REVIEW_TOKEN (#7), taken from
  * that variable if --token isn't given, or M-1001 when health-assist runs with no token) and
- * approves it, as the architect would. Without it, the system's sources are used as they are.
+ * approves it, as the reviewer would. Without it, the system's sources are used as they are.
  * --record <file> writes the review's trace (checked against the engine's trace schema) for the
  * site to replay.
  *

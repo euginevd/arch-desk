@@ -1,4 +1,4 @@
-// Testing a model from the app (#97), from the operator's request to the switch. The real
+// Testing a model from the app (#97), from the admin's request to the switch. The real
 // routes, queue and scoring, with stand-ins for the model.
 import type { Db } from "@arch-desk/api/db";
 import { checkIn } from "@arch-desk/api/jobs";
@@ -78,7 +78,7 @@ const sonnet = async () => {
 };
 
 describe("switching to a model", () => {
-  it("is refused until every architect has passed on it, and works after a passing test", async () => {
+  it("is refused until every reviewer has passed on it, and works after a passing test", async () => {
     expect(await switchTo(SONNET)).toMatchObject({ status: 409, body: { reason: "not-tested" } });
     expect(await sonnet()).toMatchObject({ state: "not-tested", inUse: false });
     expect((await sonnet()).agents.every((each) => each.score === null)).toBe(true);

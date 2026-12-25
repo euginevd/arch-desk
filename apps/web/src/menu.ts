@@ -48,7 +48,7 @@ export interface PageProps {
   refresh: () => Promise<void>;
   /** Opens Ask the desk with this question already asked. Not there while the desk is off. */
   onAsk: ((question: string) => void) | undefined;
-  /** What an architect wrote to a project team that this person hasn't read. */
+  /** What a reviewer wrote to a project team that this person hasn't read. */
   unread: readonly Unread[];
   /** They've read some, so that's out of date. */
   onRead: () => void;

@@ -17,7 +17,7 @@ const pause = ({ review, waiting, threatModel }: ReviewedDesign): number | null 
   threatModel?.asked?.status === "waiting" ||
   threatModel?.asked?.status === "running"
     ? WORKING_MS
-    : // A new version can come in while an architect is deciding.
+    : // A new version can come in while a reviewer is deciding.
       waiting || review?.status === "drafted"
       ? WAITING_MS
       : null;
@@ -84,7 +84,7 @@ export function useDesign(api: ReviewApi, id: string, version: number | null) {
 }
 
 /**
- * What an architect sees beside the design: what changed, and how the same gaps were decided. Its
+ * What a reviewer sees beside the design: what changed, and how the same gaps were decided. Its
  * findings are what it's worked out from, so it loads again when those change. The page is whole
  * without it, so a problem here says nothing.
  */

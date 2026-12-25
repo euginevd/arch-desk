@@ -168,7 +168,7 @@ export function ReviewScene() {
       <SceneLabel at={[FINDINGS[0], ROW + 76]} shown={sheet === 1}>
         Findings
       </SceneLabel>
-      <ScenePerson name="Alex" does="Lead architect (Decision-maker)" at={ALEX} signs />
+      <ScenePerson name="Alex" does="Reviewer (Decision-maker)" at={ALEX} signs />
       <div
         className="scene-choices"
         style={{ "--open": between(now, OPENS, OPENS + 500).toFixed(3) } as CSSProperties}

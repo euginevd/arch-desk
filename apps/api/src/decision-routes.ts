@@ -106,7 +106,7 @@ export function decisionRoutes(on: On, deps: WorkDeps) {
   const gate = inputGate(deps.db);
   const noDecision = (c: WorkContext) => c.json({ error: "No such decision." }, 404);
 
-  // Risk and audit reads what was signed. Drafts are the architect's.
+  // Risk and audit reads what was signed. Drafts are the reviewer's.
   const visible = (c: WorkContext): readonly RecordStatus[] | undefined =>
     decisionsSeen(c.get("worker"));
   /** The filters in the address, held to what the person may see. */

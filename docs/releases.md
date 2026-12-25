@@ -38,7 +38,7 @@ What happens next depends on what the newer version did to the database:
 If it refuses, there are two ways forward:
 
 - **Go forward again.** Empty `ARCH_DESK_VERSION` and start it. Nothing is lost. If you can wait for a fix, do this.
-- **Restore the backup from before the upgrade.** Everything since then is lost, signed records included. The backup is called `before-` and the newer version's number, such as `before-0.2.0`. Follow [On this computer](backups.md#4-restore-one). It makes a backup of today first, so you can still open what was signed since. Tell the architects whose decisions they were. They'll need to sign them again.
+- **Restore the backup from before the upgrade.** Everything since then is lost, signed records included. The backup is called `before-` and the newer version's number, such as `before-0.2.0`. Follow [On this computer](backups.md#4-restore-one). It makes a backup of today first, so you can still open what was signed since. Tell the reviewers whose decisions they were. They'll need to sign them again.
 
 There's no third way. A database that's been changed can't be changed back without losing something, so arch-desk doesn't pretend to.
 

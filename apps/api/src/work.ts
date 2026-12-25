@@ -47,12 +47,12 @@ export const check = <T>(schema: z.ZodType<T>, value: unknown): T => {
 export const json = async (c: WorkContext) => (await c.req.json().catch(() => null)) as unknown;
 export const param = (c: WorkContext, name: string) => c.req.param(name) ?? "";
 
-/** Whose designs this person may open: every team's for a reviewer or a named architect, else only their own. */
+/** Whose designs this person may open: every team's for a reviewer, else only their own. */
 export const teamsSeen = (worker: Worker): string[] | undefined =>
   reviews(worker) ? undefined : worker.teams.map((team) => team.id);
 
 /**
- * Whether the person can open this design: any design for a reviewer or a named architect, and
+ * Whether the person can open this design: any design for a reviewer, and
  * only their own teams' for a project team. Anyone else gets the same answer as for one that isn't there.
  */
 export async function opensDesign(
@@ -66,7 +66,7 @@ export async function opensDesign(
 }
 
 export const SIGNED: readonly RecordStatus[] = ["signed", "superseded", "rejected"];
-/** The decisions this person may read, or undefined for all. Drafts are for reviewers and architects. */
+/** The decisions this person may read, or undefined for all. Drafts are for reviewers. */
 export const decisionsSeen = (worker: Worker): readonly RecordStatus[] | undefined =>
   reviews(worker) ? undefined : SIGNED;
 

@@ -1,4 +1,4 @@
-/* One design's review page: its text, the agents, the findings, and what a named architect
+/* One design's review page: its text, the agents, the findings, and what a reviewer
    decides. The shapes are the server's, from apps/api/src/design-view.ts. */
 import { z } from "zod";
 import { at, type Call, type Seen, UNCHANGED } from "./client";
@@ -83,7 +83,7 @@ const DesignFindingSchema = z.object({
     })
     .nullable(),
   questions: z.number(),
-  /** Only for a named architect. */
+  /** Only for a reviewer. */
   mark: z
     .object({ right: z.boolean(), note: z.string().nullable(), by: z.string(), at: z.string() })
     .nullable(),
@@ -235,7 +235,7 @@ const ThreatModelSchema = z.object({
       problem: z.string().nullable(),
     })
     .nullable(),
-  /** Only for a named architect. */
+  /** Only for a reviewer. */
   ask: z.object({ open: z.boolean(), says: z.string().nullable() }).nullable(),
 });
 
@@ -261,7 +261,7 @@ export const DesignPageSchema = z.object({
   who: z.object({ says: z.string() }),
   /** Where the version shown stands. */
   status: StatusSchema,
-  /** The day a named architect has to answer the latest version by, while it's theirs. */
+  /** The day a reviewer has to answer the latest version by, while it's theirs. */
   dueOn: z.string().nullable().default(null),
   missing: z.array(PartSchema),
   /** What to add for each missing part. */
@@ -294,14 +294,14 @@ export const DesignPageSchema = z.object({
     sensitivity: z.array(z.string()),
     systems: z.array(z.string()),
   }),
-  /** What a named architect should know before they sign. null for anyone else. */
+  /** What a reviewer should know before they sign. null for anyone else. */
   notices: z
     .object({
       /** Words in the design that look meant for the AI. */
       steering: z.array(z.object({ quote: z.string(), hidden: z.boolean() })),
       /** How many things the design says aren't known yet. */
       notKnown: z.number(),
-      /** What the architects couldn't look at. */
+      /** What the reviewers couldn't look at. */
       pdf: z.string().nullable(),
     })
     .nullable()
@@ -343,7 +343,7 @@ export const DesignPageSchema = z.object({
 });
 export type ReviewedDesign = z.infer<typeof DesignPageSchema>;
 
-/** What a named architect sees beside one version: what changed, and what was decided before. */
+/** What a reviewer sees beside one version: what changed, and what was decided before. */
 const BriefSchema = z.object({
   changes: z
     .object({

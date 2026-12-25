@@ -1,4 +1,4 @@
-// What an architect and a project team write to each other: who can, what it never touches, and
+// What a reviewer and a project team write to each other: who can, what it never touches, and
 // what each person has read.
 import * as good from "@arch-desk/schemas/samples";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -80,7 +80,7 @@ describe("writing on a design", () => {
     expect(page.text).not.toContain("Who owns it?");
   });
 
-  it("is for the design's own team and the architects, and nobody else", async () => {
+  it("is for the design's own team and the reviewers, and nobody else", async () => {
     const { id } = await drafted();
     const first = (await say("p-alex", id, "Who owns it?")).body.id;
     for (const design of [id, "D-9999"]) {
@@ -102,7 +102,7 @@ describe("writing on a design", () => {
     expect(await talk("p-alex", id)).toHaveLength(1);
   });
 
-  it("writes for the team when an architect is on it", async () => {
+  it("writes for the team when a reviewer is on it", async () => {
     const { id } = await drafted();
     // Casey has every role, and is on the design's team.
     expect((await say("p-casey", id, "From our side.")).body.side).toBe("team");
@@ -239,7 +239,7 @@ describe("what a message never touches", () => {
 });
 
 describe("what's been read", () => {
-  it("shows an architect a team that's waiting, until someone answers or they open it", async () => {
+  it("shows a reviewer a team that's waiting, until someone answers or they open it", async () => {
     const [{ id }, other] = [await drafted(), await drafted("Another")];
     await say("p-tom", id, "Is that enough?");
     await say("p-tom", other.id, "And this one?");

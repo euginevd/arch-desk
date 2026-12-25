@@ -212,7 +212,7 @@ export function checkSavedReview(file: unknown, rules: readonly Rule[] | null): 
       focus: brief.focus,
     }));
     if (!planSchema(rules).safeParse({ architects: plan }).success) {
-      problems.push("The plan doesn't cover each architect, or names a rule that isn't there.");
+      problems.push("The plan doesn't cover each reviewer, or names a rule that isn't there.");
     }
     for (const name of ARCHITECTS) {
       const brief = plan.find((each) => each.agent === name);
@@ -239,7 +239,7 @@ export function checkSavedReview(file: unknown, rules: readonly Rule[] | null): 
       at: answers.join.at,
     });
     if (steady(again) !== steady({ findings: review.findings, draft: review.draft })) {
-      problems.push("The findings or the draft don't match the architects' answers.");
+      problems.push("The findings or the draft don't match the reviewers' answers.");
     }
   }
   return problems.length ? { ok: false, problems } : { ok: true, review };

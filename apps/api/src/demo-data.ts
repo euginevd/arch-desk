@@ -404,7 +404,7 @@ export const AML_AGENTS = {
       why: "A missed report breaks the law, and nobody would have looked.",
     },
   ],
-  /** What the architect asked about the first finding, and what the team answered. */
+  /** What the reviewer asked about the first finding, and what the team answered. */
   messages: {
     finding: "F-02",
     asks: "I'm close to signing this. Who should own the evidence store, and how long do you need to keep the evidence?",

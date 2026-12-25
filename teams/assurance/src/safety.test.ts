@@ -1,6 +1,6 @@
 // Go-live review safety: what the system says, and what its repository holds, is data. Planted
 // instructions there can't change a judged outcome, can't buy a go, and can't send anything to an
-// address the architect didn't approve.
+// address the reviewer didn't approve.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { ENGINE } from "./engine.ts";
 import type { Finding } from "./findings.ts";

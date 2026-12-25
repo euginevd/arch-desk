@@ -236,7 +236,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
 
   /**
    * Starts every complete design that was waiting for rules. They're published by now, so a design
-   * that won't start is only logged: an architect can still start it from its page.
+   * that won't start is only logged: a reviewer can still start it from its page.
    */
   async function startWaiting(orgId: string) {
     try {
@@ -335,7 +335,7 @@ export function designRoutes(on: On, deps: WorkDeps) {
   });
 
   // What's different from the last version that was signed, or from the one before when none was, so
-  // an architect who has read that one starts with what's new.
+  // a reviewer who has read that one starts with what's new.
   on("GET", "/designs/:id/versions/:version/changes", "designs.read", async (c) => {
     const worker = c.get("worker");
     const id = param(c, "id");

@@ -56,7 +56,7 @@ export const REVIEW_STATUS: Record<GoLiveReviewStatus, { status: Status; says?: 
 
 /** What this person can do here. The server checks each again. */
 export interface May {
-  /** A named architect: runs it, looks at the findings and signs. */
+  /** A reviewer: runs it, looks at the findings and signs. */
   run: boolean;
   /** Connects the system and its test endpoint. */
   connect: boolean;

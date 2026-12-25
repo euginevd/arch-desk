@@ -14,7 +14,7 @@ import {
 } from "../test-utils/go-live";
 import { at, openApp, someone } from "../test-utils/open";
 
-// Go-live, as each side sees it: the architect's list and one review, and the project team's part
+// Go-live, as each side sees it: the reviewer's list and one review, and the project team's part
 // of the same review in the Requester portal.
 const ALEX = someone("named_architect");
 const SAM = someone("project_team");
@@ -37,7 +37,7 @@ describe("the list", () => {
     testing: { board: vi.fn(() => Promise.resolve({ rows, old: old as never })) },
   });
 
-  it("puts what's waiting on the architect first, and says who has the rest", async () => {
+  it("puts what's waiting on the reviewer first, and says who has the rest", async () => {
     at("go-live");
     openApp(
       ALEX,
@@ -66,7 +66,7 @@ describe("the list", () => {
   });
 });
 
-describe("the architect's side of a review", () => {
+describe("the reviewer's side of a review", () => {
   it("approves the one address the tests can go to, then starts", async () => {
     const pending = aGoLivePage(aStage("approve-endpoint"), { review: null });
     if (pending.system?.endpoint) pending.system.endpoint.status = "pending";
@@ -98,7 +98,7 @@ describe("the architect's side of a review", () => {
     expect(api.acceptPlan).toHaveBeenCalledWith("r-1");
   });
 
-  it("opens a finding with its proof, and takes the architect's call", async () => {
+  it("opens a finding with its proof, and takes the reviewer's call", async () => {
     const api = await open(
       aGoLivePage(aStage("triage"), { review: aGoLiveReview({ findings: [aGoLiveFinding()] }) }),
     );
@@ -124,7 +124,7 @@ describe("the architect's side of a review", () => {
     expect(screen.getByText(/Claims makes them/)).toBeVisible();
     await press("Approve them");
     expect(api.approveFixes).toHaveBeenCalledWith("r-1");
-    // It's never the architect who says a fix was made.
+    // It's never the reviewer who says a fix was made.
     expect(screen.queryByRole("button", { name: "We made this fix" })).toBeNull();
   });
 
@@ -236,7 +236,7 @@ describe("the project team's part", () => {
     expect(api.addSystem).toHaveBeenCalledWith("D-1");
   });
 
-  it("makes an approved fix, and sees none of the architect's working", async () => {
+  it("makes an approved fix, and sees none of the reviewer's working", async () => {
     const api = await open(
       aGoLivePage(aStage("make-fixes", "team", "Make the fix"), {
         review: aGoLiveReview({

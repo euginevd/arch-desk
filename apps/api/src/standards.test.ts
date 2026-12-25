@@ -86,7 +86,7 @@ async function reviewed(teamId: string, byId: string, status: "open" | "fixed" =
   });
   const brief = good.review.briefs[0];
   if (!brief) throw new Error("The sample has no brief");
-  // Two architects had the same rule, and it's still one review.
+  // Two reviewers had the same rule, and it's still one review.
   await store.progress(review.id, {
     briefs: [
       { ...brief, rules: ["STD-950", "STD-951"] },

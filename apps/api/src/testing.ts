@@ -380,7 +380,7 @@ export function softPasskey(origin: string) {
   };
 }
 
-/** Someone still in the architect's old role, from before there were four. Answers their id. */
+/** Someone still in the reviewer's old role, from before there were four. Answers their id. */
 export async function oldArchitect(db: Db): Promise<string> {
   await db.query(
     "INSERT INTO people (id, name, email) VALUES ('p-chief', 'Robin Shaw', 'robin@financialgroup.example') ON CONFLICT DO NOTHING",

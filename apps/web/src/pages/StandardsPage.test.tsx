@@ -308,7 +308,7 @@ describe("a new version", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("isn't an architect's to see: a link to a rule opens it in the library", async () => {
+  it("isn't a reviewer's to see: a link to a rule opens it in the library", async () => {
     open(load({ waiting }), someone("named_architect"));
     expect(await screen.findByRole("heading", { name: "Architecture library" })).toBeVisible();
     expect(await screen.findByText("Windows are shut")).toBeInTheDocument();

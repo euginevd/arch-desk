@@ -430,7 +430,7 @@ const messageRows = (work: Work): Row[] =>
       end: <small>{ago(each.at)}</small>,
     }));
 
-/** Conditions the team has given evidence for, which close once an architect has read it. */
+/** Conditions the team has given evidence for, which close once a reviewer has read it. */
 const evidenceRows = (work: Work): Row[] =>
   work.conditions.filter(toReview).map((each) => ({
     key: `evidence ${each.decisionId} ${String(each.n)}`,

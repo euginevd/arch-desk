@@ -3,7 +3,7 @@ import { type DesignFile, hasWords, headings, intake, named, sections } from "./
 import { type Template, templateById, templateOf, templateText } from "./templates.ts";
 
 // A solution design against its template: which sections it has, and how the missing ones go in. It
-// reads headings and calls no model. Whether a section is right is for the architects.
+// reads headings and calls no model. Whether a section is right is for the reviewers.
 
 /** Each section, by the other names people give it. The first four are intake's, which finds them. */
 const NAMES = {

@@ -10,7 +10,7 @@ import { type Architect, architect, partNames, partsFor, type ReviewedDesign } f
 
 export { ruleText };
 
-/** One architect's answer, with the agent and version that gave it. */
+/** One reviewer's answer, with the agent and version that gave it. */
 export interface PartAnswer {
   name: Architect;
   agent: string;
@@ -34,7 +34,7 @@ const chiefInput = (
 export const planInput = (design: ReviewedDesign, rules: readonly Rule[]) =>
   chiefInput("Plan the review.", design, ruleText(rules), "None yet.");
 
-/** The rules one architect was given, out of the whole set. */
+/** The rules one reviewer was given, out of the whole set. */
 export const rulesFor = (brief: { rules: readonly string[] }, rules: readonly Rule[]): Rule[] =>
   rules.filter((rule) => brief.rules.includes(rule.id));
 

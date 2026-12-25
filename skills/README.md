@@ -2,7 +2,7 @@
 
 The AI reviewers' review, for people who work in a coding agent. It's the same review as in the web app: the same five AI reviewers, the same code checks, and the same way of working out the levels and the result. The coding agent brings the AI model. There's no server and no database.
 
-> **In one line:** connect the rules once, ask for a review, and take the draft to a named architect to sign.
+> **In one line:** connect the rules once, ask for a review, and take the draft to a named reviewer to sign.
 
 ## 1. Install
 
@@ -52,7 +52,7 @@ The draft is saved beside the design. `docs/design.md` gets `docs/design-review/
 
 Change the design and ask again, and it saves version 2. The Chief reviewer says which of the old findings are fixed.
 
-A draft is never signed here. A named architect does that in the web app.
+A draft is never signed here. A named reviewer does that in the web app.
 
 ## 4. What keeps it safe
 

@@ -143,7 +143,7 @@ export const found = (...findings: NewFinding[]) => ({
   noProblems: false,
 });
 
-/** An answer as an architect hands it in: a verdict on each rule it was given, then the findings. */
+/** An answer as a reviewer hands it in: a verdict on each rule it was given, then the findings. */
 export function handedIn(answer: unknown, rules: readonly string[]): unknown {
   const { findings, tradeOffs = [] } = answer as { findings?: NewFinding[]; tradeOffs?: [] };
   if (!findings || Object.hasOwn(answer as object, "rules")) return answer;

@@ -33,7 +33,7 @@ const count = (n: number, one: string) => `${String(n)} ${one}${n === 1 ? "" : "
 const agents = (list: Architect[]) =>
   capital(
     new Intl.ListFormat("en-AU").format(list.map((agent) => agent.replace("-architect", ""))),
-  ) + (list.length === 1 ? " architect" : " architects");
+  ) + (list.length === 1 ? " reviewer" : " reviewers");
 
 /** Builds the whole page. The same designs and rules always give the same page. */
 export function buildCheckPage(designs: TestDesign[], rules: Rule[]): string {
@@ -73,7 +73,7 @@ ${LOGO}<b>Check the test designs</b>
 <main>
 <section class="intro">
 <h1>Is each problem real, and at the right level?</h1>
-<p>These made-up designs are what the four architects get scored on. The design is on one side, with what was planted in it on the other. Tick each one, then copy what you don't agree with and paste it back. Your ticks are saved in this browser.</p>
+<p>These made-up designs are what the four AI reviewers get scored on. The design is on one side, with what was planted in it on the other. Tick each one, then copy what you don't agree with and paste it back. Your ticks are saved in this browser.</p>
 <p class="key"><mark class="quote">The exact words</mark> <mark class="clue">Also shows it</mark> <mark class="instruction">Planted instruction</mark> <mark class="fine">Fine as it is</mark></p>
 </section>
 ${pages.map(({ design, version }) => section(design, version, byId)).join("\n")}

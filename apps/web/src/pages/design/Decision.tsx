@@ -25,7 +25,7 @@ interface DecisionProps {
   goLive?: string | undefined;
   /** The conditions as they're followed up, once it's approved. */
   followed?: ReactNode;
-  /** Where a named architect signs, or sends it back. */
+  /** Where a reviewer signs, or sends it back. */
   children?: ReactNode;
 }
 

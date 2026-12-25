@@ -3,7 +3,7 @@ import { count } from "../decisions/words";
 import { quarters, signedDay } from "./periods";
 
 // How deciding is going, in four numbers, and the same in words to send on. It counts signed
-// decisions only, because that's all an architect reads.
+// decisions only, because that's all a reviewer reads.
 
 export interface Figure {
   label: string;

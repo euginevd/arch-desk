@@ -13,7 +13,7 @@ The one app, sections 2.2 to 2.6, the review page ([3](#3-review-page)) and the 
 | One menu for everyone, with items hidden by role | Three portals in the one app: Requester, Reviewer and Admin. Each has a short menu of its own |
 | Home changed with the person's role | Each portal has its own first page |
 | One seeded user, Casey, with every role | One seeded person for each role: Sam, Alex, Grace and Jordan |
-| Decisions and Standards on the architect's menu | Decisions is on the Reviewer portal's. Standards is Rules now, under Governance, and a reviewer reads the rules in the Architecture library |
+| Decisions and Standards on the menu of whoever signs | Decisions is on the Reviewer portal's. Standards is Rules now, under Governance, and a reviewer reads the rules in the Architecture library |
 | Rules connection and Audit log in Settings | Connections, under Platform in the Admin portal, and Audit log, under Governance in the Reviewer portal |
 | Go-live testing on the menu | Go-live, in the Reviewer portal, while Assurance Team is switched on |
 | No page for what the agents wrote to a project team | Messages, inside each design. Home says what's waiting |
@@ -26,7 +26,7 @@ The [mock-up](mock-up/index.html) shows the first plan. Use it for the review pa
 - **Three doors:** each portal has its own sign-in page, and the All portals page links to all three. **All portals**, on each sign-in page and in the menu under a name, goes back to the All portals page. In a demo, each portal there also has a "Try it as" line, such as "Try it as Sam", that names who to sign in as.
 - **Who can sign in, and how:** [0092](decisions/0092-identity.md).
 - **Same layout, own story:** the three pages share one layout, card and set of sizes. Each has its own moving picture: Sam's design on its way to a decision, Alex making one, and Jordan acting on a low score. A picture never shows a step as done before it is. With reduced motion set on the device, it stays on the last moment.
-- **AI and people:** in the pictures an AI reviewer is a dark tile called a reviewer, and a person is a light circle with their role. Only people are called architects.
+- **AI and people:** in the pictures an AI reviewer is a dark tile called a reviewer, and a person is a light circle with their role.
 - **The demo video:** the middle of the All portals page has a place for one. Put the video's file name in the `demo-video` setting at the top of `apps/home/index.html`, and a picture and a play button take over from the animation. Until then the animation stays.
 - **One-click sign-in:** in a demo, the button says the person's job and company. Admin, Security says when it's on. To be someone else, sign out, or open another portal from the All portals page.
 
@@ -58,7 +58,6 @@ This is how they work:
 | Page | What it shows |
 | --- | --- |
 | Home, for a reviewer or a lead reviewer | The priority review: why it comes first, what the Chief reviewer recommends, the design's own context, the key findings, what the AI review covered (or that only the built-in checks ran) and when the decision is due. Then the review queue, which holds only the other designs that need this person. Beside it, approval conditions and exceptions by date, and a standard that several designs have missed lately, linked to each finding. A card with nothing to show isn't there |
-| Home, for a reviewing architect | The same page, asking for a review instead of a decision. A design leaves the list once they've recommended something |
 | Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one and one to draft one. The first finding or task that needs them and the latest message from a person, with a link to all of them, their latest three designs, and the templates |
 | Overview, for an admin | Whether the AI is safe, can be trusted and what it costs, and whether anything on the platform is broken. **Needs you** lists what to put right: a failed sync, a late backup, people who haven't been active for 90 days, a protection that's off, weak results against new attacks, an agent below its quality threshold and a model nobody has evaluated. Four figures: protections on, new attacks stopped, findings reviewers marked wrong, and spend this month. Then platform health, the agents and their latest work, by the design's id, and the latest changes to people, settings, connections and rules. No designs |
 
@@ -67,10 +66,10 @@ Governance has an Overview of its own ([2.5](#25-sections)).
 ### 2.2 Designs
 
 - **For a requester:** the team's own designs, those that need them first. Each has its reference and version, its stages, and what it needs from the team. They can search, pick a status, sort, and switch between cards and a list.
-- **Needs you:** a design with something for the team to do, or a message they haven't read. A condition of an approval is there when an architect asks for more evidence, or when it has none and is due within two weeks. A later one waits on the design's own page. Home, the number on the menu and the Designs page count the same ones.
-- **Status:** the server works it out once, and every page, export and answer uses its words: Information needed, Waiting for standards, AI review queued, AI review in progress, Review interrupted, Findings to address, Awaiting decision, Changes requested, Approved, Approved with conditions, Rejected. An architect sees "Awaiting your decision" on the ones they can decide.
+- **Needs you:** a design with something for the team to do, or a message they haven't read. A condition of an approval is there when a reviewer asks for more evidence, or when it has none and is due within two weeks. A later one waits on the design's own page. Home, the number on the menu and the Designs page count the same ones.
+- **Status:** the server works it out once, and every page, export and answer uses its words: Information needed, Waiting for standards, AI review queued, AI review in progress, Review interrupted, Findings to address, Awaiting decision, Changes requested, Approved, Approved with conditions, Rejected. A reviewer sees "Awaiting your decision" on the ones they can decide.
 - **Stages:** Submitted, AI review, Human decision, Signed. One that's back with the team has Your response before the decision, so nothing looks further along than it is.
-- **For an architect:** the page is called Reviews. It lists every design, the ones that need them first: overdue ones, then the most serious, then the ones due soonest. It can also be sorted by risk, deadline, submission date or last activity, and filtered by review status, business domain, AI reviewer and assigned architect. The count on a filter is always the number of rows it opens.
+- **For a reviewer:** the page is called Reviews. It lists every design, the ones that need them first: overdue ones, then the most serious, then the ones due soonest. It can also be sorted by risk, deadline, submission date or last activity, and filtered by review status, business domain, AI reviewer and assigned reviewer. The count on a filter is always the number of rows it opens.
 - **Interrupted reviews:** a review that couldn't finish says which reviewer failed and why, with a button to retry it. It's shown as not assessed, never as a risk.
 - **Risk:** as high as the worst finding that's still open.
 - **Time:** a reviewer has five working days to answer once the draft is in. The row shows the date and the working days left, in red when it's nearly due or overdue.
@@ -120,7 +119,7 @@ Platform and AI operations are the admin's, in the Admin portal. Governance is t
 - **Audit log:** an entry opens the decision, exception or design it's about, or the page it changed, when the person may open it. Nobody is told about a record they can't see.
 - **Workspace:** the company's name and logo, and **This install**: the version, the last backup that restored cleanly, the uptime and the standards in use. They're at the top of every page, on the four templates and on each design someone downloads as Word or PDF, and on each evidence pack. The sign-in page keeps arch-desk's own, because nobody has signed in yet. The templates themselves are in the Architecture library.
 - **AI model:** how designs reach the AI, the list of models, which one is in use, and whether each is "Evaluated". Only an evaluated one can be switched to ([Architecture 6](architecture.md#6-models)). It also sets how sensitive a document can be on each route, and the monthly budget.
-- **Agents:** who does what in a review, with the human architect's decision in its own box. Each agent shows what its evaluation measured, on what, when and for which version, then its permissions, its limits, what its last step in a review really used, and what changed in each version. Only an admin can read an agent's instructions.
+- **Agents:** who does what in a review, with the human reviewer's decision in its own box. Each agent shows what its evaluation measured, on what, when and for which version, then its permissions, its limits, what its last step in a review really used, and what changed in each version. Only an admin can read an agent's instructions.
 - **Evaluations:** the same measures for every agent, side by side. "Not evaluated" means no run is recorded. Beside them is how many of its findings reviewers marked wrong on real designs in the last 180 days. It counts only findings an AI model raised, never the built-in checks', and shows a share only once an agent has 10 marks.
 - **Model choice:** which model suits each agent, a scorecard of false alarms by agent and model, and when that's looked at again ([0089](decisions/0089-ai-models.md)). It's advice. The AI model page sets one model for all five agents, so a mix can't be set in the app yet.
 - **Cost:** what was spent this month, by agent and by kind of work, and what a finished review cost on average.
@@ -140,14 +139,14 @@ The screen to copy is `apps/dashboard/src/components/Copilot.tsx`, and decision 
 
 ### 2.7 Messages
 
-- **Conversation:** a reviewer, a reviewing architect and the design's own team write to each other on its Messages tab, oldest first. A message can be about one finding. It can't be edited, and it never changes a finding or a decision. Agents don't read it.
+- **Conversation:** reviewers and the design's own team write to each other on its Messages tab, oldest first. A message can be about one finding. It can't be edited, and it never changes a finding or a decision. Agents don't read it.
 - **Unread:** a requester's Home shows the latest message they haven't read, and Designs on the menu has a small count. It's kept for each person on the server, and opening the conversation clears it.
-- **For an architect:** a team's message shows on Home, one row for each design. It goes when any architect answers, or when that person opens it.
+- **For a reviewer:** a team's message shows on Home, one row for each design. It goes when any reviewer answers, or when that person opens it.
 - **Once signed:** people can still write on the design. The signed record stays as it was.
 
 **Comments** sit on exact words in the design:
 
-- **Start:** select words on the Design tab, called Full design for an architect, or use the button on a section. Then reply, resolve or reopen. Everyone who can write on the design can do all of these.
+- **Start:** select words on the Design tab, called Full design for a reviewer, or use the button on a section. Then reply, resolve or reopen. Everyone who can write on the design can do all of these.
 - **Kept apart:** a comment is stored beside the design, never in it, with its author, time, version and exact words.
 - **New version:** each comment is looked for again. If its words have changed, it stays by its section and says so. An older version can be read, not commented on.
 - **In Messages:** every comment shows there too, with a link to its place. Home treats it like a message.
@@ -172,14 +171,14 @@ One document is required, the solution design. Anything that supports it is opti
 - **Start from a signed one:** an empty draft can take its words from a signed design the person can already open. Every section has to be checked again, and exceptions stay behind.
 - **Publish:** a signed design has one button. Confluence, SharePoint and Notion show as not connected, because they aren't built. PDF, Word and Markdown download, with diagrams drawn. A design that isn't signed can only be downloaded, and says so. Each copy has its reference, version, status, who approved it, any conditions and a line saying it's uncontrolled.
 - **Edit a copy and bring it back:** the reference in a copy says which design and version it came from. It's only a hint: the server checks the person can send that design's next version. Only the sections they changed go into the latest version, and the page shows both sides. Where someone else changed the same section since, the person picks. All the AI reviewers read the new version, and the last signed one stays approved until this one is signed.
-- **What's changed for the architect:** the Design tab opens with what's different from the last signed version, a section at a time. When both have a flowchart, it also says in words which boxes and arrows were added, taken out or changed.
+- **What's changed for the reviewer:** the Design tab opens with what's different from the last signed version, a section at a time. When both have a flowchart, it also says in words which boxes and arrows were added, taken out or changed.
 - **Draft:** no document yet, so it's the same questions from the start. With an AI model connected, pasted notes are sorted into every section they cover. Each part says which of the person's words it came from, and they say if it's right.
-- **Needed:** a summary, a diagram, the data and the systems. The rest can wait, and the architect is told what isn't known.
+- **Needed:** a summary, a diagram, the data and the systems. The rest can wait, and the reviewer is told what isn't known.
 - **To resolve:** after a review, one list of findings with the most serious first. Each says what the standard wants, what good looks like and who to check with. Desk writes the change into the design, and never makes up a fact: if one is missing, it asks. A finding can also go to a teammate, or be left as not known yet.
 - **Share a draft:** the person who started it can add others from the same team who work on designs. They read and change all of it. Only the person who started it can share it, submit it, delete it or see its private check. If two people change the same section, the second one is shown the first one's words before anything is saved. It isn't live typing: a change shows on the other's page within a few seconds of being saved.
-- **Next version:** while the decision is still a draft, the team can take the design back and send a new version. The architect's page says so.
+- **Next version:** while the decision is still a draft, the team can take the design back and send a new version. The reviewer's page says so.
 - **Templates:** four blank documents, as Markdown or Word. A prompt can be copied for the AI tool the organisation approves, and an admin can turn that off.
-- **For the architect:** a notice says when a document seems to be talking to the AI, when something isn't known yet, and when the AI reviewers read only the words of a PDF and not its pages.
+- **For the reviewer:** a notice says when a document seems to be talking to the AI, when something isn't known yet, and when the AI reviewers read only the words of a PDF and not its pages.
 
 ### 2.9 Agents
 
@@ -209,7 +208,6 @@ One page takes a design from start to signature. A reviewer sees it as a brief f
 - **Full design, Messages and History** are the other tabs. What each agent did is in History.
 - **Signing** is a step of its own: approve, approve with conditions, request changes, or reject. Rejecting is for a design that shouldn't go ahead at all. It needs a reason and a signature like an approval, open findings don't hold it up, and the design takes no new version, unless an earlier one is still approved. The record shows beside it as it will read, and fills in as they decide.
 
-- **Reviewing** is optional, and comes before signing. A reviewing architect sees the same brief, can add a finding the agents missed, and recommends one of the four, and says why. The reviewer sees that beside the brief and on the signing page, and the project team never does. It decides nothing by itself.
 
 For everyone:
 
@@ -265,7 +263,7 @@ It hasn't been checked against other companies' trade marks yet.
 
 ## 5. Go-live
 
-For a system built from a signed design. The first page shows what's waiting for the architect, then every system and its stage: connect, approve, test, fix, retest, sign, live.
+For a system built from a signed design. The first page shows what's waiting for the reviewer, then every system and its stage: connect, approve, test, fix, retest, sign, live.
 
 Each system has one review page. The evidence is in tabs, and the decision sits beside it with the one next step.
 
@@ -275,7 +273,7 @@ Each system has one review page. The evidence is in tabs, and the decision sits 
 | Reviewer | Approves the test endpoint, accepts the test plan, confirms the findings, approves the fixes and signs |
 
 - **Suppliers** has a tab of its own, for a reviewer. It lists each one the signed design names, what's missing, the rule that asks for it and who looks after it.
-- **The project team** sees its findings and fixes, not the architect's working.
+- **The project team** sees its findings and fixes, not the reviewer's working.
 - **Older reviews**, from before a review started with a signed design, still open. They can only be read.
 
 ## 6. Coding agent
@@ -285,7 +283,7 @@ The same review, for people using the skills:
 1. **Open** the coding agent in the project's own folder, with the skills installed ([Architecture 4.1](architecture.md#41-coding-agents)).
 2. **Connect** the project to its rules, once, with the `connect` command ([Architecture 5.2](architecture.md#52-rules-connection)).
 3. **Ask** it to "review this design", and point it at a document or a diagram.
-4. **Wait** while the code checks run, then each architect. Some tools run them together and some one after another. Either way each one starts fresh, so none sees another's answers.
+4. **Wait** while the code checks run, then each AI reviewer. Some tools run them together and some one after another. Either way each one starts fresh, so none sees another's answers.
 5. **Read** the findings and the draft decision record, saved in a folder beside the design.
 6. **Push back** on a finding, or fix the design and ask again.
 7. **Sign** in the web app, which loads the draft from that folder. That takes the Container or Self-hosted option.

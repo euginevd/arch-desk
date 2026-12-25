@@ -1,6 +1,6 @@
 /**
  * One go-live review, as e2e/drive.ts does it, clicked through the web app in a real browser
- * (Playwright's Chromium): a project team in the Requester portal and a named architect in theirs,
+ * (Playwright's Chromium): a project team in the Requester portal and a reviewer in theirs,
  * side by side. It runs against the web app built and served by `vite preview`. e2e/local.ts
  * --browser starts everything it needs.
  */
@@ -49,7 +49,7 @@ export async function clickThrough(
 
   try {
     await signIn(page, "named-architect");
-    check(await menuIs(page, "Home,Reviews,Decisions,Go-live"), "an architect's menu is their own");
+    check(await menuIs(page, "Home,Reviews,Decisions,Go-live"), "a reviewer's menu is their own");
     const sam = await (
       await browser.newContext({ viewport: { width: 1440, height: 900 } })
     ).newPage();
@@ -73,7 +73,7 @@ export async function clickThrough(
       "the project team connects its system, and can't approve the address itself",
     );
 
-    // The architect finds it in Go-live, approves the address and starts.
+    // The reviewer finds it in Go-live, approves the address and starts.
     const main = page.getByRole("main");
     await page.getByRole("link", { name: "Go-live", exact: true }).click();
     await main

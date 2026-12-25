@@ -402,7 +402,7 @@ function Row({ design, me, says, busy, onRetry }: RowProps) {
   );
 }
 
-/** Who has it now: the AI reviewers at work, the architect it's assigned to, or its team. */
+/** Who has it now: the AI reviewers at work, the reviewer it's assigned to, or its team. */
 function Assigned({ design: { who, team }, me }: { design: DesignSummary; me: Me }) {
   if (who.turn === "agents") {
     return (

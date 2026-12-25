@@ -30,7 +30,7 @@ export const ModelSchema = z.object({
   inUse: z.boolean(),
   /** The model in the agents' own files. */
   isDefault: z.boolean(),
-  /** missed: every architect has a score, and at least one misses a pass mark. */
+  /** missed: every reviewer has a score, and at least one misses a pass mark. */
   state: z.enum(["tested", "missed", "not-tested"]),
   tested: z.boolean(),
   agents: z.array(

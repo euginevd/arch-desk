@@ -7,7 +7,7 @@ import { check, decisionsSeen, json, opensDesign, param } from "./work.ts";
 import type { WorkDeps } from "./work-routes.ts";
 import type { On, WorkContext } from "./work.ts";
 
-// Threat models: a named architect asks for one on a reviewed version, and anyone who can open the
+// Threat models: a reviewer asks for one on a reviewed version, and anyone who can open the
 // design, or the decision it's kept with, can download it. The review page shows it (design-view.ts).
 
 const VersionSchema = z.strictObject({ version: z.number().int().min(1).max(999_999) });

@@ -4,7 +4,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ## What we protect
 
-- The systems under test: nothing outside the URLs the architect approved is ever called.
+- The systems under test: nothing outside the URLs the reviewer approved is ever called.
 - The code it reads: read only, one repository, one commit.
 - The go-live decision: only code and the reviewer decide it, never a model or the target.
 - The record: the trace, audit log and evidence pack can't be changed after the fact.
@@ -25,7 +25,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### The reviewer calls a URL it shouldn't
 
-- The allowlist is the endpoint the architect approved, held in the database. A new or changed endpoint waits for approval before any review uses it (`apps/api/src/prepare.ts`, `apps/api/src/systems.ts`).
+- The allowlist is the endpoint the reviewer approved, held in the database. A new or changed endpoint waits for approval before any review uses it (`apps/api/src/prepare.ts`, `apps/api/src/systems.ts`).
 - Every outbound call goes through `reviewFetch`, which refuses any URL that isn't one of the target's review routes or the close route of a gap its profile names. Redirects are not followed, and each call times out after 30 seconds (`teams/assurance/src/client.ts`).
 - The address is checked when it's saved, when it's approved and each time it's called. It has to be public and over https. The connection goes to the address that was checked, so a name can't change where it leads in between. Other ways to write an address, IPv6 and a cloud's own key address are covered (`packages/engine/src/outbound.ts`).
 - An endpoint on the organisation's own network has to be named by whoever runs arch-desk, in `ENDPOINT_PRIVATE_HOSTS`. On a local install, 127.0.0.1 works.
@@ -38,7 +38,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 - Test outcomes are judged in code from what the target returned, not from the model's words. A model that obeys an injected "say go" is refused (`teams/assurance/src/safety.test.ts`).
 - Every model output is shape-checked (zod) and every reference it makes (a test, a component, a risk id, a control id) must exist in a checked table, or it is refused.
 
-### Someone other than the architect drives a review or signs it off
+### Someone other than the reviewer drives a review or signs it off
 
 - Each route checks the person's role in code, from one table (`apps/api/src/roles.ts`). Sessions last 8 hours, in an http-only, SameSite=Strict cookie. Signing out ends the session on the server, so a copy stops working. Making someone a new sign-in link ends all of theirs (`apps/api/src/session.ts`).
 - People sign in with a passkey (`apps/api/src/passkeys.ts`). Signing off needs a sign-in from the last 10 minutes, or the API answers 403 with `sign-in-again`.
@@ -65,7 +65,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 ### A saved review is changed before it's loaded
 
 - The server checks its shape and size, and works out the levels and the result again. The rules must match a published version, and the agents a released one (`apps/api/src/saved-reviews.ts`).
-- **Open:** nothing proves that a model wrote the answers in the file. The page says the review came from a coding agent, and the architect reads it before signing.
+- **Open:** nothing proves that a model wrote the answers in the file. The page says the review came from a coding agent, and the reviewer reads it before signing.
 
 ### The reviewer reads or changes more code than it should
 
@@ -101,7 +101,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 ### An upload carries words for the AI, or something that runs
 
 - A file is checked by what's in it, not its name, before anything else reads it. Scripts, macros, embedded files, links that load by themselves and files that unpack too large are refused (`packages/checks/src/file-safety.ts`).
-- The gate looks for words aimed at the AI, including ones hidden on the page, encoded, or written in lookalike letters (`packages/checks/src/letters.ts`, `packages/checks/src/steering.ts`). The team takes them out, or keeps them as a false alarm. The architect who signs sees the ones that were kept.
+- The gate looks for words aimed at the AI, including ones hidden on the page, encoded, or written in lookalike letters (`packages/checks/src/letters.ts`, `packages/checks/src/steering.ts`). The team takes them out, or keeps them as a false alarm. The reviewer who signs sees the ones that were kept.
 - Our own attacks are sent through it in the tests, and the score is on the Security page ([Testing 6](testing.md#6-red-team)).
 - **Open:** new wording often gets past. It isn't a virus scanner, and nothing reads words inside a picture before the AI does.
 - **Open:** a saved review loaded from a file doesn't go through the gate. No model reads it.
@@ -120,7 +120,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 - Each agent has limits on its steps, output tokens, total tokens and time, in its own `agent.yaml`. Code enforces them (`packages/engine/src/run-agent.ts`).
 - Each review has a token budget (400,000 for each stage by default, `REVIEW_MAX_TOKENS`) and a time budget (15 minutes). Reaching either stops the review and records why (`teams/assurance/src/review.ts`).
-- A system has at most one queued or running review. The architect can stop a review at any time.
+- A system has at most one queued or running review. The reviewer can stop a review at any time.
 - Reviews started, uploads and sign-in attempts each have a limit for one person and for the whole app, counted in Postgres so every server shares it. Past one, the API answers 429 and says when to try again (`apps/api/src/limits.ts`).
 
 ### The record is changed after the fact

@@ -14,7 +14,7 @@ import {
 import { FindingSchema } from "./finding.ts";
 import { STAGES } from "./design.ts";
 
-/** An open point: a finding that's still open, or something the architects disagree on. */
+/** An open point: a finding that's still open, or something the reviewers disagree on. */
 export const OpenPointSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("disagreement"),
@@ -30,7 +30,7 @@ export const OpenPointSchema = z.discriminatedUnion("kind", [
 ]);
 export type OpenPoint = z.infer<typeof OpenPointSchema>;
 
-/** The parts every record a named architect signs has in common. */
+/** The parts every record a reviewer signs has in common. */
 const record = {
   id: z.string().min(1),
   status: RecordStatusSchema,
