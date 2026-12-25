@@ -10,13 +10,15 @@ import {
   FINDING_FIXER,
 } from "@arch-desk/api/draft-writer";
 import type { DraftView } from "@arch-desk/api/drafts";
+import { ON_SUBSCRIPTION, setFeature } from "@arch-desk/api/features";
 import { engineStatus } from "@arch-desk/api/jobs";
 import { memoryStore } from "@arch-desk/api/files";
+import { GO_LIVE_REVIEW } from "@arch-desk/api/reviews";
 import { testDb } from "@arch-desk/api/testing";
 import { workApp } from "@arch-desk/api/testing-work";
 import { afterEach, expect, it, vi } from "vitest";
 import { loadConfig } from "./config.ts";
-import { handlersFor, writerFor } from "./handlers.ts";
+import { engineFor, handlersFor, writerFor } from "./handlers.ts";
 import { PRACTICE, SAYS } from "./practice.ts";
 
 const env = {
@@ -99,6 +101,36 @@ it("hands the real model to the design writer alone, and only when it's switched
   expect(() => loadConfig({ ...env, WRITING_HELP: "true" })).toThrow(
     /needs CLAUDE_CODE_OAUTH_TOKEN/,
   );
+});
+
+it("moves everything to the owner's plan while its switch is on, and never to the key", async () => {
+  const db = await testDb();
+  await startDemo({ LOCAL_SIGN_IN: true, SEED_DEMO: true }, db, memoryStore());
+  const orgId = (await db.query<{ id: string }>("SELECT id FROM organisations")).rows[0]?.id ?? "";
+  const flip = (on: boolean) =>
+    setFeature(db, { orgId, feature: ON_SUBSCRIPTION, on, byId: "p-jordan" });
+  const key = { ANTHROPIC_API_KEY: "not-a-key" };
+  const plan = { CLAUDE_CODE_OAUTH_TOKEN: "not-a-token" };
+  const engine = engineFor(loadConfig({ ...env, ...plan }), db);
+  const keyOnly = engineFor(loadConfig({ ...env, ...key }), db);
+  const real = engineFor(
+    loadConfig({ ...env, ...key, ...plan, DEMO: "", PRACTICE_ANSWERS: "" }),
+    db,
+  );
+  // A go-live review needs a real model, so practice answers leave it waiting.
+  expect(await engine.handlers()).not.toHaveProperty(GO_LIVE_REVIEW);
+  const before = await real.handlers();
+
+  await flip(true);
+  expect(await engine.handlers()).toHaveProperty(GO_LIVE_REVIEW);
+  expect(await engine.hasModel()).toBe(true);
+  // With no token there's nothing to run on, and the key stays out of it.
+  expect(await keyOnly.hasModel()).toBe(false);
+  // A real install doesn't look at the switch.
+  expect(await real.handlers()).toBe(before);
+
+  await flip(false);
+  expect(await engine.handlers()).not.toHaveProperty(GO_LIVE_REVIEW);
 });
 
 it("is only for a demo", () => {

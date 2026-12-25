@@ -26,6 +26,13 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const health = resolve(arg("health-assist") ?? resolve(root, "../health-assist"));
 const RUNS = Number(arg("runs") ?? 2);
 
+// health-assist's own agents only take an API key, so this can't keep to a Claude plan.
+if (process.env.EVALS_ON === "plan") {
+  console.error(
+    "EVALS_ON is plan, and health-assist's agents can't run on a Claude plan. This run needs an API key.",
+  );
+  process.exit(2);
+}
 const key = process.env.ANTHROPIC_API_KEY ?? "";
 const workspace = process.env.ANTHROPIC_WORKSPACE_ID ?? "";
 if (!key || !workspace) {

@@ -75,12 +75,14 @@ Only the first row is enforced in code. The rest is for whoever runs it to do.
 
 ## 8. Using your own Claude plan
 
-A test run can use your Claude plan instead of API credit ([009](decisions/009-ai-models.md)). It counts towards the plan's limits, and stops when it reaches one.
+Everything that calls a model can use your Claude plan instead of API credit ([009](decisions/009-ai-models.md)). It counts towards the plan's limits. At a limit, or once the plan is into paid extra use, the work stops and says why. It never moves to the API key.
 
 1. Run `claude setup-token`, and put what it gives you in `.env` as `CLAUDE_CODE_OAUTH_TOKEN`.
-2. From the command line: `npm run evals:score -- --on plan --only room-booking`. `EVALS_ON=plan` in `.env` makes it the usual way.
-3. In a demo: start arch-desk again with `docker compose up --build`, turn the switch on in Platform, Features, then run an evaluation on the AI model page.
+2. **In a demo:** start arch-desk again with `docker compose up --build`, then turn on **Use my Claude subscription for everything** in Platform, Features. Design reviews, go-live reviews, writing help, Ask the desk, portfolio plans and evaluations all run on the plan, even in a demo set to answer with rules in code. With the switch off, writing help still uses the plan.
+3. **From the command line:** `evals:score`, `evals:assistant`, `evals:plans` and `red-team:model` use the plan whenever the token is there. `--on api-key` or `--on plan` says which for one run, and `EVALS_ON` in `.env` for all of them.
 
-In a demo with the token, writing help uses the plan too. There's no switch for that.
+- **What can't:** `npm run e2e:docker`, because health-assist's own agents only take an API key. It won't start while `EVALS_ON` is `plan`.
+- **The monthly budget:** it doesn't count work on the plan, and never holds it back.
+- **Scores:** one from the plan says so on the Evaluations page.
 
-A score run this way says so on the Evaluations page. Keep the token out of a demo other people use.
+It's for one person trying their own work. Turn it off, and keep the token out, in a demo other people use.

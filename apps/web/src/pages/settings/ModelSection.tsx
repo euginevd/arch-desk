@@ -103,7 +103,7 @@ export function ModelSection({ api, me }: PageProps) {
         />
       )}
       <div className="model-pair">
-        <RoutesPanel practice={data.practice} writingHelp={data.writingHelp} />
+        <RoutesPanel practice={data.practice} writingHelp={data.writingHelp} onPlan={data.onPlan} />
         <Panel title="Models">
           <ul className="model-list">
             {models.map((model) => (
@@ -157,7 +157,7 @@ export function ModelSection({ api, me }: PageProps) {
       {asking && (
         <TestDialog
           model={asking}
-          onPlan={data.testsOnPlan}
+          onPlan={data.onPlan}
           onStart={async () => {
             await api.models.startTest(asking.id);
             setAsking(null);

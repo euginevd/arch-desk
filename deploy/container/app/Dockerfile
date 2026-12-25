@@ -21,7 +21,7 @@ RUN npm ci --ignore-scripts --omit=dev --omit=optional -w apps/worker -w apps/ap
 # Types and source maps: nothing reads them here.
 RUN find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -delete
 
-# Claude Code, only in a demo: its test runs can use the owner's own Claude plan (docs/testing.md 8).
+# Claude Code, only in a demo: it can run on the owner's own Claude plan (docs/testing.md 8).
 # A real install's image has an empty folder here.
 FROM install AS claude
 ARG DEMO=false

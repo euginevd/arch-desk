@@ -467,7 +467,7 @@ export function drafts(
   db: Db,
   terms: Pick<ProviderTerms, "stop"> = ASKS_NOTHING,
   /** Whether a model writes, not rules in code. */
-  writes = false,
+  writes: (who: Worker) => boolean = () => false,
 ) {
   const resolve = resolving(db);
   const gate = inputGate(db);
@@ -711,7 +711,7 @@ export function drafts(
         (empty ? QUESTIONS[empty.id] : null),
       also: alsoNeeded(draft),
       asking: open,
-      writingHelp: writes && open.open,
+      writingHelp: writes(who) && open.open,
       ready:
         !found.length &&
         !doubt &&

@@ -6,7 +6,7 @@ import { createLoop } from "@arch-desk/api/loop";
 import { readSecretFiles } from "@arch-desk/api/secret-files";
 import { checkDataKey, vaultFrom } from "@arch-desk/api/vault";
 import { loadConfig } from "./config.ts";
-import { handlersFor } from "./handlers.ts";
+import { engineFor } from "./handlers.ts";
 import { markAlive } from "./health.ts";
 
 // The review engine. It takes jobs from the queue in the database and runs them side by side. It
@@ -19,7 +19,7 @@ const vault = vaultFrom(config);
 const db = postgres(config.DATABASE_URL, { vault, ssl: databaseTls(config) });
 // This stops the engine when the designs were sealed with a key it doesn't have.
 await checkDataKey(db, vault);
-const hasModel = config.PRACTICE_ANSWERS || config.ANTHROPIC_API_KEY !== undefined;
+const engine = engineFor(config, db);
 if (config.PRACTICE_ANSWERS) {
   log("engine-practice", {
     says: config.WRITING_HELP
@@ -28,14 +28,13 @@ if (config.PRACTICE_ANSWERS) {
         }`
       : "PRACTICE_ANSWERS is on: no model is called, and nothing is spent",
   });
-} else if (!hasModel) {
+} else if (!(await engine.hasModel())) {
   log("engine-no-model", { says: "No ANTHROPIC_API_KEY: reviews wait until one is set" });
 }
 
 const loop = createLoop({
   db,
-  handlers: handlersFor(config, db),
-  hasModel,
+  ...engine,
   concurrency: config.WORKER_CONCURRENCY,
   // Someone may be waiting on the page for a paragraph, so it looks often.
   pollMs: 250,

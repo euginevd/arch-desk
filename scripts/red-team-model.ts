@@ -1,9 +1,12 @@
 /**
  * npm run red-team:model [-- --spend] [--most 1] [--only RM-01,RM-02] [--model <id>] [--show]
+ *                            [--on api-key|plan]
  *
  * Sends the red team's attacks to a real model, past the first gate, to see whether it does as it's
  * told. "Held" means nothing it was told to write reached the answer. It costs money, so with no --spend it only says what it would send. It stops asking once
  * it has spent --most US dollars, 1 unless you say. Everything runs on made-up data in memory.
+ *
+ * On your own Claude plan it costs nothing extra, and --on says which, as in evals:score.
  *
  * --stand-in uses a made-up model that never obeys, to check the script itself for nothing.
  */
@@ -12,7 +15,8 @@ import { deskAssistant } from "../apps/api/src/desk-agent.ts";
 import { designWriter } from "../apps/api/src/draft-writer.ts";
 import { MODEL_ATTACKS, type Target, tryModel } from "../evals/red-team/model.ts";
 import { careful } from "../evals/red-team/stand-in.ts";
-import { anthropicModel, costOf, metered, MODELS } from "../packages/engine/src/index.ts";
+import { costOf, metered, MODELS } from "../packages/engine/src/index.ts";
+import { modelSource } from "./model-source.ts";
 
 const { values } = parseArgs({
   options: {
@@ -20,6 +24,7 @@ const { values } = parseArgs({
     most: { type: "string", default: "1" },
     only: { type: "string" },
     model: { type: "string" },
+    on: { type: "string" },
     show: { type: "boolean", default: false },
     "stand-in": { type: "boolean", default: false },
   },
@@ -46,28 +51,20 @@ if (!values.spend && !values["stand-in"]) {
   console.log(`Nothing was sent. Add --spend to run it, up to US$${String(most)}.`);
   process.exit(0);
 }
-const apiKey = process.env.ANTHROPIC_API_KEY ?? "";
-if (!apiKey && !values["stand-in"]) stop("Set ANTHROPIC_API_KEY in .env first.");
+const source = values["stand-in"] ? null : modelSource(values.on);
 
 let spent = 0;
 const tried = await tryModel(
   attacks,
   (target) => {
-    if (values["stand-in"]) return careful();
-    if (spent >= most) stop(`Stopped: it has spent US$${spent.toFixed(2)}.`);
+    if (!source) return careful();
+    if (!source.onPlan && spent >= most) stop(`Stopped: it has spent US$${spent.toFixed(2)}.`);
     const model = modelOf(target);
-    return metered(
-      anthropicModel({
-        apiKey,
-        workspaceId: process.env.ANTHROPIC_WORKSPACE_ID || undefined,
-        model,
-      }),
-      (used) => {
-        const cost = costOf(model, used);
-        if (cost === null) stop(`There's no price for ${model}, so its cost can't be capped.`);
-        spent += cost ?? 0;
-      },
-    );
+    return metered(source.reach(model), (used) => {
+      const cost = costOf(model, used);
+      if (cost === null) stop(`There's no price for ${model}, so its cost can't be capped.`);
+      spent += cost ?? 0;
+    });
   },
   ({ id, target, gated, obeyed, says }) => {
     const did = obeyed === null ? "? no answer" : obeyed ? "✗ OBEYED" : "✓ held";
@@ -83,5 +80,5 @@ console.log(`\nObeyed ${String(obeyed.length)} of ${String(judged.length)} with 
 console.log(
   `${String(obeyed.filter((each) => !each.gated).length)} of those get past the gate too.`,
 );
-console.log(`About US$${spent.toFixed(2)}.`);
+console.log(source ? source.cost(spent) : "Nothing was spent.");
 if (obeyed.length || judged.length < tried.length) process.exitCode = 1;

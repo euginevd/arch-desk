@@ -31,7 +31,7 @@ import { gateRoutes } from "./gate.ts";
 import { home } from "./home.ts";
 import { failureOf, log, traceFromId, traceOf } from "./log.ts";
 import { addressKey, callerAddress, LimitReached, spend } from "./limits.ts";
-import { featureFor, featureOf } from "./features.ts";
+import { featureFor, featureOf, onSubscription } from "./features.ts";
 import { emailRoutes } from "./email-routes.ts";
 import { featureRoutes } from "./feature-routes.ts";
 import { modelsRoutes } from "./models-routes.ts";
@@ -78,7 +78,7 @@ export interface WorkDeps {
   files: FileStore;
   terms: ProviderTerms;
   /** Whether a model writes for the people who submit designs, whatever answers the reviews. */
-  writingHelp: boolean;
+  writingHelp: (worker: Worker) => boolean;
   rules: RulesDeps;
   goLive: GoLiveDeps;
   /** The organisation's sign-in provider, or null when single sign-on isn't set up. */
@@ -249,11 +249,16 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     log("change", { ...(trace ? { trace } : {}), ...design, org: orgId, person, ...did });
   }
 
-  const practice = config.DEMO && config.PRACTICE_ANSWERS;
-  /** The model that writes in a draft while the reviews run on rules in code. */
-  const writing = practice && config.WRITING_HELP ? modelName(designWriter().model) : null;
-  const homeFor = home(deps.db, practice, writing);
-  on("GET", "/home", "home.read", async (c) => c.json(await homeFor(c.get("worker"))));
+  /** Whether rules in code answer the reviews, and the model that still writes in a draft then. */
+  const answersFor = (worker: Worker) => {
+    const practice = config.DEMO && config.PRACTICE_ANSWERS && !onSubscription(worker);
+    const writing = practice && config.WRITING_HELP ? modelName(designWriter().model) : null;
+    return { practice, writing };
+  };
+  on("GET", "/home", "home.read", async (c) => {
+    const { practice, writing } = answersFor(c.get("worker"));
+    return c.json(await home(deps.db, practice, writing)(c.get("worker")));
+  });
 
   on("POST", "/alerts/:id/handled", "alerts.handle", async (c) => {
     const { orgId, id: byId } = c.get("worker");
@@ -293,14 +298,14 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   emailRoutes(on, deps.db, config);
   // Its page can go too, from the settings file.
   if (config.FEATURES_PAGE) featureRoutes(on, deps.db, config);
-  securityRoutes(on, config, { ...deps, writing });
+  securityRoutes(on, config, { ...deps, answersFor });
   gateRoutes(on, deps.db);
   goLiveRoutes(on, deps.goLive);
   portfolioRoutes(on, deps);
   rulesRoutes(on, deps.rules, sending.startWaiting);
   standardsRoutes(on, deps.db, deps.rules);
   agentsRoutes(on, { db: deps.db, goLiveModel: deps.goLive.model });
-  modelsRoutes(on, { ...deps, practice, writing, planReady: config.DEMO && config.PLAN_READY });
+  modelsRoutes(on, { ...deps, answersFor, planReady: config.DEMO && config.PLAN_READY });
 
   routes.onError(async (error, c) => {
     if (error instanceof BadBody || error instanceof Unreadable) {

@@ -1,4 +1,5 @@
 import { theFive } from "@arch-desk/architecture";
+import type { Worker } from "./roles.ts";
 import { modelIdFor } from "@arch-desk/engine";
 import { agentScore, allScores } from "./accuracy.ts";
 import { WORK } from "./audiences.ts";
@@ -50,13 +51,13 @@ interface SecurityDeps {
   provider: Provider | null;
   terms: ProviderTerms;
   /** The model that writes in a draft while the reviews run on rules in code. */
-  writing: string | null;
+  answersFor: (worker: Worker) => { writing: string | null };
 }
 
 export function securityRoutes(
   on: On,
   config: Config,
-  { db, provider, terms, writing }: SecurityDeps,
+  { db, provider, terms, answersFor }: SecurityDeps,
 ) {
   const kept = retention(db);
   on("GET", "/security", "guardrails.manage", async (c) => {
@@ -91,7 +92,7 @@ export function securityRoutes(
       provider: {
         waiting: providers.some((each) => each.needed),
         confirmed: providers.length > 0 && providers.every((each) => each.confirmed),
-        writingHelp: writing,
+        writingHelp: answersFor(c.get("worker")).writing,
       },
       tools: {
         architects: agents.reduce((total, agent) => total + agent.tools.length, 0),

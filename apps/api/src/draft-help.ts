@@ -93,7 +93,7 @@ export function draftHelpRoutes(on: On, deps: WorkDeps, store: Drafts) {
     const worker = c.get("worker");
     const id = param(c, "id");
     const { section, note = null } = check(HelpSchema, await json(c));
-    if (!deps.writingHelp) throw new DesignRefused("no-engine", HELP_OFF);
+    if (!deps.writingHelp(worker)) throw new DesignRefused("no-engine", HELP_OFF);
     await gate.words(worker, "draft", note);
     // Theirs, with nothing in it that can't go to the AI, and money left this month.
     await store.canAsk(worker, id);

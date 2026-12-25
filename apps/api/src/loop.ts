@@ -54,8 +54,9 @@ export type JobHandlers = Record<string, JobHandler>;
 
 export interface LoopOptions {
   db: Db;
-  handlers: JobHandlers;
-  hasModel: boolean;
+  /** What it can run, or a way to ask. It's asked each time it looks for work, so a switch counts. */
+  handlers: JobHandlers | (() => Promise<JobHandlers>);
+  hasModel: boolean | (() => Promise<boolean>);
   /** Jobs at once. Default 10. */
   concurrency?: number;
   /** How often to look for queued work, in milliseconds. */
@@ -87,9 +88,8 @@ const CHECK_IN_MS = 10_000;
 const SETTLE_MS = 2000;
 
 export function createLoop(opts: LoopOptions): Loop {
-  const { db, handlers } = opts;
+  const { db } = opts;
   const worker = randomUUID();
-  const kinds = Object.keys(handlers);
   const concurrency = opts.concurrency ?? 10;
   const pollMs = opts.pollMs ?? 1000;
   const leaseMs = opts.leaseMs ?? 60_000;
@@ -122,13 +122,18 @@ export function createLoop(opts: LoopOptions): Loop {
     });
 
   const sayAlive = () =>
-    checkIn(db, { id: worker, hasModel: opts.hasModel }).then(opts.onCheckIn, (error: unknown) => {
-      log("engine-no-check-in", { worker, ...failureOf(error) });
-    });
+    Promise.resolve(typeof opts.hasModel === "function" ? opts.hasModel() : opts.hasModel)
+      .then((hasModel) => checkIn(db, { id: worker, hasModel }))
+      .then(opts.onCheckIn, (error: unknown) => {
+        log("engine-no-check-in", { worker, ...failureOf(error) });
+      });
 
-  async function run(job: Job, lease: Lease, abort: AbortController): Promise<void> {
-    const handler = handlers[job.kind];
-    if (!handler) return;
+  async function run(
+    job: Job,
+    lease: Lease,
+    abort: AbortController,
+    handler: JobHandler,
+  ): Promise<void> {
     const progress = { ended: false };
     // On every line about this job, so a design can be followed from the server into the engine.
     const about = {
@@ -207,10 +212,10 @@ export function createLoop(opts: LoopOptions): Loop {
     }
   }
 
-  function take(job: Job) {
+  function take(job: Job, handler: JobHandler) {
     const lease: Lease = { id: job.id, worker, attempt: job.attempts };
     const abort = new AbortController();
-    const entry = { lease, abort, ended: run(job, lease, abort) };
+    const entry = { lease, abort, ended: run(job, lease, abort, handler) };
     active.add(entry);
     void entry.ended.finally(() => {
       active.delete(entry);
@@ -220,8 +225,10 @@ export function createLoop(opts: LoopOptions): Loop {
 
   /** Fills the free places. True when it could read the queue. */
   async function fill(): Promise<boolean> {
-    if (!kinds.length) return true;
     try {
+      const handlers = typeof opts.handlers === "function" ? await opts.handlers() : opts.handlers;
+      const kinds = Object.keys(handlers);
+      if (!kinds.length) return true;
       const back = await requeueExpired(db, kinds, async (tx, job, reason) => {
         await handlers[job.kind]?.failed?.(tx, job, reason);
       });
@@ -238,8 +245,9 @@ export function createLoop(opts: LoopOptions): Loop {
       }
       while (live() && active.size < concurrency) {
         const job = await claim(db, { worker, kinds, leaseMs });
-        if (!job) break;
-        take(job);
+        const handler = job && handlers[job.kind];
+        if (!handler) break;
+        take(job, handler);
       }
       return true;
     } catch (error) {

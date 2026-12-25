@@ -99,7 +99,7 @@ function show(role: Role, page: string, features: readonly string[]) {
           },
           models: [model],
           providers: [aProvider()],
-          ...{ practice: false, testsOnPlan: false, writingHelp: null, testing: null },
+          ...{ practice: false, onPlan: false, writingHelp: null, testing: null },
         }),
       budget: () => Promise.resolve(aBudget()),
     },

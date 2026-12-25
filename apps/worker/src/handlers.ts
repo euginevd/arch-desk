@@ -17,6 +17,7 @@ import { portfolioPlan } from "@arch-desk/api/portfolio-runner";
 import { FINDING_QUESTION, questionAnswerer } from "@arch-desk/api/questions";
 import { MODEL_TEST } from "@arch-desk/api/model-tests";
 import { preparer } from "@arch-desk/api/prepare";
+import { subscriptionOn } from "@arch-desk/api/features";
 import { reachFrom } from "@arch-desk/api/reach";
 import { GO_LIVE_REVIEW } from "@arch-desk/api/reviews";
 import { goLiveReview } from "@arch-desk/api/runner";
@@ -42,15 +43,44 @@ import { practiceModel, practicePlanners } from "./practice.ts";
 const claude = (config: WorkerConfig, apiKey: string) => (id: string) =>
   anthropicModel({ apiKey, workspaceId: config.ANTHROPIC_WORKSPACE_ID, model: id });
 
+/** Whether this engine has a model, or rules in code, with the subscription switched off. */
+const hasOwn = (config: WorkerConfig) =>
+  config.PRACTICE_ANSWERS || config.ANTHROPIC_API_KEY !== undefined;
+
 /**
- * What this engine can run, by the kind of job. A new kind of review is one more line here. With
- * no model there's nothing it can run, so every job waits in the queue.
+ * What this engine can run now, and whether it has a model for it. A demo's switch moves all of it
+ * to the owner's own Claude plan, and none of that ever goes to the API key: with the plan at its
+ * limit, or no token, the work stops and says so.
  */
+export function engineFor(config: WorkerConfig, db: Db) {
+  const own = handlersFor(config, db);
+  if (!config.DEMO) {
+    return {
+      handlers: () => Promise.resolve(own),
+      hasModel: () => Promise.resolve(hasOwn(config)),
+    };
+  }
+  const token = config.CLAUDE_CODE_OAUTH_TOKEN ?? "";
+  const onPlan = modelHandlers(config, db, (model) => planModel({ token, model }));
+  return {
+    handlers: async () => ((await subscriptionOn(db)) ? onPlan : own),
+    hasModel: async () => ((await subscriptionOn(db)) ? token !== "" : hasOwn(config)),
+  };
+}
+
+/** What it can run with the subscription off. With no model, every job waits in the queue. */
 export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
   if (config.PRACTICE_ANSWERS) return practiceHandlers(config);
   if (!config.ANTHROPIC_API_KEY) return {};
-  const apiKey = config.ANTHROPIC_API_KEY;
-  const anthropic = claude(config, apiKey);
+  return modelHandlers(config, db, claude(config, config.ANTHROPIC_API_KEY));
+}
+
+/** Every kind of job, on a real model. A new kind of review is one more line here. */
+function modelHandlers(
+  config: WorkerConfig,
+  db: Db,
+  anthropic: (model: string) => LanguageModel,
+): JobHandlers {
   const sealer = sealerFrom(config);
   const modelsFor = (choice: ModelChoice, scores: readonly Score[]) =>
     modelsFrom({

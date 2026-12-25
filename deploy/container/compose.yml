@@ -203,7 +203,7 @@ services:
       context: ../..
       dockerfile: deploy/container/app/Dockerfile
       args:
-        # A demo's image has Claude Code in it, for test runs on the owner's own plan.
+        # A demo's image has Claude Code in it, to run on the owner's own plan.
         DEMO: ${DEMO:-false}
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-local}
@@ -224,7 +224,7 @@ services:
       WRITING_HELP: ${WRITING_HELP:-false}
       # Without a key, reviews can't start and the web app says why.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      # A demo's writing help uses this, and so do its test runs once Platform, Features says so.
+      # A demo's writing help uses this, and so does everything once Platform, Features says so.
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
       ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-10}

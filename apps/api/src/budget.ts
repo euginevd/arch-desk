@@ -1,5 +1,6 @@
 import { costOf, type ModelCall } from "@arch-desk/engine";
 import type { Db } from "./db.ts";
+import { subscriptionFor } from "./features.ts";
 
 // What an organisation's agents have spent this month, and the most its administrator lets them.
 // A month is a calendar month in UTC.
@@ -14,12 +15,13 @@ const spentBy = (org: string) =>
 
 /**
  * True, in SQL, for a queued job that waits for the budget: it's new, and this month's money is
- * gone. A review that has started carries on to its end, so the last few can go past the amount.
+ * gone. Work on the owner's own plan never waits for it. A review that has started carries on to its end, so the last few can go past the amount.
  * `job` is the name the query gives the jobs table.
  */
 export const heldByBudget = (job: string) => `(
   NOT EXISTS (SELECT 1 FROM jobs e
                WHERE e.kind = ${job}.kind AND e.ref = ${job}.ref AND e.attempts > 0)
+  AND NOT ${subscriptionFor(`${job}.org_id`)}
   AND EXISTS (SELECT 1 FROM model_budgets b
                WHERE b.org_id = ${job}.org_id AND b.monthly_usd <= ${spentBy("b.org_id")}))`;
 
@@ -145,6 +147,10 @@ export async function budgetOf(db: Db, orgId: string): Promise<Budget> {
                 WHERE j.org_id = $1 AND j.status = 'queued' AND ${heldByBudget("j")}) AS waiting`,
     [orgId],
   );
+  const { rows: plans } = await db.query<{ on: boolean }>(
+    `SELECT ${subscriptionFor("$1")} AS "on"`,
+    [orgId],
+  );
   const limit = limits[0];
   const month = months[0];
   if (!month) throw new Error("The database gave no month");
@@ -153,11 +159,13 @@ export async function budgetOf(db: Db, orgId: string): Promise<Budget> {
   const state =
     monthlyUsd === null
       ? "none"
-      : spentUsd >= monthlyUsd
-        ? "reached"
-        : spentUsd >= monthlyUsd * WARN_AT
-          ? "near"
-          : "ok";
+      : plans[0]?.on
+        ? "ok"
+        : spentUsd >= monthlyUsd
+          ? "reached"
+          : spentUsd >= monthlyUsd * WARN_AT
+            ? "near"
+            : "ok";
   const until = new Date(month.until);
   const next = until.toLocaleDateString("en-AU", {
     day: "numeric",

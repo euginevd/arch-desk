@@ -20,7 +20,7 @@ Every agent uses Claude Sonnet, through Amazon Bedrock in Sydney and Melbourne.
 - **To release an agent:** it meets the marks in [Testing 3](../testing.md#3-pass-marks), which allow more false alarms.
 - **Another model:** an organisation can use its own, such as one on its own machines, if it passes the same tests.
 - **Help with writing:** a model can help a requester write. It's off on a new install, and saves nothing itself.
-- **A demo:** goes straight to Anthropic, with made-up designs only. It can use the owner's own Claude plan for writing help and test runs, but never for a review. When the plan reaches its limit the work stops, and it never moves to an API key.
+- **A demo:** goes straight to Anthropic, with made-up designs only. One switch moves everything in it to the owner's own Claude plan, reviews included. When the plan reaches its limit the work stops, and it never moves to an API key. A real install can't use a plan.
 
 ## Rationale
 

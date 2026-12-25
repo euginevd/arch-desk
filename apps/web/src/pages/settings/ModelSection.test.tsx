@@ -15,7 +15,7 @@ const models = (over: Partial<Models> = {}): Models => ({
   models: [haiku, sonnet],
   providers: [aProvider()],
   practice: false,
-  testsOnPlan: false,
+  onPlan: false,
   writingHelp: null,
   testing: null,
   ...over,

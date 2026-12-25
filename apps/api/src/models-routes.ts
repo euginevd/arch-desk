@@ -1,3 +1,4 @@
+import { onSubscription } from "./features.ts";
 import type { Worker } from "./roles.ts";
 import {
   type Agent,
@@ -50,15 +51,16 @@ const body = async <T>(c: WorkContext, schema: z.ZodType<T>): Promise<T | null> 
 interface ModelsDeps {
   db: Db;
   terms: ProviderTerms;
-  /** Whether the demo answers with simple rules in code, so no model is called. */
-  practice: boolean;
-  /** The model that still writes in a draft then, by name, or null. */
-  writing: string | null;
+  /**
+   * Whether the demo answers with simple rules in code, so no model is called, and the model that
+   * still writes in a draft then, by name, or null.
+   */
+  answersFor: (worker: Worker) => { practice: boolean; writing: string | null };
   /** A demo whose engine has a token for the owner's own Claude plan. */
   planReady: boolean;
 }
 
-export function modelsRoutes(on: On, { db, terms, practice, writing, planReady }: ModelsDeps) {
+export function modelsRoutes(on: On, { db, terms, answersFor, planReady }: ModelsDeps) {
   const tests = modelTests(db);
   const passed = (model: string, scores: readonly Score[]) =>
     standingOf(model, scores).state === "tested";
@@ -83,7 +85,9 @@ export function modelsRoutes(on: On, { db, terms, practice, writing, planReady }
     };
   };
 
-  async function view({ orgId, features }: Pick<Worker, "orgId" | "features">) {
+  async function view(worker: Worker) {
+    const { orgId } = worker;
+    const { practice, writing } = answersFor(worker);
     const [choice, chosen, scores, recent, budget, providers] = await Promise.all([
       modelChoice(db, orgId),
       chosenBy(db, orgId),
@@ -135,8 +139,8 @@ export function modelsRoutes(on: On, { db, terms, practice, writing, planReady }
       providers,
       practice,
       writingHelp: writing,
-      /** Test runs use the owner's own Claude plan, so they cost no money here. */
-      testsOnPlan: features.includes("tests-on-plan"),
+      /** Everything uses the owner's own Claude plan, so it costs no money here. */
+      onPlan: onSubscription(worker),
       testing: recent.find((test) => test.status === "queued" || test.status === "running") ?? null,
     };
   }
@@ -192,7 +196,7 @@ export function modelsRoutes(on: On, { db, terms, practice, writing, planReady }
       return c.json({ error: "That model isn't on the list." }, 404);
     }
     const budget = await budgetOf(db, orgId);
-    const onPlan = c.get("worker").features.includes("tests-on-plan");
+    const onPlan = onSubscription(c.get("worker"));
     if (!(await body(c, ConfirmSchema))) {
       return c.json(
         {
@@ -212,7 +216,7 @@ export function modelsRoutes(on: On, { db, terms, practice, writing, planReady }
         409,
       );
     }
-    if (practice && !onPlan) {
+    if (answersFor(c.get("worker")).practice) {
       return c.json(
         {
           error:

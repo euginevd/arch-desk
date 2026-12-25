@@ -1,8 +1,8 @@
 /**
- * npm run evals:plans [-- --final] [--runs 2] [--only library-group] [--model <id>]
+ * npm run evals:plans [-- --final] [--runs 2] [--only library-group] [--model <id>] [--on api-key|plan]
  *
- * Scores the five planners on the made-up lists of systems with a real model. It costs money: the
- * end of the run says how much. The key comes from .env or the environment.
+ * Scores the five planners on the made-up lists of systems with a real model. It costs money
+ * on an API key, and none on your own Claude plan: --on says which, as in evals:score.
  *
  * Without --final it leaves out the held-back list and records nothing. With --final it runs every
  * list and writes each planner's score to teams/portfolio/scores.json. Every answer is kept in
@@ -13,14 +13,9 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { FINAL_RUNS, loadEvalRules, loadLists, testPlanners } from "../evals/src/index.ts";
-import {
-  anthropicModel,
-  costOf,
-  type Json,
-  metered,
-  MODELS,
-} from "../packages/engine/src/index.ts";
+import { costOf, type Json, metered, MODELS } from "../packages/engine/src/index.ts";
 import { missed, PASS_MARKS } from "../teams/architecture/src/index.ts";
+import { modelSource } from "./model-source.ts";
 import { PLANNER_SCORES, thePlanners } from "../teams/portfolio/src/index.ts";
 
 const { values } = parseArgs({
@@ -29,6 +24,7 @@ const { values } = parseArgs({
     runs: { type: "string", default: String(FINAL_RUNS) },
     only: { type: "string" },
     model: { type: "string" },
+    on: { type: "string" },
     "at-once": { type: "string", default: "2" },
   },
 });
@@ -44,7 +40,7 @@ if (values.final && (only || runs < FINAL_RUNS)) {
 if (values.model && !MODELS.some((each) => each.id === values.model)) {
   stop(`${values.model} isn't on the list: ${MODELS.map((each) => each.id).join(", ")}.`);
 }
-const apiKey = process.env.ANTHROPIC_API_KEY ?? stop("Set ANTHROPIC_API_KEY in .env first.");
+const source = modelSource(values.on);
 const { rules, problems } = await loadEvalRules();
 if (problems.length) throw new Error(problems.join("\n"));
 const lists = (await loadLists({ heldBack: values.final ? "include" : "leave-out" })).filter(
@@ -60,17 +56,10 @@ const { all, scores } = await testPlanners({
   model: values.model,
   atOnce: Number(values["at-once"]),
   modelFor: (agent) =>
-    metered(
-      anthropicModel({
-        apiKey,
-        workspaceId: process.env.ANTHROPIC_WORKSPACE_ID || undefined,
-        model: values.model ?? agent.model,
-      }),
-      ({ model, input, output }) => {
-        const cost = costOf(model, { input, output });
-        dollars = dollars === null || cost === null ? null : dollars + cost;
-      },
-    ),
+    metered(source.reach(values.model ?? agent.model), ({ model, input, output }) => {
+      const cost = costOf(model, { input, output });
+      dollars = dollars === null || cost === null ? null : dollars + cost;
+    }),
   answers(key) {
     const file = `${folder}${key}.json`;
     mkdirSync(dirname(file), { recursive: true });
@@ -121,8 +110,4 @@ if (values.final) {
   writeFileSync(file, `${JSON.stringify([...kept, ...scores], null, 2)}\n`);
   console.log("\nSaved to teams/portfolio/scores.json.");
 }
-console.log(
-  dollars === null
-    ? "\nThere's no price for one of the models."
-    : `\nAbout US$${dollars.toFixed(2)}.`,
-);
+console.log(`\n${source.cost(dollars)}`);
