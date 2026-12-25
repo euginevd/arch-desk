@@ -121,7 +121,9 @@ describe("signing in", () => {
   it("offers a passkey first, then the portal's people", async () => {
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
-    const demo = await screen.findByRole("button", { name: /Continue as Alex.*Lead architect/ });
+    const demo = await screen.findByRole("button", {
+      name: /Continue as Alex.*Enterprise security architect/,
+    });
     const passkey = screen.getByRole("button", { name: "Sign in with a passkey" });
     expect(passkey).toBeEnabled();
     expect(passkey.compareDocumentPosition(demo)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -132,7 +134,7 @@ describe("signing in", () => {
 
   it.each([
     ["/requester", "Requester portal", /Continue as Sam.*Solution architect/, "Designs"],
-    ["/reviewer", "Reviewer portal", /Continue as Alex.*Lead architect/, "Reviews"],
+    ["/reviewer", "Reviewer portal", /Continue as Alex.*Enterprise security architect/, "Reviews"],
     ["/admin", "Admin portal", /Continue as Jordan.*Platform admin/, "Platform"],
   ])("signs in with one click at %s, the %s", async (path, portal, button, item) => {
     const user = userEvent.setup();
