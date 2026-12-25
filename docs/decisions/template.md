@@ -29,4 +29,4 @@ Why this one won.
 
 ## Review
 
-What would make us look at this again. When the decision changes, edit this record in place.
+What would make us look at this again. Make small edits here. A design change gets a new decision that supersedes this one.

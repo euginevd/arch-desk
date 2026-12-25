@@ -1,14 +1,15 @@
 # Decisions
 
-Each choice and why, so nobody undoes one by accident. There's one record for each, numbered from 0001. A choice on a new topic gets the next number.
+Each choice and why, so nobody undoes one by accident. There's one record for each, numbered from 0001. A new choice gets the next number.
 
 A decision says what we want, and the build follows it. If the build has to differ, update the decision.
 
-When a decision changes, edit its record in place. Don't add a new one that supersedes it, because Git history keeps the old version.
+- **Small edit:** change the record in place. Git history keeps the old wording.
+- **Design change:** write a new decision that supersedes the old one. Mark the old one Superseded and move it to the [archive](#archive) in the same pull request.
 
-Every record uses the headings in [template.md](template.md). Older records leave out a heading they never had an answer for. A new one's name is its topic in a word or two, and older ones keep their names. The format is the same in every repo, and [reef-architecture](https://github.com/euginevd/reef-architecture/blob/main/decisions/README.md#records-in-other-repos) explains it. Editing in place is only for arch-desk.
+Every record uses the headings in [template.md](template.md). Older records leave out a heading they never had an answer for. A new one's name is its topic in a word or two, and older ones keep their names. The format is the same in every repo, and [reef-architecture](https://github.com/euginevd/reef-architecture/blob/main/decisions/README.md#records-in-other-repos) explains it.
 
-A record's status is Proposed, Accepted or Withdrawn, for one that's dropped with nothing in its place. A withdrawn one moves to the [archive](#archive), where older records are also marked Superseded. Merging a record accepts it, so there's no separate approval. Use Proposed only for one that's merged before the choice is settled. Smaller choices are marked *proposed* on the page they belong to.
+A record's status is Proposed, Accepted, Superseded or Withdrawn, for one that's dropped with nothing in its place. Merging a record accepts it, so there's no separate approval. Use Proposed only for one that's merged before the choice is settled. Smaller choices are marked *proposed* on the page they belong to.
 
 | Record | Decision |
 | --- | --- |
