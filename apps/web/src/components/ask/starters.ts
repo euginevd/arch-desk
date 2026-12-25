@@ -40,7 +40,7 @@ export function starters(me: Me, { page, path }: Route): string[] {
   if (can("designs.submit")) {
     picks.push(PATTERN, "What is missing from our designs?", "What is still open on our designs?");
   }
-  // An admin and an operator can ask about nothing else.
+  // An admin can ask about nothing else.
   if (can("rules.publish") || (can("rules.read") && picks.length === 0)) {
     picks.push(
       "Which rules must every design meet?",

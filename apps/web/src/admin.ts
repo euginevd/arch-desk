@@ -1,10 +1,11 @@
 import { Bot, Building2, LayoutDashboard, type LucideIcon, Scale } from "lucide-react";
 import type { Me } from "./api";
+import type { PortalId } from "./portals";
 import { parseRoute, type Route } from "./route";
 
-// The Admin portal's menu: Overview, then a section for each kind of admin, and the section's pages in
-// a bar under it. Governance is the architect's, Platform the admin's and AI operations the operator's.
-// Whoever holds more than one role sees each.
+// The parts of a menu that have several pages, with those pages in a bar under it. The Admin portal is
+// all sections: Overview, Platform and AI operations. The Reviewer portal has one, Governance, for a
+// lead reviewer, after the pages in menu.ts.
 
 export interface AdminPage {
   label: string;
@@ -30,17 +31,6 @@ const SECTIONS: readonly AdminSection[] = [
     label: "Overview",
     icon: LayoutDashboard,
     pages: [{ label: "Overview", at: ["overview"], needs: "overview.read" }],
-  },
-  {
-    id: "governance",
-    label: "Governance",
-    icon: Scale,
-    pages: [
-      { label: "Overview", at: ["governance"], needs: "conditions.read" },
-      { label: "Rules", at: ["standards"], needs: "rules.publish" },
-      { label: "Decision log", at: ["decisions"], needs: "decisions.read" },
-      { label: "Audit log", at: ["audit"], needs: "audit.read" },
-    ],
   },
   {
     id: "platform",
@@ -73,17 +63,38 @@ const SECTIONS: readonly AdminSection[] = [
   },
 ];
 
-/** What this person can open, and only the sections with something in them. */
-export const adminSections = (me: Me): AdminSection[] =>
-  SECTIONS.map((section) => ({
-    ...section,
-    pages: section.pages.filter(
-      (page) =>
-        me.can.includes(page.needs) &&
-        (!page.switches || me.featuresPage) &&
-        (!page.feature || me.features.includes(page.feature)),
-    ),
-  })).filter((section) => section.pages.length > 0);
+/** Decisions is on the menu beside it (menu.ts), so it isn't here too. */
+const GOVERNANCE: AdminSection = {
+  id: "governance",
+  label: "Governance",
+  icon: Scale,
+  pages: [
+    { label: "Overview", at: ["governance"], needs: "audit.read" },
+    { label: "Rules", at: ["standards"], needs: "rules.publish" },
+    { label: "Audit log", at: ["audit"], needs: "audit.read" },
+  ],
+};
+
+/** A portal's sections, for this person. */
+export const sectionsIn = (portal: PortalId, me: Me): AdminSection[] =>
+  portal === "admin" ? adminSections(me) : portal === "architect" ? opened([GOVERNANCE], me) : [];
+
+/** What this person can open in the Admin portal. */
+export const adminSections = (me: Me): AdminSection[] => opened(SECTIONS, me);
+
+/** Only the pages they can open, and only the sections with something in them. */
+const opened = (sections: readonly AdminSection[], me: Me): AdminSection[] =>
+  sections
+    .map((section) => ({
+      ...section,
+      pages: section.pages.filter(
+        (page) =>
+          me.can.includes(page.needs) &&
+          (!page.switches || me.featuresPage) &&
+          (!page.feature || me.features.includes(page.feature)),
+      ),
+    }))
+    .filter((section) => section.pages.length > 0);
 
 /** An address in the Admin portal, or undefined when this person can't open it. */
 export const reach = (me: Me, to: string): string | undefined =>

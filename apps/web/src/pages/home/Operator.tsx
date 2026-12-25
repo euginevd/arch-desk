@@ -6,7 +6,7 @@ import { controlsOf } from "../security/controls";
 import { AlertDialog } from "./AlertDialog";
 import { Health } from "./Health";
 import { type Need, NeedsYou, platformNeeds, workNeeds } from "./Needs";
-import { PlatformChanges } from "./PlatformAdmin";
+import { PlatformChanges } from "./PlatformChanges";
 import { type Facts, Figures, healthOf, type Measure, measuresOf, Standing, toDo } from "./Running";
 import { AgentTeam, AgentWork } from "./TeamAtWork";
 import "./overview.css";
@@ -15,7 +15,7 @@ type Reach = (to: string) => string | undefined;
 
 /** Fewer new attacks stopped than this share, and it's something to look at. */
 const STOPS_ENOUGH = 0.8;
-/** The admin's parts of the platform. An operator can't put them right. */
+/** The admin's parts of the platform. An old operator can't put them right. */
 const ADMINS = ["Standards source", "Backups"];
 
 /** Each protection that's off, in the words of what's wrong, and who can turn it on. */
@@ -141,7 +141,7 @@ interface OperatorProps {
   onHandled: (id: string) => Promise<unknown>;
 }
 
-/** An operator's Overview: what's unsafe, whether the AI can be trusted, and what it costs. */
+/** The Admin portal's Overview: what's unsafe, whether the AI can be trusted, and what it costs. */
 export function Operator(props: OperatorProps) {
   const { facts, agents, safe, gate, error, reach, admin, onHandled } = props;
   const [alert, setAlert] = useState<Alert | null>(null);

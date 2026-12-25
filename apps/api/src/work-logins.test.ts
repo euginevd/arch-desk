@@ -679,11 +679,11 @@ describe("someone who's already here", () => {
       headers: { Origin: ORIGIN, Cookie: `${WORK.cookie}=${jordan.jar.get(WORK.cookie) ?? ""}` },
     });
     const added = await jordan.send("/settings/people", {
-      body: { name: "Lee Park", email: LEE.username, roles: ["rules_owner"], teams: [] },
+      body: { name: "Lee Park", email: LEE.username, roles: ["named_architect"], teams: [] },
     });
     expect(added.status).toBe(201);
     expect(await added.json()).toMatchObject({
-      person: { id, workLogin: false, joined: false, roles: ["rules_owner"] },
+      person: { id, workLogin: false, joined: false, roles: ["named_architect"] },
     });
     expect(await b.signIn(LEE)).toBe("/sign-in#/sign-in/email-taken");
   });

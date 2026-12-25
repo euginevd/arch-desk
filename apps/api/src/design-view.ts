@@ -26,7 +26,7 @@ import { type Claim, feedback, type Mark, type Miss } from "./feedback.ts";
 import { engineStatus } from "./jobs.ts";
 import { ASKS_NOTHING, type ProviderTerms } from "./provider-terms.ts";
 import { NO_ENGINE } from "./questions.ts";
-import { reviews, type Worker } from "./roles.ts";
+import { reviews, signs, type Worker } from "./roles.ts";
 import { rules } from "./rules.ts";
 import { threatModelJobs } from "./threat-model-jobs.ts";
 import { maestroName, owaspName } from "./threat-model-page.ts";
@@ -308,7 +308,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
     const found = await store.decision(worker.orgId, id);
     if (!found) return null;
     const { record, sentBack, revision, origin } = found;
-    const architect = worker.roles.includes("named_architect");
+    const architect = signs(worker);
     const sees = reviews(worker);
     const draft = record.status === "draft";
     const { result, summary, conditions, openPoints, tradeOffs, signature } = record;
@@ -368,9 +368,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       models.current(orgId, designId, version),
       models.latest(orgId, designId, version),
     ]);
-    const stop = worker.roles.includes("named_architect")
-      ? await jobs.whyNot(orgId, designId, version)
-      : null;
+    const stop = signs(worker) ? await jobs.whyNot(orgId, designId, version) : null;
     const decided = ["signed", "sent-back", "rejected"].includes(review.status);
     return {
       kept: kept && {
@@ -399,9 +397,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       /** The newest request, unless it's the one above. */
       asked: latest && latest.status !== "done" ? latest : null,
       /** For a named architect. `says` is why not. */
-      ask: worker.roles.includes("named_architect")
-        ? { open: stop === null, says: stop?.message ?? null }
-        : null,
+      ask: signs(worker) ? { open: stop === null, says: stop?.message ?? null } : null,
     };
   }
 

@@ -371,7 +371,7 @@ export function GovernancePage({ api, me }: PageProps) {
           title="Recent decisions"
           items={signed.data && newest.slice(0, SHOWN).map(decisionItem)}
           error={signed.error}
-          all={{ to: href("decisions"), says: "See the decision log" }}
+          all={{ to: href("decisions"), says: "See all decisions" }}
           none="None yet."
         />
         {!nothing && (

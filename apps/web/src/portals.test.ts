@@ -14,16 +14,18 @@ it.each([
   expect(PORTALS[portalAt(page)].name).toBe(name);
 });
 
-it("gives every role one portal", () => {
+it("gives each role its portal", () => {
   expect(ROLES.map((role) => [role, portalsOf(someone(role))])).toEqual([
     ["project_team", ["requester"]],
     ["reviewer", ["architect"]],
     ["named_architect", ["architect"]],
-    ["chief_architect", ["admin"]],
+    ["lead_reviewer", ["architect"]],
     ["administrator", ["admin"]],
+    // The old roles. A rules owner has the connection the rules come from too.
+    ["chief_architect", ["architect"]],
     ["operator", ["admin"]],
-    ["rules_owner", ["admin"]],
-    ["risk_audit", ["admin"]],
+    ["rules_owner", ["architect", "admin"]],
+    ["risk_audit", ["architect"]],
   ]);
 });
 
@@ -36,20 +38,17 @@ it("offers demo people the server has, who can open that portal's first page", (
     "project-team": "project_team",
     "named-architect": "named_architect",
     reviewer: "reviewer",
-    "chief-architect": "chief_architect",
+    "chief-architect": "lead_reviewer",
     administrator: "administrator",
-    operator: "operator",
   } as const;
   for (const id of PORTAL_IDS) {
     const { demo, page } = PORTALS[id];
-    expect(demo).toHaveLength(id === "admin" ? 3 : 1);
+    expect(demo).toHaveLength(id === "architect" ? 2 : 1);
     for (const key of demo) {
       expect(TEST_ACCOUNTS.map((account) => account.key)).toContain(key);
       const me = someone(people[key]);
       expect(portalsOf(me)).toEqual([id]);
-      // An architect's first page there is Governance's Overview.
-      const first = key === "chief-architect" ? "governance" : page;
-      expect(pageFor(first, me)?.portals).toEqual([id]);
+      expect(pageFor(page, me)?.portals).toEqual([id]);
     }
   }
 });

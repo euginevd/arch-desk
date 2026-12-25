@@ -80,9 +80,8 @@ describe("a real install", () => {
     );
     expect(rows).toEqual([
       { name: "Alex Reid", roles: ["named_architect"] },
-      { name: "Grace Lim", roles: ["chief_architect"] },
+      { name: "Grace Lim", roles: ["lead_reviewer"] },
       { name: "Jordan Lee", roles: ["administrator"] },
-      { name: "Omar Haddad", roles: ["operator"] },
       { name: "Sam Rivera", roles: ["project_team"] },
     ]);
     const on = await fresh.query("SELECT feature FROM org_features");
@@ -94,34 +93,39 @@ describe("a real install", () => {
     await fresh.close();
   });
 
-  it("gives a demo from before the five roles its architect and operator, once", async () => {
+  it("moves a demo with the old roles to the four, once, and never adds Grace again", async () => {
     const older = pglite();
     await migrate(older);
     await startDemo(DEMO, older, memoryStore());
-    // As the migration leaves it: two people short, and Jordan with all three.
-    await older.query("DELETE FROM person_roles WHERE person_id IN ('p-grace', 'p-omar')");
-    await older.query("DELETE FROM people WHERE id IN ('p-grace', 'p-omar')");
-    const extra = () =>
-      older.query(
-        `INSERT INTO person_roles (person_id, org_id, role)
-         VALUES ('p-jordan', $1, 'chief_architect'), ('p-jordan', $1, 'operator')`,
-        [ORG],
-      );
-    await extra();
+    const holds = (who: string, role: string) =>
+      older.query("INSERT INTO person_roles (person_id, org_id, role) VALUES ($1, $2, $3)", [
+        ...[who, ORG, role],
+      ]);
+    await older.query("DELETE FROM person_roles WHERE person_id = 'p-grace'");
+    await older.query(
+      "INSERT INTO people (id, name, email) VALUES ('p-omar', 'Omar Haddad', 'omar@financialgroup.example')",
+    );
+    await holds("p-grace", "chief_architect");
+    await holds("p-omar", "operator");
+    await holds("p-jordan", "operator");
     const roles = async () =>
       (
         await older.query<{ who: string }>(
-          `SELECT person_id || ' ' || role AS who FROM person_roles
-            WHERE role IN ('chief_architect', 'administrator', 'operator') ORDER BY 1`,
+          "SELECT person_id || ' ' || role AS who FROM person_roles ORDER BY 1",
         )
       ).rows.map((row) => row.who);
+    const four = [
+      ...["p-alex named_architect", "p-grace lead_reviewer"],
+      ...["p-jordan administrator", "p-tom project_team"],
+    ];
     await startDemo(DEMO, older, memoryStore());
-    const split = ["p-grace chief_architect", "p-jordan administrator", "p-omar operator"];
-    expect(await roles()).toEqual(split);
+    expect(await roles()).toEqual(four);
+    // What he did stays under his name.
+    expect((await older.query("SELECT 1 FROM people WHERE id = 'p-omar'")).rows).toHaveLength(1);
     // What someone changes after that stays.
-    await extra();
+    await older.query("DELETE FROM person_roles WHERE person_id = 'p-grace'");
     await startDemo(DEMO, older, memoryStore());
-    expect(await roles()).toHaveLength(5);
+    expect(await roles()).toEqual(four.filter((each) => !each.startsWith("p-grace")));
     await older.close();
   });
 
@@ -611,7 +615,7 @@ describe("resetting the demo", () => {
     ]) {
       expect([table, await count(table)]).toEqual([table, 0]);
     }
-    expect(await count("people")).toBe(5);
+    expect(await count("people")).toBe(4);
     const kept = await db.query("SELECT app_id, slug, owner, sealed_key, made_by FROM github_apps");
     expect(kept.rows).toEqual([
       {
@@ -640,6 +644,8 @@ describe("resetting the demo", () => {
 
   it("waits for work that's running, and never touches a real install", async () => {
     const files = memoryStore();
+    // The seeded people include an operator, and moving him on would write to the log.
+    await db.query("DELETE FROM person_roles WHERE role = 'operator'");
     await startDemo(DEMO, db, files);
     await expect(resetDemo({ ...DEMO, DEMO: false }, db, files, BY)).rejects.toThrow(/Only a demo/);
     await db.query("INSERT INTO organisations (id, name) VALUES ('acme', 'Acme')");

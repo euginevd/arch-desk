@@ -228,6 +228,43 @@ describe("people and roles", () => {
     expect(one("p-alex")).toMatchObject({ lastActive: null, away: true });
   });
 
+  it("gives nobody an old role, and leaves one with whoever has it until it's changed", async () => {
+    const old = { reason: "old-role" };
+    for (const role of ["reviewer", "chief_architect", "operator", "rules_owner", "risk_audit"]) {
+      const roles = ["project_team", role];
+      expect((await call("PUT", "/settings/people/p-tom", { roles })).body).toMatchObject(old);
+    }
+    const who = { name: "Kai", email: "kai@example.org", roles: ["operator"] };
+    expect((await call("POST", "/settings/people", who)).body).toMatchObject(old);
+    // Mei owns the rules, and can be given one of the four beside it or in its place.
+    const mei = (roles: string[]) => call("PUT", "/settings/people/p-mei", { roles });
+    expect((await mei(["rules_owner", "named_architect"])).status).toBe(200);
+    expect((await mei(["lead_reviewer"])).body).toMatchObject({ roles: ["lead_reviewer"] });
+    expect((await mei(["rules_owner"])).body).toMatchObject(old);
+  });
+
+  it("moves only the old roles that change nothing someone can do", async () => {
+    const file = new URL("../migrations/129_four_roles.sql", import.meta.url);
+    const holds: Record<string, string[]> = {
+      "p-alex": ["named_architect", "chief_architect", "reviewer"],
+      "p-jordan": ["administrator", "operator", "chief_architect"],
+      "p-omar": ["operator"],
+      "p-noah": ["reviewer"],
+    };
+    await db.query("DELETE FROM person_roles WHERE person_id = ANY($1)", [Object.keys(holds)]);
+    for (const [who, roles] of Object.entries(holds)) {
+      for (const role of roles) {
+        await db.query("INSERT INTO person_roles VALUES ($1, 'health-assist', $2)", [who, role]);
+      }
+    }
+    await db.exec(readFileSync(file, "utf8"));
+    const now = async (id: string) => (await findWorker(db, id))?.roles;
+    expect(await now("p-alex")).toEqual(["lead_reviewer"]);
+    expect(await now("p-jordan")).toEqual(["administrator", "chief_architect"]);
+    expect(await now("p-omar")).toEqual(["operator"]);
+    expect(await now("p-noah")).toEqual(["reviewer"]);
+  });
+
   it("changes roles and teams at once, and says what changed", async () => {
     const team = await call("POST", "/settings/project-teams", { name: "Pricing" });
     expect(team.status).toBe(201);
@@ -237,21 +274,21 @@ describe("people and roles", () => {
     expect(twice.status).toBe(409);
 
     const changed = await call("PUT", "/settings/people/p-tom", {
-      roles: ["project_team", "rules_owner"],
+      roles: ["named_architect", "project_team"],
       teams: [id],
     });
-    expect(changed.body).toMatchObject({ roles: ["project_team", "rules_owner"], teams: [id] });
+    expect(changed.body).toMatchObject({ roles: ["project_team", "named_architect"], teams: [id] });
     expect(await findWorker(db, "p-tom")).toMatchObject({
-      roles: ["project_team", "rules_owner"],
+      roles: ["named_architect", "project_team"],
       teams: [{ id, name: "Pricing" }],
     });
     expect((await log()).entries.slice(0, 2).map((each) => each.what)).toEqual([
       "Moved Sam Rivera from Financial crime to Pricing",
-      "Gave Sam Rivera the rules owner role",
+      "Gave Sam Rivera the reviewer role",
     ]);
-    await call("PUT", "/settings/people/p-tom", { roles: ["risk_audit"], teams: [id] });
+    await call("PUT", "/settings/people/p-tom", { roles: ["administrator"], teams: [id] });
     expect(await latest()).toMatchObject({
-      what: "Gave Sam Rivera the risk and audit role and took away their requester and rules owner roles",
+      what: "Gave Sam Rivera the admin role and took away their requester and reviewer roles",
     });
 
     expect((await call("PUT", "/settings/people/p-tom", { roles: [] })).status).toBe(400);
@@ -262,7 +299,7 @@ describe("people and roles", () => {
     });
     expect(noTeam.status).toBe(404);
     // A refused change leaves everything as it was.
-    expect(await findWorker(db, "p-tom")).toMatchObject({ roles: ["risk_audit"] });
+    expect(await findWorker(db, "p-tom")).toMatchObject({ roles: ["administrator"] });
   });
 
   it("never lets an admin change their own roles, or remove themselves", async () => {
@@ -481,9 +518,7 @@ describe("moving to one app", () => {
     expect(rows).toEqual([
       { who: "admin", org: "b-org", role: "project_team" },
       { who: "boss", org: "b-org", role: "administrator" },
-      { who: "boss", org: "b-org", role: "chief_architect" },
-      { who: "boss", org: "b-org", role: "named_architect" },
-      { who: "boss", org: "b-org", role: "operator" },
+      { who: "boss", org: "b-org", role: "lead_reviewer" },
       { who: "known", org: "a-org", role: "risk_audit" },
     ]);
     expect((await old.query("SELECT DISTINCT feature FROM org_features ORDER BY 1")).rows).toEqual([

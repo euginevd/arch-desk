@@ -67,9 +67,8 @@ export async function enrol(
        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name`,
       [id, name, email],
     );
-    // The first person runs all of it. They give the other two roles to people in People and roles,
-    // and another admin takes them off this one: nobody changes their own.
-    const roles = ["chief_architect", "administrator", "operator"];
+    // The first person is an admin and nothing more. They add the reviewers in People and roles.
+    const roles = ["administrator"];
     await tx.query(
       `INSERT INTO person_roles (person_id, org_id, role)
        SELECT $1, $2, unnest($3::text[]) ON CONFLICT DO NOTHING`,

@@ -82,7 +82,7 @@ describe("Agents", () => {
     expect(before).toHaveTextContent("v1.0.01 Dec 2026The first version.");
   });
 
-  it("keeps an agent's instructions from anyone but an operator, and shows its last run", async () => {
+  it("keeps an agent's instructions from anyone but an admin, and shows its last run", async () => {
     const [team, ...rest] = theTeams();
     const chief = anAgent("chief-architect", "Chief reviewer", null);
     const agents = [
@@ -97,7 +97,7 @@ describe("Agents", () => {
     ];
     open("agents/chief-architect", team ? [{ ...team, agents }, ...rest] : []);
     const panel = await aside("Chief reviewer");
-    expect(panel).toHaveTextContent("Only an operator can read these.");
+    expect(panel).toHaveTextContent("Only an admin can read these.");
     expect(panel).toHaveTextContent("Answered byBuilt-in rule checksReviewD-0006 version 2");
     expect(panel).toHaveTextContent("EvaluationNone for what answered");
   });

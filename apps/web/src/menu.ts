@@ -14,6 +14,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import type { ComponentType } from "react";
+import { sectionsIn } from "./admin";
 import type { Api, Me, Unread } from "./api";
 import { AgentsPage } from "./pages/AgentsPage";
 import { AuditPage } from "./pages/AuditPage";
@@ -97,7 +98,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     portals: ["architect"],
     bar: ["architect"],
     icon: House,
-    shows: opens("architect"),
+    shows: opens("architect", "designs.read"),
     Page: HomePage,
   },
   {
@@ -113,7 +114,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   {
     id: "decisions",
     label: "Decisions",
-    portals: ["architect", "admin"],
+    portals: ["architect"],
     bar: ["architect"],
     icon: ClipboardCheck,
     product: "architecture-team",
@@ -161,17 +162,17 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   {
     id: "governance",
     label: "Governance overview",
-    portals: ["admin"],
-    bar: ["admin"],
+    portals: ["architect"],
+    bar: [],
     icon: Scale,
-    shows: opens("admin", "conditions.read"),
+    shows: opens("architect", "audit.read"),
     Page: GovernancePage,
   },
   {
     id: "standards",
     label: "Rules",
-    portals: ["requester", "architect", "admin"],
-    bar: ["admin"],
+    portals: ["architect"],
+    bar: [],
     icon: BookOpen,
     shows: can("rules.publish"),
     Page: StandardsPage,
@@ -197,10 +198,10 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
   {
     id: "audit",
     label: "Audit",
-    portals: ["admin"],
-    bar: ["admin"],
+    portals: ["architect"],
+    bar: [],
     icon: ScrollText,
-    shows: opens("admin", "audit.read"),
+    shows: opens("architect", "audit.read"),
     Page: AuditPage,
   },
 ];
@@ -215,8 +216,12 @@ export const barFor = (portal: PortalId, me: Me) =>
   );
 
 /** Where a portal opens for this person: the first thing on its menu. */
-export const firstPage = (portal: PortalId, me: Me): string =>
-  barFor(portal, me)[0]?.id ?? PORTALS[portal].page;
+export function firstPage(portal: PortalId, me: Me): string {
+  const [bar, section] = [barFor(portal, me)[0]?.id, sectionsIn(portal, me)[0]?.pages[0]?.at[0]];
+  // Whoever opens no designs has their work in Governance.
+  const first = me.can.includes("designs.read") ? (bar ?? section) : (section ?? bar);
+  return first ?? PORTALS[portal].page;
+}
 
 /** The Admin portal's pages that share one address. admin.ts puts each on the menu. */
 export const SETTINGS: Page = {

@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import type { Db } from "./db.ts";
 import { designs } from "./designs.ts";
 import { githubApp } from "./github.ts";
-import { type FakeRepo, fakeGitHub, testDb } from "./testing.ts";
+import { type FakeRepo, fakeGitHub, oldArchitect, testDb } from "./testing.ts";
 import { workCaller } from "./testing-work.ts";
 
 const ORG = "health-assist";
@@ -307,7 +307,8 @@ describe("one rule", () => {
     ]);
   });
 
-  it("shows a chief architect the records its findings are on, but no unsigned one", async () => {
+  it("shows an old architect the records its findings are on, but no unsigned one", async () => {
+    const chief = await oldArchitect(db);
     await connected();
     const { review } = await reviewed("claims", "p-tom");
     const found = async (person: string) =>
@@ -319,7 +320,7 @@ describe("one rule", () => {
         design: { name: "A design of claims", version: 1 },
       },
     ]);
-    expect(await found("p-grace")).toEqual([]);
+    expect(await found(chief)).toEqual([]);
     expect(await found("p-tom")).toBeNull();
     expect(review).toBeTruthy();
   });

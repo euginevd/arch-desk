@@ -2,8 +2,9 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { CAN, type Role, ROLES } from "../../../api/src/roles";
-import { adminPlace, adminSections } from "../admin";
+import { adminPlace, sectionsIn } from "../admin";
 import { MENU } from "../menu";
+import { PORTAL_IDS, PORTALS } from "../portals";
 import { fakeDecisions } from "../test-utils/decisions";
 import { address, at, go, openApp, holding, someone } from "../test-utils/open";
 import { fakePasskeys } from "../test-utils/passkeys";
@@ -41,29 +42,37 @@ const SEES: Record<Role, Sees> = {
     first: "home",
     opens: ["home", "designs", "go-live", "decisions"],
   },
-  rules_owner: {
+  // All a reviewer has, and Governance.
+  lead_reviewer: {
+    portal: "Reviewer portal",
+    menu: ["Home", "Reviews", "Decisions", "Go-live", "Governance"],
+    first: "home",
+    opens: ["home", "designs", "go-live", "decisions", "governance", "standards", "audit"],
+  },
+  administrator: {
     portal: "Admin portal",
-    menu: ["Governance", "Platform"],
+    menu: ["Overview", "Platform", "AI operations"],
+    first: "overview",
+    opens: ["overview", "connections", "agents", "security"],
+  },
+  // The old roles. Each still opens what it did.
+  rules_owner: {
+    portal: "Reviewer portal",
+    menu: ["Governance"],
     first: "standards",
     opens: ["standards", "connections"],
   },
   risk_audit: {
-    portal: "Admin portal",
-    menu: ["Governance"],
+    portal: "Reviewer portal",
+    menu: ["Decisions", "Governance"],
     first: "governance",
     opens: ["governance", "audit", "decisions"],
   },
   chief_architect: {
-    portal: "Admin portal",
-    menu: ["Governance"],
+    portal: "Reviewer portal",
+    menu: ["Decisions", "Governance"],
     first: "governance",
     opens: ["governance", "standards", "audit", "decisions"],
-  },
-  administrator: {
-    portal: "Admin portal",
-    menu: ["Overview", "Platform"],
-    first: "overview",
-    opens: ["overview", "connections"],
   },
   operator: {
     portal: "Admin portal",
@@ -89,7 +98,10 @@ describe("who sees what", () => {
     // The bar across the top. A page's own title is a header too, but not this one.
     expect(screen.getAllByRole("banner")[0]).toHaveTextContent(sees.portal);
     // One portal, so there's nothing to change to.
-    expect(screen.queryByRole("button", { name: sees.portal })).toBeNull();
+    // An old rules owner has two: the rules, and the connection they come from.
+    if (role !== "rules_owner") {
+      expect(screen.queryByRole("button", { name: sees.portal })).toBeNull();
+    }
     expect(menu()).toEqual(sees.menu);
     expect(screen.getByRole("link", { name: "Financial Group home" })).toHaveAttribute(
       "href",
@@ -100,9 +112,9 @@ describe("who sees what", () => {
     expect(screen.getByRole("heading", { name: "There's no page here" })).toHaveFocus();
   });
 
-  it("lists every page of the Admin portal's sections, and marks the one that's open", () => {
+  it("lists every page of each section, and marks the one that's open", () => {
     at("overview");
-    openApp(holding("administrator", "chief_architect", "operator"), {
+    openApp(holding("administrator", "lead_reviewer"), {
       settings: { features: loading },
     });
     const pages = (section: string) => {
@@ -120,14 +132,15 @@ describe("who sees what", () => {
     expect(pages("AI operations")).toEqual([
       ...["Agents", "AI model", "Evaluations", "Model choice", "Security", "Cost"],
     ]);
-    expect(pages("Governance")).toEqual([...["Overview", "Rules", "Decision log", "Audit log"]]);
+    go("home");
+    expect(pages("Governance")).toEqual([...["Overview", "Rules", "Audit log"]]);
   });
 
   it("adds up the roles of someone with more than one", () => {
     at("audit");
     const both = holding("rules_owner", "risk_audit");
     openApp(both);
-    expect(menu()).toEqual(["Governance", "Platform"]);
+    expect(menu()).toEqual(["Decisions", "Governance"]);
   });
 
   it("hides Go-live while Assurance Team is off", () => {
@@ -172,7 +185,7 @@ describe("the way in", () => {
     at(page);
     openApp(someone(role));
     await waitFor(() => {
-      expect(address()).toBe(ADDRESS[SEES[role].first] ?? `/admin#/${SEES[role].first}`);
+      expect(address()).toBe(ADDRESS[SEES[role].first] ?? `/reviewer#/${SEES[role].first}`);
     });
     expect(screen.queryByRole("heading", { name: "There's no page here" })).toBeNull();
     expect(menu()).toEqual(SEES[role].menu);
@@ -240,13 +253,14 @@ describe("someone with every role", () => {
     expect(portals[0]).toHaveAttribute("aria-current", "true");
     go("home");
     expect(screen.getByRole("button", { name: "Reviewer portal" })).toBeVisible();
-    expect(menu()).toEqual(SEES.named_architect.menu);
+    expect(menu()).toEqual(SEES.lead_reviewer.menu);
     go("standards");
-    expect(menu()).toEqual(SEES.named_architect.menu);
+    expect(menu()).toEqual(SEES.lead_reviewer.menu);
     go("overview");
-    expect(menu()).toEqual(["Overview", "Governance", "Platform", "AI operations"]);
+    expect(menu()).toEqual(SEES.administrator.menu);
+    // Governance is only in the Reviewer portal.
     go("standards");
-    expect(menu()).toEqual(["Overview", "Governance", "Platform", "AI operations"]);
+    expect(menu()).toEqual(SEES.lead_reviewer.menu);
   });
 
   it("closes that menu with Escape, or a click somewhere else", async () => {
@@ -266,16 +280,22 @@ describe("someone with every role", () => {
 
 describe("each page", () => {
   const PAGES = ROLES.flatMap((role) =>
-    MENU.filter((page) => page.shows(someone(role))).map(
-      (page) => [page.id, role, page.label] as const,
-    ),
+    // An old rules owner's other page is in the Admin portal.
+    MENU.filter(
+      (page) => page.shows(someone(role)) && !(role === "rules_owner" && page.id === "connections"),
+    ).map((page) => [page.id, role, page.label] as const),
   );
   it.each(PAGES)("%s, for %s, has one title, and says where it is in the tab", (id, role, page) => {
     const me = someone(role);
-    const place = adminPlace(adminSections(me), { page: id, path: [] });
-    const admin = SEES[role].portal === "Admin portal";
-    const label = (admin && place?.page.label) || page;
-    const top = admin ? (place?.section.label ?? "") : label;
+    const place = adminPlace(
+      sectionsIn(
+        PORTAL_IDS.find((each) => PORTALS[each].name === SEES[role].portal) ?? "admin",
+        me,
+      ),
+      { page: id, path: [] },
+    );
+    const label = place?.page.label ?? page;
+    const top = place?.section.label ?? label;
     at(id);
     openApp(me, {
       decisions: fakeDecisions(),

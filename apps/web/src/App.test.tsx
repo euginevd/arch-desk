@@ -20,12 +20,14 @@ const TOKEN = "t".repeat(43);
 const JORDAN = { ...someone("administrator"), demo: true };
 const SAM = { ...someone("project_team"), demo: true };
 const ALEX = { ...someone("named_architect"), demo: true };
+const GRACE = { ...someone("lead_reviewer"), demo: true };
 const MEI = { ...someone("rules_owner"), demo: true };
 const NIA = { ...someone("risk_audit"), demo: true };
 // The server's own list, so a change there shows here.
 const PEOPLE: Record<string, Me> = {
   "project-team": SAM,
   "named-architect": ALEX,
+  "chief-architect": GRACE,
   "rules-owner": MEI,
   "risk-audit": NIA,
   administrator: JORDAN,
@@ -120,14 +122,14 @@ afterEach(() => {
 });
 
 describe("signing in", () => {
-  it("offers a passkey first, then the portal's one person", async () => {
+  it("offers a passkey first, then the portal's people", async () => {
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
     const demo = await screen.findByRole("button", { name: /Continue as Alex.*Lead architect/ });
     const passkey = screen.getByRole("button", { name: "Sign in with a passkey" });
     expect(passkey).toBeEnabled();
     expect(passkey.compareDocumentPosition(demo)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(screen.getAllByRole("button", { name: /^Continue as/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Continue as (Alex|Grace)/ })).toHaveLength(2);
     expect(screen.getByRole("link", { name: "All portals" })).toHaveAttribute("href", "/");
     expect(document.title).toBe("Sign in · arch-desk");
   });
@@ -151,8 +153,9 @@ describe("signing in", () => {
   it.each([
     ["project_team", SAM, "/requester"],
     ["named_architect", ALEX, "/reviewer"],
-    ["rules_owner", MEI, "/admin#/standards"],
-    ["risk_audit", NIA, "/admin#/governance"],
+    ["lead_reviewer", GRACE, "/reviewer"],
+    ["rules_owner", MEI, "/reviewer#/standards"],
+    ["risk_audit", NIA, "/reviewer#/governance"],
     ["administrator", JORDAN, "/admin"],
   ])(
     "takes %s to their own first page, and never through another portal's door",
@@ -164,15 +167,17 @@ describe("signing in", () => {
         window.history.replaceState(null, "", door);
         const { unmount } = render(<App />);
         await user.click(await screen.findByRole("button", { name: "Sign in with a passkey" }));
-        if (door !== "/sign-in" && portalsOf(me)[0] !== portalOn(door)) {
+        if (door !== "/sign-in" && !portalsOf(me).includes(portalOn(door) ?? "architect")) {
           // That page stays a sign-in page, with a link to where they work.
           const own = await screen.findByRole("link", { name: /^Go to the .* portal$/ });
           expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
           await user.click(own);
         }
         await screen.findByRole("navigation", { name: "Main" });
+        // An old rules owner's connection to the rules is in the Admin portal, so that door opens it.
+        const here = me === MEI && door === "/admin" ? "/admin#/connections" : first;
         await waitFor(() => {
-          expect(address()).toBe(first);
+          expect(address()).toBe(here);
         });
         expect(screen.queryByRole("heading", { name: "There's no page here" })).toBeNull();
         unmount();

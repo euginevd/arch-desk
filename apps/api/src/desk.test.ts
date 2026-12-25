@@ -15,7 +15,7 @@ import { deskTools } from "./desk-tools.ts";
 import { designs } from "./designs.ts";
 import type { Loop } from "./loop.ts";
 import type { Role } from "./roles.ts";
-import { testDb } from "./testing.ts";
+import { oldArchitect, testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 import { engine, workApp } from "./testing-work.ts";
 import { findWorker } from "./workers.ts";
@@ -291,8 +291,15 @@ describe("what it can read", () => {
       ],
       rules_owner: ["p-mei", ["list_rules"]],
       risk_audit: ["p-sam", ["find_decisions", "list_exceptions", "read_audit_log"]],
-      chief_architect: [
+      lead_reviewer: [
         "p-grace",
+        [
+          ...["list_designs", "list_key_facts", "find_decisions", "list_exceptions"],
+          ...["list_rules", "go_live_reviews", "read_audit_log"],
+        ],
+      ],
+      chief_architect: [
+        await oldArchitect(db),
         ["find_decisions", "list_exceptions", "list_rules", "read_audit_log"],
       ],
       administrator: ["p-jordan", ["list_rules"]],

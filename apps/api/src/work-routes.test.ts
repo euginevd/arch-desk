@@ -10,7 +10,7 @@ import { memoryStore } from "./files.ts";
 import { githubApp } from "./github.ts";
 import { ROLES, type Role } from "./roles.ts";
 import { signSession } from "./session.ts";
-import { fakeGitHub, testDb } from "./testing.ts";
+import { fakeGitHub, oldArchitect, testDb } from "./testing.ts";
 import { sampleRules } from "./testing-designs.ts";
 import { workRoutes } from "./work-routes.ts";
 
@@ -131,7 +131,8 @@ const PEOPLE: Record<Role, string> = {
   named_architect: "p-alex",
   rules_owner: "p-mei",
   risk_audit: "p-sam",
-  chief_architect: "p-grace",
+  lead_reviewer: "p-grace",
+  chief_architect: "p-chief",
   administrator: "p-jordan",
   operator: "p-omar",
 };
@@ -141,102 +142,189 @@ describe("the roles", () => {
   const ALLOWED: Record<string, Role[]> = {
     "GET /home": [...ROLES],
     "GET /messages": ["project_team"],
-    "GET /designs/:id/messages": ["project_team", "reviewer", "named_architect"],
-    "POST /designs/:id/messages": ["project_team", "reviewer", "named_architect"],
-    "POST /designs/:id/messages/read": ["project_team", "reviewer", "named_architect"],
-    "GET /designs/:id/comments": ["project_team", "reviewer", "named_architect"],
-    "POST /designs/:id/comments": ["project_team", "reviewer", "named_architect"],
-    "POST /designs/:id/comments/read": ["project_team", "reviewer", "named_architect"],
-    "POST /designs/:id/comments/:comment/replies": ["project_team", "reviewer", "named_architect"],
-    "PUT /designs/:id/comments/:comment/resolved": ["project_team", "reviewer", "named_architect"],
+    "GET /designs/:id/messages": ["project_team", "reviewer", "named_architect", "lead_reviewer"],
+    "POST /designs/:id/messages": ["project_team", "reviewer", "named_architect", "lead_reviewer"],
+    "POST /designs/:id/messages/read": [
+      "project_team",
+      "reviewer",
+      "named_architect",
+      "lead_reviewer",
+    ],
+    "GET /designs/:id/comments": ["project_team", "reviewer", "named_architect", "lead_reviewer"],
+    "POST /designs/:id/comments": ["project_team", "reviewer", "named_architect", "lead_reviewer"],
+    "POST /designs/:id/comments/read": [
+      "project_team",
+      "reviewer",
+      "named_architect",
+      "lead_reviewer",
+    ],
+    "POST /designs/:id/comments/:comment/replies": [
+      "project_team",
+      "reviewer",
+      "named_architect",
+      "lead_reviewer",
+    ],
+    "PUT /designs/:id/comments/:comment/resolved": [
+      "project_team",
+      "reviewer",
+      "named_architect",
+      "lead_reviewer",
+    ],
     "POST /alerts/:id/handled": ["administrator", "operator"],
-    "GET /designs": ["project_team", "reviewer", "named_architect"],
-    "GET /designs/progress": ["chief_architect"],
+    "GET /designs": ["project_team", "reviewer", "named_architect", "lead_reviewer"],
+    "GET /designs/progress": ["lead_reviewer", "chief_architect"],
     "POST /designs": ["project_team"],
-    "POST /designs/search": ["project_team", "reviewer", "named_architect"],
-    "GET /designs/:id": ["project_team", "reviewer", "named_architect"],
+    "POST /designs/search": ["project_team", "reviewer", "named_architect", "lead_reviewer"],
+    "GET /designs/:id": ["project_team", "reviewer", "named_architect", "lead_reviewer"],
     "GET /designs/:id/versions/:version/document/markdown": [
       "project_team",
       "reviewer",
       "named_architect",
+      "lead_reviewer",
     ],
     "GET /designs/:id/versions/:version/document/word": [
       "project_team",
       "reviewer",
       "named_architect",
+      "lead_reviewer",
     ],
     "GET /designs/:id/versions/:version/document/pdf": [
       "project_team",
       "reviewer",
       "named_architect",
+      "lead_reviewer",
     ],
-    "GET /designs/:id/versions/:version/changes": ["project_team", "reviewer", "named_architect"],
+    "GET /designs/:id/versions/:version/changes": [
+      "project_team",
+      "reviewer",
+      "named_architect",
+      "lead_reviewer",
+    ],
     "GET /designs/:id/versions/:version/files/:sha256": [
       "project_team",
       "reviewer",
       "named_architect",
+      "lead_reviewer",
     ],
     "POST /designs/:id/versions": ["project_team"],
-    "POST /designs/:id/carry-on": ["named_architect"],
-    "POST /designs/:id/threat-model": ["named_architect"],
+    "POST /designs/:id/carry-on": ["named_architect", "lead_reviewer"],
+    "POST /designs/:id/threat-model": ["named_architect", "lead_reviewer"],
     "GET /designs/:id/versions/:number/threat-model": [
       "project_team",
       "reviewer",
       "named_architect",
+      "lead_reviewer",
     ],
-    "POST /saved-reviews": ["project_team", "named_architect"],
-    "POST /saved-reviews/check": ["project_team", "named_architect"],
-    "GET /decisions": ["reviewer", "named_architect", "risk_audit", "chief_architect"],
-    "GET /decisions/:id": ["reviewer", "named_architect", "risk_audit", "chief_architect"],
-    "GET /decisions/:id/trail": ["reviewer", "named_architect", "risk_audit", "chief_architect"],
-    "GET /decisions/:id/pack": ["reviewer", "named_architect", "risk_audit", "chief_architect"],
-    "GET /decisions/:id/threat-model": [
+    "POST /saved-reviews": ["project_team", "named_architect", "lead_reviewer"],
+    "POST /saved-reviews/check": ["project_team", "named_architect", "lead_reviewer"],
+    "GET /decisions": [
       "reviewer",
       "named_architect",
+      "lead_reviewer",
       "risk_audit",
       "chief_architect",
     ],
-    "GET /decisions/filters": ["reviewer", "named_architect", "risk_audit", "chief_architect"],
-    "GET /decisions/auditor-pack": ["reviewer", "named_architect", "risk_audit", "chief_architect"],
-    "GET /decisions/export": ["reviewer", "named_architect", "risk_audit", "chief_architect"],
-    "PUT /decisions/:id/draft": ["named_architect"],
-    "POST /decisions/:id/findings": ["reviewer", "named_architect"],
-    "PUT /decisions/:id/recommendation": ["reviewer", "named_architect"],
-    "POST /decisions/:id/findings/:finding/accept": ["named_architect"],
-    "POST /decisions/:id/decide": ["named_architect"],
-    "GET /conditions": ["reviewer", "named_architect", "risk_audit", "chief_architect"],
-    "POST /decisions/:id/conditions/:n/done": ["named_architect"],
-    "POST /decisions/:id/conditions/:n/ask-more": ["named_architect"],
-    "PUT /decisions/:id/conditions/:n/owner": ["named_architect"],
+    "GET /decisions/:id": [
+      "reviewer",
+      "named_architect",
+      "lead_reviewer",
+      "risk_audit",
+      "chief_architect",
+    ],
+    "GET /decisions/:id/trail": [
+      "reviewer",
+      "named_architect",
+      "lead_reviewer",
+      "risk_audit",
+      "chief_architect",
+    ],
+    "GET /decisions/:id/pack": [
+      "reviewer",
+      "named_architect",
+      "lead_reviewer",
+      "risk_audit",
+      "chief_architect",
+    ],
+    "GET /decisions/:id/threat-model": [
+      "reviewer",
+      "named_architect",
+      "lead_reviewer",
+      "risk_audit",
+      "chief_architect",
+    ],
+    "GET /decisions/filters": [
+      "reviewer",
+      "named_architect",
+      "lead_reviewer",
+      "risk_audit",
+      "chief_architect",
+    ],
+    "GET /decisions/auditor-pack": [
+      "reviewer",
+      "named_architect",
+      "lead_reviewer",
+      "risk_audit",
+      "chief_architect",
+    ],
+    "GET /decisions/export": [
+      "reviewer",
+      "named_architect",
+      "lead_reviewer",
+      "risk_audit",
+      "chief_architect",
+    ],
+    "PUT /decisions/:id/draft": ["named_architect", "lead_reviewer"],
+    "POST /decisions/:id/findings": ["reviewer", "named_architect", "lead_reviewer"],
+    "PUT /decisions/:id/recommendation": ["reviewer", "named_architect", "lead_reviewer"],
+    "POST /decisions/:id/findings/:finding/accept": ["named_architect", "lead_reviewer"],
+    "POST /decisions/:id/decide": ["named_architect", "lead_reviewer"],
+    "GET /conditions": [
+      "reviewer",
+      "named_architect",
+      "lead_reviewer",
+      "risk_audit",
+      "chief_architect",
+    ],
+    "POST /decisions/:id/conditions/:n/done": ["named_architect", "lead_reviewer"],
+    "POST /decisions/:id/conditions/:n/ask-more": ["named_architect", "lead_reviewer"],
+    "PUT /decisions/:id/conditions/:n/owner": ["named_architect", "lead_reviewer"],
     "POST /decisions/:id/conditions/:n/evidence": ["project_team"],
-    "GET /designs/:id/conditions": ["project_team", "reviewer", "named_architect"],
-    "GET /owners": ["named_architect"],
-    "GET /designs/:id/versions/:version/brief": ["reviewer", "named_architect"],
-    "GET /exceptions": ["reviewer", "named_architect", "risk_audit", "chief_architect"],
-    "POST /exceptions/:id/extend": ["named_architect"],
-    "POST /exceptions/:id/ask-fix": ["named_architect"],
-    "PUT /exceptions/:id/owner": ["named_architect"],
-    "POST /exceptions/:id/close": ["named_architect"],
+    "GET /designs/:id/conditions": ["project_team", "reviewer", "named_architect", "lead_reviewer"],
+    "GET /owners": ["named_architect", "lead_reviewer"],
+    "GET /designs/:id/versions/:version/brief": ["reviewer", "named_architect", "lead_reviewer"],
+    "GET /exceptions": [
+      "reviewer",
+      "named_architect",
+      "lead_reviewer",
+      "risk_audit",
+      "chief_architect",
+    ],
+    "POST /exceptions/:id/extend": ["named_architect", "lead_reviewer"],
+    "POST /exceptions/:id/ask-fix": ["named_architect", "lead_reviewer"],
+    "PUT /exceptions/:id/owner": ["named_architect", "lead_reviewer"],
+    "POST /exceptions/:id/close": ["named_architect", "lead_reviewer"],
     "PUT /reviews/:review/findings/:finding/fixed": ["project_team"],
     "GET /reviews/:review/findings/:finding/questions": [
       "project_team",
       "reviewer",
       "named_architect",
+      "lead_reviewer",
     ],
     "POST /reviews/:review/findings/:finding/questions": [
       "project_team",
       "reviewer",
       "named_architect",
+      "lead_reviewer",
     ],
-    "PUT /reviews/:review/findings/:finding/mark": ["named_architect"],
-    "POST /reviews/:review/misses": ["named_architect"],
-    "GET /misses": ["named_architect"],
-    "GET /misses/:id/export": ["named_architect"],
-    "GET /audit": ["risk_audit", "chief_architect"],
-    "GET /audit/filters": ["risk_audit", "chief_architect"],
-    "GET /audit/export": ["risk_audit", "chief_architect"],
-    "GET /security": ["operator"],
-    "GET /rules": ["rules_owner", "chief_architect", "administrator"],
+    "PUT /reviews/:review/findings/:finding/mark": ["named_architect", "lead_reviewer"],
+    "POST /reviews/:review/misses": ["named_architect", "lead_reviewer"],
+    "GET /misses": ["named_architect", "lead_reviewer"],
+    "GET /misses/:id/export": ["named_architect", "lead_reviewer"],
+    "GET /audit": ["risk_audit", "lead_reviewer", "chief_architect"],
+    "GET /audit/filters": ["risk_audit", "lead_reviewer", "chief_architect"],
+    "GET /audit/export": ["risk_audit", "lead_reviewer", "chief_architect"],
+    "GET /security": ["administrator", "operator"],
+    "GET /rules": ["rules_owner", "lead_reviewer", "chief_architect", "administrator"],
     "PUT /rules/connection": ["administrator"],
     "DELETE /rules/connection": ["administrator"],
     "POST /rules/github": ["administrator"],
@@ -247,16 +335,37 @@ describe("the roles", () => {
       "project_team",
       "reviewer",
       "named_architect",
+      "lead_reviewer",
       "rules_owner",
       "chief_architect",
       "administrator",
       "operator",
     ],
-    "GET /rules/versions/:number": ["rules_owner", "chief_architect", "administrator"],
-    "GET /rules/versions/:number/diff": ["rules_owner", "chief_architect", "administrator"],
-    "GET /rules/versions/:number/changes": ["rules_owner", "chief_architect", "administrator"],
+    "GET /rules/versions/:number": [
+      "rules_owner",
+      "lead_reviewer",
+      "chief_architect",
+      "administrator",
+    ],
+    "GET /rules/versions/:number/diff": [
+      "rules_owner",
+      "lead_reviewer",
+      "chief_architect",
+      "administrator",
+    ],
+    "GET /rules/versions/:number/changes": [
+      "rules_owner",
+      "lead_reviewer",
+      "chief_architect",
+      "administrator",
+    ],
     // An admin only the first one, to finish setup (standards.test.ts).
-    "POST /rules/versions/:number/publish": ["rules_owner", "chief_architect", "administrator"],
+    "POST /rules/versions/:number/publish": [
+      "rules_owner",
+      "lead_reviewer",
+      "chief_architect",
+      "administrator",
+    ],
     // Settings (docs/experience.md 2.5)
     "PUT /settings/workspace": ["administrator"],
     "PUT /settings/workspace/logo": ["administrator"],
@@ -298,7 +407,7 @@ describe("the roles", () => {
         "GET /testing/reviews/:id/aibom",
         "GET /testing/reviews/:id/pack",
         "GET /testing/reviews/:id/pack/trace",
-      ].map((route) => [route, ["project_team", "named_architect"] as Role[]]),
+      ].map((route) => [route, ["project_team", "named_architect", "lead_reviewer"] as Role[]]),
     ),
     // Only the people who build it can say a fix is made.
     "POST /testing/reviews/:id/findings/:finding/made": ["project_team"],
@@ -320,7 +429,7 @@ describe("the roles", () => {
         "PUT /testing/reviews/:id/proposals/:proposal",
         "PUT /testing/reviews/:id/map",
         "POST /testing/reviews/:id/sign",
-      ].map((route) => [route, ["named_architect"] as Role[]]),
+      ].map((route) => [route, ["named_architect", "lead_reviewer"] as Role[]]),
     ),
     ...Object.fromEntries(
       [
@@ -365,6 +474,7 @@ describe("the roles", () => {
       "project_team",
       "reviewer",
       "named_architect",
+      "lead_reviewer",
       "rules_owner",
       "chief_architect",
       "administrator",
@@ -374,6 +484,7 @@ describe("the roles", () => {
       "project_team",
       "reviewer",
       "named_architect",
+      "lead_reviewer",
       "rules_owner",
       "chief_architect",
       "administrator",
@@ -383,33 +494,41 @@ describe("the roles", () => {
       "project_team",
       "reviewer",
       "named_architect",
+      "lead_reviewer",
       "rules_owner",
       "chief_architect",
       "administrator",
       "operator",
     ],
-    "GET /agents": ["reviewer", "named_architect", "operator"],
-    "GET /agents/comparison": ["reviewer", "named_architect", "operator"],
-    "GET /models": ["operator"],
-    "PUT /models/choice": ["operator"],
-    "POST /models/:model/test": ["operator"],
-    "POST /models/providers/:provider/confirm": ["operator"],
-    "GET /portfolio": ["named_architect"],
-    "GET /portfolio/plans/:id": ["named_architect"],
-    "POST /portfolio/plans": ["named_architect"],
-    "POST /portfolio/plans/:id/carry-on": ["named_architect"],
-    "POST /portfolio/plans/:id/decide": ["named_architect"],
-    "GET /models/tests/:id": ["operator"],
-    "POST /models/tests/:id/stop": ["operator"],
-    "GET /models/budget": ["operator"],
-    "PUT /models/budget": ["operator"],
-    "GET /gate": ["operator"],
-    "GET /settings/markings": ["operator"],
-    "PUT /settings/markings": ["operator"],
+    "GET /agents": ["reviewer", "named_architect", "lead_reviewer", "administrator", "operator"],
+    "GET /agents/comparison": [
+      "reviewer",
+      "named_architect",
+      "lead_reviewer",
+      "administrator",
+      "operator",
+    ],
+    "GET /models": ["administrator", "operator"],
+    "PUT /models/choice": ["administrator", "operator"],
+    "POST /models/:model/test": ["administrator", "operator"],
+    "POST /models/providers/:provider/confirm": ["administrator", "operator"],
+    "GET /portfolio": ["named_architect", "lead_reviewer"],
+    "GET /portfolio/plans/:id": ["named_architect", "lead_reviewer"],
+    "POST /portfolio/plans": ["named_architect", "lead_reviewer"],
+    "POST /portfolio/plans/:id/carry-on": ["named_architect", "lead_reviewer"],
+    "POST /portfolio/plans/:id/decide": ["named_architect", "lead_reviewer"],
+    "GET /models/tests/:id": ["administrator", "operator"],
+    "POST /models/tests/:id/stop": ["administrator", "operator"],
+    "GET /models/budget": ["administrator", "operator"],
+    "PUT /models/budget": ["administrator", "operator"],
+    "GET /gate": ["administrator", "operator"],
+    "GET /settings/markings": ["administrator", "operator"],
+    "PUT /settings/markings": ["administrator", "operator"],
   };
 
   // About 900 requests, so it gets longer than the rest.
   it("refuses the wrong role on every route there is", async () => {
+    await oldArchitect(db);
     const t = setUp();
     const { listed } = workRoutes(t.config, workDeps(t.config, db, null, null, memoryStore()));
     expect(listed.map(({ method, path }) => `${method} ${path}`).sort()).toEqual(
@@ -432,12 +551,13 @@ describe("the roles", () => {
     }
   }, 60_000);
 
-  it("shows a chief architect where a design is, and never what's in it", async () => {
+  it("shows an old architect where a design is, and never what's in it", async () => {
     const t = setUp();
+    const chief = await oldArchitect(db);
     await sampleRules(db, ORG);
     const { design, decision } = await draft("p-tom");
     const seen = async () => {
-      const { body } = await t.call("p-grace", "GET", "/designs/progress");
+      const { body } = await t.call(chief, "GET", "/designs/progress");
       return (body as unknown as Record<string, unknown>[]).find((each) => each.id === design);
     };
     expect(await seen()).toMatchObject({ name: "Case summaries", sentBack: null });
@@ -448,8 +568,8 @@ describe("the roles", () => {
       ].sort(),
     );
     // Still not the design itself, nor its draft.
-    expect((await t.call("p-grace", "GET", `/designs/${design}`)).status).toBe(403);
-    expect((await t.call("p-grace", "GET", `/decisions/${decision}`)).status).toBe(404);
+    expect((await t.call(chief, "GET", `/designs/${design}`)).status).toBe(403);
+    expect((await t.call(chief, "GET", `/decisions/${decision}`)).status).toBe(404);
 
     const reasons = "Say who owns the data.";
     const back = { result: "send-back", reasons };

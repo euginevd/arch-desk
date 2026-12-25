@@ -31,7 +31,7 @@ import { cancel } from "./jobs.ts";
 import { log } from "./log.ts";
 import { people } from "./people.ts";
 import { rules } from "./rules.ts";
-import { DEMO_ORG, giveFiveRoles, OLD_DEMO_ORG, seedDemo, startEmpty } from "./seed.ts";
+import { DEMO_ORG, giveFourRoles, OLD_DEMO_ORG, seedDemo, startEmpty } from "./seed.ts";
 import { keepThreatModel } from "./threat-model-jobs.ts";
 import { today } from "./today.ts";
 
@@ -76,7 +76,7 @@ export async function startDemo(
   if (!config.SEED_DEMO) {
     if (!config.DEMO) return;
     if (await startEmpty(db, config.DEMO_COMPANY)) log("demo-started-empty");
-    if (await giveFiveRoles(db)) log("demo-five-roles");
+    if (await giveFourRoles(db)) log("demo-four-roles");
     return;
   }
   await seedDemo(db, config.DEMO_COMPANY);

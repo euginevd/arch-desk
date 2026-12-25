@@ -12,5 +12,4 @@ export const TEST_ACCOUNTS: readonly { key: string; label: string; personId: str
   { key: "risk-audit", label: "Risk and audit", personId: "p-sam" },
   { key: "chief-architect", label: "Chief architect", personId: "p-grace" },
   { key: "administrator", label: "Platform admin", personId: "p-jordan" },
-  { key: "operator", label: "AI and security engineer", personId: "p-omar" },
 ];

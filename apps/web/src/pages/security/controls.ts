@@ -196,7 +196,7 @@ export function controlsOf(facts: Security): Control[] {
     {
       group: "data",
       name: "The AI provider's terms",
-      says: "Nothing goes to the model until an operator confirms what its provider keeps.",
+      says: "Nothing goes to the model until an admin confirms what its provider keeps.",
       proof: `${
         provider.confirmed
           ? "Confirmed"

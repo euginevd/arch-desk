@@ -11,7 +11,7 @@ Agents check a design the way an architecture team would and draft the decision.
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node%2022-3178C6?logo=typescript&logoColor=white)](package.json)
 [![Postgres](https://img.shields.io/badge/Postgres-migrations-4169E1?logo=postgresql&logoColor=white)](apps/api/migrations)
 [![Claude](https://img.shields.io/badge/Claude-Anthropic%20API-D97757?logo=anthropic&logoColor=white)](teams/assurance)<br>
-[![Tests](https://img.shields.io/badge/tests-1841-2EA44F)](#status-and-limitations)
+[![Tests](https://img.shields.io/badge/tests-1855-2EA44F)](#status-and-limitations)
 [![Runs locally](https://img.shields.io/badge/runs%20locally-docker%20compose%20up-0B6B74)](#run-it-locally)
 
 <a href="https://github.com/euginevd/reef-architecture"><img src="docs/images/icon-reef.svg" alt="Reef Financial Group" width="18" align="absmiddle"> reef-architecture</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/landing-zones"><img src="docs/images/icon-platform.svg" alt="Shared platform" width="18" align="absmiddle"> landing-zones</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/aml-agents"><img src="docs/images/icon-bank.svg" alt="Reef Bank" width="18" align="absmiddle"> aml-agents</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/travel-claims"><img src="docs/images/icon-umbrella.svg" alt="UnderCover" width="18" align="absmiddle"> travel-claims</a>
@@ -89,8 +89,8 @@ There's one web app with three portals. In the demo, a made-up person has each r
 | Portal | Its menu | Demo person |
 | --- | --- | --- |
 | **Requester:** send a design in and see where it's up to | Home, Designs | Sam Rivera, solution architect |
-| **Reviewer:** read what the agents found, then sign or send back | Home, Reviews, Decisions | Alex Reid, lead architect |
-| **Admin:** see how the agents do, what they cost and who did what | Overview, Governance, Platform, AI operations | Grace Lim, chief architect. Jordan Lee, platform admin. Omar Haddad, AI and security engineer |
+| **Reviewer:** read what the agents found, then sign or send back | Home, Reviews, Decisions. A lead reviewer also has Governance | Alex Reid, lead architect. Grace Lim, chief architect, is the lead reviewer |
+| **Admin:** run the platform and the AI, and see how the agents do and what they cost | Overview, Platform, AI operations | Jordan Lee, platform admin |
 
 It starts with no designs, so every one you see has been through the whole path. This is one a reviewer has signed: the decision on the right, and what the agents found on the left, each with the words it quotes and the rule it rests on.
 
@@ -253,7 +253,7 @@ The last column says which controls are tested in code today, and which are plan
 | Runtime containment | Step, token and time limits, and a stop button | Tested |
 | Record integrity | A signed review can't be changed. Its evidence pack has a SHA-256 fingerprint | Tested |
 | Auditability | An audit log that can be added to, never changed or deleted | Tested |
-| Five roles, checked on every request | Requester, reviewer, architect, admin and operator. One person can hold more than one | Tested |
+| Four roles, checked on every request | Requester, reviewer, lead reviewer and admin. One person can hold more than one | Tested |
 | Quoted evidence | Code checks that a quote is really in the part of the design the agent was given | Tested |
 | Published rules | A new version of the rules is checked and published before a review uses it | Tested |
 | Levels and results | Code sets them: breaking a must rule is high, and an open high finding means send back | Tested |
@@ -309,8 +309,8 @@ npm start
 Open the All portals page on http://localhost:5173 and pick a portal, or go straight to one. There's no password:
 
 - **Requester:** http://localhost:5173/requester, then **Continue as Sam**
-- **Reviewer:** http://localhost:5173/reviewer, then **Continue as Alex**
-- **Admin:** http://localhost:5173/admin, then **Continue as Jordan**, **Grace** or **Omar**
+- **Reviewer:** http://localhost:5173/reviewer, then **Continue as Alex**, or **Grace** for Governance too
+- **Admin:** http://localhost:5173/admin, then **Continue as Jordan**
 
 The menu under your name changes to someone else, or to Casey, who has every role. There's nothing to fill in: arch-desk makes its own keys on the first start.
 
@@ -385,7 +385,7 @@ Each run of the scope, threat model and tests stops at 80,000 tokens (`REVIEW_MA
 | --- | --- |
 | Built and tested | The go-live review of an AI system, from scope to a signed decision: five analysts, passkeys, the audit log and the evidence pack |
 | Built, switched off for now | GitHub running the type check, lint, tests and both scripted full runs on every pull request and push to `main`. Until it's back on, they're run by hand. On Windows, seven tests fail, five of them because it blocks links |
-| Built and tested | The review of any design by five AI reviewers, from intake to a signature, against the organisation's own rules, with five roles in three portals, Ask the desk and a demo |
+| Built and tested | The review of any design by five AI reviewers, from intake to a signature, against the organisation's own rules, with four roles in three portals, Ask the desk and a demo |
 | Built, and tested in one coding agent | The same review as skills. It hasn't been tested in Codex or Grok Build |
 | Built and tested | Running it: sealed designs, limits, alerts, budgets, daily backups that are restored to test them, and going back a release ([requirements](docs/requirements.md)) |
 | Built, not tried for real | Single sign-on with Microsoft Entra ID, tested against a stand-in. Publishing signed containers, written and not run yet |
@@ -408,7 +408,7 @@ Each kind of evidence is kept separate, so none is mistaken for another:
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1841<!-- /count --> tests, run by hand before a merge: <!-- count:engine -->563<!-- /count --> in the engine and the teams, <!-- count:api -->562<!-- /count --> in the API and <!-- count:web -->686<!-- /count --> in the web app |
+| Code tests | The engine, the judges, control mapping, sign-in, records and screens behave as designed, with a scripted model | <!-- count:total -->1855<!-- /count --> tests, run by hand before a merge: <!-- count:engine -->563<!-- /count --> in the engine and the teams, <!-- count:api -->565<!-- /count --> in the API and <!-- count:web -->697<!-- /count --> in the web app |
 | Full run, scripted model | A review gets from nothing to a signed decision, through the API and in a browser | Run by hand, with `npm run e2e:local`. It says nothing about how good a real model is |
 | Accuracy scores | The five AI reviewers find the problems planted in 17 made-up designs, and follow none of the instructions planted there | Every pass mark met on 23 December 2026 with Claude Haiku 5.5, each design run twice ([scores](teams/architecture/scores.json)). The designs are few |
 | Model comparison | How Haiku, Sonnet and Opus compare on Reef's 54 rules, with 24 more made-up designs | On 25 December 2026 all three found every planted problem. On the 22 designs all three did, false alarms were 14 of 148 findings for Haiku, 3 of 128 for Sonnet and 0 of 125 for Opus. No person has checked the designs yet ([results](evals/reef/README.md)) |

@@ -29,15 +29,11 @@ In the [Microsoft Entra admin center](https://entra.microsoft.com), as at least 
    | Display name | Value |
    | --- | --- |
    | Requester | `project_team` |
-   | Reviewing architect | `reviewer` |
    | Reviewer | `named_architect` |
-   | Rules owner | `rules_owner` |
-   | Risk and audit | `risk_audit` |
-   | Architect | `chief_architect` |
+   | Lead reviewer | `lead_reviewer` |
    | Admin | `administrator` |
-   | Operator | `operator` |
 
-   `administrator` used to cover Governance and AI operations too. Someone who should keep those needs `chief_architect` and `operator` as well, or they lose them the next time they sign in.
+   What each one can do is in [0092](decisions/0092-identity.md). Already have app roles from an older version? See [the older roles](#the-older-roles).
 
 5. **Add the optional claims**, under Token configuration. The token type is **ID**:
 
@@ -64,6 +60,22 @@ This is optional, and needs Entra ID P1. Before someone with a work login signs 
 4. **Put the ID in `SSO_SIGN_CONTEXT`.**
 
 > **Do step 2 before step 4, and check it.** Entra can say a context is met when no policy uses it, and arch-desk can't tell the difference.
+
+### The older roles
+
+arch-desk used to have five more roles. Entra can still send them, and each one still gives exactly what it always did. Nothing new needs them, so move people over when you're ready:
+
+| Older value | What it gives | Move them to |
+| --- | --- | --- |
+| `chief_architect` | Governance, and nothing to sign | `lead_reviewer`, which can also review and sign |
+| `operator` | AI operations | `administrator`, which can also manage people and the platform |
+| `reviewer` | Comments and recommends, and can't sign | `named_architect`, which can also sign |
+| `rules_owner` | The rules and where they come from | `lead_reviewer` for the rules, or `administrator` for the connection |
+| `risk_audit` | Reads signed decisions and the audit log | `lead_reviewer`, which can also review, sign and publish rules |
+
+Each move gives someone more than they have now, so arch-desk never makes it for you. Change the assignment in Entra, and it applies the next time they sign in. Once nobody has an older role, disable it in Entra and delete it.
+
+**`administrator` now includes AI operations.** Everyone who has it gets that at the upgrade, so check who does first.
 
 ## Set it up in arch-desk
 

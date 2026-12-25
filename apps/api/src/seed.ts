@@ -52,7 +52,7 @@ const DEMO_ROLES = [
   { personId: "p-priya", role: "named_architect" },
   { personId: "p-mei", role: "rules_owner" },
   { personId: "p-sam", role: "risk_audit" },
-  { personId: "p-grace", role: "chief_architect" },
+  { personId: "p-grace", role: "lead_reviewer" },
   { personId: "p-jordan", role: "administrator" },
   { personId: "p-omar", role: "operator" },
 ] as const;
@@ -68,10 +68,10 @@ const DEMO_SYSTEMS = [
 ] as const;
 
 /** Who a new install starts with: one person for each role on offer. */
-const FIRST_PEOPLE = ["p-tom", "p-alex", "p-grace", "p-jordan", "p-omar"];
+const FIRST_PEOPLE = ["p-tom", "p-alex", "p-grace", "p-jordan"];
 
 /**
- * A new install's organisation, its five people and their team. No designs, reviews or rules: all
+ * A new install's organisation, its four people and their team. No designs, reviews or rules: all
  * of those come from people using the app. An organisation that's already there is left alone.
  */
 export async function startEmpty(db: Db, company: string = DEMO_ORG.name): Promise<boolean> {
@@ -114,34 +114,34 @@ export async function startEmpty(db: Db, company: string = DEMO_ORG.name): Promi
 }
 
 /**
- * A demo that started before there were five roles gets its architect and its operator, once, and
- * its admin is only that. What anyone changes after that stays.
+ * A demo that started with other roles gets the four. Grace is its lead reviewer, and Jordan its only
+ * admin. Omar goes, and what he did stays in the records under his name. The old roles can't be given
+ * to anyone now, so this changes nothing a second time.
  */
-export async function giveFiveRoles(db: Db): Promise<boolean> {
+export async function giveFourRoles(db: Db): Promise<boolean> {
   return db.transaction(async (tx) => {
     await tx.query("SELECT 1 FROM organisations WHERE id = $1 FOR UPDATE", [DEMO_ORG.id]);
-    let gave = false;
-    for (const id of ["p-grace", "p-omar"]) {
-      const person = DEMO_PEOPLE.find((each) => each.id === id);
-      const added = await tx.query(
-        "INSERT INTO people (id, name, email) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id",
-        [id, person?.name, person?.email],
-      );
-      if (!added.rows.length) continue;
-      gave = true;
-      await tx.query("INSERT INTO person_roles (person_id, org_id, role) VALUES ($1, $2, $3)", [
-        ...[id, DEMO_ORG.id],
-        DEMO_ROLES.find((each) => each.personId === id)?.role,
-      ]);
-    }
-    // Someone removed since still has their row in people, so this happens only once.
-    if (!gave) return false;
-    await tx.query(
-      `DELETE FROM person_roles WHERE org_id = $1 AND person_id = 'p-jordan'
-          AND role IN ('chief_architect', 'operator')`,
+    const grace = DEMO_PEOPLE.find((each) => each.id === "p-grace");
+    // Someone removed since still has their row in people, so Grace is only added to a demo that never had them.
+    const added = await tx.query(
+      "INSERT INTO people (id, name, email) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id",
+      [grace?.id, grace?.name, grace?.email],
+    );
+    const gone = await tx.query<{ person_id: string }>(
+      `DELETE FROM person_roles WHERE org_id = $1
+          AND ((person_id = 'p-grace' AND role = 'chief_architect')
+            OR (person_id = 'p-jordan' AND role IN ('chief_architect', 'operator'))
+            OR (person_id = 'p-omar' AND role = 'operator'))
+        RETURNING person_id`,
       [DEMO_ORG.id],
     );
-    await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.five-roles')", [
+    if (added.rows.length || gone.rows.some((each) => each.person_id === "p-grace")) {
+      await tx.query(
+        "INSERT INTO person_roles (person_id, org_id, role) VALUES ('p-grace', $1, 'lead_reviewer') ON CONFLICT DO NOTHING",
+        [DEMO_ORG.id],
+      );
+    } else if (!gone.rows.length) return false;
+    await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.four-roles')", [
       DEMO_ORG.id,
     ]);
     return true;

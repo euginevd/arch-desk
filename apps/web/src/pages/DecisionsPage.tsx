@@ -18,7 +18,7 @@ import "./DecisionsPage.css";
  */
 export function DecisionsPage({ api: { decisions: api }, me, path }: PageProps) {
   const can = (action: string) => me.can.includes(action);
-  // A chief architect, and risk and audit: they check on decisions, and have no say in one.
+  // An old architect, and risk and audit: they check on decisions, and have no say in one.
   const oversees = !can("decisions.recommend");
   const [filter, setFilter] = useState<RegisterFilter>({});
   /** Goes up when a record may have changed, so the register is read again. */

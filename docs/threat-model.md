@@ -76,7 +76,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 
 ### A design leaks through the model's provider
 
-- Settings, AI model says what the provider keeps, with the day that was checked and links to its own pages. Outside a demo, nothing is sent until an operator confirms it. If the facts change, they're asked again (`packages/engine/src/providers.ts`, `apps/api/src/provider-terms.ts`).
+- Settings, AI model says what the provider keeps, with the day that was checked and links to its own pages. Outside a demo, nothing is sent until an admin confirms it. If the facts change, they're asked again (`packages/engine/src/providers.ts`, `apps/api/src/provider-terms.ts`).
 - **Needs a person:** the agreement itself. Code can't see what the organisation has agreed with its provider.
 
 ### Someone reads the designs from the disk, a backup or the network
@@ -95,7 +95,7 @@ arch-desk points AI agents at someone else's system, which makes it a target too
 ### A draft sends something private to the model
 
 - One gate checks everything typed or uploaded before a model can read it (`packages/checks/src/gate.ts`, `apps/api/src/gate.ts`). It looks for passwords, keys and personal details. Taking one out also drops the file it came in. A false alarm is logged under the person's name, without the words.
-- A document marked higher than the operator allows is turned away before anything is saved (`packages/checks/src/markings.ts`).
+- A document marked higher than the admin allows is turned away before anything is saved (`packages/checks/src/markings.ts`).
 - **Open:** it finds common shapes, so something unusual can get past. A document with no marking goes through.
 
 ### An upload carries words for the AI, or something that runs

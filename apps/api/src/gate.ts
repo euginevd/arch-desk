@@ -93,7 +93,7 @@ export function inputGate(db: Db) {
     if (!marking) return null;
     const highest = (await limits(orgId, tx))[await routeInUse()];
     return above(marking, highest)
-      ? `It's marked ${MARKING_WORDS[marking]}, and only documents up to ${MARKING_WORDS[highest]} can go to the AI here. Ask an operator if that's wrong for this one.`
+      ? `It's marked ${MARKING_WORDS[marking]}, and only documents up to ${MARKING_WORDS[highest]} can go to the AI here. Ask an admin if that's wrong for this one.`
       : null;
   }
 

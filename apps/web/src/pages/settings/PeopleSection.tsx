@@ -1,4 +1,4 @@
-import { Badge, Button, ErrorNotice, LinkButton, Loading, Panel } from "@arch-desk/ui";
+import { Badge, Button, ErrorNotice, LinkButton, Loading, Notice, Panel } from "@arch-desk/ui";
 import { useState } from "react";
 import type { Link, Person } from "../../api";
 import type { PageProps } from "../../menu";
@@ -10,12 +10,6 @@ import { SignInLink } from "./SignInLink";
 /** Someone to change, or "new" for someone to add. */
 type Editing = Person | "new" | null;
 
-/** The roles offered for now. The server still has the rest, for anyone who holds one. */
-const OFFERED = [
-  ...["project_team", "named_architect"],
-  ...["chief_architect", "administrator", "operator"],
-];
-
 export function PeopleSection({ api, me, refresh }: PageProps) {
   const { data, error, reload } = useLoaded(api.settings.people);
   const [editing, setEditing] = useState<Editing>(null);
@@ -25,7 +19,9 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!data) return <Loading>Loading the people…</Loading>;
   const roleName = (id: string) => data.roles.find((role) => role.id === id)?.name ?? id;
-  const offered = data.roles.filter(({ id }) => OFFERED.includes(id));
+  const offered = data.roles.filter(({ old }) => !old);
+  const isOld = (id: string) => Boolean(data.roles.find((role) => role.id === id)?.old);
+  const behind = data.people.filter((person) => person.roles.some(isOld)).length;
   const held = editing && editing !== "new" ? editing.roles : [];
   const teamName = (id: string) => data.teams.find((team) => team.id === id)?.name ?? id;
 
@@ -48,6 +44,12 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
         <p className="muted small" role="status">
           {done}
         </p>
+        {behind > 0 && (
+          <Notice tone="warn">
+            {behind === 1 ? "1 person has" : `${String(behind)} people have`} an old role. It still
+            does what it did. Change each one to one of the {offered.length} roles below.
+          </Notice>
+        )}
         <ul className="rows">
           {data.people.map((person) => (
             <li key={person.id}>

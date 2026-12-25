@@ -60,9 +60,9 @@ describe("Audit", () => {
     );
   });
 
-  it("links to the decision log only for someone who can read decisions", async () => {
+  it("has the decisions on the menu only for someone who can read decisions", async () => {
     const { unmount } = open({ audit: none }, someone("risk_audit"));
-    expect(await screen.findByRole("link", { name: "Decision log" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Decisions" })).toHaveAttribute(
       "href",
       "#/decisions",
     );
@@ -73,7 +73,7 @@ describe("Audit", () => {
       { ...jordan, can: jordan.can.filter((each) => each !== "decisions.read") },
     );
     expect(await screen.findByText("Nothing has happened yet.")).toBeVisible();
-    expect(screen.queryByRole("link", { name: "Decision log" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Decisions" })).toBeNull();
   });
 
   it("links an entry to its record, or to the page it changed", async () => {

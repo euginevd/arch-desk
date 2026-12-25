@@ -178,16 +178,16 @@ export async function clickThrough(
     // An admin runs the workspace, and sees no designs or tests.
     const admin = await (await browser.newContext()).newPage();
     await signIn(admin, "administrator");
-    check(await menuIs(admin, "Overview,Platform"), "an admin's menu is their own");
+    check(await menuIs(admin, "Overview,Platform,AI operations"), "an admin's menu is their own");
     await admin.goto(`${web}/admin#/settings/workspace`);
     await admin.getByRole("textbox", { name: "Company name" }).fill("Harbour Health");
     await admin.getByRole("button", { name: "Save" }).first().click();
     await admin.locator(".logo-name", { hasText: "Harbour Health" }).waitFor();
     check(true, "a new company name shows at the top left");
-    // The audit log is the chief architect's.
+    // The audit log is the lead reviewer's.
     const chief = await (await browser.newContext()).newPage();
     await signIn(chief, "chief-architect");
-    await chief.goto(`${web}/admin#/audit`);
+    await chief.goto(`${web}/reviewer#/audit`);
     await chief
       .getByText(/Harbour Health/)
       .nth(1)
