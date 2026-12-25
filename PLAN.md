@@ -58,7 +58,7 @@ There are no dates. A stage starts once the one before it works.
 
 1. **First:** design review by Architecture Team, as skills and as a container.
 2. **Next:** Assurance Team, which tests what was built, and threat modelling.
-3. **Later:** Portfolio Team, which is built and not scored yet.
+3. **Later:** Portfolio Team, which is built.
 
 These have no steps yet: traceability, impact assessment, health check, reporting, third-party risk, pull request reviews, tool links and rule imports.
 

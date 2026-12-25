@@ -80,7 +80,7 @@ Each run keeps its answers in `evals/results/`, which Git ignores. Only `--final
 
 ## 6. Score Ask the desk
 
-`npm run evals:assistant` asks every question in [assistant/questions.json](assistant/questions.json) twice, as people in five roles and two project teams. It uses a real model, so it runs on your own Claude plan, or on an API key, which costs money. It runs on its own database in memory, with seven of the designs above and never a held-back one.
+`npm run evals:assistant` asks every question in [assistant/questions.json](assistant/questions.json) twice, as people in five roles and two project teams. It uses a real model, so it needs what [scoring the agents](#5-score-the-agents) needs. It runs on its own database in memory, with seven of the designs above and never a held-back one.
 
 | Mark | It needs |
 | --- | --- |
@@ -96,7 +96,7 @@ To add a question, add it to the file with the look-ups that reach its answer. A
 
 ## 7. Score the planners
 
-`npm run evals:plans` makes a plan from every list in [systems/](systems/), twice, and scores the two planners. It uses a real model, so it needs `ANTHROPIC_API_KEY` in `.env` and costs money. `-- --final` adds the held-back list and records the scores in `teams/portfolio/scores.json`.
+`npm run evals:plans` makes a plan from every list in [systems/](systems/), twice, and scores the two planners. It uses a real model, so it needs what [scoring the agents](#5-score-the-agents) needs. `-- --final` adds the held-back list and records the scores in `teams/portfolio/scores.json`.
 
 Each folder is laid out as a rules repo is, with one file for each system. `expected.json` lists:
 
