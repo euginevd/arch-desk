@@ -89,7 +89,8 @@ const first = <T>(items: T[]): T => {
 
 describe("the design review it was scored on", () => {
   const { current, versions } = (() => {
-    const now = architect("security-architect");
+    // 1.2.0 added the threat model and changed nothing else.
+    const now = architect("security-architect", "1.2.0");
     return { current: now, versions: [architect("security-architect", "1.1.0")] };
   })();
   const scored = first(versions);

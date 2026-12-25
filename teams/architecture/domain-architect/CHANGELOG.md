@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0 (2026-12-25)
+
+Moves from Claude Haiku to Claude Sonnet, as decision 009 says. Nothing else changes.
+
 ## 1.3.0 (2026-12-23)
 
 More room to write, and fewer false alarms from labels, second owners and sentences about something else.

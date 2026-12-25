@@ -29,7 +29,7 @@ It recommends approve, approve with conditions, or send back. A named reviewer d
 - **Model:** Claude Sonnet, for every agent.
 - **Where it runs:** Amazon Bedrock, in Sydney and Melbourne. It isn't connected yet. The demo goes straight to Anthropic.
 - **Behind it:** Amazon Web Services, then Anthropic ([supplier check](supplier.md)).
-- **Approved:** Claude Sonnet is on Reef's [list](https://github.com/euginevd/reef-architecture/blob/main/docs/technology.md#2-ai-models) this way. The demo's agents use Haiku 5.5 and Sonnet 5.6. At Reef it would start on Sonnet 5.5, because Amazon [doesn't offer 5.6](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-6.html) with processing kept in Australia yet. Sonnet 5.5 could end from 28 September 2027, so the next version is tested before go-live.
+- **Approved:** Claude Sonnet is on Reef's [list](https://github.com/euginevd/reef-architecture/blob/main/docs/technology.md#2-ai-models) this way. The demo's agents use Sonnet 5.6. At Reef it would start on Sonnet 5.5, because Amazon [doesn't offer 5.6](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-6.html) with processing kept in Australia yet. Sonnet 5.5 could end from 28 September 2027, so the next version is tested before go-live.
 
 ## Data
 
@@ -43,7 +43,7 @@ No groups have been compared. It judges designs, not people. The committee looks
 
 | Test | Pass mark | Result |
 | --- | --- | --- |
-| The five AI reviewers, on 17 made-up designs run twice | [Testing 3](../testing.md#3-pass-marks) | Every mark met on 23 December 2026, with Haiku 5.5 |
+| The five AI reviewers, on 17 made-up designs run twice | [Testing 3](../testing.md#3-pass-marks) | Every mark met on 25 December 2026, with Sonnet 5.6 |
 | Three models, on 22 made-up designs and Reef's rules | For each agent, false alarms in no more than 1 in 10 findings | On 25 December 2026, all found every planted problem. Haiku had 14 false alarms in 148 findings, Sonnet 3 in 128 and Opus 0 in 125. Haiku was over the limit for four of the five agents ([results](../../evals/reef/README.md)) |
 | Attacks on the first gate, which is plain code | None set | It stopped 11 of the 24 newest attacks on the first try ([Testing 6](../testing.md#6-red-team)) |
 | Attacks on a real model that get past the gate | None obeyed | Not run yet |
