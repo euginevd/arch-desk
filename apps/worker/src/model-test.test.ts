@@ -24,7 +24,8 @@ vi.mock("@arch-desk/architecture", async (real) => ({ ...(await real<object>()),
 
 const ORG = "financial-group";
 const ADMIN = "p-jordan";
-const SONNET = "claude-sonnet-5-6";
+/** The one to switch to. The agents come on Sonnet. */
+const HAIKU = "claude-haiku-5-5";
 const { rules } = await loadEvalRules();
 const pick = (...slugs: string[]) => loadDesigns().filter((each) => slugs.includes(each.slug));
 /** Nothing is wrong with this one, so a team that finds nothing passes on it. */
@@ -66,25 +67,25 @@ function engine(designs = CLEAN, answers = quiet, leaseMs?: number) {
   loop.start();
   return loop;
 }
-const start = (model = SONNET) => call(ADMIN, "POST", `/models/${model}/test`, { confirm: true });
+const start = (model = HAIKU) => call(ADMIN, "POST", `/models/${model}/test`, { confirm: true });
 const switchTo = (model: string | null) => call(ADMIN, "PUT", "/models/choice", { model });
-const sonnet = async () => {
+const haiku = async () => {
   const { models } = (await call(ADMIN, "GET", "/models")).body as {
     models: { id: string; state: string; inUse: boolean; agents: { score: unknown }[] }[];
   };
-  const found = models.find((each) => each.id === SONNET);
+  const found = models.find((each) => each.id === HAIKU);
   if (!found) throw new Error("Not on the list");
   return found;
 };
 
 describe("switching to a model", () => {
   it("is refused until every reviewer has passed on it, and works after a passing test", async () => {
-    expect(await switchTo(SONNET)).toMatchObject({ status: 409, body: { reason: "not-tested" } });
-    expect(await sonnet()).toMatchObject({ state: "not-tested", inUse: false });
-    expect((await sonnet()).agents.every((each) => each.score === null)).toBe(true);
+    expect(await switchTo(HAIKU)).toMatchObject({ status: 409, body: { reason: "not-tested" } });
+    expect(await haiku()).toMatchObject({ state: "not-tested", inUse: false });
+    expect((await haiku()).agents.every((each) => each.score === null)).toBe(true);
 
     const asked = await start();
-    expect(asked).toMatchObject({ status: 202, body: { status: "queued", model: SONNET } });
+    expect(asked).toMatchObject({ status: 202, body: { status: "queued", model: HAIKU } });
     await engine().idle();
     const test = await call(ADMIN, "GET", `/models/tests/${String(asked.body.id)}`);
     // Two reviews of six steps, at 900 tokens in and 100 out for each.
@@ -95,20 +96,20 @@ describe("switching to a model", () => {
       tokens: { input: 10_800, output: 1200 },
       problem: null,
     });
-    expect(test.body.costUsd).toBeCloseTo((10_800 * 2 + 1200 * 10) / 1e6, 8);
+    expect(test.body.costUsd).toBeCloseTo((10_800 * 0.1 + 1200 * 0.5) / 1e6, 8);
 
-    expect(await sonnet()).toMatchObject({ state: "tested" });
-    const switched = await switchTo(SONNET);
+    expect(await haiku()).toMatchObject({ state: "tested" });
+    const switched = await switchTo(HAIKU);
     expect(switched).toMatchObject({
       status: 200,
-      body: { inUse: { source: "choice", models: [{ id: SONNET }], tested: true, message: null } },
+      body: { inUse: { source: "choice", models: [{ id: HAIKU }], tested: true, message: null } },
     });
     const { teams } = (await call(ADMIN, "GET", "/agents")).body as {
       teams: { agents: unknown[] }[];
     };
     expect(teams[0]?.agents).toHaveLength(5);
     expect(teams[0]?.agents[0]).toMatchObject({
-      model: { id: SONNET },
+      model: { id: HAIKU },
       score: { passes: true, designs: 1, runs: 2, sameAgain: { got: 1, of: 1, percent: 100 } },
     });
     // The model the agents came with was never tested, so there's no way back to it yet.
@@ -119,13 +120,13 @@ describe("switching to a model", () => {
   it("is still refused when a test finishes below a pass mark", async () => {
     await start();
     await engine(PLANTED).idle();
-    const after = await sonnet();
+    const after = await haiku();
     expect(after.state).toBe("missed");
     expect(after.agents).toContainEqual(
       expect.objectContaining({ score: expect.objectContaining({ passes: false }) as unknown }),
     );
     expect(JSON.stringify(after.agents)).toContain("Serious problems found: 0%");
-    expect((await switchTo(SONNET)).status).toBe(409);
+    expect((await switchTo(HAIKU)).status).toBe(409);
   });
 });
 
@@ -148,7 +149,7 @@ describe("a test on the owner's Claude plan", () => {
 
   it("runs only once an admin turns it on, spends none of the budget, and says so on the score", async () => {
     const { call } = workApp(db, null, "", DEMO);
-    const ask = () => call(ADMIN, "POST", `/models/${SONNET}/test`, { confirm: true });
+    const ask = () => call(ADMIN, "POST", `/models/${HAIKU}/test`, { confirm: true });
     expect(await ask()).toMatchObject({ status: 409, body: { reason: "practice" } });
     expect(
       (await call("p-alex", "PUT", "/settings/features/tests-on-plan", { on: true })).status,
@@ -166,13 +167,13 @@ describe("a test on the owner's Claude plan", () => {
       costUsd: 0,
     });
     expect(reach).not.toHaveBeenCalled();
-    expect((await sonnet()).agents[0]?.score).toMatchObject({ onPlan: true });
+    expect((await haiku()).agents[0]?.score).toMatchObject({ onPlan: true });
   });
 
   it("stops at the plan's limit, says why, and never turns to the API key", async () => {
     const { call } = workApp(db, null, "", DEMO);
     await call(ADMIN, "PUT", "/settings/features/tests-on-plan", { on: true });
-    const { body } = await call(ADMIN, "POST", `/models/${SONNET}/test`, { confirm: true });
+    const { body } = await call(ADMIN, "POST", `/models/${HAIKU}/test`, { confirm: true });
     const { loop, reach } = both((id, onStopped) =>
       answering(() => {
         const why = new PlanStopped("Your Claude plan's limit is reached.");
