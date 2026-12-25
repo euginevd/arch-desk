@@ -23,7 +23,9 @@ const hasModel = config.PRACTICE_ANSWERS || config.ANTHROPIC_API_KEY !== undefin
 if (config.PRACTICE_ANSWERS) {
   log("engine-practice", {
     says: config.WRITING_HELP
-      ? "PRACTICE_ANSWERS is on, and WRITING_HELP too: only the design writer calls a model"
+      ? `PRACTICE_ANSWERS is on, and WRITING_HELP too: only the design writer calls a model, on ${
+          config.CLAUDE_CODE_OAUTH_TOKEN ? "the owner's Claude plan" : "the API key"
+        }`
       : "PRACTICE_ANSWERS is on: no model is called, and nothing is spent",
   });
 } else if (!hasModel) {

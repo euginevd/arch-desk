@@ -106,7 +106,7 @@ export function handlersFor(config: WorkerConfig, db: Db): JobHandlers {
   };
 }
 
-/** The owner's own Claude plan, for a demo's test runs only. A real install never reaches one. */
+/** The owner's own Claude plan, for a demo's test runs. A real install never reaches one. */
 function planOf({ DEMO, CLAUDE_CODE_OAUTH_TOKEN: token }: WorkerConfig) {
   if (!DEMO || !token) return {};
   return {
@@ -115,10 +115,20 @@ function planOf({ DEMO, CLAUDE_CODE_OAUTH_TOKEN: token }: WorkerConfig) {
   };
 }
 
-/** With WRITING_HELP, the design writer alone gets the real model. Everyone else stays on rules in code. */
+/**
+ * With WRITING_HELP, the design writer alone gets the real model. Everyone else stays on rules in code.
+ * In a demo with the owner's plan connected it's on that, and never falls back to the API key.
+ */
 export function writerFor(config: WorkerConfig): (agent: Agent) => LanguageModel {
-  const { WRITING_HELP: helps, ANTHROPIC_API_KEY: apiKey } = config;
-  if (!helps || !apiKey) return practiceModel;
+  const { WRITING_HELP: helps, ANTHROPIC_API_KEY: apiKey, CLAUDE_CODE_OAUTH_TOKEN: token } = config;
+  if (!helps) return practiceModel;
+  if (config.DEMO && token) {
+    return (agent) =>
+      agent.name === DESIGN_WRITER
+        ? planModel({ token, model: agent.model })
+        : practiceModel(agent);
+  }
+  if (!apiKey) return practiceModel;
   const real = modelsFrom({ connect: { anthropic: claude(config, apiKey) } });
   return (agent) => (agent.name === DESIGN_WRITER ? real(agent) : practiceModel(agent));
 }
