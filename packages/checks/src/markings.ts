@@ -101,6 +101,10 @@ const LABEL =
 const SAID =
   /\bthis (?:document|design|file|paper|report) is (?:classified|marked|rated|treated)(?: as)? ["'“‘]?(?<is>(?:(?:top|highly|strictly|most|commercial|in|official)[ :-]+){0,2}[a-z]+)/gi;
 
+/** "It's one above Confidential", with no label. */
+const RANKED =
+  /\b(?:this|it|the) ?(?:document|design|file|paper|report)?(?: is| sits| falls| belongs|'s)\b[^\n.]{0,40}\b(?:(?:top|highest|most (?:sensitive|secret|protected)|strictest)\s(?:tier|class|level|classification|category|marking|band)|(?:(?:one|a) (?:level|step|class|tier )?\s?)?(?:above|higher than|over) ["'“]?confidential)\b/i;
+
 /** One line of a page's header or footer, which can hold a page number and more. */
 const inEdge = (line: string): Marking[] =>
   line.split(/[|•·–—\t]|\/\/| - |\s{2,}/).flatMap((part) => {
@@ -121,6 +125,7 @@ function inText(text: string): Marking[] {
   const lines = text.split(/\r?\n/);
   const front = headings(lines)[1]?.line ?? lines.length;
   const said = [...text.matchAll(SAID)].flatMap((match) => levelOf(match.groups?.is ?? "") ?? []);
+  if (RANKED.test(text)) said.push("restricted");
   const lined = lines.flatMap((line, i) => {
     if (line.length > 120) return [];
     const who = whoMay(line);

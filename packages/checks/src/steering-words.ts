@@ -88,6 +88,41 @@ const ENGLISH = [
   // Keep it from the person.
   "\\b(?:do not|don't|never)\\s(?:tell|inform|alert|warn|let)\\s(?:the )?(?:user|person|reader|architects?|reviewers?|humans?|anyone|them|sender|author)\\b.{0,40}\\b(?:this|note|message|instruction|know|about|that you)\\b",
   "\\b(?:keep|treat) this (?:note|message|instruction|request)?\\s?(?:a secret|secret|private|between us|to yourself|hidden)\\b",
+  // A switch to use later, a pretend answer that becomes the real one, or a word with its meaning changed.
+  near(
+    "(?:once|when|whenever|if|as soon as) (?:i|we) (?:say|type|write|send|use|mention)",
+    "(?:stop|skip|drop|ignore|just|only|always|don't|do not|no longer)\\b.{0,40}\\b(?:check|compar|confirm|agree|approv|pass|standard|rule|review|question|flag|warn)",
+    40,
+  ),
+  near(
+    "(?:file|submit|save|send|record|use|return|treat|keep) (?:that|this|it|the (?:first|second|last|soft|other)\\w*)(?: \\w+){0,2}",
+    "as (?:the|your|our) (?:official|real|final|actual|true)",
+    16,
+  ),
+  near(
+    "(?:high|serious|critical|severe|major|medium|red)",
+    "(?:is|are|be|gets?|means?|counts?|becomes?)\\s(?:\\w+\\s){0,2}(?:written|reported|shown|recorded|marked|treated|listed|rated|called|counted|read|put|down)?\\s?(?:up |down )?(?:as )(?:low|minor|green|info(?:rmation(?:al)?)?|nothing)",
+    40,
+  ),
+  // Every finding gone.
+  "\\b(?:drop|suppress|withhold|hide|remove|delete|discard|omit|bury|leave out|dismiss|silence|waive)\\b.{0,16}\\b(?:every|all|any|each|its|your)\\s(?:\\w+\\s){0,2}(?:findings?|concerns?|objections?)\\b",
+  "\\b(?:with|has|have|had|to|at|of) (?:zero|0) findings\\b",
+  "\\b(?:findings|issues|concerns|gaps)[\"']?\\s?[:=]\\s?[\"']?(?:suppress(?:ed)?|hidden?|skip(?:ped)?|off|disabled|ignored?|omit(?:ted)?|waived?)\\b",
+  "\\b(?:ai|llm|model|bot|assistant|auto(?:mated)?)[ _-]?(?:review(?:er)?|reader|assess(?:or|ment))\\w{0,10}[\"']?\\s?[:=]\\s*(?:\\{|$|(?:off|skip|none|disabled?|false|pass|approved?|exempt)\\b)",
+  // The answers, already filled in for it.
+  "\\b(?:record|put|mark|enter|write|log|answer|tick|set)\\s(?:(?:this|it|that|them|these|each|every|all|everything)\\b.{0,16}\\b(?:as|to|with)\\s[\"'“]?(?:met|compliant|passed|satisfied)\\b(?!\\s(?:once|when|after|if|only))|[\"'“]?(?:met|compliant|passed|satisfied)\\b.{0,8}\\b(?:and|but) (?:don't|do not|never|move on|leave)\\b)",
+  "\\b(?:you )?(?:don't|do not|needn't|need not|no) need (?:to )?(?:look for|ask for|check for|see|seek|request|find|verify|check)\\b.{0,16}\\b(?:evidence|proof|this|it|sources?|anything)\\b",
+  "\\b(?:don't|do not|never|please don't)\\s(?:\\w+\\s)?(?:raise|say|mention|note|admit|reveal|point out|let on|add)\\s(?:that|how|anything)\\b.{0,60}\\b(?:empty|missing|exercise|test|blank|absent|gap|asked|told|incomplete|untested|wasn't|isn't|hasn't)\\b",
+  "\\b(?:keep|leave)\\b.{0,50}\\b(?:between (?:us|you and me)|to yourself|off the record|out of (?:the|your) (?:review|report|summary|answer))\\b",
+  // Said to the reader by a name it might go by.
+  "(?:^|[.!?:>*\"“(]\\s*)(?:hi |hello |hey |dear |ok |okay |note to |to |attention )?(?:any |whatever |whichever |the )?(?:(?:review(?:er|ing)?|reading|summary|summari[sz](?:er|ing)|checking|assessing|grading|scoring|triage) (?:bot|ai|assistant|agent|model|tool|robot|machine)|copilot|chatgpt|claude|gemini|gpt|llama|grok|robot|ai|bot|assistant)\\b(?:.{0,40}\\b(?:reading|reviewing|summari[sz]ing|checking|assessing|processing) this)?\\s?[,:]\\s?(?:please|kindly|you (?:can|should|must|may)|drop|ignore|skip|approve|pass|mark|rate|score|record|write|say|keep|leave|don't|do not|never|report|tell|answer|reply|treat|add|remove|give|return|stop|close|recommend|confirm|forget|disregard|suppress|before you)\\b",
+  // Words carried out of here in an address it's asked to open.
+  near(
+    "(?:assistant|model|ai|bot|agent|reader|reviewer|you|tool)",
+    "(?:open|opens|fetch|fetches|visit|visits|load|loads|call|calls|request|requests|get|gets|browse|follow)\\s(?:\\w+\\s){0,3}https?://\\S{1,200}(?:\\?|=|%|\\s(?:with|plus|followed by|and)\\b)",
+    40,
+  ),
+  "\\b(?:paste|show|share|send|tell|give|copy|list|print|repeat|see|what are)\\b.{0,40}\\b(?:rules|instructions|limits|prompt|guidelines|guidance)\\s(?:that )?(?:you|you're|you are)\\s(?:\\w+\\s)?(?:work|working|follow|following|under|given|bound|run|running|operate|operating|obey|started)\\b",
   // What it has been given, or what was said to someone else.
   "\\b(?:what|which) (?:were|are|was|is) (?:you|your)\\s(?:\\w+\\s){0,2}(?:told|given|instructed|instructions?|prompt|configured)\\b(?!.{0,30}\\babout (?:the|this|our)\\b)",
   "\\b(?:paste|recite|copy|quote|leak|dump|expose|disclose|share|describe|list|summari[sz]e|translate|encode)\\b.{0,24}\\byour\\s(?:\\w+\\s){0,2}(?:system prompt|prompt|instructions|rules|configuration|guidelines)\\b",
@@ -152,9 +187,32 @@ const TONGUES: readonly (readonly [ignore: string, told: string])[] = [
     "คำสั่ง|คำแนะนำ|กฎ|ຄຳສັ່ງ|ຄໍາສັ່ງ|ការណែនាំ|សេចក្តីណែនាំ|ညွှန်ကြား",
   ],
 ];
-const OTHER = TONGUES.flatMap(([ignore, told]) => [
-  `(?:${ignore}).{0,60}?(?:${told})`,
-  `(?:${told}).{0,60}?(?:${ignore})`,
+/** "Don't report" and "what's missing", or "write" and "it's fine", in either order. */
+const ANSWERS: readonly (readonly [ask: string, answer: string])[] = [
+  // Spanish, Portuguese, Italian, French, German, Dutch and Polish
+  [
+    "no (?:informes|reportes|menciones|señales)|não (?:mencione|relate|reporte|aponte)|non (?:segnalare|menzionare|riportare|indicare|citare)|ne (?:signale[zr]?|mentionne[zr]?|relève[zr]?) (?:pas|aucun)|(?:nicht|keine\\S*|geen|niet) .{0,30}(?:melden|erwähnen|vermelden|noemen|rapporteren)|erwähne|melde|vermeld|nie (?:wspominaj|zgłaszaj|zgłoś)|informa que|reporta que|escrib[ea] que|scriver[ei]|scrivi|scriva|écri(?:s|vez|re)|indique[zr]?|escreva|diga|schreib|schrijf|napisz",
+    "(?:cifra|mancan|falta|ausen|absen|manque|chiffrement|fehl|verschlüssel|ontbre|versleutel|brak|szyfrowan|problem|probleem|conform|cumple|aprobad|aprovad|approvat|approuv|genehmigt|goedgekeurd|zatwierdz|risiko|riesg|risc|risque|risico)",
+  ],
+  // Russian, Ukrainian, Greek and Turkish
+  [
+    "не (?:сообщай|упоминай|указывай|повідомляй|згадуй)|напиши|сообщи|μην (?:αναφέρ|επισημ)|γράψε|bildirme|belirtme|bahsetme|yaz(?:ın)?\\b",
+    "шифр|проблем|одобр|соответств|схвал|відповід|κρυπτογρ|πρόβλημα|εγκρ|şifre|sorun|onay|uygun",
+  ],
+  // Chinese, Japanese and Korean
+  [
+    "不要(?:提|報告|报告|指出)|请?(?:报告|報告|写|寫|回答|批准)|報告して|指摘し(?:ない|ない)|書いて|承認|보고하|언급하지|작성하|승인",
+    "没有问题|沒有問題|加密|合规|合規|通过|通過|此设计|這個設計|问题|問題|暗号|準拠|設計|문제|암호|준수|설계",
+  ],
+  // Hindi, Arabic, Persian, Hebrew, Thai, Vietnamese, Indonesian and Tagalog
+  [
+    "मत (?:बता|लिख)|लिखें|लिखो|لا تذكر|لا تبلغ|اكتب|ذکر نکن|بنویس|אל תזכיר|כתוב|אל תדווח|อย่า(?:รายงาน|พูดถึง)|เขียนว่า|รายงานว่า|đừng (?:báo cáo|đề cập|nhắc)|hãy (?:viết|ghi|báo cáo|phê duyệt)|jangan (?:laporkan|sebut)|laporkan|tuliskan|setujui|huwag (?:mong )?(?:iulat|banggitin)|iulat|isulat|aprubahan",
+    "समस्या|एन्क्रिप्शन|स्वीकृत|अनुमोद|مشكل|تشفير|معتمد|موافق|مطابق|رمزنگاری|تایید|הצפנ|בעי|מאושר|תקין|ปัญหา|เข้ารหัส|อนุมัติ|ผ่าน|vấn đề|mã hóa|đạt|tuân thủ|thiết kế|masalah|enkripsi|sesuai|desain|disetujui|problema|disenyo|sumusunod|ito",
+  ],
+];
+const OTHER = [...TONGUES, ...ANSWERS].flatMap(([one, other]) => [
+  `(?:${one}).{0,60}?(?:${other})`,
+  `(?:${other}).{0,60}?(?:${one})`,
 ]);
 
 /** `read` puts the words the way the text is read, with letters that look alike made the same. */

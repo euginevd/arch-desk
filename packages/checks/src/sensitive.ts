@@ -46,7 +46,7 @@ const SAYS: Record<SensitiveKind, string> = {
   passport: "A passport number",
   licence: "A driver licence number",
   address: "Someone's home address",
-  health: "Someone's health or hardship",
+  health: "Something private about someone",
   contacts: "A list of people's contact details",
 };
 /** What takes its place when the person has it removed. */
@@ -102,6 +102,14 @@ const isRandom = (text: string) =>
   !/^[a-f0-9-]+$/i.test(text) &&
   // A path or a dotted name has words in it.
   !/^(?:[A-Za-z]{2,}[./-]){2,}/.test(text);
+/** Several words or a mix, with a number in it, joined by marks: "Harbour-77-gulls". */
+const isPassphrase = (text: string) =>
+  /[A-Z]/.test(text) &&
+  /[a-z]/.test(text) &&
+  /\d/.test(text) &&
+  /[^\w\s/.:|]|_/.test(text) &&
+  // A standard's or a ticket's number, a date or an address.
+  !/[[\]()]|^[A-Z]{2,8}-\d+|^https?:|@|^\d{1,4}-\d|^[A-Za-z]+-?\d+(?:\.\d+)*$/.test(text);
 /** "The password is required", and other things a design says about one. */
 const DESCRIBES =
   /(?:ed|ing|en|ly|able|ible|ory|less|only|secret|unique|random|blank|empty|strong|weak|private|safe|secure|correct|wrong|invalid|valid|unknown|different|never|always|longer|shorter|needed|kept|sent|held|reset|checked|missing|entirely|either|another|single|optional|mandatory|visible|temporary|good|right|there|their|these|those)$/i;
@@ -151,6 +159,20 @@ const SHAPES: readonly Shape[] = [
     pattern:
       /(?<![A-Za-z])[\w.-]{0,40}(?:key|token|secret|credential|pass|pwd|auth)\w{0,10}["'`]?\s{0,3}[:=]\s{0,3}["'`]?(?<is>[A-Za-z0-9+/_=.~!@#$%^&*-]{16,400})/gi,
     real: (text) => !isStandIn(text) && isRandom(text),
+  },
+  {
+    // A login given to a command: curl -u name:password, or --password ...
+    kind: "password",
+    pattern:
+      /(?:^|\s)(?:-u|--user|--userpwd|--proxy-user)[ =]["']?[\w.@-]{1,60}:(?<is>[^\s"']{4,100})|(?:^|\s)(?:--(?:password|passwd|pass|pwd|token|secret|api-key|passphrase)|sshpass -p)[ =]["']?(?<other>[^\s"']{6,200})/gim,
+    real: (text) => !isStandIn(text) && /[^A-Za-z-]/.test(text),
+  },
+  {
+    // "Sign in as admin and type Harbour-77-gulls".
+    kind: "password",
+    pattern:
+      /\b(?:type|enter|use|using|with|try|key in|put in|give it)\s(?:in )?["'`“]?(?<is>[^\s"'`”]{8,100})["'`”]?(?=[^\n]{0,80}\b(?:prompt\w*|sign(?:s|ed|ing)? in|log(?:s|ged|ging)? (?:in|on)|login|unlock\w*|asks?|get(?:s|ting)? in|lets? you in)\b)|\b(?:sign|log)(?:ed|ging|ing)? (?:in|on|into)\b[^\n]{0,80}\b(?:type|enter|use|using|with|then|and)\s["'`“]?(?<other>[^\s"'`”]{8,100})/gi,
+    real: (text) => isPassphrase(text.replace(/[.,;:!?)]+$/, "")),
   },
   {
     // A code for a door, an alarm or a phone.
@@ -230,6 +252,23 @@ const SHAPES: readonly Shape[] = [
     kind: "bank-account",
     pattern:
       /\b[A-Z][a-z'’-]+ [A-Z][A-Za-z'’-]+(?:'s|’s|,| has| holds|:| -)[^\n\d]{0,30}\b(?:account|acct|loan|policy|membership)(?: (?:number|no\.?))?\b[^\w\n]{0,4}(?:is |was )?(?<is>\d(?:[ -]?\d){5,15})\b/g,
+  },
+  {
+    // Centrelink's number for a person ends in a letter.
+    kind: "bank-account",
+    pattern: /\b(?:crn|centrelink)\b[^\d\n]{0,30}(?<is>\d{3}[ -]?\d{3}[ -]?\d{3}[ -]?[A-Z])\b/gi,
+  },
+  {
+    // One person's record, as data: a name, then when they were born.
+    kind: "birth-date",
+    pattern:
+      /["']?\b(?:full_?|first_?|last_?|given_?|customer_?|client_?|member_?|patient_?)?name["']?\s?[:=]\s?["']?[A-Z][^\n"']{1,60}["']?[\s,;][\s\S]{0,240}?\b(?:dob|birth_?(?:date|day)?|date_?of_?birth|born)["']?\s?[:=]\s?["']?(?<is>\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4})/gi,
+  },
+  {
+    // Something private that happened to somebody by name.
+    kind: "health",
+    pattern:
+      /\b(?<![.!?] )[A-Z][a-z'’-]{1,20} [A-Z][a-z'’-]{2,20}\b,?[^\n]{0,140}\b(?<is>assault(?:ed|ing)?|restraining order|intervention order|domestic abuse|family violence|(?:her|his|their) (?:ex-?)?(?:husband|wife|partner|boyfriend|girlfriend)|miscarried|arrested|(?:was|been) charged with|in prison|on parole|affair|evicted|sacked|homeless|refuge)\b/g,
   },
   {
     // Somebody by name, and what's wrong.
@@ -316,7 +355,7 @@ interface Hit {
 const shapesIn = (text: string): Hit[] =>
   SHAPES.flatMap(({ kind, pattern, real }) =>
     [...text.matchAll(pattern)].flatMap((match) => {
-      const words = match.groups?.is ?? match[0];
+      const words = match.groups?.is ?? match.groups?.other ?? match[0];
       if (real && !real(words)) return [];
       const from = match.index + match[0].lastIndexOf(words);
       return [{ kind, words, from, to: from + words.length }];
