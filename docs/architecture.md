@@ -126,7 +126,7 @@ All three can also install skills from a plugin. One skills folder in the repo f
 | Exceptions | Database | Each has the architect who approved it, someone else who owns the risk, and an end date. Renewing one makes a new record |
 | Audit log | Database | Entries can be added, never changed or deleted. Only resetting a demo clears it |
 
-A design's Markdown is its only source. Its key facts, drawings and downloads are made from it ([0052](decisions/0052-keep-one-source-for-each-design.md)). Its words are sealed, so the server searches them in memory and keeps no index ([0051](decisions/0051-search-designs-in-memory.md)).
+A design's Markdown is its only source. Its key facts, drawings and downloads are made from it ([0086](decisions/0086-solution-designs.md)). Its words are sealed, so the server searches them in memory and keeps no index ([0087](decisions/0087-stored-designs.md)).
 
 The database is PostgreSQL. It, the evidence pack, the lock and the audit log are today's.
 
@@ -193,6 +193,19 @@ How that works:
 - **In a coding agent:** the review doesn't start. The skill says so and offers `connect`, with reef-architecture as the sample. Other people can use that sample once its repo is public.
 - **In the web app:** no review starts until a version is published. Until then the server takes no new designs, and only the Admin portal opens. Publishing also starts any complete design that was already waiting. A new install has none, so its administrator connects a repo first, such as reef-architecture.
 
+### 5.3 Search at a large bank
+
+This isn't built. It's the design to use once there are a few thousand designs, or many people searching at once ([0087](decisions/0087-stored-designs.md)).
+
+1. **Encrypt the whole database** with a key in the bank's own key store. The database can then read the words, and the disks and backups stay unreadable.
+2. **Keep a search copy of the words** in the same PostgreSQL database: full-text search for exact words, and pgvector for meaning. Each section of a design is one row.
+3. **Make the embeddings with a model hosted in Australia,** in the bank's own cloud account, so no design leaves it.
+4. **Check permission inside the query,** with row-level security, so a search can't return a row the person may not see.
+5. **Limit who can reach the database,** and log every read by a person. Delete the search copy when a design's text is deleted.
+6. **Leave the original files sealed by the app,** as they are today.
+
+The trade-off is that a database administrator could read the search copy.
+
 ## 6. Models
 
 Today every agent uses Claude, set in one place. The engine reaches it through a library that works with other providers too, so a new model doesn't mean new agents.
@@ -200,6 +213,7 @@ Today every agent uses Claude, set in one place. The engine reaches it through a
 - **Default:** the model named in each agent's file.
 - **An organisation's own choice:** picked from a list, which can include a model in its own cloud.
 - **A new model:** it can join the list, but nobody can switch to it until every agent has an accuracy score on it. A new model is a major change ([3.1](#31-versions)).
+- **Claude on Amazon Bedrock in Australia:** not built. It takes an AWS account, a new connection in the engine beside the Anthropic one, and only model names that start with `au.`, which keep the work in Sydney and Melbourne. The accuracy tests run again before anyone switches ([0089](decisions/0089-ai-models.md)).
 - **Skills:** the coding agent's own model does the work, so the draft names the model it ran on.
 
 ## 7. Deployment
@@ -209,7 +223,7 @@ The last two options run the same containers. Only the settings change.
 | Option | What runs | Records | Sign-in |
 | --- | --- | --- | --- |
 | Skills | Agents and checks only | Files | None |
-| Container | Three containers on one machine: web, app and db ([0054](decisions/0054-run-three-containers.md)) | Its own database | Passkey, or single sign-on |
+| Container | Three containers on one machine: web, app and db ([0090](decisions/0090-hosting.md)) | Its own database | Passkey, or single sign-on |
 | Self-hosted | The same, on the organisation's own container service | The cloud's managed database | Single sign-on |
 
 Today Docker starts the whole app with one command.

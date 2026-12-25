@@ -5,7 +5,7 @@ import type { LanguageModelV4, LanguageModelV4CallOptions } from "@ai-sdk/provid
 import type { LanguageModel } from "@arch-desk/engine";
 
 // Test runs on the owner's own Claude plan, through Claude Code, so they don't use API credit. It's
-// for one person's own testing (docs/decisions/0077): the app's reviews always use an API key. It
+// for one person's own testing (docs/decisions/0089): the app's reviews always use an API key. It
 // lives here and not in the engine, so nothing but a test run can reach it.
 //
 // Each call starts Claude Code with no tools, no settings and an empty home folder that's deleted

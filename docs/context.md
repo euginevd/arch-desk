@@ -64,7 +64,7 @@ There are three, and an organisation picks the one that suits it:
 
 ### 1.3 Teams
 
-- **Architecture Team:** the core, with intake, the decision record and the sign-off. It's always on.
+- **Architecture Team:** the core, with intake, the decision record and the sign-off. Any team can be switched off, as long as one stays on.
 - **Assurance Team:** an add-on that each organisation switches on if it needs it. It uses the same designs, rules and records, but testing before go-live isn't part of the design review.
 - **Portfolio Team:** a second add-on, switched on the same way. It looks at every system at once, not one design at a time.
 
@@ -92,13 +92,7 @@ Top risks, each with its answer:
 
 ## 3. People
 
-| Who | What they do |
-| --- | --- |
-| Requester | Submits the design, answers questions and makes the changes |
-| Reviewing architect | Reads the design and what the agents found, adds what they missed, and recommends a decision. An organisation can leave this step out |
-| Reviewer | Reviews every draft, then decides and signs: designs, go-live decisions and portfolio plans |
-| Rules owner | Keeps the organisation's principles, standards and patterns up to date |
-| Risk and audit | Reads the signed records and their evidence |
+Who uses arch-desk, their roles and how they sign in are in [0079](decisions/0079-identity.md).
 
 ## 4. Constraints
 
