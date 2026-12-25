@@ -188,7 +188,7 @@ describe("the one-click sign-in", () => {
     const { list, signIn } = await open();
     expect((await list()).find((each) => each.key === "project-team")).toEqual({
       key: "project-team",
-      label: "Solution architect",
+      role: "Requester",
       name: "Sam",
       company: "Acme Bank",
     });
