@@ -66,7 +66,7 @@ const RULE: Rule = {
   ...{ fails: "No plan.", forProject: null, path: "standards/std-942.md" },
 };
 
-/** The plan and the tests, as far as the architect's look at the findings. */
+/** The plan and the tests, as far as the reviewer's look at the findings. */
 async function tested(profile: ProfileId) {
   steps.length = 0;
   running = await START[profile]();

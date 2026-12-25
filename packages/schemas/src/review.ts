@@ -21,7 +21,7 @@ export const BriefSchema = z.strictObject({
 export type Brief = z.infer<typeof BriefSchema>;
 
 /**
- * What each architect hands back. Coming back with nothing counts as a failure, unless it says
+ * What each reviewer hands back. Coming back with nothing counts as a failure, unless it says
  * what it checked and that it found no problems.
  */
 export const AnswerSchema = z
@@ -67,7 +67,7 @@ export const REVIEW_STATUSES = [
   "running",
   /** An agent failed twice, or a limit was reached. It can carry on, but it can't be signed. */
   "stopped",
-  /** The draft is with the named architect. */
+  /** The draft is with the reviewer. */
   "drafted",
   "sent-back",
   "signed",

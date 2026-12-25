@@ -36,11 +36,10 @@ export function starters(me: Me, { page, path }: Route): string[] {
   }
   if (page === "go-live" && can("testing.read")) picks.push("Which go-live reviews are open?");
   if (signs) picks.push(NEEDS_ME, "What is stuck?", PATTERN);
-  else if (can("decisions.recommend")) picks.push(NEEDS_ME, "What is stuck?", PATTERN);
   if (can("designs.submit")) {
     picks.push(PATTERN, "What is missing from our designs?", "What is still open on our designs?");
   }
-  // An admin and an operator can ask about nothing else.
+  // An admin can ask about nothing else.
   if (can("rules.publish") || (can("rules.read") && picks.length === 0)) {
     picks.push(
       "Which rules must every design meet?",

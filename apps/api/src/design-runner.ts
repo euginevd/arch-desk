@@ -52,13 +52,13 @@ export interface DesignReviewOptions {
 }
 
 /**
- * What a PDF may be to go to the architects whole. A page costs about 3,000 tokens each time an
+ * What a PDF may be to go to the reviewers whole. A page costs about 3,000 tokens each time an
  * agent answers, and each agent has a limit on its tokens.
  */
 export const PDF_LIMITS = { pages: 20, bytes: 10_000_000 };
 const WORDS_ONLY = "The AI reviewers read this design's words, but not the pictures in its PDF.";
 
-/** The PDFs a version came in, or why the architects only get its words. */
+/** The PDFs a version came in, or why the reviewers only get its words. */
 async function pdfsOf(
   files: FileStore | undefined,
   orgId: string,

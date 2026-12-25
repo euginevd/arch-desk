@@ -23,13 +23,9 @@ const ORG = "health-assist";
 const JORDAN = "p-jordan";
 const PEOPLE = {
   project_team: "p-tom",
-  reviewer: "p-noah",
   named_architect: "p-alex",
-  chief_architect: "p-grace",
-  rules_owner: "p-mei",
-  risk_audit: "p-nia",
+  lead_reviewer: "p-grace",
   administrator: JORDAN,
-  operator: "p-omar",
 } as const;
 const env = {
   ENVIRONMENT: "local",

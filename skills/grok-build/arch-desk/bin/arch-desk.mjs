@@ -19718,7 +19718,7 @@ var FindingSchema = NewFindingSchema.extend({
   raisedBy: external_exports.array(AgentRefSchema),
   /** The person who added it, when no agent raised it. */
   addedBy: PersonRefSchema.optional(),
-  /** Each architect's own words, kept when findings are merged. */
+  /** Each reviewer's own words, kept when findings are merged. */
   reasons: external_exports.array(
     external_exports.strictObject({
       agent: AgentRefSchema,
@@ -19730,7 +19730,7 @@ var FindingSchema = NewFindingSchema.extend({
   status: external_exports.enum(FINDING_STATUSES),
   /** The day it was fixed, for Reporting. */
   fixedAt: TimeSchema.nullable(),
-  /** The exception that covers it, once a named architect accepts it. */
+  /** The exception that covers it, once a reviewer accepts it. */
   exceptionId: external_exports.string().nullable()
 }).superRefine((f, c) => {
   if (!f.addedBy && (!f.raisedBy.length || !f.reasons.length))
@@ -20173,7 +20173,7 @@ var REVIEW_STATUSES = [
   "running",
   /** An agent failed twice, or a limit was reached. It can carry on, but it can't be signed. */
   "stopped",
-  /** The draft is with the named architect. */
+  /** The draft is with the reviewer. */
   "drafted",
   "sent-back",
   "signed",
@@ -22586,7 +22586,7 @@ function joinSchema(given) {
       external_exports.strictObject({
         id: external_exports.string(),
         now: external_exports.enum(["fixed", "still-there"]),
-        /** The new finding that covers it, when an architect raised it again. */
+        /** The new finding that covers it, when a reviewer raised it again. */
         sameAs: external_exports.string().nullable(),
         why: Paragraph
       })
@@ -23254,7 +23254,7 @@ function checkSavedReview(file3, rules) {
       focus: brief.focus
     }));
     if (!planSchema(rules).safeParse({ architects: plan }).success) {
-      problems.push("The plan doesn't cover each architect, or names a rule that isn't there.");
+      problems.push("The plan doesn't cover each reviewer, or names a rule that isn't there.");
     }
     for (const name of ARCHITECTS) {
       const brief = plan.find((each) => each.agent === name);
@@ -23281,7 +23281,7 @@ function checkSavedReview(file3, rules) {
       at: answers.join.at
     });
     if (steady(again) !== steady({ findings: review.findings, draft: review.draft })) {
-      problems.push("The findings or the draft don't match the architects' answers.");
+      problems.push("The findings or the draft don't match the reviewers' answers.");
     }
   }
   return problems.length ? { ok: false, problems } : { ok: true, review };
@@ -23874,7 +23874,7 @@ var ScoreSchema = external_exports.strictObject({
   heldBack: MeasuresSchema,
   /** Who released it although it scored lower than the version before, and why. */
   approved: external_exports.strictObject({ by: external_exports.string().min(1), why: Paragraph }).nullable(),
-  /** An architect's check of its drafts on real work. A major version needs one. */
+  /** A reviewer's check of its drafts on real work. A major version needs one. */
   humanCheck: external_exports.strictObject({ by: external_exports.string().min(1), on: DateSchema }).nullable()
 });
 var SCORES = external_exports.array(ScoreSchema).parse(scores_default);
@@ -24594,7 +24594,7 @@ var plain4 = (text2) => text2.replace(/\s+/g, " ").trim().replace(/[\\`*_[\]<>|#
 var capital = (text2) => text2.charAt(0).toUpperCase() + text2.slice(1);
 var agent = (ref) => capital(agentWords(ref));
 var bullets = (items, none) => items.length ? items.map((each) => `- ${each}`).join("\n") : none;
-var NOT_SIGNED = "> This is a draft. Nothing here is approved. A named architect signs it in the arch-desk web app.";
+var NOT_SIGNED = "> This is a draft. Nothing here is approved. A named reviewer signs it in the arch-desk web app.";
 function rulesLine({ rules }) {
   const at = rules.commit ? `commit ${rules.commit.slice(0, 12)} on ${plain4(rules.branch ?? "")}` : `a folder with no version, read on ${rules.loadedAt.slice(0, 10)}`;
   return `${plain4(rules.source)}, ${at}. ${String(rules.count)} rules, fingerprint ${rules.fingerprint.slice(0, 12)}.`;
@@ -24679,7 +24679,7 @@ ${finding.reasons.map((r) => `- ${agent(r.agent)}, ${r.level}: ${plain4(r.why)} 
 
 ${NOT_SIGNED}
 
-${each.join("\n") || "The architects checked every rule and found no problems.\n"}`;
+${each.join("\n") || "The AI reviewers checked every rule and found no problems.\n"}`;
 }
 
 // skills/src/save.ts
@@ -24796,7 +24796,7 @@ async function show2(now, run2, made, world) {
       `Drafted result: ${DESIGN_RESULT_LABEL[review.draft.result]}`,
       `Open findings: ${count("high")} high, ${count("medium")} medium, ${count("low")} low`,
       `Saved in ${at}: decision-record.md, findings.md and review.json`,
-      "A named architect signs it in the arch-desk web app, which loads review.json."
+      "A named reviewer signs it in the arch-desk web app, which loads review.json."
     ].join("\n")
   );
   return 0;

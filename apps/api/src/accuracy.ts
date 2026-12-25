@@ -104,7 +104,7 @@ export const titleOf = (name: string): string =>
 export const modelName = (id: string): string => MODELS.find((each) => each.id === id)?.name ?? id;
 
 export interface ModelStanding {
-  /** missed: every architect has a score, and at least one misses a pass mark. */
+  /** missed: every reviewer has a score, and at least one misses a pass mark. */
   state: "tested" | "missed" | "not-tested";
   agents: { name: string; title: string; version: string; score: ScoreView | null }[];
 }

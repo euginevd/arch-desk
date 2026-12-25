@@ -15,7 +15,7 @@ arch-desk uses artificial intelligence (AI) agents to review architecture design
 
 ## Where it sits
 
-arch-desk sits between the project team that has a design and the architect who has to decide on it.
+arch-desk sits between the project team that has a design and the reviewer who has to decide on it.
 
 ![A design goes in, a signed decision comes out. What sits around arch-desk](images/context.svg)
 
@@ -74,18 +74,18 @@ Roadmap shows what each team can do, and when.
 
 ## 2. Drivers
 
-Most of an architect's review time goes on reading, checking and writing up, not on judgement. Designs wait in a queue, two reviewers can give two answers, and a year later the reasons are hard to find.
+Most of a reviewer's time goes on reading, checking and writing up, not on judgement. Designs wait in a queue, two reviewers can give two answers, and a year later the reasons are hard to find.
 
 Goals:
 
-- **Faster reviews:** the architect opens a design that's already read, checked and written up, which leaves more of the week for strategy.
+- **Faster reviews:** the reviewer opens a design that's already read, checked and written up, which leaves more of the week for strategy.
 - **One standard:** every design is checked against the same rules in the same way.
 - **Proof for auditors:** they can trace a decision to a rule, the evidence and the person who signed.
 - **Room to grow:** new agents and teams are added without rebuilding the core.
 
 Top risks, each with its answer:
 
-- **A wrong finding gets trusted:** each finding shows its place in the design and the rule it breaks, so the architect can check it.
+- **A wrong finding gets trusted:** each finding shows its place in the design and the rule it breaks, so the reviewer can check it.
 - **Signing without reading:** open findings and disagreements come first in the draft.
 - **Planted instructions:** the agents treat everything in a design as something to review, never as an instruction.
 - **Confidential designs:** the organisation chooses which AI model its designs are sent to.
@@ -98,7 +98,7 @@ Who uses arch-desk, their roles and how they sign in are in [0092](decisions/009
 
 The limits every part of the build follows:
 
-- **Always a person:** what an agent writes stays marked as a draft until the architect signs.
+- **Always a person:** what an agent writes stays marked as a draft until the reviewer signs.
 - **Rules are loaded:** each organisation connects its own, and arch-desk ships with none. The web app takes a Git repo, and a coding agent can use a folder too. Every review names the version it used.
 - **Code checks first:** plain code tests what has a fixed answer, such as a missing section. Agents handle the judgement.
 - **Made-up data only:** the public repo holds no real customer data, companies or designs.

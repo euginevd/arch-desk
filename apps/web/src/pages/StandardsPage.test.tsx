@@ -60,7 +60,7 @@ const changes: Changes = {
   removed: [aRule("STD-951", { name: "Windows are shut", text: "See [STD-950](std-950.md)." })],
 };
 
-const MEI = someone("rules_owner");
+const MEI = someone("lead_reviewer");
 const open = (rules: Partial<RulesApi>, me = MEI, path = "standards") => {
   at(path);
   return { user: userEvent.setup(), ...openApp(me, { rules }) };
@@ -231,7 +231,7 @@ describe("Standards", () => {
           ],
         }),
       );
-    open({ ...load(), rule }, someone("chief_architect"), "standards/STD-951");
+    open({ ...load(), rule }, someone("lead_reviewer"), "standards/STD-951");
     const panel = await screen.findByRole("dialog", { name: "Standard" });
     expect(panel).toHaveTextContent("2 of 2: 1 compliant, 1 non-compliant");
     expect(panel).toHaveTextContent("1 non-conformance finding in 1 design, 0 this month");
@@ -308,7 +308,7 @@ describe("a new version", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("isn't an architect's to see: a link to a rule opens it in the library", async () => {
+  it("isn't a reviewer's to see: a link to a rule opens it in the library", async () => {
     open(load({ waiting }), someone("named_architect"));
     expect(await screen.findByRole("heading", { name: "Architecture library" })).toBeVisible();
     expect(await screen.findByText("Windows are shut")).toBeInTheDocument();
@@ -381,7 +381,7 @@ describe("exceptions to a rule", () => {
         ...load({ rules: [{ ...row("STD-950"), exceptions: list }] }),
         rule: () => Promise.resolve(openedRule("STD-950", { exceptions: list })),
       },
-      someone("chief_architect"),
+      someone("lead_reviewer"),
     );
     const cell = (await screen.findByRole("link", { name: "Policy search" })).closest("td");
     expect(cell).toHaveTextContent("Until 4 Jan 2027");
@@ -420,7 +420,7 @@ describe("with nothing in use", () => {
 
   it("gives an admin the button for the next step, and nobody else", async () => {
     const none = { inUse: null, rules: [], lastSyncedAt: null, lastTriedAt: null };
-    const jordan = holding("administrator", "chief_architect");
+    const jordan = holding("administrator", "lead_reviewer");
     const first = open(load({ ...none, repo: null, branch: null }), jordan);
     expect(await screen.findByRole("link", { name: "Connect your standards" })).toHaveAttribute(
       "href",

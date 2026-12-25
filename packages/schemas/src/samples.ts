@@ -98,7 +98,7 @@ export const exception: Exception = {
   rule: finding.rule,
   title: finding.title,
   reason: "The home region gets this model in March.",
-  acceptedBy: { id: "u-architect", name: "Named architect" },
+  acceptedBy: { id: "u-architect", name: "Reviewer" },
   acceptedAt: "2026-12-22T00:00:00Z",
   endsOn: "2027-03-31",
   extends: null,

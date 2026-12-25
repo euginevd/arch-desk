@@ -18,7 +18,7 @@ import { passkeyProblem } from "../passkey-problem";
 import { day } from "../when";
 
 /** How this person signs in, from the menu under their name. */
-export function PasskeysPage({ api: { session: api } }: PageProps) {
+export function PasskeysPage({ api: { session: api }, me }: PageProps) {
   const [keys, setKeys] = useState<Passkey[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -102,15 +102,17 @@ export function PasskeysPage({ api: { session: api } }: PageProps) {
             ? ""
             : keys.length === 0
               ? "None yet."
-              : keys.length === 1
+              : keys.length === 1 && !me.mustMove
                 ? "1 passkey. Add a second, on another device, so losing one doesn't lock you out."
-                : `${String(keys.length)} passkeys`
+                : `${String(keys.length)} passkey${keys.length === 1 ? "" : "s"}`
         }
         actions={
-          <Button disabled={busy !== null || keys === null} onClick={() => void add()}>
-            <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
-            {busy === "add" ? "Waiting for your device…" : "Add a passkey"}
-          </Button>
+          !me.mustMove && (
+            <Button disabled={busy !== null || keys === null} onClick={() => void add()}>
+              <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
+              {busy === "add" ? "Waiting for your device…" : "Add a passkey"}
+            </Button>
+          )
         }
       >
         {error && <ErrorNotice>{error}</ErrorNotice>}
@@ -172,6 +174,12 @@ export function PasskeysPage({ api: { session: api } }: PageProps) {
             </Button>
           }
         >
+          {me.mustMove && (
+            <p>
+              Only the backup admin uses a passkey now. Yours still gets you to this step, the next
+              time you sign in.
+            </p>
+          )}
           <p>
             Sign in the way you do for everything else at work. Your roles then come from your
             organisation, and your passkeys here stop working.

@@ -8,7 +8,7 @@ import { secret } from "./vault.ts";
 import { DesignRefused, designs, TEXT_GONE } from "./designs.ts";
 import { rules } from "./rules.ts";
 
-// What people say back about a finding: a project team says it's fixed, a named architect says
+// What people say back about a finding: a project team says it's fixed, a reviewer says
 // it's right or wrong, or that something was missed. None of it changes the finding or a decision.
 
 export interface Claim {
@@ -188,7 +188,7 @@ export function feedback(db: Db) {
       }));
     },
 
-    /** A named architect says a finding is right or wrong. Saying it again replaces it. */
+    /** A reviewer says a finding is right or wrong. Saying it again replaces it. */
     mark: (
       orgId: string,
       at: { reviewId: string; findingId: string },
@@ -233,7 +233,7 @@ export function feedback(db: Db) {
       }));
     },
 
-    /** Records a problem no architect raised. Its quote has to be in what that architect read. */
+    /** Records a problem no reviewer raised. Its quote has to be in what that architect read. */
     async recordMiss(orgId: string, reviewId: string, miss: NewMiss, byId: string): Promise<Miss> {
       const review = await store.review(orgId, reviewId);
       const at = review && (await store.version(orgId, review.designId, review.version));

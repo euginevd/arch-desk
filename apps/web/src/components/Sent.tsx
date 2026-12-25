@@ -19,7 +19,7 @@ interface SentProps {
   name: string;
   /** How many sections they marked "Not known yet". */
   notKnown: number;
-  /** The named architect who looks after the team. */
+  /** The reviewer who looks after the team. */
   architect?: string | null;
   onClose: () => void;
 }

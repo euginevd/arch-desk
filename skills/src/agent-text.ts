@@ -1,4 +1,4 @@
-/** What every architect is told after its own persona and skills, whichever tool runs it. */
+/** What every reviewer is told after its own persona and skills, whichever tool runs it. */
 export const houseRules = `# How to answer
 
 - You're given the path of one input file. Read all of it. It holds your work, the shape of your answer, and the path of your answer file.

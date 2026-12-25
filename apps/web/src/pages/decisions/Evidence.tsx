@@ -62,7 +62,7 @@ interface GiveEvidenceProps {
   onDone: () => void;
 }
 
-/** The project team says what shows a condition is met. A named architect confirms it. */
+/** The project team says what shows a condition is met. A reviewer confirms it. */
 export function GiveEvidence({ api, condition, onClose, onDone }: GiveEvidenceProps) {
   const { decisionId, n, text, signedBy, evidence } = condition;
   const [note, setNote] = useState("");

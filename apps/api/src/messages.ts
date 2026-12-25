@@ -2,7 +2,7 @@ import { comments } from "./comments.ts";
 import type { Db } from "./db.ts";
 import type { Worker } from "./roles.ts";
 
-/** What an architect wrote on one of this person's teams' designs, that they haven't read. */
+/** What a reviewer wrote on one of this person's teams' designs, that they haven't read. */
 export interface Unread {
   id: string;
   design: { id: string; name: string };

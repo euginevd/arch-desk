@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError, type Gate, type Home, type Me, type Security } from "../api";
 import { theTeams } from "../test-utils/agents";
 import { aHome } from "../test-utils/designs";
-import { at, holding, openApp, someone } from "../test-utils/open";
+import { at, openApp, someone } from "../test-utils/open";
 
 /** An admin who holds the other two roles too, so every link is there. */
-const JORDAN = holding("administrator", "chief_architect", "operator");
+const JORDAN = someone("administrator");
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
 /** Every protection on, and every new attack stopped. */
@@ -38,11 +38,6 @@ function open(me: Me, home: Partial<Home>) {
   openApp(me, { home: { get }, ...guarded() });
   return { get, user: userEvent.setup() };
 }
-const rows = async (name: string) =>
-  within(await screen.findByRole("list", { name }))
-    .getAllByRole("link")
-    .map((row) => ({ to: row.getAttribute("href"), says: row.textContent }));
-
 describe("Overview", () => {
   const well: NonNullable<Home["administrator"]> = {
     people: 7,
@@ -94,21 +89,13 @@ describe("Overview", () => {
       .getAllByRole("listitem")
       .map((each) => each.textContent);
 
-  const openAs = (role: "administrator" | "operator") => {
-    at("overview");
-    return openApp(someone(role), {
-      home: { get: () => Promise.resolve(aHome({ administrator: well })) },
-      agents: { teams: () => Promise.resolve(theTeams()) },
-      ...guarded(),
-    });
-  };
   const stands = () => screen.getByRole("region", { name: "How things stand" });
   const needs = async (name = "Needs you") =>
     within(await screen.findByRole("list", { name }))
       .getAllByRole("listitem")
       .map((each) => each.textContent);
 
-  it("shows an operator who runs the platform too both halves, and no designs", async () => {
+  it("shows an admin how the AI and the platform are, and no designs", async () => {
     open(JORDAN, { administrator: well });
     expect(await screen.findByText("Nothing right now.")).toBeVisible();
     expect(await figures("How the AI is doing")).toEqual([
@@ -152,48 +139,16 @@ describe("Overview", () => {
     );
   });
 
-  it("links an admin and an operator only to their own pages", async () => {
-    const links = () =>
-      screen.getAllByRole("link").flatMap((each) => each.getAttribute("href") ?? []);
-    const { unmount } = openAs("administrator");
-    expect((await rows("How arch-desk is running")).map(({ to }) => to)).toEqual([
-      "#/settings/people",
-      "#/settings/people",
-    ]);
-    expect(screen.queryByRole("list", { name: "AI agent team" })).toBeNull();
-    expect(links().filter((to) => /agents|security|audit|decisions|model/.test(to))).toEqual([]);
-    unmount();
-    openAs("operator");
-    expect((await rows("How the AI is doing")).map(({ to }) => to)).toEqual([
-      "#/security",
-      "#/security",
-      "#/agents/scores",
-      "#/agents/cost",
-    ]);
-    // Standards and backups are an admin's to put right.
-    expect(health().join()).not.toMatch(/Standards|Backups/);
-    expect(screen.queryByRole("list", { name: "Recent platform changes" })).toBeNull();
-    expect(await screen.findByRole("list", { name: "AI agent team" })).toBeVisible();
-    expect(links().filter((to) => /settings\/people|connections|audit|decisions/.test(to))).toEqual(
-      [],
-    );
-  });
-
   describe("for an admin", () => {
-    const openAdmin = (over: Partial<typeof well> = {}) => {
-      at("overview");
-      openApp(someone("administrator"), {
-        home: { get: () => Promise.resolve(aHome({ administrator: { ...well, ...over } })) },
-      });
+    const openAdmin = (over: Partial<typeof well>) => {
+      open(JORDAN, { administrator: { ...well, ...over } });
     };
 
-    it("leads with what to do, and shows platform changes in place of reviews", async () => {
+    it("leads with what to do on the platform", async () => {
       openAdmin({
         away: { count: 2, days: 90 },
         backups: { checkedAt: daysAgo(3), late: true },
         rules: { repo: "acme/rules", branch: "main", lastSyncedAt: daysAgo(1), syncFailed: true },
-        // A model is the operator's to evaluate, so it isn't asked of an admin.
-        model: { ...well.model, untested: ["Sonnet"] },
       });
       expect(await needs()).toEqual([
         expect.stringContaining("The last sync of your standards failed"),
@@ -203,19 +158,7 @@ describe("Overview", () => {
       expect(screen.getByRole("list", { name: "Recent platform changes" })).toHaveTextContent(
         "Added Tom Baker",
       );
-      expect(screen.queryByText("Drafting D-0006")).toBeNull();
       expect(screen.queryByText("Designs submitted")).toBeNull();
-      expect(await figures()).toEqual([
-        "Users with access7Now",
-        "Not active lately2For 90 days or more",
-        "Failed sign-ins0Last 24 hours",
-        "Uptime99.9%Last 30 days",
-      ]);
-    });
-
-    it("says when there's nothing to do", async () => {
-      openAdmin();
-      expect(await screen.findByText("Nothing right now.")).toBeVisible();
     });
 
     it("leads with what stops every review", async () => {
@@ -227,21 +170,20 @@ describe("Overview", () => {
     });
   });
 
-  describe("for an operator", () => {
-    const openOperator = (over: Partial<typeof well>, fakes: ReturnType<typeof guarded>) => {
+  describe("for an admin, on the AI", () => {
+    const openAI = (over: Partial<typeof well>, fakes: ReturnType<typeof guarded>) => {
       at("overview");
-      openApp(someone("operator"), {
+      openApp(JORDAN, {
         home: { get: () => Promise.resolve(aHome({ administrator: { ...well, ...over } })) },
         agents: { teams: () => Promise.resolve(theTeams()) },
         ...fakes,
       });
     };
 
-    it("leads with what's unsafe or unproven, and who can put it right", async () => {
-      openOperator(
+    it("leads with what's unsafe or unproven", async () => {
+      openAI(
         {
           model: { ...well.model, untested: ["Sonnet"] },
-          backups: { checkedAt: null, late: true },
         },
         guarded(
           {
@@ -255,7 +197,7 @@ describe("Overview", () => {
       expect(await needs()).toEqual([
         expect.stringMatching(/^One-click sign-in is on.*It's changed on the server/),
         expect.stringMatching(/^The web address isn't encrypted/),
-        expect.stringMatching(/^Designs are kept for good.*An admin sets one in Workspace/),
+        expect.stringMatching(/^Designs are kept for good/),
         expect.stringMatching(/^There's no monthly spending limit/),
         expect.stringMatching(/^Only 11 of 24 new attacks were stopped/),
       ]);
@@ -270,7 +212,6 @@ describe("Overview", () => {
       const [on, stopped] = await figures("How the AI is doing");
       expect(on).toBe("Protections on14 of 184 to look at");
       expect(stopped).toContain("11 of 24");
-      expect(screen.queryByText(/backup/i)).toBeNull();
     });
 
     it.each([
@@ -278,17 +219,17 @@ describe("Overview", () => {
       [{ right: 2, wrong: 1, builtIn: 0 }, "Not enough yet1 wrong of 3 marked. It needs 10"],
       [{ right: 0, wrong: 0, builtIn: 2 }, "Not enough yet2 marked, all from built-in checks"],
     ])("gives a share of findings marked wrong only with enough to go on", async (marks, says) => {
-      openOperator({ marks: { ...marks, days: 180, needs: 10 } }, guarded());
+      openAI({ marks: { ...marks, days: 180, needs: 10 } }, guarded());
       expect((await figures("How the AI is doing"))[2]).toContain(says);
     });
 
     it("says when the protections can't be read, and still shows the rest", async () => {
-      openOperator(
+      openAI(
         {},
         { ...guarded(), gate: { get: () => Promise.reject(new ApiError(500, "It's down.")) } },
       );
       expect(await screen.findByRole("alert")).toHaveTextContent("It's down.");
-      expect(health()).toHaveLength(4);
+      expect(health()).toHaveLength(6);
     });
   });
 
@@ -412,7 +353,7 @@ describe("Overview", () => {
       kind: "review" as const,
       title: "The review of D-0005 failed",
       detail: "Version 1 has no draft to sign.",
-      todo: "Ask an architect to read why, then carry on",
+      todo: "Ask a reviewer to read why, then carry on",
       openedAt: daysAgo(0.1),
       trace: "abc123",
     };
@@ -441,7 +382,7 @@ describe("Overview", () => {
       const { user, get } = withAlerts(handled);
       await user.click(await screen.findByRole("button", { name: failed.title }));
       const dialog = within(screen.getByRole("dialog", { name: failed.title }));
-      expect(dialog.getByText("Ask an architect to read why, then carry on.")).toBeVisible();
+      expect(dialog.getByText("Ask a reviewer to read why, then carry on.")).toBeVisible();
       expect(dialog.getByText("abc123")).toBeVisible();
       // Nobody here can open a design, so there's no link to one.
       expect(dialog.queryByRole("link")).toBeNull();

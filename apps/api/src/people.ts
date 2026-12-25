@@ -48,6 +48,7 @@ export type Refusal =
   | "no-team"
   | "team-exists"
   | "work-login"
+  | "own-roles"
   // Only from a work login.
   | "no-role"
   | "email-taken"
@@ -74,7 +75,7 @@ const idFrom = (words: string, prefix = "") => {
 /** Marks a change in the log that came from the provider, and that nobody here made. */
 const FROM_WORK = "work-login";
 
-const added = (now: readonly string[], before: readonly string[]) =>
+const added = <T extends string>(now: readonly T[], before: readonly T[]): T[] =>
   now.filter((each) => !before.includes(each));
 
 export function people(db: Db) {
@@ -118,14 +119,17 @@ export function people(db: Db) {
 
   /**
    * There's always an admin who uses a passkey. One who uses a work login doesn't count:
-   * the provider can be down, or take the role away.
+   * the provider can be down, or take the role away. With `joined`, the other one has to have added
+   * their passkey, and not only been sent a link.
    */
-  async function keepAdministrator(tx: Db, orgId: string, without: string) {
+  async function keepAdministrator(tx: Db, orgId: string, without: string, joined = false) {
     const { rows } = await tx.query<{ passkey: boolean }>(
-      `SELECT NOT EXISTS (SELECT 1 FROM work_logins w WHERE w.person_id = r.person_id) AS passkey
+      `SELECT NOT EXISTS (SELECT 1 FROM work_logins w WHERE w.person_id = r.person_id)
+              AND (NOT $3 OR EXISTS (SELECT 1 FROM passkeys k WHERE k.person_id = r.person_id))
+              AS passkey
          FROM person_roles r
         WHERE r.org_id = $1 AND r.role = 'administrator' AND r.person_id <> $2`,
-      [orgId, without],
+      [orgId, without, joined],
     );
     if (rows.some((row) => row.passkey)) return;
     throw new PeopleRefused(
@@ -141,6 +145,15 @@ export function people(db: Db) {
     throw new PeopleRefused(
       "work-login",
       `${person.name} signs in with their work login. To move them to a passkey, remove them and add them again.`,
+    );
+  };
+
+  /** An admin could make themselves a reviewer and sign, so someone else has to change theirs. */
+  const notTheirOwn = (id: string, byId: string) => {
+    if (id !== byId) return;
+    throw new PeopleRefused(
+      "own-roles",
+      "You can't change your own roles or remove yourself. Ask another admin.",
     );
   };
 
@@ -192,7 +205,7 @@ export function people(db: Db) {
     const id = spent.rows[0]?.person_id;
     if (!id) throw new PeopleRefused("link-used", "This link has expired or has been used.");
     const before = await find(orgId, id, tx);
-    if (before.roles.includes("administrator")) await keepAdministrator(tx, orgId, id);
+    if (before.roles.includes("administrator")) await keepAdministrator(tx, orgId, id, true);
     // A passkey would keep working after their employer turned their account off.
     const gone = await tx.query("DELETE FROM passkeys WHERE person_id = $1 RETURNING id", [id]);
     await tx.query("DELETE FROM enrolments WHERE person_id = $1 AND used_at IS NULL", [id]);
@@ -330,6 +343,7 @@ export function people(db: Db) {
         if (before.roles.includes("administrator") && !access.roles.includes("administrator")) {
           await keepAdministrator(tx, orgId, id);
         }
+        if (!same) notTheirOwn(id, byId);
         await setAccess(tx, orgId, id, access);
         const given = added(access.roles, before.roles);
         const taken = added(before.roles, access.roles);
@@ -351,6 +365,7 @@ export function people(db: Db) {
       await locked(orgId, async (tx) => {
         const before = await find(orgId, id, tx);
         if (before.roles.includes("administrator")) await keepAdministrator(tx, orgId, id);
+        notTheirOwn(id, byId);
         await setAccess(tx, orgId, id, { roles: [], teams: [] });
         await tx.query("DELETE FROM passkeys WHERE person_id = $1", [id]);
         await tx.query("DELETE FROM enrolments WHERE person_id = $1 AND used_at IS NULL", [id]);

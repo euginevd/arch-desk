@@ -11,7 +11,7 @@ import {
 
 /**
  * What a finding rests on. Quoted: the exact words from the design, which code looks for. Worked
- * out: how the agent got there, so the architect knows to check it first.
+ * out: how the agent got there, so the reviewer knows to check it first.
  */
 export const EvidenceSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("quoted"), quote: Paragraph }),
@@ -19,7 +19,7 @@ export const EvidenceSchema = z.discriminatedUnion("kind", [
 ]);
 export type Evidence = z.infer<typeof EvidenceSchema>;
 
-/** What an architect hands over for each problem (docs/ai-reviewers.md 2.2). */
+/** What a reviewer hands over for each problem (docs/ai-reviewers.md 2.2). */
 export const NewFindingSchema = z.strictObject({
   title: Line,
   /** The rule it breaks. Code checks it's in the version of the rules this review uses. */
@@ -43,7 +43,7 @@ export const FindingSchema = NewFindingSchema.extend({
   raisedBy: z.array(AgentRefSchema),
   /** The person who added it, when no agent raised it. */
   addedBy: PersonRefSchema.optional(),
-  /** Each architect's own words, kept when findings are merged. */
+  /** Each reviewer's own words, kept when findings are merged. */
   reasons: z.array(
     z.strictObject({
       agent: AgentRefSchema,
@@ -55,7 +55,7 @@ export const FindingSchema = NewFindingSchema.extend({
   status: z.enum(FINDING_STATUSES),
   /** The day it was fixed, for Reporting. */
   fixedAt: TimeSchema.nullable(),
-  /** The exception that covers it, once a named architect accepts it. */
+  /** The exception that covers it, once a reviewer accepts it. */
   exceptionId: z.string().nullable(),
 }).superRefine((f, c) => {
   if (!f.addedBy && (!f.raisedBy.length || !f.reasons.length))

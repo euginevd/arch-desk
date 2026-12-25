@@ -187,12 +187,13 @@ it("takes the AML design from the team to a signature and back", async () => {
   });
   expect(signed.status).toBe(200);
 
-  // The team sees it, and so does the chief architect, who still can't open the design.
+  // The team sees it, and so does the lead reviewer. An admin can open neither the design nor the record.
   expect((await call("p-tom", "GET", `/designs/${id}`)).text).toContain("signed");
   const record = await call("p-grace", "GET", `/decisions/${decision}`);
   expect(record.text).toContain(SAYS);
   expect(record.text).toContain(PRACTICE);
-  expect((await call("p-grace", "GET", `/designs/${id}`)).status).toBe(403);
+  expect((await call("p-jordan", "GET", `/designs/${id}`)).status).toBe(403);
+  expect((await call("p-jordan", "GET", `/decisions/${decision}`)).status).toBe(403);
   const { rows } = await db.query("SELECT 1 FROM model_usage");
   expect(rows).toEqual([]);
 });

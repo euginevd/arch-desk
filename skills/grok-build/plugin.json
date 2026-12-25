@@ -1,7 +1,7 @@
 {
   "name": "arch-desk",
   "version": "0.1.0",
-  "description": "Five architects review a design against your organisation's own rules, and draft the decision for a named architect to sign.",
+  "description": "Five AI reviewers check a design against your organisation's own rules, and draft the decision for a named reviewer to sign.",
   "author": {
     "name": "arch-desk"
   },

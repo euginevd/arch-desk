@@ -109,15 +109,12 @@ function Posture({ facts, me, gate }: { facts: Security; me: Me; gate: ReactNode
             <ul>
               {controls
                 .filter((each) => each.group === id)
-                .map(({ name, says, proof, look: wrong, state, fix: put }) => (
+                .map(({ name, says, proof, look: wrong, state }) => (
                   <li key={name}>
                     <span>
                       <b>{name}</b>
                       <span>{says}</span>
-                      <small>
-                        {proof}
-                        {put?.who && !reach(me, put.to) && `. ${put.who}`}
-                      </small>
+                      <small>{proof}</small>
                     </span>
                     <Badge tone={wrong ? "warn" : "good"}>{state ?? (wrong ? "Off" : "On")}</Badge>
                   </li>

@@ -22,8 +22,8 @@ In the web app, pick the version under **Any agent version** on Decisions, then 
 
 ## 3. Have them looked at again
 
-1. Send each architect their own list, and say what the agent got wrong.
-2. The architect reads each one with that in mind. Signed records never change. If a decision was wrong, the project team sends the design again, and the new decision replaces the old one.
+1. Send each reviewer their own list, and say what the agent got wrong.
+2. The reviewer reads each one with that in mind. Signed records never change. If a decision was wrong, the project team sends the design again, and the new decision replaces the old one.
 3. Do the drafts the same way. Don't sign one until its design has been reviewed again.
 4. Start with systems that are live, and with decisions that found nothing.
 

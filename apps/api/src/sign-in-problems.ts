@@ -12,5 +12,7 @@ export const SIGN_IN_PROBLEMS = [
   "last-administrator",
   "someone-else",
   "not-recent",
+  "no-mfa",
+  "not-strong",
 ] as const;
 export type SignInProblem = (typeof SIGN_IN_PROBLEMS)[number];

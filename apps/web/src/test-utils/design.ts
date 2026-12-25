@@ -170,7 +170,7 @@ export const threatModel = (
 
 const DRAFTED = statusOf([], "drafted", 0);
 
-/** Drafted, and waiting for a named architect. Checked against the app's own schema. */
+/** Drafted, and waiting for a reviewer. Checked against the app's own schema. */
 export const design = (over: Partial<ReviewedDesign> = {}): ReviewedDesign =>
   DesignPageSchema.parse({
     id: "D-1",

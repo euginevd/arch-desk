@@ -37,7 +37,7 @@ import { problemsIn, Refused, type World } from "./say.ts";
 // One review, a step at a time. The coding agent brings the model, and everything else is here:
 // who gets what, whether an answer is right, and when to stop. A run lives in a private folder
 // outside the project until its draft is ready, and each hand-out gets a folder with a name nobody
-// can guess, so one architect isn't shown the way to another's answer.
+// can guess, so one reviewer isn't shown the way to another's answer.
 
 const TRIES = 2;
 const ANSWER_BYTES = 1_000_000;

@@ -334,7 +334,7 @@ async function goLive(
     } satisfies ProposedDecision,
   });
 
-  // The findings, the fixes the architect approves, and the project team's change.
+  // The findings, the fixes the reviewer approves, and the project team's change.
   for (const { id, fix } of findings) {
     const call = { status: "confirmed" as const, fix, owner: "Requester" };
     await data.triageFinding(queued, id, call, architect.id);

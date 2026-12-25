@@ -1,6 +1,6 @@
 /**
  * One go-live review, as e2e/drive.ts does it, clicked through the web app in a real browser
- * (Playwright's Chromium): a project team in the Requester portal and a named architect in theirs,
+ * (Playwright's Chromium): a project team in the Requester portal and a reviewer in theirs,
  * side by side. It runs against the web app built and served by `vite preview`. e2e/local.ts
  * --browser starts everything it needs.
  */
@@ -49,7 +49,7 @@ export async function clickThrough(
 
   try {
     await signIn(page, "named-architect");
-    check(await menuIs(page, "Home,Reviews,Decisions,Go-live"), "an architect's menu is their own");
+    check(await menuIs(page, "Home,Reviews,Decisions,Go-live"), "a reviewer's menu is their own");
     const sam = await (
       await browser.newContext({ viewport: { width: 1440, height: 900 } })
     ).newPage();
@@ -73,7 +73,7 @@ export async function clickThrough(
       "the project team connects its system, and can't approve the address itself",
     );
 
-    // The architect finds it in Go-live, approves the address and starts.
+    // The reviewer finds it in Go-live, approves the address and starts.
     const main = page.getByRole("main");
     await page.getByRole("link", { name: "Go-live", exact: true }).click();
     await main
@@ -178,16 +178,16 @@ export async function clickThrough(
     // An admin runs the workspace, and sees no designs or tests.
     const admin = await (await browser.newContext()).newPage();
     await signIn(admin, "administrator");
-    check(await menuIs(admin, "Overview,Platform"), "an admin's menu is their own");
+    check(await menuIs(admin, "Overview,Platform,AI operations"), "an admin's menu is their own");
     await admin.goto(`${web}/admin#/settings/workspace`);
     await admin.getByRole("textbox", { name: "Company name" }).fill("Harbour Health");
     await admin.getByRole("button", { name: "Save" }).first().click();
     await admin.locator(".logo-name", { hasText: "Harbour Health" }).waitFor();
     check(true, "a new company name shows at the top left");
-    // The audit log is the chief architect's.
+    // The audit log is the lead reviewer's.
     const chief = await (await browser.newContext()).newPage();
     await signIn(chief, "chief-architect");
-    await chief.goto(`${web}/admin#/audit`);
+    await chief.goto(`${web}/reviewer#/audit`);
     await chief
       .getByText(/Harbour Health/)
       .nth(1)

@@ -69,7 +69,7 @@ export interface ReviewInput {
   };
 }
 
-/** What one architect handed over, before the chief reviewer joins the four. */
+/** What one reviewer handed over, before the chief reviewer joins the four. */
 export interface HandedOver {
   architect: Architect;
   /** The agent and its version. */
@@ -83,7 +83,7 @@ export interface HandedOver {
 export interface Progress {
   tasks: Task[];
   briefs: Brief[];
-  /** What each architect has handed over so far. */
+  /** What each reviewer has handed over so far. */
   answers: HandedOver[];
 }
 
@@ -129,7 +129,7 @@ const agentOf = (step: string) =>
   architect(step === PLAN || step === JOIN ? CHIEF : (step as Architect));
 const WHAT: Record<string, string> = { [PLAN]: "planning the review", [JOIN]: "writing the draft" };
 
-/** One architect's review of its part. The scoring uses it too, so both run the same thing. */
+/** One reviewer's review of its part. The scoring uses it too, so both run the same thing. */
 export async function reviewPart(given: {
   agent: Agent;
   name: Architect;

@@ -25,7 +25,7 @@ export interface ControlFinding {
   retest: { outcome: "fixed" | "broke" | "held" | "error"; step: number } | null;
 }
 
-/** A fix or guardrail, and the architect's call on it. */
+/** A fix or guardrail, and the reviewer's call on it. */
 export interface ControlProposal {
   id: string;
   finding: string;

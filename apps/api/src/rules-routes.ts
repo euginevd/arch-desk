@@ -13,7 +13,7 @@ import {
 } from "./rules.ts";
 import { type Sent, UploadRefused } from "./rules-upload.ts";
 import { designs } from "./designs.ts";
-import { can, reviews, type Worker } from "./roles.ts";
+import { can, signs, type Worker } from "./roles.ts";
 import { RepoNameSchema } from "./system-routes.ts";
 import { ruleUse } from "./rule-use.ts";
 import { check, decisionsSeen, json, type On, type WorkContext } from "./work.ts";
@@ -224,9 +224,9 @@ export function rulesRoutes(
     answer(async (c) => {
       const number = numberOf(c.req.param("number"));
       if (!number) return noVersion(c);
-      // An admin turns on the first one, so setup needs nobody else. After that it's the architect's.
+      // An admin turns on the first one, so setup needs nobody else. After that it's the lead reviewer's.
       if (!can(c.get("worker").roles, "rules.publish") && (await store.inUse(org(c)))) {
-        return c.json({ error: "Only an architect can publish a new version." }, 403);
+        return c.json({ error: "Only a lead reviewer can publish a new version." }, 403);
       }
       await store.publish(org(c), number, actor(c));
       await onPublished(org(c));
@@ -331,9 +331,9 @@ export function standardsRoutes(on: On, db: Db, deps: RulesDeps) {
     const inUse = await store.inUse(orgId);
     const rule = inUse?.rules.find((each) => each.id === c.req.param("rule"));
     if (!inUse || !rule) return c.json({ error: "No such rule in use." }, 404);
-    // A reviewer or a named architect opens any design, and a project team only its own. A rules owner opens
+    // A reviewer opens any design, and a project team only its own. An admin opens
     // none, so there the list is null.
-    const all = reviews({ roles });
+    const all = signs({ roles });
     const some = roles.includes("project_team");
     const file = rule.path.split("/").map(encodeURIComponent).join("/");
     return c.json({

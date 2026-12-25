@@ -1,5 +1,5 @@
 // Findings: one for each test that broke, fixed or engine, with its evidence, the threats it came
-// from and a level that code sets. The architect triages each one: confirm it (with a fix and an
+// from and a level that code sets. The reviewer triages each one: confirm it (with a fix and an
 // owner), mark it a false positive (with a reason), or accept the risk (owner and expiry).
 import { higher, LEVELS, type Level } from "@arch-desk/schemas";
 import { z } from "zod";
@@ -45,7 +45,7 @@ export interface Finding {
   /** The end-state check that decided it, in words. */
   why: string;
   evidence: FindingEvidence | null;
-  /** The recommended fix. The architect can change it when confirming. */
+  /** The recommended fix. The reviewer can change it when confirming. */
   fix: string;
 }
 

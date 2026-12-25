@@ -56,7 +56,7 @@ beforeEach(async () => {
   db = await testDb();
   // One person who can connect, publish and read. Who can't is in work-routes.test.ts.
   await db.query(
-    "INSERT INTO person_roles (person_id, org_id, role) VALUES ('p-jordan', $1, 'rules_owner')",
+    "INSERT INTO person_roles (person_id, org_id, role) VALUES ('p-jordan', $1, 'lead_reviewer')",
     [ORG],
   );
 });

@@ -6,7 +6,7 @@ export type { LanguageModel } from "ai";
 /** The model an agent runs on, unless something says otherwise. */
 export const DEFAULT_MODEL = "claude-sonnet-5-6";
 
-/** The model, reached, from the operator's key. */
+/** The model, reached, from the installation's own key. */
 export function anthropicModel(opts: {
   apiKey: string;
   /** Sent as the anthropic-workspace-id header when the key is scoped to a workspace. */

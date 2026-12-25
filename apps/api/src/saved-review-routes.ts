@@ -1,7 +1,7 @@
 import { STAGES } from "@arch-desk/schemas";
 import { z } from "zod";
 import { spend } from "./limits.ts";
-import type { Worker } from "./roles.ts";
+import { signs, type Worker } from "./roles.ts";
 import { ReviewRefused, savedReviews } from "./saved-reviews.ts";
 import { BadBody, check, Words } from "./work.ts";
 import type { WorkDeps } from "./work-routes.ts";
@@ -24,9 +24,9 @@ const LoadSchema = z.object({
 export function savedReviewRoutes(on: On, deps: WorkDeps) {
   const store = savedReviews(deps.db);
 
-  /** A project team loads its own. A named architect loads for any of them. */
+  /** A project team loads its own. A reviewer loads for any of them. */
   const teamsFor = async (worker: Worker) =>
-    worker.roles.includes("named_architect") ? store.teams(worker.orgId) : [...worker.teams];
+    signs(worker) ? store.teams(worker.orgId) : [...worker.teams];
 
   async function sent(c: WorkContext) {
     await spend(deps.db, "uploads", c.get("worker").id);

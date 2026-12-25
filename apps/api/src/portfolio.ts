@@ -15,8 +15,8 @@ import { rules } from "./rules.ts";
 import { secret, secretJson } from "./vault.ts";
 import { today } from "./today.ts";
 
-// The portfolio plans (docs/planners.md): an architect asks for one, the planners draft it, and a
-// named architect signs it or sends it back. A signed plan never changes. The next one that's signed
+// The portfolio plans (docs/planners.md): a reviewer asks for one, the planners draft it, and a
+// reviewer signs it or sends it back. A signed plan never changes. The next one that's signed
 // takes its place, and the two link to each other.
 
 /** The job that makes one plan. Its ref is the plan's id. */
@@ -270,7 +270,7 @@ export function portfolio(db: Db) {
       );
     },
 
-    /** Saves the draft, once it's whole, for a named architect. */
+    /** Saves the draft, once it's whole, for a reviewer. */
     draft: (orgId: string, id: string, draft: PlanDraft, tasks: Task[]): Promise<void> =>
       db.transaction(async (tx) => {
         await tx.query(

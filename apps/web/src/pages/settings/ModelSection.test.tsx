@@ -29,7 +29,7 @@ function open(list: Models, fakes: Partial<ModelsApi> = {}, budget: Budget = aBu
   };
   return {
     ...{ user: userEvent.setup(), api },
-    ...openApp(someone("operator"), { models: { ...api, ...fakes } }),
+    ...openApp(someone("administrator"), { models: { ...api, ...fakes } }),
   };
 }
 const rowOf = async (name: string) => {

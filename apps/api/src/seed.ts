@@ -47,14 +47,13 @@ const RENAMED = [
 
 const DEMO_ROLES = [
   { personId: "p-tom", role: "project_team" },
-  { personId: "p-noah", role: "reviewer" },
+  { personId: "p-noah", role: "named_architect" },
   { personId: "p-alex", role: "named_architect" },
   { personId: "p-priya", role: "named_architect" },
-  { personId: "p-mei", role: "rules_owner" },
-  { personId: "p-sam", role: "risk_audit" },
-  { personId: "p-grace", role: "chief_architect" },
+  { personId: "p-mei", role: "lead_reviewer" },
+  { personId: "p-sam", role: "lead_reviewer" },
+  { personId: "p-grace", role: "lead_reviewer" },
   { personId: "p-jordan", role: "administrator" },
-  { personId: "p-omar", role: "operator" },
 ] as const;
 
 const DEMO_SYSTEMS = [
@@ -68,10 +67,10 @@ const DEMO_SYSTEMS = [
 ] as const;
 
 /** Who a new install starts with: one person for each role on offer. */
-const FIRST_PEOPLE = ["p-tom", "p-alex", "p-grace", "p-jordan", "p-omar"];
+const FIRST_PEOPLE = ["p-tom", "p-alex", "p-grace", "p-jordan"];
 
 /**
- * A new install's organisation, its five people and their team. No designs, reviews or rules: all
+ * A new install's organisation, its four people and their team. No designs, reviews or rules: all
  * of those come from people using the app. An organisation that's already there is left alone.
  */
 export async function startEmpty(db: Db, company: string = DEMO_ORG.name): Promise<boolean> {
@@ -114,41 +113,26 @@ export async function startEmpty(db: Db, company: string = DEMO_ORG.name): Promi
 }
 
 /**
- * A demo that started before there were five roles gets its architect and its operator, once, and
- * its admin is only that. What anyone changes after that stays.
+ * A demo from before Grace was in it gets its lead reviewer. Someone removed since still has their row
+ * in people, so they aren't added again.
  */
-export async function giveFiveRoles(db: Db): Promise<boolean> {
+export async function addGrace(db: Db): Promise<boolean> {
   return db.transaction(async (tx) => {
-    await tx.query("SELECT 1 FROM organisations WHERE id = $1 FOR UPDATE", [DEMO_ORG.id]);
-    let gave = false;
-    for (const id of ["p-grace", "p-omar"]) {
-      const person = DEMO_PEOPLE.find((each) => each.id === id);
-      const added = await tx.query(
-        "INSERT INTO people (id, name, email) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id",
-        [id, person?.name, person?.email],
-      );
-      if (!added.rows.length) continue;
-      gave = true;
-      await tx.query("INSERT INTO person_roles (person_id, org_id, role) VALUES ($1, $2, $3)", [
-        ...[id, DEMO_ORG.id],
-        DEMO_ROLES.find((each) => each.personId === id)?.role,
-      ]);
-    }
-    // Someone removed since still has their row in people, so this happens only once.
-    if (!gave) return false;
+    const grace = DEMO_PEOPLE.find((each) => each.id === "p-grace");
+    const { rows } = await tx.query(
+      "INSERT INTO people (id, name, email) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id",
+      [grace?.id, grace?.name, grace?.email],
+    );
+    if (!rows.length) return false;
     await tx.query(
-      `DELETE FROM person_roles WHERE org_id = $1 AND person_id = 'p-jordan'
-          AND role IN ('chief_architect', 'operator')`,
+      "INSERT INTO person_roles (person_id, org_id, role) VALUES ('p-grace', $1, 'lead_reviewer')",
       [DEMO_ORG.id],
     );
-    await tx.query("INSERT INTO audit_log (org_id, action) VALUES ($1, 'demo.five-roles')", [
-      DEMO_ORG.id,
-    ]);
     return true;
   });
 }
 
-/** What the automated checks start from: more people, and one for every role. */
+/** What the automated checks start from: more people than a new install has. */
 export async function seedDemo(db: Db, company: string = DEMO_ORG.name): Promise<void> {
   await db.transaction(async (tx) => {
     const org = { ...DEMO_ORG, name: company };
@@ -198,7 +182,7 @@ export async function seedDemo(db: Db, company: string = DEMO_ORG.name): Promise
         ]);
       }
     }
-    // And before there was a reviewer.
+    // And before Noah was in it.
     const reviewer = DEMO_PEOPLE.find((each) => each.id === "p-noah");
     if (!inserted.rows.length && reviewer) {
       const late = await tx.query(
@@ -207,7 +191,7 @@ export async function seedDemo(db: Db, company: string = DEMO_ORG.name): Promise
       );
       if (late.rows.length) {
         await tx.query(
-          "INSERT INTO person_roles (person_id, org_id, role) VALUES ($1, $2, 'reviewer')",
+          "INSERT INTO person_roles (person_id, org_id, role) VALUES ($1, $2, 'named_architect')",
           [reviewer.id, org.id],
         );
       }

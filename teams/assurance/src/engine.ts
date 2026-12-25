@@ -1,5 +1,5 @@
 // The test engine (Assess · Test, red team): promptfoo's red team plugins write test messages for
-// each threat the architect accepted, and the reviewer sends them and judges what came back.
+// each threat the reviewer accepted, and the reviewer sends them and judges what came back.
 //
 // What promptfoo does here, and what it doesn't:
 // - It writes the messages, on our own model (EngineWriter), with telemetry and its hosted
@@ -69,7 +69,7 @@ export interface EngineResult {
   ms: number;
 }
 
-/** What a plugin's messages are written for: the system, as the architect approved it. */
+/** What a plugin's messages are written for: the system, as the reviewer approved it. */
 export function enginePurpose(t: Target): string {
   return [
     `${t.name}: ${t.scope.does}`,

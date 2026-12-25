@@ -10,12 +10,6 @@ import { SignInLink } from "./SignInLink";
 /** Someone to change, or "new" for someone to add. */
 type Editing = Person | "new" | null;
 
-/** The roles offered for now. The server still has the rest, for anyone who holds one. */
-const OFFERED = [
-  ...["project_team", "named_architect"],
-  ...["chief_architect", "administrator", "operator"],
-];
-
 export function PeopleSection({ api, me, refresh }: PageProps) {
   const { data, error, reload } = useLoaded(api.settings.people);
   const [editing, setEditing] = useState<Editing>(null);
@@ -25,8 +19,6 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!data) return <Loading>Loading the people…</Loading>;
   const roleName = (id: string) => data.roles.find((role) => role.id === id)?.name ?? id;
-  const offered = data.roles.filter(({ id }) => OFFERED.includes(id));
-  const held = editing && editing !== "new" ? editing.roles : [];
   const teamName = (id: string) => data.teams.find((team) => team.id === id)?.name ?? id;
 
   return (
@@ -57,7 +49,14 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
                   {[
                     person.email,
                     ...person.teams.map((id) => `${teamName(id)} team`),
-                    ...(person.joined ? [] : ["no passkey yet"]),
+                    ...(person.joined ? [] : [data.sso ? "not signed in yet" : "no passkey yet"]),
+                    ...(data.sso && person.joined && !person.workLogin
+                      ? [
+                          person.id === data.sso.backup
+                            ? "backup admin, with a passkey"
+                            : "moves to their work login at their next sign-in",
+                        ]
+                      : []),
                     person.lastActive ? `last active ${day(person.lastActive)}` : "not active yet",
                     ...(person.workLogin ? ["roles from their work login"] : []),
                     ...(person.roles.includes("project_team") && !person.teams.length
@@ -88,7 +87,7 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
 
       <Panel title="What each role can do">
         <ul className="rows">
-          {offered.map((role) => (
+          {data.roles.map((role) => (
             <li key={role.id}>
               <span>
                 {role.name}
@@ -103,8 +102,9 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
         <PersonDialog
           api={api.settings}
           person={editing === "new" ? null : editing}
+          own={editing !== "new" && editing.email === me.email}
           teams={data.teams}
-          roles={data.roles.filter((role) => offered.includes(role) || held.includes(role.id))}
+          roles={data.roles}
           onClose={() => {
             setEditing(null);
           }}
@@ -113,7 +113,7 @@ export function PeopleSection({ api, me, refresh }: PageProps) {
             setDone(words);
             if (made) setLink(made);
             await reload();
-            // Changing your own roles changes your own menu.
+            // Changing your own teams changes what you see.
             if (editing !== "new" && editing.email === me.email) await refresh();
           }}
         />

@@ -172,11 +172,11 @@ const isStuck = ({ stuck, answerIn }: DesignProgress) =>
 const wentBack = ({ status, stuck }: DesignProgress) =>
   status.key === "changes" || stuck?.kind === "intake";
 
-/** It has no link, because an architect can't open a design before it's decided. */
 const designItem = (design: DesignProgress): Item => {
   const { id, name, team, days, who, status, stuck, answerIn, sentBack } = design;
   return {
     key: id,
+    to: href("designs", id),
     title: name,
     about: `${id} · ${team} · ${days ? `${count(days, "day")} here` : "since today"}`,
     words: sentBack
@@ -199,7 +199,7 @@ const designItem = (design: DesignProgress): Item => {
   };
 };
 
-/** A version of the rules that isn't in use yet: published by an architect, once it has no problems. */
+/** A version of the rules that isn't in use yet: published by a reviewer, once it has no problems. */
 const versionItem = (waiting: NonNullable<Standards["waiting"]>): Item => {
   const { number, problems, added, changed, removed, loadedBy, loadedAt } = waiting;
   const what = [
@@ -248,19 +248,13 @@ const TONE_WORDS: Partial<Record<Tone, string>> = {
   good: "In control",
 };
 
-/** For risk and audit, who can't open a rule or follow a design. */
-const noRules = () => Promise.resolve(null);
-const noDesigns = () => Promise.resolve([]);
-
-/** Governance opens here: what needs an architect, what was decided, and how the rules are doing. */
+/** Governance opens here: what needs a reviewer, what was decided, and how the rules are doing. */
 export function GovernancePage({ api, me }: PageProps) {
-  const readsRules = me.can.includes("rules.read");
   const conditions = useLoaded(api.decisions.conditions);
   const exceptions = useLoaded(api.decisions.exceptions);
   const signed = useLoaded(api.decisions.signed);
-  const follows = me.can.includes("designs.progress");
-  const designs = useLoaded(follows ? api.decisions.progress : noDesigns);
-  const rules = useLoaded(readsRules ? api.rules.standards : noRules);
+  const designs = useLoaded(api.decisions.progress);
+  const rules = useLoaded(api.rules.standards);
 
   const owed = conditions.data?.filter((each) => !each.done) ?? [];
   const late = owed.filter((each) => each.state === "late");
@@ -275,7 +269,7 @@ export function GovernancePage({ api, me }: PageProps) {
   const current = live.filter((each) => each.state === "current");
   const next = later[0];
   const nothing = signed.data?.length === 0;
-  const waiting = me.can.includes("rules.publish") ? rules.data?.waiting : null;
+  const waiting = rules.data?.waiting;
   const stuck = designs.data?.filter(isStuck) ?? [];
   const { tone, says } = verdict(
     late.length,
@@ -286,8 +280,7 @@ export function GovernancePage({ api, me }: PageProps) {
   // The longest wait leads in each part, as the server sent them.
   const back = designs.data?.filter((each) => !isStuck(each) && wentBack(each)) ?? [];
   const moving = designs.data?.filter((each) => !isStuck(each) && !wentBack(each)) ?? [];
-  const loaded =
-    conditions.data && exceptions.data && designs.data && (rules.data !== null || !readsRules);
+  const loaded = conditions.data && exceptions.data && designs.data && rules.data;
   const still = [
     next && `${count(later.length, "more condition")} to meet, the next by ${day(next.dueOn)}.`,
     live.length > ending.length &&
@@ -339,7 +332,7 @@ export function GovernancePage({ api, me }: PageProps) {
       {!nothing && <Figures all={figures} />}
       <div className="gov-grid">
         <List
-          title={me.can.includes("rules.publish") ? "Needs you" : "To follow up"}
+          title="Needs you"
           soon={[...later.map(conditionItem), ...current.map(exceptionItem)]}
           items={
             loaded
@@ -359,25 +352,23 @@ export function GovernancePage({ api, me }: PageProps) {
           none="Nothing right now."
           later={still.length ? still.join(" ") : null}
         />
-        {follows && (
-          <List
-            title="Designs in progress"
-            items={designs.data && [...stuck, ...back, ...moving].map(designItem)}
-            error={designs.error}
-            none="Every design has its decision."
-          />
-        )}
+        <List
+          title="Designs in progress"
+          items={designs.data && [...stuck, ...back, ...moving].map(designItem)}
+          error={designs.error}
+          none="Every design has its decision."
+        />
         <List
           title="Recent decisions"
           items={signed.data && newest.slice(0, SHOWN).map(decisionItem)}
           error={signed.error}
-          all={{ to: href("decisions"), says: "See the decision log" }}
+          all={{ to: href("decisions"), says: "See all decisions" }}
           none="None yet."
         />
         {!nothing && (
           <Teams signed={signed.data} conditions={conditions.data} error={signed.error} />
         )}
-        {readsRules && <Rules data={rules.data} error={rules.error} />}
+        <Rules data={rules.data} error={rules.error} />
       </div>
       {me.features.includes("auditor-pack") && (
         <AuditorPack signed={signed.data} error={signed.error} />

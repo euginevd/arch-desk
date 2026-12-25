@@ -25,7 +25,6 @@ export function RulesConnection({ api, me }: PageProps) {
   const { data, error, reload } = useLoaded(api.rules.setUp);
   const [changing, setChanging] = useState(() => peekGitHub() !== null);
   const [done, setDone] = useState<string | null>(null);
-  const can = (action: string) => me.can.includes(action);
 
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!data) return <Loading>Loading the rules connection…</Loading>;
@@ -44,22 +43,14 @@ export function RulesConnection({ api, me }: PageProps) {
         const name = `version ${String(version.number)}`;
         setDone(isNew ? `Loaded ${name}.` : `Checked the repo. Nothing is new since ${name}.`);
       }}
-      onRemove={
-        can("rules.connect")
-          ? async () => {
-              await api.rules.disconnect();
-              await reload();
-              setDone(`Removed the connection to ${connection.repo}.`);
-            }
-          : null
-      }
-      onChange={
-        can("rules.connect")
-          ? () => {
-              setChanging(true);
-            }
-          : null
-      }
+      onRemove={async () => {
+        await api.rules.disconnect();
+        await reload();
+        setDone(`Removed the connection to ${connection.repo}.`);
+      }}
+      onChange={() => {
+        setChanging(true);
+      }}
     />
   );
   const form = (
@@ -107,9 +98,9 @@ export function RulesConnection({ api, me }: PageProps) {
               Version {waiting.number}{" "}
               {waiting.status === "broken"
                 ? `has ${count(waiting.problems.length, "problem")}`
-                : can("rules.publish")
+                : me.can.includes("rules.publish")
                   ? "is ready to check"
-                  : "is waiting for an architect"}
+                  : "is waiting for a lead reviewer"}
             </b>
             <small>
               {inUse === null
@@ -117,14 +108,12 @@ export function RulesConnection({ api, me }: PageProps) {
                 : `Reviews keep using version ${String(inUse)} until then.`}
             </small>
           </span>
-          {can("rules.publish") && <ButtonLink href={href("standards")}>Open Rules</ButtonLink>}
+          {me.can.includes("rules.publish") && (
+            <ButtonLink href={href("standards")}>Open Rules</ButtonLink>
+          )}
         </section>
       )}
-      <Panel title="Sources">
-        {can("rules.connect")
-          ? form
-          : (panel ?? <p className="muted">An admin connects your standards here.</p>)}
-      </Panel>
+      <Panel title="Sources">{form}</Panel>
       <Panel title="Planned" note="Not available yet">
         <dl className="connect-later">
           {LATER.map(({ title, names }) => (

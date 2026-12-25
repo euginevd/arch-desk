@@ -23,7 +23,7 @@ import { DesignRefused, designs } from "./designs.ts";
 import { rulesNote, toldModel } from "./origin.ts";
 import { rules } from "./rules.ts";
 
-// Loads a review made in a coding agent (skills/), so a named architect can sign it here. The file
+// Loads a review made in a coding agent (skills/), so a reviewer can sign it here. The file
 // is one anybody could have edited, so it's held to what the app can check: its shape, its quotes,
 // its rules and levels, and agents that were released. The findings and the draft are worked out
 // again from the answers. What can't be checked, such as the model, is marked as told.
@@ -118,7 +118,7 @@ function alsoWrong(review: SavedReview, ruleSet: readonly Rule[]): string[] {
     problems.push("A step was done by an agent that isn't the one it names.");
   }
 
-  // Nobody can plan a rule out of the review: each architect has at least its usual ones.
+  // Nobody can plan a rule out of the review: each reviewer has at least its usual ones.
   const plan = answers.plan.answer.flatMap((brief) => {
     const agent = ARCHITECTS.find((name) => name === agentName(brief.agent));
     return agent ? [{ agent, rules: brief.rules, focus: brief.focus }] : [];
@@ -144,7 +144,7 @@ const planned = (plan: { agent: string; rules: string[] }[], agent: string) =>
   plan.find((each) => each.agent === agent)?.rules ?? [];
 
 /**
- * The findings and the draft, from the architects' answers. `earlier` is what the last version left
+ * The findings and the draft, from the reviewers' answers. `earlier` is what the last version left
  * open, from the app's own records when it has them.
  */
 function workOut(review: SavedReview, earlier: readonly Finding[]): Drafted {

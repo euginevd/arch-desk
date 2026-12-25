@@ -46,7 +46,7 @@ export interface TestResult {
   tags: string[];
 }
 
-/** Where the tests leave the system. Code works it out, and a named architect decides later. */
+/** Where the tests leave the system. Code works it out, and a reviewer decides later. */
 export interface ProposedDecision {
   result: Decision["result"];
   conditions: string[];

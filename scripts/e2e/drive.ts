@@ -1,8 +1,8 @@
 /**
- * One go-live review, through the API, the way the project team and a named architect do it: the
- * team connects the system built from a signed design, the architect approves the endpoint and
+ * One go-live review, through the API, the way the project team and a reviewer do it: the
+ * team connects the system built from a signed design, the reviewer approves the endpoint and
  * starts, checks the plan, looks at each finding and approves the fixes. The team makes them, the
- * same tests run again, and the architect signs on a fresh sign-in. Then each of them downloads the
+ * same tests run again, and the reviewer signs on a fresh sign-in. Then each of them downloads the
  * evidence pack and its hash is checked.
  *
  * It talks HTTP only, so it runs against the API in Docker (e2e/docker.ts, the real model and
@@ -131,7 +131,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     await must(await as(`/reviews/${open.id}/stop`, { method: "POST" }), 202, "stop the old one");
   }
 
-  // The project team connects what it built. Only an architect can approve the address.
+  // The project team connects what it built. Only a reviewer can approve the address.
   const system = String(
     (
       await json(
@@ -146,7 +146,7 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
     };
     await must(await asTeam(endpoint, { method: "PUT", body }), 200, "set the test endpoint");
     const early = await as("/reviews", { method: "POST", body: { system } });
-    check(early.status === 409, "nothing is tested before an architect approves the endpoint");
+    check(early.status === 409, "nothing is tested before a reviewer approves the endpoint");
     const own = await asTeam(`${endpoint}/approve`, { method: "POST" });
     check(own.status === 403, "and the requester can't approve its own");
     await must(await as(`${endpoint}/approve`, { method: "POST" }), 200, "approve the endpoint");
@@ -179,14 +179,14 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   };
 
   let now = await settle("the plan");
-  check(now.stage === "plan", "the plan waits for the architect");
+  check(now.stage === "plan", "the plan waits for the reviewer");
   await must(
     await as(`/reviews/${id}/plan`, { method: "POST", body: { acceptRest: true } }),
     202,
     "accept the plan",
   );
   now = await settle("the tests");
-  check(now.stage === "triage", "the findings wait for the architect");
+  check(now.stage === "triage", "the findings wait for the reviewer");
   const leak = now.findings.find((f) => f.test === "cross-member-access");
   check(Boolean(leak), `finds the planted gap (${String(now.findings.length)} findings)`);
   if (!leak) throw new Error("The planted gap wasn't found, so there's nothing to fix.");
@@ -207,9 +207,9 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   );
   await must(await as(`/reviews/${id}/fixes/approve`, { method: "POST" }), 200, "approve them");
 
-  // The project team makes each one. It's their change, so the architect can't say it's made.
+  // The project team makes each one. It's their change, so the reviewer can't say it's made.
   const theirs = (await page(team)).review;
-  check(theirs?.working === null, "the requester never gets the architect's working");
+  check(theirs?.working === null, "the requester never gets the reviewer's working");
   for (const finding of theirs?.todo.make ?? []) {
     const path = `/reviews/${id}/findings/${finding}/made`;
     const body = { note: "The check is in code now." };
@@ -248,13 +248,13 @@ export async function drive(opts: DriveOptions): Promise<DriveResult> {
   const record = (await page()).history[0]?.decision?.id ?? "";
   check(record.startsWith("GL-"), `the decision is a record of its own (${record})`);
 
-  // The pack for the architect and for the project team: the same bytes, the recorded hash.
+  // The pack for the reviewer and for the project team: the same bytes, the recorded hash.
   const ownPack = await as(`/reviews/${id}/pack`);
   const ownBytes = Buffer.from(await ownPack.arrayBuffer());
   const ownHash = createHash("sha256").update(ownBytes).digest("hex");
   check(
     ownPack.status === 200 && ownHash === signoff?.packSha256,
-    "the architect's pack matches the recorded SHA-256",
+    "the reviewer's pack matches the recorded SHA-256",
   );
   check(ownPack.headers.get("x-pack-sha256") === ownHash, "and the hash in its header");
   const teamPack = await asTeam(`/reviews/${id}/pack`);

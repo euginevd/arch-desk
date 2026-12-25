@@ -1,6 +1,6 @@
 // The threat model (Assess · Threat model, white team): threats to the mapped system, each on a
 // component, with its MAESTRO layer, its OWASP agentic risk, likelihood and impact, and the tests
-// that would show it. The architect accepts, edits or drops each; the accepted threats make the
+// that would show it. The reviewer accepts, edits or drops each; the accepted threats make the
 // test plan.
 import { LevelSchema } from "@arch-desk/schemas";
 import { z } from "zod";
@@ -72,7 +72,7 @@ export function parseThreatModel(
   return problems.length ? { ok: false, errors: problems } : { ok: true, model: parsed.data };
 }
 
-/** A threat as the review keeps it: the modeller's, and what the architect decided. */
+/** A threat as the review keeps it: the modeller's, and what the reviewer decided. */
 export interface PlannedThreat extends Threat {
   status: "proposed" | "accepted" | "dropped";
 }

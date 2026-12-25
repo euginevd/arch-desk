@@ -20,6 +20,8 @@ let session: Me | null;
 let fresh: boolean;
 let sent: { path: string; body: unknown }[];
 let available: boolean;
+/** Whether a one-time link can add a passkey. */
+let mayAdd: boolean;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 function serve(path: string, init?: RequestInit): Response {
@@ -28,7 +30,8 @@ function serve(path: string, init?: RequestInit): Response {
     sent.push({ path: route, body: JSON.parse((init.body as string | undefined) ?? "{}") });
   if (route === "sign-in-options") return json({ workLogin: available });
   if (route === "sso/start") return json({ url: AWAY });
-  if (route === "enrol/check") return json({ name: "Lee Park", email: "lee@x.example" });
+  if (route === "enrol/check")
+    return json({ name: "Lee Park", email: "lee@x.example", passkey: mayAdd });
   if (!session) return json({ error: "Sign in to continue." }, 401);
   if (route === "me") return json(session);
   if (route === "sso/again") return json({ url: AWAY });
@@ -48,6 +51,7 @@ beforeEach(() => {
   session = null;
   fresh = true;
   available = true;
+  mayAdd = true;
   sent = [];
   vi.stubGlobal(
     "fetch",
@@ -105,6 +109,27 @@ describe("signing in with a work login", () => {
     await user.click(screen.getByRole("button", { name: "Sign in with your work login" }));
     expect(sent.at(-1)).toEqual({ path: "sso/start", body: { token } });
     expect(sessionStorage).toHaveLength(0);
+  });
+});
+
+describe("someone who has a passkey once single sign-on is on", () => {
+  it("is only offered their work login on a one-time link", async () => {
+    mayAdd = false;
+    at(`enrol/${"t".repeat(43)}`);
+    render(<App />);
+    expect(await screen.findByText(/arch-desk uses your work login now/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Sign in with your work login" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /passkey/ })).toBeNull();
+  });
+
+  it("is told before they have to, and can't add another", async () => {
+    at("passkeys");
+    openApp(someone("lead_reviewer", { mustMove: true }), {
+      session: { ...fakePasskeys(), signInOptions: () => Promise.resolve({ workLogin: true }) },
+    });
+    expect(await screen.findByText(/Only the backup admin uses a passkey now/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Add a passkey" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Move to your work login" })).toBeVisible();
   });
 });
 
@@ -167,7 +192,7 @@ describe("someone with a work login", () => {
 
   it("can be moved to from a passkey, through a one-time link", async () => {
     at("passkeys");
-    openApp(someone("risk_audit"), {
+    openApp(someone("lead_reviewer"), {
       session: { ...fakePasskeys(), signInOptions: () => Promise.resolve({ workLogin: true }) },
     });
     await userEvent.click(await screen.findByRole("button", { name: "Move to your work login" }));

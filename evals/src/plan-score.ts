@@ -86,7 +86,7 @@ function markChecker(
   rules: readonly Rule[],
 ): Marked {
   const own = findings[name].map((finding) => ({ finding, problem: matchProblem(finding, list) }));
-  // Too low is a miss, as it is for the architects. Code gives the level, from the rule it names.
+  // Too low is a miss, as it is for the reviewers. Code gives the level, from the rule it names.
   const isFound = (problem: ListProblem) =>
     own.some(
       (each) =>
@@ -213,7 +213,7 @@ const mark = (name: Planner, plan: MadePlan, rules: readonly Rule[]): Marked => 
 };
 
 /**
- * One planner's score. The measures are the architects', with one difference: every planted problem
+ * One planner's score. The measures are the reviewers', with one difference: every planted problem
  * counts, not only the high ones, because a double-up is never high.
  */
 export function scorePlanner(

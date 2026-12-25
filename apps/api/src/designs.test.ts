@@ -48,7 +48,7 @@ beforeEach(async () => {
 });
 afterEach(() => db.close());
 
-/** Takes a design as far as a draft that's waiting for the named architect. */
+/** Takes a design as far as a draft that's waiting for the reviewer. */
 async function drafted(found: Finding[], design?: { id: string }) {
   const at = design
     ? await store.resubmit(ORG, design.id, submission())

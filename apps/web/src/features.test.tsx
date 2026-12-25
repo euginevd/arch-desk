@@ -55,11 +55,11 @@ const SHOWS: Record<Feature, Shows | "the server decides"> = {
   // GET /templates leaves the prompt out.
   "copy-prompt": "the server decides",
   "saved-reviews": ["named_architect", "designs", button("Import a completed review")],
-  "auditor-pack": ["chief_architect", "governance", () => screen.queryByText(/auditor/i)],
+  "auditor-pack": ["lead_reviewer", "governance", () => screen.queryByText(/auditor/i)],
   "ask-the-desk": ["named_architect", "home", button(/^Ask/)],
   "design-search": "the server decides",
-  "model-evaluations": ["operator", "settings/model", button(/^(Test|Evaluate|Run)/)],
-  "model-choice": ["operator", "agents", link("Model choice")],
+  "model-evaluations": ["administrator", "settings/model", button(/^(Test|Evaluate|Run)/)],
+  "model-choice": ["administrator", "agents", link("Model choice")],
   "tests-on-plan": "the server decides",
 };
 

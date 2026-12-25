@@ -21,6 +21,9 @@ import { today } from "./today.ts";
 // leaves the person's device; the server checks the signature against the public key it stored
 // when the passkey was added. The first passkey comes from a one-time link: one an administrator
 // made in Settings, or one made on the server (src/enrol.ts). After that, people add their own.
+//
+// With single sign-on, a passkey is only for the backup admin: the way in when the provider is down.
+// Anyone else's passkey still proves who they are, and all it opens is the move to their work login.
 
 const RP_NAME = "arch-desk";
 /** How long a browser has to answer a challenge. */
@@ -141,6 +144,22 @@ export function passkeyData(db: Db) {
       return row ? { challenge: row.challenge, enrolmentId: row.enrolment_id } : null;
     },
 
+    /**
+     * The admin whose passkey is the way in when the work login is down, or null while nobody has
+     * one. With more than one, it's whoever got theirs last, so the next person's link hands it on.
+     */
+    async backup(orgId: string): Promise<string | null> {
+      const { rows } = await db.query<{ id: string }>(
+        `SELECT k.person_id AS id
+           FROM passkeys k JOIN person_roles r ON r.person_id = k.person_id
+          WHERE r.org_id = $1 AND r.role = 'administrator'
+            AND NOT EXISTS (SELECT 1 FROM work_logins w WHERE w.person_id = k.person_id)
+          GROUP BY k.person_id ORDER BY min(k.created_at) DESC, k.person_id LIMIT 1`,
+        [orgId],
+      );
+      return rows[0]?.id ?? null;
+    },
+
     async byId(id: string): Promise<PasskeyRow | null> {
       const { rows } = await db.query<PasskeyRow>("SELECT * FROM passkeys WHERE id = $1", [id]);
       return rows[0] ?? null;
@@ -232,6 +251,14 @@ export function passkeyData(db: Db) {
   };
 }
 
+/** With single sign-on: whether this person's passkey only takes them to their work login. */
+export async function mustMove(db: Db, { id, orgId, workLogin }: Worker): Promise<boolean> {
+  return !workLogin && (await passkeyData(db).backup(orgId)) !== id;
+}
+
+const ONLY_BACKUP =
+  "arch-desk uses your work login now. Only the backup admin has a passkey, so use your work login here.";
+
 const FinishSchema = z.object({
   id: z.uuid(),
   response: z.looseObject({ id: z.string().min(1).max(1024), type: z.literal("public-key") }),
@@ -261,12 +288,14 @@ interface Options {
   routes: Hono<WorkEnv>;
   config: Config;
   db: Db;
+  /** Single sign-on is on. */
+  workLogin: boolean;
   /** Sets the session cookie for a person who just proved who they are. */
   signIn: (c: WorkContext, worker: Worker) => Promise<void>;
 }
 
 /** The routes that come before the gate: sign in with a passkey, and add the first one. */
-export function publicPasskeyRoutes({ routes, config, db, signIn }: Options) {
+export function publicPasskeyRoutes({ routes, config, db, workLogin, signIn }: Options) {
   const keys = passkeyData(db);
   const rp = relyingParty(config);
   const failed = (c: WorkContext) =>
@@ -316,6 +345,11 @@ export function publicPasskeyRoutes({ routes, config, db, signIn }: Options) {
       );
       return failed(c);
     }
+    // They've proved who they are, so they get the one-time link an admin would send them.
+    if (workLogin && (await mustMove(db, person))) {
+      const { token } = await keys.enrol(person, person.id);
+      return c.json({ error: ONLY_BACKUP, reason: "use-work-login", token }, 409);
+    }
     await logSignIn(
       db,
       { orgId: person.orgId, personId: person.id, method: "passkey" },
@@ -341,15 +375,25 @@ export function publicPasskeyRoutes({ routes, config, db, signIn }: Options) {
     return { raw, found: parsed.success ? await enrolling(parsed.data.token) : null };
   };
 
+  /** With single sign-on: the backup admin's next passkey, or the first one of whoever is next. */
+  const mayAdd = async (person: Worker) =>
+    !workLogin ||
+    !(await mustMove(db, person)) ||
+    (person.roles.includes("administrator") && !(await keys.list(person.id)).length);
+  const onlyBackup = (c: WorkContext) =>
+    c.json({ error: ONLY_BACKUP, reason: "use-work-login" }, 409);
+
   routes.post("/enrol/check", async (c) => {
     const { found } = await tokenFrom(c);
     if (!found) return gone(c);
-    return c.json({ name: found.person.name, email: found.person.email });
+    const { name, email } = found.person;
+    return c.json({ name, email, passkey: await mayAdd(found.person) });
   });
 
   routes.post("/enrol/start", async (c) => {
     const { found } = await tokenFrom(c);
     if (!found) return gone(c);
+    if (!(await mayAdd(found.person))) return onlyBackup(c);
     const existing = await keys.list(found.person.id);
     const options = await generateRegistrationOptions({
       rpName: RP_NAME,
@@ -368,6 +412,7 @@ export function publicPasskeyRoutes({ routes, config, db, signIn }: Options) {
   routes.post("/enrol/finish", async (c) => {
     const { raw, found } = await tokenFrom(c);
     if (!found) return gone(c);
+    if (!(await mayAdd(found.person))) return onlyBackup(c);
     const body = FinishSchema.safeParse(raw);
     const label = LabelSchema.safeParse(raw ?? {});
     if (!body.success || !label.success) return c.json({ error: "Send the passkey." }, 400);

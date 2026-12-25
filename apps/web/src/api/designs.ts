@@ -23,7 +23,7 @@ export const StatusSchema = z.object({
 export const DesignSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
-  /** `architect` is the named architect who looks after the team, when there is one. */
+  /** `architect` is the reviewer who looks after the team, when there is one. */
   team: z.object({ id: z.string(), name: z.string(), architect: z.string().nullable() }),
   aiSystem: z.boolean(),
   version: z.number(),
@@ -62,7 +62,7 @@ export const DesignSummarySchema = z.object({
   }),
   since: z.string(),
   days: z.number(),
-  /** Working days a named architect has left to answer. Below zero once it's late. */
+  /** Working days a reviewer has left to answer. Below zero once it's late. */
   answerIn: z.number().nullable(),
   /** The day that answer is due, as 2026-12-30. */
   dueOn: z.string().nullable(),

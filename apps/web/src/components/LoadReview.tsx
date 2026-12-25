@@ -179,7 +179,7 @@ function Questions({ checked, busy, onSend, onBack }: QuestionsProps) {
 }
 
 /**
- * Loads a review made in a coding agent, so a named architect can sign it here. The server checks
+ * Loads a review made in a coding agent, so a reviewer can sign it here. The server checks
  * the file, the person says what the file doesn't, then it's a draft like any other.
  */
 export function LoadReview({ api, me, onClose, onLoaded }: LoadReviewProps) {

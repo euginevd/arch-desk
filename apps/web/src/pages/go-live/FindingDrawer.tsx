@@ -176,7 +176,7 @@ const CHOICES = [
   ["false_positive", "It isn't a problem"],
 ] as const;
 
-/** The architect's call on a new finding. */
+/** The reviewer's call on a new finding. */
 function Triage({
   finding,
   owner,

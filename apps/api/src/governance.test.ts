@@ -126,9 +126,7 @@ describe("a standard's exceptions", () => {
         ...{ endsOn: one.endsOn, state: one.state, daysLeft: one.daysLeft },
       },
     );
-    for (const person of ["p-tom", "p-mei"]) {
-      expect((await call(person, "GET", `/standards/${one.rule}`)).body.exceptions).toBeNull();
-    }
+    expect((await call("p-tom", "GET", `/standards/${one.rule}`)).body.exceptions).toBeNull();
   });
 });
 
@@ -144,26 +142,14 @@ describe("the record behind an audit entry", () => {
   const newest = async (person: string) =>
     (await call<Log>(person, "GET", "/audit")).body.entries[0]?.record;
 
-  it("is one this person can open, and never a draft or a design for a chief architect", async () => {
-    const [signed] = (await call<Decision[]>("p-grace", "GET", SIGNED)).body;
+  it("is the decision or design it's about, and nothing for a change to the workspace", async () => {
     const [draft] = (await call<Decision[]>("p-alex", "GET", "/decisions?status=draft")).body;
-    if (!signed || !draft) throw new Error("The samples need a signed decision and a draft");
-    const { id, designId, versions } = signed.record;
-    await add("decision.pack", { decision: id });
-    expect(await newest("p-grace")).toEqual({ kind: "decision", id });
-    // They can't open the design, so it's the decision on that version.
-    await add("design.submit", { design: designId, version: versions.design });
-    expect(await newest("p-grace")).toEqual({ kind: "decision", id });
-    await add("decision.edit", { decision: draft.record.id, design: draft.record.designId });
-    expect(await newest("p-grace")).toBeNull();
+    if (!draft) throw new Error("The samples need a draft");
+    const { id, designId } = draft.record;
     await add("workspace.name", { to: "New" });
     expect(await newest("p-grace")).toBeNull();
-    // Someone who's an architect too can open both.
-    await db.query(
-      "INSERT INTO person_roles VALUES ('p-grace', 'health-assist', 'named_architect')",
-    );
-    await add("decision.edit", { decision: draft.record.id, design: draft.record.designId });
-    expect(await newest("p-grace")).toEqual({ kind: "decision", id: draft.record.id });
+    await add("decision.edit", { decision: id, design: designId });
+    expect(await newest("p-grace")).toEqual({ kind: "decision", id });
     await add("design.message", { design: designId });
     expect(await newest("p-grace")).toEqual({ kind: "design", id: designId });
   });

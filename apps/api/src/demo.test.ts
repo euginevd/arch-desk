@@ -80,9 +80,8 @@ describe("a real install", () => {
     );
     expect(rows).toEqual([
       { name: "Alex Reid", roles: ["named_architect"] },
-      { name: "Grace Lim", roles: ["chief_architect"] },
+      { name: "Grace Lim", roles: ["lead_reviewer"] },
       { name: "Jordan Lee", roles: ["administrator"] },
-      { name: "Omar Haddad", roles: ["operator"] },
       { name: "Sam Rivera", roles: ["project_team"] },
     ]);
     const on = await fresh.query("SELECT feature FROM org_features");
@@ -94,34 +93,18 @@ describe("a real install", () => {
     await fresh.close();
   });
 
-  it("gives a demo from before the five roles its architect and operator, once", async () => {
+  it("adds Grace to a demo from before they were in it, once", async () => {
     const older = pglite();
-    await migrate(older);
+    await migrate(older, true);
     await startDemo(DEMO, older, memoryStore());
-    // As the migration leaves it: two people short, and Jordan with all three.
-    await older.query("DELETE FROM person_roles WHERE person_id IN ('p-grace', 'p-omar')");
-    await older.query("DELETE FROM people WHERE id IN ('p-grace', 'p-omar')");
-    const extra = () =>
-      older.query(
-        `INSERT INTO person_roles (person_id, org_id, role)
-         VALUES ('p-jordan', $1, 'chief_architect'), ('p-jordan', $1, 'operator')`,
-        [ORG],
-      );
-    await extra();
-    const roles = async () =>
-      (
-        await older.query<{ who: string }>(
-          `SELECT person_id || ' ' || role AS who FROM person_roles
-            WHERE role IN ('chief_architect', 'administrator', 'operator') ORDER BY 1`,
-        )
-      ).rows.map((row) => row.who);
+    const grace = "FROM person_roles WHERE person_id = 'p-grace'";
+    await older.query(`DELETE ${grace}`);
+    // Someone removed them, so they stay out.
     await startDemo(DEMO, older, memoryStore());
-    const split = ["p-grace chief_architect", "p-jordan administrator", "p-omar operator"];
-    expect(await roles()).toEqual(split);
-    // What someone changes after that stays.
-    await extra();
+    expect((await older.query(`SELECT role ${grace}`)).rows).toEqual([]);
+    await older.query("DELETE FROM people WHERE id = 'p-grace'");
     await startDemo(DEMO, older, memoryStore());
-    expect(await roles()).toHaveLength(5);
+    expect((await older.query(`SELECT role ${grace}`)).rows).toEqual([{ role: "lead_reviewer" }]);
     await older.close();
   });
 
@@ -262,7 +245,6 @@ describe("the demo's data", () => {
       "sent-back",
     ]);
     expect(tom.justFinished.length).toBeGreaterThan(0);
-    expect((await homeOf("p-sam")).riskAudit?.newlySigned).toHaveLength(6);
     const { next, entries } = (
       await call<{ next: number; entries: { what: string }[] }>("p-sam", "GET", "/audit")
     ).body;
@@ -425,7 +407,7 @@ describe("the demo's data", () => {
     ]).toEqual(before);
   });
 
-  it("has a team and an architect writing to each other", async () => {
+  it("has a team and a reviewer writing to each other", async () => {
     await load();
     const call = workCaller(db);
     const talk = async () =>
@@ -611,7 +593,7 @@ describe("resetting the demo", () => {
     ]) {
       expect([table, await count(table)]).toEqual([table, 0]);
     }
-    expect(await count("people")).toBe(5);
+    expect(await count("people")).toBe(4);
     const kept = await db.query("SELECT app_id, slug, owner, sealed_key, made_by FROM github_apps");
     expect(kept.rows).toEqual([
       {

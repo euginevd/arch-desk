@@ -50,12 +50,12 @@
 <circle cx="58" cy="604" r="14" fill="#0B6B74"/>
 <text x="58" y="609" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
 <text x="84" y="610" font-size="17" font-weight="600" fill="#111716" text-anchor="start">A person signs</text>
-<text x="84" y="634" font-size="13" font-weight="400" fill="#46524F" text-anchor="start">the named architect</text>
+<text x="84" y="634" font-size="13" font-weight="400" fill="#46524F" text-anchor="start">the named reviewer</text>
 <rect x="356" y="566" width="344" height="112" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
 <text x="376" y="598" font-size="14" font-weight="400" fill="#111716" text-anchor="start">•  Role checked on every request</text>
 <text x="376" y="624" font-size="14" font-weight="400" fill="#111716" text-anchor="start">•  Sign-in from the last 10 minutes</text>
 <text x="376" y="650" font-size="14" font-weight="400" fill="#111716" text-anchor="start">•  Never their own design</text>
 <rect x="728" y="566" width="344" height="112" rx="10" fill="#FFFFFF" stroke="#C9D3D0" stroke-width="1.25"/>
-<text x="748" y="602" font-size="14" font-weight="400" fill="#111716" text-anchor="start">The architect can be wrong, so the record</text>
+<text x="748" y="602" font-size="14" font-weight="400" fill="#111716" text-anchor="start">The reviewer can be wrong, so the record</text>
 <text x="748" y="624" font-size="14" font-weight="400" fill="#111716" text-anchor="start">keeps the reasons</text>
 </svg>

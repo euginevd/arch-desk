@@ -6,7 +6,7 @@ import { day } from "../../when";
 import { RuleLink } from "./RuleLink";
 import { DaysLeft } from "./words";
 
-/** The gaps an architect accepted for a while, the ones that run out first at the top. */
+/** The gaps a reviewer accepted for a while, the ones that run out first at the top. */
 export function Exceptions({
   list,
   opensRules,

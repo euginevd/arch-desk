@@ -36,7 +36,7 @@ export interface PlanInput {
   rules: readonly Rule[];
   /** The day the plan was asked for, so a restart gives the same answer. */
   today: string;
-  /** Why an earlier plan was sent back, in the architect's words. */
+  /** Why an earlier plan was sent back, in the reviewer's words. */
   past?: readonly string[];
 }
 

@@ -114,11 +114,11 @@ function realApp(database: Db, env: Record<string, string> = {}) {
     form.append("files", new File([text], "design.md"));
     return as(person, "POST", "/designs", form);
   };
-  /** An operator reads what the provider keeps, and says it suits. */
+  /** An admin reads what the provider keeps, and says it suits. */
   const confirmProvider = async () => {
-    const { body } = await as("p-omar", "GET", "/models");
+    const { body } = await as("p-jordan", "GET", "/models");
     const [provider] = body.providers as { id: string; checkedOn: string }[];
-    return as("p-omar", "POST", `/models/providers/${provider?.id ?? ""}/confirm`, {
+    return as("p-jordan", "POST", `/models/providers/${provider?.id ?? ""}/confirm`, {
       checkedOn: provider?.checkedOn,
       agrees: true,
     });
@@ -126,7 +126,7 @@ function realApp(database: Db, env: Record<string, string> = {}) {
   return { send, as, submit, session, confirmProvider };
 }
 
-/** A design with a decision waiting for the architect. */
+/** A design with a decision waiting for the reviewer. */
 async function drafted(text = good.design.text) {
   const store = designs(db);
   const { id } = await store.submit(
@@ -217,7 +217,7 @@ describe("an agent reaches something it shouldn't", () => {
   });
 
   it("gives no agent a tool that takes an address, and refuses one it wasn't given", async () => {
-    // The architects have no tools at all, and the test analyst names a test from a fixed list.
+    // The reviewers have no tools at all, and the test analyst names a test from a fixed list.
     // The six retired agents are here too: kept to be read, and nothing runs them.
     const yaml = readdirSync(`${root}teams`, { recursive: true, encoding: "utf8" })
       .map(slashed)
@@ -280,7 +280,7 @@ describe("an agent reaches something it shouldn't", () => {
   });
 });
 
-/** Asks the desk as the architect, with a model that does as `play` says. */
+/** Asks the desk as the reviewer, with a model that does as `play` says. */
 async function askDesk(question: string, play: Parameters<typeof engine>[3]) {
   await app.confirmProvider();
   const asked = await app.as("p-alex", "POST", "/desk/questions", { question });
@@ -301,7 +301,7 @@ describe("the wrong person signs", () => {
     const { id, decision } = await drafted();
     const sign = (person: string) =>
       app.as(person, "POST", `/decisions/${decision}/decide`, { ...signed, revision: 1 });
-    for (const person of ["p-tom", "p-mei", "p-sam", "p-jordan"]) {
+    for (const person of ["p-tom", "p-jordan"]) {
       expect((await sign(person)).status).toBe(403);
     }
     await db.query(`INSERT INTO person_roles VALUES ('p-tom', '${ORG}', 'named_architect')`);
@@ -441,7 +441,7 @@ describe("the demo's test login is left on in a real install", () => {
 
 // The agreement itself is a contract, which code can't check. This is the step before it's relied on.
 describe("a design leaks through the AI model", () => {
-  it("isn't sent until an operator confirms what the provider keeps", async () => {
+  it("isn't sent until an admin confirms what the provider keeps", async () => {
     const first = await app.submit("p-tom");
     expect(first.status).toBe(201);
     expect(first.body.review).toBeNull();
@@ -455,12 +455,12 @@ describe("a design leaks through the AI model", () => {
       app.as(person, "POST", "/models/providers/anthropic/confirm", { checkedOn, agrees: true });
     expect((await confirm("p-alex", "2026-12-23")).status).toBe(403);
     // What they read has since changed, so they read it again.
-    expect((await confirm("p-omar", "2020-01-01")).status).toBe(409);
+    expect((await confirm("p-jordan", "2020-01-01")).status).toBe(409);
     const { body } = await app.confirmProvider();
     expect(body.providers).toMatchObject([
-      { id: "anthropic", needed: false, confirmed: { by: "Omar Haddad" } },
+      { id: "anthropic", needed: false, confirmed: { by: "Jordan Lee" } },
     ]);
-    expect(await audited("models.provider.confirm")).toMatchObject([{ actor_id: "p-omar" }]);
+    expect(await audited("models.provider.confirm")).toMatchObject([{ actor_id: "p-jordan" }]);
     expect((await app.submit("p-tom")).body.review).not.toBeNull();
   });
 });

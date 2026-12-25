@@ -20,7 +20,7 @@ beforeEach(async () => {
 });
 afterEach(() => db.close());
 
-const security = async (person = "p-omar", over: Partial<typeof config> = {}) => {
+const security = async (person = "p-jordan", over: Partial<typeof config> = {}) => {
   const set = { ...config, ...over };
   const response = await createApp(set, db).request("/api/work/security", {
     headers: { Cookie: `${WORK.cookie}=${await signSession(person, WORK, set)}` },
@@ -36,16 +36,16 @@ it("says what's off as well as what's on", async () => {
     budget: { monthlyUsd: null },
     planted: { followed: 0 },
   });
-  // The architects have no tools at all. The page says so because this is 0.
+  // The reviewers have no tools at all. The page says so because this is 0.
   expect(body.tools.architects).toBe(0);
   expect(body.tools.assistant).toBeGreaterThan(0);
 });
 
 it("says a demo is a demo", async () => {
-  const { body } = await security("p-omar", { LOCAL_SIGN_IN: true });
+  const { body } = await security("p-jordan", { LOCAL_SIGN_IN: true });
   expect(body).toMatchObject({ demo: true, signIn: "demo" });
 });
 
-it("is only for an operator", async () => {
+it("is only for an admin", async () => {
   expect((await security("p-alex")).status).toBe(403);
 });

@@ -37,6 +37,15 @@ export const STAND_IN = {
   secret: "a stand-in secret & nothing real",
 } as const;
 
+/** The authentication context the app asked for in the ID token, as met. */
+const contextOf = (ask: URLSearchParams) => {
+  const claims = JSON.parse(ask.get("claims") ?? "{}") as {
+    id_token?: { acrs?: { value?: string } };
+  };
+  const value = claims.id_token?.acrs?.value;
+  return value ? { acrs: [value] } : {};
+};
+
 const html = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${String(c.charCodeAt(0))};`);
 
 /**
@@ -145,6 +154,9 @@ export async function fakeProvider(options: {
       ver: "2.0",
       ...(account.roles ? { roles: account.roles } : {}),
       ...(options.noAuthTime ? {} : { auth_time: authTime }),
+      // Once an administrator adds the claim. A context is only named when it's asked for.
+      amr: ["pwd", "mfa"],
+      ...contextOf(ask),
       ...twist.claims,
     });
     return { status: 200, body: { token_type: "Bearer", id_token: idToken } };

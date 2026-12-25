@@ -44,8 +44,8 @@ export function SignInLink({
       }
     >
       <p>
-        Send it to {name} yourself, privately. Whoever opens it first can add a passkey and sign in
-        as {name}. It works once, until {when(link.expiresAt)}, and it isn't shown again.
+        Send it to {name} yourself, privately. Whoever opens it first can set up the sign-in and
+        come in as {name}. It works once, until {when(link.expiresAt)}, and it isn't shown again.
       </p>
       <Field label="Link">
         <Input

@@ -4,7 +4,7 @@ import type { Db } from "./db.ts";
 import { designs } from "./designs.ts";
 
 // The signed design a go-live review starts from. It's read from the record exactly as it was
-// issued, so the tests come from what the named architect signed and nothing later.
+// issued, so the tests come from what the reviewer signed and nothing later.
 
 /** The signed record in force for a design, and the version of the design it's about. */
 export interface InForce {

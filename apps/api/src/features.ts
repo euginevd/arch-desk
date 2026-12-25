@@ -135,7 +135,7 @@ const LIST = [
   {
     id: "model-evaluations",
     name: "Model evaluations",
-    does: "Operators test an AI model from the app before they switch to it.",
+    does: "Admins test an AI model from the app before they switch to it.",
     group: "ai",
     starts: true,
     routes: ["POST /models/:model/test"],

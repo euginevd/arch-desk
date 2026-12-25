@@ -64,7 +64,7 @@ describe("the set as a whole", () => {
     expect(two?.problems.filter((p) => p.level === "high")).toEqual([]);
   });
 
-  it("plants every kind of problem, and enough for each architect", () => {
+  it("plants every kind of problem, and enough for each reviewer", () => {
     const used = new Set(latest.flatMap((v) => v.problems.map((p) => p.plant)));
     expect([...used].sort()).toEqual([...PLANTS]);
     for (const architect of ARCHITECTS) {
@@ -75,7 +75,7 @@ describe("the set as a whole", () => {
     }
   });
 
-  it("has problems for more than one architect in one design, and shared ones", () => {
+  it("has problems for more than one reviewer in one design, and shared ones", () => {
     const several = designsFor((d) =>
       d.versions.some((v) => new Set(v.problems.flatMap((p) => p.agents)).size > 1),
     );

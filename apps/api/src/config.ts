@@ -109,6 +109,15 @@ const EnvSchema = z
     SSO_CLIENT_SECRET: optional,
     SSO_CLIENT_CERT: optional,
     SSO_CLIENT_KEY: optional,
+    // The Conditional Access authentication context Entra has to meet before someone with a work login
+    // signs anything, such as c1. Its number is the organisation's own. Empty: a recent sign-in.
+    SSO_SIGN_CONTEXT: optional.pipe(
+      z
+        .string()
+        .toLowerCase()
+        .regex(/^c[1-9]\d?$/, "SSO_SIGN_CONTEXT is an authentication context's ID, from c1 to c99")
+        .optional(),
+    ),
     // The model a queued review names. The engine records the one it ran on, and holds the key.
     REVIEW_MODEL: z.string().min(1).default(DEFAULT_MODEL),
     // Seals each test endpoint's token at rest. Without it, endpoints can't be added or tested.
@@ -202,6 +211,7 @@ interface SingleSignOn {
   SSO_CLIENT_SECRET?: string | undefined;
   SSO_CLIENT_CERT?: string | undefined;
   SSO_CLIENT_KEY?: string | undefined;
+  SSO_SIGN_CONTEXT?: string | undefined;
 }
 
 /** Single sign-on is set up in full, or not at all. Half of it would only fail at a sign-in. */
@@ -213,8 +223,9 @@ function singleSignOnProblem(env: SingleSignOn): { path: string[]; message: stri
     SSO_CLIENT_SECRET: secret,
     SSO_CLIENT_CERT: cert,
     SSO_CLIENT_KEY: key,
+    SSO_SIGN_CONTEXT: context,
   } = env;
-  if (![tenant, issuer, client, secret, cert, key].some(Boolean)) return null;
+  if (![tenant, issuer, client, secret, cert, key, context].some(Boolean)) return null;
   const at = (path: string, message: string) => ({ path: [path], message });
   if (env.LOCAL_SIGN_IN) {
     return at("SSO_CLIENT_ID", "the demo has no single sign-on. Turn off DEMO, or empty SSO_*");
@@ -222,6 +233,9 @@ function singleSignOnProblem(env: SingleSignOn): { path: string[]; message: stri
   if (!client) return at("SSO_CLIENT_ID", "single sign-on needs the app's client ID too");
   if (!tenant && !issuer) {
     return at("SSO_TENANT_ID", "single sign-on needs the tenant ID, or SSO_ISSUER");
+  }
+  if (context && !tenant) {
+    return at("SSO_SIGN_CONTEXT", "is only for Microsoft Entra ID, so it needs SSO_TENANT_ID");
   }
   if (!cert !== !key)
     return at("SSO_CLIENT_KEY", "set SSO_CLIENT_CERT and SSO_CLIENT_KEY together");
@@ -260,3 +274,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   }
   return parsed.data;
 }
+
+/** Anyone can sign in as one of the made-up people here, or the automated checks' data is loaded. */
+export const demoOn = (config: Pick<Config, "LOCAL_SIGN_IN" | "SEED_DEMO">): boolean =>
+  config.LOCAL_SIGN_IN || config.SEED_DEMO;

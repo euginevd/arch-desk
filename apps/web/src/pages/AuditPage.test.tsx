@@ -15,7 +15,7 @@ const auditFilters = () =>
     ],
     people: [{ id: "p-1", name: "Jordan Lee" }],
   });
-const open = (settings: Partial<SettingsApi>, me = someone("chief_architect"), path = "audit") => {
+const open = (settings: Partial<SettingsApi>, me = someone("lead_reviewer"), path = "audit") => {
   at(path);
   return { user: userEvent.setup(), ...openApp(me, { settings: { auditFilters, ...settings } }) };
 };
@@ -30,7 +30,7 @@ describe("Audit", () => {
           : { entries: [entry(8, "Loaded rules version 2.4", null)], next: null },
       ),
     );
-    const { user } = open({ audit }, someone("risk_audit"));
+    const { user } = open({ audit }, someone("lead_reviewer"));
     const row = (await screen.findByText("Turned Assurance Team on")).closest("li") as HTMLElement;
     expect(row).toHaveTextContent("Jordan Lee");
     expect(within(row).queryByRole("button")).toBeNull();
@@ -60,20 +60,20 @@ describe("Audit", () => {
     );
   });
 
-  it("links to the decision log only for someone who can read decisions", async () => {
-    const { unmount } = open({ audit: none }, someone("risk_audit"));
-    expect(await screen.findByRole("link", { name: "Decision log" })).toHaveAttribute(
+  it("has the decisions on the menu only for someone who can read decisions", async () => {
+    const { unmount } = open({ audit: none }, someone("lead_reviewer"));
+    expect(await screen.findByRole("link", { name: "Decisions" })).toHaveAttribute(
       "href",
       "#/decisions",
     );
     unmount();
-    const jordan = someone("chief_architect");
+    const jordan = someone("lead_reviewer");
     open(
       { audit: none },
       { ...jordan, can: jordan.can.filter((each) => each !== "decisions.read") },
     );
     expect(await screen.findByText("Nothing has happened yet.")).toBeVisible();
-    expect(screen.queryByRole("link", { name: "Decision log" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Decisions" })).toBeNull();
   });
 
   it("links an entry to its record, or to the page it changed", async () => {
@@ -90,7 +90,7 @@ describe("Audit", () => {
       { ...entry(6, "Signed in", "Jordan Lee"), action: "auth.sign_in", record: null },
     ];
     const audit = () => Promise.resolve({ entries, next: null });
-    const { unmount } = open({ audit }, holding("chief_architect", "administrator"));
+    const { unmount } = open({ audit }, holding("lead_reviewer", "administrator"));
     const to = async (what: string) => {
       const row = (await screen.findByText(what)).closest("li") as HTMLElement;
       return within(row).queryByRole("link")?.getAttribute("href");
@@ -100,13 +100,13 @@ describe("Audit", () => {
     expect(await to("Added Sam")).toBe("#/settings/people");
     expect(await to("Signed in")).toBeUndefined();
     unmount();
-    // Risk and audit can't open People and roles.
-    open({ audit }, someone("risk_audit"));
+    // A lead reviewer can't open People and roles.
+    open({ audit }, someone("lead_reviewer"));
     expect(await to("Added Sam")).toBeUndefined();
   });
 
   it("shows everything again when a filter finds nothing", async () => {
-    const { user } = open({ audit: none }, someone("chief_architect"), "audit/rules");
+    const { user } = open({ audit: none }, someone("lead_reviewer"), "audit/rules");
     await user.click(await screen.findByRole("button", { name: "Show everything" }));
     expect(window.location.hash).toBe("#/audit");
   });

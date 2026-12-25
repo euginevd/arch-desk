@@ -5,7 +5,7 @@ import type { Rule } from "@arch-desk/schemas";
 import { type RunOptions, runDesigns } from "./run.ts";
 import { type AgentScore, scoreAll } from "./score.ts";
 
-// One accuracy test of the five architects, from the designs to the scores on record. The script
+// One accuracy test of the five reviewers, from the designs to the scores on record. The script
 // and the app's "Test this model" both run this, so their scores count alike.
 
 /** Times each design is reviewed for a score that counts. Once can't show the same result again. */

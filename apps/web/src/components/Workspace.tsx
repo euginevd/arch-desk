@@ -1,6 +1,6 @@
 import { AppShell, PageHeader } from "@arch-desk/ui";
 import { useCallback, useEffect, useState } from "react";
-import { adminPlace, adminSections } from "../admin";
+import { adminPlace, sectionsIn } from "../admin";
 import type { Api, Me } from "../api";
 import { PROJECT_URL } from "../local";
 import { barFor, firstPage, MENU, pageFor, PASSKEYS } from "../menu";
@@ -51,13 +51,14 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   if (portal !== picked) setPicked(portal);
   // Nothing can be reviewed before the standards are published, so until then there's only setup, for
   // whoever can do it. The server refuses new designs too. Their own passkeys stay in reach, and so
-  // do the standards for a rules owner, who can publish them.
+  // does Governance for a lead reviewer, who can publish them.
   const early = me.setUp === false;
   const settingUp = early && portal === "admin" && me.can.includes("workspace.manage");
-  const closed = early && (portal !== "admin" || settingUp || !me.can.includes("rules.publish"));
+  const sections = sectionsIn(portal, me);
+  const place = page && adminPlace(sections, route);
+  const publishes = me.can.includes("rules.publish");
+  const closed = early && (settingUp || !publishes || (portal === "architect" && !place));
   const waits = closed && page?.id !== PASSKEYS.id;
-  const sections = portal === "admin" ? adminSections(me) : [];
-  const place = page && portal === "admin" ? adminPlace(sections, route) : undefined;
   const searchable =
     portal === "admin"
       ? sections.flatMap(({ pages }) => pages.map(({ label, at }) => ({ id: at.join("/"), label })))
@@ -117,7 +118,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
         // Setup is their first page until it's done, so from there the way out is where they came in.
         home={waits && settingUp ? PROJECT_URL : href(firstPage(portal, me))}
         brand={early && !me.named ? undefined : { name: me.workspace, logo: me.logo }}
-        flat={portal === "admin"}
+        flat={portal === "admin" || Boolean(place)}
         portal={
           portals.length > 1 ? (
             <PortalMenu portals={portals} open={portal} />
@@ -141,21 +142,22 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
             />
           )
         }
-        nav={
-          portal === "admin" && !closed
-            ? sections.map(({ id, label, icon, pages: [first] }) => ({
-                ...{ id, label, icon },
-                href: href(...(first?.at ?? [])),
-              }))
-            : (closed ? [] : barFor(portal, me)).map(({ id, label, icon }) => ({
-                ...{ id, label, icon, href: href(id) },
-                ...(id === "requests" &&
-                  needing > 0 && {
-                    count: needing,
-                    counts: needing === 1 ? "needs you" : "need you",
-                  }),
-              }))
-        }
+        nav={[
+          ...(early || portal === "admin" ? [] : barFor(portal, me)).map(({ id, label, icon }) => ({
+            ...{ id, label, icon, href: href(id) },
+            ...(id === "requests" &&
+              needing > 0 && {
+                count: needing,
+                counts: needing === 1 ? "needs you" : "need you",
+              }),
+          })),
+          ...(settingUp || (early && !publishes) ? [] : sections).map(
+            ({ id, label, icon, pages: [first] }) => ({
+              ...{ id, label, icon },
+              href: href(...(first?.at ?? [])),
+            }),
+          ),
+        ]}
         current={place?.section.id ?? route.page}
         pages={
           place && !closed

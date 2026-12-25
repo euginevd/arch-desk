@@ -99,7 +99,7 @@ export async function evidenceOf(data: Reviews, review: Review): Promise<Evidenc
     proposals,
     untested: [
       ...(review.scope?.untested ?? []),
-      // A threat the architect left out of the plan wasn't tested either, so the record says so.
+      // A threat the reviewer left out of the plan wasn't tested either, so the record says so.
       ...threats
         .filter((each) => each.status === "dropped")
         .map((each) => ({

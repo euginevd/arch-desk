@@ -4,7 +4,7 @@ import { count } from "./design-words";
 import { day } from "./when";
 import "./review-words.css";
 
-// How a named architect's pages say what's at stake in a design, how long there is, and what
+// How a reviewer's pages say what's at stake in a design, how long there is, and what
 // comes first.
 
 const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];

@@ -314,7 +314,7 @@ function Ref({ item }: { item: Item }) {
   return `${of ? `${of} · Next version` : "Draft"} · Changed ${day(at)}${by ? `, shared by ${by}` : ""}`;
 }
 
-/** What the architects wrote, and the way to answer it. */
+/** What the reviewers wrote, and the way to answer it. */
 function Messages({ item }: { item: Item }) {
   const [first] = item.kind === "design" ? item.messages : [];
   if (!first || item.kind !== "design") return null;

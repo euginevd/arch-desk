@@ -3,7 +3,7 @@ import { without } from "./scan.ts";
 import { withoutTemplate } from "./unfilled.ts";
 
 // Intake: does a design have the four things a review needs? It looks for a heading for each one
-// and something under it. Whether they're right is for the architects. No model is called.
+// and something under it. Whether they're right is for the reviewers. No model is called.
 
 export interface DesignFile {
   name: string;

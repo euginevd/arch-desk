@@ -1,4 +1,4 @@
-// Testing a model from the app (#97), from the operator's request to the switch. The real
+// Testing a model from the app (#97), from the admin's request to the switch. The real
 // routes, queue and scoring, with stand-ins for the model.
 import type { Db } from "@arch-desk/api/db";
 import { checkIn } from "@arch-desk/api/jobs";
@@ -23,7 +23,7 @@ import { modelTest } from "./model-test.ts";
 vi.mock("@arch-desk/architecture", async (real) => ({ ...(await real<object>()), SCORES: [] }));
 
 const ORG = "health-assist";
-const ADMIN = "p-omar";
+const ADMIN = "p-jordan";
 const SONNET = "claude-sonnet-5-6";
 const { rules } = await loadEvalRules();
 const pick = (...slugs: string[]) => loadDesigns().filter((each) => slugs.includes(each.slug));
@@ -78,7 +78,7 @@ const sonnet = async () => {
 };
 
 describe("switching to a model", () => {
-  it("is refused until every architect has passed on it, and works after a passing test", async () => {
+  it("is refused until every reviewer has passed on it, and works after a passing test", async () => {
     expect(await switchTo(SONNET)).toMatchObject({ status: 409, body: { reason: "not-tested" } });
     expect(await sonnet()).toMatchObject({ state: "not-tested", inUse: false });
     expect((await sonnet()).agents.every((each) => each.score === null)).toBe(true);
@@ -151,10 +151,10 @@ describe("a test on the owner's Claude plan", () => {
     const ask = () => call(ADMIN, "POST", `/models/${SONNET}/test`, { confirm: true });
     expect(await ask()).toMatchObject({ status: 409, body: { reason: "practice" } });
     expect(
-      (await call(ADMIN, "PUT", "/settings/features/tests-on-plan", { on: true })).status,
+      (await call("p-alex", "PUT", "/settings/features/tests-on-plan", { on: true })).status,
     ).toBe(403);
     expect(
-      await call("p-jordan", "PUT", "/settings/features/tests-on-plan", { on: true }),
+      await call(ADMIN, "PUT", "/settings/features/tests-on-plan", { on: true }),
     ).toMatchObject({
       status: 200,
     });
@@ -171,7 +171,7 @@ describe("a test on the owner's Claude plan", () => {
 
   it("stops at the plan's limit, says why, and never turns to the API key", async () => {
     const { call } = workApp(db, null, "", DEMO);
-    await call("p-jordan", "PUT", "/settings/features/tests-on-plan", { on: true });
+    await call(ADMIN, "PUT", "/settings/features/tests-on-plan", { on: true });
     const { body } = await call(ADMIN, "POST", `/models/${SONNET}/test`, { confirm: true });
     const { loop, reach } = both((id, onStopped) =>
       answering(() => {

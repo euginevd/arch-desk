@@ -23,9 +23,9 @@ export const heldByBudget = (job: string) => `(
   AND EXISTS (SELECT 1 FROM model_budgets b
                WHERE b.org_id = ${job}.org_id AND b.monthly_usd <= ${spentBy("b.org_id")}))`;
 
-/** What a person hears when their review waits. It names no amounts: those are the operator's. */
+/** What a person hears when their review waits. It names no amounts: those are an admin's. */
 export const BUDGET_WAIT =
-  "This month's AI budget is used up, so new reviews wait. This one starts by itself next month, or sooner if an operator raises the budget.";
+  "This month's AI budget is used up, so new reviews wait. This one starts by itself next month, or sooner if an admin raises the budget.";
 
 /** Why this work hasn't started, when it's the budget. */
 export async function waitingFor(

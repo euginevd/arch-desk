@@ -52,13 +52,9 @@ describe("demo sign-in", () => {
     expect(list.map((each) => [each.label, each.name])).toEqual([
       ["Every role", "Casey Morgan"],
       ["Solution architect", "Sam Rivera"],
-      ["Design reviewer", "Noah Williams"],
       ["Lead architect", "Alex Reid"],
-      ["Rules owner", "Mei Tanaka"],
-      ["Risk and audit", "Nia Okafor"],
       ["Chief architect", "Grace Lim"],
       ["Platform admin", "Jordan Lee"],
-      ["AI and security engineer", "Omar Haddad"],
     ]);
   });
 

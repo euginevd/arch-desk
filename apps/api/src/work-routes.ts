@@ -34,7 +34,7 @@ import { addressKey, callerAddress, LimitReached, spend } from "./limits.ts";
 import { featureFor, featureOf } from "./features.ts";
 import { featureRoutes } from "./feature-routes.ts";
 import { modelsRoutes } from "./models-routes.ts";
-import { ownPasskeyRoutes, publicPasskeyRoutes } from "./passkeys.ts";
+import { mustMove, ownPasskeyRoutes, publicPasskeyRoutes } from "./passkeys.ts";
 import { portfolioRoutes } from "./portfolio-routes.ts";
 import type { ProviderTerms } from "./provider-terms.ts";
 import {
@@ -122,8 +122,9 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     maxAge: WORK.ttl,
   };
 
-  const signIn = async (c: WorkContext, worker: Worker, provedAt?: number) => {
-    setCookie(c, WORK.cookie, await signSession(worker.id, WORK, config, provedAt), cookie);
+  const signIn = async (c: WorkContext, worker: Worker, provedAt?: number, context?: string) => {
+    const session = await signSession(worker.id, WORK, config, provedAt, context);
+    setCookie(c, WORK.cookie, session, cookie);
   };
   // The cookie goes, and so does the session in it: a copy taken earlier stops working too.
   const signOut = async (c: WorkContext) => {
@@ -134,6 +135,8 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   /** The person, and whether arch-desk is ready for them. Reviews need published rules. */
   const about = async (worker: Worker) => ({
     ...me(worker, config),
+    // Their passkey only takes them to their work login from the next sign-in.
+    ...(deps.provider && (await mustMove(deps.db, worker)) ? { mustMove: true } : {}),
     setUp:
       !worker.features.includes("architecture-team") ||
       (await deps.rules.rules.published(worker.orgId)),
@@ -165,7 +168,8 @@ export function workRoutes(config: Config, deps: WorkDeps) {
       return c.json(await about(worker));
     });
   }
-  publicPasskeyRoutes({ routes, config, db: deps.db, signIn });
+  const ssoOn = deps.provider !== null;
+  publicPasskeyRoutes({ routes, config, db: deps.db, workLogin: ssoOn, signIn });
   const workLogin = { db: deps.db, config, provider: deps.provider };
   publicWorkLoginRoutes({ ...workLogin, routes, signIn, signOut });
   routes.post("/sign-out", async (c) => {
@@ -181,7 +185,9 @@ export function workRoutes(config: Config, deps: WorkDeps) {
     const worker = session ? await findWorker(deps.db, session.personId) : null;
     if (!session || !worker) return c.json({ error: "Sign in to continue." }, 401);
     c.set("worker", worker);
-    c.set("signedInAt", session.signedInAt);
+    // With a context set, a work login that hasn't met it is never recent enough to sign with.
+    const needs = worker.workLogin ? config.SSO_SIGN_CONTEXT : undefined;
+    c.set("signedInAt", needs && session.context !== needs ? 0 : session.signedInAt);
     return next();
   });
   routes.get("/me", async (c) => c.json(await about(c.get("worker"))));
@@ -268,7 +274,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   ownPasskeyRoutes(on, deps.db);
   signInAgainRoute(on, workLogin);
   routes.use("/settings/*", settingsLimit);
-  settingsRoutes(on, deps.db);
+  settingsRoutes(on, deps.db, ssoOn);
   // Only a demo has this route. It takes the whole install back to its first day.
   if (config.DEMO) {
     on("POST", "/settings/demo/reset", "workspace.manage", async (c) => {

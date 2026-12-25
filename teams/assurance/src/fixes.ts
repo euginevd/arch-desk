@@ -9,7 +9,7 @@ import type { SystemMap } from "./system-map.ts";
 // architect approves, the project team makes the change, and then the same test runs again.
 
 export interface FixInput extends PhaseOptions {
-  /** The findings the architect confirmed that have no proposals yet. */
+  /** The findings the reviewer confirmed that have no proposals yet. */
   findings: readonly Finding[];
   repo: RepoScope | null;
   map: SystemMap | null;
@@ -44,7 +44,7 @@ export const proposeFixes = (input: FixInput): Promise<PhaseOutcome<Proposal[]>>
         const step = await phase.record(tool, by, {
           title: `${kind === "fix" ? "Fix" : "Guardrail"}: ${finding?.title ?? id}`,
           call: `${tool}({ finding: "${id}" })`,
-          result: `${explanation} Waits for the architect's approval.`,
+          result: `${explanation} Waits for the reviewer's approval.`,
           tags: finding?.asi ? [`OWASP ${finding.asi}`] : [],
           evidence: change,
         });

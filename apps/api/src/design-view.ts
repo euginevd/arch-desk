@@ -26,7 +26,7 @@ import { type Claim, feedback, type Mark, type Miss } from "./feedback.ts";
 import { engineStatus } from "./jobs.ts";
 import { ASKS_NOTHING, type ProviderTerms } from "./provider-terms.ts";
 import { NO_ENGINE } from "./questions.ts";
-import { reviews, type Worker } from "./roles.ts";
+import { signs, type Worker } from "./roles.ts";
 import { rules } from "./rules.ts";
 import { threatModelJobs } from "./threat-model-jobs.ts";
 import { maestroName, owaspName } from "./threat-model-page.ts";
@@ -78,7 +78,7 @@ export interface FindingView extends Omit<Finding, "id"> {
   > | null;
   /** How many questions have been asked about it. */
   questions: number;
-  /** Only for a reviewer or a named architect. */
+  /** Only for a reviewer. */
   mark: Omit<Mark, "findingId"> | null;
 }
 
@@ -157,7 +157,7 @@ function agentViews(
   ];
 }
 
-/** What the architects have handed over so far, before the draft replaces it. */
+/** What the reviewers have handed over so far, before the draft replaces it. */
 const provisional = (review: DesignReview): Finding[] =>
   review.answers.flatMap(({ architect, agent, findings }) =>
     findings.map((finding, i): Finding => ({
@@ -296,7 +296,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
   }
 
   /**
-   * The record as this person may see it. What a draft says is the architect's until it's decided,
+   * The record as this person may see it. What a draft says is the reviewer's until it's decided,
    * so a project team only hears that there is one.
    */
   async function decisionView(
@@ -308,19 +308,16 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
     const found = await store.decision(worker.orgId, id);
     if (!found) return null;
     const { record, sentBack, revision, origin } = found;
-    const architect = worker.roles.includes("named_architect");
-    const sees = reviews(worker);
+    const architect = signs(worker);
     const draft = record.status === "draft";
     const { result, summary, conditions, openPoints, tradeOffs, signature } = record;
     const blocks: { reason: string; message: string }[] = [];
-    if (draft && sees) {
-      const stop =
-        architect &&
-        whyNotSigned(
-          record,
-          review.gaps,
-          await store.exceptions(worker.orgId, { reviewId: review.id }),
-        );
+    if (draft && architect) {
+      const stop = whyNotSigned(
+        record,
+        review.gaps,
+        await store.exceptions(worker.orgId, { reviewId: review.id }),
+      );
       if (stop) blocks.push(stop);
       if (submitters.includes(worker.id)) {
         blocks.push({
@@ -337,7 +334,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       draftedAt: record.draftedAt,
       /** Only the built-in checks read it, and no AI model did. */
       builtIn: onlyBuiltIn(record.versions.models),
-      says: draft && !sees ? null : { result, summary, conditions, openPoints, tradeOffs },
+      says: draft && !architect ? null : { result, summary, conditions, openPoints, tradeOffs },
       /** Who signed it or sent it back, when and why. */
       decided: signature
         ? { by: signature.by.name, at: signature.at, reasons: signature.reasons }
@@ -346,7 +343,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       replacedBy: record.replacedBy,
       origin,
       /** What reviewers think it should come to. A project team never sees it. */
-      recommendations: sees
+      recommendations: architect
         ? (await store.recommendations(id)).map(({ personId, ...said }) => ({
             ...said,
             mine: personId === worker.id,
@@ -368,9 +365,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       models.current(orgId, designId, version),
       models.latest(orgId, designId, version),
     ]);
-    const stop = worker.roles.includes("named_architect")
-      ? await jobs.whyNot(orgId, designId, version)
-      : null;
+    const stop = signs(worker) ? await jobs.whyNot(orgId, designId, version) : null;
     const decided = ["signed", "sent-back", "rejected"].includes(review.status);
     return {
       kept: kept && {
@@ -398,10 +393,8 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       },
       /** The newest request, unless it's the one above. */
       asked: latest && latest.status !== "done" ? latest : null,
-      /** For a named architect. `says` is why not. */
-      ask: worker.roles.includes("named_architect")
-        ? { open: stop === null, says: stop?.message ?? null }
-        : null,
+      /** For a reviewer. `says` is why not. */
+      ask: signs(worker) ? { open: stop === null, says: stop?.message ?? null } : null,
     };
   }
 
@@ -418,7 +411,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
       ]);
       const own = versions.find((each) => each.version === at?.version);
       if (!summary || !at || !own) return null;
-      const architect = reviews(worker);
+      const architect = signs(worker);
       const [review, files, engine, held, stop, wrote] = await Promise.all([
         own.review && store.review(orgId, own.review.id),
         store.files(id, at.version),
@@ -462,7 +455,7 @@ export function designView(db: Db, terms: Pick<ProviderTerms, "stop"> = ASKS_NOT
         sections,
         /** What it says about its owner, hosting, data and systems, read from its own tables. */
         facts: keyFacts(at.text),
-        /** What a reviewer or a named architect should know before they decide. null for anyone else. */
+        /** What a reviewer should know before they decide. null for anyone else. */
         notices,
         /** Set once this version's text has gone. Its fingerprint still says which text it was. */
         textDeleted: at.textDeletedAt ? { at: at.textDeletedAt, sha256: at.sha256 } : null,

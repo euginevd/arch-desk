@@ -244,9 +244,9 @@ describe("a review from a coding agent", () => {
     );
   });
 
-  it("is signed by someone other than the architect who loaded it", async () => {
+  it("is signed by someone other than the reviewer who loaded it", async () => {
     await publish(1, RULES);
-    // An architect can load one for any team.
+    // A reviewer can load one for any team.
     const { decision } = (await send("p-alex", second, { ...TOM, team: "rooms" })).body;
     expect(await decide(decision)).toMatchObject({ status: 403, body: { reason: "own-design" } });
     expect((await decide(decision, {}, "p-priya")).status).toBe(200);

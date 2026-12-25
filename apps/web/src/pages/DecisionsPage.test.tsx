@@ -117,12 +117,9 @@ describe("the register", () => {
     expect(screen.getByRole("searchbox")).toHaveValue("");
   });
 
-  it.each([
-    ["named_architect", /once the AI review has drafted it/],
-    ["risk_audit", /once a reviewer has signed it/],
-  ] as const)("says what will show here when it's empty (%s)", async (role, words) => {
-    open(someone(role), { list: () => Promise.resolve([]), exceptions: () => Promise.resolve([]) });
-    expect(await screen.findByText(words)).toBeInTheDocument();
+  it("says what will show here when it's empty", async () => {
+    open(ALEX, { list: () => Promise.resolve([]), exceptions: () => Promise.resolve([]) });
+    expect(await screen.findByText(/once the AI review has drafted it/)).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /Exceptions/ })).not.toBeInTheDocument();
   });
 
@@ -139,51 +136,16 @@ describe("the register", () => {
     expect(await record(/DR-0002/)).toBeInTheDocument();
     expect(screen.queryByText("The register didn't load.")).not.toBeInTheDocument();
   });
-
-  it("gives risk and audit nothing to change", async () => {
-    open(someone("risk_audit"), {
-      list: () => Promise.resolve([aRow("DR-0002", "Policy search", "signed")]),
-    });
-    await record(/DR-0002/);
-    expect(screen.getByRole("link", { name: "Export" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^(Awaiting|Closed)/ })).not.toBeInTheDocument();
-    go("decisions/E-0001");
-    const drawer = await screen.findByRole("dialog", { name: "Exception" });
-    expect(
-      within(drawer).queryByRole("button", { name: /Ask|Renew|Close it|Assign/ }),
-    ).not.toBeInTheDocument();
-  });
 });
 
 describe("the rule behind a finding", () => {
-  it.each([
-    ["chief_architect", "#/standards/STD-901"],
-    ["risk_audit", undefined],
-  ] as const)("opens only for someone who can read the standards (%s)", async (role, to) => {
+  it("opens in Rules", async () => {
     at("decisions/DR-0002");
-    open(someone(role));
+    open();
     const drawer = within(await screen.findByRole("dialog", { name: "Decision record" }));
     await drawer.findByRole("heading", { name: "Findings" });
     const [link] = drawer.queryAllByRole("link", { name: "STD-901" });
-    expect(link?.getAttribute("href")).toBe(to);
-  });
-});
-
-describe("the oversight view", () => {
-  it("has just the log: what's overdue or expiring is on Overview", async () => {
-    open(someone("chief_architect"));
-    expect(await screen.findByRole("heading", { name: "Decision log" })).toBeVisible();
-    expect(screen.getByText("Oversight view")).toBeVisible();
-    await screen.findByRole("table", { name: "Decision register" });
-    expect(screen.getAllByRole("table")).toHaveLength(1);
-    expect(screen.queryByText("E-0001")).toBeNull();
-  });
-
-  it("isn't there for an architect, who decides", async () => {
-    open();
-    expect(await screen.findByRole("heading", { name: "Decisions" })).toBeVisible();
-    await rowOf(/Travel claims/);
-    expect(screen.queryByText("Oversight view")).toBeNull();
+    expect(link?.getAttribute("href")).toBe("#/standards/STD-901");
   });
 });
 

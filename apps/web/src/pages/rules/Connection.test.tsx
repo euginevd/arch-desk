@@ -28,7 +28,6 @@ const connection: Connection = {
 };
 const NOTHING: RulesSetUp = { connection: null, versions: [], inUse: null };
 const JORDAN = someone("administrator");
-const MEI = someone("rules_owner");
 
 /** The section on a server that remembers what it's told. */
 function open(start: Partial<RulesSetUp>, me = JORDAN, fakes: Partial<RulesApi> = {}) {
@@ -66,7 +65,7 @@ function open(start: Partial<RulesSetUp>, me = JORDAN, fakes: Partial<RulesApi> 
 }
 
 describe("an admin", () => {
-  it("connects a repo for the first time and syncs it, and leaves publishing to an architect", async () => {
+  it("connects a repo for the first time and syncs it, and leaves publishing to a lead reviewer", async () => {
     const { user, rules } = open({});
     await user.click(await screen.findByRole("button", { name: /^GitHub/ }));
     // Nobody types a repo. GitHub says which one they picked, and what its main branch is.
@@ -78,10 +77,10 @@ describe("an admin", () => {
     expect(card).toHaveTextContent("Read only, through your GitHub App");
     await user.click(within(card).getByRole("button", { name: "Sync now" }));
     expect(await screen.findByText("Loaded version 1.")).toBeVisible();
-    // An architect checks and publishes it in Rules, and an admin can't open that.
+    // A reviewer checks and publishes it in Rules, and an admin can't open that.
     const fresh = screen.getByRole("region", { name: "A new version" });
     expect(fresh).toHaveTextContent(
-      "Version 1 is waiting for an architectNo review can start until",
+      "Version 1 is waiting for a lead reviewerNo review can start until",
     );
     expect(within(fresh).queryByRole("link")).toBeNull();
   });
@@ -297,23 +296,9 @@ describe("an admin", () => {
     await user.click(screen.getByRole("button", { name: /^GitHub/ }));
     expect(screen.getByRole("button", { name: "Sync now" })).toBeVisible();
   });
-});
 
-describe("a rules owner", () => {
-  it("waits for an administrator to connect the repo", async () => {
-    open({}, MEI);
-    expect(await screen.findByText(/An admin connects your standards/)).toBeVisible();
-    expect(screen.queryByRole("textbox")).toBeNull();
-  });
-
-  it("can sync the repo, and can't remove it", async () => {
-    open({ connection }, MEI);
-    expect(await screen.findByRole("button", { name: "Sync now" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Remove connection" })).toBeNull();
-  });
-
-  it("hears when the connection won't load", async () => {
-    open({}, MEI, { setUp: () => Promise.reject(new ApiError(500, "It's down.")) });
+  it("says when it won't load", async () => {
+    open({}, JORDAN, { setUp: () => Promise.reject(new ApiError(500, "It's down.")) });
     expect(await screen.findByRole("alert")).toHaveTextContent("It's down.");
   });
 });

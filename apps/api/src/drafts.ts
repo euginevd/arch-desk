@@ -161,7 +161,7 @@ export interface DraftSection {
 export interface DraftView {
   id: string;
   name: string;
-  /** `architect` is the named architect who looks after the team, when there is one. */
+  /** `architect` is the reviewer who looks after the team, when there is one. */
   team: { id: string; name: string; architect: string | null };
   aiSystem: boolean;
   /** The design this is the next version of. */
@@ -351,7 +351,7 @@ const foundIn = (draft: DraftRow) =>
     (each) => !draft.cleared.includes(each.id),
   );
 
-/** Another document an architect is likely to ask for, going by what this one says. */
+/** Another document a reviewer is likely to ask for, going by what this one says. */
 function alsoNeeded(draft: DraftRow): DraftView["also"] {
   const has = covered([{ name: "design.md", text: wholeText(draft) }]);
   const named = (words: RegExp) =>

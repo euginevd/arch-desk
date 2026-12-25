@@ -86,7 +86,7 @@ const DESIGNS = `
    WHERE r.org_id = $1 AND r.kind = 'design' AND r.status = 'signed' AND d.ai_system
      AND ($2::text[] IS NULL OR d.team_id = ANY($2::text[]))`;
 
-/** A project team isn't told what the tests found until an architect has looked at it. */
+/** A project team isn't told what the tests found until a reviewer has looked at it. */
 const forTeam = (stage: Stage): Stage =>
   stage.waitingOn === "architect" && !["approve-endpoint", "start"].includes(stage.key)
     ? { ...stage, says: "With a reviewer" }
@@ -142,7 +142,7 @@ export function goLivePages(db: Db) {
       );
     },
 
-    /** Reviews no design is behind. Only a named architect sees them, because no team owns one. */
+    /** Reviews no design is behind. Only a reviewer sees them, because no team owns one. */
     async old(worker: Worker): Promise<OldReview[]> {
       if (!seesAll(worker)) return [];
       const { rows } = await db.query<{

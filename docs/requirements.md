@@ -35,7 +35,7 @@ These are short designs. A longer one takes longer, and so does a slower model.
 
 ## Access
 
-`node scripts/e2e/accessibility.ts` opens the three sign-in pages, then every page of each portal as the person who works there, and the few a rules owner and risk and audit see. It also opens an upload, a new draft, the signing panel, Ask the desk, search and the menu of portals. It runs axe-core's rules for WCAG 2.2 levels A and AA at a laptop's size and a phone's, goes through each page with the Tab key, and checks that nothing scrolls sideways at 320 pixels wide. The first run found an account button with no name on a phone, two parts of a page with the same name, and a panel marked as two things at once. All are fixed, and it finds nothing now.
+`node scripts/e2e/accessibility.ts` opens the three sign-in pages, then every page of each portal as the person who works there. It also opens an upload, a new draft, the signing panel, Ask the desk, search and the menu of portals. It runs axe-core's rules for WCAG 2.2 levels A and AA at a laptop's size and a phone's, goes through each page with the Tab key, and checks that nothing scrolls sideways at 320 pixels wide. The first run found an account button with no name on a phone, two parts of a page with the same name, and a panel marked as two things at once. All are fixed, and it finds nothing now.
 
 A program finds only some problems. Before anyone claims the level, a person should:
 

@@ -20,7 +20,7 @@ export const MAX_A_DAY = 50;
 const PAST = 5;
 
 const NO_MODEL =
-  "Ask the desk can't answer yet, because no engine with a model is running. Ask an operator to start one.";
+  "Ask the desk can't answer yet, because no engine with a model is running. Ask an admin to start one.";
 const NO_BUDGET =
   "This month's AI budget is used up, so Ask the desk can't answer until next month.";
 const NO_MORE = `You've asked ${String(MAX_A_DAY)} questions in the last day, which is the most. Try again tomorrow.`;

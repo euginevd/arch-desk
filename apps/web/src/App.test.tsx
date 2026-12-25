@@ -20,14 +20,12 @@ const TOKEN = "t".repeat(43);
 const JORDAN = { ...someone("administrator"), demo: true };
 const SAM = { ...someone("project_team"), demo: true };
 const ALEX = { ...someone("named_architect"), demo: true };
-const MEI = { ...someone("rules_owner"), demo: true };
-const NIA = { ...someone("risk_audit"), demo: true };
+const GRACE = { ...someone("lead_reviewer"), demo: true };
 // The server's own list, so a change there shows here.
 const PEOPLE: Record<string, Me> = {
   "project-team": SAM,
   "named-architect": ALEX,
-  "rules-owner": MEI,
-  "risk-audit": NIA,
+  "chief-architect": GRACE,
   administrator: JORDAN,
 };
 const ACCOUNTS = TEST_ACCOUNTS.map(({ key, label }) => ({
@@ -42,6 +40,8 @@ let holder: Me;
 let fresh: boolean;
 let down: boolean;
 let demoGone: boolean;
+/** Single sign-on is on, and theirs isn't the backup admin's passkey. */
+let moves: boolean;
 let removed: string[];
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -62,13 +62,15 @@ function serve(path: string, init?: RequestInit): Response {
   }
   if (route === "passkey") {
     if (what === "start") return json({ id: "c1", options: { challenge: "abc" } });
+    if (moves)
+      return json({ error: "Use your work login.", reason: "use-work-login", token: TOKEN }, 409);
     signIn(holder);
     return json({ ok: true });
   }
   if (route === "enrol") {
     if (body.token !== TOKEN)
       return json({ error: "This link has expired or has been used." }, 404);
-    if (what === "check") return json({ name: holder.name, email: holder.email });
+    if (what === "check") return json({ name: holder.name, email: holder.email, passkey: !moves });
     if (what === "start") return json({ id: "c2", options: { challenge: "x" } });
     signIn(holder);
     return json({ ok: true });
@@ -102,6 +104,7 @@ beforeEach(() => {
   fresh = true;
   down = false;
   demoGone = false;
+  moves = false;
   removed = [];
   vi.stubGlobal(
     "fetch",
@@ -115,14 +118,14 @@ afterEach(() => {
 });
 
 describe("signing in", () => {
-  it("offers a passkey first, then the portal's one person", async () => {
+  it("offers a passkey first, then the portal's people", async () => {
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
     const demo = await screen.findByRole("button", { name: /Continue as Alex.*Lead architect/ });
     const passkey = screen.getByRole("button", { name: "Sign in with a passkey" });
     expect(passkey).toBeEnabled();
     expect(passkey.compareDocumentPosition(demo)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(screen.getAllByRole("button", { name: /^Continue as/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Continue as (Alex|Grace)/ })).toHaveLength(2);
     expect(screen.getByRole("link", { name: "All portals" })).toHaveAttribute("href", "/");
     expect(document.title).toBe("Sign in · arch-desk");
   });
@@ -146,8 +149,7 @@ describe("signing in", () => {
   it.each([
     ["project_team", SAM, "/requester"],
     ["named_architect", ALEX, "/reviewer"],
-    ["rules_owner", MEI, "/admin#/standards"],
-    ["risk_audit", NIA, "/admin#/governance"],
+    ["lead_reviewer", GRACE, "/reviewer"],
     ["administrator", JORDAN, "/admin"],
   ])(
     "takes %s to their own first page, and never through another portal's door",
@@ -159,7 +161,7 @@ describe("signing in", () => {
         window.history.replaceState(null, "", door);
         const { unmount } = render(<App />);
         await user.click(await screen.findByRole("button", { name: "Sign in with a passkey" }));
-        if (door !== "/sign-in" && portalsOf(me)[0] !== portalOn(door)) {
+        if (door !== "/sign-in" && !portalsOf(me).includes(portalOn(door) ?? "architect")) {
           // That page stays a sign-in page, with a link to where they work.
           const own = await screen.findByRole("link", { name: /^Go to the .* portal$/ });
           expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
@@ -237,6 +239,17 @@ describe("signing in", () => {
 });
 
 describe("a one-time link", () => {
+  it("opens by itself when a passkey only takes them to their work login", async () => {
+    moves = true;
+    render(<App />);
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Sign in with a passkey" }));
+    expect(await screen.findByText(/arch-desk uses your work login now/)).toBeVisible();
+    expect(window.location.hash).toBe(`#/enrol/${TOKEN}`);
+    expect(screen.queryByRole("button", { name: /passkey/ })).toBeNull();
+  });
+
   it("adds the first passkey, then leaves the address bar", async () => {
     const user = userEvent.setup();
     window.history.replaceState(null, "", `/sign-in#/enrol/${TOKEN}`);

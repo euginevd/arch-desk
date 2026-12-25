@@ -18,7 +18,7 @@ Everything about Portfolio Team: who's in it, how it works and what it produces.
 
 ## 2. Workflow
 
-The steps are *proposed*, apart from the list coming from Git and who signs. They start when an architect asks for a new plan:
+The steps are *proposed*, apart from the list coming from Git and who signs. They start when a reviewer asks for a new plan:
 
 1. **Gather:** plain code loads the organisation's list of systems from Git, and adds every design signed in arch-desk. It flags what's missing, such as an owner or a cost.
 2. **Hand out:** the lead planner gives each planner the systems and the rules they need.

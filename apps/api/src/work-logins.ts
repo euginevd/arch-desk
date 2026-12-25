@@ -74,7 +74,7 @@ async function begin(
       state,
       nonce,
       verifier,
-      again: again && { username },
+      again: again && { username, context: config.SSO_SIGN_CONTEXT },
       choose,
     });
   } catch (error) {
@@ -150,13 +150,19 @@ const known = (roles: readonly string[]): Role[] => ROLES.filter((role) => roles
 interface Options extends WorkLoginDeps {
   routes: Hono<WorkEnv>;
   /** Sets the session cookie for a person who just came back from the provider. */
-  signIn: (c: WorkContext, worker: Worker, provedAt: number) => Promise<void>;
+  signIn: (
+    c: WorkContext,
+    worker: Worker,
+    provedAt: number,
+    context: string | undefined,
+  ) => Promise<void>;
   signOut: (c: WorkContext) => Promise<void>;
 }
 
 /** The routes that come before the gate. */
 export function publicWorkLoginRoutes(options: Options) {
-  const { routes, db, provider, signIn, signOut } = options;
+  const { routes, db, config, provider, signIn, signOut } = options;
+  const context = config.SSO_SIGN_CONTEXT;
   const everyone = people(db);
 
   routes.get("/sign-in-options", (c) => c.json({ workLogin: provider !== null }));
@@ -233,6 +239,17 @@ export function publicWorkLoginRoutes(options: Options) {
         return refuse("not-recent", attempt.personId);
       }
     }
+    // The provider's own policy should have asked for this. If it didn't, they don't get in.
+    if (!identity.multiFactor) {
+      const says =
+        identity.multiFactor === null
+          ? "The token has no amr claim, so it can't show multi-factor authentication"
+          : "The token shows a sign-in without multi-factor authentication";
+      log("sign-in-provider-problem", { level: "error", says });
+      return refuse("no-mfa", attempt.personId);
+    }
+    const met = context !== undefined && identity.contexts.includes(context);
+    if (attempt.personId && context && !met) return refuse("not-strong", attempt.personId);
 
     let personId: string | null;
     try {
@@ -251,7 +268,7 @@ export function publicWorkLoginRoutes(options: Options) {
     }
     const who = { orgId, personId, method: "work-login" } as const;
     await logSignIn(db, who, again ? { again: true } : {});
-    await signIn(c, worker, provedAt(identity));
+    await signIn(c, worker, provedAt(identity), met ? context : undefined);
     return to();
   });
 }

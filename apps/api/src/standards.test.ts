@@ -86,7 +86,7 @@ async function reviewed(teamId: string, byId: string, status: "open" | "fixed" =
   });
   const brief = good.review.briefs[0];
   if (!brief) throw new Error("The sample has no brief");
-  // Two architects had the same rule, and it's still one review.
+  // Two reviewers had the same rule, and it's still one review.
   await store.progress(review.id, {
     briefs: [
       { ...brief, rules: ["STD-950", "STD-951"] },
@@ -207,7 +207,7 @@ describe("a rules repo connected from nothing", () => {
 
     // The next version finds nothing left to start.
     push(sha("b"), { "standards/std-950.md": rule("STD-950", "Every gate is locked.") });
-    await call("p-mei", "POST", "/rules/sync");
+    await call("p-jordan", "POST", "/rules/sync");
     expect((await call("p-mei", "POST", "/rules/versions/2/publish")).status).toBe(200);
     expect(await queued()).toEqual(one);
   });
@@ -218,7 +218,7 @@ describe("a rules repo connected from nothing", () => {
       "standards/std-950.md": rule("STD-950", "Every door and gate is locked."),
       "patterns/pat-950.md": rule("PAT-950", "Use the approved lock.", "pattern"),
     });
-    await call("p-mei", "POST", "/rules/sync");
+    await call("p-jordan", "POST", "/rules/sync");
 
     const send = async () => {
       const form = new FormData();
@@ -232,7 +232,7 @@ describe("a rules repo connected from nothing", () => {
     };
     expect((await call("p-tom", "GET", "/standards")).body).toMatchObject({
       inUse: { number: 1 },
-      waiting: { number: 2, loadedBy: "Mei Tanaka", added: 1, changed: 1, removed: 1 },
+      waiting: { number: 2, loadedBy: "Jordan Lee", added: 1, changed: 1, removed: 1 },
       rules: [{ text: "Every door is locked." }, { id: "STD-951" }],
     });
     expect((await call("p-mei", "GET", "/rules/versions/2/changes")).body).toMatchObject({
@@ -261,7 +261,7 @@ describe("a rules repo connected from nothing", () => {
   it("says when the newer version has problems", async () => {
     await connected();
     push(sha("b"), { "standards/std-950.md": "Not a rule" });
-    await call("p-mei", "POST", "/rules/sync");
+    await call("p-jordan", "POST", "/rules/sync");
     expect((await call("p-mei", "GET", "/standards")).body.waiting).toMatchObject({
       ...{ number: 2, status: "broken", problems: 1, added: null },
     });
@@ -307,7 +307,7 @@ describe("one rule", () => {
     ]);
   });
 
-  it("shows a chief architect the records its findings are on, but no unsigned one", async () => {
+  it("shows a reviewer the records its findings are on, and a requester none", async () => {
     await connected();
     const { review } = await reviewed("claims", "p-tom");
     const found = async (person: string) =>
@@ -319,7 +319,6 @@ describe("one rule", () => {
         design: { name: "A design of claims", version: 1 },
       },
     ]);
-    expect(await found("p-grace")).toEqual([]);
     expect(await found("p-tom")).toBeNull();
     expect(review).toBeTruthy();
   });
@@ -350,8 +349,7 @@ describe("one rule", () => {
     expect(await designsOf("p-alex")).toEqual([mine.design, theirs.design].sort());
     expect(await designsOf("p-tom")).toEqual([mine.design]);
     expect(await designsOf("p-ana")).toEqual([theirs.design]);
-    // A rules owner and an administrator open no designs, so it isn't an empty list.
-    expect((await see("p-mei")).openReviews).toBeNull();
+    // An admin opens no designs, so it isn't an empty list.
     expect((await see("p-jordan")).openReviews).toBeNull();
     expect(await see("p-tom")).toMatchObject({
       why: "an open door lets anyone in.",

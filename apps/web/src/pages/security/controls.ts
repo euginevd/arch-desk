@@ -30,8 +30,8 @@ export interface Control {
   problem?: { title: string; says: string };
   /** Instead of On or Off. */
   state?: string;
-  /** Where to put it right, and who does when this person can't open it. */
-  fix?: { to: string; says: string; who?: string };
+  /** Where to put it right. */
+  fix?: { to: string; says: string };
 }
 
 const SIGN_IN: Record<Security["signIn"], Pick<Control, "says" | "look" | "state" | "problem">> = {
@@ -74,7 +74,7 @@ export function controlsOf(facts: Security): Control[] {
     {
       group: "agents",
       name: "Few ways out",
-      says: "Calls go to the AI model, to GitHub, and to an address an architect approved.",
+      says: "Calls go to the AI model, to GitHub, and to an address a reviewer approved.",
       proof: "The build fails if any other code makes a call",
     },
     {
@@ -189,14 +189,13 @@ export function controlsOf(facts: Security): Control[] {
         fix: {
           to: href("settings", "workspace"),
           says: "Set how long to keep designs",
-          who: "An admin sets one in Workspace",
         },
       }),
     },
     {
       group: "data",
       name: "The AI provider's terms",
-      says: "Nothing goes to the model until an operator confirms what its provider keeps.",
+      says: "Nothing goes to the model until an admin confirms what its provider keeps.",
       proof: `${
         provider.confirmed
           ? "Confirmed"

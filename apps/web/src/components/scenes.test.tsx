@@ -20,7 +20,7 @@ const SCENES = [
   },
   {
     Scene: ModelScene,
-    first: "Omar opens the evaluation scores",
+    first: "Jordan opens the evaluation scores",
     last: "AI model B is in use",
     steps: 8,
   },
