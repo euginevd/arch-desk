@@ -36,6 +36,13 @@ export interface WorkArrival {
   roles: Role[];
 }
 
+export interface TeamRow {
+  id: string;
+  name: string;
+  /** Who gets its designs first. Null: nobody, or they can't review any more. */
+  reviewer: string | null;
+}
+
 export interface Access {
   roles: Role[];
   teams: string[];
@@ -47,6 +54,7 @@ export type Refusal =
   | "taken"
   | "no-team"
   | "team-exists"
+  | "not-a-reviewer"
   | "work-login"
   | "own-roles"
   // Only from a work login.
@@ -71,6 +79,11 @@ const idFrom = (words: string, prefix = "") => {
     .slice(0, 40);
   return `${prefix}${slug ? `${slug}-` : ""}${randomBytes(3).toString("hex")}`;
 };
+
+/** SQL for whether a person holds a reviewer role in workspace $1, given what holds their id. */
+const canReview = (person: string) =>
+  `EXISTS (SELECT 1 FROM person_roles r WHERE r.person_id = ${person} AND r.org_id = $1
+            AND r.role IN ('named_architect', 'lead_reviewer'))`;
 
 /** Marks a change in the log that came from the provider, and that nobody here made. */
 const FROM_WORK = "work-login";
@@ -268,12 +281,43 @@ export function people(db: Db) {
   return {
     list,
 
-    async teams(orgId: string): Promise<{ id: string; name: string }[]> {
-      const { rows } = await db.query<{ id: string; name: string }>(
-        "SELECT id, name FROM project_teams WHERE org_id = $1 ORDER BY name",
+    async teams(orgId: string): Promise<TeamRow[]> {
+      const { rows } = await db.query<TeamRow>(
+        `SELECT t.id, t.name,
+                (SELECT t.architect_id
+                  WHERE ${canReview("architect_id")}) AS reviewer
+           FROM project_teams t WHERE t.org_id = $1 ORDER BY t.name`,
         [orgId],
       );
       return rows;
+    },
+
+    /** Picks who gets a team's designs first, or nobody. Any other reviewer can still decide them. */
+    async setReviewer(orgId: string, teamId: string, reviewer: string | null, byId: string) {
+      await locked(orgId, async (tx) => {
+        const { rows } = await tx.query<{ now: string | null; can: boolean }>(
+          `SELECT architect_id AS now, ${canReview("$3::text")} AS can
+             FROM project_teams WHERE org_id = $1 AND id = $2`,
+          [orgId, teamId, reviewer],
+        );
+        const [team] = rows;
+        if (!team) throw new PeopleRefused("no-team", "No such project team.");
+        if (reviewer && !team.can) {
+          throw new PeopleRefused("not-a-reviewer", "Pick someone with a reviewer role.");
+        }
+        if (team.now === reviewer) return;
+        await tx.query("UPDATE project_teams SET architect_id = $3 WHERE org_id = $1 AND id = $2", [
+          orgId,
+          teamId,
+          reviewer,
+        ]);
+        await keys.audit(
+          { orgId, actorId: byId },
+          "team.reviewer",
+          { team: teamId, from: team.now, to: reviewer },
+          tx,
+        );
+      });
     },
 
     async addTeam(orgId: string, name: string, byId: string) {

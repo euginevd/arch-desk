@@ -78,7 +78,7 @@ interface Person {
 const everyone = async () =>
   (await call("GET", "/settings/people")).body as {
     people: (Person & { name: string })[];
-    teams: { id: string; name: string }[];
+    teams: { id: string; name: string; reviewer: string | null }[];
     roles: { id: string; name: string; does: string }[];
   };
 
@@ -242,6 +242,31 @@ describe("people and roles", () => {
     expect(await latest()).toMatchObject({
       what: "Took away Sam Rivera's rules owner and operator roles",
     });
+  });
+
+  it("sets who gets a team's designs first, and only a reviewer can be picked", async () => {
+    const path = "/settings/project-teams/claims/reviewer";
+    const reviewer = async () => (await everyone()).teams[0]?.reviewer;
+    expect(await reviewer()).toBe("p-alex");
+    expect((await call("PUT", path, { reviewer: "p-grace" })).status).toBe(204);
+    expect(await reviewer()).toBe("p-grace");
+    expect(await latest()).toMatchObject({
+      by: "Jordan Lee",
+      what: "Made Grace Lim the reviewer for Financial crime",
+    });
+    for (const no of ["p-tom", "p-jordan", "nobody"]) {
+      expect((await call("PUT", path, { reviewer: no })).status).toBe(409);
+    }
+    const missing = "/settings/project-teams/elsewhere/reviewer";
+    expect((await call("PUT", missing, { reviewer: "p-alex" })).status).toBe(404);
+    expect(await reviewer()).toBe("p-grace");
+
+    // Someone who can't review any more doesn't count.
+    await call("PUT", path, { reviewer: "p-alex" });
+    await call("PUT", "/settings/people/p-alex", { roles: ["project_team"], teams: [] });
+    expect(await reviewer()).toBeNull();
+    expect((await call("PUT", path, { reviewer: null })).status).toBe(204);
+    expect(await latest()).toMatchObject({ what: "Left Financial crime with no reviewer" });
   });
 
   it("changes roles and teams at once, and says what changed", async () => {

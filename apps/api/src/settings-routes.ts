@@ -49,6 +49,7 @@ const AccessSchema = z.strictObject({
     .default([])
     .transform((teams) => [...new Set(teams)]),
 });
+const ReviewerSchema = z.strictObject({ reviewer: z.string().max(60).nullable() });
 const PersonSchema = AccessSchema.extend({
   name: z.string().trim().min(1, "Give their name.").max(100),
   email: z.string().trim().toLowerCase().max(200).pipe(z.email("Give their work email.")),
@@ -198,6 +199,11 @@ export function settingsRoutes(on: On, db: Db, ssoOn: boolean) {
   change("POST", "/settings/project-teams", async (c) => {
     const { name } = check(NameSchema, await json(c));
     return c.json(await who.addTeam(org(c), name, actor(c)), 201);
+  });
+  change("PUT", "/settings/project-teams/:id/reviewer", async (c) => {
+    const { reviewer } = check(ReviewerSchema, await json(c));
+    await who.setReviewer(org(c), id(c), reviewer, actor(c));
+    return c.body(null, 204);
   });
 
   // ---- Audit log: newest first, a page at a time. Nothing changes an entry, here or anywhere.

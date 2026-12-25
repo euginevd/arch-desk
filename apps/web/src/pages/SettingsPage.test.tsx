@@ -42,7 +42,7 @@ beforeEach(() => {
         workLogin: false,
       },
     ],
-    teams: [{ id: "claims", name: "Claims" }],
+    teams: [{ id: "claims", name: "Claims", reviewer: null }],
     roles: [
       { id: "project_team", name: "Requester", does: "Submits designs" },
       { id: "lead_reviewer", name: "Lead reviewer", does: "Owns the rules" },
@@ -101,6 +101,31 @@ describe("People and roles", () => {
     expect(within(roles).getByText("Submits designs")).toBeVisible();
     // Three for now. The server still has the rest.
     expect(within(roles).queryByText("Rules owner")).toBeNull();
+  });
+
+  it("sets a team's reviewer, from the people who can review", async () => {
+    const [jordan] = people.people;
+    if (!jordan) throw new Error("nobody");
+    people.people.push({ ...jordan, id: "p-grace", name: "Grace Lim", roles: ["lead_reviewer"] });
+    const setReviewer = vi.fn((_team: string, reviewer: string | null) => {
+      people.teams = people.teams.map((team) => ({ ...team, reviewer }));
+      return Promise.resolve();
+    });
+    const { user } = open("people", { people: list, setReviewer });
+    const teams = await screen.findByRole("region", { name: "Project teams" });
+    expect(teams).toHaveTextContent("No reviewer yet");
+    await user.click(within(teams).getByRole("button", { name: "Change the reviewer for Claims" }));
+    const dialog = screen.getByRole("dialog", { name: "Reviewer for Claims" });
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+    const names = within(dialog).getAllByRole("option");
+    expect(names.map((each) => each.textContent)).toEqual(["Nobody", "Grace Lim"]);
+    await user.selectOptions(within(dialog).getByRole("combobox"), "Grace Lim");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(setReviewer).toHaveBeenCalledWith("claims", "p-grace");
+    expect(await screen.findByText("Grace Lim reviews for Claims now")).toBeVisible();
+    expect(screen.getByRole("region", { name: "Project teams" })).toHaveTextContent(
+      "Designs go to Grace Lim",
+    );
   });
 
   it("adds someone to a new team, then shows their one-time link once", async () => {

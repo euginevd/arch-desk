@@ -13,7 +13,7 @@ arch-desk can email people when a design needs them. It's a feature, **Email not
 | Someone writes a message or a comment | The other side: the reviewer or whoever submitted it. At most one an hour for each design |
 | A condition is due within 14 days, with no evidence yet | The person accountable for it, or whoever submitted the design. Once |
 
-If no reviewer has the design, the lead reviewers get it, or every reviewer when there's no lead. If whoever submitted it has left the team, the rest of the team gets it. Nobody is emailed about something they did.
+A team's designs go first to the reviewer set for it, under **Platform**, then **People and roles**. If no reviewer has the design, the lead reviewers get it, or every reviewer when there's no lead. If whoever submitted it has left the team, the rest of the team gets it. Nobody is emailed about something they did.
 
 Each person can turn theirs off, under their name: **Email me about designs**.
 

@@ -49,10 +49,13 @@ export type Person = z.infer<typeof PersonSchema>;
 
 const ProjectTeamSchema = z.object({ id: z.string(), name: z.string() });
 export type ProjectTeam = z.infer<typeof ProjectTeamSchema>;
+/** With who gets its designs first, by id. */
+const ReviewedTeamSchema = ProjectTeamSchema.extend({ reviewer: z.string().nullable() });
+export type ReviewedTeam = z.infer<typeof ReviewedTeamSchema>;
 
 export const PeopleSchema = z.object({
   people: z.array(PersonSchema),
-  teams: z.array(ProjectTeamSchema),
+  teams: z.array(ReviewedTeamSchema),
   roles: z.array(
     z.object({
       id: z.string(),
@@ -223,6 +226,12 @@ export function createSettings(call: Call) {
       ProjectTeamSchema.parse(
         await call("/settings/project-teams", { method: "POST", json: { name } }),
       ),
+    setReviewer: async (team: string, reviewer: string | null) => {
+      await call(at("/settings/project-teams", team, "reviewer"), {
+        method: "PUT",
+        json: { reviewer },
+      });
+    },
 
     emails: async () => EmailsSchema.parse(await call("/settings/emails")),
     security: async () => SecuritySchema.parse(await call("/security")),
