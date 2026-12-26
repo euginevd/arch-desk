@@ -63,8 +63,8 @@ With Analyst switched off, nobody has that role and the sponsor writes the case.
 ## After the case is signed
 
 1. **Two approvals, written down:** the architecture review board agrees to buy or build, then someone approves the money. Both happen outside arch-desk. The case's writer or its sponsor records who agreed and when, or that they said no, and everyone on the request can see it. Nothing is approved, bought or paid here. A record can't be changed, so a mistake is put right by recording it again, and the latest one counts.
-2. **Mobilise:** with the Project manager feature on, a project manager names the solution architect and the delivery lead, and records the dates. The named architect starts straight away. With it off, the next step is open to every architect.
-3. **Pick it up:** once the money is approved, solution architects get an email and see it on Home and under **Ready to design**. One of them picks it up.
+2. **Mobilise:** with the Project manager feature on, a project manager picks it up and records the team, the signed plan and the money being released. With it off, the next step opens straight away.
+3. **Pick it up:** once that's done, solution architects get an email and see it on Home and under **Ready to design**. One of them picks it up.
 4. **Finish the requirements:** the analyst and the architect finish the [business requirements](#business-requirements) together. They can message each other on the request. Finishing locks them.
 5. **Start the design:** the architect's draft opens with what the earlier phases found already in it, each part marked **Check this**. Nothing counts as theirs until they've read it.
 

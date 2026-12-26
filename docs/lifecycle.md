@@ -6,9 +6,9 @@ arch-desk shows where things are up to and who's next. It doesn't plan a project
 
 | Phase | Who | What they do here |
 | --- | --- | --- |
-| Mobilise | Project manager | Names the solution architect and the delivery lead, and records the plan's dates and where the full plan is kept |
+| Mobilise | Project manager | Picks up a request once its money is approved, and records the team, the signed plan and the money being released |
 | Design | Solution architect, then a reviewer | One sends the design in and the other decides. A security reviewer opens it on its threats |
-| Build and test | Delivery lead | Works through the signed design's conditions and must-haves, and puts it live |
+| Build and test | Delivery lead | Picks up a signed design, works through its conditions and must-haves, and puts it live |
 | Transition | Reviewer | Decides whether it's ready to go live, with Readiness on |
 | Operate | Lead reviewer | Sees every live system, its dates, its risks and when each decision is checked again |
 
@@ -38,7 +38,7 @@ A person still signs. A design with AI in it always gets the full review, and so
 
 A reviewer who specialises in security has a **security** tag, set under **Users and roles**. Their designs open on Threats. They can change a threat, add one the AI missed and sign the threat model. What the AI wrote is kept beside each change.
 
-**Security risks** lists every open threat, security condition and exception in one place. They get an email before a security exception runs out.
+**Security risks** lists every threat nobody has answered and every exception to a security rule, in one place. They get an email before a security exception runs out.
 
 ## Systems
 

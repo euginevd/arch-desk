@@ -12,7 +12,7 @@ A feature that's off leaves the menus and its pages, and the server refuses it. 
 | --- | --- | --- | --- |
 | **[Requester and Sponsor](requests.md).** One raises a request and the other backs it. | `requests` | Initiate | On |
 | **[Analyst](requests.md#business-case).** Writes the business case and its requirements. While it's off, the sponsor does. | `analyst` | Business case | On |
-| **[Project manager](lifecycle.md).** Names the team and records the plan. While it's off, design starts once the money is approved. | `project-manager` | Mobilise | On |
+| **[Project manager](lifecycle.md).** Records the team, the signed plan and the money being released. While it's off, design starts once the money is approved. | `project-manager` | Mobilise | On |
 | **Solution architect and Reviewer.** One sends designs in and the other decides, with the AI reviewers. | `architecture-team` | Design | On |
 | **Threats.** The security reviewer lists what could go wrong with a design. | `threat-models` | Design | On |
 | **Precheck.** Solution architects see what the reviewers may raise before they submit. | `private-check` | Design | On |
