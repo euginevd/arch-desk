@@ -3,7 +3,7 @@ import type { Db } from "./db.ts";
 import type { FileStore } from "./files.ts";
 import { DEMO_ORG, startEmpty } from "./seed.ts";
 
-// Takes a demo back to its first day: five people, and nothing connected, published, submitted or
+// Takes a demo back to its first day: six people, and nothing connected, published, submitted or
 // signed. Its GitHub App stays, so connecting the standards again needs nothing new on GitHub.
 // Signed records and the audit log can't be changed anywhere else, so this is the one place
 // that lifts that, and its route is only there in a DEMO (work-routes.ts). A real install has none.
@@ -61,7 +61,7 @@ export async function resetDemo(
     for (const { name } of counters.rows) await tx.exec(`ALTER SEQUENCE ${name} RESTART`);
     await startEmpty(tx, config.DEMO_COMPANY);
     for (const { app } of apps) {
-      // Whoever made it may not be one of the five it starts with. Then it's the admin's.
+      // Whoever made it may not be one of the six it starts with. Then it's the admin's.
       await tx.query(
         `INSERT INTO github_apps (org_id, app_id, slug, owner, sealed_key, made_by, made_at)
          SELECT a.org_id, a.app_id, a.slug, a.owner, a.sealed_key,

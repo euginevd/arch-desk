@@ -19,7 +19,9 @@ import {
 } from "../design-words";
 import type { PageProps } from "../menu";
 import { DraftPage } from "./DraftPage";
-import { href } from "../route";
+import { seesIdeas } from "./ideas/words";
+import { IdeasPage } from "./IdeasPage";
+import { go, href } from "../route";
 import { useChange, useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
 import { day } from "../when";
@@ -31,6 +33,8 @@ const SHOWN = 3;
 
 /** The Requester portal's first page. #/requester/draft is a solution design being put together. */
 export function RequesterPage(props: PageProps) {
+  // Someone who only checks ideas has that as their Home.
+  if (!props.me.can.includes("designs.submit")) return <IdeasPage {...props} path={[]} />;
   return props.path[0] === "draft" ? <DraftPage {...props} /> : <Hello {...props} />;
 }
 
@@ -87,6 +91,13 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
               draft();
             }}
             onFiles={setSending}
+            onIdea={
+              seesIdeas(me)
+                ? () => {
+                    go("ideas");
+                  }
+                : undefined
+            }
           />
           {onAsk && (
             <Ideas

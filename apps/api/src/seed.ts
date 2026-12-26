@@ -33,6 +33,7 @@ export const DEMO_USER = {
 /** Two ids keep the names these people had first, because older demos hold work under them. */
 export const DEMO_PEOPLE = [
   { id: "p-priya", name: "Priya", email: "priya@financialgroup.example" },
+  { id: "p-dana", name: "Dana", email: "dana@financialgroup.example" },
   { id: "p-tom", name: "Sam", email: "sam@financialgroup.example" },
   { id: "p-mei", name: "Mei", email: "mei@financialgroup.example" },
   { id: "p-sam", name: "Nia", email: "nia@financialgroup.example" },
@@ -64,6 +65,7 @@ const SURNAMES: Record<string, string> = {
 };
 
 const DEMO_ROLES = [
+  { personId: "p-dana", role: "business_user" },
   { personId: "p-tom", role: "project_team" },
   { personId: "p-noah", role: "named_architect" },
   { personId: "p-alex", role: "named_architect" },
@@ -85,10 +87,10 @@ const DEMO_SYSTEMS = [
 ] as const;
 
 /** Who a new demo starts with: one for each role, and a second reviewer to hand a design to. */
-const FIRST_PEOPLE = ["p-tom", "p-alex", "p-priya", "p-grace", "p-jordan"];
+const FIRST_PEOPLE = ["p-dana", "p-tom", "p-alex", "p-priya", "p-grace", "p-jordan"];
 
 /**
- * A new install's organisation, its five people and their team. No designs, reviews or rules: all
+ * A new install's organisation, its six people and their team. No designs, reviews or rules: all
  * of those come from people using the app. An organisation that's already there is left alone.
  */
 export async function startEmpty(db: Db, company: string = DEMO_ORG.name): Promise<boolean> {
@@ -142,13 +144,13 @@ export async function dropSurnames(db: Pick<Db, "query">): Promise<void> {
 }
 
 /**
- * A demo from before there were two reviewers and a lead reviewer gets whoever is missing. Someone
+ * A demo from before there were two reviewers, a lead reviewer and a business user gets whoever is missing. Someone
  * removed since still has their row in people, so they aren't added again.
  */
 export async function addReviewers(db: Db): Promise<string[]> {
   return db.transaction(async (tx) => {
     const added: string[] = [];
-    for (const id of ["p-priya", "p-grace"]) {
+    for (const id of ["p-dana", "p-priya", "p-grace"]) {
       const person = DEMO_PEOPLE.find((each) => each.id === id);
       const { rows } = await tx.query(
         "INSERT INTO people (id, name, email) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id",

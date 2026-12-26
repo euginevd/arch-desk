@@ -29,6 +29,11 @@ const GONE: Readonly<Record<string, string>> = {
   rules_owner: "Rules owner",
   risk_audit: "Risk and audit",
 };
+const IDEA_RESULT: Readonly<Record<string, string>> = {
+  "go-ahead": "go ahead",
+  "use-existing": "use what we have",
+  "not-now": "not now",
+};
 /** Features that lost their switch. They're always on now, and the log still names them. */
 const ALWAYS_ON: Readonly<Record<string, string>> = {
   comments: "Comments on a design",
@@ -295,6 +300,11 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   // Portfolio plans
   "plan.ask": (d) => `Asked for ${text(d.plan)}, a plan for ${count(d.systems, "system")}`,
   "plan.carry-on": (d) => `Told ${text(d.plan)} to carry on`,
+  "idea.check": (d) => `Checked idea ${text(d.idea)}`,
+  "idea.send": (d) => `Sent idea ${text(d.idea)} to an architect`,
+  "idea.reuse": (d) => `Closed idea ${text(d.idea)}, to use what's already there`,
+  "idea.sign": (d) =>
+    `Signed idea ${text(d.idea)}: ${IDEA_RESULT[text(d.result)] ?? text(d.result)}`,
   "plan.send-back": (d) => `Sent portfolio plan ${text(d.plan)} back`,
   "plan.sign": (d) =>
     `Signed portfolio plan ${text(d.plan)}${d.replaces ? `, which replaced ${text(d.replaces)}` : ""}`,

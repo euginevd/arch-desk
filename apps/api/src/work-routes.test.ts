@@ -126,6 +126,7 @@ async function draft(byId: string, status: "open" | "fixed" = "open") {
 }
 
 const PEOPLE: Record<Role, string> = {
+  business_user: "p-dana",
   project_team: "p-tom",
   named_architect: "p-alex",
   lead_reviewer: "p-grace",
@@ -133,9 +134,17 @@ const PEOPLE: Record<Role, string> = {
 };
 
 describe("the roles", () => {
+  // Everyone but the people who only check ideas.
+  const STAFF = ROLES.filter((role) => role !== "business_user");
   // Written out from docs/security.md 2, not read from the code, so a change has to be made twice.
   const ALLOWED: Record<string, Role[]> = {
-    "GET /home": [...ROLES],
+    "GET /home": STAFF,
+    "GET /ideas": ["business_user", "project_team", "named_architect", "lead_reviewer"],
+    "GET /ideas/:id": ["business_user", "project_team", "named_architect", "lead_reviewer"],
+    "POST /ideas": ["business_user", "project_team"],
+    "PUT /ideas/:id/answers": ["business_user", "project_team"],
+    "POST /ideas/:id/finish": ["business_user", "project_team"],
+    "POST /ideas/:id/sign": ["named_architect", "lead_reviewer"],
     "GET /messages": ["project_team"],
     "GET /designs/:id/messages": ["project_team", "named_architect", "lead_reviewer"],
     "POST /designs/:id/messages": ["project_team", "named_architect", "lead_reviewer"],
@@ -260,7 +269,7 @@ describe("the roles", () => {
     "GET /settings/features": ["administrator"],
     "PUT /settings/features/:feature": ["administrator"],
     "GET /settings/emails": ["administrator"],
-    "PUT /own/emails": [...ROLES],
+    "PUT /own/emails": STAFF,
     "GET /settings/retention": ["administrator"],
     "PUT /settings/retention": ["administrator"],
     "GET /settings/people": ["administrator"],
@@ -271,11 +280,11 @@ describe("the roles", () => {
     "POST /settings/project-teams": ["administrator"],
     "PUT /settings/project-teams/:id/reviewer": ["administrator"],
     // Ask the desk. What it may read is held to the person's roles, tool by tool (desk.test.ts).
-    "GET /desk": [...ROLES],
-    "GET /desk/conversations/:id": [...ROLES],
-    "POST /desk/questions": [...ROLES],
-    "POST /desk/questions/:id/stop": [...ROLES],
-    "POST /desk/questions/:id/settle": [...ROLES],
+    "GET /desk": STAFF,
+    "GET /desk/conversations/:id": STAFF,
+    "POST /desk/questions": STAFF,
+    "POST /desk/questions/:id/stop": STAFF,
+    "POST /desk/questions/:id/settle": STAFF,
     // Everyone's own
     "GET /workspace/logo": [...ROLES],
     "GET /passkeys": [...ROLES],
@@ -357,9 +366,9 @@ describe("the roles", () => {
         "POST /drafts/:id/send",
       ].map((route) => [route, ["project_team"] as Role[]]),
     ),
-    "GET /templates": [...ROLES],
-    "GET /templates/:id/markdown": [...ROLES],
-    "GET /templates/:id/word": [...ROLES],
+    "GET /templates": STAFF,
+    "GET /templates/:id/markdown": STAFF,
+    "GET /templates/:id/word": STAFF,
     "GET /standards": ["project_team", "named_architect", "lead_reviewer", "administrator"],
     "GET /library": ["project_team", "named_architect", "lead_reviewer", "administrator"],
     "GET /standards/:rule": ["project_team", "named_architect", "lead_reviewer", "administrator"],

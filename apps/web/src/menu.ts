@@ -4,6 +4,7 @@ import {
   FileText,
   FlaskConical,
   House,
+  Lightbulb,
   LayoutDashboard,
   Map as MapIcon,
   type LucideIcon,
@@ -24,6 +25,7 @@ import { DesignsPage } from "./pages/DesignsPage";
 import { GoLivePage } from "./pages/GoLivePage";
 import { GovernancePage } from "./pages/GovernancePage";
 import { HomePage } from "./pages/HomePage";
+import { IdeasPage } from "./pages/IdeasPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { PasskeysPage } from "./pages/PasskeysPage";
@@ -33,6 +35,7 @@ import { RequestsPage } from "./pages/RequestsPage";
 import { SecurityPage } from "./pages/SecurityPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StandardsPage } from "./pages/StandardsPage";
+import { seesIdeas } from "./pages/ideas/words";
 import { sectionsFor } from "./pages/settings/sections";
 import { type PortalId, PORTALS, portalsOf } from "./portals";
 
@@ -89,7 +92,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     portals: ["requester"],
     bar: ["requester"],
     icon: FileText,
-    shows: opens("requester"),
+    shows: opens("requester", "designs.read"),
     Page: RequestsPage,
   },
   {
@@ -100,6 +103,15 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     icon: House,
     shows: opens("architect", "designs.read"),
     Page: HomePage,
+  },
+  {
+    id: "ideas",
+    label: "Ideas",
+    portals: ["requester", "architect"],
+    bar: ["requester", "architect"],
+    icon: Lightbulb,
+    shows: seesIdeas,
+    Page: IdeasPage,
   },
   {
     id: "designs",
@@ -212,6 +224,8 @@ export const barFor = (portal: PortalId, me: Me) =>
     (page) =>
       page.bar.includes(portal) &&
       page.shows(me) &&
+      // Someone who only checks ideas has them as their Home already.
+      (page.id !== "ideas" || me.can.includes("home.read")) &&
       (!page.product || me.features.includes(page.product)),
   );
 

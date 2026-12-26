@@ -11,6 +11,7 @@ import {
 import { useState } from "react";
 import type { DesignSummary, Me } from "../api";
 import { AgentIcon } from "../components/AgentIcon";
+import { IdeasWaiting } from "../components/IdeasWaiting";
 import { LoadReview } from "../components/LoadReview";
 import { PersonIcon } from "../components/PersonIcon";
 import { isMoving } from "../design-words";
@@ -128,6 +129,7 @@ function AllDesigns({ api, me }: PageProps) {
           )
         }
       />
+      <IdeasWaiting api={api} me={me} />
       {retry.error && <ErrorNotice>{retry.error}</ErrorNotice>}
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>

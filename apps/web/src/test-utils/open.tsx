@@ -7,6 +7,7 @@ import { Workspace } from "../components/Workspace";
 import { useRoute } from "../route";
 
 const NAMES: Record<Role, string> = {
+  business_user: "Dana",
   project_team: "Sam",
   named_architect: "Alex",
   lead_reviewer: "Grace",

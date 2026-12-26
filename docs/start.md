@@ -1,6 +1,6 @@
 # Start arch-desk
 
-From nothing to signed in, on one computer. The demo takes one command once you have the repo. It costs nothing to run, and it starts empty: five people, and no designs.
+From nothing to signed in, on one computer. The demo takes one command once you have the repo. It costs nothing to run, and it starts empty: six people, and no designs.
 
 ## 1. What you need
 

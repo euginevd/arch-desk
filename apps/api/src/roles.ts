@@ -2,11 +2,23 @@ import type { Feature } from "./features.ts";
 
 // Who can do what (docs/security.md 2). Every route behind the web app names one of these, and
 // the server checks it on every request against the roles in the database.
-export const ROLES = ["project_team", "named_architect", "lead_reviewer", "administrator"] as const;
+export const ROLES = [
+  "business_user",
+  "project_team",
+  "named_architect",
+  "lead_reviewer",
+  "administrator",
+] as const;
 export type Role = (typeof ROLES)[number];
+/** Everyone but the people who only check ideas. They see that and nothing else. */
+const STAFF = ["project_team", "named_architect", "lead_reviewer", "administrator"] as const;
 
 export const CAN = {
-  "home.read": ROLES,
+  "home.read": STAFF,
+  // The early architecture check. Whose idea it may be is in ideas.ts.
+  "ideas.check": ["business_user", "project_team"],
+  "ideas.read": ["business_user", "project_team", "named_architect", "lead_reviewer"],
+  "ideas.decide": ["named_architect", "lead_reviewer"],
   // What was written to their own teams. A reviewer's work is on Home.
   "messages.read": ["project_team"],
   // What a project team and the reviewers write to each other on a design.
@@ -19,7 +31,7 @@ export const CAN = {
   // Giving a design to another reviewer. Whose it may be is in handovers.ts.
   "designs.hand-over": ["named_architect", "lead_reviewer"],
   // The blank documents people start from. They hold no rules and no work.
-  "templates.read": ROLES,
+  "templates.read": STAFF,
   // A project team loads one for its own team, a reviewer for any. Whoever loads one submitted
   // it, so someone else signs it.
   "reviews.load": ["project_team", "named_architect", "lead_reviewer"],
@@ -79,12 +91,13 @@ export const CAN = {
   "teams.manage": ["administrator"],
   "people.manage": ["administrator"],
   "models.manage": ["administrator"],
-  // What everyone can do, whatever their role. The assistant reads only what their roles let them.
-  "desk.ask": ROLES,
+  // The assistant reads only what their roles let them.
+  "desk.ask": STAFF,
+  // What everyone can do, whatever their role.
   "own.workspace": ROLES,
   "own.passkeys": ROLES,
   "own.sign-in": ROLES,
-  "own.emails": ROLES,
+  "own.emails": STAFF,
 } as const satisfies Record<string, readonly Role[]>;
 export type Action = keyof typeof CAN;
 
@@ -110,6 +123,10 @@ export const allowed = (roles: readonly Role[]): Action[] =>
 
 /** Each role in words, as Settings shows them. */
 export const ROLE_WORDS: Record<Role, { name: string; does: string }> = {
+  business_user: {
+    name: "Business user",
+    does: "Checks an idea against what's already here, before a project starts. Sees nothing else",
+  },
   project_team: {
     name: "Requester",
     does: "Asks for a review: submits a design, answers questions and fixes what's found",

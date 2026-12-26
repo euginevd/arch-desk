@@ -13,6 +13,7 @@ import type { DecisionsApi, DesignSummary, Home, ToSign } from "../api";
 import { AgentIcon } from "../components/AgentIcon";
 import { AskBox } from "../components/AskBox";
 import { DateTile } from "../components/DateTile";
+import { IdeasWaiting } from "../components/IdeasWaiting";
 import { count } from "../design-words";
 import { greeting } from "../greeting";
 import type { PageProps } from "../menu";
@@ -54,6 +55,7 @@ export function HomePage({ api, me, onAsk }: PageProps) {
         {onAsk && <AskBox prompt="Ask about any design or past decision" onAsk={onAsk} />}
         {work && architecture && isQuiet(work) && <Figures work={work} />}
       </div>
+      <IdeasWaiting api={api} me={me} />
       {error ? (
         <ErrorNotice>{error}</ErrorNotice>
       ) : !home ? (

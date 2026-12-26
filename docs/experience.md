@@ -36,11 +36,11 @@ The three portals and their addresses are in [003](decisions/003-portals.md), an
 
 | Portal | Menu |
 | --- | --- |
-| Requester | Home, Designs |
-| Reviewer | Home, Reviews, Decisions, Go-live, Portfolio, Governance |
+| Requester | Home, Designs, Ideas |
+| Reviewer | Home, Ideas, Reviews, Decisions, Go-live, Portfolio, Governance |
 | Admin | Overview, Platform, AI operations |
 
-Reviews and Decisions need Architecture Team, Go-live needs Assurance Team, and Portfolio needs Portfolio Team. Only a lead reviewer sees Governance.
+A business user has only Home. Ideas needs the [Early architecture check](ideas.md), Reviews and Decisions need Architecture Team, Go-live needs Assurance Team, and Portfolio needs Portfolio Team. Only a lead reviewer sees Governance.
 
 This is how they work:
 
@@ -60,7 +60,8 @@ Each portal's first page, and Governance's, opens with one dark panel that says 
 | Page | What it shows |
 | --- | --- |
 | Home, for a reviewer or a lead reviewer | The priority review: why it comes first, what the Chief reviewer recommends, the design's own context, the key findings, what the AI review covered (or that only the built-in checks ran) and when the decision is due. With no design to decide, a go-live that waits on them leads instead. Then the review queue, which holds only the other designs that need this person. Beside it, approval conditions and exceptions by date, and a standard that several designs have missed lately, linked to each finding. A card with nothing to show isn't there. On a quiet day, with nothing to decide, it shows how many designs are at each step and the newest signed decisions instead |
-| Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one and one to draft one. The first finding or task that needs them and the latest message from a person, with a link to all of them, their latest three designs, and the templates |
+| Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one, one to draft one and one to check an idea. The first finding or task that needs them and the latest message from a person, with a link to all of them, their latest three designs, and the templates |
+| Home, for a business user | A box to type an idea in, and their ideas so far ([Early architecture check](ideas.md)) |
 | Overview, for an admin | Whether the AI is safe, can be trusted and what it costs, and whether anything on the platform is broken. **Needs you** lists what to put right: a failed sync, a late backup, people who haven't been active for 90 days, a protection that's off, weak results against new attacks, an agent below its quality threshold and a model nobody has evaluated. Four figures: protections on, new attacks stopped, findings reviewers marked wrong, and spend this month. Then platform health, the agents, their three latest steps, by the design's id, and the two latest changes to people, settings, connections and rules. No designs |
 
 Governance has an Overview of its own ([2.5](#25-sections)).

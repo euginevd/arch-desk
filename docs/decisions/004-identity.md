@@ -39,6 +39,7 @@ Everyone uses multi-factor authentication (MFA), of a kind a fake site can't ste
 
 ### 3. Roles
 
+- **Business user** (Requester portal): checks their own ideas before a project starts, and sees nothing else ([Early architecture check](../ideas.md)).
 - **Requester** (Requester portal): sees their own team's designs. Submits them, answers questions and shows that conditions are met.
 - **Reviewer** (Reviewer portal): sees every design. Adds findings, sets conditions, and approves, rejects or asks for changes.
 - **Lead Reviewer** (Reviewer portal): does all a reviewer does. Also publishes the rules, reads the audit log and exports the records.
@@ -77,13 +78,13 @@ These always hold:
 
 ## Rationale
 
-Staff use a login they already have, so access follows the company's own joining and leaving process. Passkeys give small installs strong sign-in without Entra. Four roles are quick to explain, and they keep the people who run the platform away from the decisions.
+Staff use a login they already have, so access follows the company's own joining and leaving process. Passkeys give small installs strong sign-in without Entra. Five roles are quick to explain, and they keep the people who run the platform away from the decisions.
 
 ## Alternatives
 
 - **Passwords, even with a texted code:** both can be stolen by a fake site.
 - **Our own MFA on top of Entra:** staff would be asked twice, and Entra already does it.
-- **Five roles, with a separate architect and operator:** more to set up and test.
+- **More roles, with a separate architect and operator:** more to set up and test.
 - **One reviewer role for everyone:** any reviewer could change the rules they're judged against.
 - **Syncing people from Entra (SCIM):** more to run, and arch-desk already reads roles at each sign-in. Without it, someone who leaves can keep a session for up to 8 hours.
 
@@ -105,6 +106,7 @@ These aren't part of the decision. A demo has one made-up person for each role, 
 
 | Demo user | Role |
 | --- | --- |
+| Dana | Business user |
 | Sam | Requester |
 | Alex | Reviewer |
 | Grace | Lead Reviewer |

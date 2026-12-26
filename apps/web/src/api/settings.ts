@@ -7,7 +7,7 @@ export const FeatureSchema = z.object({
   name: z.string(),
   does: z.string(),
   /** The phase of delivery it belongs to. The last two aren't phases. */
-  group: z.enum(["design", "transition", "operate", "every-phase", "ai-and-testing"]),
+  group: z.enum(["initiate", "design", "transition", "operate", "every-phase", "ai-and-testing"]),
   on: z.boolean(),
   /** Fixed in the install's settings file, so nobody can change it here. */
   locked: z.boolean(),

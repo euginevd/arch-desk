@@ -24,24 +24,30 @@ interface Sees {
   opens: string[];
 }
 const SEES: Record<Role, Sees> = {
+  business_user: {
+    portal: "Requester portal",
+    menu: ["Home"],
+    first: "requester",
+    opens: ["requester", "ideas"],
+  },
   project_team: {
     portal: "Requester portal",
-    menu: ["Home", "Designs"],
+    menu: ["Home", "Designs", "Ideas"],
     first: "requester",
-    opens: ["requester", "requests"],
+    opens: ["requester", "requests", "ideas"],
   },
   named_architect: {
     portal: "Reviewer portal",
-    menu: ["Home", "Reviews", "Decisions", "Go-live"],
+    menu: ["Home", "Ideas", "Reviews", "Decisions", "Go-live"],
     first: "home",
-    opens: ["home", "designs", "go-live", "decisions"],
+    opens: ["home", "ideas", "designs", "go-live", "decisions"],
   },
   // All a reviewer has, and Governance.
   lead_reviewer: {
     portal: "Reviewer portal",
-    menu: ["Home", "Reviews", "Decisions", "Go-live", "Governance"],
+    menu: ["Home", "Ideas", "Reviews", "Decisions", "Go-live", "Governance"],
     first: "home",
-    opens: ["home", "designs", "go-live", "decisions", "governance", "standards", "audit"],
+    opens: ["home", "ideas", "designs", "go-live", "decisions", "governance", "standards", "audit"],
   },
   administrator: {
     portal: "Admin portal",

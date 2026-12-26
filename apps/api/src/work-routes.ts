@@ -32,6 +32,7 @@ import { redTeamRoutes } from "./red-team.ts";
 import { home } from "./home.ts";
 import { failureOf, log, traceFromId, traceOf } from "./log.ts";
 import { addressKey, callerAddress, LimitReached, spend } from "./limits.ts";
+import { ideaRoutes } from "./idea-routes.ts";
 import { featureFor, featureOf, onSubscription } from "./features.ts";
 import { emailRoutes } from "./email-routes.ts";
 import { featureRoutes } from "./feature-routes.ts";
@@ -305,6 +306,7 @@ export function workRoutes(config: Config, deps: WorkDeps) {
   gateRoutes(on, deps.db);
   redTeamRoutes(on, deps.db);
   goLiveRoutes(on, deps.goLive);
+  ideaRoutes(on, deps.db);
   portfolioRoutes(on, deps);
   rulesRoutes(on, deps.rules, sending.startWaiting);
   standardsRoutes(on, deps.db, deps.rules);

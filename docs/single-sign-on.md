@@ -28,6 +28,7 @@ In the [Microsoft Entra admin center](https://entra.microsoft.com), as at least 
 
    | Display name | Value |
    | --- | --- |
+   | Business user | `business_user` |
    | Requester | `project_team` |
    | Reviewer | `named_architect` |
    | Lead reviewer | `lead_reviewer` |

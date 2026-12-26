@@ -96,7 +96,7 @@ export function Workspace({ api, me, route, onMe, onSignedOut }: WorkspaceProps)
   };
   const desk = useDesk(api.desk, [route.page, ...route.path].join("/"), onChanged);
 
-  const asks = me.features.includes("ask-the-desk");
+  const asks = me.features.includes("ask-the-desk") && me.can.includes("desk.ask");
 
   // A quiet count beside Designs: the ones that need this person, as Home and Designs count them.
   const inbox = !closed && portal === "requester" && me.can.includes("messages.read");

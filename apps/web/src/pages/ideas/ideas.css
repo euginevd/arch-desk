@@ -1,0 +1,294 @@
+/* Ideas: the box to type one in and the list, then one idea with its page beside it. */
+
+.ideas-all {
+  display: grid;
+  gap: 28px;
+  width: 100%;
+  max-width: 960px;
+  margin: 8px auto auto;
+}
+
+.ideas-start h1 {
+  font-size: clamp(2.2rem, 3.4vw, 3rem);
+}
+
+.ideas-start > p {
+  margin: 8px 0 18px;
+  color: var(--ink-2);
+}
+
+.ideas-start textarea {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius-inner);
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.ideas-start > div {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 12px;
+}
+
+.ideas-sample {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ideas-all h2 {
+  margin: 0 0 10px;
+  font: 600 1rem var(--font-body);
+}
+
+.ideas-list li + li {
+  margin-top: 10px;
+}
+
+.ideas-list a,
+.ideas-waiting {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  text-decoration: none;
+}
+
+.ideas-list a:hover,
+.ideas-waiting:hover {
+  border-color: var(--acc-edge);
+}
+
+.ideas-list a > span:first-child,
+.ideas-waiting > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.ideas-list b {
+  display: block;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ideas-list small {
+  color: var(--ink-2);
+}
+
+.ideas-waiting {
+  margin-bottom: 18px;
+}
+
+/* ---------- One idea ---------- */
+
+.idea-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+  text-decoration: none;
+}
+
+.idea-both {
+  display: grid;
+  grid-template-columns: minmax(320px, 5fr) minmax(0, 8fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.idea-talk,
+.idea-page {
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg);
+}
+
+.idea small {
+  color: var(--ink-2);
+}
+
+.idea-talk h1 {
+  margin: 6px 0 0;
+  font-size: 1.5rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.idea-answers {
+  margin: 18px 0 0;
+}
+
+.idea-answers > div {
+  padding: 9px 0;
+  border-top: 1px solid var(--line-2);
+}
+
+.idea-answers dt {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.idea-answers dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.idea-ask,
+.idea-sign fieldset {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.idea-ask legend,
+.idea-sign legend,
+.idea-next h2 {
+  margin: 0;
+  padding: 0;
+  font: 600 1rem var(--font-body);
+}
+
+.idea-ask small {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.idea-ask button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius-button);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.idea-ask button:hover {
+  border-color: var(--acc-d);
+  background: var(--acc-tint);
+}
+
+.idea-next,
+.idea-sign {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.idea-sign fieldset {
+  margin: 0;
+}
+
+.idea-sign fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  margin-right: 16px;
+}
+
+.idea-sign > .field {
+  width: 100%;
+}
+
+.idea-page > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 6px;
+}
+
+.idea-page h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.idea-signed {
+  padding: 12px 14px;
+  border-radius: var(--radius-inner);
+  background: var(--soft);
+}
+
+.idea-signed small {
+  display: block;
+  margin-top: 4px;
+}
+
+.idea-part {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.idea-part h3 {
+  margin: 0;
+  font: 600 1.05rem var(--font-body);
+}
+
+.idea-part ul > li {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.idea-part li.out > div {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.idea-part li b {
+  font-weight: 600;
+}
+
+.idea-part li p {
+  margin: 2px 0;
+}
+
+.idea-part li small {
+  display: block;
+}
+
+.idea-part li .idea-block {
+  color: var(--warn);
+}
+
+.idea-part ol {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  list-style: decimal;
+}
+
+.idea-part ol li {
+  padding: 3px 0;
+}
+
+@media (width <= 900px) {
+  .idea-both {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

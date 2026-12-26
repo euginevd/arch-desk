@@ -13,6 +13,7 @@ import type { Method } from "./work.ts";
 
 /** The phases with something to switch, in order. Each has a switch over all its features. */
 export const PHASES = [
+  { id: "initiate", name: "Initiate" },
   { id: "design", name: "Design" },
   { id: "transition", name: "Transition" },
   { id: "operate", name: "Operate" },
@@ -37,6 +38,14 @@ interface Definition {
 }
 
 const LIST = [
+  {
+    id: "early-check",
+    name: "Early architecture check",
+    does: "Tells someone with an idea what to reuse, which rules apply and who approves it.",
+    group: "initiate",
+    starts: true,
+    routes: ["GET /ideas", "GET /ideas/*", "POST /ideas", "POST /ideas/*", "PUT /ideas/*"],
+  },
   // The three teams. Architecture's designs can still be read while it's off, so its routes are
   // refused by what they do (roles.ts).
   {

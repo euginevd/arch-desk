@@ -16,6 +16,7 @@ it.each([
 
 it("gives each role its portal", () => {
   expect(ROLES.map((role) => [role, portalsOf(someone(role))])).toEqual([
+    ["business_user", ["requester"]],
     ["project_team", ["requester"]],
     ["named_architect", ["architect"]],
     ["lead_reviewer", ["architect"]],
@@ -29,6 +30,7 @@ it("lists the portals of someone with every role in the same order as the sign-i
 
 it("offers demo people the server has, who can open that portal's first page", () => {
   const people = {
+    "business-user": "business_user",
     "project-team": "project_team",
     "named-architect": "named_architect",
     "chief-architect": "lead_reviewer",
@@ -36,7 +38,7 @@ it("offers demo people the server has, who can open that portal's first page", (
   } as const;
   for (const id of PORTAL_IDS) {
     const { demo, page } = PORTALS[id];
-    expect(demo).toHaveLength(id === "architect" ? 2 : 1);
+    expect(demo).toHaveLength(id === "admin" ? 1 : 2);
     for (const key of demo) {
       expect(TEST_ACCOUNTS.map((account) => account.key)).toContain(key);
       const me = someone(people[key]);

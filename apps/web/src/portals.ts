@@ -11,7 +11,7 @@ export const PORTALS = {
     page: "requester",
     line: "Submit your design and follow its review through to a decision.",
     /** Who signs in with one click in a demo, one for each role (apps/api/src/accounts.ts). */
-    demo: ["project-team"],
+    demo: ["project-team", "business-user"],
   },
   /** The reviewers' (named_architect) and the lead reviewers'. Its id and first page are from before it was renamed. */
   architect: {
@@ -34,7 +34,7 @@ export type PortalId = keyof typeof PORTALS;
 export const PORTAL_IDS = Object.keys(PORTALS) as PortalId[];
 
 const ROLES: Record<PortalId, readonly string[]> = {
-  requester: ["project_team"],
+  requester: ["project_team", "business_user"],
   architect: ["named_architect", "lead_reviewer"],
   admin: ["administrator"],
 };

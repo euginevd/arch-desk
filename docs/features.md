@@ -8,6 +8,7 @@ A feature that's off leaves the menus and its pages, and the server refuses it. 
 
 | Feature | Id | Phase | A new install |
 | --- | --- | --- | --- |
+| **[Early architecture check](ideas.md).** Tells someone with an idea what to reuse, which rules apply and who approves it. | `early-check` | Initiate | On |
 | **Design review.** Architecture Team reviews designs against enterprise standards. | `architecture-team` | Design | On |
 | **Threat models.** The security reviewer lists what could go wrong with a design. | `threat-models` | Design | On |
 | **Private check.** Requesters see what the reviewers may raise before they submit. | `private-check` | Design | On |
@@ -39,6 +40,6 @@ Add it to the list in `apps/api/src/features.ts` with its phase and its routes, 
 
 ## What has no switch
 
-A feature has a switch only if an organisation could have a real reason to turn it off: it runs AI and costs money, it sends something out, it trusts work done outside arch-desk, or it's a whole team. The rest are always on, such as comments on a design, the templates, search inside designs, the auditor's pack, model evaluations and model choice.
+A feature has a switch only if an organisation could have a real reason to turn it off: it runs AI and costs money, it sends something out, it trusts work done outside arch-desk, it's a whole team, or it opens arch-desk to people outside the projects. The rest are always on, such as comments on a design, the templates, search inside designs, the auditor's pack, model evaluations and model choice.
 
 A signed record depends on these, so they can't be turned off either: signing in, the multi-factor check on it, roles, nobody changing their own, the audit log, the checks on what's sent in, and a person signing every decision.
