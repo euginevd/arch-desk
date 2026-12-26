@@ -82,11 +82,13 @@ export function FeaturesSection(props: PageProps) {
       set(await api.settings.switchFeature(id, !on));
       await refresh();
     });
-  // The last team that works stays on, and its phase with it. The server refuses it too.
-  const working = features.filter((each) => each.team && works(each));
-  const last = (team: Feature | undefined) =>
-    !!team && !team.locked && working.length === 1 && working[0] === team;
+  // One team or Ideas stays on, and its phase with it. The server refuses the last one too.
+  const isMain = (each: Feature) => !!each.team || each.id === "ideas";
+  const working = features.filter((each) => isMain(each) && works(each));
+  const last = (each: Feature | undefined) =>
+    !!each && !each.locked && working.length === 1 && working[0] === each;
   const teamIn = (phase: Phase) => features.find((each) => each.team && each.group === phase.id);
+  const mainIn = (phase: Phase) => features.find((each) => isMain(each) && each.group === phase.id);
 
   const phaseToggle = (phase: Phase) => {
     const team = teamIn(phase);
@@ -94,7 +96,7 @@ export function FeaturesSection(props: PageProps) {
       <Switch
         checked={phase.on}
         label={`${phase.name} phase`}
-        disabled={busy || (phase.on && last(team))}
+        disabled={busy || (phase.on && last(mainIn(phase)))}
         onClick={() => {
           // A team that goes on or off with it changes a lot, so that's asked first.
           if (team?.on && !team.locked) setAsking(phase.id);

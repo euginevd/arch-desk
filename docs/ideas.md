@@ -35,7 +35,7 @@ In the demo, Maeve is an AML analyst with an idea for AI agents that gather the 
 
 There's no AI model in it, so a check costs nothing. Code in `apps/api/src/early-check.ts` compares the idea's words with the systems list, the signed designs, the blueprints and the published rules. Each item says where it came from and which words it matched on.
 
-- **Reuse and Rules** show the closest matches, four and six at most. An idea that says assistant, agent or AI also looks for rules about AI. The answers about people's details and customers bring in rules the same way.
+- **Reuse and Rules** show the closest matches, four and six at most, each in a sentence or two. An idea that says assistant, agent or AI also looks for rules about AI. The answers about people's details and customers bring in rules the same way.
 - **Path** asks for a full review if it uses AI, touches people's information, serves customers, costs more than $500,000, or nobody knows yet what data it touches. Anything else is a light one.
 - **It matches words, not meaning.** A system that does the job but describes it in other words won't show, and something unrelated can.
 

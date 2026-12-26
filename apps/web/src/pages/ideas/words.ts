@@ -4,10 +4,19 @@ import type { Idea, IdeaResult, IdeaSummary, Me } from "../../api";
 /** They can check an idea, back one or read them all, while the feature is on. */
 export const seesIdeas = (me: Me) => me.features.includes("ideas") && me.can.includes("ideas.read");
 
-export const RESULTS: Record<IdeaResult, { says: string; tone: Tone }> = {
-  "go-ahead": { says: "Go ahead", tone: "good" },
-  "use-existing": { says: "Use what we have", tone: "info" },
-  "not-now": { says: "Not now", tone: "warn" },
+/** Ideas is all they can do in the Requester portal, so it's their Home there. */
+export const onlyIdeas = (me: Me) =>
+  seesIdeas(me) &&
+  !(me.can.includes("designs.submit") && me.features.includes("architecture-team"));
+
+export const RESULTS: Record<IdeaResult, { says: string; means: string; tone: Tone }> = {
+  "go-ahead": { says: "Go ahead", means: "It goes on to a business case", tone: "good" },
+  "use-existing": {
+    says: "Use what we have",
+    means: "Something here already does the job",
+    tone: "info",
+  },
+  "not-now": { says: "Not now", means: "It stops here, with your reason", tone: "warn" },
 };
 export const stateOf = ({
   status,
@@ -24,6 +33,14 @@ export const stateOf = ({
     default:
       return { says: waits ? "Waiting for you" : `With ${sponsor ?? "the sponsor"}`, tone: "warn" };
   }
+};
+
+/** What happens next, in a few words. */
+export const nextOf = ({ status, result, own, sponsor, waits }: IdeaSummary): string => {
+  if (result === "go-ahead") return "Ready for a business case";
+  if (result || status === "reused") return "Closed";
+  if (status === "open") return own ? "Finish it and pick a sponsor" : "Not sent yet";
+  return waits ? "Back it, or don't" : `Waiting on ${sponsor ?? "the sponsor"}`;
 };
 
 /** Three at most. Each answer is a pick, so there's nothing to fill in. */

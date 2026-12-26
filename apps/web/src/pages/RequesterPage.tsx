@@ -19,7 +19,7 @@ import {
 } from "../design-words";
 import type { PageProps } from "../menu";
 import { DraftPage } from "./DraftPage";
-import { seesIdeas } from "./ideas/words";
+import { onlyIdeas, seesIdeas } from "./ideas/words";
 import { IdeasPage } from "./IdeasPage";
 import { go, href } from "../route";
 import { useChange, useLoaded } from "../use-loaded";
@@ -33,8 +33,9 @@ const SHOWN = 3;
 
 /** The Requester portal's first page. #/requester/draft is a solution design being put together. */
 export function RequesterPage(props: PageProps) {
-  // Someone who only checks ideas has that as their Home.
-  if (!props.me.can.includes("designs.submit")) return <IdeasPage {...props} path={[]} />;
+  // Someone who only checks ideas has that as their Home, and so does everyone while Design is off.
+  if (!props.me.can.includes("designs.submit") || onlyIdeas(props.me))
+    return <IdeasPage {...props} path={[]} />;
   return props.path[0] === "draft" ? <DraftPage {...props} /> : <Hello {...props} />;
 }
 

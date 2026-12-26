@@ -113,6 +113,24 @@ function closest<T>(idea: Map<string, string>, all: readonly Candidate<T>[], mos
   return scored.filter(({ score }) => score >= best * 0.4).slice(0, most);
 }
 
+/** Markdown as plain words: a link keeps its label. */
+const plain = (text: string) =>
+  text
+    .replace(/\[([^\]]+)\]\([^)\s]*\)/g, "$1")
+    .replace(/[*`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+/** What it says first, in two sentences at most. The numbered steps and the links are in the rule. */
+const brief = (text: string) => {
+  const first = plain(text)
+    .replace(/^\d+\. /, "")
+    .replace(/ (?:\d+\.|Meets:|See also:) .*$/, "");
+  return first
+    .split(/(?<=[.!?]) /)
+    .slice(0, 2)
+    .join(" ");
+};
+
 const AI = /\b(ai|assistants?|chat ?bots?|agents?|copilot|language models?|machine learning)\b/i;
 
 export interface Known {
@@ -131,8 +149,9 @@ export function earlyCheck(words: string, answers: Answers, known: Known): IdeaP
       const kind = each.path === null ? "design" : "system";
       return {
         item: {
-          ...{ id: `${kind}:${each.code}`, kind, name: each.name, about: each.about },
+          ...{ id: `${kind}:${each.code}`, kind, name: each.name },
           ...{
+            about: each.about && brief(each.about),
             owner: each.owner,
             lifecycle: kind === "design" ? null : each.lifecycle,
             source: each.path ?? each.code,
@@ -146,8 +165,8 @@ export function earlyCheck(words: string, answers: Answers, known: Known): IdeaP
     .filter(({ kind }) => kind === "blueprint")
     .map((each): Candidate<Omit<Reuse, "because">> => ({
       item: {
-        ...{ id: `blueprint:${each.id}`, kind: "blueprint", name: each.name, about: each.about },
-        ...{ owner: null, lifecycle: null, source: each.path },
+        ...{ id: `blueprint:${each.id}`, kind: "blueprint", name: each.name },
+        ...{ about: brief(each.about), owner: null, lifecycle: null, source: each.path },
       },
       name: each.name,
       text: `${each.about} ${each.text}`,
@@ -172,8 +191,14 @@ export function earlyCheck(words: string, answers: Answers, known: Known): IdeaP
     })),
     MOST.rules,
   ).map(({ item, because }): AppliesRule => ({
-    ...{ id: item.id, name: item.name, owner: item.owner, text: item.text, source: item.path },
-    blocks: item.strength === "must" ? item.fails : null,
+    ...{
+      id: item.id,
+      name: item.name,
+      owner: item.owner,
+      text: brief(item.text),
+      source: item.path,
+    },
+    blocks: item.strength === "must" ? plain(item.fails) : null,
     because,
   }));
   return { reuse, rules, path: pathFor(answers, rules, usesAi) };

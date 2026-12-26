@@ -86,7 +86,12 @@ export function featureRoutes(on: On, db: Db, config: Pick<Config, "DEMO" | "PLA
       const after = onFrom(new Map(states).set(id, { on: false, locked: false }));
       const teams = features.filter((each) => each.team);
       const goes = teams.filter((each) => before.includes(each.id) && !after.includes(each.id));
-      if (goes.length && !teams.some((each) => after.includes(each.id))) {
+      // Ideas is enough by itself, so one phase can be tried alone.
+      const main = features.filter((each) => each.team ?? each.id === "ideas");
+      if (
+        main.some((each) => before.includes(each.id)) &&
+        !main.some((each) => after.includes(each.id))
+      ) {
         return refuse(
           "This is the last one on, so it has to stay on. Turn on another phase first.",
         );

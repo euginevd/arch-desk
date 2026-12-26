@@ -1,13 +1,22 @@
-import { Badge, Button, ErrorNotice, Loading, Notice, PageHeader, Skeleton } from "@arch-desk/ui";
-import { ArrowRight } from "lucide-react";
+import {
+  Button,
+  EmptyState,
+  ErrorNotice,
+  Loading,
+  Notice,
+  PageHeader,
+  Skeleton,
+} from "@arch-desk/ui";
 import { useCallback, useState } from "react";
+import type { IdeaSummary } from "../api";
+import { ListHead, type Work, WorkRows } from "../components/WorkRows";
 import type { PageProps } from "../menu";
 import { go, href } from "../route";
 import { useChange, useLoaded } from "../use-loaded";
-import { day } from "../when";
+import { ago, day } from "../when";
 import { IdeaPage } from "./ideas/IdeaPage";
 import "./ideas/ideas.css";
-import { seesIdeas, stateOf } from "./ideas/words";
+import { nextOf, seesIdeas, stateOf } from "./ideas/words";
 
 const SAMPLE =
   "AI agents that gather the evidence for each anti-money laundering (AML) alert, so an analyst can decide it faster";
@@ -25,8 +34,8 @@ export function IdeasPage(props: PageProps) {
 function All({ api, me }: PageProps) {
   const { data: ideas, error } = useLoaded(api.ideas.list);
   const checks = me.can.includes("ideas.check");
-  // What's waiting for this person comes first.
-  const rows = [...(ideas ?? [])].sort((a, b) => Number(b.waits) - Number(a.waits));
+  const waiting = ideas?.filter((each) => each.waits) ?? [];
+  const others = ideas?.filter((each) => !each.waits) ?? [];
   return (
     <div className="ideas-all">
       {checks ? (
@@ -44,36 +53,45 @@ function All({ api, me }: PageProps) {
           <Loading>Loading the ideas…</Loading>
           <Skeleton rows={3} />
         </>
+      ) : !ideas.length ? (
+        <EmptyState title="No ideas yet.">
+          {checks
+            ? "Each one you check shows here."
+            : "Each one shows here once it's with a sponsor."}
+        </EmptyState>
       ) : (
-        <section aria-labelledby="ideas-list">
-          <h2 id="ideas-list">{checks ? "Ideas so far" : `${String(rows.length)} so far`}</h2>
-          {rows.length ? (
-            <ul className="ideas-list">
-              {rows.map((each) => {
-                const { says, tone } = stateOf(each);
-                return (
-                  <li key={each.id}>
-                    <a href={href("ideas", each.id)}>
-                      <span>
-                        <b>{each.words}</b>
-                        <small>
-                          {each.id} · {each.own ? "You" : each.by} · {day(each.at)}
-                        </small>
-                      </span>
-                      <Badge tone={tone}>{says}</Badge>
-                      <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="muted">None yet.</p>
+        <>
+          {waiting.length > 0 && (
+            <>
+              <ListHead title="Waiting on you" waiting={waiting.length} />
+              <WorkRows label="Waiting on you" rows={waiting.map(ideaRow)} firstUp />
+            </>
           )}
-        </section>
+          {others.length > 0 && (
+            <>
+              <ListHead title={checks ? "Your ideas" : "Every idea"} />
+              <WorkRows label="Ideas" rows={others.map(ideaRow)} />
+            </>
+          )}
+        </>
       )}
     </div>
   );
+}
+
+/** One idea as a row, laid out like a system on Go-live. */
+function ideaRow(idea: IdeaSummary): Work {
+  const { says, tone } = stateOf(idea);
+  return {
+    key: idea.id,
+    href: href("ideas", idea.id),
+    id: idea.id,
+    title: idea.words,
+    sub: `${idea.own ? "You" : idea.by}, ${day(idea.at)}`,
+    why: nextOf(idea),
+    by: ago(idea.at),
+    badge: { tone, says },
+  };
 }
 
 function Start({ api, name }: { api: PageProps["api"]["ideas"]; name: string }) {

@@ -4,6 +4,8 @@ import {
   ErrorNotice,
   Field,
   Loading,
+  PageHeader,
+  Panel,
   Select,
   Skeleton,
   Textarea,
@@ -15,6 +17,8 @@ import type { PageProps } from "../../menu";
 import { href } from "../../route";
 import { useChange, useLoaded } from "../../use-loaded";
 import { day } from "../../when";
+import "../design/design.css";
+import "../design/sign.css";
 import { answered, QUESTIONS, RESULTS, stateOf } from "./words";
 
 /** One idea: the questions and what to do next on the left, and its page on the right. */
@@ -22,13 +26,25 @@ export function IdeaPage({ api, me, id }: PageProps & { id: string }) {
   const load = useCallback(() => api.ideas.open(id), [api, id]);
   const { data: idea, error, set } = useLoaded(load);
   const change = useChange();
+  const back = (
+    <a className="crumb" href={href("ideas")}>
+      <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
+      Back to ideas
+    </a>
+  );
   if (!idea) {
-    return error ? (
-      <ErrorNotice>{error}</ErrorNotice>
-    ) : (
+    return (
       <>
-        <Loading>Opening the idea…</Loading>
-        <Skeleton rows={6} />
+        {back}
+        <PageHeader title="Idea" />
+        {error ? (
+          <ErrorNotice>{error}</ErrorNotice>
+        ) : (
+          <>
+            <Loading>Opening the idea…</Loading>
+            <Skeleton rows={6} />
+          </>
+        )}
       </>
     );
   }
@@ -41,16 +57,22 @@ export function IdeaPage({ api, me, id }: PageProps & { id: string }) {
   const { says, tone } = stateOf(idea);
   return (
     <div className="idea">
-      <a className="idea-back" href={href("ideas")}>
-        <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
-        All ideas
-      </a>
+      {back}
+      <PageHeader
+        title={idea.words}
+        line={
+          <span className="desk-meta">
+            <span>{idea.id}</span>
+            <span>
+              {idea.own ? "Your idea" : `From ${idea.by}`}, {day(idea.at)}
+            </span>
+            {idea.sponsor && <span>Sponsor {idea.sponsor}</span>}
+            <Badge tone={tone}>{says}</Badge>
+          </span>
+        }
+      />
       <div className="idea-both">
-        <section className="idea-talk" aria-label="The idea">
-          <small>
-            {idea.id} · {idea.own ? "Your idea" : idea.by} · {day(idea.at)}
-          </small>
-          <h1>{idea.words}</h1>
+        <Panel title="The idea">
           <dl className="idea-answers">
             {answered(idea).map((each) => (
               <div key={each.ask}>
@@ -102,12 +124,12 @@ export function IdeaPage({ api, me, id }: PageProps & { id: string }) {
           )}
           {change.error && <ErrorNotice>{change.error}</ErrorNotice>}
           <After idea={idea} />
-        </section>
-        <article className="idea-page" aria-label="The page">
-          <header>
-            <h2>Early architecture check</h2>
-            <Badge tone={tone}>{idea.decided ? says : "Draft"}</Badge>
-          </header>
+        </Panel>
+        <Panel
+          title="Early architecture check"
+          note={idea.decided || idea.status === "reused" ? undefined : "Draft"}
+          as="article"
+        >
           {idea.decided ? (
             <p className="idea-signed">
               <b>{says}.</b> {idea.decided.reasons}
@@ -134,7 +156,7 @@ export function IdeaPage({ api, me, id }: PageProps & { id: string }) {
             {!idea.page.rules.length && <li className="muted">No rule stands out.</li>}
           </Part>
           <Path path={idea.page.path} />
-        </article>
+        </Panel>
       </div>
     </div>
   );
@@ -242,19 +264,22 @@ function Decide({
     >
       <fieldset>
         <legend>Do you back it?</legend>
-        {(Object.keys(RESULTS) as IdeaResult[]).map((each) => (
-          <label key={each}>
-            <input
-              type="radio"
-              name="result"
-              checked={result === each}
-              onChange={() => {
-                setResult(each);
-              }}
-            />
-            {RESULTS[each].says}
-          </label>
-        ))}
+        <div className="sign-choices">
+          {(Object.keys(RESULTS) as IdeaResult[]).map((each) => (
+            <label key={each}>
+              <input
+                type="radio"
+                name="result"
+                checked={result === each}
+                onChange={() => {
+                  setResult(each);
+                }}
+              />
+              <b>{RESULTS[each].says}</b>
+              <small>{RESULTS[each].means}</small>
+            </label>
+          ))}
+        </div>
       </fieldset>
       <Field label="Your reason" hint="It goes on the page, in your name.">
         <Textarea

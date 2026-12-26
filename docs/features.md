@@ -20,7 +20,9 @@ A feature that's off leaves the menus and its pages, and the server refuses it. 
 | **Email.** Emails people when a design needs them, or something is said or decided about it ([Email](email.md)). | `emails` | Every phase | On |
 | **Subscription.** Everything runs on your own Claude subscription: reviews, writing help, Ask the desk, portfolio plans and evaluations ([Testing 8](testing.md#8-using-your-own-claude-plan)). | `tests-on-plan` | AI and testing, in a demo | Off |
 
-Every phase starts on. Turning one off turns off everything in it, and each feature goes back to its own setting when the phase is on again. Every phase, and AI and testing, aren't phases, so they have no switch of their own. One of Reviews, Readiness and Portfolio always stays on.
+Every phase starts on. Turning one off turns off everything in it, and each feature goes back to its own setting when the phase is on again. Every phase, and AI and testing, aren't phases, so they have no switch of their own. One of Ideas, Reviews, Readiness and Portfolio always stays on.
+
+**To try one phase alone,** leave it on and turn the other phases off. With only Initiate on, a business user checks an idea and their sponsor backs it, with no designs or reviews. A requester's Home becomes the same box to check an idea, and Designs leaves their menu. Turn the phases back on and everything is as it was.
 
 ## From the settings file
 

@@ -125,8 +125,19 @@ describe("the Features page's routes", () => {
     });
   });
 
+  it("lets Ideas run alone, and won't let it go too", async () => {
+    const app = workApp(db);
+    for (const phase of ["design", "transition", "operate"]) {
+      expect((await flip(app, phase, false)).status).toBe(200);
+    }
+    expect((await flip(app, "initiate", false)).status).toBe(409);
+    expect((await flip(app, "ideas", false)).status).toBe(409);
+    expect(await featuresOn(db, ORG)).toContain("ideas");
+  });
+
   it("keeps one team on, and logs each change by name", async () => {
     const app = workApp(db);
+    await flip(app, "ideas", false);
     expect((await flip(app, "assurance-team", false)).status).toBe(200);
     expect((await flip(app, "architecture-team", false)).status).toBe(409);
     await flip(app, "portfolio-team", true);
@@ -147,6 +158,7 @@ describe("the Features page's routes", () => {
 
   it("turns a phase off with everything in it, and gives each choice back after", async () => {
     const app = workApp(db);
+    await flip(app, "ideas", false);
     await flip(app, "threat-models", false);
     const before = await featuresOn(db, ORG);
     const inDesign = FEATURE_LIST.filter(({ group }) => group === "design").map(({ id }) => id);

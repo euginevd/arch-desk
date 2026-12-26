@@ -35,7 +35,7 @@ import { RequestsPage } from "./pages/RequestsPage";
 import { SecurityPage } from "./pages/SecurityPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StandardsPage } from "./pages/StandardsPage";
-import { seesIdeas } from "./pages/ideas/words";
+import { onlyIdeas, seesIdeas } from "./pages/ideas/words";
 import { sectionsFor } from "./pages/settings/sections";
 import { type PortalId, PORTALS, portalsOf } from "./portals";
 
@@ -92,6 +92,7 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     portals: ["requester"],
     bar: ["requester"],
     icon: FileText,
+    product: "architecture-team",
     shows: opens("requester", "designs.read"),
     Page: RequestsPage,
   },
@@ -225,7 +226,7 @@ export const barFor = (portal: PortalId, me: Me) =>
       page.bar.includes(portal) &&
       page.shows(me) &&
       // Someone who only checks ideas has them as their Home already.
-      (page.id !== "ideas" || me.can.includes("home.read")) &&
+      (page.id !== "ideas" || portal !== "requester" || !onlyIdeas(me)) &&
       (!page.product || me.features.includes(page.product)),
   );
 
