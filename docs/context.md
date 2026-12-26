@@ -63,7 +63,7 @@ There are three, and an organisation picks the one that suits it:
 
 ### 1.3 Teams
 
-- **Architecture Team:** the core, with intake, the decision record and the sign-off. Any team can be switched off, as long as one stays on, or Ideas does.
+- **Architecture Team:** the core, with intake, the decision record and the sign-off. Any team can be switched off, as long as one stays on, or Requests does.
 - **Assurance Team:** an add-on that each organisation switches on if it needs it. It uses the same designs, rules and records, but testing before go-live isn't part of the design review.
 - **Portfolio Team:** a second add-on, switched on the same way. It looks at every system at once, not one design at a time.
 

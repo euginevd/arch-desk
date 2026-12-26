@@ -17,7 +17,7 @@ There are three teams of agents: Architecture, Assurance and Portfolio. Each is 
 - **Shape:** every team has a lead and only the specialists it needs, with two-word names. An agent is separate only when it needs its own tools, or has to give an independent view. Otherwise it's another job for an agent that's there.
 - **Jobs:** each job has only its own parts of the work, its own limits and no tool. Code sets that, not the prompt.
 - **Outside the teams:** the app has three helpers. Ask the desk answers questions, the design writer helps write a design, and the design checker reads it before it's sent.
-- **Switches:** each team can be on or off, and one always stays on unless Ideas is ([015](015-features.md)).
+- **Switches:** each team can be on or off, and one always stays on unless Requests is ([015](015-features.md)).
 - **Portfolio Team:** one planner checks every system, and the lead puts the changes in order and writes the plan. Its list of systems comes with the organisation's rules ([006](006-standards.md)).
 
 ## Rationale

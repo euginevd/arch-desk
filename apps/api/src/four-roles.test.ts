@@ -44,6 +44,8 @@ const real = async () => {
 
 it("moves everyone in a demo to the nearest of the four, and keeps their names", async () => {
   await startEmpty(db);
+  // Two roles that came later (133), so nobody had one back then.
+  await db.query("DELETE FROM person_roles WHERE role IN ('requester', 'sponsor')");
   // The oldest demo's organisation. A demo from back then had another id.
   await db.query(
     "INSERT INTO organisations (id, name) VALUES ('bank-assist', 'Bank Assist (sample)')",

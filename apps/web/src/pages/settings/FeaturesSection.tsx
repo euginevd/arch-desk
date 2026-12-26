@@ -82,8 +82,8 @@ export function FeaturesSection(props: PageProps) {
       set(await api.settings.switchFeature(id, !on));
       await refresh();
     });
-  // One team or Ideas stays on, and its phase with it. The server refuses the last one too.
-  const isMain = (each: Feature) => !!each.team || each.id === "ideas";
+  // One team or Requests stays on, and its phase with it. The server refuses the last one too.
+  const isMain = (each: Feature) => !!each.team || each.id === "requests";
   const working = features.filter((each) => isMain(each) && works(each));
   const last = (each: Feature | undefined) =>
     !!each && !each.locked && working.length === 1 && working[0] === each;

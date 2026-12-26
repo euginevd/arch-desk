@@ -39,8 +39,9 @@ Everyone uses multi-factor authentication (MFA), of a kind a fake site can't ste
 
 ### 3. Roles
 
-- **Business user** (Requester portal): checks an idea before a project starts, or decides whether to back one as its sponsor. Sees only their own ideas and the ones sent to them, and never a design ([Early architecture check](../ideas.md)).
-- **Requester** (Requester portal): sees their own team's designs. Submits them, answers questions and shows that conditions are met.
+- **Requester** (Requester portal): raises a request before a project starts, and sends it to a sponsor. Sees only their own requests, and never a design ([Early architecture check](../requests.md)).
+- **Sponsor** (Requester portal): backs the requests sent to them, or doesn't. Sees only those, and never a design.
+- **Solution architect** (Requester portal): can raise requests too, and sees their own team's designs. Submits them, answers questions and shows that conditions are met.
 - **Reviewer** (Reviewer portal): sees every design. Adds findings, sets conditions, and approves, rejects or asks for changes.
 - **Lead Reviewer** (Reviewer portal): does all a reviewer does. Also publishes the rules, reads the audit log and exports the records.
 - **Admin** (Admin portal): runs people, connections, AI models, budget and safety settings. Publishes only the first version of the rules, at setup. Sees no designs or decisions.
@@ -48,14 +49,14 @@ Everyone uses multi-factor authentication (MFA), of a kind a fake site can't ste
 These always hold:
 
 - Nobody signs their own design.
-- Nobody backs their own idea.
+- Nobody backs their own request.
 - Nobody changes their own roles.
 - No role means no access. The server checks on every request.
 
 ### 4. Joining and leaving
 
 - **Joining:** with a work login, roles come from Entra. With a passkey, an admin sets them and sends a one-time link that lasts 24 hours.
-- **Teams:** an admin puts each requester on a project team. Until then they see no designs.
+- **Teams:** an admin puts each solution architect on a project team. Until then they see no designs.
 - **Leaving:** take their role away in Entra, then remove them in arch-desk, which cuts them off straight away. Removed only in arch-desk, they could sign back in. Changed only in Entra, it counts from their next sign-in, up to 8 hours later.
 - **More devices:** people add a passkey for each one, after a fresh sign-in. They can't remove their last one.
 - **Lost device:** an admin sends a new link. The old passkeys and any open sessions stop working.
@@ -107,9 +108,9 @@ These aren't part of the decision. A demo has one made-up person for each role, 
 
 | Demo user | Role |
 | --- | --- |
-| Maeve | Business user, with an idea |
-| Ruth | Business user, and the sponsor |
-| Sam | Requester |
+| Maeve | Requester |
+| Ruth | Sponsor |
+| Sam | Solution architect |
 | Alex | Reviewer |
 | Grace | Lead Reviewer |
 | Jordan | Admin |

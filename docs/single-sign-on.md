@@ -28,8 +28,9 @@ In the [Microsoft Entra admin center](https://entra.microsoft.com), as at least 
 
    | Display name | Value |
    | --- | --- |
-   | Business user | `business_user` |
-   | Requester | `project_team` |
+   | Requester | `requester` |
+   | Sponsor | `sponsor` |
+   | Solution architect | `project_team` |
    | Reviewer | `named_architect` |
    | Lead reviewer | `lead_reviewer` |
    | Admin | `administrator` |
@@ -103,7 +104,7 @@ Who can sign in, their roles, and how to cut someone off are in [004](decisions/
 - **No role:** they're told to ask for one, and nobody is added.
 - **Multi-factor every time.** The token has to show it (`mfa` in `amr`), or the sign-in is refused and nobody is added.
 - **People shows it.** Each person's line says when their roles come from their work login. Those roles can't be changed there.
-- **Teams are set in arch-desk.** Someone new with the Requester role starts on no team, and sees no designs. An admin adds them to one.
+- **Teams are set in arch-desk.** Someone new with the Solution architect role starts on no team, and sees no designs. An admin adds them to one.
 - **Only the backup admin has a passkey.** arch-desk refuses to move or remove them.
 - **Every backup sign-in opens an alert,** for an admin to check it was needed ([Monitoring](monitoring.md)).
 - **To hand the backup on,** add the next person as an admin and send them the link. If they already use a work login, remove them first. Once they add a passkey they're the backup, and the last one moves to their work login. Whoever got theirs most recently is the backup, and People says who it is.

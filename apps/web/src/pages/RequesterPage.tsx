@@ -19,8 +19,8 @@ import {
 } from "../design-words";
 import type { PageProps } from "../menu";
 import { DraftPage } from "./DraftPage";
-import { onlyIdeas, seesIdeas } from "./ideas/words";
-import { IdeasPage } from "./IdeasPage";
+import { onlyRequests, seesRequests } from "./early-check/words";
+import { EarlyChecksPage } from "./EarlyChecksPage";
 import { go, href } from "../route";
 import { useChange, useLoaded } from "../use-loaded";
 import { usePoll } from "../use-poll";
@@ -33,9 +33,9 @@ const SHOWN = 3;
 
 /** The Requester portal's first page. #/requester/draft is a solution design being put together. */
 export function RequesterPage(props: PageProps) {
-  // Someone who only checks ideas has that as their Home, and so does everyone while Design is off.
-  if (!props.me.can.includes("designs.submit") || onlyIdeas(props.me))
-    return <IdeasPage {...props} path={[]} />;
+  // Someone who only checks requests has that as their Home, and so does everyone while Design is off.
+  if (!props.me.can.includes("designs.submit") || onlyRequests(props.me))
+    return <EarlyChecksPage {...props} path={[]} />;
   return props.path[0] === "draft" ? <DraftPage {...props} /> : <Hello {...props} />;
 }
 
@@ -92,10 +92,10 @@ function Hello({ api, me, unread, onAsk }: PageProps) {
               draft();
             }}
             onFiles={setSending}
-            onIdea={
-              seesIdeas(me)
+            onRequest={
+              seesRequests(me)
                 ? () => {
-                    go("ideas");
+                    go("early-checks");
                   }
                 : undefined
             }

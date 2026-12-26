@@ -29,7 +29,7 @@ const GONE: Readonly<Record<string, string>> = {
   rules_owner: "Rules owner",
   risk_audit: "Risk and audit",
 };
-const IDEA_RESULT: Readonly<Record<string, string>> = {
+const REQUEST_RESULT: Readonly<Record<string, string>> = {
   "go-ahead": "go ahead",
   "use-existing": "use what we have",
   "not-now": "not now",
@@ -300,11 +300,11 @@ export const AUDIT_WORDS: Record<string, (d: Detail, names: Names) => string> = 
   // Portfolio plans
   "plan.ask": (d) => `Asked for ${text(d.plan)}, a plan for ${count(d.systems, "system")}`,
   "plan.carry-on": (d) => `Told ${text(d.plan)} to carry on`,
-  "idea.check": (d) => `Checked idea ${text(d.idea)}`,
-  "idea.send": (d) => `Sent idea ${text(d.idea)} to its sponsor`,
-  "idea.reuse": (d) => `Closed idea ${text(d.idea)}, to use what's already there`,
-  "idea.decide": (d) =>
-    `Decided idea ${text(d.idea)}: ${IDEA_RESULT[text(d.result)] ?? text(d.result)}`,
+  "request.check": (d) => `Checked request ${text(d.request)}`,
+  "request.send": (d) => `Sent request ${text(d.request)} to its sponsor`,
+  "request.reuse": (d) => `Closed request ${text(d.request)}, to use what's already there`,
+  "request.decide": (d) =>
+    `Decided request ${text(d.request)}: ${REQUEST_RESULT[text(d.result)] ?? text(d.result)}`,
   "plan.send-back": (d) => `Sent portfolio plan ${text(d.plan)} back`,
   "plan.sign": (d) =>
     `Signed portfolio plan ${text(d.plan)}${d.replaces ? `, which replaced ${text(d.replaces)}` : ""}`,
@@ -388,6 +388,7 @@ export const AUDIT_KINDS = {
     "desk.",
     "system.",
     "draft.",
+    "request.",
   ],
   rules: ["rules."],
   settings: [

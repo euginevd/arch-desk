@@ -5,7 +5,7 @@ import { createDrafts } from "./drafts";
 import { createDesigns } from "./designs";
 import { createGate } from "./gate";
 import { createHome } from "./home";
-import { createIdeas } from "./ideas";
+import { createRequests } from "./requests";
 import { createMessages } from "./messages";
 import { createPortfolio } from "./portfolio";
 import { createPictures } from "./pictures";
@@ -26,7 +26,7 @@ export type * from "./designs";
 export * from "./drafts";
 export * from "./gate";
 export type * from "./home";
-export type * from "./ideas";
+export type * from "./requests";
 export type * from "./messages";
 export type * from "./portfolio";
 export type * from "./pictures";
@@ -50,7 +50,7 @@ export function createApi(hooks?: Hooks) {
     drafts: createDrafts(call),
     gate: createGate(call),
     home: createHome(call),
-    ideas: createIdeas(call),
+    requests: createRequests(call),
     messages: createMessages(call),
     portfolio: createPortfolio(call),
     pictures: createPictures(call),

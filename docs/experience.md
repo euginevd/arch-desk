@@ -36,11 +36,11 @@ The three portals and their addresses are in [003](decisions/003-portals.md), an
 
 | Portal | Menu |
 | --- | --- |
-| Requester | Home, Designs, Ideas |
-| Reviewer | Home, Reviews, Decisions, Go-live, Portfolio. A lead reviewer also has Ideas and Governance |
+| Requester | Home. A solution architect also has Designs and Requests |
+| Reviewer | Home, Reviews, Decisions, Go-live, Portfolio. A lead reviewer also has Requests and Governance |
 | Admin | Overview, Platform, AI operations |
 
-A business user has only Home. Ideas needs the [Early architecture check](ideas.md), Reviews and Decisions need Architecture Team, Go-live needs Assurance Team, and Portfolio needs Portfolio Team. Only a lead reviewer sees Ideas and Governance there.
+A requester and a sponsor have only Home. Requests needs the [Early architecture check](requests.md), Reviews and Decisions need Architecture Team, Go-live needs Assurance Team, and Portfolio needs Portfolio Team. Only a lead reviewer sees Requests and Governance there.
 
 This is how they work:
 
@@ -60,8 +60,9 @@ Each portal's first page, and Governance's, opens with one dark panel that says 
 | Page | What it shows |
 | --- | --- |
 | Home, for a reviewer or a lead reviewer | The priority review: why it comes first, what the Chief reviewer recommends, the design's own context, the key findings, what the AI review covered (or that only the built-in checks ran) and when the decision is due. With no design to decide, a go-live that waits on them leads instead. Then the review queue, which holds only the other designs that need this person. Beside it, approval conditions and exceptions by date, and a standard that several designs have missed lately, linked to each finding. A card with nothing to show isn't there. On a quiet day, with nothing to decide, it shows how many designs are at each step and the newest signed decisions instead |
-| Home, for a requester | One box to ask a question or drop in a solution design, with a button to upload one, one to draft one and one to check an idea. The first finding or task that needs them and the latest message from a person, with a link to all of them, their latest three designs, and the templates |
-| Home, for a business user | A box to type an idea in, with their ideas and the ones waiting for them to back ([Early architecture check](ideas.md)) |
+| Home, for a solution architect | One box to ask a question or drop in a solution design, with a button to upload one, one to draft one and one to check a request. The first finding or task that needs them and the latest message from a person, with a link to all of them, their latest three designs, and the templates |
+| Home, for a requester | A box to pick the kind of request and type it in, with their own requests below ([Early architecture check](requests.md)) |
+| Home, for a sponsor | The requests waiting for them to back, then the ones they've answered |
 | Overview, for an admin | Whether the AI is safe, can be trusted and what it costs, and whether anything on the platform is broken. **Needs you** lists what to put right: a failed sync, a late backup, people who haven't been active for 90 days, a protection that's off, weak results against new attacks, an agent below its quality threshold and a model nobody has evaluated. Four figures: protections on, new attacks stopped, findings reviewers marked wrong, and spend this month. Then platform health, the agents, their three latest steps, by the design's id, and the two latest changes to people, settings, connections and rules. No designs |
 
 Governance has an Overview of its own ([2.5](#25-sections)).
@@ -112,7 +113,7 @@ Platform and AI operations are the admin's, in the Admin portal. Governance is t
 | AI operations | Agents, AI model, Evaluations, Security, Cost |
 | Governance | Overview, Rules, Audit log |
 
-- **Features:** the only place anything is switched on or off ([Features](features.md)). It's laid out by phase of delivery: Initiate, Design, Transition and Operate each have one switch, with their features under it. Then come the ones for every phase, and in a demo the switch for testing and the reset. A phase with no features yet doesn't show. A feature that's off leaves the menus and its pages, and the server refuses it. What it saved is kept. One that's fixed in the settings file says "Locked". A team also shows how ready it is, apart from being on: built or partly built, evaluated or not. Before a team or its phase is switched, it says what happens to work under way, new work, scheduled jobs, permissions and records. One team, or Ideas, always stays on, and the audit log keeps who switched what.
+- **Features:** the only place anything is switched on or off ([Features](features.md)). It's laid out by phase of delivery: Initiate, Design, Transition and Operate each have one switch, with their features under it. Then come the ones for every phase, and in a demo the switch for testing and the reset. A phase with no features yet doesn't show. A feature that's off leaves the menus and its pages, and the server refuses it. What it saved is kept. One that's fixed in the settings file says "Locked". A team also shows how ready it is, apart from being on: built or partly built, evaluated or not. Before a team or its phase is switched, it says what happens to work under way, new work, scheduled jobs, permissions and records. One team, or Requests, always stays on, and the audit log keeps who switched what.
 - **People and roles:** add a person, change someone's roles, see when each was last active, and see what each role can do. Someone with no sign-in or other entry in the audit log for 90 days is marked, so an admin can check they still need their access. It offers four: Requester, Reviewer, Lead reviewer and Admin. One person can hold more than one. **Project teams**, on the same page, sets the reviewer who gets each team's designs first. Any other reviewer can still decide them.
 - **Setup:** a new install shows an admin only this, in three steps. **Your company** takes the name and logo. Any picture the browser can open will do, and it's trimmed, resized and saved as a PNG. **Your standards** asks where they're kept: Confluence, SharePoint, GitHub or a file upload. GitHub and file upload work today, and the other two say "Coming soon". **Check them** says what was found, such as "30 standards", and turns it on. Everyone else sees "arch-desk is still being set up", and the server takes no new designs. A lead reviewer can also publish the standards, in Rules. After setup, only a lead reviewer can. Then every portal opens. They can leave setup at any step, by the logo or **Finish later**, and it opens where they left it.
 - **Connections:** what arch-desk is hooked up to. **Sources** has GitHub and File upload, which work. **Planned** names what isn't available yet, in one row: other sources, authentication, ticketing and notifications. A connected repo has two buttons, **Sync now** and **Remove connection**. A new version is checked and published in Rules.
@@ -142,7 +143,7 @@ The screen to copy is `apps/dashboard/src/components/Copilot.tsx`, and decision 
 ### 2.7 Messages
 
 - **Conversation:** reviewers and the design's own team write to each other on its Messages tab, oldest first. A message can be about one finding. It can't be edited, and it never changes a finding or a decision. Agents don't read it.
-- **Unread:** a requester's Home shows the latest message they haven't read, and Designs on the menu has a small count. It's kept for each person on the server, and opening the conversation clears it.
+- **Unread:** a solution architect's Home shows the latest message they haven't read, and Designs on the menu has a small count. It's kept for each person on the server, and opening the conversation clears it.
 - **For a reviewer:** a team's message shows on Home, one row for each design. It goes when any reviewer answers, or when that person opens it.
 - **Once signed:** people can still write on the design. The signed record stays as it was.
 
@@ -273,7 +274,7 @@ Each system has one review page. The evidence is in tabs, and the decision sits 
 
 | Who | What they do there |
 | --- | --- |
-| Requester | Connects what it built, makes each fix and says so, and follows the rest. Opens it from the design's page, or from Home when it's waiting on them |
+| Solution architect | Connects what it built, makes each fix and says so, and follows the rest. Opens it from the design's page, or from Home when it's waiting on them |
 | Reviewer | Approves the test address, accepts the test plan, confirms the findings, approves the fixes and signs |
 
 - **Suppliers** has a tab of its own, for a reviewer. It lists each one the signed design names, what's missing, the rule that asks for it and who looks after it.

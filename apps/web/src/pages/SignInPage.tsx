@@ -242,7 +242,7 @@ export function SignInPage({ api, checking, problem, now, token, onSignedIn }: S
                   <p className="or">or</p>
                 )}
                 {!token &&
-                  demoUsers.map(({ key, name, role, company }) => (
+                  demoUsers.map(({ key, name, job, company }) => (
                     <Button
                       key={key}
                       wide
@@ -255,7 +255,7 @@ export function SignInPage({ api, checking, problem, now, token, onSignedIn }: S
                       <span>
                         {busy === key ? "Signing in…" : `Continue as ${name.split(" ")[0] ?? name}`}
                         <small>
-                          {role} · {company}
+                          {job} · {company}
                         </small>
                       </span>
                       <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />

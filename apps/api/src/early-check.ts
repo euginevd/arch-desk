@@ -1,16 +1,32 @@
 import type { LibraryPage, Rule, System } from "@arch-desk/schemas";
 
-// The early architecture check (docs/ideas.md): what an idea could reuse, which rules are likely to
-// apply, and who has to approve it. Plain code, with no AI model. It compares the idea's words with
+// The early architecture check (docs/requests.md): what a request could reuse, which rules are likely to
+// apply, and who has to approve it. Plain code, with no AI model. It compares the request's words with
 // the organisation's own systems, blueprints and rules, so everything on the page is something they
-// wrote, and says where it came from. The sponsor reads it, and backs the idea or doesn't.
+// wrote, and says where it came from. The sponsor reads it, and backs the request or doesn't.
+
+/** What kind of request it is. The check is the same for each, and only the questions change. */
+export const KINDS = ["new", "upgrade", "tool", "service", "replacement"] as const;
+export type Kind = (typeof KINDS)[number];
 
 export const ANSWERS = {
   cost: ["under-50k", "50k-500k", "over-500k", "unknown"],
   data: ["none", "internal", "personal", "sensitive", "unknown"],
   reliedOnBy: ["team", "organisation", "customers", "unknown"],
+  change: ["version", "features", "data", "place", "unknown"],
+  vendor: ["known", "new", "unknown"],
 } as const;
 export type Answers = { [K in keyof typeof ANSWERS]?: (typeof ANSWERS)[K][number] | undefined };
+
+/** The three questions each kind is asked. An upgrade says what's changing, and a tool who sells it. */
+const USUAL = ["cost", "data", "reliedOnBy"] as const;
+export const ASKS: Record<Kind, readonly (keyof Answers)[]> = {
+  new: USUAL,
+  upgrade: ["cost", "change", "reliedOnBy"],
+  tool: ["cost", "data", "vendor"],
+  service: USUAL,
+  replacement: USUAL,
+};
 
 export interface Reuse {
   /** Its place in the page. */
@@ -22,7 +38,7 @@ export interface Reuse {
   lifecycle: string | null;
   /** The file it's in, or the signed design's id. */
   source: string;
-  /** The words it shares with the idea, which is why it's here. */
+  /** The words it shares with the request, which is why it's here. */
   because: string[];
 }
 export interface AppliesRule {
@@ -42,7 +58,7 @@ export interface Path {
   why: string[];
   steps: { who: string; does: string }[];
 }
-export interface IdeaPage {
+export interface CheckPage {
   reuse: Reuse[];
   rules: AppliesRule[];
   /** Null until the questions are answered. */
@@ -50,14 +66,15 @@ export interface IdeaPage {
 }
 
 const MOST = { reuse: 4, rules: 6 };
-/** Words that say nothing about what an idea is for. */
+/** Words that say nothing about what a request is for. */
 const COMMON = new Set(
   (
     "a able about across after all also an and any are as at be because been before being between both but by can could " +
     "do does each every for from get give gives has have help helps how i if in into is it its just like make makes " +
     "many may more most need needs new no not of on one only or other our out over people so some such than that the " +
     "their them then there these they thing things this those through to too tool up us use used uses using want was " +
-    "way we were what when where which while who why will with work would you your idea system systems build"
+    "way we were what when where which while who why will with work would you your request system systems build upgrade " +
+    "replace replacement buy"
   ).split(" "),
 );
 const stem = (word: string) =>
@@ -87,7 +104,7 @@ interface Candidate<T> {
 }
 
 /** The closest few. A rare word counts for more, and so does one in the name. */
-function closest<T>(idea: Map<string, string>, all: readonly Candidate<T>[], most: number) {
+function closest<T>(request: Map<string, string>, all: readonly Candidate<T>[], most: number) {
   const read = all.map((each) => ({
     ...each,
     names: wordsOf(each.name),
@@ -97,12 +114,12 @@ function closest<T>(idea: Map<string, string>, all: readonly Candidate<T>[], mos
     Math.log(1 + all.length / (1 + read.filter(({ texts }) => texts.has(word)).length));
   const scored = read
     .map(({ item, names, texts }) => {
-      const shared = [...idea.keys()].filter((word) => texts.has(word));
+      const shared = [...request.keys()].filter((word) => texts.has(word));
       const score = shared.reduce((n, word) => n + rarity(word) * (names.has(word) ? 2 : 1), 0);
       const because = shared
         .sort((a, b) => rarity(b) - rarity(a))
         .slice(0, 4)
-        .map((word) => idea.get(word) ?? word);
+        .map((word) => request.get(word) ?? word);
       // One shared word is chance, unless it's what the thing is called.
       const enough = shared.length > 1 || shared.some((word) => names.has(word));
       return { item, because, score: enough ? score : 0 };
@@ -139,9 +156,13 @@ export interface Known {
   rules: readonly Rule[];
 }
 
-export function earlyCheck(words: string, answers: Answers, known: Known): IdeaPage {
+export function earlyCheck(
+  { words, kind }: { words: string; kind: Kind },
+  answers: Answers,
+  known: Known,
+): CheckPage {
   const usesAi = AI.test(words);
-  const idea = wordsOf(words);
+  const request = wordsOf(words);
 
   const systems = known.systems
     .filter(({ lifecycle }) => lifecycle !== "retired")
@@ -171,7 +192,7 @@ export function earlyCheck(words: string, answers: Answers, known: Known): IdeaP
       name: each.name,
       text: `${each.about} ${each.text}`,
     }));
-  const reuse = closest(idea, [...systems, ...blueprints], MOST.reuse).map(
+  const reuse = closest(request, [...systems, ...blueprints], MOST.reuse).map(
     ({ item, because }): Reuse => ({ ...item, because }),
   );
 
@@ -201,18 +222,28 @@ export function earlyCheck(words: string, answers: Answers, known: Known): IdeaP
     blocks: item.strength === "must" ? plain(item.fails) : null,
     because,
   }));
-  return { reuse, rules, path: pathFor(answers, rules, usesAi) };
+  return { reuse, rules, path: pathFor(kind, answers, rules, usesAi) };
 }
 
-function pathFor(answers: Answers, rules: readonly AppliesRule[], usesAi: boolean): Path | null {
-  const { cost, data, reliedOnBy } = answers;
-  if (!cost || !data || !reliedOnBy) return null;
+function pathFor(
+  kind: Kind,
+  answers: Answers,
+  rules: readonly AppliesRule[],
+  usesAi: boolean,
+): Path | null {
+  if (ASKS[kind].some((key) => !answers[key])) return null;
+  const { cost, data, reliedOnBy, change, vendor } = answers;
   const why = [
     ...(usesAi ? ["It sounds like it uses AI."] : []),
     ...(data === "personal" || data === "sensitive" ? ["It touches people's information."] : []),
     ...(reliedOnBy === "customers" ? ["Customers would rely on it."] : []),
     ...(cost === "over-500k" ? ["It could cost more than $500,000."] : []),
     ...(data === "unknown" ? ["Nobody knows yet what data it touches."] : []),
+    ...(change === "data" ? ["It would hold or share more information."] : []),
+    ...(change === "place" ? ["It would run somewhere else."] : []),
+    ...(change === "unknown" ? ["Nobody knows yet what's changing."] : []),
+    ...(vendor === "new" ? ["The vendor is new here."] : []),
+    ...(vendor === "unknown" ? ["Nobody has picked a vendor yet."] : []),
   ];
   const review = why.length ? "full" : "light";
   const owners = new Map<string, string[]>();
@@ -221,11 +252,22 @@ function pathFor(answers: Answers, rules: readonly AppliesRule[], usesAi: boolea
   }
   return {
     review,
-    why: why.length ? why : ["It's for staff, with no personal information and a small cost."],
+    why: why.length ? why : ["Nothing in the answers calls for more."],
     steps: [
-      { who: "Your sponsor", does: "Backs the idea, or doesn't. That's the next step." },
-      { who: "The architecture review board", does: "Agrees to buy it or build it." },
+      { who: "Your sponsor", does: "Backs the request, or doesn't. That's the next step." },
+      {
+        who: "The architecture review board",
+        does: "Agrees how to do it, such as buying it or building it.",
+      },
       { who: "Whoever approves the money", does: "Approves the business case." },
+      ...(vendor === "new" || vendor === "unknown"
+        ? [
+            {
+              who: "Whoever checks new vendors",
+              does: "Checks this one before anything is signed.",
+            },
+          ]
+        : []),
       ...[...owners].map(([who, ids]) => ({
         who,
         does: `Owns ${ids.join(", ")}. Talk to them before it's designed.`,

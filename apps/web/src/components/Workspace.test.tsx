@@ -24,17 +24,23 @@ interface Sees {
   opens: string[];
 }
 const SEES: Record<Role, Sees> = {
-  business_user: {
+  requester: {
     portal: "Requester portal",
     menu: ["Home"],
     first: "requester",
-    opens: ["requester", "ideas"],
+    opens: ["requester", "early-checks"],
+  },
+  sponsor: {
+    portal: "Requester portal",
+    menu: ["Home"],
+    first: "requester",
+    opens: ["requester", "early-checks"],
   },
   project_team: {
     portal: "Requester portal",
-    menu: ["Home", "Designs", "Ideas"],
+    menu: ["Home", "Designs", "Requests"],
     first: "requester",
-    opens: ["requester", "requests", "ideas"],
+    opens: ["requester", "requests", "early-checks"],
   },
   named_architect: {
     portal: "Reviewer portal",
@@ -45,9 +51,18 @@ const SEES: Record<Role, Sees> = {
   // All a reviewer has, and Governance.
   lead_reviewer: {
     portal: "Reviewer portal",
-    menu: ["Home", "Ideas", "Reviews", "Decisions", "Go-live", "Governance"],
+    menu: ["Home", "Requests", "Reviews", "Decisions", "Go-live", "Governance"],
     first: "home",
-    opens: ["home", "ideas", "designs", "go-live", "decisions", "governance", "standards", "audit"],
+    opens: [
+      "home",
+      "early-checks",
+      "designs",
+      "go-live",
+      "decisions",
+      "governance",
+      "standards",
+      "audit",
+    ],
   },
   administrator: {
     portal: "Admin portal",
@@ -131,7 +146,7 @@ describe("who sees what", () => {
   it("only asks about actions the server knows", async () => {
     const { sectionsFor } = await import("../pages/settings/sections");
     expect(sectionsFor(casey())).toHaveLength(4);
-    const features = ["architecture-team", "assurance-team", "portfolio-team"];
+    const features = ["requests", "architecture-team", "assurance-team", "portfolio-team"];
     const everyTeam = { ...casey(), features };
     expect(MENU.every((page) => page.shows(everyTeam))).toBe(true);
   });

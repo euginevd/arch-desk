@@ -1,20 +1,64 @@
-/* Ideas: the box to type one in and the list, then one idea with its page beside it. */
+/* Requests: the box to type one in and the list, then one request with its page beside it. */
 
-.ideas-all {
+.requests-all {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
 
-.ideas-start h1 {
+.requests-start h1 {
   font-size: clamp(2.2rem, 3.4vw, 3rem);
 }
 
-.ideas-start > p {
+.requests-start > p {
   margin: 8px 0 18px;
   color: var(--ink-2);
 }
 
-.ideas-start textarea {
+.requests-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.requests-kinds legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.requests-kinds label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line-3);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.requests-kinds input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.requests-kinds label:has(:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.requests-kinds label:has(:focus-visible) {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+.requests-start textarea {
   width: 100%;
   padding: 14px 16px;
   border: 1px solid var(--line-3);
@@ -25,14 +69,14 @@
   resize: vertical;
 }
 
-.ideas-start > div {
+.requests-start > div {
   display: flex;
   align-items: center;
   gap: 18px;
   margin-top: 12px;
 }
 
-.ideas-sample {
+.requests-sample {
   padding: 6px 0;
   border: 0;
   background: none;
@@ -42,59 +86,59 @@
   cursor: pointer;
 }
 
-/* ---------- One idea ---------- */
+/* ---------- One request ---------- */
 
-.idea-both {
+.request-both {
   display: grid;
   grid-template-columns: minmax(320px, 5fr) minmax(0, 8fr);
   align-items: start;
   gap: 20px;
 }
 
-.idea small {
+.request small {
   color: var(--ink-2);
 }
 
-.idea-answers {
+.request-answers {
   margin: 0;
 }
 
-.idea-answers > div {
+.request-answers > div {
   padding: 9px 0;
   border-top: 1px solid var(--line-2);
 }
 
-.idea-answers dt {
+.request-answers dt {
   color: var(--ink-2);
   font-size: var(--text-small);
 }
 
-.idea-answers dd {
+.request-answers dd {
   margin: 0;
   font-weight: 500;
 }
 
-.idea-ask,
-.idea-sign fieldset {
+.request-ask,
+.request-sign fieldset {
   margin: 14px 0 0;
   padding: 0;
   border: 0;
 }
 
-.idea-ask legend,
-.idea-sign legend,
-.idea-next h2 {
+.request-ask legend,
+.request-sign legend,
+.request-next h2 {
   margin: 0;
   padding: 0;
   font: 600 1rem var(--font-body);
 }
 
-.idea-ask small {
+.request-ask small {
   display: block;
   margin-bottom: 10px;
 }
 
-.idea-ask button {
+.request-ask button {
   display: block;
   width: 100%;
   min-height: 44px;
@@ -109,95 +153,95 @@
   cursor: pointer;
 }
 
-.idea-ask button:hover {
+.request-ask button:hover {
   border-color: var(--acc-d);
   background: var(--acc-tint);
 }
 
-.idea-next,
-.idea-sign {
+.request-next,
+.request-sign {
   display: grid;
   justify-items: start;
   gap: 12px;
   margin-top: 18px;
 }
 
-.idea-sign fieldset {
+.request-sign fieldset {
   width: 100%;
   margin: 0;
 }
 
-.idea-sign .sign-choices {
+.request-sign .sign-choices {
   grid-template-columns: minmax(0, 1fr);
   margin-top: 10px;
 }
 
-.idea-sign .sign-choices label {
+.request-sign .sign-choices label {
   padding: 12px 16px;
 }
 
-.idea-sign > .field,
-.idea-next > .field {
+.request-sign > .field,
+.request-next > .field {
   width: 100%;
 }
 
-.idea-signed {
+.request-signed {
   padding: 12px 14px;
   border-radius: var(--radius-inner);
   background: var(--soft);
 }
 
-.idea-signed small {
+.request-signed small {
   display: block;
   margin-top: 4px;
 }
 
-.idea-part {
+.request-part {
   margin-top: 18px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
 
-.idea-part h3 {
+.request-part h3 {
   margin: 0;
   font: 600 1.05rem var(--font-body);
 }
 
-.idea-part ul > li {
+.request-part ul > li {
   display: flex;
   align-items: start;
   gap: 12px;
   margin-top: 12px;
 }
 
-.idea-part li b {
+.request-part li b {
   font-weight: 600;
 }
 
-.idea-part li p {
+.request-part li p {
   margin: 2px 0;
 }
 
-.idea-part li small {
+.request-part li small {
   display: block;
 }
 
-.idea-part li .idea-block {
+.request-part li .request-block {
   color: var(--warn);
 }
 
-.idea-part ol {
+.request-part ol {
   margin: 10px 0 0;
   padding-left: 20px;
   list-style: decimal;
 }
 
-.idea-part ol li {
+.request-part ol li {
   padding: 3px 0;
 }
 
 @media (width <= 900px) {
-  .idea-both {
+  .request-both {
     grid-template-columns: minmax(0, 1fr);
   }
 }

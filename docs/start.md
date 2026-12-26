@@ -27,7 +27,7 @@ The last line is the one that starts it. It downloads the images, makes the keys
 
 | Portal | Open | Then press |
 | --- | --- | --- |
-| Requester, to send designs in | <http://localhost:5173/requester> | **Continue as Sam** |
+| Requester, to raise a request, back one or send designs in | <http://localhost:5173/requester> | **Continue as Maeve**, **Ruth** or **Sam** |
 | Reviewer, to decide and sign | <http://localhost:5173/reviewer> | **Continue as Alex**, or **Grace** to look after the rules and records too |
 | Admin, to run arch-desk | <http://localhost:5173/admin> | **Continue as Jordan** |
 

@@ -82,7 +82,9 @@ describe("a real install", () => {
       { name: "Alex", roles: ["named_architect"] },
       { name: "Grace", roles: ["lead_reviewer"] },
       { name: "Jordan", roles: ["administrator"] },
+      { name: "Maeve", roles: ["requester"] },
       { name: "Priya", roles: ["named_architect"] },
+      { name: "Ruth", roles: ["sponsor"] },
       { name: "Sam", roles: ["project_team"] },
     ]);
     const on = await fresh.query("SELECT feature FROM org_features");
@@ -188,7 +190,7 @@ describe("the one-click sign-in", () => {
     const { list, signIn } = await open();
     expect((await list()).find((each) => each.key === "project-team")).toEqual({
       key: "project-team",
-      role: "Requester",
+      job: "Solution architect",
       name: "Sam",
       company: "Acme Bank",
     });
@@ -625,7 +627,7 @@ describe("resetting the demo", () => {
     ]) {
       expect([table, await count(table)]).toEqual([table, 0]);
     }
-    expect(await count("people")).toBe(5);
+    expect(await count("people")).toBe(7);
     const kept = await db.query("SELECT app_id, slug, owner, sealed_key, made_by FROM github_apps");
     expect(kept.rows).toEqual([
       {

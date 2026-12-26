@@ -126,7 +126,8 @@ async function draft(byId: string, status: "open" | "fixed" = "open") {
 }
 
 const PEOPLE: Record<Role, string> = {
-  business_user: "p-maeve",
+  requester: "p-maeve",
+  sponsor: "p-ruth",
   project_team: "p-tom",
   named_architect: "p-alex",
   lead_reviewer: "p-grace",
@@ -134,19 +135,19 @@ const PEOPLE: Record<Role, string> = {
 };
 
 describe("the roles", () => {
-  // Everyone but the people who only check ideas.
-  const STAFF = ROLES.filter((role) => role !== "business_user");
+  // Everyone but the two who see requests and nothing else.
+  const STAFF = ROLES.filter((role) => role !== "requester" && role !== "sponsor");
   // Written out from docs/security.md 2, not read from the code, so a change has to be made twice.
   const ALLOWED: Record<string, Role[]> = {
     "GET /home": STAFF,
-    "GET /ideas": ["business_user", "project_team", "lead_reviewer"],
-    "GET /ideas/sponsors": ["business_user", "project_team"],
-    "GET /ideas/:id": ["business_user", "project_team", "lead_reviewer"],
-    "POST /ideas": ["business_user", "project_team"],
-    "PUT /ideas/:id/answers": ["business_user", "project_team"],
-    "POST /ideas/:id/send": ["business_user", "project_team"],
-    "POST /ideas/:id/reuse": ["business_user", "project_team"],
-    "POST /ideas/:id/decide": ["business_user"],
+    "GET /requests": ["requester", "sponsor", "project_team", "lead_reviewer"],
+    "GET /requests/sponsors": ["requester", "project_team"],
+    "GET /requests/:id": ["requester", "sponsor", "project_team", "lead_reviewer"],
+    "POST /requests": ["requester", "project_team"],
+    "PUT /requests/:id/answers": ["requester", "project_team"],
+    "POST /requests/:id/send": ["requester", "project_team"],
+    "POST /requests/:id/reuse": ["requester", "project_team"],
+    "POST /requests/:id/decide": ["sponsor"],
     "GET /messages": ["project_team"],
     "GET /designs/:id/messages": ["project_team", "named_architect", "lead_reviewer"],
     "POST /designs/:id/messages": ["project_team", "named_architect", "lead_reviewer"],

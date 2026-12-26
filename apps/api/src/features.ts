@@ -39,12 +39,18 @@ interface Definition {
 
 const LIST = [
   {
-    id: "ideas",
-    name: "Ideas",
-    does: "Checks a new idea against what you own, your rules and who has to approve it.",
+    id: "requests",
+    name: "Requests",
+    does: "Checks a request against what you own, your rules and who has to approve it.",
     group: "initiate",
     starts: true,
-    routes: ["GET /ideas", "GET /ideas/*", "POST /ideas", "POST /ideas/*", "PUT /ideas/*"],
+    routes: [
+      "GET /requests",
+      "GET /requests/*",
+      "POST /requests",
+      "POST /requests/*",
+      "PUT /requests/*",
+    ],
   },
   // The three teams. Architecture's designs can still be read while it's off, so its routes are
   // refused by what they do (roles.ts).
@@ -67,7 +73,7 @@ const LIST = [
   {
     id: "private-check",
     name: "Precheck",
-    does: "Requesters see what the reviewers may raise before they submit.",
+    does: "Solution architects see what the reviewers may raise before they submit.",
     group: "design",
     starts: true,
     routes: ["POST /drafts/:id/check"],

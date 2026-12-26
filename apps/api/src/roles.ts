@@ -3,23 +3,24 @@ import type { Feature } from "./features.ts";
 // Who can do what (docs/security.md 2). Every route behind the web app names one of these, and
 // the server checks it on every request against the roles in the database.
 export const ROLES = [
-  "business_user",
+  "requester",
+  "sponsor",
   "project_team",
   "named_architect",
   "lead_reviewer",
   "administrator",
 ] as const;
 export type Role = (typeof ROLES)[number];
-/** Everyone but the people who only check ideas. They see that and nothing else. */
+/** Everyone but a requester and a sponsor. They see requests and nothing else. */
 const STAFF = ["project_team", "named_architect", "lead_reviewer", "administrator"] as const;
 
 export const CAN = {
   "home.read": STAFF,
-  // The early architecture check. Whose idea it may be is in ideas.ts.
-  "ideas.check": ["business_user", "project_team"],
-  // A sponsor is a business user too. A lead reviewer reads them all, and decides none.
-  "ideas.back": ["business_user"],
-  "ideas.read": ["business_user", "project_team", "lead_reviewer"],
+  // The early architecture check. Whose request it may be is in requests.ts.
+  "requests.check": ["requester", "project_team"],
+  // A lead reviewer reads them all, and decides none.
+  "requests.back": ["sponsor"],
+  "requests.read": ["requester", "sponsor", "project_team", "lead_reviewer"],
   // What was written to their own teams. A reviewer's work is on Home.
   "messages.read": ["project_team"],
   // What a project team and the reviewers write to each other on a design.
@@ -124,12 +125,16 @@ export const allowed = (roles: readonly Role[]): Action[] =>
 
 /** Each role in words, as Settings shows them. */
 export const ROLE_WORDS: Record<Role, { name: string; does: string }> = {
-  business_user: {
-    name: "Business user",
-    does: "Checks an idea before a project starts, or backs one as its sponsor. Sees nothing else",
+  requester: {
+    name: "Requester",
+    does: "Raises a request before a project starts, and sends it to a sponsor. Sees only their own",
+  },
+  sponsor: {
+    name: "Sponsor",
+    does: "Backs the requests sent to them, or doesn't. Sees nothing else",
   },
   project_team: {
-    name: "Requester",
+    name: "Solution architect",
     does: "Asks for a review: submits a design, answers questions and fixes what's found",
   },
   named_architect: {

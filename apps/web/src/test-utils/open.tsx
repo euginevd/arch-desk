@@ -7,7 +7,8 @@ import { Workspace } from "../components/Workspace";
 import { useRoute } from "../route";
 
 const NAMES: Record<Role, string> = {
-  business_user: "Maeve",
+  requester: "Maeve",
+  sponsor: "Ruth",
   project_team: "Sam",
   named_architect: "Alex",
   lead_reviewer: "Grace",
@@ -75,6 +76,7 @@ export function openApp(me: Me, fakes: Fakes = {}) {
     redTeam: { get: loading },
     home: { get: loading },
     messages: { list: loading },
+    requests: { list: loading, open: loading, sponsors: loading },
     templates: { list: loading },
     designs: { list: loading },
     review: { open: loading },

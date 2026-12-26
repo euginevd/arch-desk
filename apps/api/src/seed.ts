@@ -66,8 +66,8 @@ const SURNAMES: Record<string, string> = {
 };
 
 const DEMO_ROLES = [
-  { personId: "p-maeve", role: "business_user" },
-  { personId: "p-ruth", role: "business_user" },
+  { personId: "p-maeve", role: "requester" },
+  { personId: "p-ruth", role: "sponsor" },
   { personId: "p-tom", role: "project_team" },
   { personId: "p-noah", role: "named_architect" },
   { personId: "p-alex", role: "named_architect" },
@@ -89,8 +89,7 @@ const DEMO_SYSTEMS = [
 ] as const;
 
 /**
- * Who a new demo starts with: one for each role, a sponsor for the idea, and a second reviewer to
- * hand a design to.
+ * Who a new demo starts with: one for each role, and a second reviewer to hand a design to.
  */
 const FIRST_PEOPLE = ["p-maeve", "p-ruth", "p-tom", "p-alex", "p-priya", "p-grace", "p-jordan"];
 
@@ -149,7 +148,7 @@ export async function dropSurnames(db: Pick<Db, "query">): Promise<void> {
 }
 
 /**
- * A demo from before there were two reviewers, a lead reviewer and two business users gets whoever
+ * A demo from before there were two reviewers, a lead reviewer, a requester and a sponsor gets whoever
  * is missing. Someone removed since still has their row in people, so they aren't added again.
  */
 export async function addReviewers(db: Db): Promise<string[]> {

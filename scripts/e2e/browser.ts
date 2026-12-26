@@ -54,7 +54,7 @@ export async function clickThrough(
       await browser.newContext({ viewport: { width: 1440, height: 900 } })
     ).newPage();
     await signIn(sam, "project-team");
-    check(await menuIs(sam, "Home,Designs"), "a project team's menu is their own");
+    check(await menuIs(sam, "Home,Designs,Requests"), "a project team's menu is their own");
 
     // The project team connects what it built, starting from the signed design's own page.
     await sam.getByRole("link", { name: /^Designs/ }).click();

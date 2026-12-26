@@ -28,7 +28,7 @@ const press = (name: string, role = "button") => {
 const SHOWS: Record<Feature, Shows | "the server decides"> = {
   // Its pages stay, to read what's there. The server refuses the changes.
   "architecture-team": "the server decides",
-  ideas: ["project_team", "requester", button("Check an idea")],
+  requests: ["project_team", "requester", button("Check a request")],
   "assurance-team": ["named_architect", "home", link("Go-live")],
   "portfolio-team": ["named_architect", "home", link("Portfolio")],
   "threat-models": [

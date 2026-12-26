@@ -44,7 +44,7 @@ beforeEach(() => {
     ],
     teams: [{ id: "claims", name: "Claims", reviewer: null }],
     roles: [
-      { id: "project_team", name: "Requester", does: "Submits designs" },
+      { id: "project_team", name: "Solution architect", does: "Submits designs" },
       { id: "lead_reviewer", name: "Lead reviewer", does: "Owns the rules" },
       { id: "administrator", name: "Admin", does: "Manages people" },
     ],
@@ -96,7 +96,7 @@ describe("People and roles", () => {
     open("people", { people: list });
     const sam = (await screen.findByText("Sam")).closest("li") as HTMLElement;
     expect(sam).toHaveTextContent("sam@financialgroup.example, Claims team, no passkey yet");
-    expect(within(sam).getByText("Requester")).toHaveClass("badge");
+    expect(within(sam).getByText("Solution architect")).toHaveClass("badge");
     const roles = screen.getByRole("region", { name: "What each role can do" });
     expect(within(roles).getByText("Submits designs")).toBeVisible();
     // Three for now. The server still has the rest.
@@ -183,7 +183,7 @@ describe("People and roles", () => {
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(within(dialog).getByRole("alert")).toHaveTextContent("Pick at least one role.");
     await user.click(within(dialog).getByRole("checkbox", { name: /^Admin/ }));
-    await user.click(within(dialog).getByRole("checkbox", { name: /Requester/ }));
+    await user.click(within(dialog).getByRole("checkbox", { name: /Solution architect/ }));
     // It's the only team, so it's picked for them.
     expect(within(dialog).getByRole("checkbox", { name: "Claims" })).toBeChecked();
     await user.click(within(dialog).getByRole("button", { name: "Save" }));

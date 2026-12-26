@@ -7,7 +7,7 @@ export interface Team {
   id: string;
   name: string;
   does: string;
-  /** Its switch. One of the three, or Ideas, stays on. */
+  /** Its switch. One of the three, or Requests, stays on. */
   feature: Extract<Feature, `${string}-team`>;
   /** What to know before switching it on. */
   note: string | null;

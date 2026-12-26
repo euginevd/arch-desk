@@ -25,7 +25,7 @@ import { DesignsPage } from "./pages/DesignsPage";
 import { GoLivePage } from "./pages/GoLivePage";
 import { GovernancePage } from "./pages/GovernancePage";
 import { HomePage } from "./pages/HomePage";
-import { IdeasPage } from "./pages/IdeasPage";
+import { EarlyChecksPage } from "./pages/EarlyChecksPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { PasskeysPage } from "./pages/PasskeysPage";
@@ -35,7 +35,7 @@ import { RequestsPage } from "./pages/RequestsPage";
 import { SecurityPage } from "./pages/SecurityPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StandardsPage } from "./pages/StandardsPage";
-import { onlyIdeas, seesIdeas } from "./pages/ideas/words";
+import { onlyRequests, seesRequests } from "./pages/early-check/words";
 import { sectionsFor } from "./pages/settings/sections";
 import { type PortalId, PORTALS, portalsOf } from "./portals";
 
@@ -106,13 +106,13 @@ export const MENU: readonly (Page & { icon: LucideIcon })[] = [
     Page: HomePage,
   },
   {
-    id: "ideas",
-    label: "Ideas",
+    id: "early-checks",
+    label: "Requests",
     portals: ["requester", "architect"],
     bar: ["requester", "architect"],
     icon: Lightbulb,
-    shows: seesIdeas,
-    Page: IdeasPage,
+    shows: seesRequests,
+    Page: EarlyChecksPage,
   },
   {
     id: "designs",
@@ -225,8 +225,8 @@ export const barFor = (portal: PortalId, me: Me) =>
     (page) =>
       page.bar.includes(portal) &&
       page.shows(me) &&
-      // Someone who only checks ideas has them as their Home already.
-      (page.id !== "ideas" || portal !== "requester" || !onlyIdeas(me)) &&
+      // Someone who only checks requests has them as their Home already.
+      (page.id !== "early-checks" || portal !== "requester" || !onlyRequests(me)) &&
       (!page.product || me.features.includes(page.product)),
   );
 
