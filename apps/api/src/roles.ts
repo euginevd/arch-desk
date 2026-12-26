@@ -20,6 +20,8 @@ export const CAN = {
   "requests.check": ["requester", "project_team"],
   // A lead reviewer reads them all, and decides none.
   "requests.back": ["sponsor"],
+  // The sponsor asks something, and whoever's request it is answers.
+  "requests.message": ["requester", "sponsor", "project_team"],
   "requests.read": ["requester", "sponsor", "project_team", "lead_reviewer"],
   // What was written to their own teams. A reviewer's work is on Home.
   "messages.read": ["project_team"],
@@ -99,7 +101,7 @@ export const CAN = {
   "own.workspace": ROLES,
   "own.passkeys": ROLES,
   "own.sign-in": ROLES,
-  "own.emails": STAFF,
+  "own.emails": ROLES,
 } as const satisfies Record<string, readonly Role[]>;
 export type Action = keyof typeof CAN;
 

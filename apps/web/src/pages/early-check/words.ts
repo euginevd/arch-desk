@@ -2,6 +2,7 @@ import type { Tone } from "@arch-desk/ui";
 import type {
   Me,
   PastRequest,
+  RequestCosts,
   RequestKind,
   RequestResult,
   WorkRequest,
@@ -31,13 +32,23 @@ export const stateOf = ({
   result,
   sponsor,
   waits,
+  asks,
 }: WorkRequestSummary): { says: string; tone: Tone } => {
   if (result) return RESULTS[result];
+  if (asks) {
+    return asks === "you"
+      ? { says: "Question for you", tone: "warn" }
+      : { says: "Waiting for an answer", tone: "info" };
+  }
   switch (status) {
     case "open":
       return { says: "Not sent yet", tone: "neutral" };
     case "reused":
       return { says: "Using what we have", tone: "info" };
+    case "joined":
+      return { says: "Joined another", tone: "info" };
+    case "withdrawn":
+      return { says: "Withdrawn", tone: "neutral" };
     default:
       return { says: waits ? "Waiting for you" : `With ${sponsor ?? "the sponsor"}`, tone: "warn" };
   }
@@ -52,12 +63,39 @@ export const OUTCOMES: Record<PastRequest["outcome"], { says: string; tone: Tone
 export const SIZES = { small: "Small", medium: "Medium", large: "Large" } as const;
 
 /** What happens next, in a few words. */
-export const nextOf = ({ status, result, own, sponsor, waits }: WorkRequestSummary): string => {
+export const nextOf = ({
+  status,
+  result,
+  own,
+  sponsor,
+  waits,
+  asks,
+}: WorkRequestSummary): string => {
   if (result === "go-ahead") return "Ready for a business case";
-  if (result || status === "reused") return "Closed";
+  if (result || status === "reused" || status === "withdrawn") return "Closed";
+  if (status === "joined") return "Follow the one you joined";
+  if (asks === "you") return `Answer ${sponsor ?? "the sponsor"}`;
   if (status === "open") return own ? "Finish it and pick a sponsor" : "Not sent yet";
   return waits ? "Back it, or don't" : `Waiting on ${sponsor ?? "the sponsor"}`;
 };
+
+const count = (n: number) => n.toLocaleString("en-AU");
+const one = (n: number, word: string) => `${count(n)} ${word}${n === 1 ? "" : "s"}`;
+/** What the problem costs, with the sum behind it. */
+export function costWords(costs: RequestCosts): { says: string; sum: string } {
+  const { times, per, minutes, hourly, hoursAYear, people, dollarsAYear } = costs;
+  const about =
+    people >= 1
+      ? `, or about ${one(Math.round(people), "full-time person").replace("persons", "people")}`
+      : "";
+  return {
+    says:
+      dollarsAYear === null
+        ? `About ${one(hoursAYear, "hour")} a year${about}`
+        : `About $${count(dollarsAYear)} a year, in ${one(hoursAYear, "hour")} of work${about}`,
+    sum: `${count(times)} a ${per}, ${one(minutes, "minute")} each${hourly === null ? "" : `, at $${count(hourly)} an hour`}.${per === "day" ? " Counts 250 working days a year." : ""}${about ? " A full-time person works about 1,700 hours." : ""}`,
+  };
+}
 
 /** What it can be. */
 export const KINDS: Record<RequestKind, { says: string }> = {
@@ -138,5 +176,5 @@ export const questionsFor = ({ kind }: WorkRequestSummary) => ASKS[kind];
 export const answered = (request: WorkRequest) =>
   questionsFor(request).flatMap(({ key, ask, choices }) => {
     const says = choices.find(([id]) => id === request.answers[key])?.[1];
-    return says ? [{ ask, says }] : [];
+    return says ? [{ key, ask, says }] : [];
   });

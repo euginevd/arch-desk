@@ -10,8 +10,10 @@ reads:
   - kinds
   - questions
   - sponsors
+  - found
+  - past
 limits:
   steps: 4
-  outputTokens: 4000
+  outputTokens: 5000
   totalTokens: 100000
   minutes: 2

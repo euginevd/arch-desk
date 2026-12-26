@@ -21,6 +21,7 @@ const AnswerSchema = z.strictObject({
   vendor: z.enum(ANSWERS.vendor).optional(),
 });
 const SendSchema = z.strictObject({ sponsor: z.string().min(1).max(200) });
+const JoinSchema = z.strictObject({ request: z.string().min(1).max(40) });
 const DecideSchema = z.strictObject({ result: z.enum(REQUEST_RESULTS), reasons: Words(2000) });
 
 export function requestRoutes(on: On, deps: WorkDeps): void {
@@ -81,13 +82,35 @@ export function requestRoutes(on: On, deps: WorkDeps): void {
 
   on("POST", "/requests/:id/send", "requests.check", async (c) => {
     const id = param(c, "id");
-    await store.send(c.get("worker"), id, check(SendSchema, await json(c)).sponsor);
+    const { sponsor } = check(SendSchema, await json(c));
+    await store.send(c.get("worker"), id, sponsor, await talks(c));
     return show(c, id);
   });
 
   on("POST", "/requests/:id/reuse", "requests.check", async (c) => {
     const id = param(c, "id");
     await store.reuse(c.get("worker"), id);
+    return show(c, id);
+  });
+
+  on("POST", "/requests/:id/join", "requests.check", async (c) => {
+    const id = param(c, "id");
+    await store.join(c.get("worker"), id, check(JoinSchema, await json(c)).request);
+    return show(c, id);
+  });
+
+  on("POST", "/requests/:id/withdraw", "requests.check", async (c) => {
+    const id = param(c, "id");
+    await store.withdraw(c.get("worker"), id);
+    return show(c, id);
+  });
+
+  on("POST", "/requests/:id/notes", "requests.message", async (c) => {
+    const worker = c.get("worker");
+    const id = param(c, "id");
+    const { words } = check(SaySchema, await json(c));
+    await gate.words(worker, "note", words);
+    await store.note(worker, id, words, await talks(c));
     return show(c, id);
   });
 

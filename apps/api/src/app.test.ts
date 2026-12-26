@@ -98,6 +98,7 @@ describe("demo sign-in", () => {
       can: [
         "home.read",
         "requests.check",
+        "requests.message",
         "requests.read",
         "messages.read",
         "conversation.read",

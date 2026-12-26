@@ -32,8 +32,8 @@ function All({ api, me }: PageProps) {
   const { data: requests, error } = useLoaded(api.requests.list);
   const checks = me.can.includes("requests.check");
   const backs = me.can.includes("requests.back");
-  const waiting = requests?.filter((each) => each.waits) ?? [];
-  const others = requests?.filter((each) => !each.waits) ?? [];
+  const waiting = requests?.filter((each) => each.waits || each.asks === "you") ?? [];
+  const others = requests?.filter((each) => !each.waits && each.asks !== "you") ?? [];
   return (
     <div className="requests-all">
       {checks ? (

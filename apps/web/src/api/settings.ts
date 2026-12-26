@@ -157,7 +157,7 @@ export const SecuritySchema = z.object({
 });
 export type Security = z.infer<typeof SecuritySchema>;
 
-/** The newest emails about designs, for an admin. */
+/** The newest emails about designs and requests, for an admin. */
 export const EmailsSchema = z.object({
   /** Why nothing leaves this server, or null when it does. */
   unsent: z.enum(["demo", "no-server"]).nullable(),
@@ -170,8 +170,13 @@ export const EmailsSchema = z.object({
       kind: z.enum([
         ...(["to-decide", "handed-over", "changes", "decided", "message"] as const),
         "condition-due",
+        "request-sent",
+        "request-message",
+        "request-decided",
+        "request-joined",
+        "request-withdrawn",
       ]),
-      /** Its id. An admin sees no designs, so never its name. */
+      /** The design's id, or the request's. An admin sees neither, so never its name. */
       design: z.string(),
       at: z.string(),
       status: z.enum(["waiting", "sent", "not-sent", "failed"]),

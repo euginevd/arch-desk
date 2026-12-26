@@ -13,7 +13,7 @@ const SummarySchema = z.object({
   /** What it's called, once the desk has read it. */
   title: z.string().nullable(),
   /** open: still being written. reused: they'll use what's there. sent: the sponsor has it. */
-  status: z.enum(["open", "reused", "sent", "decided"]),
+  status: z.enum(["open", "reused", "joined", "withdrawn", "sent", "decided"]),
   result: ResultSchema.nullable(),
   by: z.string(),
   at: z.string(),
@@ -23,6 +23,8 @@ const SummarySchema = z.object({
   size: z.enum(["small", "medium", "large"]).nullable(),
   /** It was sent to this person, and they haven't decided. */
   waits: z.boolean(),
+  /** The sponsor asked something, and this is who has to answer. */
+  asks: z.enum(["you", "them"]).nullable(),
 });
 export type WorkRequestSummary = z.infer<typeof SummarySchema>;
 
@@ -45,6 +47,8 @@ const ReuseSchema = z.object({
   source: z.string(),
   /** The words it shares with the request. */
   because: z.array(z.string()),
+  /** Why the desk picked it, or null when it only shares words. */
+  why: z.string().nullable(),
 });
 export type CheckReuse = z.infer<typeof ReuseSchema>;
 const RuleSchema = z.object({
@@ -56,6 +60,7 @@ const RuleSchema = z.object({
   blocks: z.string().nullable(),
   source: z.string(),
   because: z.array(z.string()),
+  why: z.string().nullable(),
 });
 export type CheckRule = z.infer<typeof RuleSchema>;
 const PastSchema = z.object({
@@ -77,6 +82,18 @@ const PathSchema = z.object({
 });
 export type CheckPath = z.infer<typeof PathSchema>;
 
+/** What the problem costs in a year. */
+const CostsSchema = z.object({
+  times: z.number(),
+  per: z.enum(["day", "week", "month", "year"]),
+  minutes: z.number(),
+  hourly: z.number().nullable(),
+  hoursAYear: z.number(),
+  people: z.number(),
+  dollarsAYear: z.number().nullable(),
+});
+export type RequestCosts = z.infer<typeof CostsSchema>;
+
 const TurnSchema = z.object({
   id: z.string(),
   said: z.string(),
@@ -97,10 +114,34 @@ export const RequestSchema = SummarySchema.extend({
     duplicates: z.array(PastSchema),
     reuse: z.array(ReuseSchema),
     rules: z.array(RuleSchema),
+    /** What shares words with it, and the desk left out. */
+    also: z.array(z.object({ id: z.string(), name: z.string(), source: z.string() })),
     /** Null until the questions are answered. */
     path: PathSchema.nullable(),
   }),
   rulesVersion: z.number(),
+  costs: CostsSchema.nullable(),
+  /** It was sent to this person, decided or not. */
+  backs: z.boolean(),
+  /** What the desk suggests. Only its sponsor gets it. */
+  advice: z
+    .object({ suggests: ResultSchema, why: z.string(), ask: z.string().nullable() })
+    .nullable(),
+  advising: z.boolean(),
+  /** What the sponsor and whoever asked said to each other. */
+  notes: z.array(
+    z.object({
+      id: z.string(),
+      by: z.string(),
+      own: z.boolean(),
+      words: z.string(),
+      at: z.string(),
+    }),
+  ),
+  /** Everyone who needs the same thing and joined it. */
+  joined: z.array(z.string()),
+  /** The request it went in with. */
+  joinedTo: z.string().nullable(),
   decided: z.object({ at: z.string(), reasons: z.string() }).nullable(),
 });
 export type WorkRequest = z.infer<typeof RequestSchema>;
@@ -131,6 +172,18 @@ export function createRequests(call: Call) {
       ),
     reuse: async (id: string) =>
       RequestSchema.parse(await call(at("/requests", id, "reuse"), { method: "POST" })),
+    /** They need the same thing as this other request. */
+    join: async (id: string, request: string) =>
+      RequestSchema.parse(
+        await call(at("/requests", id, "join"), { method: "POST", json: { request } }),
+      ),
+    withdraw: async (id: string) =>
+      RequestSchema.parse(await call(at("/requests", id, "withdraw"), { method: "POST" })),
+    /** Between the sponsor and whoever asked. */
+    note: async (id: string, words: string) =>
+      RequestSchema.parse(
+        await call(at("/requests", id, "notes"), { method: "POST", json: { words } }),
+      ),
     decide: async (id: string, json: { result: RequestResult; reasons: string }) =>
       RequestSchema.parse(await call(at("/requests", id, "decide"), { method: "POST", json })),
   };

@@ -11,6 +11,7 @@
     "./design-runner": "./src/design-runner.ts",
     "./designs": "./src/designs.ts",
     "./draft-help": "./src/draft-help.ts",
+    "./request-adviser": "./src/request-adviser.ts",
     "./request-helper": "./src/request-helper.ts",
     "./crypto": "./src/crypto.ts",
     "./db": "./src/db.ts",

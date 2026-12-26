@@ -10,12 +10,15 @@ export function Talk({
   turns,
   open,
   busy,
+  ready,
   onSay,
 }: {
   turns: WorkRequest["talk"];
   /** The desk can answer now. */
   open: boolean;
   busy: boolean;
+  /** Nothing is missing. */
+  ready: boolean;
   onSay: (words: string) => Promise<boolean>;
 }) {
   const [text, setText] = useState("");
@@ -37,7 +40,7 @@ export function Talk({
     setSaying(null);
   };
   return (
-    <div className="request-talk">
+    <div className={`request-talk${ready ? " is-ready" : ""}`}>
       <div className="draft-said" aria-live="polite" ref={list}>
         {turns.map((turn) => (
           <div key={turn.id} className="draft-turn">

@@ -1,9 +1,10 @@
 import type { LibraryPage, Rule, System } from "@arch-desk/schemas";
 
 // The early architecture check (docs/requests.md): what a request could reuse, which rules are likely to
-// apply, and who has to approve it. Plain code, with no AI model, whoever fills in the answers. It compares the request's words with
+// apply, and who has to approve it. Plain code, with no AI model. It compares the request's words with
 // the organisation's own systems, blueprints and rules, so everything on the page is something they
-// wrote, and says where it came from. The sponsor reads it, and backs the request or doesn't.
+// wrote, and says where it came from. The desk can pick which of those really fit (request-helper.ts),
+// and code still builds the page. The sponsor reads it, and backs the request or doesn't.
 
 /** What kind of request it is. The check is the same for each, and only the questions change. */
 export const KINDS = ["new", "upgrade", "tool", "service", "replacement"] as const;
@@ -38,6 +39,41 @@ export const ASKS: Record<Kind, readonly (keyof Answers)[]> = {
   replacement: USUAL,
 };
 
+/** How often the problem comes up and how long each one takes, as the person gave them. */
+export interface Worth {
+  times: number;
+  per: "day" | "week" | "month" | "year";
+  minutes: number;
+  /** What an hour of that work costs, in dollars. Null when they didn't say. */
+  hourly: number | null;
+}
+/** Working days and hours in a year. The page says they're used. */
+const DAYS = 250;
+const HOURS = 1700;
+const A_YEAR: Record<Worth["per"], number> = { day: DAYS, week: 52, month: 12, year: 1 };
+export interface Costs extends Worth {
+  hoursAYear: number;
+  /** Full-time people. */
+  people: number;
+  dollarsAYear: number | null;
+}
+/** What the problem costs in a year, from those numbers. */
+export function costsOf(worth: Worth): Costs {
+  const hours = (worth.times * A_YEAR[worth.per] * worth.minutes) / 60;
+  return {
+    ...worth,
+    hoursAYear: Math.round(hours),
+    people: Math.round((hours / HOURS) * 10) / 10,
+    dollarsAYear: worth.hourly === null ? null : Math.round(hours * worth.hourly),
+  };
+}
+
+/** Something the desk picked from what code found, and why it fits this request. */
+export interface Picked {
+  id: string;
+  why: string | null;
+}
+
 export interface Reuse {
   /** Its place in the page. */
   id: string;
@@ -50,6 +86,8 @@ export interface Reuse {
   source: string;
   /** The words it shares with the request, which is why it's here. */
   because: string[];
+  /** Why the desk picked it. Null when code matched it on words alone. */
+  why: string | null;
 }
 export interface AppliesRule {
   id: string;
@@ -60,6 +98,7 @@ export interface AppliesRule {
   blocks: string | null;
   source: string;
   because: string[];
+  why: string | null;
 }
 export type ReviewSize = "light" | "full";
 export type Size = "small" | "medium" | "large";
@@ -86,6 +125,8 @@ export interface CheckPage {
   duplicates: Past[];
   reuse: Reuse[];
   rules: AppliesRule[];
+  /** What code matched on words and the desk left out, so nothing is dropped without a trace. */
+  also: { id: string; name: string; source: string }[];
   /** Null until the questions are answered. */
   path: Path | null;
 }
@@ -130,7 +171,14 @@ interface Candidate<T> {
 }
 
 /** The closest few. A rare word counts for more, and so does one in the name. */
-function closest<T>(request: Map<string, string>, all: readonly Candidate<T>[], most: number) {
+function closest<T>(
+  request: Map<string, string>,
+  all: readonly Candidate<T>[],
+  most: number,
+  /** How close to the best one the rest have to be. */
+  floor: number,
+  always: (item: T) => boolean,
+) {
   const read = all.map((each) => ({
     ...each,
     names: wordsOf(each.name),
@@ -150,10 +198,10 @@ function closest<T>(request: Map<string, string>, all: readonly Candidate<T>[], 
       const enough = shared.length > 1 || shared.some((word) => names.has(word));
       return { item, because, score: enough ? score : 0 };
     })
-    .filter(({ score }) => score > 0)
+    .filter(({ score, item }) => score > 0 || always(item))
     .sort((a, b) => b.score - a.score);
   const best = scored[0]?.score ?? 0;
-  return scored.filter(({ score }) => score >= best * 0.4).slice(0, most);
+  return scored.filter(({ score }) => score >= best * floor).slice(0, most);
 }
 
 /** Markdown as plain words: a link keeps its label. */
@@ -214,17 +262,78 @@ function sizeFor({ cost, reliedOnBy }: Answers): Pick<Path, "size" | "sizeWhy"> 
     : { size: "small", sizeWhy: "It would cost less than $50,000." };
 }
 
+/** How much the desk is given to pick from. */
+const TO_PICK = { reuse: 12, rules: 18 };
+const NO_PICKS: readonly Picked[] = [];
+
+/** Everything that could fit, for the desk to pick from before it asks anything. */
+export function couldFit(words: string, known: Known): CouldFit[] {
+  const { reuse, rules } = match(
+    words,
+    // Every answer that brings in rules, since they may not have been asked yet.
+    `ai agent model personal customer data privacy`,
+    known,
+    { ...TO_PICK, floor: 0.1 },
+  );
+  return [
+    ...reuse.map(({ id, name, about }) => ({ id, what: "reuse" as const, name, says: about })),
+    ...rules.map(({ id, name, text }) => ({ id, what: "rule" as const, name, says: text })),
+  ];
+}
+export interface CouldFit {
+  id: string;
+  what: "reuse" | "rule";
+  name: string;
+  says: string | null;
+}
+
 export function earlyCheck(
   { words, kind }: { words: string; kind: Kind },
   answers: Answers,
   known: Known,
+  picks: readonly Picked[] | null = null,
 ): CheckPage {
   const usesAi = AI.test(words);
+  // What they answered brings in rules their own words may not.
+  const personal = answers.data === "personal" || answers.data === "sensitive";
+  const implied = [
+    ...(usesAi ? ["ai agent model"] : []),
+    ...(personal ? ["personal customer data privacy"] : []),
+    ...(answers.reliedOnBy === "customers" ? ["customer"] : []),
+  ].join(" ");
+  const matched = match(words, implied, known, { ...MOST, floor: 0.4 });
+  const all = picks && match(words, implied, known, { reuse: 1e6, rules: 1e6, floor: 0 }, picks);
+  const chosen = <T extends { id: string }>(from: readonly T[]) =>
+    (picks ?? NO_PICKS).flatMap(({ id, why }) =>
+      from.filter((each) => each.id === id).map((each) => ({ ...each, why })),
+    );
+  const reuse = all ? chosen(all.reuse) : matched.reuse;
+  const rules = all ? chosen(all.rules) : matched.rules;
+  const kept = new Set([...reuse, ...rules].map(({ id }) => id));
+  return {
+    duplicates: duplicatesOf(wordsOf(words), known.past),
+    ...{ reuse, rules },
+    also: [...matched.reuse, ...matched.rules]
+      .filter(({ id }) => !kept.has(id))
+      .map(({ id, name, source }) => ({ id, name, source })),
+    path: pathFor(kind, answers, rules, usesAi),
+  };
+}
+
+/** What shares words with it, closest first. With `always`, those are in it whatever they share. */
+function match(
+  words: string,
+  implied: string,
+  known: Known,
+  most: { reuse: number; rules: number; floor: number },
+  always: readonly Picked[] = NO_PICKS,
+): Pick<CheckPage, "reuse" | "rules"> {
+  const keep = new Set(always.map(({ id }) => id));
   const request = wordsOf(words);
 
   const systems = known.systems
     .filter(({ lifecycle }) => lifecycle !== "retired")
-    .map((each): Candidate<Omit<Reuse, "because">> => {
+    .map((each): Candidate<Omit<Reuse, "because" | "why">> => {
       const kind = each.path === null ? "design" : "system";
       return {
         item: {
@@ -242,7 +351,7 @@ export function earlyCheck(
     });
   const blueprints = known.pages
     .filter(({ kind }) => kind === "blueprint")
-    .map((each): Candidate<Omit<Reuse, "because">> => ({
+    .map((each): Candidate<Omit<Reuse, "because" | "why">> => ({
       item: {
         ...{ id: `blueprint:${each.id}`, kind: "blueprint", name: each.name },
         ...{ about: brief(each.about), owner: null, lifecycle: null, source: each.path },
@@ -250,17 +359,9 @@ export function earlyCheck(
       name: each.name,
       text: `${each.about} ${each.text}`,
     }));
-  const reuse = closest(request, [...systems, ...blueprints], MOST.reuse).map(
-    ({ item, because }): Reuse => ({ ...item, because }),
-  );
-
-  // What they answered brings in rules their own words may not.
-  const personal = answers.data === "personal" || answers.data === "sensitive";
-  const implied = [
-    ...(usesAi ? ["ai agent model"] : []),
-    ...(personal ? ["personal customer data privacy"] : []),
-    ...(answers.reliedOnBy === "customers" ? ["customer"] : []),
-  ].join(" ");
+  const reuse = closest(request, [...systems, ...blueprints], most.reuse, most.floor, ({ id }) =>
+    keep.has(id),
+  ).map(({ item, because }): Reuse => ({ ...item, because, why: null }));
   const rules = closest(
     wordsOf(`${words} ${implied}`),
     known.rules.map((rule) => ({
@@ -268,7 +369,9 @@ export function earlyCheck(
       name: rule.name,
       text: [rule.text, rule.why, rule.passes, rule.fails, rule.forProject ?? ""].join(" "),
     })),
-    MOST.rules,
+    most.rules,
+    most.floor,
+    ({ id }) => keep.has(id),
   ).map(({ item, because }): AppliesRule => ({
     ...{
       id: item.id,
@@ -279,13 +382,9 @@ export function earlyCheck(
     },
     blocks: item.strength === "must" ? plain(item.fails) : null,
     because,
+    why: null,
   }));
-  return {
-    duplicates: duplicatesOf(request, known.past),
-    reuse,
-    rules,
-    path: pathFor(kind, answers, rules, usesAi),
-  };
+  return { reuse, rules };
 }
 
 function pathFor(

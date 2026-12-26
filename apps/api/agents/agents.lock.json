@@ -18,6 +18,9 @@
     "2.0.0": "c15f9dcc5024ce048a5635cc4b39ac16548d5c81f2e89c13db1ed31a7cadf3ba"
   },
   "request-helper": {
-    "1.0.0": "8d7cf1a738536aa7273fae135c8d3e6dcd1ccdeb5df498a20e3917581205d912"
+    "1.0.0": "6b08b3452d2d120eda26d4810f908172af02ea2ce5dab91c20a686e0bd90d7f2"
+  },
+  "request-adviser": {
+    "1.0.0": "434f7b2dce99edd2ad984c036e14b34c02a84a2797d98e3b0f57152c8cb51367"
   }
 }

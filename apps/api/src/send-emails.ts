@@ -5,7 +5,8 @@ import { followUp } from "./follow-up.ts";
 import { emails } from "./emails.ts";
 import { failureOf, type Log } from "./log.ts";
 import type { Letter, Mail, Unsent } from "./mail.ts";
-import { signs, type Worker } from "./roles.ts";
+import { requests } from "./requests.ts";
+import { can, signs, type Worker } from "./roles.ts";
 import { findWorker } from "./workers.ts";
 
 // Sends the emails that are waiting (emails.ts), makes their words, and says how each one went. Two
@@ -27,7 +28,9 @@ interface EmailRow {
   id: string | number;
   org_id: string;
   person_id: string;
-  design_id: string;
+  design_id: string | null;
+  request_id: string | null;
+  /** What the design or the request is called. */
   design: string;
   kind: EmailKind;
   detail: EmailDetail;
@@ -40,6 +43,11 @@ const RESULTS = {
   "approve-with-conditions": ["approved", " with conditions"],
   reject: ["rejected", ""],
 } as const;
+const ANSWERS = {
+  "go-ahead": "go ahead",
+  "use-existing": "use what we have",
+  "not-now": "not now",
+} as const;
 const day = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-AU", {
     ...{ day: "numeric", month: "long", year: "numeric", timeZone: "UTC" },
@@ -47,7 +55,7 @@ const day = (iso: string) =>
 
 /** The words of one email. Each says what happened, what to do, and where. */
 export function letterFor(
-  row: Pick<EmailRow, "kind" | "detail" | "by" | "design" | "design_id">,
+  row: Pick<EmailRow, "kind" | "detail" | "by" | "design" | "design_id" | "request_id">,
   to: Pick<Worker, "name" | "email" | "roles">,
   /** Where the web app is. */
   origin: string,
@@ -82,34 +90,65 @@ export function letterFor(
       subject: `Condition due soon: ${name}`,
       says: `A condition of the approval of "${name}" is due by ${day(row.detail.dueOn ?? "")}.`,
     },
+    "request-sent": {
+      subject: `For you to back: ${name}`,
+      says: `${by} is asking you to back a request: "${name}". It's one page, and nothing is spent by backing it.`,
+    },
+    "request-message": {
+      subject: `New message: ${name}`,
+      says: `${by} wrote to you about the request "${name}".`,
+    },
+    "request-decided": {
+      subject: `Answered: ${name}`,
+      says: `${by} answered the request "${name}": ${ANSWERS[row.detail.answer ?? "not-now"]}. The reason is on its page.`,
+    },
+    "request-joined": {
+      subject: `Someone else needs this too: ${name}`,
+      says: `${by} needs the same thing, and joined your request "${name}".`,
+    },
+    "request-withdrawn": {
+      subject: `Withdrawn: ${name}`,
+      says: `${by} took back the request "${name}", so there's nothing for you to do.`,
+    },
   }[row.kind];
   // The page for whichever side of the design they're on.
   const tab = row.kind === "message" ? "/messages" : "";
-  const link = reviewer
-    ? `${origin}/reviewer#/designs/${row.design_id}${tab}`
-    : `${origin}/requester#/requests/${row.design_id}${tab}`;
+  const link = row.request_id
+    ? `${origin}/requester#/early-checks/${row.request_id}`
+    : reviewer
+      ? `${origin}/reviewer#/designs/${row.design_id ?? ""}${tab}`
+      : `${origin}/requester#/requests/${row.design_id ?? ""}${tab}`;
+  // Whoever took it back closed its page to everyone else.
+  const where = row.kind === "request-withdrawn" ? [] : [`Open it: ${link}`];
   return {
     to: { name: to.name, email: to.email },
     subject,
     text: [
       `Hi ${to.name.split(" ")[0] ?? to.name},`,
       says,
-      `Open it: ${link}`,
+      ...where,
       "To stop these emails, open the menu under your name in arch-desk.",
     ].join("\n\n"),
   };
 }
 
 const EMAIL = `
-  SELECT e.id, e.org_id, e.person_id, e.design_id, e.kind, e.detail, e.tries, d.name AS design,
-         b.name AS by
-    FROM emails e JOIN designs d ON d.id = e.design_id
+  SELECT e.id, e.org_id, e.person_id, e.design_id, e.request_id, e.kind, e.detail, e.tries,
+         coalesce(d.name, r.title, r.words) AS design, b.name AS by
+    FROM emails e LEFT JOIN designs d ON d.id = e.design_id
+    LEFT JOIN requests r ON r.id = e.request_id
     LEFT JOIN people b ON b.id = e.detail ->> 'by'`;
 
 /** Why this person shouldn't get it now, or null. They may have left since it was made. */
 async function whyNot(db: Db, row: EmailRow, to: Worker | null): Promise<WhyNot | null> {
   if (to?.orgId !== row.org_id) return "no-access";
   if (!to.emails || !to.features.includes("emails")) return "switched-off";
+  if (row.request_id) {
+    if (!to.features.includes("requests") || !can(to.roles, "requests.read")) return "no-access";
+    // The news that it's withdrawn is all there is left to tell.
+    if (row.kind === "request-withdrawn") return null;
+    return (await requests(db).open(to, row.request_id)) ? null : "no-access";
+  }
   if (signs(to)) return null;
   const { rows } = await db.query<{ team_id: string }>(
     "SELECT team_id FROM designs WHERE id = $1",
@@ -159,8 +198,15 @@ export async function sendWaiting(
       await end("sent");
     } catch (error) {
       // A mail server's answer can hold an address, so the log only gets what kind of failure it was.
-      const { kind, design_id: design, tries: attempt } = row;
-      log("email-failed", { org: row.org_id, kind, design, attempt, ...failureOf(error) });
+      const { kind, tries: attempt } = row;
+      const design = row.design_id ?? row.request_id;
+      log("email-failed", {
+        org: row.org_id,
+        kind,
+        design: design ?? "",
+        attempt,
+        ...failureOf(error),
+      });
       if (attempt >= TRIES) await end("failed");
     }
   }
@@ -195,6 +241,7 @@ export interface SentEmail {
   id: string;
   to: { name: string; email: string };
   kind: EmailKind;
+  /** The design's id, or the request's. */
   design: string;
   at: string;
   status: EmailStatus;
@@ -220,10 +267,11 @@ export async function sentEmails(
       why: WhyNot | null;
     }
   >(
-    `SELECT e.*, d.name AS design, b.name AS by, p.name, p.email,
+    `SELECT e.*, coalesce(d.name, q.title, q.words) AS design, b.name AS by, p.name, p.email,
             (SELECT coalesce(jsonb_agg(r.role), '[]') FROM person_roles r
               WHERE r.person_id = p.id AND r.org_id = e.org_id) AS roles
-       FROM emails e JOIN designs d ON d.id = e.design_id JOIN people p ON p.id = e.person_id
+       FROM emails e LEFT JOIN designs d ON d.id = e.design_id
+       LEFT JOIN requests q ON q.id = e.request_id JOIN people p ON p.id = e.person_id
        LEFT JOIN people b ON b.id = e.detail ->> 'by'
       WHERE e.org_id = $1 ORDER BY e.id DESC LIMIT $2`,
     [orgId, SHOWN],
@@ -234,7 +282,7 @@ export async function sentEmails(
       id: String(row.id),
       to: { name: row.name, email: row.email },
       kind: row.kind,
-      design: row.design_id,
+      design: row.design_id ?? row.request_id ?? "",
       at: new Date(row.ended_at ?? row.made_at).toISOString(),
       status: row.status,
       why: row.why,

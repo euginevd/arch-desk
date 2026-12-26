@@ -4,12 +4,19 @@ import {
   type Answers,
   ASKS,
   type CheckPage,
+  type Costs,
+  costsOf,
+  couldFit,
+  type CouldFit,
   earlyCheck,
   guessKind,
   type Kind,
   type Known,
+  type Picked,
   type Size,
+  type Worth,
 } from "./early-check.ts";
+import { emails } from "./emails.ts";
 import { inventory } from "./inventory.ts";
 import { enqueue } from "./jobs.ts";
 import { can, CAN, type Worker } from "./roles.ts";
@@ -22,7 +29,22 @@ import { secret, secretJson } from "./vault.ts";
 
 export const REQUEST_RESULTS = ["go-ahead", "use-existing", "not-now"] as const;
 export type RequestResult = (typeof REQUEST_RESULTS)[number];
-export type RequestStatus = "open" | "reused" | "sent" | "decided";
+export type RequestStatus = "open" | "reused" | "joined" | "withdrawn" | "sent" | "decided";
+
+/** The answer the desk suggests to the sponsor (request-adviser.ts). */
+export interface Advice {
+  suggests: RequestResult;
+  why: string;
+  /** Something worth asking before they decide. */
+  ask: string | null;
+}
+export interface RequestNote {
+  id: string;
+  by: string;
+  own: boolean;
+  words: string;
+  at: string;
+}
 
 export interface WorkRequestSummary {
   id: string;
@@ -40,6 +62,8 @@ export interface WorkRequestSummary {
   size: Size | null;
   /** It was sent to this person, and they haven't decided. */
   waits: boolean;
+  /** Someone asked something about it, and this is who has to answer. */
+  asks: "you" | "them" | null;
 }
 export interface RequestTurn {
   id: string;
@@ -54,8 +78,20 @@ export interface WorkRequest extends WorkRequestSummary {
   /** Who they named to back it, before it's sent. */
   namedSponsor: string | null;
   answers: Answers;
+  /** What the problem costs in a year, once they've said how often it comes up. */
+  costs: Costs | null;
   page: CheckPage;
   rulesVersion: number;
+  /** It was sent to this person, decided or not. */
+  backs: boolean;
+  /** Only its sponsor gets it. */
+  advice: Advice | null;
+  advising: boolean;
+  notes: RequestNote[];
+  /** Everyone who joined it, by name. */
+  joined: string[];
+  /** The request it went in with. */
+  joinedTo: string | null;
   decided: { at: string; reasons: string } | null;
 }
 
@@ -67,6 +103,13 @@ interface Row {
   title: string | null;
   named_sponsor: string | null;
   answers: Answers;
+  worth: Worth | null;
+  picks: Picked[] | null;
+  advice: Advice | null;
+  advice_status: "waiting" | "done" | "failed" | null;
+  joined_to: string | null;
+  /** Who wrote the last note. */
+  last_note_by: string | null;
   page: CheckPage;
   rules_version: number;
   asked_by: string;
@@ -87,11 +130,28 @@ const summary = (row: Row, worker: Worker): WorkRequestSummary => ({
   sponsor: row.sponsor_name,
   size: row.page.path?.size ?? null,
   waits: row.status === "sent" && row.sponsor_id === worker.id,
+  asks: asksOf(row, worker),
 });
-const whole = (row: Row, worker: Worker, talk: RequestTurn[]): WorkRequest => ({
+/** The sponsor asks and whoever's request it is answers, so only the sponsor's note waits on anyone. */
+const asksOf = (row: Row, worker: Worker): WorkRequestSummary["asks"] =>
+  row.status !== "sent" || row.last_note_by === null || row.last_note_by !== row.sponsor_id
+    ? null
+    : row.asked_by === worker.id
+      ? "you"
+      : "them";
+const whole = (
+  row: Row,
+  worker: Worker,
+  { talk, notes, joined }: Pick<WorkRequest, "talk" | "notes" | "joined">,
+): WorkRequest => ({
   ...summary(row, worker),
   ...{ talk, namedSponsor: row.named_sponsor },
   ...{ answers: row.answers, page: row.page, rulesVersion: row.rules_version },
+  costs: row.worth && costsOf(row.worth),
+  ...{ notes, joined, joinedTo: row.joined_to },
+  backs: row.sponsor_id === worker.id,
+  advice: row.sponsor_id === worker.id ? row.advice : null,
+  advising: row.sponsor_id === worker.id && row.advice_status === "waiting",
   decided: row.decided_at ? { at: iso(row.decided_at), reasons: row.reasons ?? "" } : null,
 });
 
@@ -99,6 +159,9 @@ const whole = (row: Row, worker: Worker, talk: RequestTurn[]): WorkRequest => ({
 export const REQUEST_TURN = "request-turn";
 /** The most one request can go back and forth. */
 const MAX_TURNS = 30;
+const MAX_NOTES = 50;
+/** The job that suggests an answer to the sponsor. Its ref is the request's id. */
+export const REQUEST_ADVICE = "request-advice";
 /** Everything that says what a request is for. */
 const about = ({ title, words }: Pick<Row, "title" | "words">) =>
   [title, words].filter(Boolean).join(". ");
@@ -107,10 +170,14 @@ export function requests(db: Db) {
   /** The requests this person may see: their own, those sent to them, and every one for a lead reviewer. */
   const seen = async (from: Db, worker: Worker, id?: string): Promise<Row[]> => {
     const { rows } = await from.query<Row>(
-      `SELECT r.*, a.name AS asked_by_name, s.name AS sponsor_name
+      `SELECT r.*, a.name AS asked_by_name, s.name AS sponsor_name,
+              (SELECT n.by_id FROM request_notes n WHERE n.request_id = r.id
+                ORDER BY n.at DESC LIMIT 1) AS last_note_by
          FROM requests r JOIN people a ON a.id = r.asked_by LEFT JOIN people s ON s.id = r.sponsor_id
         WHERE r.org_id = $1 AND ($3::text IS NULL OR r.id = $3)
-          AND (r.asked_by = $2 OR r.sponsor_id = $2 OR ($4 AND r.status <> 'open'))
+          AND (r.asked_by = $2 OR (r.sponsor_id = $2 AND r.status <> 'withdrawn')
+            OR EXISTS (SELECT 1 FROM request_joins j WHERE j.request_id = r.id AND j.person_id = $2)
+            OR ($4 AND r.status NOT IN ('open', 'withdrawn')))
         ORDER BY r.asked_at DESC, r.id DESC`,
       [worker.orgId, worker.id, id ?? null, can(worker.roles, "audit.read")],
     );
@@ -134,20 +201,22 @@ export function requests(db: Db) {
     tx: Db,
     worker: Worker,
     row: Row,
-    now: Pick<Row, "kind" | "title" | "named_sponsor" | "answers">,
+    now: Pick<Row, "kind" | "title" | "named_sponsor" | "answers" | "worth" | "picks">,
   ): Promise<void> {
     // Another kind can ask for other things, so what it doesn't ask for goes.
     const answers = Object.fromEntries(
       Object.entries(now.answers).filter(([key]) => ASKS[now.kind].includes(key as keyof Answers)),
     );
     const asked = { words: about({ title: now.title, words: row.words }), kind: now.kind };
-    const page = await look(tx, worker.orgId, row.rules_version, asked, answers);
+    const page = await look(tx, worker.orgId, row.rules_version, asked, answers, now.picks);
     await tx.query(
-      `UPDATE requests SET kind = $2, title = $3, named_sponsor = $4, answers = $5::jsonb, page = $6
+      `UPDATE requests SET kind = $2, title = $3, named_sponsor = $4, answers = $5::jsonb, page = $6,
+              worth = $7, picks = $8
         WHERE id = $1`,
       [
         ...[row.id, now.kind, secret(now.title), now.named_sponsor],
         ...[JSON.stringify(answers), secretJson(page)],
+        ...[secretJson(now.worth ?? undefined), secretJson(now.picks ?? undefined)],
       ],
     );
   }
@@ -174,7 +243,7 @@ export function requests(db: Db) {
   async function pastOf(from: Db, orgId: string): Promise<Known["past"]> {
     const { rows } = await from.query<Row>(
       `SELECT r.*, a.name AS asked_by_name FROM requests r JOIN people a ON a.id = r.asked_by
-        WHERE r.org_id = $1 AND r.status <> 'open' ORDER BY r.asked_at DESC, r.id DESC LIMIT 500`,
+        WHERE r.org_id = $1 AND r.status IN ('sent', 'reused', 'decided') ORDER BY r.asked_at DESC, r.id DESC LIMIT 500`,
       [orgId],
     );
     return rows.map((row) => ({
@@ -194,17 +263,24 @@ export function requests(db: Db) {
     version: number,
     asked: { words: string; kind: Kind },
     answers: Answers,
+    picks: readonly Picked[] | null = null,
   ) {
+    return earlyCheck(asked, answers, await knownTo(from, orgId, version), picks);
+  }
+  async function knownTo(from: Db, orgId: string, version: number): Promise<Known> {
     const [found, list, pages, past] = await Promise.all([
       rules(from).version(orgId, version),
       inventory(from).load(orgId, version),
       rules(from).pages(orgId, version),
       pastOf(from, orgId),
     ]);
-    return earlyCheck(asked, answers, {
-      ...{ systems: list.systems, pages: pages ?? [], rules: found?.rules ?? [] },
-      past,
-    });
+    return { systems: list.systems, pages: pages ?? [], rules: found?.rules ?? [], past };
+  }
+
+  /** Queues a suggested answer for the sponsor, from what's on the request now. */
+  async function advise(tx: Db, worker: Worker, id: string): Promise<void> {
+    await tx.query("UPDATE requests SET advice_status = 'waiting' WHERE id = $1", [id]);
+    await enqueue(tx, { orgId: worker.orgId, kind: REQUEST_ADVICE, ref: id });
   }
 
   return {
@@ -212,13 +288,39 @@ export function requests(db: Db) {
     async open(worker: Worker, id: string): Promise<WorkRequest | null> {
       const [row] = await seen(db, worker, id);
       if (!row) return null;
-      if (row.asked_by !== worker.id) return whole(row, worker, []);
-      const { rows } = await db.query<RequestTurn>(
-        `SELECT id, said, reply, status, problem FROM request_turns
-          WHERE request_id = $1 ORDER BY asked_at, id`,
-        [id],
-      );
-      return whole(row, worker, rows);
+      const [talk, notes, joined] = await Promise.all([
+        row.asked_by === worker.id
+          ? db.query<RequestTurn>(
+              `SELECT id, said, reply, status, problem FROM request_turns
+                WHERE request_id = $1 ORDER BY asked_at, id`,
+              [id],
+            )
+          : { rows: [] },
+        db.query<{ id: string; by_id: string; by: string; words: string; at: Date }>(
+          `SELECT n.id, n.by_id, p.name AS by, n.words, n.at
+             FROM request_notes n JOIN people p ON p.id = n.by_id
+            WHERE n.request_id = $1 ORDER BY n.at, n.id`,
+          [id],
+        ),
+        db.query<{ name: string }>(
+          `SELECT p.name FROM request_joins j JOIN people p ON p.id = j.person_id
+            WHERE j.request_id = $1 ORDER BY j.at, p.name`,
+          [id],
+        ),
+      ]);
+      return whole(row, worker, {
+        talk: talk.rows,
+        notes: notes.rows.map(({ by_id, at, ...each }) => ({
+          ...{ ...each, own: by_id === worker.id, at: iso(at) },
+        })),
+        joined: joined.rows.map(({ name }) => name),
+      });
+    },
+
+    /** What could fit this request, for the desk to pick from before it asks anything. */
+    async couldFit(worker: Worker, id: string): Promise<CouldFit[]> {
+      const [row] = await seen(db, worker, id);
+      return row ? couldFit(about(row), await knownTo(db, worker.orgId, row.rules_version)) : [];
     },
 
     /** Starts one from their words. With `talks`, the desk answers them. */
@@ -276,7 +378,14 @@ export function requests(db: Db) {
     async heard(
       worker: Worker,
       id: string,
-      got: { kind: Kind; title: string; sponsor: string | null; answers: Answers },
+      got: {
+        kind: Kind;
+        title: string;
+        sponsor: string | null;
+        answers: Answers;
+        worth: Worth | null;
+        picks: Picked[];
+      },
     ): Promise<boolean> {
       await db.query("SELECT 1 FROM requests WHERE id = $1 AND org_id = $2 FOR UPDATE", [
         id,
@@ -288,6 +397,7 @@ export function requests(db: Db) {
         ...{ kind: got.kind, title: got.title },
         named_sponsor: got.sponsor ?? row.named_sponsor,
         answers: { ...row.answers, ...got.answers },
+        ...{ worth: got.worth ?? row.worth, picks: got.picks },
       });
       return true;
     },
@@ -303,7 +413,8 @@ export function requests(db: Db) {
       return rows;
     },
 
-    async send(worker: Worker, id: string, sponsor: string): Promise<void> {
+    /** With `advises`, the desk suggests an answer to them. */
+    async send(worker: Worker, id: string, sponsor: string, advises = false): Promise<void> {
       if (!(await this.sponsors(worker)).some((each) => each.id === sponsor)) {
         throw new DesignRefused("wrong", "Pick someone who can back it.");
       }
@@ -312,12 +423,14 @@ export function requests(db: Db) {
         if (!row.page.path) throw new DesignRefused("not-ready", "Answer the questions first.");
         // Looked up again, so the sponsor sees how the earlier ones stand now.
         const asked = { words: about(row), kind: row.kind };
-        const page = await look(tx, worker.orgId, row.rules_version, asked, row.answers);
+        const page = await look(tx, worker.orgId, row.rules_version, asked, row.answers, row.picks);
         await tx.query(
           "UPDATE requests SET status = 'sent', sponsor_id = $2, page = $3 WHERE id = $1",
           [id, sponsor, secretJson(page)],
         );
         await audit(tx, worker, "request.send", { request: id, sponsor });
+        await emails(tx).requestSent(worker.orgId, id, sponsor, worker.id);
+        if (advises) await advise(tx, worker, id);
       });
     },
 
@@ -327,6 +440,87 @@ export function requests(db: Db) {
         await takeOwn(tx, worker, id);
         await tx.query("UPDATE requests SET status = 'reused' WHERE id = $1", [id]);
         await audit(tx, worker, "request.reuse", { request: id });
+      });
+    },
+
+    /**
+     * They need the same thing as someone who has already asked, so theirs closes and they follow that
+     * one. Only a request on their own page that's still going can be joined.
+     */
+    async join(worker: Worker, id: string, other: string): Promise<void> {
+      await db.transaction(async (tx) => {
+        const row = await takeOwn(tx, worker, id);
+        const { rows } = await tx.query<{ asked_by: string; sponsor_id: string }>(
+          `SELECT asked_by, sponsor_id FROM requests WHERE id = $1 AND org_id = $2
+              AND (status = 'sent' OR result = 'go-ahead') FOR UPDATE`,
+          [other, worker.orgId],
+        );
+        const to = row.page.duplicates.some((each) => each.id === other) ? rows[0] : undefined;
+        if (!to) throw new DesignRefused("wrong", "That request can't be joined now.");
+        if (to.asked_by === worker.id || to.sponsor_id === worker.id) {
+          throw new DesignRefused("wrong", "You're already on that request.");
+        }
+        await tx.query("INSERT INTO request_joins (request_id, person_id) VALUES ($1, $2)", [
+          other,
+          worker.id,
+        ]);
+        await tx.query("UPDATE requests SET status = 'joined', joined_to = $2 WHERE id = $1", [
+          id,
+          other,
+        ]);
+        await audit(tx, worker, "request.join", { request: id, joined: other });
+        await emails(tx).requestJoined(worker.orgId, other, to.asked_by, worker.id);
+      });
+    },
+
+    /** They take it back, any time before it's decided. */
+    async withdraw(worker: Worker, id: string): Promise<void> {
+      await db.transaction(async (tx) => {
+        const [seenNow] = await seen(tx, worker, id);
+        const row = await take(tx, worker, id, seenNow?.status === "sent" ? "sent" : "open");
+        if (row.asked_by !== worker.id) {
+          throw new DesignRefused("not-yours", "This isn't your request.");
+        }
+        const { rows } = await tx.query<{ person_id: string }>(
+          "SELECT person_id FROM request_joins WHERE request_id = $1",
+          [id],
+        );
+        await tx.query("UPDATE requests SET status = 'withdrawn' WHERE id = $1", [id]);
+        await audit(tx, worker, "request.withdraw", { request: id });
+        const told = [row.sponsor_id, ...rows.map((each) => each.person_id)];
+        await emails(tx).requestWithdrawn(
+          worker.orgId,
+          id,
+          told.flatMap((each) => each ?? []),
+          worker.id,
+        );
+      });
+    },
+
+    /** The sponsor asks something, or whoever's request it is answers. An answer changes the suggestion. */
+    async note(worker: Worker, id: string, words: string, advises: boolean): Promise<void> {
+      await db.transaction(async (tx) => {
+        const row = await take(tx, worker, id, "sent");
+        const other =
+          row.sponsor_id === worker.id
+            ? row.asked_by
+            : row.asked_by === worker.id
+              ? row.sponsor_id
+              : null;
+        if (!other) throw new DesignRefused("not-yours", "Only the two of them can write here.");
+        const { rows } = await tx.query<{ n: number }>(
+          "SELECT count(*)::int AS n FROM request_notes WHERE request_id = $1",
+          [id],
+        );
+        if ((rows[0]?.n ?? 0) >= MAX_NOTES) {
+          throw new DesignRefused("too-many", "That's as many messages as one request can have.");
+        }
+        await tx.query(
+          "INSERT INTO request_notes (request_id, org_id, by_id, words) VALUES ($1, $2, $3, $4)",
+          [id, worker.orgId, worker.id, secret(words)],
+        );
+        await emails(tx).requestMessage(worker.orgId, id, other, worker.id);
+        if (advises && worker.id === row.asked_by) await advise(tx, worker, id);
       });
     },
 
@@ -341,6 +535,15 @@ export function requests(db: Db) {
         if (row.sponsor_id !== worker.id) {
           throw new DesignRefused("not-yours", "This was sent to someone else.");
         }
+        const { rows: noted } = await tx.query<{ by: string; words: string; at: Date }>(
+          `SELECT p.name AS by, n.words, n.at FROM request_notes n JOIN people p ON p.id = n.by_id
+            WHERE n.request_id = $1 ORDER BY n.at, n.id`,
+          [id],
+        );
+        const { rows: joiners } = await tx.query<{ person_id: string }>(
+          "SELECT person_id FROM request_joins WHERE request_id = $1",
+          [id],
+        );
         const at = new Date().toISOString();
         const issued = JSON.stringify({
           ...{
@@ -349,8 +552,11 @@ export function requests(db: Db) {
             title: row.title,
             words: row.words,
             answers: row.answers,
+            costs: row.worth && costsOf(row.worth),
             rulesVersion: row.rules_version,
           },
+          // What they were shown, so it's clear later what the answer rested on.
+          ...{ suggested: row.advice, notes: noted.map((each) => ({ ...each, at: iso(each.at) })) },
           ...{ askedBy: { id: row.asked_by, name: row.asked_by_name }, page: row.page },
           ...{ result: by.result, reasons: by.reasons },
           sponsor: { id: worker.id, name: worker.name },
@@ -364,6 +570,12 @@ export function requests(db: Db) {
         await audit(tx, worker, "request.decide", {
           ...{ request: id, result: by.result, sha256: sha256(issued) },
         });
+        await emails(tx).requestDecided(
+          worker.orgId,
+          id,
+          [row.asked_by, ...joiners.map((each) => each.person_id)],
+          ...([by.result, worker.id] as const),
+        );
       });
     },
   };

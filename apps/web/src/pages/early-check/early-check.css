@@ -61,6 +61,11 @@
   padding: 6px 2px 14px;
 }
 
+/* With nothing left to ask, it makes room for the answers and what to do next. */
+.request-talk.is-ready .draft-said {
+  max-height: clamp(220px, calc(100svh - 960px), 560px);
+}
+
 .request-talk + .request-answers:not(:empty) {
   margin-top: 16px;
 }
@@ -206,9 +211,169 @@
   padding: 3px 0;
 }
 
+.request-also {
+  margin-top: 16px;
+  color: var(--ink-2);
+}
+
+.request-also summary,
+.request-whole summary {
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.request-link {
+  margin-top: 14px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.request-sure {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.request-sure p {
+  width: 100%;
+  margin: 0;
+}
+
+/* ---------- Messages ---------- */
+
+.request-notes h2 {
+  margin: 18px 0 0;
+  font: 600 1rem var(--font-body);
+}
+
+.request-notes ol {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.request-notes li {
+  padding: 10px 14px;
+  border-radius: var(--radius-inner);
+  background: var(--soft);
+}
+
+.request-notes li.is-own {
+  background: var(--acc-tint);
+}
+
+.request-notes li p {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.request-notes form {
+  display: grid;
+  gap: 10px;
+}
+
+.request-notes form > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.request-notes + .request-after {
+  margin-top: 16px;
+}
+
+.request-notes .request-link {
+  margin: 0;
+}
+
+/* ---------- As its sponsor reads it ---------- */
+
+.request-side .sign-choices {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.request-both.is-sponsor {
+  grid-template-columns: minmax(0, 8fr) minmax(340px, 5fr);
+}
+
+.request-side {
+  display: grid;
+  gap: 20px;
+}
+
+.request-step {
+  padding: 14px 0;
+  border-top: 1px solid var(--line-2);
+}
+
+.request-step h3 {
+  margin: 0 0 6px;
+  font: 600 1.05rem var(--font-body);
+}
+
+.request-step p {
+  margin: 0 0 4px;
+}
+
+.request-step ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.request-words {
+  font-size: 1.1rem;
+}
+
+.request-costs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.request-costs > div {
+  padding: 12px 14px;
+  border-radius: var(--radius-inner);
+  background: var(--soft);
+}
+
+.request-costs b {
+  display: block;
+  margin: 2px 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.request-advice {
+  padding: 12px 14px;
+  border-radius: var(--radius-inner);
+  background: var(--acc-tint);
+}
+
+.request-advice p {
+  margin: 0 0 6px;
+}
+
 @media (width <= 900px) {
+  .request-both.is-sponsor,
+  .request-side .sign-choices,
+  .request-costs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   /* One column scrolls as a whole, so the talk doesn't scroll inside it. */
-  .request-talk .draft-said {
+  .request-talk .draft-said,
+  .request-talk.is-ready .draft-said {
     max-height: none;
   }
 

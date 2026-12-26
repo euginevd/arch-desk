@@ -13,6 +13,11 @@ const KIND: Record<Email["kind"], string> = {
   decided: "Decided",
   message: "New message",
   "condition-due": "Condition due soon",
+  "request-sent": "Request to back",
+  "request-message": "Message about a request",
+  "request-decided": "Request answered",
+  "request-joined": "Someone joined a request",
+  "request-withdrawn": "Request withdrawn",
 };
 const STATUS = {
   waiting: { tone: "info", says: "Waiting" },
@@ -24,7 +29,7 @@ const WHY: Record<NonNullable<Email["why"]>, string> = {
   demo: "This is a demo",
   "no-server": "No mail server was set up",
   "switched-off": "They turned emails off",
-  "no-access": "They can't open the design now",
+  "no-access": "They can't open it now",
 };
 
 /** How many show at first, under the rest of Workspace. */
@@ -46,7 +51,7 @@ function Leaves({ unsent, onlyTo }: Pick<Emails, "unsent" | "onlyTo">) {
   return onlyTo ? <Notice tone="info">Every email goes to {onlyTo} instead.</Notice> : null;
 }
 
-/** Each email about a design, and how it went. It's the last part of #/settings/workspace. */
+/** Each email about a design or a request, and how it went. It's the last part of #/settings/workspace. */
 export function EmailsSection({ api }: PageProps) {
   const { data, error } = useLoaded(api.settings.emails);
   const [all, setAll] = useState(false);
@@ -57,8 +62,8 @@ export function EmailsSection({ api }: PageProps) {
       <Leaves {...data} />
       {data.emails.length === 0 ? (
         <p className="muted">
-          None yet. One is made when a design needs someone, or something is said or decided about
-          it.
+          None yet. One is made when a design or a request needs someone, or something is said or
+          decided about it.
         </p>
       ) : (
         <Table label="Every email" stacks className="emails">

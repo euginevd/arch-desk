@@ -4,6 +4,7 @@ import { checkPicks } from "@arch-desk/engine";
 import { PLANNERS } from "@arch-desk/portfolio";
 import { DESK_ASSISTANT } from "./desk-agent.ts";
 import { DESIGN_CHECKER, DESIGN_WRITER } from "./draft-writer.ts";
+import { REQUEST_ADVISER } from "./request-adviser.ts";
 import { REQUEST_HELPER } from "./request-helper.ts";
 
 /**
@@ -19,6 +20,7 @@ export function startAgents(): void {
     DESIGN_WRITER,
     DESIGN_CHECKER,
     REQUEST_HELPER,
+    REQUEST_ADVISER,
   ];
   const picked = checkPicks(known);
   if (picked.length) console.log(`Agents held at a version: ${picked.join(", ")}`);

@@ -1,3 +1,4 @@
+import { REQUEST_ADVICE, requestAdvises } from "./request-adviser.ts";
 import { REQUEST_TURN, requestTalker } from "./request-helper.ts";
 import { type Answers, type Play, playing, standInTeam } from "@arch-desk/architecture/testing";
 import type { Rule } from "@arch-desk/schemas";
@@ -120,6 +121,7 @@ export function engine(
       [DRAFT_HELP]: draftHelper({ modelFor: () => playing(desk) }),
       [DRAFT_PICTURE]: pictureReader({ modelFor: () => playing(desk) }),
       [REQUEST_TURN]: requestTalker({ modelFor: () => playing(desk) }),
+      [REQUEST_ADVICE]: requestAdvises({ modelFor: () => playing(desk) }),
     },
     hasModel: true,
     pollMs: 10,
